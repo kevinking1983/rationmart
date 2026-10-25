@@ -79,6 +79,14 @@ function Storefront({ storeId }: { storeId: string }) {
         </section>
       )}
 
+      <Link href="/photo-order" className="flex items-center gap-3 rounded-card border border-dashed border-primary bg-primary-tint p-4 hover:bg-primary/10">
+        <span aria-hidden className="text-2xl">📝</span>
+        <span>
+          <span className="block font-semibold text-primary">Have a handwritten list? Order with a photo</span>
+          <span className="block text-sm text-muted">Snap your list; we build the bill and you approve it before anything is final.</span>
+        </span>
+      </Link>
+
       <section className="space-y-8">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-bold">Shop by category</h2>

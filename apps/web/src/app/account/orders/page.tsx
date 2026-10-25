@@ -1,13 +1,13 @@
 "use client";
 
-import { STATUS_LABEL, isActiveStatus } from "@ration/api";
-import { useQuery } from "@tanstack/react-query";
+import { STATUS_LABEL, describeOrderError, isActiveStatus } from "@ration/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { Empty, Spinner, formatDate } from "@/components/ui";
-import { ordersApi, queryKeys } from "@/lib/api";
+import { b2bApi, ordersApi, queryKeys } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
@@ -18,11 +18,30 @@ export default function OrdersPage() {
   useEffect(() => {
     if (status === "signed_out") router.replace("/login?next=/account/orders");
   }, [status, router]);
+  const qc = useQueryClient();
   const orders = useQuery({ queryKey: queryKeys.orders(userId), queryFn: ordersApi.list, enabled: !!userId });
+  // Photo orders waiting for their bill (once billed, the bill is an order below).
+  const photos = useQuery({ queryKey: queryKeys.photoRequests(userId), queryFn: b2bApi.myPhotoRequests, enabled: !!userId, refetchInterval: 30_000 });
+  const pending = (photos.data ?? []).filter((p) => p.status === "pending");
+  const cancelPhoto = useMutation({
+    mutationFn: b2bApi.cancelPhotoRequest,
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.photoRequests(userId) }),
+    onError: (e) => alert(describeOrderError(e)),
+  });
   if (orders.isLoading || status === "loading") return <div className="py-20 text-center"><Spinner /></div>;
   return (
     <div className="py-6">
       <h1 className="text-2xl font-bold">Your orders</h1>
+      {pending.length ? (
+        <ul className="mt-4 space-y-2">
+          {pending.map((p) => (
+            <li key={p.id} className="flex items-center justify-between rounded-card border border-dashed border-primary bg-primary-tint p-4 text-sm">
+              <span><b>Photo order</b> · we are building your bill ({formatDate(p.created_at)}). You will be asked to accept it here.</span>
+              <button type="button" className="text-danger underline" onClick={() => confirm("Cancel this photo order?") && cancelPhoto.mutate(p.id)}>Cancel</button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {orders.data?.length ? (
         <ul className="mt-4 space-y-3">
           {orders.data.map((o) => (

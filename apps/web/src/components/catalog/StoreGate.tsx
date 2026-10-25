@@ -2,6 +2,7 @@
 
 import { Button, Spinner } from "@/components/ui";
 import { useLocationModal } from "@/components/location/LocationModal";
+import { RetailerPicker } from "@/components/sections/RetailerPicker";
 import { InviteOnlyNotice, SectionClosed, useSectionStatus } from "@/components/sections/sections";
 import { useLocation } from "@/stores/location";
 
@@ -11,13 +12,14 @@ import { useLocation } from "@/stores/location";
  * notice for visitors who cannot order yet).
  */
 export function StoreGate({ children }: { children: (storeId: string) => React.ReactNode }) {
-  const { store, status, hydrated, section } = useLocation();
+  const { store, status, hydrated, section, location, chooseRetailer } = useLocation();
   const open = useLocationModal((s) => s.open);
   const sectionStatus = useSectionStatus(section);
 
   if (!hydrated || status === "resolving" || !sectionStatus) return <div className="py-20 text-center"><Spinner /></div>;
-  // B2B ordering (retailer confirmation) opens in a later release; until then it is a waitlist.
-  if (!sectionStatus.is_enabled || section === "b2b") return <SectionClosed status={sectionStatus} />;
+  if (!sectionStatus.is_enabled) return <SectionClosed status={sectionStatus} />;
+  // B2B: pick a wholesale shop first (it then serves as the section's store).
+  if (section === "b2b" && location && !store) return <RetailerPicker />;
   if (status === "unserviceable") {
     return (
       <div className="py-16 text-center">
@@ -38,6 +40,9 @@ export function StoreGate({ children }: { children: (storeId: string) => React.R
   }
   return (
     <>
+      {section === "b2b" ? (
+        <p className="mt-4 text-sm text-muted">Shopping at <b className="text-ink">{store.name}</b> · <button type="button" className="text-primary underline" onClick={() => chooseRetailer(null)}>Change shop</button></p>
+      ) : null}
       {sectionStatus.has_access ? null : <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>}
       {children(store.id)}
     </>

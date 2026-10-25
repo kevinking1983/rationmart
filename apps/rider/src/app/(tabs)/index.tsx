@@ -50,7 +50,7 @@ export default function DeliveriesScreen() {
       </View>
       <ScrollView contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={active.isFetching} onRefresh={() => { void active.refetch(); void summary.refetch(); }} tintColor={colors.primary} />}>
         <View style={styles.tiles}>
-          {[["Delivered today", String(s?.delivered_today ?? 0)], ["Tips today", formatInr(s?.tips_today ?? 0)], ["Cash to deposit", formatInr(s?.cod_collected_today ?? 0)]].map(([l, v]) => (
+          {[["Delivered today", String(s?.delivered_today ?? 0)], ["Tips today", formatInr(s?.tips_today ?? 0)], ["Collected today (cash + UPI)", formatInr(s?.cod_collected_today ?? 0)]].map(([l, v]) => (
             <View key={l} style={styles.tile}><Typography variant="caption" tone="muted">{l}</Typography><Typography variant="heading">{v}</Typography></View>
           ))}
         </View>

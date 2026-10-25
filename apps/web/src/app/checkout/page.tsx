@@ -1,6 +1,6 @@
 "use client";
 
-import { deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, type PlaceOrderResult } from "@ration/api";
+import { GSTIN_PATTERN, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,12 +11,12 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { Button, Card, TextField } from "@/components/ui";
 import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
-import { catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
+import { b2bApi, catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
 import { PaymentCancelled, openCheckout } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { computeBill, formatInr, type PaymentMethod } from "@ration/shared";
+import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 type PayChoice = "online" | "cod" | "ration_wallet";
 const TIPS = [0, 1000, 2000, 3000];
@@ -46,7 +46,25 @@ export default function CheckoutPage() {
 
   const coupons = useQuery({ queryKey: queryKeys.coupons, queryFn: couponsApi.list });
   const coupon = useMemo(() => coupons.data?.find((c) => c.code.toUpperCase() === (couponCode ?? "").toUpperCase()) ?? null, [coupons.data, couponCode]);
-  const bill = useMemo(() => computeBill(lines, store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 }, coupon, tip), [lines, store, coupon, tip]);
+  // B2B: the shop's prices plus its delivery fee; no coupon, tip or RATION fees.
+  const b2b = section === "b2b";
+  const bill = useMemo(() => {
+    const fees = store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 };
+    return b2b ? computeB2bBill(lines, fees) : computeBill(lines, fees, coupon, tip);
+  }, [b2b, lines, store, coupon, tip]);
+  const business = useQuery({ queryKey: queryKeys.business(userId), queryFn: () => b2bApi.businessProfile(userId), enabled: b2b && !!userId });
+  const [biz, setBiz] = useState({ name: "", gstin: "" });
+  const saveBusiness = useMutation({
+    mutationFn: () => {
+      const gstin = biz.gstin.trim().toUpperCase();
+      if (biz.name.trim().length < 2) throw new Error("Enter your business name.");
+      if (gstin && !GSTIN_PATTERN.test(gstin)) throw new Error("That GSTIN does not look right. Leave it empty if you do not have one.");
+      return b2bApi.saveBusinessProfile(userId, { business_name: biz.name, gstin: gstin || null });
+    },
+    onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: queryKeys.business(userId) }); },
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not save"),
+  });
+  const b2bBlocked = b2b && (!business.data || !!bill.coupon_error);
   // Saved carts keep the price from when an item was added; bring them up to date.
   const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
   const prices = useQuery({
@@ -73,7 +91,7 @@ export default function CheckoutPage() {
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       const method: PaymentMethod = pay === "online" ? "upi" : pay;
       const result: PlaceOrderResult = await ordersApi.place(
-        { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: bill.coupon_code, tip, note: note.trim() || null, expected_total: payable, slot_start: twoDay ? slot : null },
+        { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note: note.trim() || null, expected_total: payable, slot_start: twoDay ? slot : null, section },
         key.current,
       );
       if (result.checkout) {
@@ -145,6 +163,23 @@ export default function CheckoutPage() {
           <Button variant="secondary" size="sm" className="mt-3" onClick={openLocation}>{addressId ? "Change" : "Add address"}</Button>
         </Card>
 
+        {b2b ? (
+          <Card>
+            <h2 className="font-semibold">Your business</h2>
+            {business.data ? (
+              <p className="mt-1 text-sm">{business.data.business_name}{business.data.gstin ? ` · GSTIN ${business.data.gstin}` : " · no GSTIN"}</p>
+            ) : (
+              <form className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); saveBusiness.mutate(); }}>
+                <TextField name="business_name" placeholder="Business name" value={biz.name} onChange={(e) => setBiz({ ...biz, name: e.target.value })} />
+                <TextField name="gstin" placeholder="GSTIN (optional)" value={biz.gstin} onChange={(e) => setBiz({ ...biz, gstin: e.target.value.toUpperCase() })} maxLength={15} />
+                <Button type="submit" variant="secondary" loading={saveBusiness.isPending}>Save</Button>
+              </form>
+            )}
+            <p className="mt-2 text-xs text-muted">{store?.name ?? "The shop"} confirms stock{store?.confirm_minutes ? ` within ${store.confirm_minutes} minutes` : ""}. If anything changes, you review it before the order is final, and you pay only after it is confirmed.</p>
+          </Card>
+        ) : null}
+
+        {b2b ? null : <>
         <Card>
           <h2 className="font-semibold">Coupon</h2>
           <div className="mt-2 flex gap-2">
@@ -164,15 +199,19 @@ export default function CheckoutPage() {
           <h2 className="font-semibold">Tip your delivery partner</h2>
           <div className="mt-2 flex gap-2">{TIPS.map((t) => <button key={t} type="button" onClick={() => setTip(t)} className={`rounded-full border px-4 py-1.5 text-sm ${tip === t ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}>{t === 0 ? "No tip" : formatInr(t)}</button>)}</div>
         </Card>
+        </>}
 
         <Card>
           <h2 className="font-semibold">Payment</h2>
           <div className="mt-2 space-y-2">
-            {([
+            {((b2b ? [
+              ["cod", "Pay on delivery", "Cash or UPI when the order arrives", true],
+              ["online", "Pay online after the shop confirms", "We will ask you to pay once your order is confirmed", true],
+            ] : [
               ["online", "Pay online", "UPI, cards, netbanking and wallets via Razorpay", true],
               ["cod", "Cash on delivery", "Pay the delivery partner when your order arrives", true],
               ["ration_wallet", "RATION wallet", `Balance ${formatInr(wallet)}${wallet < payable ? " · not enough for this order" : ""}`, wallet >= payable],
-            ] as [PayChoice, string, string, boolean][]).map(([v, t, s, ok]) => (
+            ]) as [PayChoice, string, string, boolean][]).map(([v, t, s, ok]) => (
               <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${pay === v ? "border-primary bg-primary-tint" : "border-border"} ${ok ? "" : "opacity-50"}`}>
                 <input type="radio" name="pay" value={v} checked={pay === v} disabled={!ok} onChange={() => setPay(v)} className="accent-primary" />
                 <span><span className="block text-sm font-semibold">{t}</span><span className="block text-xs text-muted">{s}</span></span>
@@ -218,8 +257,8 @@ export default function CheckoutPage() {
           {sectionStatus && !sectionStatus.has_access ? (
             <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>
           ) : (
-            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot)} onClick={() => { setError(null); place.mutate(); }}>
-              {pay === "online" ? "Pay and place order" : "Place order"} · {formatInr(payable)}
+            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot) || b2bBlocked} onClick={() => { setError(null); place.mutate(); }}>
+              {b2b ? "Send order to the shop" : pay === "online" ? "Pay and place order" : "Place order"} · {formatInr(payable)}
             </Button>
           )}
           {!addressId ? <p className="mt-2 text-center text-xs text-muted">Add a delivery address to continue.</p> : null}

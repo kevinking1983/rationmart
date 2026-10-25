@@ -12,6 +12,10 @@ export interface OrderItem {
   unit_price: number;
   mrp: number;
   line_total: number;
+  /** Set while a retailer's changes wait for the customer: the quantity originally ordered. */
+  original_quantity?: number | null;
+  change?: "reduced" | "removed" | "substitute" | null;
+  substitute_for?: string | null;
 }
 
 export interface OrderEvent {
@@ -59,6 +63,13 @@ export interface Order {
   /** 2-day orders: the booked delivery slot. */
   slot_start: string | null;
   slot_end: string | null;
+  /** B2B: the buyer's business name and GSTIN at order time. */
+  business_snapshot?: { business_name: string; gstin: string | null } | null;
+  /** Deadline for the next step (retailer confirmation, customer review, payment). */
+  respond_by?: string | null;
+  /** B2B photo order billed by total: the retailer's own bill, in the order-photos bucket. */
+  bill_photo_path?: string | null;
+  photo_request_id?: string | null;
   address_snapshot: AddressSnapshot;
   created_at: string;
   order_items: OrderItem[];
@@ -66,7 +77,7 @@ export interface Order {
 }
 
 export const ORDER_COLUMNS =
-  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
+  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, respond_by, bill_photo_path, photo_request_id, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
 
 export interface PlaceOrderInput {
   store_id: string;
@@ -80,6 +91,8 @@ export interface PlaceOrderInput {
   expected_total?: number | null;
   /** 2-day orders: the chosen slot's start (from sectionsApi.slots). */
   slot_start?: string | null;
+  /** "b2b" sends the order to the retailer to confirm (b2b_place_order). */
+  section?: "ten_min" | "two_day" | "b2b";
 }
 
 export interface RazorpayCheckout {
@@ -134,6 +147,16 @@ export const createOrdersApi = (client: Client) => ({
   verifyPayment: (input: { order_id: string; razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) =>
     invoke<{ order_id: string; status: OrderStatus }>(client, "verify-payment", { ...input }),
 
+  /** Online payment for an order waiting for it (B2B after confirmation, an accepted photo bill). */
+  pay: (order_id: string) => invoke<PlaceOrderResult>(client, "pay-order", { order_id }),
+
+  /** Accept or decline a retailer's changes or a bill built from a photo. */
+  respond: async (orderId: string, accept: boolean, paymentMethod?: PaymentMethod): Promise<OrderStatus> => {
+    const { data, error } = await client.rpc("respond_to_proposal", { p_order_id: orderId, p_accept: accept, p_payment_method: paymentMethod });
+    if (error) throw new OrderError(error.message.split(":")[0], error.message);
+    return data as OrderStatus;
+  },
+
   cancel: (order_id: string, reason?: string) =>
     invoke<{ order_id: string; status: OrderStatus; refund_online: number }>(client, "cancel-order", { order_id, reason }),
 
@@ -170,6 +193,14 @@ export const describeOrderError = (e: unknown): string => {
       case "SLOT_UNAVAILABLE":
       case "SLOT_FULL":
         return "That delivery slot is no longer available. Choose another one.";
+      case "BUSINESS_PROFILE_REQUIRED":
+        return "Add your business name before ordering from B2B.";
+      case "BELOW_MINIMUM":
+        return `This shop's minimum order is ${/^\d+$/.test(e.message) ? formatInr(Number(e.message)) : "higher"}. Add more items.`;
+      case "PAYMENT_METHOD_NOT_ALLOWED":
+        return "That payment method is not available for this order.";
+      case "NOT_AWAITING_PAYMENT":
+        return "This order is not waiting for payment.";
       case "B2B_NOT_AVAILABLE":
         return "B2B ordering is not open yet.";
       case "PAYMENT_UNAVAILABLE":

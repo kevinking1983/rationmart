@@ -90,3 +90,40 @@ test("customer switches to 2-day delivery and books a slot from the godown", asy
   await page.getByRole("button", { name: /^10 min/ }).click();
   await expect(page.getByRole("button", { name: /^Cart, 0 items/ })).toBeVisible();
 });
+
+test("business customer orders from a B2B shop and waits for it to confirm stock", async ({ page }) => {
+  await mockGeocoders(page);
+  await login(page);
+  await useSavedAddress(page);
+  await page.getByRole("button", { name: /^B2B/ }).click();
+  await expect(page.getByRole("heading", { name: "Wholesale shops near you" })).toBeVisible();
+  await page.getByRole("button", { name: "Shop here" }).first().click();
+  await expect(page.getByText(/Shopping at/)).toBeVisible();
+  await addToCart(page, "Toor Dal", 1);
+  await page.getByRole("button", { name: /^Cart, 1 item/ }).click();
+  await page.getByRole("link", { name: "Go to checkout" }).click();
+  await page.getByPlaceholder("Business name").fill("E2E Cafe");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/E2E Cafe · no GSTIN/)).toBeVisible();
+  await page.getByLabel(/Pay on delivery/).check();
+  await page.getByRole("button", { name: /^Send order to the shop/ }).click();
+  await page.waitForURL(/\/account\/orders\//, { timeout: 60_000 });
+  await expect(page.getByText(/The shop is checking stock/)).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.getByRole("heading", { name: "Cancelled" })).toBeVisible({ timeout: 30_000 });
+});
+
+test("customer sends a photo of a handwritten list", async ({ page }) => {
+  await mockGeocoders(page);
+  await login(page);
+  await useSavedAddress(page);
+  await page.getByRole("link", { name: /Order with a photo/ }).click();
+  await expect(page.getByRole("heading", { name: "Order with a photo of your list" })).toBeVisible();
+  // A 1x1 PNG stands in for the photo; it goes to the private order-photos bucket.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.setInputFiles("#photos", { name: "list.png", mimeType: "image/png", buffer: png });
+  await page.getByRole("button", { name: "Send my list" }).click();
+  await page.waitForURL(/\/account\/orders/, { timeout: 60_000 });
+  await expect(page.getByText(/we are building your bill/)).toBeVisible();
+});

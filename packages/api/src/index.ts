@@ -13,3 +13,5 @@ export * from "./mapStyle";
 export * from "./rider";
 export * from "./company";
 export * from "./sections";
+export * from "./b2b";
+export * from "./partner";

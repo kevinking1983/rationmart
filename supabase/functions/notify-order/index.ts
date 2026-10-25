@@ -13,6 +13,7 @@ interface OrderRow {
   rider_id: string | null;
   order_number: string;
   status: string;
+  store_id: string;
 }
 
 interface WebhookPayload {
@@ -23,6 +24,8 @@ interface WebhookPayload {
 }
 
 const MESSAGES: Record<string, { title: string; body: string }> = {
+  awaiting_customer: { title: "Please review your order", body: "Order #{n} has changes or a bill for you to check. Open it to accept or decline." },
+  pending_payment: { title: "Order confirmed: pay now", body: "Order #{n} is confirmed. Complete the payment within 2 hours to keep it." },
   placed: { title: "Order confirmed", body: "The store has your order #{n}. We will update you as it moves." },
   accepted: { title: "Being prepared", body: "Your order #{n} is being prepared at the store." },
   packing: { title: "Packing now", body: "Your items for #{n} are being packed." },
@@ -62,10 +65,26 @@ Deno.serve(async (req) => {
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
     const payload = (await req.json()) as WebhookPayload;
-    if (payload.type !== "UPDATE" || payload.table !== "orders") return json({ ok: true, skipped: true });
+    if (payload.table !== "orders") return json({ ok: true, skipped: true });
     const { record, old_record } = payload;
-    if (!old_record) return json({ ok: true, skipped: true });
     const db = adminClient();
+
+    // A new B2B order: alert everyone at the retailer (trigger orders_notify_insert, migration 0015).
+    if (payload.type === "INSERT" && record.status === "awaiting_confirmation") {
+      const { data: members } = await db.from("store_members").select("user_id").eq("store_id", record.store_id);
+      let sent = 0;
+      for (const m of members ?? []) {
+        sent += await sendTo(db, m.user_id, "New B2B order", `Order #${record.order_number} is waiting for you to confirm stock.`, { order_id: record.id, role: "partner" });
+      }
+      return json({ ok: true, sent });
+    }
+    // A bill built from the customer's photo, waiting for them to accept.
+    if (payload.type === "INSERT" && record.status === "awaiting_customer") {
+      const m = MESSAGES.awaiting_customer;
+      const sent = await sendTo(db, record.user_id, m.title, m.body.replace("{n}", record.order_number), { order_id: record.id, status: record.status });
+      return json({ ok: true, sent });
+    }
+    if (payload.type !== "UPDATE" || !old_record) return json({ ok: true, skipped: true });
 
     // Rider alerts: a new assignment, or an order becoming ready for pickup.
     const riderAssigned = record.rider_id && record.rider_id !== old_record.rider_id;

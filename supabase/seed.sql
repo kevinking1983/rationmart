@@ -17,8 +17,14 @@ select s.id, w.start_time, w.end_time, 30
   from public.stores s cross join (values (time '09:00', time '13:00'), (time '14:00', time '18:00'), (time '18:00', time '21:00')) as w(start_time, end_time)
  where s.kind = 'godown';
 
+-- B2B: a wholesale shop near RATION Central that delivers itself. Link a partner login to it
+-- from the Business Console (Stores, Retailer staff) after that number has logged in once.
+insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, delivery_mode, min_order_amount, delivery_fee, free_delivery_above, confirm_minutes)
+values ('RATION Test Wholesale', 'RT01', 'Wholesale market, Chickpet', 12.9700, 77.5800, 15000, 'retailer', 'self', 10000, 3000, 200000, 30);
+
 -- Local and test stacks are open to everyone; production starts invite-only (migration 0013).
 update public.sections set invite_only = false where channel in ('ten_min', 'two_day');
+update public.sections set is_enabled = true, invite_only = false where channel = 'b2b';
 
 -- Categories, brands, products and stock come from seeds/catalog.sql (generated from
 -- supabase/catalog by scripts/catalog/build-seed.mjs), which runs after this file.

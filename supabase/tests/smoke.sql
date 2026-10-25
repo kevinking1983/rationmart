@@ -1,7 +1,7 @@
 -- Runs after migrations + seed in CI against a stub auth schema. Exercises the
 -- order lifecycle end to end and asserts the numbers.
 \set ON_ERROR_STOP on
-insert into auth.users (phone) values ('919999900001'), ('919999900011'), ('919999900012'), ('919999900013'), ('919999900098'), ('919999900099');
+insert into auth.users (phone) values ('919999900001'), ('919999900011'), ('919999900012'), ('919999900013'), ('919999900098'), ('919999900099'), ('919999900097');
 update public.profiles set role = 'admin' where phone = '919999900099';
 update public.profiles set role = 'store_staff' where phone = '919999900098';
 update public.profiles set role = 'rider' where phone in ('919999900011', '919999900012', '919999900013');
@@ -403,6 +403,186 @@ begin
       raise exception 'delivery should be logged as a sale';
     end if;
     if current_setting('ration.stock_kind', true) <> '' then raise exception 'stock context leaked'; end if;
+  end;
+
+  -- B2B, photo orders, collection (migrations 0014-0015)
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+    v_staff uuid := (select id from public.profiles where phone = '919999900098');
+    v_partner uuid := (select id from public.profiles where phone = '919999900097');
+    v_rider uuid := (select id from public.profiles where phone = '919999900011');
+    v_shop uuid;
+    v_bread uuid := (select id from public.products where slug = 'brown-bread');
+    v_res jsonb;
+    v_o uuid;
+    v_dal_line uuid;
+    v_milk_line uuid;
+    v_req uuid;
+    v_rec record;
+  begin
+    insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, delivery_mode, min_order_amount, delivery_fee, free_delivery_above)
+    values ('Smoke Wholesale', 'RTS1', 'Market Road', 12.9760, 77.6010, 10000, 'retailer', 'self', 10000, 3000, 500000) returning id into v_shop;
+    delete from public.inventory where store_id = v_shop;
+    update public.sections set is_enabled = true, invite_only = false where channel = 'b2b';
+
+    -- HQ links the retailer's staff; they list products (never above MRP)
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.admin_add_store_member(v_shop, '9999900097', 'owner');
+    if (select role from public.profiles where id = v_partner) <> 'partner' then raise exception 'partner role not set'; end if;
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    perform public.partner_set_listing(v_shop, v_dal, 10, 16000);
+    perform public.partner_set_listing(v_shop, v_milk, 10, null);
+    perform public.partner_set_listing(v_shop, v_bread, 5, null);
+    begin
+      perform public.partner_set_listing(v_store, v_dal, 10, null);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    perform set_config('request.jwt.claim.sub', '', true);
+    if not exists (select 1 from public.b2b_retailers(12.975, 77.60) where code = 'RTS1') then raise exception 'retailer should serve this point'; end if;
+
+    -- a business profile is needed; the order waits for the retailer
+    begin
+      perform public.b2b_place_order(v_user, v_shop, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 3)), 'cod');
+      raise exception 'expected BUSINESS_PROFILE_REQUIRED';
+    exception when others then
+      if sqlerrm not like 'BUSINESS_PROFILE_REQUIRED%' then raise; end if;
+    end;
+    insert into public.business_profiles (user_id, business_name, gstin) values (v_user, 'Smoke Cafe', '29ABCDE1234F1Z5');
+    -- 3 x 16000 + 2 x 2700 = 53400, delivery 3000 => 56400
+    v_res := public.b2b_place_order(v_user, v_shop, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 3), jsonb_build_object('product_id', v_milk, 'quantity', 2)), 'cod', null, 56400);
+    v_o := (v_res->>'order_id')::uuid;
+    if v_res->>'status' <> 'awaiting_confirmation' or (select channel from public.orders where id = v_o) <> 'b2b'
+       or (select business_snapshot->>'business_name' from public.orders where id = v_o) <> 'Smoke Cafe' then
+      raise exception 'b2b order not created as expected: %', v_res;
+    end if;
+    if (select reserved from public.inventory where store_id = v_shop and product_id = v_dal) <> 3 then raise exception 'b2b stock not reserved'; end if;
+    begin
+      perform public.advance_order(v_o, 'accepted', null, null);
+      raise exception 'expected INVALID_TRANSITION';
+    exception when others then
+      if sqlerrm not like 'INVALID_TRANSITION%' then raise; end if;
+    end;
+
+    -- only the shop's own staff can review it; it reduces dal and swaps milk for bread
+    select id into v_dal_line from public.order_items where order_id = v_o and product_id = v_dal;
+    select id into v_milk_line from public.order_items where order_id = v_o and product_id = v_milk;
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    begin
+      perform public.partner_review_order(v_o, '[]', '[]', null);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    if public.partner_review_order(v_o,
+         jsonb_build_array(jsonb_build_object('item_id', v_dal_line, 'quantity', 2), jsonb_build_object('item_id', v_milk_line, 'quantity', 0)),
+         jsonb_build_array(jsonb_build_object('substitute_for', v_milk_line, 'product_id', v_bread, 'quantity', 1)), 'No milk today') <> 'awaiting_customer' then
+      raise exception 'changes should go to the customer';
+    end if;
+    if (public.partner_order_contact(v_o)->'business'->>'gstin') <> '29ABCDE1234F1Z5' then raise exception 'partner should see the business details'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+    -- 2 x 16000 + bread; prices unchanged
+    if (select subtotal from public.orders where id = v_o) <> 32000 + (select price from public.products where id = v_bread)
+       or (select unit_price from public.order_items where id = v_dal_line) <> 16000
+       or (select original_quantity from public.order_items where id = v_dal_line) <> 3 then
+      raise exception 'proposal totals wrong';
+    end if;
+    if (select reserved from public.inventory where store_id = v_shop and product_id = v_milk) <> 0
+       or (select reserved from public.inventory where store_id = v_shop and product_id = v_bread) <> 1 then
+      raise exception 'proposal should release and reserve stock';
+    end if;
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    if public.respond_to_proposal(v_o, true, null) <> 'placed' then raise exception 'accepted cod proposal should be placed'; end if;
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    perform public.partner_advance_order(v_o, 'accepted');
+    perform public.partner_advance_order(v_o, 'packing');
+    perform public.partner_advance_order(v_o, 'ready');
+    perform public.partner_advance_order(v_o, 'picked_up');
+    perform public.partner_advance_order(v_o, 'out_for_delivery');
+    begin
+      perform public.partner_advance_order(v_o, 'delivered');
+      raise exception 'expected COLLECTION_REQUIRED';
+    exception when others then
+      if sqlerrm not like 'COLLECTION_REQUIRED%' then raise; end if;
+    end;
+    perform public.partner_advance_order(v_o, 'delivered', 'upi');
+    perform set_config('request.jwt.claim.sub', '', true);
+    if (select collected_via from public.payments where order_id = v_o) <> 'upi' then raise exception 'collection not recorded'; end if;
+
+    -- online B2B: confirmed unchanged -> pay within 2 hours -> placed
+    v_o := (public.b2b_place_order(v_user, v_shop, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'upi')->>'order_id')::uuid;
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    if public.partner_review_order(v_o) <> 'pending_payment' then raise exception 'online b2b order should wait for payment'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+    if (select respond_by from public.orders where id = v_o) < now() + interval '100 minutes' then raise exception 'payment window should be 2 hours'; end if;
+    if exists (select 1 from public.stale_unpaid_orders(30) where order_id = v_o) then raise exception 'confirmed order must not expire after 30 minutes'; end if;
+    perform public.attach_provider_order(v_o, 'order_b2b');
+    if public.confirm_payment(v_o, 'order_b2b', 'pay_b2b', 'upi', null, null) <> 'placed' then raise exception 'payment should place the b2b order'; end if;
+
+    -- a retailer that does not answer in time: cancelled, stock released
+    v_o := (public.b2b_place_order(v_user, v_shop, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 2)), 'cod')->>'order_id')::uuid;
+    update public.orders set respond_by = now() - interval '1 minute' where id = v_o;
+    if public.expire_proposals() < 1 then raise exception 'expected an expired proposal'; end if;
+    if (select status from public.orders where id = v_o) <> 'cancelled' then raise exception 'unanswered b2b order should be cancelled'; end if;
+    if (select reserved from public.inventory where store_id = v_shop and product_id = v_dal) <> 1 then raise exception 'expiry should release b2b stock'; end if;
+
+    -- photo order (10 min): staff builds the bill, the customer accepts
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    begin
+      perform public.create_photo_request(v_store, v_addr, array['someone-else/list.jpg'], null);
+      raise exception 'expected BAD_REQUEST';
+    exception when others then
+      if sqlerrm not like 'BAD_REQUEST%' then raise; end if;
+    end;
+    v_req := public.create_photo_request(v_store, v_addr, array[v_user::text || '/list.jpg'], 'Usual monthly list');
+    if not public.order_photo_access(v_user::text || '/list.jpg', true) then raise exception 'customer should upload to own folder'; end if;
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    if public.order_photo_access(v_user::text || '/list.jpg', false) then raise exception 'other shops must not see the photo'; end if;
+    perform set_config('request.jwt.claim.sub', v_staff::text, true);
+    if not public.order_photo_access(v_user::text || '/list.jpg', false) then raise exception 'staff of the store should see the photo'; end if;
+    v_o := public.bill_photo_request(v_req, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)));
+    perform set_config('request.jwt.claim.sub', '', true);
+    -- 16500 + 2500 delivery (below 19900) + 500 handling + 2000 small order (below 9900? no) => compare with recompute
+    if (select status from public.orders where id = v_o) <> 'awaiting_customer' or (select channel from public.orders where id = v_o) <> 'ten_min'
+       or (select handling_fee from public.orders where id = v_o) < 500 or (select status from public.photo_requests where id = v_req) <> 'billed' then
+      raise exception 'photo bill not created as expected';
+    end if;
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    if public.respond_to_proposal(v_o, true, 'upi') <> 'pending_payment' then raise exception 'online acceptance should wait for payment'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+    if (select status from public.photo_requests where id = v_req) <> 'accepted'
+       or (select count(*) from public.payments where order_id = v_o and provider = 'razorpay' and status = 'created') <> 1 then
+      raise exception 'acceptance should switch to an online payment';
+    end if;
+
+    -- B2B photo order billed by total with the retailer's own bill
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    v_req := public.create_photo_request(v_shop, v_addr, array[v_user::text || '/b2b.jpg'], null);
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    v_o := public.bill_photo_request(v_req, null, 50000, 'bills/' || v_shop::text || '/bill-1.jpg');
+    perform set_config('request.jwt.claim.sub', '', true);
+    if (select subtotal from public.orders where id = v_o) <> 50000 or (select total from public.orders where id = v_o) <> 53000 then raise exception 'billed-by-total order wrong'; end if;
+
+    -- rider records cash; reconciliation shows it until handed over
+    v_o := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod', null, 0, null)->>'order_id')::uuid;
+    update public.orders set rider_id = v_rider where id = v_o;
+    perform public.advance_order(v_o, 'out_for_delivery', null, null);
+    perform set_config('request.jwt.claim.sub', v_rider::text, true);
+    begin
+      perform public.rider_advance_order(v_o, 'delivered', null);
+      raise exception 'expected COLLECTION_REQUIRED';
+    exception when others then
+      if sqlerrm not like 'COLLECTION_REQUIRED%' then raise; end if;
+    end;
+    perform public.rider_complete_delivery(v_o, 'cash', null);
+    perform set_config('request.jwt.claim.sub', v_staff::text, true);
+    select * into v_rec from public.cash_reconciliation(null, v_store) where rider_id = v_rider;
+    if v_rec.cash_collected <> (select total from public.orders where id = v_o) or v_rec.cash_due <> v_rec.cash_collected then raise exception 'reconciliation wrong: %', to_jsonb(v_rec); end if;
+    perform public.staff_record_handover(v_store, v_rider, v_rec.cash_collected, 'Evening handover');
+    if (select cash_due from public.cash_reconciliation(null, v_store) where rider_id = v_rider) <> 0 then raise exception 'handover not counted'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
   end;
 
   if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint, timestamptz)', 'execute') then

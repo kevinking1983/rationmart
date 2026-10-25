@@ -1,0 +1,51 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+
+import { Button, Spinner } from "@/components/ui";
+import { b2bApi, queryKeys } from "@/lib/api";
+import { useLocation } from "@/stores/location";
+import { formatInr } from "@ration/shared";
+
+const km = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
+
+/** B2B: wholesale shops delivering to the address. Choosing one opens its catalogue. */
+export function RetailerPicker() {
+  const location = useLocation((s) => s.location);
+  const choose = useLocation((s) => s.chooseRetailer);
+  const retailers = useQuery({
+    queryKey: queryKeys.retailers(location?.lat ?? 0, location?.lng ?? 0),
+    queryFn: () => b2bApi.retailers(location!.lat, location!.lng),
+    enabled: !!location,
+  });
+  if (retailers.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
+  const list = retailers.data ?? [];
+  return (
+    <div className="py-8">
+      <h1 className="text-2xl font-bold">Wholesale shops near you</h1>
+      <p className="mt-1 text-sm text-muted">Order in bulk for your shop, office or kitchen. The shop confirms stock before your order is final, and you pay after it is confirmed.</p>
+      {list.length === 0 ? (
+        <p className="mt-6 rounded-xl bg-surface-muted p-4 text-sm">No B2B shops deliver to this address yet.</p>
+      ) : (
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {list.map((r) => (
+            <li key={r.id} className="rounded-card border border-border bg-surface p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold">{r.name}</p>
+                  <p className="text-xs text-muted">{r.address} · {km(r.distance_m)}</p>
+                </div>
+                {r.is_open ? null : <span className="rounded-full bg-danger-tint px-2 py-0.5 text-xs text-danger">Closed</span>}
+              </div>
+              <p className="mt-2 text-xs text-muted">
+                Minimum order {formatInr(r.min_order_amount)} · delivery {r.delivery_fee ? formatInr(r.delivery_fee) : "free"}
+                {r.free_delivery_above && r.delivery_fee ? ` (free above ${formatInr(r.free_delivery_above)})` : ""} · {r.delivery_mode === "self" ? "delivered by the shop" : "delivered by RATION"}
+              </p>
+              <Button className="mt-3" size="sm" disabled={!r.is_open} onClick={() => choose(r)}>Shop here</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

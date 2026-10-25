@@ -52,5 +52,5 @@ export const formatSlot = (s: Pick<DeliverySlot, "slot_start" | "slot_end">): st
 export const SECTION_LABEL: Record<Section, string> = { ten_min: "10 min", two_day: "2 day", b2b: "B2B" };
 
 /** Header and cart line for a section: "Delivery in 12 min", "Delivery in 2 days, in your slot". */
-export const deliveryPromise = (section: Section, store: { promised_minutes: number } | null): string =>
-  section === "two_day" ? "Delivery in 2 days, in your slot" : section === "b2b" ? "Wholesale for businesses" : store ? `Delivery in ${store.promised_minutes} min` : "";
+export const deliveryPromise = (section: Section, store: { promised_minutes: number; name?: string } | null): string =>
+  section === "two_day" ? "Delivery in 2 days, in your slot" : section === "b2b" ? (store?.name ? `Wholesale from ${store.name}` : "Wholesale for businesses") : store ? `Delivery in ${store.promised_minutes} min` : "";

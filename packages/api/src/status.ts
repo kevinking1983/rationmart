@@ -2,6 +2,8 @@ import type { OrderStatus } from "@ration/shared";
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   pending_payment: "Awaiting payment",
+  awaiting_confirmation: "Waiting for the retailer",
+  awaiting_customer: "Review your order",
   placed: "Order placed",
   accepted: "Store is preparing",
   packing: "Packing your items",
@@ -18,6 +20,8 @@ export const STATUS_STEPS: OrderStatus[] = ["placed", "packing", "out_for_delive
 /** Index into STATUS_STEPS for the progress tracker; -1 for cancelled/refunded. */
 export const stepIndex = (status: OrderStatus): number => {
   switch (status) {
+    case "awaiting_confirmation":
+    case "awaiting_customer":
     case "pending_payment":
     case "placed":
       return 0;
@@ -36,7 +40,7 @@ export const stepIndex = (status: OrderStatus): number => {
 };
 
 export const isActiveStatus = (status: OrderStatus): boolean => !["delivered", "cancelled", "refunded"].includes(status);
-export const isCancellableStatus = (status: OrderStatus): boolean => ["pending_payment", "placed", "accepted"].includes(status);
+export const isCancellableStatus = (status: OrderStatus): boolean => ["awaiting_confirmation", "awaiting_customer", "pending_payment", "placed", "accepted"].includes(status);
 
 /** Store-side progression used by the admin board. */
 export const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {

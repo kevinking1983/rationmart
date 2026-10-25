@@ -124,3 +124,34 @@ Business Console, **Sections**:
   goods sent out, damage, transfers between locations and physical counts. Every change to stock,
   including sales when an order is delivered, is logged with who did it. Stock cannot go below what
   open orders are holding.
+
+## 8. B2B retailers
+
+1. Business Console, **Stores**: add the shop with type **Retailer**, its address and delivery
+   radius, minimum order, delivery fee, who delivers (the shop, or RATION riders who collect from
+   the shop), how many minutes it has to confirm an order, contact phone and GSTIN.
+2. Ask the shop owner to log in once to the RATION app or website with their phone number, then
+   add them under **Retailer staff** on the shop (owner or staff). They now log in to the Business
+   Console and see only the Partner area for their shop.
+3. In the Partner area the shop sets its **Listing** (stock and selling price; never above MRP,
+   empty = RATION's suggested price), and works **Orders**: new orders ring until acknowledged and
+   must be confirmed within the time limit, or they are cancelled automatically. The shop can
+   confirm, reduce or remove items, suggest substitutes, or reject. Prices cannot be changed.
+4. Customers review changes and accept or decline within 2 hours; online payment is due within 2
+   hours of confirmation. Pay-on-delivery orders record cash or UPI at handover.
+5. Settlement with the shop is manual until Razorpay Route is approved: pay the shop its order
+   totals (less any agreed commission) from the delivered B2B orders.
+
+## 9. Photo orders
+
+Customers in any section can send a photo of a handwritten list. Business Console, **Ops → Photo
+orders** (dark stores and godowns) or the shop's **Partner → Photo orders** (B2B): open the photo,
+add the items from the listing, and send the bill. A shop may instead enter the total and upload a
+photo of its own bill. The customer accepts or declines; unbilled photos expire after 12 hours.
+
+## 10. Cash and UPI on delivery
+
+Riders (and shops that deliver themselves) must record whether each pay-on-delivery order was paid
+in cash or by UPI to RATION's QR. Business Console, **Ops → Cash and UPI**: pick the location and
+day to see each rider's cash and UPI collected, record cash handed over, and see what is still due.
+Check the UPI total against the bank statement.

@@ -78,3 +78,26 @@ export const computeBill = (
     coupon_error: error,
   };
 };
+
+/**
+ * B2B bill (mirrors b2b_place_order / recompute_order_totals): items at the retailer's prices plus
+ * the retailer's delivery fee. No coupon, handling fee, small-order fee or tip.
+ */
+export const computeB2bBill = (lines: { price: Paise; mrp: Paise; quantity: number }[], store: StoreFees): Bill => {
+  const subtotal = lines.reduce((n, l) => n + l.price * l.quantity, 0);
+  const mrp_total = lines.reduce((n, l) => n + l.mrp * l.quantity, 0);
+  const delivery_fee = subtotal >= store.free_delivery_above ? 0 : store.delivery_fee;
+  return {
+    subtotal,
+    mrp_total,
+    item_savings: mrp_total - subtotal,
+    discount: 0,
+    delivery_fee,
+    small_order_fee: 0,
+    handling_fee: 0,
+    tip: 0,
+    total: subtotal + delivery_fee,
+    coupon_code: null,
+    coupon_error: subtotal < store.min_order_amount ? `Minimum order is ₹${Math.ceil(store.min_order_amount / 100)}` : null,
+  };
+};

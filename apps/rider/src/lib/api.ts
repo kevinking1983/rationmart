@@ -4,4 +4,4 @@ import { supabase } from "@/lib/supabase";
 
 export const riderApi = createRiderApi(supabase);
 export const trackingApi = createTrackingApi(supabase);
-export { describeRiderError, RIDER_CAN_DECLINE, RIDER_NEXT } from "@ration/api";
+export { RIDER_CAN_DECLINE, RIDER_NEXT, describeRiderError } from "@ration/api";

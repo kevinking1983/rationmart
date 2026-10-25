@@ -1,6 +1,6 @@
 "use client";
 
-import { createAddressesApi, createCatalogApi, createCouponsApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi } from "@ration/api";
+import { createAddressesApi, createB2bApi, createCatalogApi, createCouponsApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -11,6 +11,7 @@ export const couponsApi = createCouponsApi(supabase);
 export const ordersApi = createOrdersApi(supabase);
 export const profileApi = createProfileApi(supabase);
 export const sectionsApi = createSectionsApi(supabase);
+export const b2bApi = createB2bApi(supabase);
 
 export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,
@@ -26,4 +27,7 @@ export const queryKeys = {
   coupons: ["coupons"] as const,
   sections: (userId: string) => ["sections", userId] as const,
   slots: (storeId: string) => ["slots", storeId] as const,
+  retailers: (lat: number, lng: number) => ["retailers", lat.toFixed(4), lng.toFixed(4)] as const,
+  business: (userId: string) => ["business", userId] as const,
+  photoRequests: (userId: string) => ["photo-requests", userId] as const,
 };

@@ -3,14 +3,15 @@
 import { STATUS_LABEL, STATUS_STEPS, describeOrderError, formatSlot, isActiveStatus, isCancellableStatus, stepIndex, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "next/navigation";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import dynamic from "next/dynamic";
 
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { Button, Card, Empty, Spinner, formatTime } from "@/components/ui";
-import { ordersApi, queryKeys } from "@/lib/api";
+import { b2bApi, ordersApi, queryKeys } from "@/lib/api";
+import { PaymentCancelled, openCheckout } from "@/lib/payments";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { useCart } from "@/stores/cart";
@@ -63,6 +64,37 @@ function OrderDetail() {
     onError: (e) => alert(describeOrderError(e)),
   });
 
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: queryKeys.order(id) });
+    void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
+  };
+  // Pay online for an order waiting for payment (B2B after confirmation, an accepted photo bill).
+  const pay = useMutation({
+    mutationFn: async () => {
+      const result = await ordersApi.pay(id);
+      if (!result.checkout) return;
+      try {
+        const success = await openCheckout(id, result.checkout);
+        await ordersApi.verifyPayment({ order_id: id, ...success });
+      } catch (e) {
+        if (e instanceof PaymentCancelled) return;
+        throw e;
+      }
+    },
+    onSettled: refresh,
+    onError: (e) => alert(describeOrderError(e)),
+  });
+  const [payBy, setPayBy] = useState<"cod" | "upi" | null>(null);
+  const respond = useMutation({
+    mutationFn: async (accept: boolean) => {
+      const status = await ordersApi.respond(id, accept, accept && payBy ? payBy : undefined);
+      if (status === "pending_payment") await pay.mutateAsync();
+    },
+    onSettled: refresh,
+    onError: (e) => alert(describeOrderError(e)),
+  });
+  const billPhoto = useQuery({ queryKey: ["bill-photo", order.data?.bill_photo_path], queryFn: () => b2bApi.photoUrl(order.data!.bill_photo_path!), enabled: !!order.data?.bill_photo_path });
+
   const o = order.data;
   if (order.isLoading || !userId) return <div className="py-20 text-center"><Spinner /></div>;
   if (!o) return <Empty title="Order not found" action="Your orders" href="/account/orders" />;
@@ -83,6 +115,40 @@ function OrderDetail() {
       <div className="space-y-4">
         {placed ? <div className="rounded-xl bg-success-tint p-3 text-sm"><b className="text-success">Order placed.</b> We have sent it to the store.</div> : null}
         <h1 className="text-2xl font-bold">Order #{o.order_number}</h1>
+        {o.status === "awaiting_confirmation" ? (
+          <div className="rounded-xl bg-accent-tint p-3 text-sm">The shop is checking stock{o.respond_by ? ` (by ${formatTime(o.respond_by)})` : ""}. If anything changes, you will review it here before the order is final.</div>
+        ) : null}
+        {o.status === "awaiting_customer" ? (
+          <Card className="border-accent">
+            <h2 className="font-semibold">{o.photo_request_id ? "Your bill is ready" : "The shop suggested changes"}</h2>
+            <p className="mt-1 text-sm text-muted">Check the items and total below{o.respond_by ? `, and accept by ${formatTime(o.respond_by)}` : ""}. Declining cancels the order.</p>
+            {billPhoto.data ? (
+              <a href={billPhoto.data} target="_blank" rel="noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link, not an optimisable asset */}
+                <img src={billPhoto.data} alt="The shop's bill" className="mt-3 max-h-80 rounded-lg border border-border" />
+              </a>
+            ) : null}
+            <div className="mt-3 flex flex-wrap gap-2 text-sm">
+              {(["cod", "upi"] as const).map((m) => (
+                <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 ${(payBy ?? (o.payment_method === "cod" ? "cod" : "upi")) === m ? "border-primary bg-primary-tint" : "border-border"}`}>
+                  <input type="radio" name="payBy" checked={(payBy ?? (o.payment_method === "cod" ? "cod" : "upi")) === m} onChange={() => setPayBy(m)} className="accent-primary" />
+                  {m === "cod" ? "Pay on delivery (cash or UPI)" : "Pay online now"}
+                </label>
+              ))}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <Button variant="accent" loading={respond.isPending && respond.variables === true} onClick={() => respond.mutate(true)}>Accept · {formatInr(o.total)}</Button>
+              <Button variant="secondary" loading={respond.isPending && respond.variables === false} onClick={() => confirm("Decline and cancel this order?") && respond.mutate(false)}>Decline</Button>
+            </div>
+          </Card>
+        ) : null}
+        {o.status === "pending_payment" && o.payment_method !== "cod" ? (
+          <Card className="border-accent">
+            <h2 className="font-semibold">Payment due</h2>
+            <p className="mt-1 text-sm text-muted">Your order is confirmed. Pay {formatInr(o.total)}{o.respond_by ? ` by ${formatTime(o.respond_by)}` : ""} to keep it.</p>
+            <Button className="mt-3" variant="accent" loading={pay.isPending} onClick={() => pay.mutate()}>Pay now · {formatInr(o.total)}</Button>
+          </Card>
+        ) : null}
         <Card>
           <h2 className="text-xl font-bold">{STATUS_LABEL[o.status]}</h2>
           <p className="text-sm text-muted">
@@ -98,7 +164,7 @@ function OrderDetail() {
           ) : null}
           {isCancellableStatus(o.status) ? <Button variant="secondary" size="sm" className="mt-4" loading={cancel.isPending} onClick={() => confirm("Cancel this order? Any payment will be refunded.") && cancel.mutate()}>Cancel order</Button> : null}
         </Card>
-        {isActiveStatus(o.status) && o.status !== "pending_payment" ? (
+        {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? (
           <LiveMap riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
         ) : null}
         <Card>
@@ -110,13 +176,23 @@ function OrderDetail() {
           <h2 className="font-semibold">{o.order_items.length} {o.order_items.length === 1 ? "item" : "items"}</h2>
           <ul className="mt-2 divide-y divide-divider">
             {o.order_items.map((i) => (
-              <li key={i.id} className="flex items-center gap-3 py-2"><ProductImage uri={i.image_url} alt={i.name} size={44} /><span className="flex-1 text-sm"><span className="block font-medium">{i.name}</span><span className="text-xs text-muted">{i.unit_label} × {i.quantity}</span></span><span className="text-sm font-semibold">{formatInr(i.line_total)}</span></li>
+              <li key={i.id} className={`flex items-center gap-3 py-2 ${i.change === "removed" ? "opacity-60" : ""}`}>
+                <ProductImage uri={i.image_url} alt={i.name} size={44} />
+                <span className="flex-1 text-sm">
+                  <span className={`block font-medium ${i.change === "removed" ? "line-through" : ""}`}>{i.name}</span>
+                  <span className="text-xs text-muted">
+                    {i.unit_label} × {i.change === "reduced" ? `${i.original_quantity} → ${i.quantity}` : i.change === "removed" ? `${i.original_quantity} (not available)` : i.quantity}
+                    {i.change === "substitute" ? ` · substitute for ${o.order_items.find((x) => x.id === i.substitute_for)?.name ?? "an item"}` : ""}
+                  </span>
+                </span>
+                <span className="text-sm font-semibold">{formatInr(i.line_total)}</span>
+              </li>
             ))}
           </ul>
         </Card>
       </div>
       <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
-        <Card><h2 className="mb-3 font-semibold">Bill details</h2><BillRows bill={toBill(o)} /><p className="mt-2 text-xs text-muted">Paid via {o.payment_method === "cod" ? "cash on delivery" : o.payment_method === "ration_wallet" ? "RATION wallet" : "online payment"}</p></Card>
+        <Card><h2 className="mb-3 font-semibold">Bill details</h2><BillRows bill={toBill(o)} /><p className="mt-2 text-xs text-muted">{o.status === "pending_payment" || o.status.startsWith("awaiting") ? "Pay" : "Paid"} via {o.payment_method === "cod" ? "cash on delivery" : o.payment_method === "ration_wallet" ? "RATION wallet" : "online payment"}</p></Card>
         <Button full onClick={reorder}>Reorder these items</Button>
       </aside>
     </div>

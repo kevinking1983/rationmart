@@ -61,6 +61,12 @@ export const createRiderApi = (client: Client) => ({
     if (error) throw error;
   },
 
+  /** Hand over the order; pay-on-delivery orders record whether the customer paid cash or UPI. */
+  completeDelivery: async (orderId: string, collectedVia?: "cash" | "upi", note?: string): Promise<void> => {
+    const { error } = await client.rpc("rider_complete_delivery", { p_order_id: orderId, p_collected_via: collectedVia, p_note: note ?? undefined });
+    if (error) throw error;
+  },
+
   setOnline: async (online: boolean, position?: { lat: number; lng: number }): Promise<void> => {
     const { error } = await client.rpc("rider_set_online", { p_online: online, p_lat: position?.lat, p_lng: position?.lng });
     if (error) throw error;
@@ -83,6 +89,7 @@ export const describeRiderError = (e: unknown): string => {
     INVALID_TRANSITION: "That step is not available yet.",
     ORDER_NOT_FOUND: "This order is no longer assigned to you.",
     ALREADY_PICKED_UP: "You have already picked this order up, so it can't be declined.",
+    COLLECTION_REQUIRED: "Choose whether the customer paid by cash or UPI.",
   };
   return map[m] ?? m;
 };

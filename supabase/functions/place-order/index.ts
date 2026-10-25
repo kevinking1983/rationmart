@@ -8,6 +8,9 @@
  *    expected_total (the total the customer confirmed), a different total fails with PRICE_CHANGED.
  * 3. For online methods, creates a Razorpay order and returns the checkout parameters. If that
  *    fails, the order is cancelled again so no stock or coupon stays held.
+ *
+ * B2B (section: "b2b"): b2b_place_order; the order waits for the retailer to confirm stock and is
+ * paid afterwards (on delivery, or online through pay-order), so no Razorpay order is created here.
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { createRazorpayOrder, type RazorpayConfig, razorpayConfigFromEnv } from "../_shared/razorpay.ts";
@@ -26,6 +29,7 @@ interface PlaceOrderBody {
   note?: string | null;
   expected_total?: number | null;
   slot_start?: string | null;
+  section?: "ten_min" | "two_day" | "b2b";
 }
 
 Deno.serve(async (req) => {
@@ -38,7 +42,8 @@ Deno.serve(async (req) => {
     if (!body.store_id || !body.address_id || !Array.isArray(body.items) || !ALL_METHODS.has(body.payment_method)) {
       throw new HttpError(400, "BAD_REQUEST");
     }
-    const online = ONLINE_METHODS.has(body.payment_method);
+    const b2b = body.section === "b2b";
+    const online = ONLINE_METHODS.has(body.payment_method) && !b2b;
     const cfg: RazorpayConfig | null = online ? razorpayConfigFromEnv(Deno.env) : null;
     const idempotencyKey = req.headers.get("Idempotency-Key");
     const db = adminClient();
@@ -46,6 +51,22 @@ Deno.serve(async (req) => {
     if (idempotencyKey) {
       const { data: prior } = await db.from("idempotency_keys").select("response").eq("key", idempotencyKey).eq("user_id", user.id).maybeSingle();
       if (prior?.response) return json(prior.response);
+    }
+
+    if (b2b) {
+      const { data: b2bData, error: b2bError } = await db.rpc("b2b_place_order", {
+        p_user_id: user.id,
+        p_store_id: body.store_id,
+        p_address_id: body.address_id,
+        p_items: body.items,
+        p_payment_method: body.payment_method,
+        p_customer_note: body.note ?? null,
+        p_expected_total: typeof body.expected_total === "number" ? body.expected_total : null,
+      });
+      if (b2bError) throw new Error(b2bError.message);
+      const response = { ...(b2bData as Record<string, unknown>), checkout: null };
+      if (idempotencyKey) await db.from("idempotency_keys").upsert({ key: idempotencyKey, user_id: user.id, response });
+      return json(response);
     }
 
     const { data, error } = await db.rpc("place_order", {

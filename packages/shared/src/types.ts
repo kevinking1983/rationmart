@@ -4,6 +4,8 @@ export type Paise = number; // all money is stored as integer paise
 
 export type OrderStatus =
   | "pending_payment"
+  | "awaiting_confirmation"
+  | "awaiting_customer"
   | "placed"
   | "accepted"
   | "packing"

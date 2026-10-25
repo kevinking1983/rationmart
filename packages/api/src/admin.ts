@@ -25,6 +25,11 @@ export interface StoreRow {
   /** Godowns: first bookable day after today, and how many days of slots to offer. */
   slot_lead_days: number;
   slot_days: number;
+  /** Retailers: who delivers, how long they have to confirm, contact and GSTIN. */
+  delivery_mode: "self" | "ration";
+  confirm_minutes: number;
+  contact_phone: string | null;
+  gstin: string | null;
 }
 
 export interface SectionRow {
@@ -79,6 +84,17 @@ export interface StockMovementRow {
   note: string | null;
   created_at: string;
   products: { name: string; unit_label: string } | null;
+}
+
+export interface CashRow {
+  rider_id: string;
+  rider_name: string | null;
+  rider_phone: string | null;
+  orders: number;
+  cash_collected: number;
+  upi_collected: number;
+  cash_handed_over: number;
+  cash_due: number;
 }
 
 export interface ProductImportRow {
@@ -227,7 +243,7 @@ export const createAdminApi = (client: Client) => ({
 
   stores: {
     list: async (): Promise<StoreRow[]> => {
-      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, kind, slot_lead_days, slot_days").order("kind").order("name");
+      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, kind, slot_lead_days, slot_days, delivery_mode, confirm_minutes, contact_phone, gstin").order("kind").order("name");
       if (error) throw error;
       return (data ?? []) as StoreRow[];
     },
@@ -402,6 +418,36 @@ export const createAdminApi = (client: Client) => ({
       const { data, error } = await client.rpc("staff_count_stock", { p_store_id: storeId, p_product_id: productId, p_counted: counted, p_note: note || undefined });
       if (error) throw error;
       return data as number;
+    },
+  },
+
+  retailers: {
+    members: async (storeId: string): Promise<{ user_id: string; role: string; profiles: { phone: string | null; full_name: string | null } | null }[]> => {
+      const { data, error } = await client.from("store_members").select("user_id, role, profiles(phone, full_name)").eq("store_id", storeId);
+      if (error) throw error;
+      return (data ?? []) as unknown as { user_id: string; role: string; profiles: { phone: string | null; full_name: string | null } | null }[];
+    },
+    /** The person must have logged in to the RATION app or website once. */
+    addMember: async (storeId: string, phone: string, role: "owner" | "staff"): Promise<void> => {
+      const { error } = await client.rpc("admin_add_store_member", { p_store_id: storeId, p_phone: phone, p_role: role });
+      if (error) throw error;
+    },
+    removeMember: async (storeId: string, userId: string): Promise<void> => {
+      const { error } = await client.from("store_members").delete().eq("store_id", storeId).eq("user_id", userId);
+      if (error) throw error;
+    },
+  },
+
+  cash: {
+    /** One day (YYYY-MM-DD, India time; default today) per rider: cash and UPI collected, handed over, still due. */
+    reconciliation: async (storeId: string | null, day?: string): Promise<CashRow[]> => {
+      const { data, error } = await client.rpc("cash_reconciliation", { p_day: day, p_store_id: storeId ?? undefined });
+      if (error) throw error;
+      return (data ?? []) as CashRow[];
+    },
+    recordHandover: async (storeId: string, riderId: string, amount: number, note?: string): Promise<void> => {
+      const { error } = await client.rpc("staff_record_handover", { p_store_id: storeId, p_rider_id: riderId, p_amount: amount, p_note: note || undefined });
+      if (error) throw error;
     },
   },
 

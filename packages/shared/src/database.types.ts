@@ -251,14 +251,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "id": string,"image_url": string | null,"line_total": number,"mrp": number,"name": string,"order_id": string,"product_id": string,"quantity": number,"unit_label": string,"unit_price": number,"gst_rate": number,"hsn_code": string | null,"tax_amount": number,"taxable_value": number
+                    "change": string | null,"gst_rate": number,"hsn_code": string | null,"id": string,"image_url": string | null,"line_total": number,"mrp": number,"name": string,"order_id": string,"original_quantity": number | null,"product_id": string,"quantity": number,"substitute_for": string | null,"tax_amount": number,"taxable_value": number,"unit_label": string,"unit_price": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"image_url"?: string | null,"line_total": number,"mrp": number,"name": string,"order_id": string,"product_id": string,"quantity": number,"unit_label": string,"unit_price": number,"gst_rate"?: number,"hsn_code"?: string | null,"tax_amount"?: number,"taxable_value"?: number
+                    "change"?: string | null,"gst_rate"?: number,"hsn_code"?: string | null,"id"?: string,"image_url"?: string | null,"line_total": number,"mrp": number,"name": string,"order_id": string,"original_quantity"?: number | null,"product_id": string,"quantity": number,"substitute_for"?: string | null,"tax_amount": number,"taxable_value": number,"unit_label": string,"unit_price": number
                   }
                   Update: {
-                    "id"?: string,"image_url"?: string | null,"line_total"?: number,"mrp"?: number,"name"?: string,"order_id"?: string,"product_id"?: string,"quantity"?: number,"unit_label"?: string,"unit_price"?: number,"gst_rate"?: number,"hsn_code"?: string | null,"tax_amount"?: number,"taxable_value"?: number
+                    "change"?: string | null,"gst_rate"?: number,"hsn_code"?: string | null,"id"?: string,"image_url"?: string | null,"line_total"?: number,"mrp"?: number,"name"?: string,"order_id"?: string,"original_quantity"?: number | null,"product_id"?: string,"quantity"?: number,"substitute_for"?: string | null,"tax_amount"?: number,"taxable_value"?: number,"unit_label"?: string,"unit_price"?: number
                   }
                   Relationships: [
                     {
@@ -303,14 +303,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "address_snapshot": NonNullable<Json>,"cancel_reason": string | null,"cancelled_at": string | null,"coupon_code": string | null,"created_at": string,"customer_note": string | null,"delivered_at": string | null,"delivery_fee": number,"discount": number,"handling_fee": number,"id": string,"order_number": string,"payment_method": Database["public"]['Enums']["payment_method"],"promised_at": string | null,"rider_id": string | null,"status": Database["public"]['Enums']["order_status"],"store_id": string,"subtotal": number,"tip": number,"total": number,"updated_at": string,"user_id": string,"brand_id": string,"legal_entity_id": string,"channel": string,"slot_end": string | null,"slot_start": string | null
+                    "address_snapshot": Json,"bill_photo_path": string | null,"brand_id": string,"business_snapshot": Json | null,"cancel_reason": string | null,"cancelled_at": string | null,"channel": string,"coupon_code": string | null,"created_at": string,"customer_note": string | null,"delivered_at": string | null,"delivery_fee": number,"discount": number,"handling_fee": number,"id": string,"legal_entity_id": string,"order_number": string,"payment_method": Database["public"]['Enums']["payment_method"],"photo_request_id": string | null,"promised_at": string | null,"respond_by": string | null,"rider_id": string | null,"slot_end": string | null,"slot_start": string | null,"status": Database["public"]['Enums']["order_status"],"store_id": string,"subtotal": number,"tip": number,"total": number,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_snapshot": NonNullable<Json>,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"coupon_code"?: string | null,"created_at"?: string,"customer_note"?: string | null,"delivered_at"?: string | null,"delivery_fee"?: number,"discount"?: number,"handling_fee"?: number,"id"?: string,"order_number"?: string,"payment_method": Database["public"]['Enums']["payment_method"],"promised_at"?: string | null,"rider_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"store_id": string,"subtotal": number,"tip"?: number,"total": number,"updated_at"?: string,"user_id": string,"brand_id"?: string,"legal_entity_id"?: string,"channel"?: string,"slot_end"?: string | null,"slot_start"?: string | null
+                    "address_snapshot": Json,"bill_photo_path"?: string | null,"brand_id": string,"business_snapshot"?: Json | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"channel": string,"coupon_code"?: string | null,"created_at"?: string,"customer_note"?: string | null,"delivered_at"?: string | null,"delivery_fee"?: number,"discount"?: number,"handling_fee"?: number,"id"?: string,"legal_entity_id": string,"order_number": string,"payment_method": Database["public"]['Enums']["payment_method"],"photo_request_id"?: string | null,"promised_at"?: string | null,"respond_by"?: string | null,"rider_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"store_id": string,"subtotal": number,"tip"?: number,"total": number,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "address_snapshot"?: NonNullable<Json>,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"coupon_code"?: string | null,"created_at"?: string,"customer_note"?: string | null,"delivered_at"?: string | null,"delivery_fee"?: number,"discount"?: number,"handling_fee"?: number,"id"?: string,"order_number"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"promised_at"?: string | null,"rider_id"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"store_id"?: string,"subtotal"?: number,"tip"?: number,"total"?: number,"updated_at"?: string,"user_id"?: string,"brand_id"?: string,"legal_entity_id"?: string,"channel"?: string,"slot_end"?: string | null,"slot_start"?: string | null
+                    "address_snapshot"?: Json,"bill_photo_path"?: string | null,"brand_id"?: string,"business_snapshot"?: Json | null,"cancel_reason"?: string | null,"cancelled_at"?: string | null,"channel"?: string,"coupon_code"?: string | null,"created_at"?: string,"customer_note"?: string | null,"delivered_at"?: string | null,"delivery_fee"?: number,"discount"?: number,"handling_fee"?: number,"id"?: string,"legal_entity_id"?: string,"order_number"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"],"photo_request_id"?: string | null,"promised_at"?: string | null,"respond_by"?: string | null,"rider_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string | null,"status"?: Database["public"]['Enums']["order_status"],"store_id"?: string,"subtotal"?: number,"tip"?: number,"total"?: number,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -335,14 +335,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "amount": number,"created_at": string,"id": string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"provider": string,"provider_order_id": string | null,"provider_payment_id": string | null,"raw": Json | null,"status": Database["public"]['Enums']["payment_status"],"updated_at": string,"legal_entity_id": string,"payment_account_id": string | null
+                    "amount": number,"collected_at": string | null,"collected_by": string | null,"collected_via": string | null,"created_at": string,"id": string,"legal_entity_id": string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"payment_account_id": string | null,"provider": string,"provider_order_id": string | null,"provider_payment_id": string | null,"raw": Json | null,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"id"?: string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"provider"?: string,"provider_order_id"?: string | null,"provider_payment_id"?: string | null,"raw"?: Json | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string,"legal_entity_id"?: string,"payment_account_id"?: string | null
+                    "amount": number,"collected_at"?: string | null,"collected_by"?: string | null,"collected_via"?: string | null,"created_at"?: string,"id"?: string,"legal_entity_id": string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"payment_account_id"?: string | null,"provider"?: string,"provider_order_id"?: string | null,"provider_payment_id"?: string | null,"raw"?: Json | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"order_id"?: string,"provider"?: string,"provider_order_id"?: string | null,"provider_payment_id"?: string | null,"raw"?: Json | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string,"legal_entity_id"?: string,"payment_account_id"?: string | null
+                    "amount"?: number,"collected_at"?: string | null,"collected_by"?: string | null,"collected_via"?: string | null,"created_at"?: string,"id"?: string,"legal_entity_id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"order_id"?: string,"payment_account_id"?: string | null,"provider"?: string,"provider_order_id"?: string | null,"provider_payment_id"?: string | null,"raw"?: Json | null,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -587,16 +587,72 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
-                },"stores": {
+                },"store_members": {
                   Row: {
-                    "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"closes_at": string,"code": string,"created_at": string,"delivery_fee": number,"free_delivery_above": number,"id": string,"is_open": boolean,"lat": number,"lng": number,"location": unknown,"min_order_amount": number,"name": string,"opens_at": string,"promised_minutes": number,"service_area": unknown,"service_radius_m": number,"brand_id": string,"kind": string,"slot_days": number,"slot_lead_days": number
+                    "created_at": string,"role": string,"store_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"assign_radius_m"?: number,"auto_assign_riders"?: boolean,"closes_at"?: string,"code": string,"created_at"?: string,"delivery_fee"?: number,"free_delivery_above"?: number,"id"?: string,"is_open"?: boolean,"lat": number,"lng": number,"location"?: unknown,"min_order_amount"?: number,"name": string,"opens_at"?: string,"promised_minutes"?: number,"service_area"?: unknown,"service_radius_m"?: number,"brand_id"?: string,"kind"?: string,"slot_days"?: number,"slot_lead_days"?: number
+                    "created_at"?: string,"role"?: string,"store_id": string,"user_id": string
                   }
                   Update: {
-                    "address"?: string,"assign_radius_m"?: number,"auto_assign_riders"?: boolean,"closes_at"?: string,"code"?: string,"created_at"?: string,"delivery_fee"?: number,"free_delivery_above"?: number,"id"?: string,"is_open"?: boolean,"lat"?: number,"lng"?: number,"location"?: unknown,"min_order_amount"?: number,"name"?: string,"opens_at"?: string,"promised_minutes"?: number,"service_area"?: unknown,"service_radius_m"?: number,"brand_id"?: string,"kind"?: string,"slot_days"?: number,"slot_lead_days"?: number
+                    "created_at"?: string,"role"?: string,"store_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"business_profiles": {
+                  Row: {
+                    "business_name": string,"created_at": string,"gstin": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_name": string,"created_at"?: string,"gstin"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "business_name"?: string,"created_at"?: string,"gstin"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"photo_requests": {
+                  Row: {
+                    "address_id": string | null,"channel": string,"created_at": string,"handled_by": string | null,"id": string,"image_paths": (string)[],"note": string | null,"order_id": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"slot_start": string | null,"status": string,"store_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_id"?: string | null,"channel": string,"created_at"?: string,"handled_by"?: string | null,"id"?: string,"image_paths": (string)[],"note"?: string | null,"order_id"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"slot_start"?: string | null,"status"?: string,"store_id": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "address_id"?: string | null,"channel"?: string,"created_at"?: string,"handled_by"?: string | null,"id"?: string,"image_paths"?: (string)[],"note"?: string | null,"order_id"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"slot_start"?: string | null,"status"?: string,"store_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"cash_handovers": {
+                  Row: {
+                    "amount": number,"created_at": string,"id": string,"note": string | null,"received_by": string | null,"rider_id": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"id"?: string,"note"?: string | null,"received_by"?: string | null,"rider_id": string,"store_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"id"?: string,"note"?: string | null,"received_by"?: string | null,"rider_id"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"stores": {
+                  Row: {
+                    "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"assign_radius_m"?: number,"auto_assign_riders"?: boolean,"brand_id"?: string,"closes_at"?: string,"code": string,"confirm_minutes"?: number,"contact_phone"?: string | null,"created_at"?: string,"delivery_fee"?: number,"delivery_mode"?: string,"free_delivery_above"?: number,"gstin"?: string | null,"id"?: string,"is_open"?: boolean,"kind"?: string,"lat": number,"lng": number,"location"?: unknown | null,"min_order_amount"?: number,"name": string,"opens_at"?: string,"promised_minutes"?: number,"service_area"?: unknown | null,"service_radius_m"?: number,"slot_days"?: number,"slot_lead_days"?: number
+                  }
+                  Update: {
+                    "address"?: string,"assign_radius_m"?: number,"auto_assign_riders"?: boolean,"brand_id"?: string,"closes_at"?: string,"code"?: string,"confirm_minutes"?: number,"contact_phone"?: string | null,"created_at"?: string,"delivery_fee"?: number,"delivery_mode"?: string,"free_delivery_above"?: number,"gstin"?: string | null,"id"?: string,"is_open"?: boolean,"kind"?: string,"lat"?: number,"lng"?: number,"location"?: unknown | null,"min_order_amount"?: number,"name"?: string,"opens_at"?: string,"promised_minutes"?: number,"service_area"?: unknown | null,"service_radius_m"?: number,"slot_days"?: number,"slot_lead_days"?: number
                   }
                   Relationships: [
                     
@@ -673,6 +729,52 @@ isOneToOne: false
                            },
 "staff_transfer_stock":
 { Args: { "p_from_store": string,"p_note"?: string,"p_product_id": string,"p_quantity": number,"p_to_store": string }; Returns: string
+                           },
+"admin_add_store_member":
+{ Args: { "p_phone": string,"p_role"?: string,"p_store_id": string }; Returns: string
+                           },
+"b2b_retailers":
+{ Args: { "p_lat": number,"p_lng": number }; Returns: {
+              "address": string,"code": string,"confirm_minutes": number,"delivery_fee": number,"delivery_mode": string,"distance_m": number,"free_delivery_above": number,"id": string,"is_open": boolean,"min_order_amount": number,"name": string
+            }[]
+                           },
+"bill_photo_request":
+{ Args: { "p_bill_path"?: string,"p_items"?: Json,"p_note"?: string,"p_request_id": string,"p_total"?: number }; Returns: string
+                           },
+"cancel_photo_request":
+{ Args: { "p_request_id": string }; Returns: undefined
+                           },
+"cash_reconciliation":
+{ Args: { "p_day"?: string,"p_store_id"?: string }; Returns: {
+              "cash_collected": number,"cash_due": number,"cash_handed_over": number,"orders": number,"rider_id": string,"rider_name": string,"rider_phone": string,"upi_collected": number
+            }[]
+                           },
+"create_photo_request":
+{ Args: { "p_address_id": string,"p_note"?: string,"p_paths": (string)[],"p_payment_method"?: Database["public"]['Enums']["payment_method"],"p_slot_start"?: string,"p_store_id": string }; Returns: string
+                           },
+"partner_advance_order":
+{ Args: { "p_collected_via"?: string,"p_order_id": string,"p_status": Database["public"]['Enums']["order_status"] }; Returns: undefined
+                           },
+"partner_order_contact":
+{ Args: { "p_order_id": string }; Returns: Json
+                           },
+"partner_reject_order":
+{ Args: { "p_order_id": string,"p_reason": string }; Returns: undefined
+                           },
+"partner_review_order":
+{ Args: { "p_note"?: string,"p_order_id": string,"p_reductions"?: Json,"p_substitutes"?: Json }; Returns: Database["public"]['Enums']["order_status"]
+                           },
+"partner_set_listing":
+{ Args: { "p_price"?: number,"p_product_id": string,"p_quantity": number,"p_store_id": string }; Returns: undefined
+                           },
+"respond_to_proposal":
+{ Args: { "p_accept": boolean,"p_order_id": string,"p_payment_method"?: Database["public"]['Enums']["payment_method"] }; Returns: Database["public"]['Enums']["order_status"]
+                           },
+"rider_complete_delivery":
+{ Args: { "p_collected_via"?: string,"p_note"?: string,"p_order_id": string }; Returns: undefined
+                           },
+"staff_record_handover":
+{ Args: { "p_amount": number,"p_note"?: string,"p_rider_id": string,"p_store_id": string }; Returns: string
                            },
 "advance_order":
 { Args: { "p_actor": string,"p_note"?: string,"p_order_id": string,"p_status": Database["public"]['Enums']["order_status"] }; Returns: undefined
@@ -804,7 +906,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "address_label": "home"|"work"|"other","order_status": "pending_payment"|"placed"|"accepted"|"packing"|"ready"|"picked_up"|"out_for_delivery"|"delivered"|"cancelled"|"refunded","payment_method": "upi"|"card"|"netbanking"|"wallet"|"cod"|"ration_wallet","payment_status": "created"|"authorized"|"captured"|"failed"|"refunded"|"partially_refunded","user_role": "customer"|"rider"|"store_staff"|"admin"
+            "address_label": "home"|"work"|"other","order_status": "pending_payment"|"awaiting_confirmation"|"awaiting_customer"|"placed"|"accepted"|"packing"|"ready"|"picked_up"|"out_for_delivery"|"delivered"|"cancelled"|"refunded","payment_method": "upi"|"card"|"netbanking"|"wallet"|"cod"|"ration_wallet","payment_status": "created"|"authorized"|"captured"|"failed"|"refunded"|"partially_refunded","user_role": "customer"|"rider"|"store_staff"|"admin"|"partner"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -920,7 +1022,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "address_label": ["home", "work", "other"],"order_status": ["pending_payment", "placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery", "delivered", "cancelled", "refunded"],"payment_method": ["upi", "card", "netbanking", "wallet", "cod", "ration_wallet"],"payment_status": ["created", "authorized", "captured", "failed", "refunded", "partially_refunded"],"user_role": ["customer", "rider", "store_staff", "admin"]
+            "address_label": ["home", "work", "other"],"order_status": ["pending_payment", "awaiting_confirmation", "awaiting_customer", "placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery", "delivered", "cancelled", "refunded"],"payment_method": ["upi", "card", "netbanking", "wallet", "cod", "ration_wallet"],"payment_status": ["created", "authorized", "captured", "failed", "refunded", "partially_refunded"],"user_role": ["customer", "rider", "store_staff", "admin", "partner"]
           }
         }
 } as const

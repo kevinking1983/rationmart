@@ -8,4 +8,5 @@ export const queryKeys = {
   pool: ["rider-pool"] as const,
   history: ["rider-history"] as const,
   order: (id: string) => ["rider-order", id] as const,
+  stores: (ids: string[]) => ["rider-stores", [...ids].sort().join(",")] as const,
 };
