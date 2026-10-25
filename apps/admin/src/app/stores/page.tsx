@@ -7,16 +7,35 @@ import { useState } from "react";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
 
+// Reads "12.9716, 77.5946" (Google Maps right-click) or a Google Maps / OpenStreetMap link.
+function parseLocation(text: string): { lat: string; lng: string } | null {
+  let t = text.trim();
+  try {
+    t = decodeURIComponent(t);
+  } catch {
+    // not URL-encoded; read it as typed
+  }
+  const m = t.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/) ?? t.match(/(?:@|[?&](?:q|query|ll|mlat)=)(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/)
+    ?? t.match(/mlat=(-?\d+(?:\.\d+)?).*mlon=(-?\d+(?:\.\d+)?)/) ?? t.match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/);
+  return m ? { lat: m[1], lng: m[2] } : null;
+}
+
 function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: () => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState(initial);
   const [fees, setFees] = useState({ min: rupees(initial.min_order_amount ?? 9900), delivery: rupees(initial.delivery_fee ?? 2500), free: rupees(initial.free_delivery_above ?? 19900) });
   // Retailer contact numbers are stored as 91XXXXXXXXXX, like profiles; the form shows 10 digits.
   const [contactPhone, setContactPhone] = useState((initial.contact_phone ?? "").replace(/^91(?=\d{10}$)/, ""));
+  // Kept as text while typing, so "12." is not cut back to "12".
+  const [coords, setCoords] = useState({ lat: initial.lat == null ? "" : String(initial.lat), lng: initial.lng == null ? "" : String(initial.lng) });
+  const [pasted, setPasted] = useState("");
   const [error, setError] = useState<string | null>(null);
   const kind = f.kind ?? "dark_store";
+  const lat = Number(coords.lat), lng = Number(coords.lng);
+  const coordsOk = coords.lat !== "" && coords.lng !== "" && lat >= 6 && lat <= 38 && lng >= 68 && lng <= 98;
   const save = useMutation({
     mutationFn: async () => {
+      if (!coordsOk) throw new Error("Set the location: paste it from Google Maps, or enter a latitude (6 to 38) and longitude (68 to 98) in India");
       const lead = f.slot_lead_days ?? 1, days = f.slot_days ?? 3;
       const inRange = (v: number, lo: number, hi: number) => Number.isInteger(v) && v >= lo && v <= hi;
       if (kind === "godown" && !(inRange(lead, 0, 7) && inRange(days, 1, 14))) throw new Error("Slots can start 0 to 7 days after today and be offered for 1 to 14 days");
@@ -28,7 +47,7 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
         if (gstin && !GSTIN_PATTERN.test(gstin)) throw new Error("Enter a valid 15-character GSTIN, or leave it empty");
         Object.assign(retailer, { delivery_mode: f.delivery_mode ?? "ration", confirm_minutes: f.confirm_minutes ?? 30, contact_phone: contactPhone ? `91${contactPhone}` : null, gstin: gstin || null });
       }
-      return admin.stores.upsert({ ...f, ...retailer, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat: Number(f.lat), lng: Number(f.lng), min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
+      return admin.stores.upsert({ ...f, ...retailer, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat, lng, min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.stores }); onDone(); },
     onError: (e) => setError(describeError(e)),
@@ -42,8 +61,21 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
         {(Object.keys(KIND_LABEL) as StoreRow["kind"][]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
       </Select>
       <Field label="Address" value={f.address ?? ""} onChange={(e) => setF({ ...f, address: e.target.value })} required />
-      <Field label="Latitude" value={String(f.lat ?? "")} onChange={num("lat")} inputMode="decimal" required />
-      <Field label="Longitude" value={String(f.lng ?? "")} onChange={num("lng")} inputMode="decimal" required />
+      <div className="md:col-span-3 grid gap-3 md:grid-cols-3">
+        <Field
+          label="Location from Google Maps"
+          placeholder="Paste coordinates or a maps link"
+          value={pasted}
+          error={pasted && !parseLocation(pasted) ? "No coordinates in that (short maps.app.goo.gl links have none): right-click the place in Google Maps and copy the numbers" : null}
+          onChange={(e) => { setPasted(e.target.value); const p = parseLocation(e.target.value); if (p) setCoords(p); }}
+        />
+        <Field label="Latitude" value={coords.lat} onChange={(e) => setCoords({ ...coords, lat: e.target.value.trim() })} inputMode="decimal" placeholder="12.9716" required />
+        <Field label="Longitude" value={coords.lng} onChange={(e) => setCoords({ ...coords, lng: e.target.value.trim() })} inputMode="decimal" placeholder="77.5946" required />
+        <p className="md:col-span-3 text-xs text-muted">
+          In Google Maps, right-click the shop&apos;s entrance and click the numbers at the top of the menu to copy them, then paste above.
+          {coordsOk ? <> <a className="underline" href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`} target="_blank" rel="noreferrer">Check the pin on a map</a></> : null}
+        </p>
+      </div>
       <Field label="Service radius (m)" value={String(f.service_radius_m ?? 3000)} onChange={num("service_radius_m")} inputMode="numeric" />
       <Field label="Opens at" type="time" value={(f.opens_at ?? "06:00").slice(0, 5)} onChange={(e) => setF({ ...f, opens_at: e.target.value })} />
       <Field label="Closes at" type="time" value={(f.closes_at ?? "23:59").slice(0, 5)} onChange={(e) => setF({ ...f, closes_at: e.target.value })} />
