@@ -1,8 +1,11 @@
 import Link from "next/link";
 
-import { COMPANY, companyLine } from "@ration/shared";
+import { companyLineOf } from "@ration/shared";
 
-export function Footer() {
+import { getCompany } from "@/lib/company";
+
+export async function Footer() {
+  const company = await getCompany();
   return (
     <footer className="mt-12 border-t border-border bg-surface">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3 sm:px-6">
@@ -28,7 +31,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <p className="border-t border-divider py-4 text-center text-xs text-muted">© {new Date().getFullYear()} {COMPANY.legalName}. {companyLine}{COMPANY.cin ? ` CIN ${COMPANY.cin}.` : ""} All rights reserved.</p>
+      <p className="border-t border-divider py-4 text-center text-xs text-muted">© {new Date().getFullYear()} {company.legalName}. {companyLineOf(company)}{company.cin ? ` CIN ${company.cin}.` : ""} All rights reserved.</p>
     </footer>
   );
 }

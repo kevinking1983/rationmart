@@ -58,7 +58,7 @@ export default function AdminOrderPage() {
         </Card>
         <Card title="Timeline">
           <ol className="space-y-1 text-sm">
-            {(o.order_events as { id: number; status: string; note: string | null; created_at: string }[]).sort((a, b) => a.id - b.id).map((e) => (
+            {(o.order_events as { id: string; status: string; note: string | null; created_at: string }[]).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((e) => (
               <li key={e.id} className="flex gap-3"><span className="w-32 shrink-0 text-muted">{fmtDate(e.created_at)}</span><span><b>{STATUS_LABEL[e.status as OrderStatus]}</b>{e.note ? ` · ${e.note}` : ""}</span></li>
             ))}
           </ol>

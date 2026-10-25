@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 
-import { COMPANY, companyLine } from "@ration/shared";
+import { companyLineOf } from "@ration/shared";
+
+import { getCompany } from "@/lib/company";
 
 export const metadata: Metadata = { title: "About RATION" };
 
-export default function Page() {
+export default async function Page() {
+  const company = await getCompany();
   return (
     <article className="max-w-3xl space-y-4 py-10 leading-7">
       <h1 className="text-3xl font-bold">About RATION</h1>
@@ -13,12 +16,13 @@ export default function Page() {
       <p>We work directly with local suppliers and keep stock close to customers so your order reaches you fast and fresh.</p>
       <section className="rounded-card border border-border bg-surface p-4 text-sm">
         <h2 className="font-semibold">Company details</h2>
-        <p className="mt-1">{companyLine}</p>
+        <p className="mt-1">{companyLineOf(company)}</p>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-muted">
-          <dt>Registered office</dt><dd>{COMPANY.registeredAddress ?? "To be added before launch"}</dd>
-          <dt>CIN</dt><dd>{COMPANY.cin ?? "To be added before launch"}</dd>
-          <dt>GSTIN</dt><dd>{COMPANY.gstin ?? "To be added before launch"}</dd>
-          <dt>Email</dt><dd>{COMPANY.supportEmail}</dd>
+          <dt>Registered office</dt><dd>{company.registeredAddress ?? "To be added before launch"}</dd>
+          <dt>CIN</dt><dd>{company.cin ?? "To be added before launch"}</dd>
+          <dt>GSTIN</dt><dd>{company.gstin ?? "To be added before launch"}</dd>
+          {company.fssai ? <><dt>FSSAI licence</dt><dd>{company.fssai}</dd></> : null}
+          <dt>Email</dt><dd>{company.supportEmail}</dd>
         </dl>
       </section>
     </article>

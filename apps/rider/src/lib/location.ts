@@ -66,7 +66,7 @@ export const startPublishing = async (onPosition?: (p: { lat: number; lng: numbe
         distanceInterval: 25,
         pausesUpdatesAutomatically: false,
         showsBackgroundLocationIndicator: true,
-        foregroundService: { notificationTitle: "RATION Partner is online", notificationBody: "Sharing your location with customers while you deliver.", notificationColor: "#20543B" },
+        foregroundService: { notificationTitle: "RATION Delivery is online", notificationBody: "Sharing your location with customers while you deliver.", notificationColor: "#20543B" },
       });
     }
   }

@@ -276,6 +276,37 @@ begin
     if (select price_override from public.inventory where store_id = v_store and product_id = v_dal) <> 18000 then raise exception 'store price should follow the MRP cut'; end if;
   end;
 
+  -- group foundations (migration 0012): brand order numbers, entity stamps, tax snapshot
+  declare
+    v_o record;
+    v_line record;
+    v_fy text := lpad((core.financial_year() % 100)::text, 2, '0');
+    v_company jsonb := public.company_details();
+  begin
+    select * into v_o from public.orders order by created_at desc limit 1;
+    if v_o.order_number !~ ('^RT' || v_fy || '-01[0-9]{5}$') then raise exception 'unexpected order number %', v_o.order_number; end if;
+    if v_o.brand_id is distinct from public.default_brand_id()
+       or v_o.legal_entity_id is distinct from (select id from core.legal_entities where code = 'ZRP') then
+      raise exception 'order not stamped with brand and legal entity';
+    end if;
+    if exists (select 1 from public.payments where legal_entity_id is null) then raise exception 'payment not stamped with legal entity'; end if;
+    if (select count(distinct order_number) from public.orders) <> (select count(*) from public.orders) then raise exception 'order numbers repeat'; end if;
+    select * into v_line from public.order_items oi join public.products p on p.id = oi.product_id where p.tax_rate = 5 limit 1;
+    if v_line is null then
+      -- the smoke ghee was imported at 12%
+      select * into v_line from public.order_items limit 1;
+    end if;
+    if v_line.taxable_value + v_line.tax_amount <> v_line.line_total then raise exception 'tax snapshot does not add up'; end if;
+    if core.next_document_number(public.default_brand_id(), 'invoice', '2027-03-31 23:00+05:30') <> 'RTI26-0000001'
+       or core.next_document_number(public.default_brand_id(), 'invoice', '2027-04-01 00:30+05:30') <> 'RTI27-0000001' then
+      raise exception 'invoice numbers should restart each financial year';
+    end if;
+    if v_company->>'legal_name' <> 'Z Rainbow Pride Private Limited' or v_company->>'brand' <> 'RATION' then raise exception 'company details wrong: %', v_company; end if;
+    if (select data_type from information_schema.columns where table_name = 'order_events' and column_name = 'id') <> 'uuid' then raise exception 'order_events should use uuid keys'; end if;
+    if has_function_privilege('authenticated', 'core.next_document_number(uuid, text, timestamptz)', 'execute') then raise exception 'numbering must not be callable by clients'; end if;
+    if not has_function_privilege('anon', 'public.company_details(text)', 'execute') then raise exception 'company details should be public'; end if;
+  end;
+
   if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint)', 'execute') then
     raise exception 'place_order must not be callable by authenticated';
   end if;

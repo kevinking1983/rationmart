@@ -15,7 +15,7 @@ export interface OrderItem {
 }
 
 export interface OrderEvent {
-  id: number;
+  id: string;
   status: OrderStatus;
   note: string | null;
   created_at: string;

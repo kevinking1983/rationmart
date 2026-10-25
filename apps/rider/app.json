@@ -1,25 +1,25 @@
 {
   "expo": {
-    "name": "RATION Partner",
-    "slug": "ration-partner",
+    "name": "RATION Delivery",
+    "slug": "ration-delivery",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "rationpartner",
+    "scheme": "rationdelivery",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.ration.partner",
+      "bundleIdentifier": "com.zrainbowpride.ration.delivery",
       "supportsTablet": false,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "RATION Partner uses your location to show customers where their order is.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "RATION Partner shares your live location with customers while you are delivering, even when the app is in the background.",
+        "NSLocationWhenInUseUsageDescription": "RATION Delivery uses your location to show customers where their order is.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "RATION Delivery shares your live location with customers while you are delivering, even when the app is in the background.",
         "UIBackgroundModes": [
           "location"
         ]
       }
     },
     "android": {
-      "package": "com.ration.partner",
+      "package": "com.zrainbowpride.ration.delivery",
       "adaptiveIcon": {
         "backgroundColor": "#D9A441",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -51,7 +51,7 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "RATION Partner shares your live location with customers while you are delivering.",
+          "locationAlwaysAndWhenInUsePermission": "RATION Delivery shares your live location with customers while you are delivering.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }

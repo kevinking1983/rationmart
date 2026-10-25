@@ -8,14 +8,14 @@
     "scheme": "ration",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "com.ration.app",
+      "bundleIdentifier": "com.zrainbowpride.ration",
       "supportsTablet": false,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "RATION uses your location to find the nearest store and deliver to your doorstep."
       }
     },
     "android": {
-      "package": "com.ration.app",
+      "package": "com.zrainbowpride.ration",
       "adaptiveIcon": {
         "backgroundColor": "#20543B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

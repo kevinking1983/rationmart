@@ -32,7 +32,7 @@ export default function PhoneScreen() {
   return (
     <Screen background={colors.primaryDark} keyboard padded={false}>
       <View style={styles.hero}>
-        <Typography variant="display" tone="onDark">RATION Partner</Typography>
+        <Typography variant="display" tone="onDark">RATION Delivery</Typography>
         <Typography variant="body" tone="onDark" style={styles.tagline}>
           Deliver orders, earn per drop and tips. Log in with your registered partner number.
         </Typography>

@@ -10,7 +10,7 @@ import { admin, describeError, qk } from "@/lib/api";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { useAuth } from "@/stores/auth";
 
-const COLUMNS = ["slug", "name", "brand", "subcategories", "unit_label", "mrp", "price", "tax_rate", "description", "image_url", "image_credit", "is_veg", "tags", "orderable", "active", "stock"] as const;
+const COLUMNS = ["slug", "name", "brand", "subcategories", "unit_label", "mrp", "price", "tax_rate", "hsn_code", "description", "image_url", "image_credit", "is_veg", "tags", "orderable", "active", "stock"] as const;
 const REQUIRED = ["name", "subcategories", "unit_label", "mrp", "price"] as const;
 const BATCH = 200;
 const TAX = new Set([0, 5, 12, 18, 28, 40]);
@@ -53,6 +53,7 @@ const parse = (text: string, shelves: Set<string>): Parsed => {
     const mrp = paise(col(r, "mrp"));
     const price = paise(col(r, "price"));
     const tax = col(r, "tax_rate") ? Number(col(r, "tax_rate")) : 0;
+    const hsn = col(r, "hsn_code").replace(/\s/g, "");
     const stockText = col(r, "stock");
     const stock = stockText === "" ? null : Number(stockText);
     const isVeg = yesNo(col(r, "is_veg"), null);
@@ -68,13 +69,14 @@ const parse = (text: string, shelves: Set<string>): Parsed => {
     if (!Number.isFinite(price) || price <= 0) bad("price must be a positive amount in rupees");
     else if (price > mrp) bad("price is above mrp");
     if (!TAX.has(tax)) bad("tax_rate must be one of 0, 5, 12, 18, 28, 40");
+    if (hsn && !/^\d{4,8}$/.test(hsn)) bad("hsn_code must be 4 to 8 digits");
     if (stock !== null && (!Number.isInteger(stock) || stock < 0)) bad("stock must be a whole number, 0 or more");
     if (isVeg === undefined || orderable === undefined || active === undefined) bad("is_veg, orderable and active take yes or no");
     if (slugs.has(slug)) bad(`duplicate product "${slug}" in this file`);
     slugs.add(slug);
     if (problems.length > before) return;
     rows.push({
-      row: line, slug, name, brand: col(r, "brand") || null, subcategories: subs, unit_label: unit, mrp, price, tax_rate: tax,
+      row: line, slug, name, brand: col(r, "brand") || null, subcategories: subs, unit_label: unit, mrp, price, tax_rate: tax, hsn_code: hsn || null,
       description: col(r, "description") || null, image_url: col(r, "image_url") || null, image_credit: col(r, "image_credit") || null,
       is_veg: isVeg, tags: col(r, "tags").split("|").map((t) => t.trim().toLowerCase()).filter(Boolean),
       orderable: orderable ?? true, is_active: active ?? true, stock,
@@ -134,8 +136,8 @@ export default function ProductImportPage() {
   const template = () =>
     downloadCsv("ration-products-template.csv", [
       [...COLUMNS],
-      ["", "Aashirvaad Whole Wheat Atta", "Aashirvaad", "atta-rice-dal-atta", "5 kg", "295", "279", "5", "Whole wheat flour for soft everyday rotis.", "https://example.com/atta.jpg", "Photo: Aashirvaad", "yes", "atta|gehu atta", "yes", "yes", "40"],
-      ["amul-butter-100g", "Amul Butter", "Amul", "dairy-bread-eggs-cheese-butter", "100 g", "60", "58", "12", "Salted table butter for toast and cooking.", "", "", "yes", "butter|makhan", "yes", "yes", ""],
+      ["", "Aashirvaad Whole Wheat Atta", "Aashirvaad", "atta-rice-dal-atta", "5 kg", "295", "279", "5", "1101", "Whole wheat flour for soft everyday rotis.", "https://example.com/atta.jpg", "Photo: Aashirvaad", "yes", "atta|gehu atta", "yes", "yes", "40"],
+      ["amul-butter-100g", "Amul Butter", "Amul", "dairy-bread-eggs-cheese-butter", "100 g", "60", "58", "12", "0405", "Salted table butter for toast and cooking.", "", "", "yes", "butter|makhan", "yes", "yes", ""],
     ]);
   const shelfList = () => downloadCsv("ration-subcategories.csv", [["subcategory_slug", "department", "category", "subcategory"], ...shelves.map((s) => [s.shelf.slug, s.dept, s.category, s.shelf.name])]);
 
@@ -156,6 +158,7 @@ export default function ProductImportPage() {
           <li><b>slug</b> identifies the product. Leave it empty to build one from name and unit; re-importing the same slug updates that product.</li>
           <li><b>brand</b> is matched by name; new brands are created. <b>tags</b> are separated by <code>|</code>. is_veg, orderable and active take yes or no.</li>
           <li><b>stock</b> sets the quantity at the store chosen below; leave it empty to keep current stock. image_credit is required when the image licence asks for attribution.</li>
+          <li><b>tax_rate</b> is the GST % included in the price and <b>hsn_code</b> the product&apos;s HSN code (4 to 8 digits); both are printed on tax invoices.</li>
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="secondary" onClick={template}>Download template</Button>

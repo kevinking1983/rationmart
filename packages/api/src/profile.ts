@@ -11,7 +11,7 @@ export interface Profile {
 }
 
 export interface WalletTx {
-  id: number;
+  id: string;
   amount: number;
   kind: string;
   note: string | null;

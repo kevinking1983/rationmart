@@ -5,15 +5,15 @@
 const read = (key: string, fallback?: string): string => {
   const value = process.env[key] ?? fallback;
   if (!value) {
-    throw new Error(`Missing environment variable ${key}. Copy .env.example to apps/mobile/.env.`);
+    throw new Error(`Missing environment variable ${key}. Copy .env.example to apps/mobile/.env, or set it in the EAS environment for release builds.`);
   }
   return value;
 };
 
 export const env = {
-  supabaseUrl: read("EXPO_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321"),
-  supabaseAnonKey: read("EXPO_PUBLIC_SUPABASE_ANON_KEY", "local-dev-anon-key"),
-  razorpayKeyId: process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID ?? "",
+  // Local defaults only in development: a release build without these must fail, not talk to localhost.
+  supabaseUrl: read("EXPO_PUBLIC_SUPABASE_URL", __DEV__ ? "http://127.0.0.1:54321" : undefined),
+  supabaseAnonKey: read("EXPO_PUBLIC_SUPABASE_ANON_KEY", __DEV__ ? "local-dev-anon-key" : undefined),
   olaMapsApiKey: process.env.EXPO_PUBLIC_OLA_MAPS_API_KEY ?? "",
   /** "razorpay" (native SDK) or "mock" (open-source test stack hosted checkout). */
   paymentProvider: (process.env.EXPO_PUBLIC_PAYMENT_PROVIDER ?? "razorpay") as "razorpay" | "mock",

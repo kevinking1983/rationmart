@@ -33,6 +33,7 @@ export interface ProductImportRow {
   mrp: number;
   price: number;
   tax_rate: number;
+  hsn_code: string | null;
   description: string | null;
   image_url: string | null;
   image_credit: string | null;

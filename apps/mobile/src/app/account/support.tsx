@@ -1,15 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { COMPANY } from "@ration/shared";
 import { Stack } from "expo-router";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
-
-// Set the support number in packages/shared/src/company.ts; call and WhatsApp hide until then.
-const SUPPORT_PHONE = COMPANY.supportPhone ? `+${COMPANY.supportPhone}` : null;
-const SUPPORT_EMAIL = COMPANY.supportEmail;
-const SUPPORT_WHATSAPP = COMPANY.supportPhone;
+import { useCompany } from "@/lib/api/company";
 
 const FAQ = [
   { q: "Where is my order?", a: "Open the order from the Orders tab to see its live status. Most orders arrive within the promised time." },
@@ -19,6 +14,11 @@ const FAQ = [
 ];
 
 export default function SupportScreen() {
+  // The support number comes from core.brands (see docs/RUNBOOK.md); call and WhatsApp hide until it is set.
+  const company = useCompany();
+  const SUPPORT_PHONE = company.supportPhone ? `+${company.supportPhone}` : null;
+  const SUPPORT_EMAIL = company.supportEmail;
+  const SUPPORT_WHATSAPP = company.supportPhone;
   return (
     <Screen scroll edges={[]}>
       <Stack.Screen options={{ title: "Help and support" }} />

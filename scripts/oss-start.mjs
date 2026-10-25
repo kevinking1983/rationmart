@@ -139,7 +139,7 @@ Make yourself admin after first login (Studio > SQL editor):
   update public.profiles set role = 'admin' where phone = '919999900001';
 
 Simulate a rider on an order (keys are read from .oss.env):
-  npm run oss:rider -- RT100001
+  npm run oss:rider -- RT26-0100001
 
 Stop everything:  npm run oss:stop
 `);

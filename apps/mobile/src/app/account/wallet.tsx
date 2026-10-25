@@ -10,7 +10,7 @@ import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
 interface WalletTx {
-  id: number;
+  id: string;
   amount: number;
   kind: string;
   note: string | null;
