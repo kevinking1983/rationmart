@@ -1,5 +1,6 @@
 // RATION test environment: the real platform on your computer, reachable by your testers'
-// phones and laptops over the internet through a Cloudflare Tunnel. Nothing is simulated:
+// phones and laptops over the internet through Tailscale Funnel (free, no domain or card needed;
+// a Cloudflare Tunnel also works, see TUNNEL in test-env.env). Nothing is simulated:
 // no mock gateway, no rider simulator, no virtual stores. See infra/test-env/README.md.
 //
 //   npm run test-env -- start        start (or restart) everything; builds the website and console when needed
@@ -48,12 +49,35 @@ const readEnvFile = (file) =>
 const settingsFile = path.join(ROOT, DIR, "test-env.env");
 if (!fs.existsSync(settingsFile)) {
   fs.copyFileSync(path.join(ROOT, DIR, "test-env.example.env"), settingsFile);
-  console.log(`Created ${DIR}/test-env.env from the example. Fill in your addresses and tunnel token, then run this again.`);
+  console.log(`Created ${DIR}/test-env.env from the example (optional settings; the defaults work).`);
 }
 const S = readEnvFile(settingsFile);
-const WEB_URL = (S.TEST_WEB_URL || "https://test.zrainbowpride.com").replace(/\/$/, "");
-const CONSOLE_URL = (S.TEST_CONSOLE_URL || "https://console-test.zrainbowpride.com").replace(/\/$/, "");
-const API_URL = (S.TEST_API_URL || "https://api-test.zrainbowpride.com").replace(/\/$/, "");
+
+// Public addresses. Tailscale Funnel (default): this computer's https://<name>.<tailnet>.ts.net
+// address, on the three ports Funnel allows. Cloudflare: the TEST_*_URL settings. Without a
+// tunnel everything works on this computer only.
+const TUNNEL = (S.TUNNEL || (S.CLOUDFLARE_TUNNEL_TOKEN ? "cloudflare" : "tailscale")).toLowerCase();
+const FUNNEL_PORTS = { web: 443, console: 8443, api: 10000 };
+const LOCAL_PORTS = { web: WEB_PORT, console: CONSOLE_PORT, api: API_PORT };
+const tailscaleName = () => {
+  if (!has("tailscale")) return null;
+  try {
+    const st = JSON.parse(run("tailscale", ["status", "--json"], { quiet: true }));
+    return st.BackendState === "Running" ? st.Self?.DNSName?.replace(/\.$/, "") || null : null;
+  } catch {
+    return null;
+  }
+};
+const TS_NAME = TUNNEL === "tailscale" ? tailscaleName() : null;
+const publicUrl = (part, setting) => {
+  if (TUNNEL === "cloudflare" && S[setting]) return S[setting].replace(/\/$/, "");
+  if (TS_NAME) return `https://${TS_NAME}${FUNNEL_PORTS[part] === 443 ? "" : `:${FUNNEL_PORTS[part]}`}`;
+  return `http://localhost:${LOCAL_PORTS[part]}`;
+};
+const WEB_URL = publicUrl("web", "TEST_WEB_URL");
+const CONSOLE_URL = publicUrl("console", "TEST_CONSOLE_URL");
+const API_URL = publicUrl("api", "TEST_API_URL");
+const isPublic = !API_URL.startsWith("http://localhost");
 const smsOn = !!(S.MSG91_AUTH_KEY && S.MSG91_OTP_TEMPLATE_ID);
 const onlinePayments = !!(S.RAZORPAY_KEY_ID && S.RAZORPAY_KEY_SECRET);
 
@@ -374,19 +398,47 @@ const start = async () => {
   startProcess("web", "npm", ["exec", "-w", "@ration/web", "--", "next", "start", "-p", String(WEB_PORT)], appEnv(st));
   startProcess("console", "npm", ["exec", "-w", "@ration/admin", "--", "next", "start", "-p", String(CONSOLE_PORT)], appEnv(st));
 
-  if (S.CLOUDFLARE_TUNNEL_TOKEN) {
-    if (!has("cloudflared")) die("cloudflared is not installed. See infra/test-env/README.md, step 2 (winget install --id Cloudflare.cloudflared).");
-    say("Connecting the Cloudflare Tunnel");
-    startProcess("tunnel", "cloudflared", ["tunnel", "--no-autoupdate", "run", "--token", S.CLOUDFLARE_TUNNEL_TOKEN]);
-  } else {
-    console.log("\n  No CLOUDFLARE_TUNNEL_TOKEN in test-env.env yet: everything works on this computer only. See README, step 2.");
-  }
+  openTunnel();
 
   process.stdout.write("\n  waiting for the website and console ");
   await waitFor(`http://127.0.0.1:${WEB_PORT}/terms`, [200], 120);
   await waitFor(`http://127.0.0.1:${CONSOLE_PORT}/login`, [200], 60);
   console.log("ready");
   printSummary(testers);
+};
+
+const openTunnel = () => {
+  if (TUNNEL === "cloudflare") {
+    if (!S.CLOUDFLARE_TUNNEL_TOKEN) die("TUNNEL=cloudflare needs CLOUDFLARE_TUNNEL_TOKEN in test-env.env.");
+    if (!has("cloudflared")) die("cloudflared is not installed: winget install --id Cloudflare.cloudflared");
+    say("Connecting the Cloudflare Tunnel");
+    startProcess("tunnel", "cloudflared", ["tunnel", "--no-autoupdate", "run", "--token", S.CLOUDFLARE_TUNNEL_TOKEN]);
+    return;
+  }
+  if (TUNNEL !== "tailscale") return;
+  if (!has("tailscale")) {
+    console.log("\n  Tailscale is not installed: everything works on this computer only. See README, step 1.");
+    return;
+  }
+  if (!TS_NAME) {
+    console.log("\n  Tailscale is installed but not connected: open Tailscale, log in, then start again. Until then everything works on this computer only.");
+    return;
+  }
+  say("Opening Tailscale Funnel (the first time it may print a link: open it, approve, and it carries on)");
+  for (const part of ["web", "console", "api"]) {
+    try {
+      run("tailscale", ["funnel", "--bg", `--https=${FUNNEL_PORTS[part]}`, `http://127.0.0.1:${LOCAL_PORTS[part]}`]);
+    } catch {
+      console.log(`  Could not open Funnel for the ${part} (port ${FUNNEL_PORTS[part]}). See README, step 1, then start again.`);
+      return;
+    }
+  }
+};
+
+const closeTunnel = () => {
+  stopProcess("tunnel");
+  if (TUNNEL === "tailscale" && has("tailscale"))
+    for (const port of Object.values(FUNNEL_PORTS)) run("tailscale", ["funnel", `--https=${port}`, "off"], { quiet: true, check: false });
 };
 
 const statusCmd = async () => {
@@ -396,7 +448,11 @@ const statusCmd = async () => {
   await check("Edge functions", `${LOCAL_API}/functions/v1/place-order`, [200, 401, 405], 30_000);
   await check("Website", `http://127.0.0.1:${WEB_PORT}/terms`);
   await check("Business Console", `http://127.0.0.1:${CONSOLE_PORT}/login`);
-  say("Through the tunnel (what testers reach)");
+  if (!isPublic) {
+    console.log("\n  No public address yet (Tailscale not set up or not connected): testers cannot reach it. See README, step 1.");
+    return;
+  }
+  say(`Through ${TUNNEL === "cloudflare" ? "the Cloudflare Tunnel" : "Tailscale Funnel"} (what testers reach)`);
   await check("API", `${API_URL}/auth/v1/health`, [200, 401], 15_000);
   await check("Website", `${WEB_URL}/terms`, [200], 15_000);
   await check("Business Console", `${CONSOLE_URL}/login`, [200], 15_000);
@@ -431,7 +487,8 @@ const reset = async () => {
 };
 
 const stop = () => {
-  for (const name of ["tunnel", "console", "web", "functions"]) stopProcess(name);
+  closeTunnel();
+  for (const name of ["console", "web", "functions"]) stopProcess(name);
   say("Stopping the test stack (data is kept)");
   supabase(["stop"], { check: false });
 };
@@ -458,10 +515,13 @@ switch (command) {
     // The public (anon) key the Android test apps need; it is safe to put in an app.
     const st = status();
     if (!st) die("The test environment is not running. Start it first: npm run test-env -- start");
+    if (!isPublic) die("There is no public address yet, so phones could not reach the API. Set up Tailscale (README step 1), start again, then run app-keys.");
     console.log(`Run these once in apps/mobile and again in apps/rider (after eas init):\n
+  eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value ${API_URL} --visibility plaintext --force
   eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value ${st.ANON_KEY} --visibility plaintext --force
   eas build --profile test --platform android\n
-The apps reach the test API at ${API_URL} (set in eas.json, "test" profile).`);
+The apps will reach the test API at ${API_URL}. If this address ever changes (renamed computer
+or tailnet), run these again and rebuild the apps.`);
     break;
   }
   case "prepare":

@@ -6,11 +6,14 @@ area, staff pack in the Business Console, riders deliver with the delivery app a
 
 | What | Address | Who |
 |---|---|---|
-| Website | https://test.zrainbowpride.com | Customers and business buyers on laptops (and iPhones) |
-| Business Console | https://console-test.zrainbowpride.com | HQ, dark-store and godown staff, support, retailers (Partner area) |
-| API | https://api-test.zrainbowpride.com | Used by the apps; nobody opens it directly |
+| Website | `https://<computer>.<tailnet>.ts.net` | Customers and business buyers on laptops (and iPhones) |
+| Business Console | the same address with `:8443` | HQ, dark-store and godown staff, support, retailers (Partner area) |
+| API | the same address with `:10000` | Used by the apps; nobody opens it directly |
 | RATION Test app | Android APK (step 5) | Customers |
 | RATION Delivery Test app | Android APK (step 5) | Riders and van drivers |
+
+The start command prints the exact addresses. They come from Tailscale Funnel: free, no credit
+card, no change to zrainbowpride.com or its email.
 
 It is separate from production and from the developer stack: its own database, its own keys, test
 data only. Online payments stay off (pay on delivery) until Razorpay test keys are added, and only
@@ -19,44 +22,37 @@ the people in your testers list can log in, each with a fixed code you give them
 ## What you need on the computer (Windows)
 
 - Docker Desktop (running), Node.js 22, Git, and this repository (`npm install` once).
-- `cloudflared`: in PowerShell, `winget install --id Cloudflare.cloudflared`.
+- Tailscale (step 1).
 - The computer stays on, awake and online while people are testing (Settings > Power: never sleep
   when plugged in).
 
-## Step 1. Move zrainbowpride.com's DNS to Cloudflare (once, email-safe)
+## Step 1. Tailscale (once, about 10 minutes, free)
 
-Your email (MX, SPF, DMARC) depends on these records, so copy them before switching.
+Tailscale Funnel gives this computer a public https address so testers' phones and laptops reach
+it over the internet. Testers install nothing; they just open the links.
 
-1. In DirectAdmin, open **DNS Management** for zrainbowpride.com and take a screenshot of every
-   record (or export the zone).
-2. Create a free Cloudflare account, **Add a site**: `zrainbowpride.com`, choose the **Free** plan.
-   Cloudflare scans and imports the existing records.
-3. Compare Cloudflare's list with your screenshot, record by record. Make sure these are present
-   and identical: every **MX** record, the **SPF** TXT (`v=spf1 ...`), the **DMARC** TXT
-   (`_dmarc`), and the A/CNAME records for `mail`, `webmail`, `ftp` and the website. Set **every
-   imported record** to **DNS only** (grey cloud), so the website and email keep working exactly as
-   before; only the test addresses from step 2 go through Cloudflare.
-4. Cloudflare shows two nameservers. At your domain registrar (where you renew the domain), first
-   check **DNSSEC**: if it is on, turn it off and wait an hour (otherwise the domain stops working
-   when the nameservers change). Then replace the current nameservers with Cloudflare's two. It can
-   take a few hours.
-5. When Cloudflare says the site is **Active**, send a test email to and from tech@zrainbowpride.com.
+1. Download Tailscale for Windows from tailscale.com/download and install it.
+2. Click the Tailscale icon near the clock > **Log in**, and sign in with Google using
+   **zrainbowpride.tech@gmail.com**. Choose the free **Personal** plan if asked; no card is needed.
+3. Rename the computer so the address is readable: open login.tailscale.com > **Machines** > the
+   three dots next to this computer > **Edit machine name** > `ration-pc`.
+4. Optional, nicer address: login.tailscale.com > **DNS** > **Tailnet name** > **Rename tailnet**
+   and pick one of the suggested names (for example `fluffy-lemur`). Do this now, before building
+   the apps: the apps remember the address.
+5. Open a **new** PowerShell window and run `tailscale status`. It should list `ration-pc`.
 
-## Step 2. Create the tunnel (once)
+Your address is then `https://ration-pc.<tailnet name>.ts.net`.
 
-1. Cloudflare dashboard > **Zero Trust** > **Networks** > **Tunnels** > **Create a tunnel** >
-   **Cloudflared**, name it `ration-test`.
-2. On the install screen, copy the long **token** from the command shown (the part after
-   `--token`). Put it in `infra/test-env/test-env.env` as `CLOUDFLARE_TUNNEL_TOKEN=...`
-   (the file is created the first time you run the start command; it is private, never share it).
-   You do not need to run Cloudflare's install command: the start command runs the tunnel for you.
-3. Add three **Public hostnames** to the tunnel:
+The first time you run the start command (step 4), Tailscale prints a link to switch on HTTPS
+and Funnel for your account. Open it, click **Enable**, and the start command carries on by itself.
+The first visit to each address can take up to a minute while Tailscale gets its certificate.
 
-   | Subdomain | Domain | Service |
-   |---|---|---|
-   | `test` | zrainbowpride.com | `http://localhost:3100` |
-   | `console-test` | zrainbowpride.com | `http://localhost:3200` |
-   | `api-test` | zrainbowpride.com | `http://localhost:55321` |
+## Step 2. (Nothing to do)
+
+Step 2 used to be setting up a Cloudflare Tunnel; Tailscale replaces it. If you ever move the
+domain's DNS to Cloudflare and want `test.zrainbowpride.com` style addresses instead, set
+`TUNNEL=cloudflare`, the three `TEST_*_URL` addresses and `CLOUDFLARE_TUNNEL_TOKEN` in
+`test-env.env`, and install `cloudflared`. Then rebuild the apps (step 5).
 
 ## Step 3. List your testers
 
@@ -86,7 +82,7 @@ npm run test-env -- start
 
 The first run downloads the database images and builds the website and console (10 to 20
 minutes). Later starts take a minute or two. It ends with the addresses and a summary. Check
-everything, including the tunnel: `npm run test-env -- status`.
+everything, including what testers reach through Tailscale: `npm run test-env -- status`.
 
 Then, logged in to the Business Console as admin:
 
@@ -113,7 +109,8 @@ cd ..\..
 npm run test-env -- app-keys
 ```
 
-`app-keys` prints two commands; run them in `apps\mobile` and again in `apps\rider`. Each build
+`app-keys` prints three commands (the API address, the public app key, the build); run them in
+`apps\mobile` and again in `apps\rider`. Each build
 takes about 15 minutes in Expo's cloud and gives a download link and QR code: share the RATION Test
 link with customers and the RATION Delivery Test link with riders. Android asks to allow installing
 from the browser the first time. Rebuild only when the apps change (I will tell you when).
@@ -169,7 +166,8 @@ in `infra/test-env/.logs/` on macOS and Linux.
   never send them to anyone or paste them in chat.
 - The environment generates its own secret keys on first start (`.workdir/secrets.json`). Do not
   delete that file, or every login and app build stops working until you rebuild the apps.
-- Only the three addresses above go through the tunnel. The database admin tool (Studio) is off.
+- Only the three addresses above are public (Funnel opens only them, and `stop` closes them). The
+  database admin tool (Studio) is off.
   Use the computer on a trusted network (home or office Wi-Fi, not public Wi-Fi), and stop the
   environment when nobody is testing.
 - Use test data only: no real customer payments. When you add Razorpay keys here, use test-mode

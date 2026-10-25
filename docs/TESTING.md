@@ -4,13 +4,17 @@ For the soft-launch test with real people on real devices, on the test environme
 (`infra/test-env/README.md`). Nothing is simulated: every order is placed, packed, confirmed,
 delivered and supported by a person.
 
+The website and Business Console addresses are the ones the start command prints (with Tailscale
+Funnel: `https://<computer>.<tailnet>.ts.net` for the website and the same address with `:8443`
+for the console). The owner sends them to testers with their login code.
+
 ## Who uses what
 
 | Role (testers.csv) | Uses | Device |
 |---|---|---|
-| `customer` | RATION Test app (APK) or https://test.zrainbowpride.com | Android phone or laptop |
+| `customer` | RATION Test app (APK) or the website | Android phone or laptop |
 | `business` | Same app or website, **B2B** section | Phone or laptop |
-| `partner` | https://console-test.zrainbowpride.com, Partner area | Phone browser or laptop |
+| `partner` | Business Console, Partner area | Phone browser or laptop |
 | `rider` | RATION Delivery Test app (APK) | Android phone with GPS and data |
 | `staff` | Business Console: Orders, Stock register, Ops (photo orders, cash and UPI) | Laptop or tablet |
 | `support` | Business Console: Support (inbox, tickets, new ticket) | Laptop |

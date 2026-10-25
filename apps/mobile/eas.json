@@ -29,7 +29,6 @@
       },
       "env": {
         "APP_VARIANT": "test",
-        "EXPO_PUBLIC_SUPABASE_URL": "https://api-test.zrainbowpride.com",
         "EXPO_PUBLIC_ONLINE_PAYMENTS": "off",
         "EXPO_PUBLIC_MAPS_PROVIDER": "osm"
       }
