@@ -104,6 +104,9 @@ export interface TicketAction {
   created_at: string;
 }
 
+/** The ticket's order with its timeline, for the agent's context panel. */
+export type TicketOrder = Order & { order_events?: { status: string; note: string | null; created_at: string }[] };
+
 export interface CustomerSummary {
   orders: number;
   tickets: number;
@@ -245,7 +248,7 @@ export const createSupportDeskApi = (client: Client) => ({
     for (const r of [t, m, items, refunds, approvals, actions]) if (r.error) throw r.error;
     if (!t.data) return null;
     const ticket = t.data as unknown as Ticket & { profiles: { full_name: string | null; phone: string | null; wallet_balance: number } | null };
-    let order: (Order & { order_events?: { status: string; note: string | null; created_at: string }[] }) | null = null;
+    let order: TicketOrder | null = null;
     let payments: { id: string; provider: string; method: string; amount: number; status: string; collected_via: string | null }[] = [];
     if (ticket.order_id) {
       const [o, p] = await Promise.all([
@@ -254,7 +257,7 @@ export const createSupportDeskApi = (client: Client) => ({
       ]);
       if (o.error) throw o.error;
       if (p.error) throw p.error;
-      order = o.data as unknown as typeof order;
+      order = o.data as unknown as TicketOrder | null;
       payments = (p.data ?? []) as typeof payments;
     }
     const { data: summary } = await client.rpc("support_customer_summary", { p_user_id: ticket.user_id });

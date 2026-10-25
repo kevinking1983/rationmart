@@ -127,3 +127,20 @@ test("customer sends a photo of a handwritten list", async ({ page }) => {
   await page.waitForURL(/\/account\/orders/, { timeout: 60_000 });
   await expect(page.getByText(/we are building your bill/)).toBeVisible();
 });
+
+test("customer gets help with a delivered order and sees the ticket", async ({ page }) => {
+  await mockGeocoders(page);
+  await login(page);
+  // The first test's order was delivered by the rider simulator.
+  await page.goto("/account/orders");
+  await page.getByRole("link").filter({ hasText: "Delivered" }).first().click();
+  await page.getByRole("link", { name: "Get help with this order" }).click();
+  await expect(page.getByRole("heading", { name: "Get help" })).toBeVisible();
+  await page.getByLabel("An item is missing").check();
+  await page.getByRole("checkbox").first().check();
+  await page.getByPlaceholder(/For example/).fill("One packet was not in the bag.");
+  await page.getByRole("button", { name: "Send to RATION support" }).click();
+  await page.waitForURL(/\/help\/[0-9a-f-]{36}/, { timeout: 60_000 });
+  await expect(page.getByText(/#RTT\d{2}-\d{7}/)).toBeVisible();
+  await expect(page.getByText("One packet was not in the bag.")).toBeVisible();
+});
