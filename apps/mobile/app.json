@@ -41,7 +41,15 @@
           "imageWidth": 120
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "RATION uses your photos so you can send a picture of your shopping list.",
+          "cameraPermission": "RATION uses the camera so you can photograph your shopping list.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

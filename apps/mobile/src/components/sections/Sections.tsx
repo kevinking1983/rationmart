@@ -46,7 +46,7 @@ export function WaitlistButton({ section, joined }: { section: Section; joined: 
   return <Button title="Notify me" variant="accent" loading={join.isPending} onPress={() => join.mutate()} />;
 }
 
-/** Shown instead of the catalogue when a section is switched off (or B2B, until its ordering opens). */
+/** Shown instead of the catalogue when a section is switched off. */
 export function SectionClosed({ status }: { status: SectionStatus }) {
   return (
     <View style={styles.notice}>

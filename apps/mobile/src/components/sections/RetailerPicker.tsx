@@ -1,0 +1,70 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useQuery } from "@tanstack/react-query";
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+
+import { Button, Typography } from "@/components/ui";
+import { colors, radius, spacing } from "@/constants/theme";
+import { b2bApi } from "@/lib/api/b2b";
+import { queryKeys } from "@/lib/query";
+import { useLocation } from "@/stores/location";
+import { formatInr } from "@ration/shared";
+
+const km = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`);
+
+/** B2B: wholesale shops delivering to the address. Choosing one opens its catalogue. */
+export function RetailerPicker() {
+  const location = useLocation((s) => s.location);
+  const choose = useLocation((s) => s.chooseRetailer);
+  const retailers = useQuery({
+    queryKey: queryKeys.retailers(location?.lat ?? 0, location?.lng ?? 0),
+    queryFn: () => b2bApi.retailers(location!.lat, location!.lng),
+    enabled: !!location,
+  });
+  if (retailers.isLoading) return <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />;
+  const list = retailers.data ?? [];
+  return (
+    <ScrollView
+      contentContainerStyle={styles.scroll}
+      showsVerticalScrollIndicator={false}
+      refreshControl={<RefreshControl refreshing={retailers.isFetching} onRefresh={() => { void retailers.refetch(); }} tintColor={colors.primary} />}
+    >
+      <Typography variant="title">Wholesale shops near you</Typography>
+      <Typography tone="muted">Order in bulk for your shop, office or kitchen. The shop confirms stock before your order is final, and you pay after it is confirmed.</Typography>
+      {list.length === 0 ? (
+        <View style={styles.empty}>
+          <Ionicons name="storefront-outline" size={40} color={colors.primaryLight} />
+          <Typography tone="muted" center>No B2B shops deliver to this address yet.</Typography>
+        </View>
+      ) : (
+        list.map((r) => (
+          <View key={r.id} style={styles.card}>
+            <View style={styles.top}>
+              <View style={{ flex: 1 }}>
+                <Typography variant="heading">{r.name}</Typography>
+                <Typography variant="caption" tone="muted">{r.address} · {km(r.distance_m)}</Typography>
+              </View>
+              {r.is_open ? null : (
+                <View style={styles.closed}>
+                  <Typography variant="caption" tone="danger" weight="semibold">Closed</Typography>
+                </View>
+              )}
+            </View>
+            <Typography variant="caption" tone="muted">
+              Minimum order {formatInr(r.min_order_amount)} · delivery {r.delivery_fee ? formatInr(r.delivery_fee) : "free"}
+              {r.free_delivery_above && r.delivery_fee ? ` (free above ${formatInr(r.free_delivery_above)})` : ""} · {r.delivery_mode === "self" ? "delivered by the shop" : "delivered by RATION"}
+            </Typography>
+            <Button title="Shop here" size="sm" disabled={!r.is_open} onPress={() => choose(r)} />
+          </View>
+        ))
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { padding: spacing.lg, paddingBottom: 120, gap: spacing.md },
+  empty: { alignItems: "center", gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
+  top: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+  closed: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.dangerTint },
+});

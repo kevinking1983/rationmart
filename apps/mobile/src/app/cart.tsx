@@ -6,10 +6,12 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BillSummary } from "@/components/checkout/BillSummary";
+import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
 import { CartLineRow } from "@/components/checkout/CartLineRow";
 import { OptionCard } from "@/components/checkout/OptionCard";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
+import { useBusinessProfile } from "@/lib/api/b2b";
 import { catalogApi } from "@/lib/api/catalog";
 import { couponsApi } from "@/lib/api/coupons";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
@@ -20,8 +22,8 @@ import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { formatSlot, priceChangedTotal } from "@ration/api";
-import { computeBill, formatInr, type PaymentMethod } from "@ration/shared";
+import { deliveryPromise, formatSlot, priceChangedTotal } from "@ration/api";
+import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 type PayChoice = "online" | "cod" | "ration_wallet";
 const TIPS = [0, 1000, 2000, 3000];
@@ -48,10 +50,15 @@ export default function CartScreen() {
   const coupons = useQuery({ queryKey: queryKeys.coupons, queryFn: couponsApi.list });
   const coupon = useMemo(() => coupons.data?.find((c) => c.code.toUpperCase() === (couponCode ?? "").toUpperCase()) ?? null, [coupons.data, couponCode]);
 
-  const bill = useMemo(
-    () => computeBill(lines, store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 }, coupon, tip),
-    [lines, store, coupon, tip],
-  );
+  // B2B: the shop's prices plus its delivery fee; no coupon, tip or RATION fees.
+  const b2b = section === "b2b";
+  const bill = useMemo(() => {
+    const fees = store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 };
+    return b2b ? computeB2bBill(lines, fees) : computeBill(lines, fees, coupon, tip);
+  }, [b2b, lines, store, coupon, tip]);
+  const business = useBusinessProfile(b2b);
+  // B2B orders need a business profile and the shop's minimum (computeB2bBill reports it as coupon_error).
+  const b2bBlocked = b2b && (!business.data || !!bill.coupon_error);
   // Saved carts keep the price from when an item was added; bring them up to date.
   const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
   const prices = useQuery({
@@ -68,7 +75,7 @@ export default function CartScreen() {
   const payable = quoted?.shape === orderShape ? quoted.total : bill.total;
   // 2-day orders are delivered in a slot chosen here.
   const twoDay = section === "two_day";
-  const slots = useQuery({ queryKey: ["slots", store?.id ?? ""], queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
+  const slots = useQuery({ queryKey: queryKeys.slots(store?.id ?? ""), queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
 
   const walletBalance = profile?.wallet_balance ?? 0;
   const addressId = location?.addressId ?? null;
@@ -86,11 +93,12 @@ export default function CartScreen() {
           address_id: addressId,
           items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })),
           payment_method: method,
-          coupon_code: bill.coupon_code,
-          tip,
+          coupon_code: b2b ? null : bill.coupon_code,
+          tip: b2b ? 0 : tip,
           note: note.trim() || null,
           expected_total: payable,
           slot_start: twoDay ? slot : null,
+          section,
         },
         idempotencyKey.current,
       );
@@ -137,7 +145,7 @@ export default function CartScreen() {
     setCoupon(match.code);
   };
 
-  const canPlace = serviceable && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= payable) && (!twoDay || !!slot) && sectionStatus?.has_access !== false;
+  const canPlace = serviceable && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= payable) && (!twoDay || !!slot) && sectionStatus?.has_access !== false && !b2bBlocked;
 
   const confirmPlace = () => {
     if (!addressId) {
@@ -172,7 +180,7 @@ export default function CartScreen() {
         {store ? (
           <View style={styles.eta}>
             <Ionicons name="time-outline" size={18} color={colors.primary} />
-            <Typography variant="label" weight="semibold">{twoDay ? "2-day delivery in your slot" : `Delivery in ${store.promised_minutes} minutes`}</Typography>
+            <Typography variant="label" weight="semibold">{twoDay ? "2-day delivery in your slot" : b2b ? deliveryPromise(section, store) : `Delivery in ${store.promised_minutes} minutes`}</Typography>
             <Typography variant="caption" tone="muted">· {lines.length} {lines.length === 1 ? "item" : "items"}</Typography>
           </View>
         ) : null}
@@ -188,36 +196,48 @@ export default function CartScreen() {
 
         {belowMinimum && store ? (
           <View style={styles.notice}>
-            <Typography variant="caption" tone="accent">Add {formatInr(store.min_order_amount - bill.subtotal)} more to avoid the small order fee.</Typography>
+            <Typography variant="caption" tone="accent">
+              {b2b ? `${store.name}'s minimum order is ${formatInr(store.min_order_amount)}. Add ${formatInr(store.min_order_amount - bill.subtotal)} more to order.` : `Add ${formatInr(store.min_order_amount - bill.subtotal)} more to avoid the small order fee.`}
+            </Typography>
           </View>
         ) : null}
 
-        <Typography variant="heading" style={styles.section}>Coupon</Typography>
-        <View style={styles.couponRow}>
-          <View style={{ flex: 1 }}>
-            <TextField placeholder="Enter coupon code" autoCapitalize="characters" autoCorrect={false} value={couponInput} onChangeText={setCouponInput} error={bill.coupon_error} />
+        {b2b ? (
+          <View style={styles.section}>
+            <BusinessProfileCard
+              footer={`${store?.name ?? "The shop"} confirms stock${store?.confirm_minutes ? ` within ${store.confirm_minutes} minutes` : ""}. If anything changes, you review it before the order is final, and you pay only after it is confirmed.`}
+            />
           </View>
-          <Button title={couponCode ? "Remove" : "Apply"} variant="secondary" onPress={couponCode ? () => { setCoupon(null); setCouponInput(""); } : applyCoupon} />
-        </View>
-        {coupons.data?.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {coupons.data.map((c) => (
-              <Pressable key={c.id} onPress={() => { setCouponInput(c.code); setCoupon(c.code); setError(null); }} style={[styles.chip, couponCode === c.code && styles.chipActive]}>
-                <Typography variant="caption" weight="bold" style={{ color: couponCode === c.code ? colors.textOnPrimary : colors.primary }}>{c.code}</Typography>
-                <Typography variant="caption" style={{ color: couponCode === c.code ? colors.textOnPrimary : colors.textMuted }}>{c.title}</Typography>
-              </Pressable>
-            ))}
-          </ScrollView>
-        ) : null}
+        ) : (
+          <>
+            <Typography variant="heading" style={styles.section}>Coupon</Typography>
+            <View style={styles.couponRow}>
+              <View style={{ flex: 1 }}>
+                <TextField placeholder="Enter coupon code" autoCapitalize="characters" autoCorrect={false} value={couponInput} onChangeText={setCouponInput} error={bill.coupon_error} />
+              </View>
+              <Button title={couponCode ? "Remove" : "Apply"} variant="secondary" onPress={couponCode ? () => { setCoupon(null); setCouponInput(""); } : applyCoupon} />
+            </View>
+            {coupons.data?.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                {coupons.data.map((c) => (
+                  <Pressable key={c.id} onPress={() => { setCouponInput(c.code); setCoupon(c.code); setError(null); }} style={[styles.chip, couponCode === c.code && styles.chipActive]}>
+                    <Typography variant="caption" weight="bold" style={{ color: couponCode === c.code ? colors.textOnPrimary : colors.primary }}>{c.code}</Typography>
+                    <Typography variant="caption" style={{ color: couponCode === c.code ? colors.textOnPrimary : colors.textMuted }}>{c.title}</Typography>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : null}
 
-        <Typography variant="heading" style={styles.section}>Tip your delivery partner</Typography>
-        <View style={styles.chips}>
-          {TIPS.map((t) => (
-            <Pressable key={t} onPress={() => setTip(t)} style={[styles.chip, tip === t && styles.chipActive]}>
-              <Typography variant="label" style={{ color: tip === t ? colors.textOnPrimary : colors.text }}>{t === 0 ? "No tip" : formatInr(t)}</Typography>
-            </Pressable>
-          ))}
-        </View>
+            <Typography variant="heading" style={styles.section}>Tip your delivery partner</Typography>
+            <View style={styles.chips}>
+              {TIPS.map((t) => (
+                <Pressable key={t} onPress={() => setTip(t)} style={[styles.chip, tip === t && styles.chipActive]}>
+                  <Typography variant="label" style={{ color: tip === t ? colors.textOnPrimary : colors.text }}>{t === 0 ? "No tip" : formatInr(t)}</Typography>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        )}
 
         <Typography variant="heading" style={styles.section}>Deliver to</Typography>
         <OptionCard
@@ -233,18 +253,25 @@ export default function CartScreen() {
         ) : null}
 
         <Typography variant="heading" style={styles.section}>Payment</Typography>
-        <View style={styles.options}>
-          <OptionCard icon="phone-portrait-outline" title="Pay online" subtitle="UPI, cards, netbanking and wallets via Razorpay" selected={pay === "online"} onPress={() => setPay("online")} />
-          <OptionCard icon="cash-outline" title="Cash on delivery" subtitle="Pay the delivery partner when your order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
-          <OptionCard
-            icon="wallet-outline"
-            title="RATION wallet"
-            subtitle={`Balance ${formatInr(walletBalance)}${walletBalance < payable ? " · not enough for this order" : ""}`}
-            selected={pay === "ration_wallet"}
-            disabled={walletBalance < payable}
-            onPress={() => setPay("ration_wallet")}
-          />
-        </View>
+        {b2b ? (
+          <View style={styles.options}>
+            <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
+            <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "online"} onPress={() => setPay("online")} />
+          </View>
+        ) : (
+          <View style={styles.options}>
+            <OptionCard icon="phone-portrait-outline" title="Pay online" subtitle="UPI, cards, netbanking and wallets via Razorpay" selected={pay === "online"} onPress={() => setPay("online")} />
+            <OptionCard icon="cash-outline" title="Cash on delivery" subtitle="Pay the delivery partner when your order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
+            <OptionCard
+              icon="wallet-outline"
+              title="RATION wallet"
+              subtitle={`Balance ${formatInr(walletBalance)}${walletBalance < payable ? " · not enough for this order" : ""}`}
+              selected={pay === "ration_wallet"}
+              disabled={walletBalance < payable}
+              onPress={() => setPay("ration_wallet")}
+            />
+          </View>
+        )}
 
         {twoDay ? (
           <>
@@ -283,7 +310,7 @@ export default function CartScreen() {
           <Typography variant="heading">{formatInr(payable)}</Typography>
         </View>
         <Button
-          title={pay === "online" ? "Pay and place order" : "Place order"}
+          title={b2b ? "Send order to the shop" : pay === "online" ? "Pay and place order" : "Place order"}
           variant="accent"
           size="lg"
           loading={place.isPending}

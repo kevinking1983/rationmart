@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import type { Address } from "@/lib/api/addresses";
+import { b2bApi, retailerAsStore, type Retailer } from "@/lib/api/b2b";
 import type { Section } from "@/lib/api/sections";
 import { findServingAll, type ServingStore } from "@/lib/api/stores";
 import { useCart } from "@/stores/cart";
@@ -20,7 +21,7 @@ interface LocationState {
   section: Section;
   /** The location serving each section at the delivery address. */
   stores: Partial<Record<Section, ServingStore>>;
-  /** stores[section]: the dark store or godown the current section orders from. */
+  /** stores[section]: the dark store, godown or (B2B) chosen wholesale shop the current section orders from. */
   store: ServingStore | null;
   /** idle: nothing chosen yet; resolving: looking up store; ready; unserviceable; error */
   status: "idle" | "resolving" | "ready" | "unserviceable" | "error";
@@ -31,6 +32,8 @@ interface LocationState {
   refreshStore: () => Promise<void>;
   clear: () => void;
   setSection: (section: Section) => void;
+  /** B2B: the shop being ordered from (null to pick another). */
+  chooseRetailer: (retailer: Retailer | null) => void;
 }
 
 const forSection = (section: Section, stores: Partial<Record<Section, ServingStore>>, located: boolean): Pick<LocationState, "store" | "status"> => {
@@ -88,7 +91,10 @@ export const useLocation = create<LocationState>()(
         const loc = get().location;
         if (!loc) return;
         try {
-          const stores = await findServingAll(loc.lat, loc.lng);
+          const [served, retailers] = await Promise.all([findServingAll(loc.lat, loc.lng), b2bApi.retailers(loc.lat, loc.lng)]);
+          // Keep the chosen B2B shop while it still delivers here, with its latest details.
+          const shop = retailers.find((r) => r.id === get().stores?.b2b?.id);
+          const stores = { ...served, ...(shop ? { b2b: retailerAsStore(shop) } : {}) };
           set({ stores, ...forSection(get().section, stores, true) });
         } catch (e) {
           set({ status: "error", error: e instanceof Error ? e.message : "Could not check serviceability" });
@@ -96,6 +102,11 @@ export const useLocation = create<LocationState>()(
       },
 
       clear: () => set({ location: null, stores: {}, store: null, status: "idle", error: null }),
+
+      chooseRetailer: (retailer) => {
+        const stores = { ...get().stores, b2b: retailer ? retailerAsStore(retailer) : undefined };
+        set({ stores, ...(get().section === "b2b" ? forSection("b2b", stores, !!get().location) : {}) });
+      },
 
       setSection: (section) => {
         if (section === get().section) return;

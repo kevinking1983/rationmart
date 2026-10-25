@@ -1,17 +1,22 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect } from "react";
+import * as WebBrowser from "expo-web-browser";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { BillSummary } from "@/components/checkout/BillSummary";
+import { OptionCard } from "@/components/checkout/OptionCard";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { MapOrFallback } from "@/components/orders/MapOrFallback";
 import { RateItem } from "@/components/orders/RateItem";
 import { isActive, isCancellable, STATUS_LABEL, STATUS_STEPS, stepIndex } from "@/components/orders/status";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
-import { coerceOrderError, ordersApi, type Order } from "@/lib/api/orders";
+import { b2bApi } from "@/lib/api/b2b";
+import { coerceOrderError, ordersApi, type Order, type OrderItem } from "@/lib/api/orders";
+import { openRazorpayCheckout, PaymentCancelled } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
@@ -33,6 +38,13 @@ const toBill = (o: Order): Bill => ({
   coupon_code: o.coupon_code,
   coupon_error: null,
 });
+
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+
+/** "1 kg × 3", or what the shop changed while the customer reviews it. */
+const quantityLine = (i: OrderItem, items: OrderItem[]) =>
+  `${i.unit_label} × ${i.change === "reduced" ? `${i.original_quantity} → ${i.quantity}` : i.change === "removed" ? `${i.original_quantity} (not available)` : i.quantity}` +
+  (i.change === "substitute" ? ` · substitute for ${items.find((x) => x.id === i.substitute_for)?.name ?? "an item"}` : "");
 
 export default function OrderScreen() {
   const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
@@ -65,7 +77,39 @@ export default function OrderScreen() {
     onError: (e) => Alert.alert("Could not cancel", coerceOrderError(e)),
   });
 
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: queryKeys.order(id) });
+    void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
+  };
+  // Pay online for an order waiting for payment (B2B after confirmation, an accepted photo bill).
+  const payOnline = async () => {
+    const result = await ordersApi.pay(id);
+    if (!result.checkout) return;
+    try {
+      const success = await openRazorpayCheckout(result.checkout);
+      await ordersApi.verifyPayment({ order_id: id, ...success });
+    } catch (e) {
+      if (e instanceof PaymentCancelled) return;
+      throw e;
+    }
+  };
+  const pay = useMutation({ mutationFn: payOnline, onSettled: refresh, onError: (e) => Alert.alert("Payment failed", coerceOrderError(e)) });
+  // The shop's changes (or a bill built from a photo) wait for the customer to accept or decline.
+  const [payBy, setPayBy] = useState<"cod" | "upi" | null>(null);
+  const respond = useMutation({
+    mutationFn: async (accept: boolean) => {
+      const status = await ordersApi.respond(id, accept, accept && payBy ? payBy : undefined);
+      if (status === "pending_payment") await payOnline();
+    },
+    onSettled: refresh,
+    onError: (e) => Alert.alert("Could not update the order", coerceOrderError(e)),
+  });
+  const billPhotoPath = order.data?.bill_photo_path ?? null;
+  const billUrl = useQuery({ queryKey: ["bill-photo", billPhotoPath], queryFn: () => b2bApi.photoUrl(billPhotoPath!), enabled: !!billPhotoPath, staleTime: 30 * 60_000 }).data;
+
   const o = order.data;
+  const reviewing = !!o && (o.status === "pending_payment" || o.status.startsWith("awaiting"));
+  const chosenPay = payBy ?? (o?.payment_method === "cod" ? "cod" : "upi");
   const back = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/orders"));
 
   const reorder = () => {
@@ -106,6 +150,71 @@ export default function OrderScreen() {
                 <Typography weight="semibold" tone="success">Order placed</Typography>
                 <Typography variant="caption" tone="muted">We have sent it to {`the store`}. Sit tight.</Typography>
               </View>
+            </View>
+          ) : null}
+
+          {o.status === "awaiting_confirmation" ? (
+            <View style={styles.info}>
+              <Ionicons name="hourglass-outline" size={22} color={colors.goldText} />
+              <Typography variant="label" style={{ flex: 1 }}>
+                The shop is checking stock{o.respond_by ? ` (by ${time(o.respond_by)})` : ""}. If anything changes, you will review it here before the order is final.
+              </Typography>
+            </View>
+          ) : null}
+
+          {o.status === "awaiting_customer" ? (
+            <View style={[styles.card, styles.highlight]}>
+              <Typography variant="heading">{o.photo_request_id ? "Your bill is ready" : "The shop suggested changes"}</Typography>
+              <Typography variant="label" tone="muted">
+                Check the items and total below{o.respond_by ? `, and accept by ${time(o.respond_by)}` : ""}. Declining cancels the order.
+              </Typography>
+              {billUrl ? (
+                <Pressable onPress={() => void WebBrowser.openBrowserAsync(billUrl)} accessibilityRole="imagebutton" accessibilityLabel="The shop's bill">
+                  <Image source={{ uri: billUrl }} style={styles.billPhoto} contentFit="contain" transition={150} />
+                </Pressable>
+              ) : null}
+              <View style={styles.options}>
+                {(["cod", "upi"] as const).map((m) => (
+                  <OptionCard
+                    key={m}
+                    icon={m === "cod" ? "cash-outline" : "phone-portrait-outline"}
+                    title={m === "cod" ? "Pay on delivery" : "Pay online now"}
+                    subtitle={m === "cod" ? "Cash or UPI when the order arrives" : "UPI, cards, netbanking and wallets via Razorpay"}
+                    selected={chosenPay === m}
+                    onPress={() => setPayBy(m)}
+                  />
+                ))}
+              </View>
+              <View style={styles.actions}>
+                <Button
+                  title={`Accept · ${formatInr(o.total)}`}
+                  variant="accent"
+                  loading={respond.isPending && respond.variables === true}
+                  disabled={respond.isPending}
+                  onPress={() => respond.mutate(true)}
+                  style={{ flex: 1 }}
+                />
+                <Button
+                  title="Decline"
+                  variant="secondary"
+                  loading={respond.isPending && respond.variables === false}
+                  disabled={respond.isPending}
+                  onPress={() =>
+                    Alert.alert("Decline this order?", "Declining cancels the order.", [
+                      { text: "Keep reviewing", style: "cancel" },
+                      { text: "Decline", style: "destructive", onPress: () => respond.mutate(false) },
+                    ])
+                  }
+                />
+              </View>
+            </View>
+          ) : null}
+
+          {o.status === "pending_payment" && o.payment_method !== "cod" ? (
+            <View style={[styles.card, styles.highlight]}>
+              <Typography variant="heading">Payment due</Typography>
+              <Typography variant="label" tone="muted">Your order is confirmed. Pay {formatInr(o.total)}{o.respond_by ? ` by ${time(o.respond_by)}` : ""} to keep it.</Typography>
+              <Button title={`Pay now · ${formatInr(o.total)}`} variant="accent" loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: spacing.sm }} />
             </View>
           ) : null}
 
@@ -155,7 +264,7 @@ export default function OrderScreen() {
             ) : null}
           </View>
 
-          {isActive(o.status) && o.status !== "pending_payment" ? (
+          {isActive(o.status) && !reviewing ? (
             <MapOrFallback riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
           ) : null}
 
@@ -169,11 +278,11 @@ export default function OrderScreen() {
           <View style={styles.card}>
             <Typography variant="heading" style={{ marginBottom: spacing.sm }}>{o.order_items.length} {o.order_items.length === 1 ? "item" : "items"}</Typography>
             {o.order_items.map((i) => (
-              <View key={i.id} style={styles.item}>
+              <View key={i.id} style={[styles.item, i.change === "removed" && styles.removed]}>
                 <ProductImage uri={i.image_url} size={44} />
                 <View style={{ flex: 1 }}>
-                  <Typography variant="label" numberOfLines={2}>{i.name}</Typography>
-                  <Typography variant="caption" tone="muted">{i.unit_label} × {i.quantity}</Typography>
+                  <Typography variant="label" numberOfLines={2} style={i.change === "removed" ? styles.strike : undefined}>{i.name}</Typography>
+                  <Typography variant="caption" tone={i.change ? "accent" : "muted"}>{quantityLine(i, o.order_items)}</Typography>
                   {o.status === "delivered" ? <RateItem productId={i.product_id} orderId={o.id} /> : null}
                 </View>
                 <Typography variant="label" weight="semibold">{formatInr(i.line_total)}</Typography>
@@ -183,7 +292,7 @@ export default function OrderScreen() {
 
           <BillSummary bill={toBill(o)} />
           <Typography variant="caption" tone="muted" style={{ marginTop: spacing.sm }}>
-            Paid via {o.payment_method === "cod" ? "cash on delivery" : o.payment_method === "ration_wallet" ? "RATION wallet" : "online payment"}
+            {reviewing ? "Pay" : "Paid"} via {o.payment_method === "cod" ? "cash on delivery" : o.payment_method === "ration_wallet" ? "RATION wallet" : "online payment"}
           </Typography>
 
           <Button title="Reorder these items" variant="primary" fullWidth onPress={reorder} style={{ marginTop: spacing.xl }} />
@@ -205,4 +314,11 @@ const styles = StyleSheet.create({
   stepDone: { backgroundColor: colors.primary, borderColor: colors.primary },
   track: { position: "absolute", top: 10, left: "12%", right: "12%", height: 2, backgroundColor: colors.border },
   item: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm },
+  removed: { opacity: 0.6 },
+  strike: { textDecorationLine: "line-through" },
+  info: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.accentTint },
+  highlight: { borderColor: colors.accent, gap: spacing.sm },
+  billPhoto: { width: "100%", height: 320, marginTop: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted },
+  options: { gap: spacing.sm, marginTop: spacing.xs },
+  actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
 });

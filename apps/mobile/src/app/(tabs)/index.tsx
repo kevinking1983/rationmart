@@ -1,8 +1,9 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { buildCategoryTree, categoryIcon, findCategory, type CategoryNode } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useMemo } from "react";
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CartBar } from "@/components/cart/CartBar";
@@ -12,6 +13,7 @@ import { SearchBar } from "@/components/catalog/SearchBar";
 import { SectionHeader } from "@/components/catalog/SectionHeader";
 import { ShelfRail } from "@/components/catalog/ShelfRail";
 import { DeliveryHeader } from "@/components/home/DeliveryHeader";
+import { RetailerPicker } from "@/components/sections/RetailerPicker";
 import { InviteOnlyNotice, SectionClosed, SectionSwitcher } from "@/components/sections/Sections";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -35,7 +37,7 @@ const FEATURED_SHELVES = [
 ];
 
 export default function HomeScreen() {
-  const { status, store, refreshStore, section } = useLocation();
+  const { status, store, location, refreshStore, section, chooseRetailer } = useLocation();
   const sectionStatus = useSectionStatus(section);
   const { width } = useWindowDimensions();
   const storeId = store?.id ?? "";
@@ -72,9 +74,11 @@ export default function HomeScreen() {
       <SectionSwitcher />
       <SearchBar />
       <View style={styles.body}>
-        {sectionStatus && (!sectionStatus.is_enabled || section === "b2b") ? (
-          // B2B ordering (retailer confirmation) opens in a later release; until then it is a waitlist.
+        {sectionStatus && !sectionStatus.is_enabled ? (
           <SectionClosed status={sectionStatus} />
+        ) : section === "b2b" && location && !store ? (
+          // B2B: pick a wholesale shop first (it then serves as the section's store).
+          sectionStatus ? <RetailerPicker /> : <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
         ) : status === "unserviceable" ? (
           <View style={styles.notice}>
             <Typography variant="heading">We are not here yet</Typography>
@@ -85,8 +89,27 @@ export default function HomeScreen() {
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
         ) : (
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
+            {section === "b2b" && store ? (
+              <View style={styles.shop}>
+                <Typography variant="label" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
+                  Shopping at <Typography variant="label" weight="bold">{store.name}</Typography>
+                </Typography>
+                <Pressable onPress={() => chooseRetailer(null)} hitSlop={8}>
+                  <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Change shop</Typography>
+                </Pressable>
+              </View>
+            ) : null}
             {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
             <BannerCarousel banners={banners.data ?? []} />
+
+            <Pressable onPress={() => router.push("/photo-order")} style={styles.photo}>
+              <Ionicons name="document-text-outline" size={28} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Have a handwritten list? Order with a photo</Typography>
+                <Typography variant="caption" tone="muted">Snap your list; we build the bill and you approve it before anything is final.</Typography>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.primary} />
+            </Pressable>
 
             <SectionHeader title="Shop by category" onSeeAll={() => router.push("/(tabs)/categories")} />
             {tree.map((dept) => (
@@ -118,4 +141,10 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: spacing.lg },
   dept: { paddingHorizontal: spacing.lg, marginTop: spacing.md },
   notice: { marginTop: spacing.xxxl, alignItems: "center", gap: spacing.md, padding: spacing.lg },
+  shop: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md },
+  photo: {
+    flexDirection: "row", alignItems: "center", gap: spacing.md,
+    marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md,
+    borderRadius: radius.lg, borderWidth: 1, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.primaryTint,
+  },
 });

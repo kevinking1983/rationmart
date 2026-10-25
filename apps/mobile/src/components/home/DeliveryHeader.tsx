@@ -8,17 +8,19 @@ import { useLocation } from "@/stores/location";
 
 export function DeliveryHeader() {
   const { location, store, status, section } = useLocation();
-  const eta = section === "two_day" ? "2 days, in your slot" : store ? `${store.promised_minutes} minutes` : "—";
+  const eta = section === "two_day" ? "2 days, in your slot" : section === "b2b" ? (store?.name ?? "—") : store ? `${store.promised_minutes} minutes` : "—";
+  // B2B names the chosen wholesale shop; with none chosen yet the home screen lists them.
+  const eyebrow = section === "b2b" && location ? (store ? "Wholesale from" : "B2B · choose a shop") : status === "ready" ? "Delivery in" : status === "unserviceable" ? "Not serviceable" : "Set your location";
 
   return (
     <View style={styles.wrap}>
       <Pressable onPress={() => router.push("/location")} style={styles.address}>
         <Typography variant="caption" tone="onDark" style={styles.eyebrow}>
-          {status === "ready" ? "Delivery in" : status === "unserviceable" ? "Not serviceable" : "Set your location"}
+          {eyebrow}
         </Typography>
         <View style={styles.row}>
           {status === "ready" ? (
-            <Typography variant="title" tone="onDark">{eta}</Typography>
+            <Typography variant="title" tone="onDark" numberOfLines={1}>{eta}</Typography>
           ) : null}
         </View>
         <View style={styles.row}>

@@ -24,4 +24,8 @@ export const queryKeys = {
   order: (orderId: string) => ["order", orderId] as const,
   wallet: (userId: string) => ["wallet", userId] as const,
   coupons: ["coupons"] as const,
+  slots: (storeId: string) => ["slots", storeId] as const,
+  retailers: (lat: number, lng: number) => ["retailers", lat.toFixed(4), lng.toFixed(4)] as const,
+  business: (userId: string) => ["business", userId] as const,
+  photoRequests: (userId: string) => ["photo-requests", userId] as const,
 };
