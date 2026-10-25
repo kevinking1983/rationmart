@@ -43,6 +43,8 @@ export const qk = {
   /** Without arguments this is a prefix of every inbox list. */
   supportInbox: (statuses?: readonly TicketStatus[], assignee?: string | null) => (statuses ? ["support-inbox", statuses.join(","), assignee ?? "all"] : ["support-inbox"]) as readonly string[],
   supportTicket: (id: string) => ["support-ticket", id] as const,
+  /** A linked ticket's number, by id. */
+  supportTicketNumber: (id: string | null) => ["support-ticket-number", id ?? ""] as const,
   /** Without a status this is a prefix of both lists (and the pending count in the menu). */
   supportApprovals: (status?: "pending" | "decided") => (status ? ["support-approvals", status] : ["support-approvals"]) as readonly string[],
   supportAgents: ["support-agents"] as const,

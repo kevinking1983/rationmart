@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { colors } from "@/constants/theme";
-import { registerForPush } from "@/lib/push";
+import { registerForPush, useNotificationTaps } from "@/lib/push";
 import { queryClient } from "@/lib/query";
 import { isRider, useAuth } from "@/stores/auth";
 
@@ -27,6 +27,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (status !== "loading") SplashScreen.hideAsync();
   }, [status]);
+  useNotificationTaps(status === "signed_in" && isRider(profile));
 
   if (status === "loading") return null;
   const rider = status === "signed_in" && isRider(profile);

@@ -21,10 +21,11 @@ import {
   type TicketMessage,
 } from "@/lib/api/support";
 import { queryKeys } from "@/lib/query";
+import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
-/** support_messages is not in the realtime publication, so the conversation polls. */
+/** New messages arrive over realtime; status and refunds (not published) are polled. */
 const POLL_MS = 15_000;
 
 const stamp = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -119,6 +120,19 @@ export default function HelpRequestScreen() {
   useEffect(() => {
     if (status) void qc.invalidateQueries({ queryKey: queryKeys.supportTickets(userId) });
   }, [status, qc, userId]);
+  // Live replies: support_messages is in the realtime publication and RLS hides internal notes.
+  useEffect(() => {
+    if (!id) return;
+    const channel = supabase
+      .channel(`support-ticket-${id}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_messages", filter: `ticket_id=eq.${id}` }, () => {
+        void qc.invalidateQueries({ queryKey: queryKeys.supportTicket(id) });
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [id, qc]);
   const refundCount = refunds.length;
   useEffect(() => {
     if (refundCount) void useAuth.getState().refreshProfile();

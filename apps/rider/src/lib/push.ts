@@ -1,6 +1,8 @@
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
+import { router } from "expo-router";
+import { useEffect } from "react";
 import { Platform } from "react-native";
 
 import { supabase } from "@/lib/supabase";
@@ -37,4 +39,14 @@ export const registerForPush = async (userId: string): Promise<void> => {
   } catch (e) {
     console.warn("push registration failed", e);
   }
+};
+
+/** Opens the order a tapped "new delivery" or "ready for pickup" notification is about. */
+export const useNotificationTaps = (enabled: boolean): void => {
+  const response = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!enabled || !response) return;
+    const data = response.notification.request.content.data as { order_id?: string };
+    if (data.order_id) router.push({ pathname: "/order/[id]", params: { id: data.order_id } });
+  }, [enabled, response]);
 };
