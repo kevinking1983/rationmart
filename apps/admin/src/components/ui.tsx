@@ -69,6 +69,8 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
 
 const badgeTone: Record<string, string> = {
   pending_payment: "bg-surface-muted text-muted",
+  awaiting_confirmation: "bg-danger-tint text-danger",
+  awaiting_customer: "bg-surface-muted text-muted",
   placed: "bg-accent-tint text-gold-text",
   accepted: "bg-accent-tint text-gold-text",
   packing: "bg-accent-tint text-gold-text",

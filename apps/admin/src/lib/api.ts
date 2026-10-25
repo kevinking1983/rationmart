@@ -1,11 +1,14 @@
 "use client";
 
-import { createAdminApi, createProfileApi, type StoreRow } from "@ration/api";
+import { createAdminApi, createPartnerApi, createProfileApi, describePartnerError, type StoreRow } from "@ration/api";
+import type { PaymentMethod } from "@ration/shared";
 
 import { supabase } from "./supabase";
 
 export const admin = createAdminApi(supabase);
 export const profileApi = createProfileApi(supabase);
+/** Order work at one location: the Partner area (retailers) and the Ops pages (RATION staff). */
+export const partner = createPartnerApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,
@@ -25,12 +28,32 @@ export const qk = {
   slotWindows: (storeId: string) => ["admin-slot-windows", storeId] as const,
   /** Without a product this is a prefix of every product's key, so invalidating it refreshes the whole location. */
   stockMovements: (storeId: string, productId?: string) => (productId ? ["admin-stock-movements", storeId, productId] : ["admin-stock-movements", storeId]) as readonly string[],
+  retailerMembers: (storeId: string) => ["admin-retailer-members", storeId] as const,
+  cash: (storeId: string | null, day: string) => ["admin-cash", storeId ?? "all", day] as const,
+  myShops: (userId: string) => ["partner-shops", userId] as const,
+  /** Without a group this is a prefix of every list at the location. */
+  locationOrders: (storeId: string, group?: string) => (group ? ["location-orders", storeId, group] : ["location-orders", storeId]) as readonly string[],
+  orderContact: (orderId: string) => ["order-contact", orderId] as const,
+  listing: (storeId: string) => ["location-listing", storeId] as const,
+  photoQueue: (storeId: string) => ["photo-queue", storeId] as const,
+  photoUrl: (path: string) => ["photo-url", path] as const,
 };
 
 export const KIND_LABEL: Record<StoreRow["kind"], string> = {
   dark_store: "Dark store · 10 min",
   godown: "Godown · 2 day",
   retailer: "Retailer · B2B",
+};
+
+export const CHANNEL_LABEL: Record<string, string> = { ten_min: "10-minute", two_day: "2-day slot", b2b: "B2B" };
+
+export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
+  cod: "Pay on delivery (cash or UPI)",
+  upi: "Online · UPI",
+  card: "Online · card",
+  netbanking: "Online · net banking",
+  wallet: "Online · wallet",
+  ration_wallet: "RATION wallet",
 };
 
 export const describeError = (e: unknown): string => {
@@ -45,10 +68,33 @@ export const describeError = (e: unknown): string => {
     NOT_A_RATION_LOCATION: "Stock can only be recorded at RATION dark stores and godowns.",
     BAD_REQUEST: "Check the details: quantities must be more than 0 and a transfer needs two different locations.",
     INVALID_QUANTITY: "Enter a whole number, 0 or more.",
+    USER_NOT_FOUND: "No RATION account uses that number. Ask them to log in to the RATION app or website once first, then add them again.",
+    ROLE_CONFLICT: "That number belongs to a RATION staff, admin or rider account, which cannot also be retailer staff.",
+    NOT_A_RETAILER: "Staff can only be added to retailer stores.",
   };
   const reserved = /^STOCK_BELOW_RESERVED:(\d+)$/.exec(m);
   if (reserved) return `Stock cannot go below ${reserved[1]}, the quantity held for open orders.`;
   if (/delivery_slot_windows_store_id_start_time_key/.test(m)) return "This godown already has a slot starting at that time.";
+  if (/stores_gstin_check/.test(m)) return "Enter a valid 15-character GSTIN, or leave it empty.";
+  if (/stores_confirm_minutes_check/.test(m)) return "Time to confirm must be 5 to 1440 minutes.";
   if (/row-level security|permission denied/i.test(m)) return "Only an admin can change this.";
   return map[m] ?? m;
+};
+
+/** Errors from order work, listings and photo bills (Partner area and Ops pages). */
+export const describeWorkError = (e: unknown): string => {
+  const m = e instanceof Error ? e.message : String(e);
+  const map: Record<string, string> = {
+    INVALID_QUANTITY: "Enter a whole number, 0 or more.",
+    EMPTY_CART: "Add at least one item to the bill.",
+    NOT_FOUND: "This request is no longer available. Refresh the queue.",
+    ORDER_NOT_FOUND: "This order is no longer available. Refresh the list.",
+    ADDRESS_NOT_FOUND: "The customer has deleted the delivery address for this request.",
+  };
+  const code = m.split(":")[0];
+  const reserved = /^STOCK_BELOW_RESERVED:(\d+)$/.exec(m);
+  if (reserved) return `Stock cannot go below ${reserved[1]}, the quantity held for open orders.`;
+  if (code === "PRODUCT_UNAVAILABLE") return "One of the products is not available any more. Remove it and try again.";
+  if (/mime type|Payload too large|exceeded the maximum/i.test(m)) return "Upload a JPG, PNG or WebP photo under 8 MB.";
+  return map[code] ?? describePartnerError(e);
 };

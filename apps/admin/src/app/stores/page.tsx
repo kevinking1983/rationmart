@@ -1,6 +1,6 @@
 "use client";
 
-import type { SlotWindowRow, StoreRow } from "@ration/api";
+import { GSTIN_PATTERN, type SlotWindowRow, type StoreRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -11,6 +11,8 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
   const qc = useQueryClient();
   const [f, setF] = useState(initial);
   const [fees, setFees] = useState({ min: rupees(initial.min_order_amount ?? 9900), delivery: rupees(initial.delivery_fee ?? 2500), free: rupees(initial.free_delivery_above ?? 19900) });
+  // Retailer contact numbers are stored as 91XXXXXXXXXX, like profiles; the form shows 10 digits.
+  const [contactPhone, setContactPhone] = useState((initial.contact_phone ?? "").replace(/^91(?=\d{10}$)/, ""));
   const [error, setError] = useState<string | null>(null);
   const kind = f.kind ?? "dark_store";
   const save = useMutation({
@@ -18,7 +20,15 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
       const lead = f.slot_lead_days ?? 1, days = f.slot_days ?? 3;
       const inRange = (v: number, lo: number, hi: number) => Number.isInteger(v) && v >= lo && v <= hi;
       if (kind === "godown" && !(inRange(lead, 0, 7) && inRange(days, 1, 14))) throw new Error("Slots can start 0 to 7 days after today and be offered for 1 to 14 days");
-      return admin.stores.upsert({ ...f, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat: Number(f.lat), lng: Number(f.lng), min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
+      const retailer: Partial<StoreRow> = {};
+      if (kind === "retailer") {
+        const gstin = (f.gstin ?? "").trim().toUpperCase();
+        if (!inRange(f.confirm_minutes ?? 30, 5, 1440)) throw new Error("Time to confirm must be 5 to 1440 minutes");
+        if (contactPhone && !/^[6-9]\d{9}$/.test(contactPhone)) throw new Error("Enter a 10-digit contact number, or leave it empty");
+        if (gstin && !GSTIN_PATTERN.test(gstin)) throw new Error("Enter a valid 15-character GSTIN, or leave it empty");
+        Object.assign(retailer, { delivery_mode: f.delivery_mode ?? "ration", confirm_minutes: f.confirm_minutes ?? 30, contact_phone: contactPhone ? `91${contactPhone}` : null, gstin: gstin || null });
+      }
+      return admin.stores.upsert({ ...f, ...retailer, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat: Number(f.lat), lng: Number(f.lng), min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.stores }); onDone(); },
     onError: (e) => setError(describeError(e)),
@@ -44,6 +54,17 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
           <Field label="Days of slots offered" value={String(f.slot_days ?? 3)} onChange={num("slot_days")} inputMode="numeric" />
         </>
       ) : null}
+      {kind === "retailer" ? (
+        <>
+          <Select label="Delivery" value={f.delivery_mode ?? "ration"} onChange={(e) => setF({ ...f, delivery_mode: e.target.value as StoreRow["delivery_mode"] })}>
+            <option value="self">Shop delivers</option>
+            <option value="ration">RATION delivers (rider collects when ready)</option>
+          </Select>
+          <Field label="Minutes to confirm an order" value={String(f.confirm_minutes ?? 30)} onChange={num("confirm_minutes")} inputMode="numeric" />
+          <Field label="Contact phone" value={contactPhone} onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, "").slice(-10))} inputMode="numeric" maxLength={10} placeholder="10-digit mobile" />
+          <Field label="GSTIN" value={f.gstin ?? ""} onChange={(e) => setF({ ...f, gstin: e.target.value.toUpperCase() })} maxLength={15} placeholder="Optional" />
+        </>
+      ) : null}
       <Field label="Minimum order (₹)" value={fees.min} onChange={(e) => setFees({ ...fees, min: e.target.value })} inputMode="decimal" />
       <Field label="Delivery fee (₹)" value={fees.delivery} onChange={(e) => setFees({ ...fees, delivery: e.target.value })} inputMode="decimal" />
       <Field label="Free delivery above (₹)" value={fees.free} onChange={(e) => setFees({ ...fees, free: e.target.value })} inputMode="decimal" />
@@ -52,6 +73,7 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
         <Checkbox label="Open for orders" checked={f.is_open ?? true} onChange={(e) => setF({ ...f, is_open: e.target.checked })} />
         {kind === "dark_store" ? <Checkbox label="Assign riders automatically when packing starts (nearest free online rider)" checked={f.auto_assign_riders ?? true} onChange={(e) => setF({ ...f, auto_assign_riders: e.target.checked })} /> : null}
         {kind === "godown" && initial.kind !== "godown" ? <p className="text-sm text-muted">Save the godown, then edit it again to add its delivery slot windows.</p> : null}
+        {kind === "retailer" && initial.kind !== "retailer" ? <p className="text-sm text-muted">Save the retailer, then edit it again to add its staff.</p> : null}
       </div>
       {error ? <p className="text-sm text-danger md:col-span-3">{error}</p> : null}
       <div className="flex gap-2 md:col-span-3"><Button type="submit" loading={save.isPending}>Save store</Button><Button type="button" variant="ghost" onClick={onDone}>Cancel</Button></div>
@@ -129,17 +151,67 @@ function SlotWindows({ store }: { store: StoreRow }) {
   );
 }
 
-const eta = (s: StoreRow) => (s.kind === "dark_store" ? `${s.promised_minutes} min` : s.kind === "godown" ? `From +${s.slot_lead_days} day(s), ${s.slot_days} day(s) of slots` : "—");
+/** Profiles store 91XXXXXXXXXX. */
+const showPhone = (phone: string | null | undefined) => (phone ? `+${phone.slice(0, 2)} ${phone.slice(2)}` : "—");
+
+/** A retailer's owner and staff: they log in to the Business Console and see only this shop. */
+function RetailerStaff({ store }: { store: StoreRow }) {
+  const qc = useQueryClient();
+  const members = useQuery({ queryKey: qk.retailerMembers(store.id), queryFn: () => admin.retailers.members(store.id) });
+  const [phone, setPhone] = useState("");
+  const [role, setRole] = useState<"owner" | "staff">("staff");
+  const [error, setError] = useState<string | null>(null);
+  const refresh = () => void qc.invalidateQueries({ queryKey: qk.retailerMembers(store.id) });
+  const add = useMutation({
+    mutationFn: async () => {
+      const digits = phone.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
+      if (!/^[6-9]\d{9}$/.test(digits)) throw new Error("Enter a 10-digit mobile number");
+      return admin.retailers.addMember(store.id, digits, role);
+    },
+    onSuccess: () => { setError(null); setPhone(""); refresh(); },
+    onError: (e) => setError(describeError(e)),
+  });
+  const remove = useMutation({ mutationFn: (userId: string) => admin.retailers.removeMember(store.id, userId), onSuccess: refresh, onError: (e) => setError(describeError(e)) });
+  return (
+    <Card title={`Retailer staff · ${store.name}`}>
+      <p className="mb-3 text-sm text-muted">They log in to this console with their mobile number and see only this shop: its orders, listing and photo orders. Each person must log in to the RATION app or website once before you add them.</p>
+      {members.isLoading ? <Spinner /> : (
+        <Table head={["Name", "Phone", "Role", ""]}>
+          {(members.data ?? []).map((m) => (
+            <tr key={m.user_id}>
+              <td className="px-3 py-2 font-medium">{m.profiles?.full_name ?? "—"}</td>
+              <td className="px-3 py-2">{showPhone(m.profiles?.phone)}</td>
+              <td className="px-3 py-2 capitalize">{m.role}</td>
+              <td className="px-3 py-2 text-right"><Button size="sm" variant="ghost" loading={remove.isPending && remove.variables === m.user_id} onClick={() => confirm(`Remove ${m.profiles?.full_name ?? showPhone(m.profiles?.phone)} from ${store.name}?`) && remove.mutate(m.user_id)}>Remove</Button></td>
+            </tr>
+          ))}
+          <tr className="bg-surface-muted/50">
+            <td className="px-3 py-2 text-muted" />
+            <td className="px-3 py-2"><input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} maxLength={12} placeholder="10-digit mobile" className="h-8 w-36 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label="New member's mobile number" /></td>
+            <td className="px-3 py-2"><select value={role} onChange={(e) => setRole(e.target.value as "owner" | "staff")} className="h-8 rounded border border-border bg-surface px-2 text-sm" aria-label="New member's role"><option value="staff">Staff</option><option value="owner">Owner</option></select></td>
+            <td className="px-3 py-2 text-right"><Button size="sm" loading={add.isPending} onClick={() => add.mutate()}>+ Add</Button></td>
+          </tr>
+        </Table>
+      )}
+      {members.data && !members.data.length ? <p className="mt-2 text-sm text-muted">No staff linked yet.</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+    </Card>
+  );
+}
+
+const eta = (s: StoreRow) => (s.kind === "dark_store" ? `${s.promised_minutes} min` : s.kind === "godown" ? `From +${s.slot_lead_days} day(s), ${s.slot_days} day(s) of slots` : `${s.delivery_mode === "self" ? "Shop delivers" : "RATION delivers"} · confirm in ${s.confirm_minutes} min`);
 
 export default function StoresPage() {
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
   const [editing, setEditing] = useState<Partial<StoreRow> | null>(null);
   const editingGodown = editing?.id && editing.kind === "godown" ? (editing as StoreRow) : null;
+  const editingRetailer = editing?.id && editing.kind === "retailer" ? (editing as StoreRow) : null;
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Stores</h1><Button onClick={() => setEditing({ kind: "dark_store", is_open: true, service_radius_m: 3000, auto_assign_riders: true, assign_radius_m: 5000, promised_minutes: 15, slot_lead_days: 1, slot_days: 3, opens_at: "06:00", closes_at: "23:59" })}>+ New store</Button></div>
       {editing ? <Card title={editing.id ? "Edit store" : "New store"}><StoreForm key={editing.id ?? "new"} initial={editing} onDone={() => setEditing(null)} /></Card> : null}
       {editingGodown ? <SlotWindows key={editingGodown.id} store={editingGodown} /> : null}
+      {editingRetailer ? <RetailerStaff key={editingRetailer.id} store={editingRetailer} /> : null}
       {stores.isLoading ? <Spinner /> : (
         <Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "Open", ""]}>
           {(stores.data ?? []).map((s) => (

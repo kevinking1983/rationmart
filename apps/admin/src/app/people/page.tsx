@@ -33,7 +33,7 @@ export default function PeoplePage() {
               <td className="px-3 py-2 font-medium">{p.full_name ?? "—"}</td>
               <td className="px-3 py-2 text-muted">{p.phone}</td>
               <td className="px-3 py-2">
-                {me?.role === "admin" ? (
+                {p.role === "partner" ? <span>partner <span className="text-xs text-muted">· retailer staff, managed on Stores</span></span> : me?.role === "admin" ? (
                   <select value={p.role} onChange={(e) => setRole.mutate({ id: p.id, role: e.target.value as (typeof ROLES)[number] })} className="h-8 rounded border border-border bg-surface px-2 text-sm">{ROLES.map((r) => <option key={r} value={r}>{r}</option>)}</select>
                 ) : <span>{p.role}</span>}
               </td>

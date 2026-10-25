@@ -6,56 +6,139 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { admin, qk } from "@/lib/api";
-import { isStaff, useAuth } from "@/stores/auth";
+import { useMyShops } from "@/lib/shop";
+import { isPartner, isStaff, useAuth } from "@/stores/auth";
 
 import { Button, Spinner } from "./ui";
 
-const NAV = [
-  ["/", "Dashboard"],
-  ["/orders", "Orders"],
-  ["/inventory", "Inventory"],
-  ["/stock", "Stock register"],
-  ["/products", "Products"],
-  ["/categories", "Categories"],
-  ["/coupons", "Coupons"],
-  ["/banners", "Banners"],
-  ["/stores", "Stores"],
-  ["/sections", "Sections"],
-  ["/people", "People"],
-] as const;
+type NavGroup = { title: string | null; items: readonly (readonly [string, string])[] };
+
+const CONSOLE_NAV: NavGroup[] = [
+  {
+    title: null,
+    items: [
+      ["/", "Dashboard"],
+      ["/orders", "Orders"],
+      ["/inventory", "Inventory"],
+      ["/stock", "Stock register"],
+      ["/products", "Products"],
+      ["/categories", "Categories"],
+      ["/coupons", "Coupons"],
+      ["/banners", "Banners"],
+      ["/stores", "Stores"],
+      ["/sections", "Sections"],
+      ["/people", "People"],
+    ],
+  },
+  {
+    title: "Ops",
+    items: [
+      ["/ops/photo-orders", "Photo orders"],
+      ["/ops/cash", "Cash and UPI"],
+    ],
+  },
+];
+
+/** Retailer staff see only their shop. */
+const PARTNER_NAV: NavGroup[] = [
+  {
+    title: null,
+    items: [
+      ["/partner", "Orders"],
+      ["/partner/listing", "Listing"],
+      ["/partner/photo-orders", "Photo orders"],
+    ],
+  },
+];
+
+function Centered({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="grid min-h-screen place-items-center p-6 text-center">
+      <div>
+        <h1 className="text-xl font-bold">{title}</h1>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Location filter for staff, shop picker for partners with more than one shop. */
+function StorePicker({ partnerArea }: { partnerArea: boolean }) {
+  const { status, profile, storeId, setStoreId } = useAuth();
+  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: status === "signed_in" && isStaff(profile) });
+  const { shops, shop } = useMyShops();
+  if (partnerArea) {
+    const list = shops.data ?? [];
+    if (list.length <= 1) return <span className="text-sm font-semibold">{shop?.name}{shop && !shop.is_open ? <span className="ml-2 font-normal text-danger">Closed</span> : null}</span>;
+    return (
+      <>
+        <span className="text-muted">Shop</span>
+        <select value={shop?.id ?? ""} onChange={(e) => setStoreId(e.target.value)} className="h-9 rounded-lg border border-border bg-surface px-2">
+          {list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </>
+    );
+  }
+  return (
+    <>
+      <span className="text-muted">Store</span>
+      <select value={storeId ?? ""} onChange={(e) => setStoreId(e.target.value || null)} className="h-9 rounded-lg border border-border bg-surface px-2">
+        <option value="">All stores</option>
+        {(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+      </select>
+    </>
+  );
+}
 
 function Gate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { status, profile, storeId, setStoreId, signOut } = useAuth();
-  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: status === "signed_in" && isStaff(profile) });
+  const { status, profile, signOut } = useAuth();
+  const { shops } = useMyShops();
+  // Partners work only in /partner; staff and admins never do (the database ties that area to a shop's members).
+  const area = isPartner(profile) ? "partner" : isStaff(profile) ? "console" : null;
+  const inPartnerArea = pathname === "/partner" || pathname.startsWith("/partner/");
+  const misplaced = status === "signed_in" && ((area === "partner" && !inPartnerArea) || (area === "console" && inPartnerArea));
 
   useEffect(() => {
     if (status === "signed_out" && pathname !== "/login") router.replace("/login");
-  }, [status, pathname, router]);
+    else if (misplaced) router.replace(area === "partner" ? "/partner" : "/");
+  }, [status, pathname, router, misplaced, area]);
 
   if (pathname === "/login") return <>{children}</>;
-  if (status === "loading") return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
+  if (status === "loading" || misplaced) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
   if (status === "signed_out") return null;
-  if (!isStaff(profile)) {
+  if (!area) {
     return (
-      <div className="grid min-h-screen place-items-center p-6 text-center">
-        <div>
-          <h1 className="text-xl font-bold">Staff access only</h1>
-          <p className="mt-2 text-muted">This account ({profile?.phone}) is not a store staff or admin account. Ask an admin to grant access.</p>
-          <Button className="mt-4" variant="secondary" onClick={() => signOut()}>Log out</Button>
-        </div>
-      </div>
+      <Centered title="Business accounts only">
+        <p className="mt-2 text-muted">This account ({profile?.phone}) is not a RATION staff or retailer account. Customers and riders use the RATION apps. Ask an admin if you need access.</p>
+        <Button className="mt-4" variant="secondary" onClick={() => signOut()}>Log out</Button>
+      </Centered>
+    );
+  }
+  if (area === "partner" && shops.isLoading) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
+  if (area === "partner" && !shops.data?.length) {
+    return (
+      <Centered title="No shop linked yet">
+        <p className="mt-2 text-muted">{shops.error ? "Could not load your shops. Refresh to try again." : `This account (${profile?.phone}) is not linked to a shop. Ask RATION to add you to your shop's staff.`}</p>
+        <Button className="mt-4" variant="secondary" onClick={() => signOut()}>Log out</Button>
+      </Centered>
     );
   }
 
+  const nav = area === "partner" ? PARTNER_NAV : CONSOLE_NAV;
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-56 shrink-0 flex-col bg-primary-dark text-ivory md:flex">
-        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><span className="mr-2 inline-grid h-7 w-7 place-items-center rounded bg-accent text-sm text-ink">R</span>RATION Admin</div>
+        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><span className="mr-2 inline-grid h-7 w-7 place-items-center rounded bg-accent text-sm text-ink">R</span>RATION {area === "partner" ? "Partner" : "Admin"}</div>
         <nav className="flex-1 space-y-0.5 px-3">
-          {NAV.map(([href, label]) => (
-            <Link key={href} href={href} className={`block rounded-lg px-3 py-2 text-sm ${pathname === href ? "bg-white/15 font-semibold" : "hover:bg-white/10"}`}>{label}</Link>
+          {nav.map((g) => (
+            <div key={g.title ?? "main"} className={g.title ? "pt-4" : ""}>
+              {g.title ? <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-widest text-ivory/50">{g.title}</p> : null}
+              {g.items.map(([href, label]) => (
+                <Link key={href} href={href} className={`block rounded-lg px-3 py-2 text-sm ${pathname === href ? "bg-white/15 font-semibold" : "hover:bg-white/10"}`}>{label}</Link>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="border-t border-white/10 p-3 text-xs">
@@ -67,15 +150,9 @@ function Gate({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b border-border bg-surface px-4 py-2">
           <nav className="no-scrollbar flex gap-1 overflow-x-auto md:hidden">
-            {NAV.map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded px-2 py-1 text-xs ${pathname === href ? "bg-primary text-white" : "text-muted"}`}>{label}</Link>)}
+            {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded px-2 py-1 text-xs ${pathname === href ? "bg-primary text-white" : "text-muted"}`}>{label}</Link>)}
           </nav>
-          <div className="ml-auto flex items-center gap-2 text-sm">
-            <span className="text-muted">Store</span>
-            <select value={storeId ?? ""} onChange={(e) => setStoreId(e.target.value || null)} className="h-9 rounded-lg border border-border bg-surface px-2">
-              <option value="">All stores</option>
-              {(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </div>
+          <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner"} /></div>
         </header>
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>

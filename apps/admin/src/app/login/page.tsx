@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Button, Field } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/stores/auth";
+import { isPartner, useAuth } from "@/stores/auth";
 
 const normalise = (input: string) => {
   const d = input.replace(/\D/g, "");
@@ -16,6 +16,7 @@ const normalise = (input: string) => {
 export default function LoginPage() {
   const router = useRouter();
   const status = useAuth((s) => s.status);
+  const profile = useAuth((s) => s.profile);
   const [phone, setPhone] = useState("");
   const [sent, setSent] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -23,8 +24,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (status === "signed_in") router.replace("/");
-  }, [status, router]);
+    // Staff and admins land on the console, retailer partners on their shop's orders; the shell refuses everyone else.
+    if (status === "signed_in") router.replace(isPartner(profile) ? "/partner" : "/");
+  }, [status, profile, router]);
 
   const send = async () => {
     const e164 = normalise(phone);
@@ -33,7 +35,7 @@ export default function LoginPage() {
     setError(null);
     const { error: e } = await supabase.auth.signInWithOtp({ phone: e164, options: { channel: "sms", shouldCreateUser: false } });
     setLoading(false);
-    if (e) return setError(e.message.includes("Signups not allowed") ? "This number is not a staff account." : e.message);
+    if (e) return setError(e.message.includes("Signups not allowed") ? "This number has no RATION account. Retailer staff: log in to the RATION app or website once, then ask RATION to add you to your shop." : e.message);
     setSent(e164);
   };
 
@@ -48,7 +50,7 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen place-items-center bg-primary-dark p-4">
       <form onSubmit={(e) => { e.preventDefault(); void (sent ? verify() : send()); }} className="w-full max-w-sm space-y-4 rounded-card bg-ivory p-6">
-        <div><p className="text-xs font-semibold uppercase tracking-widest text-gold-text">RATION Admin</p><h1 className="text-xl font-bold">{sent ? "Enter the code" : "Staff login"}</h1></div>
+        <div><p className="text-xs font-semibold uppercase tracking-widest text-gold-text">RATION Business Console</p><h1 className="text-xl font-bold">{sent ? "Enter the code" : "Staff and partner login"}</h1></div>
         {!sent ? <Field label="Mobile number" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={error} autoFocus /> : <Field label="6-digit OTP" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} error={error} autoFocus />}
         <Button type="submit" variant="accent" className="w-full" loading={loading}>{sent ? "Verify" : "Send OTP"}</Button>
         {sent ? <button type="button" className="w-full text-center text-xs text-muted" onClick={() => { setSent(null); setCode(""); }}>Change number</button> : null}
