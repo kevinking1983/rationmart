@@ -1,9 +1,10 @@
 -- Runs after migrations + seed in CI against a stub auth schema. Exercises the
 -- order lifecycle end to end and asserts the numbers.
 \set ON_ERROR_STOP on
-insert into auth.users (phone) values ('919999900001'), ('919999900011'), ('919999900012'), ('919999900013'), ('919999900098'), ('919999900099'), ('919999900097');
+insert into auth.users (phone) values ('919999900001'), ('919999900011'), ('919999900012'), ('919999900013'), ('919999900098'), ('919999900099'), ('919999900097'), ('919999900096');
 update public.profiles set role = 'admin' where phone = '919999900099';
 update public.profiles set role = 'store_staff' where phone = '919999900098';
+update public.profiles set role = 'support' where phone = '919999900096';
 update public.profiles set role = 'rider' where phone in ('919999900011', '919999900012', '919999900013');
 
 do $$
@@ -582,6 +583,141 @@ begin
     if v_rec.cash_collected <> (select total from public.orders where id = v_o) or v_rec.cash_due <> v_rec.cash_collected then raise exception 'reconciliation wrong: %', to_jsonb(v_rec); end if;
     perform public.staff_record_handover(v_store, v_rider, v_rec.cash_collected, 'Evening handover');
     if (select cash_due from public.cash_reconciliation(null, v_store) where rider_id = v_rider) <> 0 then raise exception 'handover not counted'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+  end;
+
+  -- customer support (migrations 0016-0017)
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+    v_agent uuid := (select id from public.profiles where phone = '919999900096');
+    v_o uuid;
+    v_line uuid;
+    v_t uuid;
+    v_res jsonb;
+    v_wallet bigint;
+    v_ap uuid;
+  begin
+    -- a delivered order with two units of toor dal
+    v_o := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 2)), 'cod', null, 0, null)->>'order_id')::uuid;
+    perform public.advance_order(v_o, 'delivered', null, null);
+    select id into v_line from public.order_items where order_id = v_o;
+
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    begin
+      perform public.create_support_ticket(v_o, 'missing_item', 'One dal missing', '[]');
+      raise exception 'expected ITEMS_REQUIRED';
+    exception when others then
+      if sqlerrm not like 'ITEMS_REQUIRED%' then raise; end if;
+    end;
+    begin
+      perform public.create_support_ticket(v_o, 'damaged_item', 'Torn pack', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)));
+      raise exception 'expected PHOTO_REQUIRED';
+    exception when others then
+      if sqlerrm not like 'PHOTO_REQUIRED%' then raise; end if;
+    end;
+    v_t := public.create_support_ticket(v_o, 'missing_item', 'One packet of dal was missing', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)), '{}', 'wallet');
+    begin
+      perform public.create_support_ticket(v_o, 'missing_item', 'again', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)));
+      raise exception 'expected TICKET_ALREADY_OPEN';
+    exception when others then
+      if sqlerrm not like 'TICKET_ALREADY_OPEN%' then raise; end if;
+    end;
+    if (select ticket_number from public.support_tickets where id = v_t) !~ '^RTT[0-9]{2}-0000001$' then raise exception 'unexpected ticket number'; end if;
+    -- customers cannot act as agents
+    begin
+      perform public.support_refund(v_t, 100, 'wallet');
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+
+    -- agent replies (first response), notes internally, refunds within policy to the wallet
+    perform set_config('request.jwt.claim.sub', v_agent::text, true);
+    perform public.support_reply(v_t, 'Sorry about that, checking now.');
+    perform public.support_reply(v_t, 'Store confirms it was not packed.', true);
+    if (select status from public.support_tickets where id = v_t) <> 'waiting_customer'
+       or (select first_response_at from public.support_tickets where id = v_t) is null then
+      raise exception 'public reply should be the first response';
+    end if;
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    -- as the customer's database role, so row-level security applies
+    perform set_config('role', 'authenticated', true);
+    if (select count(*) from public.support_messages where ticket_id = v_t) <> 2 then raise exception 'customers must not see internal notes'; end if;
+    perform set_config('role', 'postgres', true);
+    perform public.support_customer_reply(v_t, 'Thanks');
+    perform set_config('request.jwt.claim.sub', v_agent::text, true);
+    v_wallet := (select wallet_balance from public.profiles where id = v_user);
+    v_res := public.support_refund(v_t, 16500, 'wallet', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)));
+    if v_res->>'status' <> 'paid' or (select wallet_balance from public.profiles where id = v_user) <> v_wallet + 16500 then raise exception 'refund within policy should pay: %', v_res; end if;
+    -- the same item quantity cannot be refunded again (only one more unit exists)
+    begin
+      perform public.support_refund(v_t, 16500, 'wallet', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 2)));
+      raise exception 'expected ITEM_ALREADY_REFUNDED';
+    exception when others then
+      if sqlerrm not like 'ITEM_ALREADY_REFUNDED%' then raise; end if;
+    end;
+    begin
+      perform public.support_refund(v_t, 100, 'original');
+      raise exception 'expected ORIGINAL_NOT_AVAILABLE';
+    exception when others then
+      if sqlerrm not like 'ORIGINAL_NOT_AVAILABLE%' then raise; end if;
+    end;
+
+    -- above Rs 500 and off policy: waits for an admin; the agent cannot approve
+    v_res := public.support_refund(v_t, 60000, 'manual', '[]', true, 'Goodwill for a regular', 'UPI ref 123');
+    if v_res->>'status' <> 'approval_required' or not (v_res->'rules') ? 'above_amount' or not (v_res->'rules') ? 'off_policy' then
+      raise exception 'approval rules not applied: %', v_res;
+    end if;
+    v_ap := (v_res->>'approval_id')::uuid;
+    if (select status from public.support_tickets where id = v_t) <> 'waiting_approval' then raise exception 'ticket should wait for approval'; end if;
+    begin
+      perform public.support_update_ticket(v_t, 'resolved');
+      raise exception 'expected APPROVAL_PENDING';
+    exception when others then
+      if sqlerrm not like 'APPROVAL_PENDING%' then raise; end if;
+    end;
+    begin
+      perform public.support_decide_approval(v_ap, true);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    -- the admin approves a lower amount; the order total still caps all refunds
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    begin
+      perform public.support_decide_approval(v_ap, true, 60000);
+      raise exception 'expected REFUND_EXCEEDS_ORDER';
+    exception when others then
+      if sqlerrm not like 'REFUND_EXCEEDS_ORDER%' then raise; end if;
+    end;
+    perform public.support_decide_approval(v_ap, true, 5000, 'Rs 50 goodwill');
+    if (select status from public.support_approvals where id = v_ap) <> 'approved'
+       or (select count(*) from public.support_refunds where ticket_id = v_t) <> 2
+       or (select status from public.support_tickets where id = v_t) <> 'open' then
+      raise exception 'approval should pay the decided amount and reopen the ticket';
+    end if;
+    perform set_config('request.jwt.claim.sub', v_agent::text, true);
+    perform public.support_update_ticket(v_t, 'resolved');
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    perform public.support_rate(v_t, 5, 'Quick help');
+
+    -- outside the complaint window: the customer cannot raise an item complaint
+    update public.orders set delivered_at = now() - interval '2 days' where id = v_o;
+    begin
+      perform public.create_support_ticket(v_o, 'quality', 'Stale', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)), array[v_user::text || '/q.jpg']);
+      raise exception 'expected COMPLAINT_WINDOW_CLOSED';
+    exception when others then
+      if sqlerrm not like 'COMPLAINT_WINDOW_CLOSED%' then raise; end if;
+    end;
+
+    -- an agent logs a phone call; the repeat-claimant rule now applies to this customer
+    perform set_config('request.jwt.claim.sub', v_agent::text, true);
+    v_t := public.support_log_ticket('9999900001', (select order_number from public.orders where id = v_o), 'late_delivery', 'Called: order was very late', 'phone');
+    if (select source from public.support_tickets where id = v_t) <> 'phone' then raise exception 'phone ticket not logged'; end if;
+    insert into public.support_refunds (ticket_id, order_id, amount, destination, created_by) values (v_t, v_o, 100, 'wallet', v_agent);
+    v_res := public.support_refund(v_t, 2000, 'wallet');
+    if v_res->>'status' <> 'approval_required' or not (v_res->'rules') ? 'repeat_claimant' then raise exception 'repeat claimant rule not applied: %', v_res; end if;
+    if (public.support_customer_summary(v_user)->>'refunded_tickets_30d')::int < 2 then raise exception 'customer summary wrong'; end if;
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 

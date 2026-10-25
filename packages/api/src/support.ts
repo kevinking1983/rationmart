@@ -1,0 +1,399 @@
+import type { Json } from "@ration/shared";
+
+import { PHOTO_BUCKET } from "./b2b";
+import type { Client } from "./client";
+import { ORDER_COLUMNS, type Order } from "./orders";
+
+export type TicketStatus = "new" | "open" | "waiting_customer" | "waiting_approval" | "resolved" | "closed";
+export type RefundDestination = "wallet" | "original" | "manual";
+
+export interface Playbook {
+  category: string;
+  title: string;
+  customer_label: string;
+  /** About specific items: the complaint window applies and items must be chosen. */
+  item_issue: boolean;
+  photo_required: boolean;
+  remedy: { kind: "refund" | "credit" | "none"; percent?: number; tiers?: { from: number; amount: number }[]; two_day_missed_slot?: number };
+  steps: string;
+  sort_order: number;
+}
+
+export interface SupportSettings {
+  approval_above: number;
+  approve_full_order: boolean;
+  repeat_claims: number;
+  repeat_claims_days: number;
+  complaint_window_hours: number;
+  first_response_minutes: number;
+  resolution_hours: number;
+  refund_settlement_text: string;
+}
+
+export interface Ticket {
+  id: string;
+  ticket_number: string;
+  user_id: string;
+  order_id: string | null;
+  category: string;
+  status: TicketStatus;
+  priority: "normal" | "high" | "urgent";
+  source: "app" | "web" | "phone" | "whatsapp" | "email";
+  refund_preference: "wallet" | "original";
+  assignee_id: string | null;
+  linked_ticket_id: string | null;
+  first_response_due: string;
+  first_response_at: string | null;
+  resolved_at: string | null;
+  rating: number | null;
+  rating_note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TicketMessage {
+  id: string;
+  ticket_id: string;
+  author_id: string | null;
+  author_kind: "customer" | "agent" | "system";
+  body: string;
+  internal: boolean;
+  attachments: string[];
+  created_at: string;
+}
+
+export interface TicketItem {
+  order_item_id: string;
+  quantity: number;
+}
+
+export interface SupportRefund {
+  id: string;
+  ticket_id: string;
+  amount: number;
+  destination: RefundDestination;
+  items: TicketItem[];
+  reference: string | null;
+  approved_by: string | null;
+  created_at: string;
+}
+
+export interface Approval {
+  id: string;
+  ticket_id: string;
+  amount: number;
+  destination: RefundDestination;
+  items: TicketItem[];
+  reference: string | null;
+  rules: string[];
+  facts: { amount: number; order_total: number | null; claims_in_window: number; window_days: number; destination: string; off_policy: boolean };
+  note: string | null;
+  status: "pending" | "approved" | "rejected";
+  requested_by: string;
+  decided_by: string | null;
+  decided_amount: number | null;
+  decided_note: string | null;
+  created_at: string;
+}
+
+export interface TicketAction {
+  id: string;
+  actor_id: string | null;
+  kind: string;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface CustomerSummary {
+  orders: number;
+  tickets: number;
+  refunded_tickets_30d: number;
+  refunded_total: number;
+}
+
+export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
+  new: "New",
+  open: "Open",
+  waiting_customer: "Waiting for customer",
+  waiting_approval: "Waiting for approval",
+  resolved: "Resolved",
+  closed: "Closed",
+};
+
+/** What the customer sees for each status. */
+export const TICKET_STATUS_CUSTOMER: Record<TicketStatus, string> = {
+  new: "Received",
+  open: "We are looking into it",
+  waiting_customer: "We replied",
+  waiting_approval: "We are looking into it",
+  resolved: "Resolved",
+  closed: "Closed",
+};
+
+export const APPROVAL_RULE_LABEL: Record<string, string> = {
+  above_amount: "Above the approval amount",
+  full_order: "Refunds the whole order",
+  repeat_claimant: "Repeat claimant",
+  off_policy: "Outside policy",
+};
+
+const TICKET_COLUMNS =
+  "id, ticket_number, user_id, order_id, category, status, priority, source, refund_preference, assignee_id, linked_ticket_id, first_response_due, first_response_at, resolved_at, rating, rating_note, created_at, updated_at";
+
+const uploadAll = async (client: Client, folder: string, photos: { body: Blob | ArrayBuffer; contentType: string }[]): Promise<string[]> => {
+  const paths: string[] = [];
+  for (const [i, photo] of photos.entries()) {
+    const ext = photo.contentType.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
+    const path = `${folder}/${Date.now().toString(36)}-${i}.${ext}`;
+    const { error } = await client.storage.from(PHOTO_BUCKET).upload(path, photo.body, { contentType: photo.contentType });
+    if (error) throw error;
+    paths.push(path);
+  }
+  return paths;
+};
+
+/** Customer side: get help on an order, follow the conversation, rate the help. */
+export const createSupportApi = (client: Client) => ({
+  playbooks: async (): Promise<Playbook[]> => {
+    const { data, error } = await client.from("support_playbooks").select("category, title, customer_label, item_issue, photo_required, remedy, steps, sort_order").order("sort_order");
+    if (error) throw error;
+    return (data ?? []) as unknown as Playbook[];
+  },
+
+  settings: async (): Promise<SupportSettings> => {
+    const { data, error } = await client.from("support_settings").select("approval_above, approve_full_order, repeat_claims, repeat_claims_days, complaint_window_hours, first_response_minutes, resolution_hours, refund_settlement_text").single();
+    if (error) throw error;
+    return data as SupportSettings;
+  },
+
+  /** Raise a ticket; photos go to the customer's own folder in the private photos bucket. */
+  create: async (
+    userId: string,
+    input: { order_id: string | null; category: string; body: string; items?: TicketItem[]; refund_preference?: "wallet" | "original" },
+    photos: { body: Blob | ArrayBuffer; contentType: string }[] = [],
+  ): Promise<string> => {
+    const attachments = await uploadAll(client, `${userId}/support`, photos);
+    const { data, error } = await client.rpc("create_support_ticket", {
+      p_order_id: input.order_id as string,
+      p_category: input.category,
+      p_body: input.body,
+      p_items: (input.items ?? []) as unknown as Json,
+      p_attachments: attachments,
+      p_refund_preference: input.refund_preference ?? "wallet",
+    });
+    if (error) throw error;
+    return data as string;
+  },
+
+  mine: async (): Promise<Ticket[]> => {
+    const { data, error } = await client.from("support_tickets").select(TICKET_COLUMNS).order("created_at", { ascending: false }).limit(50);
+    if (error) throw error;
+    return (data ?? []) as Ticket[];
+  },
+
+  get: async (id: string): Promise<{ ticket: Ticket; messages: TicketMessage[]; refunds: SupportRefund[] } | null> => {
+    const [t, m, r] = await Promise.all([
+      client.from("support_tickets").select(TICKET_COLUMNS).eq("id", id).maybeSingle(),
+      client.from("support_messages").select("id, ticket_id, author_id, author_kind, body, internal, attachments, created_at").eq("ticket_id", id).order("created_at"),
+      client.from("support_refunds").select("id, ticket_id, amount, destination, items, reference, approved_by, created_at").eq("ticket_id", id).order("created_at"),
+    ]);
+    if (t.error) throw t.error;
+    if (m.error) throw m.error;
+    if (r.error) throw r.error;
+    if (!t.data) return null;
+    return { ticket: t.data as Ticket, messages: (m.data ?? []) as TicketMessage[], refunds: (r.data ?? []) as unknown as SupportRefund[] };
+  },
+
+  reply: async (userId: string, ticketId: string, body: string, photos: { body: Blob | ArrayBuffer; contentType: string }[] = []): Promise<void> => {
+    const attachments = await uploadAll(client, `${userId}/support`, photos);
+    const { error } = await client.rpc("support_customer_reply", { p_ticket_id: ticketId, p_body: body, p_attachments: attachments });
+    if (error) throw error;
+  },
+
+  rate: async (ticketId: string, rating: number, note?: string): Promise<void> => {
+    const { error } = await client.rpc("support_rate", { p_ticket_id: ticketId, p_rating: rating, p_note: note || undefined });
+    if (error) throw error;
+  },
+
+  photoUrl: async (path: string): Promise<string> => {
+    const { data, error } = await client.storage.from(PHOTO_BUCKET).createSignedUrl(path, 3600);
+    if (error) throw error;
+    return data.signedUrl;
+  },
+});
+
+/** Agent side (support role and admins): inbox, conversation, remedies, approvals. */
+export const createSupportDeskApi = (client: Client) => ({
+  inbox: async (statuses: TicketStatus[], opts: { assignee?: string | null; limit?: number } = {}): Promise<(Ticket & { profiles: { full_name: string | null; phone: string | null } | null })[]> => {
+    let q = client.from("support_tickets").select(`${TICKET_COLUMNS}, profiles!support_tickets_user_id_fkey(full_name, phone)`).in("status", statuses);
+    if (opts.assignee) q = q.eq("assignee_id", opts.assignee);
+    const { data, error } = await q.order("first_response_due").limit(opts.limit ?? 200);
+    if (error) throw error;
+    return (data ?? []) as unknown as (Ticket & { profiles: { full_name: string | null; phone: string | null } | null })[];
+  },
+
+  /** Everything for the ticket screen: conversation, items, refunds, approvals, actions, order, customer. */
+  ticket: async (id: string) => {
+    const [t, m, items, refunds, approvals, actions] = await Promise.all([
+      client.from("support_tickets").select(`${TICKET_COLUMNS}, profiles!support_tickets_user_id_fkey(full_name, phone, wallet_balance)`).eq("id", id).maybeSingle(),
+      client.from("support_messages").select("id, ticket_id, author_id, author_kind, body, internal, attachments, created_at").eq("ticket_id", id).order("created_at"),
+      client.from("support_ticket_items").select("order_item_id, quantity").eq("ticket_id", id),
+      client.from("support_refunds").select("id, ticket_id, amount, destination, items, reference, approved_by, created_at").eq("ticket_id", id).order("created_at"),
+      client.from("support_approvals").select("*").eq("ticket_id", id).order("created_at"),
+      client.from("support_actions").select("id, actor_id, kind, details, created_at").eq("ticket_id", id).order("created_at"),
+    ]);
+    for (const r of [t, m, items, refunds, approvals, actions]) if (r.error) throw r.error;
+    if (!t.data) return null;
+    const ticket = t.data as unknown as Ticket & { profiles: { full_name: string | null; phone: string | null; wallet_balance: number } | null };
+    let order: (Order & { order_events?: { status: string; note: string | null; created_at: string }[] }) | null = null;
+    let payments: { id: string; provider: string; method: string; amount: number; status: string; collected_via: string | null }[] = [];
+    if (ticket.order_id) {
+      const [o, p] = await Promise.all([
+        client.from("orders").select(`${ORDER_COLUMNS}, order_events(status, note, created_at)`).eq("id", ticket.order_id).maybeSingle(),
+        client.from("payments").select("id, provider, method, amount, status, collected_via").eq("order_id", ticket.order_id).order("created_at"),
+      ]);
+      if (o.error) throw o.error;
+      if (p.error) throw p.error;
+      order = o.data as unknown as typeof order;
+      payments = (p.data ?? []) as typeof payments;
+    }
+    const { data: summary } = await client.rpc("support_customer_summary", { p_user_id: ticket.user_id });
+    return {
+      ticket,
+      messages: (m.data ?? []) as TicketMessage[],
+      items: (items.data ?? []) as TicketItem[],
+      refunds: (refunds.data ?? []) as unknown as SupportRefund[],
+      approvals: (approvals.data ?? []) as unknown as Approval[],
+      actions: (actions.data ?? []) as unknown as TicketAction[],
+      order,
+      payments,
+      customer: summary as unknown as CustomerSummary | null,
+    };
+  },
+
+  agents: async (): Promise<{ id: string; full_name: string | null; phone: string | null; role: string }[]> => {
+    const { data, error } = await client.from("profiles").select("id, full_name, phone, role").in("role", ["support", "admin"]).order("full_name");
+    if (error) throw error;
+    return data ?? [];
+  },
+
+  reply: async (ticketId: string, body: string, internal = false, photos: { body: Blob | ArrayBuffer; contentType: string }[] = []): Promise<void> => {
+    const attachments = await uploadAll(client, `support/${ticketId}`, photos);
+    const { error } = await client.rpc("support_reply", { p_ticket_id: ticketId, p_body: body, p_internal: internal, p_attachments: attachments });
+    if (error) throw error;
+  },
+
+  update: async (ticketId: string, patch: { status?: TicketStatus; category?: string; priority?: Ticket["priority"]; assignee?: string; unassign?: boolean }): Promise<void> => {
+    const { error } = await client.rpc("support_update_ticket", {
+      p_ticket_id: ticketId,
+      p_status: patch.status,
+      p_category: patch.category,
+      p_priority: patch.priority,
+      p_assignee: patch.assignee,
+      p_unassign: patch.unassign ?? false,
+    });
+    if (error) throw error;
+  },
+
+  /** Log a ticket for a phone call, WhatsApp message or email. */
+  logTicket: async (input: { phone: string; order_number?: string; category: string; body: string; source: "phone" | "whatsapp" | "email"; refund_preference?: "wallet" | "original" }): Promise<string> => {
+    const { data, error } = await client.rpc("support_log_ticket", {
+      p_phone: input.phone,
+      p_order_number: input.order_number ?? "",
+      p_category: input.category,
+      p_body: input.body,
+      p_source: input.source,
+      p_refund_preference: input.refund_preference ?? "wallet",
+    });
+    if (error) throw error;
+    return data as string;
+  },
+
+  linkDuplicate: async (ticketId: string, originalId: string): Promise<void> => {
+    const { error } = await client.rpc("support_link_duplicate", { p_ticket_id: ticketId, p_original: originalId });
+    if (error) throw error;
+  },
+
+  /** Pays now, or returns approval_required with the rules that apply. Amount in paise. */
+  refund: async (ticketId: string, input: { amount: number; destination: RefundDestination; items?: TicketItem[]; offPolicy?: boolean; note?: string; reference?: string }): Promise<{ status: "paid" | "approval_required"; rules?: string[] }> => {
+    const { data, error } = await client.rpc("support_refund", {
+      p_ticket_id: ticketId,
+      p_amount: input.amount,
+      p_destination: input.destination,
+      p_items: (input.items ?? []) as unknown as Json,
+      p_off_policy: input.offPolicy ?? false,
+      p_note: input.note || undefined,
+      p_reference: input.reference || undefined,
+    });
+    if (error) throw error;
+    return data as unknown as { status: "paid" | "approval_required"; rules?: string[] };
+  },
+
+  cancelOrder: async (ticketId: string, reason: string): Promise<void> => {
+    const { error } = await client.rpc("support_cancel_order", { p_ticket_id: ticketId, p_reason: reason });
+    if (error) throw error;
+  },
+
+  approvals: async (status: Approval["status"] = "pending"): Promise<(Approval & { support_tickets: { ticket_number: string; category: string } | null })[]> => {
+    const { data, error } = await client.from("support_approvals").select("*, support_tickets(ticket_number, category)").eq("status", status).order("created_at").limit(200);
+    if (error) throw error;
+    return (data ?? []) as unknown as (Approval & { support_tickets: { ticket_number: string; category: string } | null })[];
+  },
+
+  /** Admins: approve (optionally a lower amount, paise) or reject. */
+  decide: async (approvalId: string, approve: boolean, amount?: number, note?: string): Promise<void> => {
+    const { error } = await client.rpc("support_decide_approval", { p_approval_id: approvalId, p_approve: approve, p_amount: amount, p_note: note || undefined });
+    if (error) throw error;
+  },
+
+  photoUrl: async (path: string): Promise<string> => {
+    const { data, error } = await client.storage.from(PHOTO_BUCKET).createSignedUrl(path, 3600);
+    if (error) throw error;
+    return data.signedUrl;
+  },
+});
+
+/** Suggested remedy from the playbook: the affected items' value, or the late-delivery credit. */
+export const suggestedRemedy = (playbook: Playbook | undefined, order: Order | null, items: TicketItem[]): number => {
+  if (!playbook || !order) return 0;
+  if (playbook.remedy.kind === "refund") {
+    const pct = playbook.remedy.percent ?? 100;
+    return items.reduce((sum, t) => {
+      const line = order.order_items.find((i) => i.id === t.order_item_id);
+      return sum + (line ? Math.round((line.unit_price * t.quantity * pct) / 100) : 0);
+    }, 0);
+  }
+  if (playbook.remedy.kind === "credit") {
+    if (order.channel === "two_day") {
+      return order.slot_end && order.delivered_at && order.delivered_at > order.slot_end ? (playbook.remedy.two_day_missed_slot ?? 0) : 0;
+    }
+    if (!order.promised_at || !order.delivered_at) return 0;
+    const late = (Date.parse(order.delivered_at) - Date.parse(order.promised_at)) / 60_000;
+    return [...(playbook.remedy.tiers ?? [])].sort((a, b) => b.from - a.from).find((t) => late >= t.from)?.amount ?? 0;
+  }
+  return 0;
+};
+
+export const describeSupportError = (e: unknown): string => {
+  const m = e instanceof Error ? e.message : String(e);
+  const code = m.split(":")[0];
+  const map: Record<string, string> = {
+    COMPLAINT_WINDOW_CLOSED: `Item problems can be reported within ${m.split(":")[1] ?? "24"} hours of delivery. For anything else, choose "Something else".`,
+    ITEMS_REQUIRED: "Choose the items that had the problem.",
+    PHOTO_REQUIRED: "Add a photo of the problem.",
+    TICKET_ALREADY_OPEN: "You already have an open request about this. Open it from Help to add a message.",
+    ORDER_REQUIRED: "Choose the order this is about.",
+    ORDER_NOT_FOUND: "That order was not found for this customer.",
+    USER_NOT_FOUND: "No RATION account uses that phone number.",
+    FORBIDDEN: "You do not have permission to do that.",
+    APPROVAL_PENDING: "An approval is still pending on this ticket.",
+    REFUND_EXCEEDS_ORDER: "That would refund more than the order total.",
+    ITEM_ALREADY_REFUNDED: "Some of these items have already been refunded.",
+    ORIGINAL_NOT_AVAILABLE: "This order was not paid online. Refund to the wallet, or by manual transfer with a reference.",
+    REFERENCE_REQUIRED: "Enter the bank or UPI transfer reference.",
+    SELF_APPROVAL: "Someone else must approve a refund you asked for.",
+    INVALID_TRANSITION: "That is not possible in the ticket's current state.",
+    NOT_AN_AGENT: "Tickets can only be assigned to support agents or admins.",
+  };
+  return map[code] ?? m;
+};

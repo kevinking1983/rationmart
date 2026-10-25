@@ -23,6 +23,12 @@ interface WebhookPayload {
   old_record: OrderRow | null;
 }
 
+interface SupportPayload {
+  type: "SUPPORT";
+  table: "support_messages";
+  record: { ticket_id: string; ticket_number: string; user_id: string };
+}
+
 const MESSAGES: Record<string, { title: string; body: string }> = {
   awaiting_customer: { title: "Please review your order", body: "Order #{n} has changes or a bill for you to check. Open it to accept or decline." },
   pending_payment: { title: "Order confirmed: pay now", body: "Order #{n} is confirmed. Complete the payment within 2 hours to keep it." },
@@ -64,7 +70,14 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const payload = (await req.json()) as WebhookPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload;
+    // A support agent replied to a customer's ticket (trigger support_messages_notify, migration 0017).
+    if (raw.type === "SUPPORT") {
+      const t = raw.record;
+      const sent = await sendTo(adminClient(), t.user_id, "Reply from RATION support", `There is a new reply on your help request #${t.ticket_number}.`, { ticket_id: t.ticket_id, role: "support" });
+      return json({ ok: true, sent });
+    }
+    const payload = raw;
     if (payload.table !== "orders") return json({ ok: true, skipped: true });
     const { record, old_record } = payload;
     const db = adminClient();

@@ -643,6 +643,118 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"support_settings": {
+                  Row: {
+                    "approval_above": number,"approve_full_order": boolean,"complaint_window_hours": number,"first_response_minutes": number,"id": boolean,"refund_settlement_text": string,"repeat_claims": number,"repeat_claims_days": number,"resolution_hours": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approval_above"?: number,"approve_full_order"?: boolean,"complaint_window_hours"?: number,"first_response_minutes"?: number,"id"?: boolean,"refund_settlement_text"?: string,"repeat_claims"?: number,"repeat_claims_days"?: number,"resolution_hours"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "approval_above"?: number,"approve_full_order"?: boolean,"complaint_window_hours"?: number,"first_response_minutes"?: number,"id"?: boolean,"refund_settlement_text"?: string,"repeat_claims"?: number,"repeat_claims_days"?: number,"resolution_hours"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_playbooks": {
+                  Row: {
+                    "category": string,"customer_label": string,"item_issue": boolean,"photo_required": boolean,"remedy": Json,"sort_order": number,"steps": string,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"customer_label": string,"item_issue"?: boolean,"photo_required"?: boolean,"remedy"?: Json,"sort_order"?: number,"steps": string,"title": string
+                  }
+                  Update: {
+                    "category"?: string,"customer_label"?: string,"item_issue"?: boolean,"photo_required"?: boolean,"remedy"?: Json,"sort_order"?: number,"steps"?: string,"title"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_tickets": {
+                  Row: {
+                    "assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"first_response_at": string | null,"first_response_due": string,"id": string,"linked_ticket_id": string | null,"order_id": string | null,"priority": string,"rating": number | null,"rating_note": string | null,"refund_preference": string,"resolved_at": string | null,"source": string,"status": string,"ticket_number": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"first_response_at"?: string | null,"first_response_due": string,"id"?: string,"linked_ticket_id"?: string | null,"order_id"?: string | null,"priority"?: string,"rating"?: number | null,"rating_note"?: string | null,"refund_preference"?: string,"resolved_at"?: string | null,"source"?: string,"status"?: string,"ticket_number": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"first_response_at"?: string | null,"first_response_due"?: string,"id"?: string,"linked_ticket_id"?: string | null,"order_id"?: string | null,"priority"?: string,"rating"?: number | null,"rating_note"?: string | null,"refund_preference"?: string,"resolved_at"?: string | null,"source"?: string,"status"?: string,"ticket_number"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_ticket_items": {
+                  Row: {
+                    "order_item_id": string,"quantity": number,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "order_item_id": string,"quantity": number,"ticket_id": string
+                  }
+                  Update: {
+                    "order_item_id"?: string,"quantity"?: number,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_messages": {
+                  Row: {
+                    "attachments": (string)[],"author_id": string | null,"author_kind": string,"body": string,"created_at": string,"id": string,"internal": boolean,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attachments"?: (string)[],"author_id"?: string | null,"author_kind": string,"body": string,"created_at"?: string,"id"?: string,"internal"?: boolean,"ticket_id": string
+                  }
+                  Update: {
+                    "attachments"?: (string)[],"author_id"?: string | null,"author_kind"?: string,"body"?: string,"created_at"?: string,"id"?: string,"internal"?: boolean,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_refunds": {
+                  Row: {
+                    "amount": number,"approved_by": string | null,"created_at": string,"created_by": string,"destination": string,"id": string,"items": Json,"order_id": string | null,"reference": string | null,"refund_id": string | null,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"approved_by"?: string | null,"created_at"?: string,"created_by": string,"destination": string,"id"?: string,"items"?: Json,"order_id"?: string | null,"reference"?: string | null,"refund_id"?: string | null,"ticket_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"approved_by"?: string | null,"created_at"?: string,"created_by"?: string,"destination"?: string,"id"?: string,"items"?: Json,"order_id"?: string | null,"reference"?: string | null,"refund_id"?: string | null,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_approvals": {
+                  Row: {
+                    "amount": number,"created_at": string,"decided_amount": number | null,"decided_at": string | null,"decided_by": string | null,"decided_note": string | null,"destination": string,"facts": Json,"id": string,"items": Json,"note": string | null,"reference": string | null,"requested_by": string,"rules": (string)[],"status": string,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"decided_amount"?: number | null,"decided_at"?: string | null,"decided_by"?: string | null,"decided_note"?: string | null,"destination": string,"facts": Json,"id"?: string,"items"?: Json,"note"?: string | null,"reference"?: string | null,"requested_by": string,"rules": (string)[],"status"?: string,"ticket_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"decided_amount"?: number | null,"decided_at"?: string | null,"decided_by"?: string | null,"decided_note"?: string | null,"destination"?: string,"facts"?: Json,"id"?: string,"items"?: Json,"note"?: string | null,"reference"?: string | null,"requested_by"?: string,"rules"?: (string)[],"status"?: string,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_actions": {
+                  Row: {
+                    "actor_id": string | null,"created_at": string,"details": Json,"id": string,"kind": string,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id"?: string | null,"created_at"?: string,"details"?: Json,"id"?: string,"kind": string,"ticket_id": string
+                  }
+                  Update: {
+                    "actor_id"?: string | null,"created_at"?: string,"details"?: Json,"id"?: string,"kind"?: string,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -776,6 +888,39 @@ isOneToOne: false
 "staff_record_handover":
 { Args: { "p_amount": number,"p_note"?: string,"p_rider_id": string,"p_store_id": string }; Returns: string
                            },
+"create_support_ticket":
+{ Args: { "p_attachments"?: (string)[],"p_body": string,"p_category": string,"p_items"?: Json,"p_order_id": string,"p_refund_preference"?: string }; Returns: string
+                           },
+"support_cancel_order":
+{ Args: { "p_reason": string,"p_ticket_id": string }; Returns: Json
+                           },
+"support_customer_reply":
+{ Args: { "p_attachments"?: (string)[],"p_body": string,"p_ticket_id": string }; Returns: undefined
+                           },
+"support_customer_summary":
+{ Args: { "p_user_id": string }; Returns: Json
+                           },
+"support_decide_approval":
+{ Args: { "p_amount"?: number,"p_approval_id": string,"p_approve": boolean,"p_note"?: string }; Returns: undefined
+                           },
+"support_link_duplicate":
+{ Args: { "p_original": string,"p_ticket_id": string }; Returns: undefined
+                           },
+"support_log_ticket":
+{ Args: { "p_body": string,"p_category": string,"p_order_number": string,"p_phone": string,"p_refund_preference"?: string,"p_source": string }; Returns: string
+                           },
+"support_rate":
+{ Args: { "p_note"?: string,"p_rating": number,"p_ticket_id": string }; Returns: undefined
+                           },
+"support_refund":
+{ Args: { "p_amount": number,"p_destination": string,"p_items"?: Json,"p_note"?: string,"p_off_policy"?: boolean,"p_reference"?: string,"p_ticket_id": string }; Returns: Json
+                           },
+"support_reply":
+{ Args: { "p_attachments"?: (string)[],"p_body": string,"p_internal"?: boolean,"p_ticket_id": string }; Returns: undefined
+                           },
+"support_update_ticket":
+{ Args: { "p_assignee"?: string,"p_category"?: string,"p_priority"?: string,"p_status"?: string,"p_ticket_id": string,"p_unassign"?: boolean }; Returns: undefined
+                           },
 "advance_order":
 { Args: { "p_actor": string,"p_note"?: string,"p_order_id": string,"p_status": Database["public"]['Enums']["order_status"] }; Returns: undefined
                            },
@@ -906,7 +1051,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "address_label": "home"|"work"|"other","order_status": "pending_payment"|"awaiting_confirmation"|"awaiting_customer"|"placed"|"accepted"|"packing"|"ready"|"picked_up"|"out_for_delivery"|"delivered"|"cancelled"|"refunded","payment_method": "upi"|"card"|"netbanking"|"wallet"|"cod"|"ration_wallet","payment_status": "created"|"authorized"|"captured"|"failed"|"refunded"|"partially_refunded","user_role": "customer"|"rider"|"store_staff"|"admin"|"partner"
+            "address_label": "home"|"work"|"other","order_status": "pending_payment"|"awaiting_confirmation"|"awaiting_customer"|"placed"|"accepted"|"packing"|"ready"|"picked_up"|"out_for_delivery"|"delivered"|"cancelled"|"refunded","payment_method": "upi"|"card"|"netbanking"|"wallet"|"cod"|"ration_wallet","payment_status": "created"|"authorized"|"captured"|"failed"|"refunded"|"partially_refunded","user_role": "customer"|"rider"|"store_staff"|"admin"|"partner"|"support"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1022,7 +1167,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "address_label": ["home", "work", "other"],"order_status": ["pending_payment", "awaiting_confirmation", "awaiting_customer", "placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery", "delivered", "cancelled", "refunded"],"payment_method": ["upi", "card", "netbanking", "wallet", "cod", "ration_wallet"],"payment_status": ["created", "authorized", "captured", "failed", "refunded", "partially_refunded"],"user_role": ["customer", "rider", "store_staff", "admin", "partner"]
+            "address_label": ["home", "work", "other"],"order_status": ["pending_payment", "awaiting_confirmation", "awaiting_customer", "placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery", "delivered", "cancelled", "refunded"],"payment_method": ["upi", "card", "netbanking", "wallet", "cod", "ration_wallet"],"payment_status": ["created", "authorized", "captured", "failed", "refunded", "partially_refunded"],"user_role": ["customer", "rider", "store_staff", "admin", "partner", "support"]
           }
         }
 } as const

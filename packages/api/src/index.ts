@@ -15,3 +15,4 @@ export * from "./company";
 export * from "./sections";
 export * from "./b2b";
 export * from "./partner";
+export * from "./support";
