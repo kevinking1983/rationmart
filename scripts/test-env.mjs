@@ -103,18 +103,21 @@ const ROLES = { customer: "customer", business: "customer", rider: "rider", staf
 const readTesters = () => {
   const file = path.join(ROOT, DIR, "testers.csv");
   if (!fs.existsSync(file)) return [];
-  const rows = fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  // Keep each row's line number in the file (comments included) for the error messages.
+  const rows = fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/).map((l, i) => [i + 1, l.trim()]).filter(([, l]) => l && !l.startsWith("#"));
   const out = [];
-  for (const [i, line] of rows.entries()) {
+  for (const [n, [lineNo, line]] of rows.entries()) {
     const [phoneRaw, name, roleRaw, otp] = line.split(",").map((c) => (c ?? "").trim());
-    if (i === 0 && /phone/i.test(phoneRaw)) continue; // header
+    if (n === 0 && /phone/i.test(phoneRaw)) continue; // header
     const digits = phoneRaw.replace(/\D/g, "").replace(/^0+/, "");
     const phone = digits.length === 10 ? `91${digits}` : digits;
     const role = (roleRaw || "customer").toLowerCase();
-    if (!/^91[6-9]\d{9}$/.test(phone)) die(`testers.csv line ${i + 1}: "${phoneRaw}" is not a 10-digit Indian mobile number.`);
-    if (!ROLES[role]) die(`testers.csv line ${i + 1}: role "${roleRaw}" must be one of ${Object.keys(ROLES).join(", ")}.`);
-    if (!/^\d{6}$/.test(otp ?? "")) die(`testers.csv line ${i + 1}: the login code must be 6 digits.`);
-    out.push({ phone, name: name || null, role, otp });
+    if (!/^91[6-9]\d{9}$/.test(phone)) die(`testers.csv line ${lineNo}: "${phoneRaw}" is not a 10-digit Indian mobile number.`);
+    if (!ROLES[role]) die(`testers.csv line ${lineNo}: role "${roleRaw}" must be one of ${Object.keys(ROLES).join(", ")}.`);
+    if (!/^\d{6}$/.test(otp ?? "")) die(`testers.csv line ${lineNo}: the login code must be 6 digits.`);
+    const dup = out.find((t) => t.phone === phone);
+    if (dup) die(`testers.csv line ${lineNo}: ${phoneRaw} is already on line ${dup.line} (one line per phone number, with one role; use another phone for a second role).`);
+    out.push({ phone, name: name || null, role, otp, line: lineNo });
   }
   return out;
 };
