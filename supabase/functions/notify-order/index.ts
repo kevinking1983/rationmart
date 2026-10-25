@@ -52,10 +52,13 @@ const sendTo = async (db: Db, userId: string, title: string, body: string, data:
   }
   const { data: tokens } = await db.from("push_tokens").select("token").eq("user_id", userId);
   if (!tokens?.length) return 0;
+  // EXPO_ACCESS_TOKEN is needed once "enhanced push security" is switched on for the Expo project.
+  const accessToken = Deno.env.get("EXPO_ACCESS_TOKEN");
   const res = await fetch("https://exp.host/--/api/v2/push/send", {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(tokens.map((t) => ({ to: t.token, title, body, sound: "default", data }))),
+    headers: { "Content-Type": "application/json", Accept: "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+    // channelId: the high-importance "orders" channel both apps create, so alerts pop up on Android.
+    body: JSON.stringify(tokens.map((t) => ({ to: t.token, title, body, sound: "default", channelId: "orders", priority: "high", data }))),
   });
   const result = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
   const dead = tokens.filter((_, i) => result.data?.[i]?.details?.error === "DeviceNotRegistered").map((t) => t.token);

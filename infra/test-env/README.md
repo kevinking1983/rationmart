@@ -114,7 +114,36 @@ takes about 15 minutes in Expo's cloud and gives a download link and QR code: sh
 link with customers and the RATION Delivery Test link with riders. Android asks to allow installing
 from the browser the first time. Rebuild only when the apps change (I will tell you when).
 
-Push notifications need Firebase as well; that step is added in the push setup guide.
+Do step 6 before the first build so the apps get push notifications.
+
+## Step 6. Push notifications (once, before building the apps)
+
+Riders get "new delivery" alerts, customers get order updates, "please review your order" and
+support replies, even with the app closed. Shops get new orders in the Partner area, which rings
+while it is open on their phone or laptop.
+
+1. **Firebase**: console.firebase.google.com > **Add project** > name it `RATION` (Google Analytics
+   not needed). In the project, **Add app** > **Android**, four times, with these package names:
+   `com.zrainbowpride.ration.test`, `com.zrainbowpride.ration.delivery.test`,
+   `com.zrainbowpride.ration` and `com.zrainbowpride.ration.delivery` (the last two are for the real
+   apps later). Then download **google-services.json** (one file covers all four apps) and save it
+   outside the repository, for example in `Documents\ration-keys\`.
+2. **Firebase service account** (lets Expo send through Firebase): Firebase > Project settings >
+   **Service accounts** > **Generate new private key**. Keep that JSON file private, next to the
+   other one.
+3. **Give both to Expo**, in PowerShell, once in `apps\mobile` and once in `apps\rider`:
+
+   ```
+   npx eas env:create --environment preview --name GOOGLE_SERVICES_JSON --type file --value C:\path\to\google-services.json --visibility secret --force
+   npx eas credentials
+   ```
+
+   In `eas credentials` choose Android > the **test** build profile > **Google Service Account** >
+   **Manage your Google Service Account Key for Push Notifications (FCM V1)** > upload the service
+   account JSON from step 2.
+4. Build the apps (step 5). On first open each app asks to allow notifications: testers must allow.
+
+Never commit or share google-services.json or the service account key.
 
 ## Every day
 
