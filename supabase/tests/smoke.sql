@@ -9,7 +9,7 @@ update public.profiles set role = 'rider' where phone in ('919999900011', '91999
 do $$
 declare
   v_user uuid := (select id from auth.users where phone = '919999900001');
-  v_store uuid := (select id from public.stores limit 1);
+  v_store uuid := (select id from public.stores where code = 'RC01');
   v_addr uuid;
   v_dal uuid := (select id from public.products where slug = 'toor-dal');
   v_milk uuid := (select id from public.products where slug = 'toned-milk');
@@ -307,7 +307,105 @@ begin
     if not has_function_privilege('anon', 'public.company_details(text)', 'execute') then raise exception 'company details should be public'; end if;
   end;
 
-  if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint)', 'execute') then
+  -- sections, invites, 2-day slots and the stock register (migration 0013)
+  declare
+    v_godown uuid := (select id from public.stores where code = 'GD01');
+    v_slot record;
+    v_o uuid;
+    v_res jsonb;
+    v_staff uuid := (select id from public.profiles where phone = '919999900098');
+  begin
+    if (select count(*) from public.serving_locations(12.975, 77.60)) <> 2
+       or (select code from public.serving_locations(12.975, 77.60) where channel = 'two_day') <> 'GD01'
+       or (select code from public.serving_locations(12.975, 77.60) where channel = 'ten_min') <> 'RC01' then
+      raise exception 'expected the nearest dark store and godown';
+    end if;
+    if (select auto_assign_riders from public.stores where id = v_godown) then raise exception 'godowns must not auto-assign riders'; end if;
+
+    -- a 2-day order needs a bookable slot and is promised for the slot's end
+    begin
+      perform public.place_order(v_user, v_godown, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod', null, 0, null, null, null);
+      raise exception 'expected SLOT_REQUIRED';
+    exception when others then
+      if sqlerrm not like 'SLOT_REQUIRED%' then raise; end if;
+    end;
+    select * into v_slot from public.available_slots(v_godown) limit 1;
+    if v_slot.remaining <> 30 then raise exception 'unexpected slot capacity %', to_jsonb(v_slot); end if;
+    v_res := public.place_order(v_user, v_godown, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 2)), 'cod', null, 0, null, null, v_slot.slot_start);
+    v_o := (v_res->>'order_id')::uuid;
+    if (select channel from public.orders where id = v_o) <> 'two_day'
+       or (select promised_at from public.orders where id = v_o) <> v_slot.slot_end then
+      raise exception 'two_day order not stamped with channel and slot';
+    end if;
+    if (select remaining from public.available_slots(v_godown) where slot_start = v_slot.slot_start) <> 29 then raise exception 'slot booking not counted'; end if;
+    begin
+      perform public.place_order(v_user, v_godown, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod', null, 0, null, null, now() + interval '3 hours');
+      raise exception 'expected SLOT_UNAVAILABLE';
+    exception when others then
+      if sqlerrm not like 'SLOT_UNAVAILABLE%' then raise; end if;
+    end;
+    -- customers cannot pick a farther dark store than the nearest one
+    begin
+      perform public.place_order(v_user, (select id from public.stores where code = 'TEST01'), v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod', null, 0, null);
+      raise exception 'expected ADDRESS_NOT_SERVICEABLE';
+    exception when others then
+      if sqlerrm not like 'ADDRESS_NOT_SERVICEABLE%' then raise; end if;
+    end;
+
+    -- invite-only: blocked until invited; a switched-off section is closed to everyone but staff
+    update public.sections set invite_only = true where channel = 'ten_min';
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    if (select has_access from public.section_status() where channel = 'ten_min') then raise exception 'uninvited user should not have access'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+    begin
+      perform public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod', null, 0, null);
+      raise exception 'expected INVITE_ONLY';
+    exception when others then
+      if sqlerrm not like 'INVITE_ONLY%' then raise; end if;
+    end;
+    insert into public.invites (phone, channels) values ('919999900001', array['ten_min']);
+    perform public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod', null, 0, null);
+    update public.sections set is_enabled = false where channel = 'ten_min';
+    begin
+      perform public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod', null, 0, null);
+      raise exception 'expected SECTION_CLOSED';
+    exception when others then
+      if sqlerrm not like 'SECTION_CLOSED%' then raise; end if;
+    end;
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    perform public.join_waitlist('ten_min', 12.975, 77.60, '560001');
+    perform public.join_waitlist('ten_min', 12.975, 77.60, null);
+    if not (select on_waitlist from public.section_status() where channel = 'ten_min') then raise exception 'waitlist not recorded'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+    update public.sections set is_enabled = true, invite_only = false where channel = 'ten_min';
+
+    -- stock register: intake, damage, transfer and count are logged; sales come from deliveries
+    perform set_config('request.jwt.claim.sub', v_staff::text, true);
+    perform public.staff_record_stock(v_godown, v_milk, 'intake', 100, 'Supplier delivery', 'BILL-77', 2100);
+    perform public.staff_record_stock(v_godown, v_milk, 'damage', 4, 'Burst pouches');
+    perform public.staff_transfer_stock(v_godown, v_store, v_milk, 20, 'Morning top-up');
+    perform public.staff_count_stock(v_godown, v_milk, 120, null);
+    begin
+      perform public.staff_record_stock(v_godown, v_dal, 'outtake', 1000, null);
+      raise exception 'expected STOCK_BELOW_RESERVED';
+    exception when others then
+      if sqlerrm not like 'STOCK_BELOW_RESERVED%' then raise; end if;
+    end;
+    perform set_config('request.jwt.claim.sub', '', true);
+    if (select string_agg(kind || ':' || quantity, ',' order by created_at) from public.stock_movements where store_id = v_godown and product_id = v_milk and kind <> 'opening')
+       <> 'intake:100,damage:-4,transfer_out:-20,count:-6' then
+      raise exception 'unexpected godown register: %', (select string_agg(kind || ':' || quantity, ',' order by created_at) from public.stock_movements where store_id = v_godown and product_id = v_milk);
+    end if;
+    if (select quantity from public.inventory where store_id = v_godown and product_id = v_milk) <> 120 then raise exception 'godown stock should match the count'; end if;
+    if not exists (select 1 from public.stock_movements where store_id = v_store and product_id = v_milk and kind = 'transfer_in' and quantity = 20) then raise exception 'transfer not received'; end if;
+    perform public.advance_order(v_o, 'delivered', null, null);
+    if not exists (select 1 from public.stock_movements m join public.orders o on o.order_number = m.reference where o.id = v_o and m.kind = 'sale' and m.quantity = -2) then
+      raise exception 'delivery should be logged as a sale';
+    end if;
+    if current_setting('ration.stock_kind', true) <> '' then raise exception 'stock context leaked'; end if;
+  end;
+
+  if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint, timestamptz)', 'execute') then
     raise exception 'place_order must not be callable by authenticated';
   end if;
   if has_function_privilege('authenticated', 'public.confirm_payment(uuid, text, text, public.payment_method, jsonb, bigint)', 'execute')

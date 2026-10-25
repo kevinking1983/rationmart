@@ -1,6 +1,6 @@
 "use client";
 
-import type { Product } from "@ration/api";
+import type { Product, Section } from "@ration/api";
 import { useMemo } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -17,7 +17,19 @@ export interface CartLine {
   available: number;
 }
 
+/** One section's cart; the inactive sections' carts wait in `saved`. */
+interface SectionCart {
+  storeId: string | null;
+  lines: Record<string, CartLine>;
+  couponCode: string | null;
+  tip: number;
+}
+
+const EMPTY: SectionCart = { storeId: null, lines: {}, couponCode: null, tip: 0 };
+
 interface CartState {
+  section: Section;
+  saved: Partial<Record<Section, SectionCart>>;
   storeId: string | null;
   lines: Record<string, CartLine>;
   couponCode: string | null;
@@ -33,6 +45,8 @@ interface CartState {
   /** Updates saved lines to the store's current price and stock; lines no longer stocked show 0 available. */
   refreshPrices: (products: Product[]) => void;
   clear: () => void;
+  /** Called by the location store when the shopper changes section. */
+  switchSection: (section: Section) => void;
 }
 
 export const MAX_PER_LINE = 50;
@@ -40,6 +54,8 @@ export const MAX_PER_LINE = 50;
 export const useCart = create<CartState>()(
   persist(
     (set, get) => ({
+      section: "ten_min",
+      saved: {},
       storeId: null,
       lines: {},
       couponCode: null,
@@ -89,8 +105,14 @@ export const useCart = create<CartState>()(
       setTip: (tip) => set({ tip }),
       setOpen: (open) => set({ open }),
       clear: () => set({ lines: {}, couponCode: null, tip: 0 }),
+      switchSection: (section) => {
+        const s = get();
+        if (section === s.section) return;
+        const current: SectionCart = { storeId: s.storeId, lines: s.lines, couponCode: s.couponCode, tip: s.tip };
+        set({ ...(s.saved[section] ?? EMPTY), section, saved: { ...s.saved, [s.section]: current, [section]: undefined } });
+      },
     }),
-    { name: "ration.cart", storage: createJSONStorage(() => localStorage), partialize: (s) => ({ storeId: s.storeId, lines: s.lines, couponCode: s.couponCode, tip: s.tip }) },
+    { name: "ration.cart", storage: createJSONStorage(() => localStorage), partialize: (s) => ({ section: s.section, saved: s.saved, storeId: s.storeId, lines: s.lines, couponCode: s.couponCode, tip: s.tip }) },
   ),
 );
 

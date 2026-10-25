@@ -7,14 +7,16 @@ import { useState } from "react";
 import { useAuth } from "@/stores/auth";
 import { selectCount, selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { deliveryPromise } from "@ration/api";
 import { formatInr } from "@ration/shared";
 
 import { useLocationModal } from "@/components/location/LocationModal";
+import { SectionSwitcher } from "@/components/sections/sections";
 
 export function Header() {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const { location, store, status } = useLocation();
+  const { location, store, status, section } = useLocation();
   const openLocation = useLocationModal((s) => s.open);
   const count = useCart(selectCount);
   const subtotal = useCart(selectSubtotal);
@@ -32,7 +34,7 @@ export function Header() {
 
         <button type="button" onClick={() => openLocation()} className="flex min-w-0 flex-1 flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-white/10 sm:flex-none sm:max-w-xs">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-accent">
-            {status === "ready" && store ? `Delivery in ${store.promised_minutes} min` : status === "unserviceable" ? "Not serviceable" : "Set location"}
+            {status === "ready" && store ? deliveryPromise(section, store) : status === "unserviceable" ? "Not serviceable" : "Set location"}
           </span>
           <span className="w-full truncate text-sm">{location ? location.label : "Choose a delivery address"} ▾</span>
         </button>
@@ -77,6 +79,7 @@ export function Header() {
           </button>
         </nav>
       </div>
+      <SectionSwitcher />
     </header>
   );
 }

@@ -14,11 +14,13 @@ const NAV = [
   ["/", "Dashboard"],
   ["/orders", "Orders"],
   ["/inventory", "Inventory"],
+  ["/stock", "Stock register"],
   ["/products", "Products"],
   ["/categories", "Categories"],
   ["/coupons", "Coupons"],
   ["/banners", "Banners"],
   ["/stores", "Stores"],
+  ["/sections", "Sections"],
   ["/people", "People"],
 ] as const;
 

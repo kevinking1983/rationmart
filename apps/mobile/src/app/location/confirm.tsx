@@ -11,7 +11,7 @@ import { useLocation } from "@/stores/location";
 
 /** Shown after a GPS or search result: confirms serviceability before the user decides to save it. */
 export default function ConfirmLocationScreen() {
-  const { location, store, status, setLocation } = useLocation();
+  const { location, stores, status, setLocation } = useLocation();
   const pinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
     if (pinTimer.current) clearTimeout(pinTimer.current);
@@ -34,7 +34,9 @@ export default function ConfirmLocationScreen() {
     return null;
   }
 
-  const serviceable = status === "ready" && !!store;
+  // Serviceable when any section delivers here: a dark store (10 min) or a godown (2 day).
+  const quick = stores.ten_min;
+  const serviceable = status !== "resolving" && !!(quick || stores.two_day);
 
   return (
     <Screen edges={["top", "bottom"]}>
@@ -57,7 +59,7 @@ export default function ConfirmLocationScreen() {
           <>
             <Typography weight="semibold" tone="success">We deliver here</Typography>
             <Typography variant="caption" tone="muted">
-              {store.name} · about {store.promised_minutes} minutes away
+              {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}
             </Typography>
           </>
         ) : (

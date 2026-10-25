@@ -12,9 +12,11 @@ import { SearchBar } from "@/components/catalog/SearchBar";
 import { SectionHeader } from "@/components/catalog/SectionHeader";
 import { ShelfRail } from "@/components/catalog/ShelfRail";
 import { DeliveryHeader } from "@/components/home/DeliveryHeader";
+import { InviteOnlyNotice, SectionClosed, SectionSwitcher } from "@/components/sections/Sections";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
+import { useSectionStatus } from "@/lib/api/sections";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 
@@ -33,7 +35,8 @@ const FEATURED_SHELVES = [
 ];
 
 export default function HomeScreen() {
-  const { status, store, refreshStore } = useLocation();
+  const { status, store, refreshStore, section } = useLocation();
+  const sectionStatus = useSectionStatus(section);
   const { width } = useWindowDimensions();
   const storeId = store?.id ?? "";
 
@@ -66,18 +69,23 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <DeliveryHeader />
+      <SectionSwitcher />
       <SearchBar />
       <View style={styles.body}>
-        {status === "unserviceable" ? (
+        {sectionStatus && (!sectionStatus.is_enabled || section === "b2b") ? (
+          // B2B ordering (retailer confirmation) opens in a later release; until then it is a waitlist.
+          <SectionClosed status={sectionStatus} />
+        ) : status === "unserviceable" ? (
           <View style={styles.notice}>
             <Typography variant="heading">We are not here yet</Typography>
-            <Typography tone="muted" center>RATION does not deliver to this location right now. Pick another address to keep shopping.</Typography>
+            <Typography tone="muted" center>{section === "two_day" ? "RATION 2-day delivery does not reach this location yet." : "RATION 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</Typography>
             <Button title="Change location" onPress={() => router.push("/location")} />
           </View>
         ) : !storeId || categories.isLoading ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
         ) : (
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
+            {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
             <BannerCarousel banners={banners.data ?? []} />
 
             <SectionHeader title="Shop by category" onSeeAll={() => router.push("/(tabs)/categories")} />

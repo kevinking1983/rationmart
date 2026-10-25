@@ -54,6 +54,11 @@ export interface Order {
   cancel_reason: string | null;
   rider_id: string | null;
   customer_note: string | null;
+  /** ten_min | two_day | b2b */
+  channel: string;
+  /** 2-day orders: the booked delivery slot. */
+  slot_start: string | null;
+  slot_end: string | null;
   address_snapshot: AddressSnapshot;
   created_at: string;
   order_items: OrderItem[];
@@ -61,7 +66,7 @@ export interface Order {
 }
 
 export const ORDER_COLUMNS =
-  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
+  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
 
 export interface PlaceOrderInput {
   store_id: string;
@@ -73,6 +78,8 @@ export interface PlaceOrderInput {
   note?: string | null;
   /** The total the customer confirmed; the order is refused with PRICE_CHANGED if it differs. */
   expected_total?: number | null;
+  /** 2-day orders: the chosen slot's start (from sectionsApi.slots). */
+  slot_start?: string | null;
 }
 
 export interface RazorpayCheckout {
@@ -154,6 +161,17 @@ export const describeOrderError = (e: unknown): string => {
         const total = priceChangedTotal(e);
         return `Prices have changed since you added these items${total === null ? "" : `: the new total is ${formatInr(total)}`}. Check your cart and place the order again.`;
       }
+      case "INVITE_ONLY":
+        return "RATION is invite-only right now. Join the waitlist and we will let you know when you can order.";
+      case "SECTION_CLOSED":
+        return "This section is not taking orders right now. Join the waitlist and we will let you know when it opens.";
+      case "SLOT_REQUIRED":
+        return "Choose a delivery slot.";
+      case "SLOT_UNAVAILABLE":
+      case "SLOT_FULL":
+        return "That delivery slot is no longer available. Choose another one.";
+      case "B2B_NOT_AVAILABLE":
+        return "B2B ordering is not open yet.";
       case "PAYMENT_UNAVAILABLE":
         return "Online payment is not available right now. Try again in a few minutes or choose cash on delivery.";
       case "OUT_OF_STOCK":

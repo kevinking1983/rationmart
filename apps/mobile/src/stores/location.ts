@@ -3,7 +3,9 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import type { Address } from "@/lib/api/addresses";
-import { findServingStore, type ServingStore } from "@/lib/api/stores";
+import type { Section } from "@/lib/api/sections";
+import { findServingAll, type ServingStore } from "@/lib/api/stores";
+import { useCart } from "@/stores/cart";
 import { getDevicePosition, maps, type ResolvedAddress } from "@/lib/maps";
 
 export interface DeliveryLocation extends ResolvedAddress {
@@ -14,6 +16,11 @@ export interface DeliveryLocation extends ResolvedAddress {
 
 interface LocationState {
   location: DeliveryLocation | null;
+  /** The section being shopped: 10-minute, 2-day or B2B. Each has its own location and cart. */
+  section: Section;
+  /** The location serving each section at the delivery address. */
+  stores: Partial<Record<Section, ServingStore>>;
+  /** stores[section]: the dark store or godown the current section orders from. */
   store: ServingStore | null;
   /** idle: nothing chosen yet; resolving: looking up store; ready; unserviceable; error */
   status: "idle" | "resolving" | "ready" | "unserviceable" | "error";
@@ -23,12 +30,20 @@ interface LocationState {
   detectLocation: () => Promise<boolean>;
   refreshStore: () => Promise<void>;
   clear: () => void;
+  setSection: (section: Section) => void;
 }
+
+const forSection = (section: Section, stores: Partial<Record<Section, ServingStore>>, located: boolean): Pick<LocationState, "store" | "status"> => {
+  const store = stores[section] ?? null;
+  return { store, status: !located ? "idle" : store ? "ready" : "unserviceable" };
+};
 
 export const useLocation = create<LocationState>()(
   persist(
     (set, get) => ({
       location: null,
+      section: "ten_min",
+      stores: {},
       store: null,
       status: "idle",
       error: null,
@@ -73,19 +88,25 @@ export const useLocation = create<LocationState>()(
         const loc = get().location;
         if (!loc) return;
         try {
-          const store = await findServingStore(loc.lat, loc.lng);
-          set({ store, status: store ? "ready" : "unserviceable" });
+          const stores = await findServingAll(loc.lat, loc.lng);
+          set({ stores, ...forSection(get().section, stores, true) });
         } catch (e) {
           set({ status: "error", error: e instanceof Error ? e.message : "Could not check serviceability" });
         }
       },
 
-      clear: () => set({ location: null, store: null, status: "idle", error: null }),
+      clear: () => set({ location: null, stores: {}, store: null, status: "idle", error: null }),
+
+      setSection: (section) => {
+        if (section === get().section) return;
+        useCart.getState().switchSection(section);
+        set({ section, ...forSection(section, get().stores ?? {}, !!get().location) });
+      },
     }),
     {
       name: "ration.location",
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ location: s.location, store: s.store, status: s.status === "ready" || s.status === "unserviceable" ? s.status : "idle" }),
+      partialize: (s) => ({ location: s.location, section: s.section, stores: s.stores, store: s.store, status: s.status === "ready" || s.status === "unserviceable" ? s.status : "idle" }),
     },
   ),
 );

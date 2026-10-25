@@ -98,3 +98,29 @@ A registration that changes (new GSTIN after a move, renewed FSSAI licence) gets
 Orders are numbered per brand and financial year (April to March): `RT26-0100001` is RATION's
 first order of FY 2026-27. Invoices (`RTI26-0000001`) and credit notes (`RTC26-0000001`) use the
 same series table, `core.document_series`. Do not edit it by hand.
+
+## 6. Sections, invites and the waitlist
+
+Business Console, **Sections**:
+
+- Each section (10 min, 2 day, B2B) has **Taking orders** and **Invite-only** switches. A new
+  project starts with 10 min and 2 day taking orders but invite-only, and B2B off.
+- **Soft launch:** add your friends' phone numbers under Invites (optionally only for some
+  sections). Everyone can browse the catalogue (Razorpay's website review needs it), only invited
+  numbers can order.
+- **After the soft launch:** switch off Taking orders for 10 min and 2 day. Customers then see
+  "coming soon" and can tap Notify me; the list (phone, section, pincode) is under Waitlist, with
+  CSV download and "mark notified".
+
+## 7. Locations, delivery slots and stock
+
+- Business Console, **Stores**: each location has a type: dark store (10-minute), godown (2-day)
+  or retailer (B2B). Customers never choose: the nearest dark store and nearest godown that cover
+  the address serve them. Godowns never auto-assign riders (vans run routes).
+- Godown delivery slots: edit the godown and add its windows (e.g. 09:00 to 13:00, capacity 30).
+  "First slot" is how many days after today the earliest slot is; "days of slots" how many days
+  are offered. Slots starting within 2 hours are not offered.
+- **Stock register**: record goods received (with supplier bill number and unit cost), returns,
+  goods sent out, damage, transfers between locations and physical counts. Every change to stock,
+  including sales when an order is delivered, is logged with who did it. Stock cannot go below what
+  open orders are holding.

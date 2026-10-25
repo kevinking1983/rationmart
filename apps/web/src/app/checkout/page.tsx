@@ -1,6 +1,6 @@
 "use client";
 
-import { describeOrderError, priceChangedTotal, type PlaceOrderResult } from "@ration/api";
+import { deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +10,8 @@ import { useLocationModal } from "@/components/location/LocationModal";
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { Button, Card, TextField } from "@/components/ui";
-import { catalogApi, couponsApi, ordersApi, queryKeys } from "@/lib/api";
+import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
+import { catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
 import { PaymentCancelled, openCheckout } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
@@ -26,7 +27,8 @@ export default function CheckoutPage() {
   const qc = useQueryClient();
   const lines = useCartLines();
   const { couponCode, tip, setCoupon, setTip, clear, increment, decrement, refreshPrices } = useCart();
-  const { location, store, status } = useLocation();
+  const { location, store, status, section } = useLocation();
+  const sectionStatus = useSectionStatus(section);
   const openLocation = useLocationModal((s) => s.open);
   const authStatus = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
@@ -34,6 +36,7 @@ export default function CheckoutPage() {
   const [pay, setPay] = useState<PayChoice>("online");
   const [couponInput, setCouponInput] = useState(couponCode ?? "");
   const [note, setNote] = useState("");
+  const [slot, setSlot] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const key = useRef(newKey());
 
@@ -58,15 +61,19 @@ export default function CheckoutPage() {
   const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}`;
   const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
   const payable = quoted?.shape === orderShape ? quoted.total : bill.total;
+  // 2-day orders are delivered in a slot chosen here.
+  const twoDay = section === "two_day";
+  const slots = useQuery({ queryKey: queryKeys.slots(store?.id ?? ""), queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
   const addressId = location?.addressId ?? null;
   const wallet = profile?.wallet_balance ?? 0;
 
   const place = useMutation({
     mutationFn: async () => {
       if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
+      if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       const method: PaymentMethod = pay === "online" ? "upi" : pay;
       const result: PlaceOrderResult = await ordersApi.place(
-        { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: bill.coupon_code, tip, note: note.trim() || null, expected_total: payable },
+        { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: bill.coupon_code, tip, note: note.trim() || null, expected_total: payable, slot_start: twoDay ? slot : null },
         key.current,
       );
       if (result.checkout) {
@@ -115,7 +122,7 @@ export default function CheckoutPage() {
       <div className="space-y-6">
         <h1 className="text-2xl font-bold">Checkout</h1>
         <Card>
-          <h2 className="mb-2 font-semibold">{lines.length} {lines.length === 1 ? "item" : "items"}{store ? ` · delivery in ${store.promised_minutes} min` : ""}</h2>
+          <h2 className="mb-2 font-semibold">{lines.length} {lines.length === 1 ? "item" : "items"}{store ? ` · ${deliveryPromise(section, store).toLowerCase()}` : ""}</h2>
           <ul className="divide-y divide-divider">
             {lines.map((l) => (
               <li key={l.productId} className="flex items-center gap-3 py-2">
@@ -174,6 +181,29 @@ export default function CheckoutPage() {
           </div>
         </Card>
 
+        {twoDay ? (
+          <Card>
+            <h2 className="font-semibold">Delivery slot</h2>
+            {slots.isLoading ? <p className="mt-2 text-sm text-muted">Loading slots…</p> : null}
+            {slots.data && slots.data.length === 0 ? <p className="mt-2 text-sm text-muted">No slots are open right now. Please check again later.</p> : null}
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {slots.data?.map((s) => (
+                <button
+                  key={s.slot_start}
+                  type="button"
+                  disabled={s.remaining < 1}
+                  onClick={() => setSlot(s.slot_start)}
+                  aria-pressed={slot === s.slot_start}
+                  className={`rounded-xl border p-3 text-left text-sm ${slot === s.slot_start ? "border-primary bg-primary-tint" : "border-border"} disabled:opacity-50`}
+                >
+                  <span className="block font-semibold">{formatSlot(s)}</span>
+                  <span className="text-xs text-muted">{s.remaining < 1 ? "Full" : s.remaining <= 5 ? `${s.remaining} left` : "Available"}</span>
+                </button>
+              ))}
+            </div>
+          </Card>
+        ) : null}
+
         <Card>
           <h2 className="font-semibold">Delivery instructions</h2>
           <TextField name="note" placeholder="e.g. Leave at the door, call on arrival" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
@@ -185,9 +215,13 @@ export default function CheckoutPage() {
           <h2 className="mb-3 font-semibold">Bill details</h2>
           <BillRows bill={bill} />
           {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
-          <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready"} onClick={() => { setError(null); place.mutate(); }}>
-            {pay === "online" ? "Pay and place order" : "Place order"} · {formatInr(payable)}
-          </Button>
+          {sectionStatus && !sectionStatus.has_access ? (
+            <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>
+          ) : (
+            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot)} onClick={() => { setError(null); place.mutate(); }}>
+              {pay === "online" ? "Pay and place order" : "Place order"} · {formatInr(payable)}
+            </Button>
+          )}
           {!addressId ? <p className="mt-2 text-center text-xs text-muted">Add a delivery address to continue.</p> : null}
         </Card>
       </aside>

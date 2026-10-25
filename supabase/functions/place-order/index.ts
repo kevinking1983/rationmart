@@ -1,6 +1,6 @@
 /**
  * POST /place-order
- * Body: { store_id, address_id, items: [{product_id, quantity}], payment_method, coupon_code?, tip?, note?, expected_total? }
+ * Body: { store_id, address_id, items: [{product_id, quantity}], payment_method, coupon_code?, tip?, note?, expected_total?, slot_start? }
  * Header: Idempotency-Key (the app sends a UUID per checkout attempt)
  *
  * 1. Authenticates the user; for online methods, checks Razorpay is configured before anything is reserved.
@@ -25,6 +25,7 @@ interface PlaceOrderBody {
   tip?: number;
   note?: string | null;
   expected_total?: number | null;
+  slot_start?: string | null;
 }
 
 Deno.serve(async (req) => {
@@ -57,6 +58,7 @@ Deno.serve(async (req) => {
       p_tip: body.tip ?? 0,
       p_customer_note: body.note ?? null,
       p_expected_total: typeof body.expected_total === "number" ? body.expected_total : null,
+      p_slot_start: body.slot_start ?? null,
     });
     if (error) throw new Error(error.message);
     const placed = data as { order_id: string; order_number: string; status: string; total: number };

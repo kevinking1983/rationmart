@@ -20,6 +20,65 @@ export interface StoreRow {
   delivery_fee: number;
   free_delivery_above: number;
   promised_minutes: number;
+  /** dark_store (10-minute), godown (2-day) or retailer (B2B). */
+  kind: "dark_store" | "godown" | "retailer";
+  /** Godowns: first bookable day after today, and how many days of slots to offer. */
+  slot_lead_days: number;
+  slot_days: number;
+}
+
+export interface SectionRow {
+  channel: "ten_min" | "two_day" | "b2b";
+  name: string;
+  tagline: string | null;
+  is_enabled: boolean;
+  invite_only: boolean;
+  closed_message: string | null;
+  sort_order: number;
+}
+
+export interface InviteRow {
+  phone: string;
+  channels: string[] | null;
+  note: string | null;
+  created_at: string;
+}
+
+export interface WaitlistRow {
+  id: string;
+  user_id: string;
+  channel: string;
+  pincode: string | null;
+  lat: number | null;
+  lng: number | null;
+  created_at: string;
+  notified_at: string | null;
+  profiles: { phone: string | null; full_name: string | null } | null;
+}
+
+export interface SlotWindowRow {
+  id: string;
+  store_id: string;
+  start_time: string;
+  end_time: string;
+  capacity: number;
+  is_active: boolean;
+}
+
+export type StockKind = "intake" | "outtake" | "return" | "damage";
+
+export interface StockMovementRow {
+  id: string;
+  store_id: string;
+  product_id: string;
+  kind: string;
+  quantity: number;
+  quantity_after: number;
+  unit_cost: number | null;
+  reference: string | null;
+  note: string | null;
+  created_at: string;
+  products: { name: string; unit_label: string } | null;
 }
 
 export interface ProductImportRow {
@@ -168,7 +227,7 @@ export const createAdminApi = (client: Client) => ({
 
   stores: {
     list: async (): Promise<StoreRow[]> => {
-      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes").order("name");
+      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, kind, slot_lead_days, slot_days").order("kind").order("name");
       if (error) throw error;
       return (data ?? []) as StoreRow[];
     },
@@ -261,6 +320,88 @@ export const createAdminApi = (client: Client) => ({
     setRole: async (userId: string, role: "customer" | "rider" | "store_staff" | "admin"): Promise<void> => {
       const { error } = await client.rpc("staff_set_role", { p_user_id: userId, p_role: role });
       if (error) throw error;
+    },
+  },
+
+  sections: {
+    list: async (): Promise<SectionRow[]> => {
+      const { data, error } = await client.from("sections").select("channel, name, tagline, is_enabled, invite_only, closed_message, sort_order").order("sort_order");
+      if (error) throw error;
+      return (data ?? []) as SectionRow[];
+    },
+    update: async (channel: SectionRow["channel"], patch: Partial<Omit<SectionRow, "channel">>): Promise<void> => {
+      const { error } = await client.from("sections").update(patch).eq("channel", channel);
+      if (error) throw error;
+    },
+  },
+
+  invites: {
+    list: (): Promise<InviteRow[]> =>
+      fetchAll<InviteRow>((from, to) => client.from("invites").select("phone, channels, note, created_at").order("created_at", { ascending: false }).range(from, to)),
+    /** phone: 10-digit Indian mobile, with or without +91. channels null = every section. */
+    add: async (phone: string, channels: string[] | null, note: string | null): Promise<void> => {
+      const digits = phone.replace(/\D/g, "").replace(/^0+/, "");
+      const e164 = digits.length === 10 ? `91${digits}` : digits;
+      const { error } = await client.from("invites").upsert({ phone: e164, channels, note });
+      if (error) throw error;
+    },
+    remove: async (phone: string): Promise<void> => {
+      const { error } = await client.from("invites").delete().eq("phone", phone);
+      if (error) throw error;
+    },
+  },
+
+  waitlist: {
+    list: (): Promise<WaitlistRow[]> =>
+      fetchAll<WaitlistRow>((from, to) =>
+        client.from("waitlist").select("id, user_id, channel, pincode, lat, lng, created_at, notified_at, profiles(phone, full_name)").order("created_at", { ascending: false }).range(from, to),
+      ),
+    markNotified: async (ids: string[]): Promise<void> => {
+      const { error } = await client.from("waitlist").update({ notified_at: new Date().toISOString() }).in("id", ids);
+      if (error) throw error;
+    },
+  },
+
+  slots: {
+    windows: async (storeId: string): Promise<SlotWindowRow[]> => {
+      const { data, error } = await client.from("delivery_slot_windows").select("id, store_id, start_time, end_time, capacity, is_active").eq("store_id", storeId).order("start_time");
+      if (error) throw error;
+      return (data ?? []) as SlotWindowRow[];
+    },
+    upsert: async (row: Partial<SlotWindowRow> & Pick<SlotWindowRow, "store_id" | "start_time" | "end_time" | "capacity">): Promise<void> => {
+      const { error } = await client.from("delivery_slot_windows").upsert(row);
+      if (error) throw error;
+    },
+    remove: async (id: string): Promise<void> => {
+      const { error } = await client.from("delivery_slot_windows").delete().eq("id", id);
+      if (error) throw error;
+    },
+  },
+
+  stock: {
+    /** Latest register entries at a location (optionally for one product). */
+    movements: async (storeId: string, productId?: string, limit = 200): Promise<StockMovementRow[]> => {
+      let q = client.from("stock_movements").select("id, store_id, product_id, kind, quantity, quantity_after, unit_cost, reference, note, created_at, products(name, unit_label)").eq("store_id", storeId);
+      if (productId) q = q.eq("product_id", productId);
+      const { data, error } = await q.order("created_at", { ascending: false }).limit(limit);
+      if (error) throw error;
+      return (data ?? []) as unknown as StockMovementRow[];
+    },
+    /** Goods in (intake, return) or out (outtake, damage). quantity is positive; unitCost in paise for intake. */
+    record: async (storeId: string, productId: string, kind: StockKind, quantity: number, note?: string, reference?: string, unitCost?: number | null): Promise<number> => {
+      const { data, error } = await client.rpc("staff_record_stock", { p_store_id: storeId, p_product_id: productId, p_kind: kind, p_quantity: quantity, p_note: note || undefined, p_reference: reference || undefined, p_unit_cost: unitCost ?? undefined });
+      if (error) throw error;
+      return data as number;
+    },
+    transfer: async (fromStore: string, toStore: string, productId: string, quantity: number, note?: string): Promise<string> => {
+      const { data, error } = await client.rpc("staff_transfer_stock", { p_from_store: fromStore, p_to_store: toStore, p_product_id: productId, p_quantity: quantity, p_note: note || undefined });
+      if (error) throw error;
+      return data as string;
+    },
+    count: async (storeId: string, productId: string, counted: number, note?: string): Promise<number> => {
+      const { data, error } = await client.rpc("staff_count_stock", { p_store_id: storeId, p_product_id: productId, p_counted: counted, p_note: note || undefined });
+      if (error) throw error;
+      return data as number;
     },
   },
 

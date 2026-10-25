@@ -17,6 +17,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { formatSlot } from "@ration/api";
 import { formatInr, type Bill } from "@ration/shared";
 
 const toBill = (o: Order): Bill => ({
@@ -110,7 +111,9 @@ export default function OrderScreen() {
 
           <View style={styles.card}>
             <Typography variant="title">{STATUS_LABEL[o.status]}</Typography>
-            {isActive(o.status) && o.promised_at ? (
+            {isActive(o.status) && o.slot_start && o.slot_end ? (
+              <Typography tone="muted">Delivery slot: {formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end })}</Typography>
+            ) : isActive(o.status) && o.promised_at ? (
               <Typography tone="muted">Arriving by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</Typography>
             ) : o.delivered_at ? (
               <Typography tone="muted">Delivered at {new Date(o.delivered_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</Typography>

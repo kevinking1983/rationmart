@@ -68,3 +68,25 @@ test("customer can cancel an unpaid-online order and the wallet shows the refund
   await page.getByRole("button", { name: "Cancel order" }).click();
   await expect(page.getByRole("heading", { name: "Cancelled" })).toBeVisible({ timeout: 30_000 });
 });
+
+test("customer switches to 2-day delivery and books a slot from the godown", async ({ page }) => {
+  await mockGeocoders(page);
+  await login(page);
+  await useSavedAddress(page);
+  await page.getByRole("button", { name: /^2 day/ }).click();
+  await expect(page.getByText(/Delivery in 2 days/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Shop by category" })).toBeVisible();
+  await addToCart(page, "Toor Dal", 2);
+  await page.getByRole("button", { name: /^Cart, 2 items/ }).click();
+  await page.getByRole("link", { name: "Go to checkout" }).click();
+  await expect(page.getByRole("heading", { name: "Delivery slot" })).toBeVisible();
+  await page.getByRole("button", { name: /Available/ }).first().click();
+  await page.getByLabel("Cash on delivery").check();
+  await page.getByRole("button", { name: /^Place order/ }).click();
+  await page.waitForURL(/\/account\/orders\//, { timeout: 60_000 });
+  await expect(page.getByText(/Delivery slot:/)).toBeVisible();
+
+  // The 10-minute cart is separate and still empty.
+  await page.getByRole("button", { name: /^10 min/ }).click();
+  await expect(page.getByRole("button", { name: /^Cart, 0 items/ })).toBeVisible();
+});

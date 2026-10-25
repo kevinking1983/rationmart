@@ -1,6 +1,6 @@
 "use client";
 
-import { STATUS_LABEL, STATUS_STEPS, describeOrderError, isActiveStatus, isCancellableStatus, stepIndex, type Order } from "@ration/api";
+import { STATUS_LABEL, STATUS_STEPS, describeOrderError, formatSlot, isActiveStatus, isCancellableStatus, stepIndex, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
@@ -86,7 +86,7 @@ function OrderDetail() {
         <Card>
           <h2 className="text-xl font-bold">{STATUS_LABEL[o.status]}</h2>
           <p className="text-sm text-muted">
-            {isActiveStatus(o.status) && o.promised_at ? `Arriving by ${formatTime(o.promised_at)}` : o.delivered_at ? `Delivered at ${formatTime(o.delivered_at)}` : o.cancel_reason ?? ""}
+            {isActiveStatus(o.status) && o.slot_start && o.slot_end ? `Delivery slot: ${formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end })}` : isActiveStatus(o.status) && o.promised_at ? `Arriving by ${formatTime(o.promised_at)}` : o.delivered_at ? `Delivered at ${formatTime(o.delivered_at)}` : o.cancel_reason ?? ""}
           </p>
           {isActiveStatus(o.status) || o.status === "delivered" ? (
             <ol className="mt-4 grid grid-cols-4 gap-2">

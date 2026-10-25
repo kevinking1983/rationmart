@@ -7,8 +7,8 @@ import { colors, spacing } from "@/constants/theme";
 import { useLocation } from "@/stores/location";
 
 export function DeliveryHeader() {
-  const { location, store, status } = useLocation();
-  const eta = store ? `${store.promised_minutes} minutes` : "—";
+  const { location, store, status, section } = useLocation();
+  const eta = section === "two_day" ? "2 days, in your slot" : store ? `${store.promised_minutes} minutes` : "—";
 
   return (
     <View style={styles.wrap}>

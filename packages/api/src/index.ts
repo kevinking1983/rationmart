@@ -12,3 +12,4 @@ export * from "./tracking";
 export * from "./mapStyle";
 export * from "./rider";
 export * from "./company";
+export * from "./sections";

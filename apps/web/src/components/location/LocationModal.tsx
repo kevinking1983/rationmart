@@ -27,7 +27,7 @@ type Step = "pick" | "confirm" | "save";
 
 export function LocationModal() {
   const { isOpen, close } = useLocationModal();
-  const { location, store, status, error, detectLocation, setLocation, selectSavedAddress } = useLocation();
+  const { location, stores, status, error, detectLocation, setLocation, selectSavedAddress } = useLocation();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const profile = useAuth((s) => s.profile);
   const qc = useQueryClient();
@@ -105,7 +105,9 @@ export function LocationModal() {
   };
 
   if (!isOpen) return null;
-  const serviceable = status === "ready" && !!store;
+  // Serviceable when any section delivers here: a dark store (10 min) or a godown (2 day).
+  const quick = stores.ten_min;
+  const serviceable = status !== "resolving" && !!location && !!(quick || stores.two_day);
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-primary-dark/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Set delivery location">
@@ -168,7 +170,7 @@ export function LocationModal() {
               <p className="text-sm text-muted">{location.line1}</p>
             </div>
             <div className={`rounded-xl p-3 text-sm ${serviceable ? "bg-success-tint" : "bg-danger-tint"}`}>
-              {status === "resolving" ? "Checking if we deliver here…" : serviceable ? <><b className="text-success">We deliver here.</b> {store.name} · about {store.promised_minutes} minutes</> : <><b className="text-danger">Not serviceable yet.</b> Try another location.</>}
+              {status === "resolving" ? "Checking if we deliver here…" : serviceable ? <><b className="text-success">We deliver here.</b> {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}</> : <><b className="text-danger">Not serviceable yet.</b> Try another location.</>}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button variant="secondary" full disabled={!serviceable || !userId} onClick={() => setStep("save")}>Save as address</Button>

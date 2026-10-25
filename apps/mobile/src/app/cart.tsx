@@ -12,13 +12,15 @@ import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
 import { couponsApi } from "@/lib/api/coupons";
+import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
+import { InviteOnlyNotice } from "@/components/sections/Sections";
 import { coerceOrderError, ordersApi, type PlaceOrderResult } from "@/lib/api/orders";
 import { openRazorpayCheckout, PaymentCancelled } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { priceChangedTotal } from "@ration/api";
+import { formatSlot, priceChangedTotal } from "@ration/api";
 import { computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 type PayChoice = "online" | "cod" | "ration_wallet";
@@ -31,13 +33,15 @@ export default function CartScreen() {
   const qc = useQueryClient();
   const lines = useCartLines();
   const { couponCode, tip, setCoupon, setTip, clear, refreshPrices } = useCart();
-  const { location, store, status } = useLocation();
+  const { location, store, status, section } = useLocation();
+  const sectionStatus = useSectionStatus(section);
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id ?? "");
 
   const [pay, setPay] = useState<PayChoice>("online");
   const [couponInput, setCouponInput] = useState(couponCode ?? "");
   const [note, setNote] = useState("");
+  const [slot, setSlot] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const idempotencyKey = useRef(newIdempotencyKey());
 
@@ -62,6 +66,9 @@ export default function CartScreen() {
   const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}`;
   const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
   const payable = quoted?.shape === orderShape ? quoted.total : bill.total;
+  // 2-day orders are delivered in a slot chosen here.
+  const twoDay = section === "two_day";
+  const slots = useQuery({ queryKey: ["slots", store?.id ?? ""], queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
 
   const walletBalance = profile?.wallet_balance ?? 0;
   const addressId = location?.addressId ?? null;
@@ -71,6 +78,7 @@ export default function CartScreen() {
   const place = useMutation({
     mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
       if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
+      if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       const method: PaymentMethod = pay === "online" ? "upi" : pay;
       const result: PlaceOrderResult = await ordersApi.place(
         {
@@ -82,6 +90,7 @@ export default function CartScreen() {
           tip,
           note: note.trim() || null,
           expected_total: payable,
+          slot_start: twoDay ? slot : null,
         },
         idempotencyKey.current,
       );
@@ -128,7 +137,7 @@ export default function CartScreen() {
     setCoupon(match.code);
   };
 
-  const canPlace = serviceable && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= payable);
+  const canPlace = serviceable && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= payable) && (!twoDay || !!slot) && sectionStatus?.has_access !== false;
 
   const confirmPlace = () => {
     if (!addressId) {
@@ -163,7 +172,7 @@ export default function CartScreen() {
         {store ? (
           <View style={styles.eta}>
             <Ionicons name="time-outline" size={18} color={colors.primary} />
-            <Typography variant="label" weight="semibold">Delivery in {store.promised_minutes} minutes</Typography>
+            <Typography variant="label" weight="semibold">{twoDay ? "2-day delivery in your slot" : `Delivery in ${store.promised_minutes} minutes`}</Typography>
             <Typography variant="caption" tone="muted">· {lines.length} {lines.length === 1 ? "item" : "items"}</Typography>
           </View>
         ) : null}
@@ -237,6 +246,26 @@ export default function CartScreen() {
           />
         </View>
 
+        {twoDay ? (
+          <>
+            <Typography variant="heading" style={styles.section}>Delivery slot</Typography>
+            {slots.data && slots.data.length === 0 ? <Typography tone="muted">No slots are open right now. Please check again later.</Typography> : null}
+            <View style={styles.options}>
+              {slots.data?.map((s) => (
+                <OptionCard
+                  key={s.slot_start}
+                  icon="calendar-outline"
+                  title={formatSlot(s)}
+                  subtitle={s.remaining < 1 ? "Full" : s.remaining <= 5 ? `${s.remaining} left` : "Available"}
+                  selected={slot === s.slot_start}
+                  disabled={s.remaining < 1}
+                  onPress={() => setSlot(s.slot_start)}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
+
         <Typography variant="heading" style={styles.section}>Delivery instructions</Typography>
         <TextField placeholder="e.g. Leave at the door, call on arrival" value={note} onChangeText={setNote} maxLength={200} />
 
@@ -245,6 +274,7 @@ export default function CartScreen() {
         </View>
 
         {error ? <Typography variant="label" tone="danger" style={{ marginTop: spacing.md }}>{error}</Typography> : null}
+        {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>

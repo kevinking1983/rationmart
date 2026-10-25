@@ -1,9 +1,15 @@
 import type { Client } from "./client";
 
+/** The app's three sections: 10-minute (dark stores), 2-day (godowns) and B2B (retailers). */
+export type Section = "ten_min" | "two_day" | "b2b";
+export const SECTIONS: Section[] = ["ten_min", "two_day", "b2b"];
+
 export interface ServingStore {
   id: string;
   name: string;
   code: string;
+  /** dark_store | godown | retailer */
+  kind?: string;
   is_open: boolean;
   promised_minutes: number;
   min_order_amount: number;
@@ -21,5 +27,17 @@ export const createStoresApi = (client: Client) => ({
     if (error) throw error;
     const rows = (data ?? []) as ServingStore[];
     return rows[0] ?? null;
+  },
+
+  /** The location serving each B2C section at a point (nearest dark store and nearest godown). */
+  findServingAll: async (lat: number, lng: number): Promise<Partial<Record<Section, ServingStore>>> => {
+    const { data, error } = await client.rpc("serving_locations", { p_lat: lat, p_lng: lng });
+    if (error) throw error;
+    const out: Partial<Record<Section, ServingStore>> = {};
+    for (const row of (data ?? []) as (ServingStore & { channel: Section })[]) {
+      const { channel, ...store } = row;
+      out[channel] = store;
+    }
+    return out;
   },
 });

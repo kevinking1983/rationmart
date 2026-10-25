@@ -6,6 +6,7 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { Button } from "@/components/ui";
 import { selectSubtotal, useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { deliveryPromise } from "@ration/api";
 import { formatInr } from "@ration/shared";
 
 export function CartDrawer() {
@@ -13,6 +14,7 @@ export function CartDrawer() {
   const lines = useCartLines();
   const subtotal = useCart(selectSubtotal);
   const store = useLocation((s) => s.store);
+  const section = useLocation((s) => s.section);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-primary-dark/60" onClick={() => setOpen(false)}>
@@ -29,7 +31,7 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            {store ? <p className="bg-primary-tint px-4 py-2 text-sm font-medium text-primary">Delivery in {store.promised_minutes} minutes from {store.name}</p> : null}
+            {store ? <p className="bg-primary-tint px-4 py-2 text-sm font-medium text-primary">{deliveryPromise(section, store)} from {store.name}</p> : null}
             <ul className="flex-1 divide-y divide-divider overflow-y-auto px-4">
               {lines.map((l) => (
                 <li key={l.productId} className="flex items-center gap-3 py-3">
