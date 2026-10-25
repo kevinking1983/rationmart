@@ -100,14 +100,15 @@ Then, logged in to the Business Console as admin:
 
 ## Step 5. Test apps for Android
 
-Once per computer: create a free Expo account (expo.dev), then in PowerShell:
+Once per computer: create a free Expo account (expo.dev), install Expo's build tool with
+`npm install -g eas-cli`, then in PowerShell:
 
 ```
 cd apps\mobile
-npx eas login
-npx eas init
+eas login
+eas init
 cd ..\rider
-npx eas init
+eas init
 cd ..\..
 npm run test-env -- app-keys
 ```
@@ -137,8 +138,8 @@ while it is open on their phone or laptop.
 3. **Give both to Expo**, in PowerShell, once in `apps\mobile` and once in `apps\rider`:
 
    ```
-   npx eas env:create --environment preview --name GOOGLE_SERVICES_JSON --type file --value C:\path\to\google-services.json --visibility secret --force
-   npx eas credentials
+   eas env:create --environment preview --name GOOGLE_SERVICES_JSON --type file --value C:\path\to\google-services.json --visibility secret --force
+   eas credentials
    ```
 
    In `eas credentials` choose Android > the **test** build profile > **Google Service Account** >

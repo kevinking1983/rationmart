@@ -458,9 +458,9 @@ switch (command) {
     // The public (anon) key the Android test apps need; it is safe to put in an app.
     const st = status();
     if (!st) die("The test environment is not running. Start it first: npm run test-env -- start");
-    console.log(`Run these once in apps/mobile and again in apps/rider (after npx eas init):\n
-  npx eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value ${st.ANON_KEY} --visibility plaintext --force
-  npx eas build --profile test --platform android\n
+    console.log(`Run these once in apps/mobile and again in apps/rider (after eas init):\n
+  eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value ${st.ANON_KEY} --visibility plaintext --force
+  eas build --profile test --platform android\n
 The apps reach the test API at ${API_URL} (set in eas.json, "test" profile).`);
     break;
   }
