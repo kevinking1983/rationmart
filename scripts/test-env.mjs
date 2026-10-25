@@ -19,7 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline/promises";
 
-import { ROOT, check, die, has, isWindows, run, say, startDetached, waitFor } from "./oss-lib.mjs";
+import { ROOT, check, die, freePort, has, isWindows, run, say, startDetached, waitFor } from "./oss-lib.mjs";
 
 process.chdir(ROOT);
 const [command = "start", ...flags] = process.argv.slice(2);
@@ -331,12 +331,14 @@ const startProcess = (name, cmd, args, env = {}) => {
   stopProcess(name);
   Object.assign(process.env, env);
   const pid = startDetached(cmd, args, path.join(LOGS, `${name}.log`), TITLES[name]);
-  fs.writeFileSync(pidFile(name), String(pid));
+  if (pid) fs.writeFileSync(pidFile(name), String(pid)); // on Windows the window writes it
 };
 
 function stopProcess(name) {
   if (isWindows) {
-    // Each process runs in its own titled console window; close it by title.
+    // Each process runs in its own console window, which recorded its process id; the title is a
+    // fallback (it does not match when Windows Terminal hosts the window).
+    if (fs.existsSync(pidFile(name))) run("taskkill", ["/PID", fs.readFileSync(pidFile(name), "utf8").trim(), "/T", "/F"], { quiet: true, check: false });
     run("taskkill", ["/FI", `WINDOWTITLE eq ${TITLES[name]}*`, "/T", "/F"], { quiet: true, check: false });
   } else if (fs.existsSync(pidFile(name))) {
     try {
@@ -410,6 +412,9 @@ const start = async () => {
   say("Starting the website and Business Console");
   // Next.js directly with node: npm and PowerShell can swallow "--" and take -p as their own flag.
   const nextBin = path.join("node_modules", "next", "dist", "bin", "next");
+  // Also clears a server left over from an earlier start that could not be closed.
+  freePort(WEB_PORT);
+  freePort(CONSOLE_PORT);
   startProcess("web", "node", [nextBin, "start", path.join("apps", "web"), "--port", String(WEB_PORT)], appEnv(st));
   startProcess("console", "node", [nextBin, "start", path.join("apps", "admin"), "--port", String(CONSOLE_PORT)], appEnv(st));
 
@@ -504,6 +509,8 @@ const reset = async () => {
 const stop = () => {
   closeTunnel();
   for (const name of ["console", "web", "functions"]) stopProcess(name);
+  freePort(WEB_PORT);
+  freePort(CONSOLE_PORT);
   say("Stopping the test stack (data is kept)");
   supabase(["stop"], { check: false });
 };

@@ -32,7 +32,9 @@ export const has = (cmd) => spawnSync(isWindows ? "where" : "which", [cmd], { st
 
 /**
  * Starts a long-running process that outlives this script, with its output in a log file. On
- * Windows it also opens its own console window (so it survives this script exiting).
+ * Windows it also opens its own console window (so it survives this script exiting); the window
+ * records its own process id in name.pid next to the log, and this returns null. Elsewhere it
+ * returns the process id.
  */
 export const startDetached = (cmd, args, logFile, title = "RATION") => {
   if (isWindows) {
@@ -40,12 +42,24 @@ export const startDetached = (cmd, args, logFile, title = "RATION") => {
     const line = ["node", path.join("scripts", "run-logged.mjs"), `"${logFile}"`, cmd, ...args].join(" ");
     const child = spawn("cmd.exe", ["/c", `start "${title}" cmd.exe /k ${line}`], { cwd: ROOT, detached: true, stdio: "ignore", windowsHide: false, windowsVerbatimArguments: true });
     child.unref();
-    return child.pid;
+    return null;
   }
   const out = fs.openSync(logFile, "a");
   const child = spawn(cmd, args, { cwd: ROOT, detached: true, stdio: ["ignore", out, out] });
   child.unref();
   return child.pid;
+};
+
+/** Stops whatever is listening on a TCP port (Windows; elsewhere the pid files are enough). */
+export const freePort = (port) => {
+  if (!isWindows) return;
+  const out = run("netstat", ["-ano"], { quiet: true, check: false });
+  const pids = new Set();
+  for (const line of out.split(/\r?\n/)) {
+    const cols = line.trim().split(/\s+/);
+    if (cols[0] === "TCP" && cols[3] === "LISTENING" && cols[1].endsWith(`:${port}`) && cols[4] !== "0") pids.add(cols[4]);
+  }
+  for (const pid of pids) run("taskkill", ["/PID", pid, "/T", "/F"], { quiet: true, check: false });
 };
 
 /**

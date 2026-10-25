@@ -113,7 +113,7 @@ if (!args.includes("--no-functions")) {
   const fnUrl = "http://127.0.0.1:54321/functions/v1/place-order";
   say(isWindows ? "Starting edge functions in a separate window (keep it open)" : "Starting edge functions (log: .oss-functions.log)");
   const pid = startDetached("npx", ["supabase", "functions", "serve", "--env-file", "supabase/functions/.env", "--no-verify-jwt"], path.join(ROOT, ".oss-functions.log"), "RATION edge functions");
-  fs.writeFileSync(path.join(ROOT, ".oss-functions.pid"), String(pid));
+  if (pid) fs.writeFileSync(path.join(ROOT, ".oss-functions.pid"), String(pid)); // on Windows the window writes it
   process.stdout.write("  waiting for the functions runtime (first start downloads dependencies) ");
   await new Promise((r) => setTimeout(r, 5000));
   const ok = await waitFor(fnUrl, [200, 401, 405], 180);
