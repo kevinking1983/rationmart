@@ -30,6 +30,8 @@ interface CartState {
   setCoupon: (code: string | null) => void;
   setTip: (paise: number) => void;
   setOpen: (open: boolean) => void;
+  /** Updates saved lines to the store's current price and stock; lines no longer stocked show 0 available. */
+  refreshPrices: (products: Product[]) => void;
   clear: () => void;
 }
 
@@ -70,6 +72,18 @@ export const useCart = create<CartState>()(
         const rest = { ...get().lines };
         delete rest[id];
         set({ lines: rest });
+      },
+      refreshPrices: (products) => {
+        const fresh = new Map(products.map((p) => [p.id, p]));
+        const lines: Record<string, CartLine> = {};
+        let changed = false;
+        for (const [id, line] of Object.entries(get().lines)) {
+          const p = fresh.get(id);
+          const next = p ? { ...line, name: p.name, price: p.price, mrp: p.mrp, available: p.available } : { ...line, available: 0 };
+          changed ||= next.price !== line.price || next.mrp !== line.mrp || next.available !== line.available || next.name !== line.name;
+          lines[id] = next;
+        }
+        if (changed) set({ lines });
       },
       setCoupon: (couponCode) => set({ couponCode }),
       setTip: (tip) => set({ tip }),

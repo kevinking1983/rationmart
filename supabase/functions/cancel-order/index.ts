@@ -1,10 +1,12 @@
 /**
  * POST /cancel-order  Body: { order_id, reason? }
- * Customers may cancel until the store starts packing. Releases stock and refunds:
- * wallet refunds happen inside the RPC; online refunds are issued here through Razorpay.
+ * Customers may cancel until the store starts packing. The RPC releases stock, refunds wallet
+ * payments and queues refunds for online payments; the queue is then worked here straight
+ * away, and by payments-worker if Razorpay does not answer.
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
-import { createRazorpayRefund, razorpayConfigFromEnv } from "../_shared/razorpay.ts";
+import { processDueRefunds } from "../_shared/payments.ts";
+import { razorpayConfigFromEnv } from "../_shared/razorpay.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 
 Deno.serve(async (req) => {
@@ -24,19 +26,14 @@ Deno.serve(async (req) => {
       p_by_customer: true,
     });
     if (error) throw new Error(error.message);
-    const result = data as { refund_online: number; payment_id: string | null; payment_row_id: string | null };
+    const result = data as { refund_online: number };
 
-    if (result.refund_online > 0 && result.payment_id && result.payment_row_id) {
-      const cfg = razorpayConfigFromEnv(Deno.env);
-      const refund = await createRazorpayRefund(cfg, result.payment_id, result.refund_online, { order_id });
-      await db.from("refunds").insert({
-        payment_id: result.payment_row_id,
-        provider_refund_id: refund.id,
-        amount: result.refund_online,
-        reason: reason ?? "Cancelled by customer",
-        status: refund.status,
-      });
-      await db.from("payments").update({ status: "refunded" }).eq("id", result.payment_row_id);
+    if (result.refund_online > 0) {
+      try {
+        await processDueRefunds(db, razorpayConfigFromEnv(Deno.env));
+      } catch (e) {
+        console.error("refund will be retried by payments-worker:", e instanceof Error ? e.message : e);
+      }
     }
     return json({ order_id, status: "cancelled", refund_online: result.refund_online });
   } catch (e) {

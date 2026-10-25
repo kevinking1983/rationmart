@@ -1,14 +1,16 @@
 /**
  * POST /place-order
- * Body: { store_id, address_id, items: [{product_id, quantity}], payment_method, coupon_code?, tip?, note? }
+ * Body: { store_id, address_id, items: [{product_id, quantity}], payment_method, coupon_code?, tip?, note?, expected_total? }
  * Header: Idempotency-Key (the app sends a UUID per checkout attempt)
  *
- * 1. Authenticates the user.
- * 2. Runs the transactional place_order RPC (stock, pricing, coupon all server-side).
- * 3. For online methods, creates a Razorpay order and returns the checkout parameters.
+ * 1. Authenticates the user; for online methods, checks Razorpay is configured before anything is reserved.
+ * 2. Runs the transactional place_order RPC (stock, pricing, coupon all server-side). With
+ *    expected_total (the total the customer confirmed), a different total fails with PRICE_CHANGED.
+ * 3. For online methods, creates a Razorpay order and returns the checkout parameters. If that
+ *    fails, the order is cancelled again so no stock or coupon stays held.
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
-import { createRazorpayOrder, razorpayConfigFromEnv } from "../_shared/razorpay.ts";
+import { createRazorpayOrder, type RazorpayConfig, razorpayConfigFromEnv } from "../_shared/razorpay.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 
 const ONLINE_METHODS = new Set(["upi", "card", "netbanking", "wallet"]);
@@ -22,6 +24,7 @@ interface PlaceOrderBody {
   coupon_code?: string | null;
   tip?: number;
   note?: string | null;
+  expected_total?: number | null;
 }
 
 Deno.serve(async (req) => {
@@ -34,6 +37,8 @@ Deno.serve(async (req) => {
     if (!body.store_id || !body.address_id || !Array.isArray(body.items) || !ALL_METHODS.has(body.payment_method)) {
       throw new HttpError(400, "BAD_REQUEST");
     }
+    const online = ONLINE_METHODS.has(body.payment_method);
+    const cfg: RazorpayConfig | null = online ? razorpayConfigFromEnv(Deno.env) : null;
     const idempotencyKey = req.headers.get("Idempotency-Key");
     const db = adminClient();
 
@@ -51,29 +56,42 @@ Deno.serve(async (req) => {
       p_coupon_code: body.coupon_code ?? null,
       p_tip: body.tip ?? 0,
       p_customer_note: body.note ?? null,
+      p_expected_total: typeof body.expected_total === "number" ? body.expected_total : null,
     });
     if (error) throw new Error(error.message);
     const placed = data as { order_id: string; order_number: string; status: string; total: number };
 
     let checkout: Record<string, unknown> | null = null;
-    if (ONLINE_METHODS.has(body.payment_method)) {
-      const cfg = razorpayConfigFromEnv(Deno.env);
-      const rzp = await createRazorpayOrder(cfg, {
-        amountPaise: placed.total,
-        receipt: placed.order_number,
-        notes: { order_id: placed.order_id, user_id: user.id },
-      });
-      await db.rpc("attach_provider_order", { p_order_id: placed.order_id, p_provider_order_id: rzp.id });
-      checkout = {
-        key_id: cfg.keyId,
-        razorpay_order_id: rzp.id,
-        amount: rzp.amount,
-        currency: rzp.currency,
-        name: "RATION",
-        description: `Order ${placed.order_number}`,
-        prefill: { contact: user.phone ?? undefined },
-        theme: { color: "#20543B" },
-      };
+    if (cfg) {
+      try {
+        const rzp = await createRazorpayOrder(cfg, {
+          amountPaise: placed.total,
+          receipt: placed.order_number,
+          notes: { order_id: placed.order_id, user_id: user.id },
+        });
+        const { error: attachError } = await db.rpc("attach_provider_order", { p_order_id: placed.order_id, p_provider_order_id: rzp.id });
+        if (attachError) throw new Error(attachError.message);
+        checkout = {
+          key_id: cfg.keyId,
+          razorpay_order_id: rzp.id,
+          amount: rzp.amount,
+          currency: rzp.currency,
+          name: "RATION",
+          description: `Order ${placed.order_number}`,
+          prefill: { contact: user.phone ?? undefined },
+          theme: { color: "#20543B" },
+        };
+      } catch (e) {
+        console.error(`order ${placed.order_number}: could not start payment:`, e instanceof Error ? e.message : e);
+        const { error: cancelError } = await db.rpc("cancel_order", {
+          p_order_id: placed.order_id,
+          p_actor: user.id,
+          p_reason: "Payment could not be started",
+          p_by_customer: false,
+        });
+        if (cancelError) console.error(`order ${placed.order_number}: cancel failed, expiry will release it:`, cancelError.message);
+        throw new HttpError(502, "PAYMENT_UNAVAILABLE", "Online payment is not available right now");
+      }
     }
 
     const response = { ...placed, checkout };

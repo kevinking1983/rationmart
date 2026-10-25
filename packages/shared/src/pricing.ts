@@ -42,8 +42,9 @@ export const couponDiscount = (subtotal: Paise, deliveryFee: Paise, c: CouponRul
     return { discount: 0, freeDelivery: false, error: `Add items worth ₹${Math.ceil((c.min_order_amount - subtotal) / 100)} more to use ${c.code}` };
   }
   if (c.discount_type === "free_delivery") return { discount: deliveryFee, freeDelivery: true, error: null };
+  // max_discount caps percentage coupons only, as in place_order.
   let discount = c.discount_type === "flat" ? c.discount_value : Math.floor((subtotal * c.discount_value) / 100);
-  if (c.max_discount !== null) discount = Math.min(discount, c.max_discount);
+  if (c.discount_type === "percent" && c.max_discount !== null) discount = Math.min(discount, c.max_discount);
   return { discount: Math.min(discount, subtotal), freeDelivery: false, error: null };
 };
 

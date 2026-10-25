@@ -128,7 +128,19 @@ export interface CustomerRow {
   created_at: string;
 }
 
-/** Staff operations. Every write goes through RLS (is_staff) or a staff_* RPC. */
+/** The API returns at most 1000 rows per request; this pages through a query until it is exhausted. */
+const PAGE = 1000;
+const fetchAll = async <T>(page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>): Promise<T[]> => {
+  const out: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) throw error;
+    out.push(...((data ?? []) as T[]));
+    if (!data || data.length < PAGE) return out;
+  }
+};
+
+/** Staff operations. Catalogue and settings writes need an admin (RLS); order and stock changes go through staff_* RPCs. */
 export const createAdminApi = (client: Client) => ({
   orders: {
     list: async (opts: { storeId?: string; active?: boolean; limit?: number } = {}): Promise<Order[]> => {
@@ -172,11 +184,10 @@ export const createAdminApi = (client: Client) => ({
       if (error) throw error;
       return data as unknown as ProductImportResult;
     },
-    list: async (): Promise<ProductRow[]> => {
-      const { data, error } = await client.from("products").select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active").order("name");
-      if (error) throw error;
-      return (data ?? []) as ProductRow[];
-    },
+    list: (): Promise<ProductRow[]> =>
+      fetchAll<ProductRow>((from, to) =>
+        client.from("products").select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active").order("name").order("id").range(from, to),
+      ),
     upsert: async (row: Partial<ProductRow> & Pick<ProductRow, "name" | "slug" | "category_id" | "unit_label" | "mrp" | "price">): Promise<ProductRow> => {
       const { data, error } = await client.from("products").upsert(row).select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active").single();
       if (error) throw error;
@@ -185,11 +196,10 @@ export const createAdminApi = (client: Client) => ({
   },
 
   inventory: {
-    forStore: async (storeId: string): Promise<InventoryRow[]> => {
-      const { data, error } = await client.from("inventory").select("store_id, product_id, quantity, reserved, price_override").eq("store_id", storeId);
-      if (error) throw error;
-      return (data ?? []) as InventoryRow[];
-    },
+    forStore: (storeId: string): Promise<InventoryRow[]> =>
+      fetchAll<InventoryRow>((from, to) =>
+        client.from("inventory").select("store_id, product_id, quantity, reserved, price_override").eq("store_id", storeId).order("product_id").range(from, to),
+      ),
     set: async (storeId: string, productId: string, quantity: number, priceOverride: number | null): Promise<void> => {
       const { error } = await client.rpc("staff_set_stock", { p_store_id: storeId, p_product_id: productId, p_quantity: quantity, p_price_override: priceOverride ?? undefined });
       if (error) throw error;

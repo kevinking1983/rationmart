@@ -131,6 +131,14 @@ export const createCatalogApi = (client: Client) => ({
     return out;
   },
 
+  /** Current price and stock of specific products at a store (refreshes a saved cart). Unstocked products are left out. */
+  byIds: async (storeId: string, ids: string[]): Promise<Product[]> => {
+    if (!ids.length) return [];
+    const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).in("id", ids).eq("inventory.store_id", storeId);
+    if (error) throw error;
+    return (data as unknown as ProductRow[]).map(toProduct);
+  },
+
   product: async (storeId: string, slug: string): Promise<Product | null> => {
     const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("slug", slug).eq("inventory.store_id", storeId).maybeSingle();
     if (error) throw error;

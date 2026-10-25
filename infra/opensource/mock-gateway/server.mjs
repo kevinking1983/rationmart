@@ -5,6 +5,7 @@
  * order and payment flow runs with no third-party accounts:
  *
  *   POST /v1/orders                      create order   (Razorpay shape)
+ *   GET  /v1/orders/:id/payments         payments made against an order (Razorpay shape)
  *   POST /v1/payments/:id/refund         refund         (Razorpay shape)
  *   GET  /checkout?order_id=&redirect=   hosted "checkout" page with Pay / Fail buttons
  *   POST /checkout/complete              signs the result like Razorpay and fires the webhook
@@ -106,13 +107,19 @@ const server = createServer(async (req, res) => {
     return send(res, 200, order);
   }
 
+  const orderPayments = pathname.match(/^\/v1\/orders\/([^/]+)\/payments$/);
+  if (orderPayments && req.method === "GET") {
+    const items = [...payments.values()].filter((p) => p.order_id === orderPayments[1]);
+    return send(res, 200, { entity: "collection", count: items.length, items });
+  }
+
   // ---- Razorpay: refunds -------------------------------------------------
   const refund = pathname.match(/^\/v1\/payments\/([^/]+)\/refund$/);
   if (refund && req.method === "POST") {
     const payment = payments.get(refund[1]);
     if (!payment) return send(res, 400, { error: { code: "BAD_REQUEST_ERROR", description: "payment not found" } });
     const body = JSON.parse((await readBody(req)) || "{}");
-    const r = { id: id("rfnd"), entity: "refund", amount: body.amount ?? payment.amount, payment_id: payment.id, status: "processed", created_at: Math.floor(Date.now() / 1000) };
+    const r = { id: id("rfnd"), entity: "refund", amount: body.amount ?? payment.amount, payment_id: payment.id, receipt: body.receipt ?? null, notes: body.notes ?? {}, status: "processed", created_at: Math.floor(Date.now() / 1000) };
     payment.status = "refunded";
     console.log(`refund ${r.id} for ${payment.id} ₹${r.amount / 100}`);
     setTimeout(() => fireWebhook("refund.processed", { refund: { entity: r }, payment: { entity: payment } }), 300);

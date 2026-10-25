@@ -1,8 +1,9 @@
 -- Runs after migrations + seed in CI against a stub auth schema. Exercises the
 -- order lifecycle end to end and asserts the numbers.
 \set ON_ERROR_STOP on
-insert into auth.users (phone) values ('919999900001'), ('919999900011'), ('919999900012'), ('919999900013'), ('919999900099');
+insert into auth.users (phone) values ('919999900001'), ('919999900011'), ('919999900012'), ('919999900013'), ('919999900098'), ('919999900099');
 update public.profiles set role = 'admin' where phone = '919999900099';
+update public.profiles set role = 'store_staff' where phone = '919999900098';
 update public.profiles set role = 'rider' where phone in ('919999900011', '919999900012', '919999900013');
 
 do $$
@@ -38,6 +39,9 @@ begin
 
   v_cancel := public.cancel_order(v_order, v_user, 'test', true);
   if (v_cancel->>'refund_online')::bigint <> 18400 then raise exception 'refund amount wrong'; end if;
+  if (select count(*) from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = v_order and r.status = 'pending' and r.amount = 18400) <> 1 then
+    raise exception 'cancelling a paid order should queue one refund';
+  end if;
   if (select reserved from public.inventory where store_id = v_store and product_id = v_milk) <> 0 then raise exception 'stock not released'; end if;
   if (select used_count from public.coupons where code = 'WELCOME50') <> 0 then raise exception 'coupon use not reverted'; end if;
 
@@ -146,8 +150,139 @@ begin
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 
-  if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text)', 'execute') then
+  -- security and money rules (migration 0011)
+  -- customers may edit their name, never their wallet or role
+  if has_column_privilege('authenticated', 'public.profiles', 'wallet_balance', 'UPDATE')
+     or has_column_privilege('authenticated', 'public.profiles', 'role', 'UPDATE')
+     or not has_column_privilege('authenticated', 'public.profiles', 'full_name', 'UPDATE') then
+    raise exception 'profile column grants are wrong';
+  end if;
+
+  -- the confirmed total must match
+  begin
+    v_placed := public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'upi', null, 0, null, 999);
+    raise exception 'expected PRICE_CHANGED';
+  exception when others then
+    if sqlerrm not like 'PRICE_CHANGED:%' then raise; end if;
+  end;
+
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+    v_staff uuid := (select id from public.profiles where phone = '919999900098');
+    v_o uuid;
+    v_total bigint;
+    v_r record;
+    v_n integer;
+  begin
+    v_placed := public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'upi', null, 0, null, null);
+    v_total := (v_placed->>'total')::bigint;
+    v_placed := public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'upi', null, 0, null, v_total);
+    v_o := (v_placed->>'order_id')::uuid;
+
+    -- the customer pays twice: the second payment is refunded in full, once
+    perform public.attach_provider_order(v_o, 'order_dup');
+    if public.confirm_payment(v_o, 'order_dup', 'pay_dup_a', 'upi', null, v_total) <> 'placed' then raise exception 'first payment should place the order'; end if;
+    if public.confirm_payment(v_o, 'order_dup', 'pay_dup_b', 'upi', null, v_total) <> 'placed' then raise exception 'duplicate payment changed the order'; end if;
+    perform public.confirm_payment(v_o, 'order_dup', 'pay_dup_b', 'upi', null, v_total);
+    if (select count(*) from public.refunds r join public.payments p on p.id = r.payment_id where p.provider_payment_id = 'pay_dup_b' and r.amount = v_total) <> 1 then
+      raise exception 'duplicate payment should be refunded exactly once';
+    end if;
+    if exists (select 1 from public.refunds r join public.payments p on p.id = r.payment_id where p.provider_payment_id = 'pay_dup_a') then
+      raise exception 'the payment that placed the order must not be refunded';
+    end if;
+
+    -- the worker: a failed attempt backs off; a success marks the payment refunded
+    update public.refunds set next_attempt_at = now() + interval '1 hour' where status = 'pending';
+    update public.refunds set next_attempt_at = now() where payment_id = (select id from public.payments where provider_payment_id = 'pay_dup_b');
+    select * into v_r from public.claim_due_refunds(10);
+    if v_r.provider_payment_id <> 'pay_dup_b' or v_r.attempts <> 1 then raise exception 'claim returned %', to_jsonb(v_r); end if;
+    if public.record_refund_attempt(v_r.refund_id, null, null, 'gateway timeout') <> 'pending' then raise exception 'failed attempt should go back to pending'; end if;
+    if (select count(*) from public.claim_due_refunds(10)) <> 0 then raise exception 'a failed refund must wait before the next attempt'; end if;
+    update public.refunds set next_attempt_at = now() where id = v_r.refund_id;
+    select * into v_r from public.claim_due_refunds(10);
+    if v_r.attempts <> 2 then raise exception 'second attempt not counted'; end if;
+    perform public.record_refund_attempt(v_r.refund_id, 'rfnd_test_1', 'pending', null);
+    if (select status from public.refunds where id = v_r.refund_id) <> 'submitted' then raise exception 'accepted refund should be submitted'; end if;
+    perform public.record_refund_event('rfnd_test_1', null, true, null);
+    if (select status from public.payments where provider_payment_id = 'pay_dup_b') <> 'refunded' then raise exception 'payment should be refunded once the refund is processed'; end if;
+    if (select status from public.payments where provider_payment_id = 'pay_dup_a') <> 'captured' then raise exception 'the original payment must stay captured'; end if;
+    begin
+      perform public.queue_refund((select id from public.payments where provider_payment_id = 'pay_dup_a'), v_total + 1, 'too much');
+      raise exception 'expected REFUND_EXCEEDS_PAYMENT';
+    exception when others then
+      if sqlerrm not like 'REFUND_EXCEEDS_PAYMENT%' then raise; end if;
+    end;
+
+    -- orders only move forward; store staff one step at a time
+    perform set_config('request.jwt.claim.sub', v_staff::text, true);
+    begin
+      perform public.staff_advance_order(v_o, 'packing', null);
+      raise exception 'expected INVALID_TRANSITION';
+    exception when others then
+      if sqlerrm not like 'INVALID_TRANSITION%' then raise; end if;
+    end;
+    perform public.staff_advance_order(v_o, 'accepted', null);
+    perform public.staff_advance_order(v_o, 'packing', null);
+    begin
+      perform public.staff_advance_order(v_o, 'accepted', null);
+      raise exception 'expected INVALID_TRANSITION';
+    exception when others then
+      if sqlerrm not like 'INVALID_TRANSITION%' then raise; end if;
+    end;
+    -- store staff cannot import into the shared catalogue
+    begin
+      perform public.staff_import_products('[]'::jsonb, v_store);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.staff_advance_order(v_o, 'delivered', null);
+    perform set_config('request.jwt.claim.sub', '', true);
+    begin
+      perform public.advance_order(v_o, 'delivered', null, null);
+      raise exception 'expected INVALID_TRANSITION';
+    exception when others then
+      if sqlerrm not like 'INVALID_TRANSITION%' then raise; end if;
+    end;
+
+    -- a payment that arrives after the order was cancelled is refunded
+    v_o := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'upi', null, 0, null)->>'order_id')::uuid;
+    perform public.attach_provider_order(v_o, 'order_late');
+    perform public.cancel_order(v_o, v_user, 'changed my mind', true);
+    if (select status from public.payments where order_id = v_o) <> 'failed' then raise exception 'open payment attempt should close on cancel'; end if;
+    if public.confirm_payment(v_o, 'order_late', 'pay_late', 'upi', null, null) <> 'cancelled' then raise exception 'late payment must not revive the order'; end if;
+    if (select count(*) from public.refunds r join public.payments p on p.id = r.payment_id where p.provider_payment_id = 'pay_late' and r.status = 'pending') <> 1 then
+      raise exception 'late payment should be refunded';
+    end if;
+
+    -- unpaid orders expire and release their stock
+    v_o := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 3)), 'card', null, 0, null)->>'order_id')::uuid;
+    v_n := (select reserved from public.inventory where store_id = v_store and product_id = v_milk);
+    update public.orders set created_at = now() - interval '1 hour' where id = v_o;
+    if public.expire_unpaid_orders(30) <> 1 then raise exception 'expected one expired order'; end if;
+    if (select status from public.orders where id = v_o) <> 'cancelled' then raise exception 'unpaid order should be cancelled'; end if;
+    if (select reserved from public.inventory where store_id = v_store and product_id = v_milk) <> v_n - 3 then raise exception 'expiry should release stock'; end if;
+
+    -- store prices never exceed MRP, and follow an MRP cut
+    begin
+      update public.inventory set price_override = 19001 where store_id = v_store and product_id = v_dal;
+      raise exception 'expected PRICE_ABOVE_MRP';
+    exception when others then
+      if sqlerrm not like 'PRICE_ABOVE_MRP%' then raise; end if;
+    end;
+    update public.inventory set price_override = 19000 where store_id = v_store and product_id = v_dal;
+    update public.products set mrp = 18000, price = least(price, 18000) where id = v_dal;
+    if (select price_override from public.inventory where store_id = v_store and product_id = v_dal) <> 18000 then raise exception 'store price should follow the MRP cut'; end if;
+  end;
+
+  if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint)', 'execute') then
     raise exception 'place_order must not be callable by authenticated';
+  end if;
+  if has_function_privilege('authenticated', 'public.confirm_payment(uuid, text, text, public.payment_method, jsonb, bigint)', 'execute')
+     or has_function_privilege('authenticated', 'public.queue_refund(uuid, bigint, text)', 'execute')
+     or has_function_privilege('authenticated', 'public.claim_due_refunds(integer)', 'execute') then
+    raise exception 'payment functions must not be callable by authenticated';
   end if;
   raise notice 'smoke OK';
 end $$;

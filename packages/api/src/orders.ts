@@ -1,4 +1,4 @@
-import type { OrderStatus, PaymentMethod } from "@ration/shared";
+import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared";
 
 import type { Client } from "./client";
 
@@ -71,6 +71,8 @@ export interface PlaceOrderInput {
   coupon_code?: string | null;
   tip?: number;
   note?: string | null;
+  /** The total the customer confirmed; the order is refused with PRICE_CHANGED if it differs. */
+  expected_total?: number | null;
 }
 
 export interface RazorpayCheckout {
@@ -141,9 +143,19 @@ export const createOrdersApi = (client: Client) => ({
   },
 });
 
+/** The server's total when an order was refused because prices or fees changed, else null. */
+export const priceChangedTotal = (e: unknown): number | null =>
+  e instanceof OrderError && e.code === "PRICE_CHANGED" && /^\d+$/.test(e.message) ? Number(e.message) : null;
+
 export const describeOrderError = (e: unknown): string => {
   if (e instanceof OrderError) {
     switch (e.code) {
+      case "PRICE_CHANGED": {
+        const total = priceChangedTotal(e);
+        return `Prices have changed since you added these items${total === null ? "" : `: the new total is ${formatInr(total)}`}. Check your cart and place the order again.`;
+      }
+      case "PAYMENT_UNAVAILABLE":
+        return "Online payment is not available right now. Try again in a few minutes or choose cash on delivery.";
       case "OUT_OF_STOCK":
         return `${e.message} is out of stock. Remove it to continue.`;
       case "NOT_ORDERABLE":

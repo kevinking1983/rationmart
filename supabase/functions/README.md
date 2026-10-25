@@ -4,8 +4,9 @@
 |---|---|---|
 | `place-order` | user JWT | Transactional order placement; creates the Razorpay order for online methods |
 | `verify-payment` | user JWT | Verifies the checkout signature and marks the order placed |
-| `razorpay-webhook` | Razorpay signature | Authoritative payment capture / failure / refund events |
+| `razorpay-webhook` | Razorpay signature | Authoritative payment capture / failure / refund events (`payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`) |
 | `cancel-order` | user JWT | Customer cancellation with stock release and refund |
+| `payments-worker` | service role key | Sends queued refunds to Razorpay with retries, and settles online orders left unpaid for 30 minutes; called by the database |
 | `send-sms` | hook secret | Supabase Auth Send-SMS hook delivering OTPs through MSG91 |
 | `notify-order` | service role key | Order status pushes to customers and assignment alerts to riders, called by the database |
 
@@ -13,7 +14,7 @@ Secrets (set with `supabase secrets set`): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECR
 `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`.
 
 Deploy: `supabase functions deploy place-order verify-payment cancel-order` and
-`supabase functions deploy razorpay-webhook send-sms notify-order --no-verify-jwt`.
+`supabase functions deploy razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
 
 Order notifications: run this once in the SQL editor of each project. It stores both values in
 Supabase Vault, and the `orders_notify` trigger starts calling `notify-order`. Do not also add a
@@ -24,5 +25,10 @@ select public.set_notify_config('https://<project-ref>.supabase.co/functions/v1'
 ```
 
 `npm run oss:start` does this automatically for the local stack.
+
+The same settings let the database wake `payments-worker` whenever a refund is queued, and pg_cron
+runs it every 5 minutes (jobs `ration-payments-worker`, `ration-expire-unpaid`,
+`ration-housekeeping`, created by migration 0011 when pg_cron is enabled). Refunds that fail six
+times are marked `failed` in `public.refunds` and need someone to look at them.
 
 Typecheck locally: `cd supabase/functions && deno check */index.ts`.

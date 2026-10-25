@@ -42,19 +42,36 @@ export const createRazorpayOrder = async (
   return (await res.json()) as RazorpayOrder;
 };
 
+/** receipt: our refund id, so a refund.processed webhook can be matched even if this call's reply was lost. */
 export const createRazorpayRefund = async (
   c: RazorpayConfig,
   paymentId: string,
   amountPaise: number,
   notes?: Record<string, string>,
+  receipt?: string,
 ): Promise<{ id: string; status: string }> => {
   const res = await fetch(`${BASE}/payments/${paymentId}/refund`, {
     method: "POST",
     headers: { Authorization: authHeader(c), "Content-Type": "application/json" },
-    body: JSON.stringify({ amount: amountPaise, speed: "optimum", notes: notes ?? {} }),
+    body: JSON.stringify({ amount: amountPaise, speed: "optimum", notes: notes ?? {}, ...(receipt ? { receipt } : {}) }),
   });
   if (!res.ok) throw new Error(`RAZORPAY_REFUND_FAILED:${await res.text()}`);
   return (await res.json()) as { id: string; status: string };
+};
+
+export interface RazorpayPayment {
+  id: string;
+  order_id: string;
+  amount: number;
+  status: "created" | "authorized" | "captured" | "refunded" | "failed";
+  method?: string;
+}
+
+/** Every payment attempt made against a Razorpay order. */
+export const fetchRazorpayOrderPayments = async (c: RazorpayConfig, orderId: string): Promise<RazorpayPayment[]> => {
+  const res = await fetch(`${BASE}/orders/${orderId}/payments`, { headers: { Authorization: authHeader(c) } });
+  if (!res.ok) throw new Error(`RAZORPAY_LOOKUP_FAILED:${await res.text()}`);
+  return ((await res.json()) as { items?: RazorpayPayment[] }).items ?? [];
 };
 
 const hmacSha256Hex = async (secret: string, message: string): Promise<string> => {

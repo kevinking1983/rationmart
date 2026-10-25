@@ -1,6 +1,6 @@
 "use client";
 
-import { describeOrderError, type PlaceOrderResult } from "@ration/api";
+import { describeOrderError, priceChangedTotal, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +10,7 @@ import { useLocationModal } from "@/components/location/LocationModal";
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { Button, Card, TextField } from "@/components/ui";
-import { couponsApi, ordersApi, queryKeys } from "@/lib/api";
+import { catalogApi, couponsApi, ordersApi, queryKeys } from "@/lib/api";
 import { PaymentCancelled, openCheckout } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
@@ -25,7 +25,7 @@ export default function CheckoutPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const lines = useCartLines();
-  const { couponCode, tip, setCoupon, setTip, clear, increment, decrement } = useCart();
+  const { couponCode, tip, setCoupon, setTip, clear, increment, decrement, refreshPrices } = useCart();
   const { location, store, status } = useLocation();
   const openLocation = useLocationModal((s) => s.open);
   const authStatus = useAuth((s) => s.status);
@@ -44,6 +44,20 @@ export default function CheckoutPage() {
   const coupons = useQuery({ queryKey: queryKeys.coupons, queryFn: couponsApi.list });
   const coupon = useMemo(() => coupons.data?.find((c) => c.code.toUpperCase() === (couponCode ?? "").toUpperCase()) ?? null, [coupons.data, couponCode]);
   const bill = useMemo(() => computeBill(lines, store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 }, coupon, tip), [lines, store, coupon, tip]);
+  // Saved carts keep the price from when an item was added; bring them up to date.
+  const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
+  const prices = useQuery({
+    queryKey: ["cart-prices", store?.id, productIds],
+    queryFn: () => catalogApi.byIds(store!.id, productIds.split(",")),
+    enabled: !!store && productIds.length > 0,
+  });
+  useEffect(() => {
+    if (prices.data) refreshPrices(prices.data);
+  }, [prices.data, refreshPrices]);
+  // The total the server quoted after a PRICE_CHANGED refusal, valid until the customer edits the order.
+  const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}`;
+  const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
+  const payable = quoted?.shape === orderShape ? quoted.total : bill.total;
   const addressId = location?.addressId ?? null;
   const wallet = profile?.wallet_balance ?? 0;
 
@@ -52,7 +66,7 @@ export default function CheckoutPage() {
       if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
       const method: PaymentMethod = pay === "online" ? "upi" : pay;
       const result: PlaceOrderResult = await ordersApi.place(
-        { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: bill.coupon_code, tip, note: note.trim() || null },
+        { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: bill.coupon_code, tip, note: note.trim() || null, expected_total: payable },
         key.current,
       );
       if (result.checkout) {
@@ -78,6 +92,11 @@ export default function CheckoutPage() {
     },
     onError: (e) => {
       setError(describeOrderError(e));
+      const total = priceChangedTotal(e);
+      if (total !== null) {
+        setQuoted({ total, shape: orderShape });
+        void prices.refetch();
+      }
       if (!(e instanceof Error && /cancelled/i.test(e.message))) key.current = newKey();
     },
   });
@@ -145,7 +164,7 @@ export default function CheckoutPage() {
             {([
               ["online", "Pay online", "UPI, cards, netbanking and wallets via Razorpay", true],
               ["cod", "Cash on delivery", "Pay the delivery partner when your order arrives", true],
-              ["ration_wallet", "RATION wallet", `Balance ${formatInr(wallet)}${wallet < bill.total ? " · not enough for this order" : ""}`, wallet >= bill.total],
+              ["ration_wallet", "RATION wallet", `Balance ${formatInr(wallet)}${wallet < payable ? " · not enough for this order" : ""}`, wallet >= payable],
             ] as [PayChoice, string, string, boolean][]).map(([v, t, s, ok]) => (
               <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${pay === v ? "border-primary bg-primary-tint" : "border-border"} ${ok ? "" : "opacity-50"}`}>
                 <input type="radio" name="pay" value={v} checked={pay === v} disabled={!ok} onChange={() => setPay(v)} className="accent-primary" />
@@ -167,7 +186,7 @@ export default function CheckoutPage() {
           <BillRows bill={bill} />
           {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
           <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready"} onClick={() => { setError(null); place.mutate(); }}>
-            {pay === "online" ? "Pay and place order" : "Place order"} · {formatInr(bill.total)}
+            {pay === "online" ? "Pay and place order" : "Place order"} · {formatInr(payable)}
           </Button>
           {!addressId ? <p className="mt-2 text-center text-xs text-muted">Add a delivery address to continue.</p> : null}
         </Card>

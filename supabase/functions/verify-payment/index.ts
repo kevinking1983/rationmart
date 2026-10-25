@@ -21,8 +21,8 @@ Deno.serve(async (req) => {
     const { data: order } = await db.from("orders").select("id, user_id").eq("id", order_id).maybeSingle();
     if (!order || order.user_id !== user.id) throw new HttpError(404, "ORDER_NOT_FOUND");
 
-    const { data: payment } = await db.from("payments").select("provider_order_id").eq("order_id", order_id).eq("provider", "razorpay").maybeSingle();
-    if (!payment || payment.provider_order_id !== razorpay_order_id) throw new HttpError(400, "ORDER_MISMATCH");
+    const { data: payments } = await db.from("payments").select("id").eq("order_id", order_id).eq("provider", "razorpay").eq("provider_order_id", razorpay_order_id).limit(1);
+    if (!payments?.length) throw new HttpError(400, "ORDER_MISMATCH");
 
     const cfg = razorpayConfigFromEnv(Deno.env);
     const ok = await verifyPaymentSignature(cfg, razorpay_order_id, razorpay_payment_id, razorpay_signature);

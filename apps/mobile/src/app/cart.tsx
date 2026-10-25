@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,6 +10,7 @@ import { CartLineRow } from "@/components/checkout/CartLineRow";
 import { OptionCard } from "@/components/checkout/OptionCard";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
+import { catalogApi } from "@/lib/api/catalog";
 import { couponsApi } from "@/lib/api/coupons";
 import { coerceOrderError, ordersApi, type PlaceOrderResult } from "@/lib/api/orders";
 import { openRazorpayCheckout, PaymentCancelled } from "@/lib/payments";
@@ -17,6 +18,7 @@ import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { priceChangedTotal } from "@ration/api";
 import { computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 type PayChoice = "online" | "cod" | "ration_wallet";
@@ -28,7 +30,7 @@ export default function CartScreen() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const lines = useCartLines();
-  const { couponCode, tip, setCoupon, setTip, clear } = useCart();
+  const { couponCode, tip, setCoupon, setTip, clear, refreshPrices } = useCart();
   const { location, store, status } = useLocation();
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id ?? "");
@@ -46,6 +48,20 @@ export default function CartScreen() {
     () => computeBill(lines, store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 }, coupon, tip),
     [lines, store, coupon, tip],
   );
+  // Saved carts keep the price from when an item was added; bring them up to date.
+  const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
+  const prices = useQuery({
+    queryKey: ["cart-prices", store?.id, productIds],
+    queryFn: () => catalogApi.byIds(store!.id, productIds.split(",")),
+    enabled: !!store && productIds.length > 0,
+  });
+  useEffect(() => {
+    if (prices.data) refreshPrices(prices.data);
+  }, [prices.data, refreshPrices]);
+  // The total the server quoted after a PRICE_CHANGED refusal, valid until the customer edits the order.
+  const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}`;
+  const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
+  const payable = quoted?.shape === orderShape ? quoted.total : bill.total;
 
   const walletBalance = profile?.wallet_balance ?? 0;
   const addressId = location?.addressId ?? null;
@@ -65,6 +81,7 @@ export default function CartScreen() {
           coupon_code: bill.coupon_code,
           tip,
           note: note.trim() || null,
+          expected_total: payable,
         },
         idempotencyKey.current,
       );
@@ -93,6 +110,11 @@ export default function CartScreen() {
     onError: (e) => {
       const message = coerceOrderError(e);
       setError(message);
+      const total = priceChangedTotal(e);
+      if (total !== null) {
+        setQuoted({ total, shape: orderShape });
+        void prices.refetch();
+      }
       if (!(e instanceof Error && /cancelled/i.test(e.message))) idempotencyKey.current = newIdempotencyKey();
     },
   });
@@ -106,7 +128,7 @@ export default function CartScreen() {
     setCoupon(match.code);
   };
 
-  const canPlace = serviceable && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= bill.total);
+  const canPlace = serviceable && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= payable);
 
   const confirmPlace = () => {
     if (!addressId) {
@@ -208,9 +230,9 @@ export default function CartScreen() {
           <OptionCard
             icon="wallet-outline"
             title="RATION wallet"
-            subtitle={`Balance ${formatInr(walletBalance)}${walletBalance < bill.total ? " · not enough for this order" : ""}`}
+            subtitle={`Balance ${formatInr(walletBalance)}${walletBalance < payable ? " · not enough for this order" : ""}`}
             selected={pay === "ration_wallet"}
-            disabled={walletBalance < bill.total}
+            disabled={walletBalance < payable}
             onPress={() => setPay("ration_wallet")}
           />
         </View>
@@ -228,7 +250,7 @@ export default function CartScreen() {
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
         <View>
           <Typography variant="caption" tone="muted">To pay</Typography>
-          <Typography variant="heading">{formatInr(bill.total)}</Typography>
+          <Typography variant="heading">{formatInr(payable)}</Typography>
         </View>
         <Button
           title={pay === "online" ? "Pay and place order" : "Place order"}

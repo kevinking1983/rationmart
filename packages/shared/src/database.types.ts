@@ -479,14 +479,14 @@ isOneToOne: false
                   ]
                 },"refunds": {
                   Row: {
-                    "amount": number,"created_at": string,"id": string,"payment_id": string,"provider_refund_id": string | null,"reason": string | null,"status": string
+                    "amount": number,"attempts": number,"created_at": string,"id": string,"last_error": string | null,"next_attempt_at": string,"payment_id": string,"processed_at": string | null,"provider_refund_id": string | null,"reason": string | null,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"id"?: string,"payment_id": string,"provider_refund_id"?: string | null,"reason"?: string | null,"status"?: string
+                    "amount": number,"attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payment_id": string,"processed_at"?: string | null,"provider_refund_id"?: string | null,"reason"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"id"?: string,"payment_id"?: string,"provider_refund_id"?: string | null,"reason"?: string | null,"status"?: string
+                    "amount"?: number,"attempts"?: number,"created_at"?: string,"id"?: string,"last_error"?: string | null,"next_attempt_at"?: string,"payment_id"?: string,"processed_at"?: string | null,"provider_refund_id"?: string | null,"reason"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -599,7 +599,7 @@ isOneToOne: false
 { Args: { "p_actor": string,"p_by_customer": boolean,"p_order_id": string,"p_reason": string }; Returns: Json
                            },
 "confirm_payment":
-{ Args: { "p_method"?: Database["public"]['Enums']["payment_method"],"p_order_id": string,"p_provider_order_id": string,"p_provider_payment_id": string,"p_raw"?: Json }; Returns: Database["public"]['Enums']["order_status"]
+{ Args: { "p_method"?: Database["public"]['Enums']["payment_method"],"p_order_id": string,"p_provider_order_id": string,"p_amount"?: number,"p_provider_payment_id": string,"p_raw"?: Json }; Returns: Database["public"]['Enums']["order_status"]
                            },
 "current_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
@@ -635,11 +635,14 @@ isOneToOne: false
 "immutable_array_to_text":
 { Args: { "arr": (string)[] }; Returns: string
                            },
+"is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "place_order":
-{ Args: { "p_address_id": string,"p_coupon_code"?: string,"p_customer_note"?: string,"p_items": Json,"p_payment_method": Database["public"]['Enums']["payment_method"],"p_store_id": string,"p_tip"?: number,"p_user_id": string }; Returns: Json
+{ Args: { "p_address_id": string,"p_coupon_code"?: string,"p_customer_note"?: string,"p_expected_total"?: number,"p_items": Json,"p_payment_method": Database["public"]['Enums']["payment_method"],"p_store_id": string,"p_tip"?: number,"p_user_id": string }; Returns: Json
                            },
 "rider_advance_order":
 { Args: { "p_note"?: string,"p_order_id": string,"p_status": Database["public"]['Enums']["order_status"] }; Returns: undefined

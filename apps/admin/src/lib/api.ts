@@ -29,6 +29,8 @@ export const describeError = (e: unknown): string => {
     NOT_A_RIDER: "That user is not a rider.",
     LAST_ADMIN: "There must be at least one admin.",
     ORDER_NOT_CANCELLABLE: "This order can no longer be cancelled.",
+    PRICE_ABOVE_MRP: "The store price cannot be above the MRP.",
   };
+  if (/row-level security|permission denied/i.test(m)) return "Only an admin can change this.";
   return map[m] ?? m;
 };
