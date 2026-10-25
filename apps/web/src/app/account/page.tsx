@@ -69,6 +69,7 @@ export default function AccountPage() {
         {msg ? <p className="text-sm text-primary">{msg}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Link href="/account/orders" className="rounded-xl bg-primary px-4 py-2 font-semibold text-white">Your orders</Link>
+          <Link href="/help" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Your help requests</Link>
           <Link href="/contact" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Help and support</Link>
           <Button variant="ghost" onClick={() => signOut().then(() => router.replace("/"))}>Log out</Button>
         </div>

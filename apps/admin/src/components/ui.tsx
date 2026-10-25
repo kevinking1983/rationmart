@@ -80,6 +80,18 @@ const badgeTone: Record<string, string> = {
   delivered: "bg-success-tint text-success",
   cancelled: "bg-danger-tint text-danger",
   refunded: "bg-danger-tint text-danger",
+  // Support tickets, approvals and priorities.
+  new: "bg-danger-tint text-danger",
+  open: "bg-accent-tint text-gold-text",
+  waiting_customer: "bg-surface-muted text-muted",
+  waiting_approval: "bg-primary-tint text-primary",
+  resolved: "bg-success-tint text-success",
+  closed: "bg-surface-muted text-muted",
+  pending: "bg-accent-tint text-gold-text",
+  approved: "bg-success-tint text-success",
+  rejected: "bg-danger-tint text-danger",
+  urgent: "bg-danger text-white",
+  high: "bg-accent-tint text-gold-text",
 };
 
 export function Badge({ value, label }: { value: string; label?: string }) {

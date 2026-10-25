@@ -1,7 +1,8 @@
 "use client";
 
-import { STATUS_LABEL, STATUS_STEPS, describeOrderError, formatSlot, isActiveStatus, isCancellableStatus, stepIndex, type Order } from "@ration/api";
+import { STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, describeOrderError, formatSlot, isActiveStatus, isCancellableStatus, stepIndex, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
@@ -10,9 +11,10 @@ import dynamic from "next/dynamic";
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { Button, Card, Empty, Spinner, formatTime } from "@/components/ui";
-import { b2bApi, ordersApi, queryKeys } from "@/lib/api";
+import { b2bApi, ordersApi, queryKeys, supportApi } from "@/lib/api";
 import { env } from "@/lib/env";
 import { PaymentCancelled, openCheckout } from "@/lib/payments";
+import { isOpenTicket } from "@/lib/support";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { useCart } from "@/stores/cart";
@@ -95,6 +97,9 @@ function OrderDetail() {
     onError: (e) => alert(describeOrderError(e)),
   });
   const billPhoto = useQuery({ queryKey: ["bill-photo", order.data?.bill_photo_path], queryFn: () => b2bApi.photoUrl(order.data!.bill_photo_path!), enabled: !!order.data?.bill_photo_path });
+  // Help requests about this order that are still being worked on.
+  const tickets = useQuery({ queryKey: queryKeys.myTickets(userId), queryFn: supportApi.mine, enabled: !!userId });
+  const openTickets = (tickets.data ?? []).filter((t) => t.order_id === id && isOpenTicket(t));
 
   const o = order.data;
   if (order.isLoading || !userId) return <div className="py-20 text-center"><Spinner /></div>;
@@ -195,6 +200,18 @@ function OrderDetail() {
       <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
         <Card><h2 className="mb-3 font-semibold">Bill details</h2><BillRows bill={toBill(o)} /><p className="mt-2 text-xs text-muted">{o.status === "pending_payment" || o.status.startsWith("awaiting") ? "Pay" : "Paid"} via {o.payment_method === "cod" ? "cash on delivery" : o.payment_method === "ration_wallet" ? "RATION wallet" : "online payment"}</p></Card>
         <Button full onClick={reorder}>Reorder these items</Button>
+        {o.status !== "pending_payment" ? (
+          <Card>
+            <h2 className="font-semibold">Need help?</h2>
+            {openTickets.map((t) => (
+              <Link key={t.id} href={`/help/${t.id}`} className="mt-2 block rounded-xl bg-accent-tint px-3 py-2 text-sm hover:brightness-95">
+                <b>Help request #{t.ticket_number} in progress</b>
+                <span className="block text-xs text-muted">{TICKET_STATUS_CUSTOMER[t.status]}</span>
+              </Link>
+            ))}
+            <Link href={`/help/new?order=${o.id}`} className="mt-3 flex h-11 w-full items-center justify-center rounded-xl border border-primary font-semibold text-primary hover:bg-primary-tint">Get help with this order</Link>
+          </Card>
+        ) : null}
       </aside>
     </div>
   );

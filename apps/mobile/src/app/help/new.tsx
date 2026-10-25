@@ -1,0 +1,300 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { ProductImage } from "@/components/catalog/ProductImage";
+import { OptionCard } from "@/components/checkout/OptionCard";
+import { STATUS_LABEL } from "@/components/orders/status";
+import { MAX_PHOTOS, PickedThumbs, readPhotos, usePhotoPicker } from "@/components/support/SupportPhotos";
+import { Button, Screen, TextField, Typography } from "@/components/ui";
+import { colors, radius, spacing } from "@/constants/theme";
+import { ordersApi, type OrderItem } from "@/lib/api/orders";
+import {
+  describeSupportError,
+  isOpenTicket,
+  isPendingOrder,
+  itemIssueBlocked,
+  paidOnline,
+  supportApi,
+  usePlaybooks,
+  useSupportSettings,
+  useSupportTickets,
+  type Playbook,
+} from "@/lib/api/support";
+import { queryKeys } from "@/lib/query";
+import { useAuth } from "@/stores/auth";
+import { formatInr } from "@ration/shared";
+
+/** The only issue that can be raised without an order. */
+const OTHER = "other";
+const RECENT_ORDERS = 10;
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+
+/** "Choose" that turns into a − qty + stepper, capped at the quantity delivered. */
+function AffectedItem({ item, quantity, onChange }: { item: OrderItem; quantity: number; onChange: (q: number) => void }) {
+  const tap = (q: number) => () => {
+    void Haptics.selectionAsync();
+    onChange(q);
+  };
+  return (
+    <View style={styles.item}>
+      <ProductImage uri={item.image_url} size={44} />
+      <View style={{ flex: 1 }}>
+        <Typography variant="label" numberOfLines={2}>{item.name}</Typography>
+        <Typography variant="caption" tone="muted">{item.unit_label} × {item.quantity} · {formatInr(item.line_total)}</Typography>
+      </View>
+      {quantity === 0 ? (
+        <Pressable onPress={tap(1)} style={[styles.stepper, styles.choose]} accessibilityRole="button" accessibilityLabel={`Choose ${item.name}`}>
+          <Typography variant="label" weight="bold" style={{ color: colors.primary }}>Choose</Typography>
+        </Pressable>
+      ) : (
+        <View style={[styles.stepper, styles.stepping]}>
+          <Pressable onPress={tap(quantity - 1)} hitSlop={8} style={styles.step} accessibilityLabel="One fewer">
+            <Ionicons name="remove" size={16} color={colors.textOnPrimary} />
+          </Pressable>
+          <Typography variant="label" weight="bold" tone="onPrimary">{quantity}</Typography>
+          <Pressable onPress={tap(quantity + 1)} hitSlop={8} style={styles.step} disabled={quantity >= item.quantity} accessibilityLabel="One more">
+            <Ionicons name="add" size={16} color={quantity >= item.quantity ? colors.primaryLight : colors.textOnPrimary} />
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/**
+ * "Get help": pick the issue, the affected items (item issues), photos and where a refund should go.
+ * Opened from an order (orderId) or from Help and support, where the customer first picks the order.
+ */
+export default function NewHelpScreen() {
+  const { orderId: fixedOrderId } = useLocalSearchParams<{ orderId?: string }>();
+  const insets = useSafeAreaInsets();
+  const qc = useQueryClient();
+  const userId = useAuth((s) => s.session?.user.id ?? "");
+
+  const [chosenOrderId, setChosenOrderId] = useState<string | null>(null);
+  const [noOrder, setNoOrder] = useState(false);
+  const [category, setCategory] = useState<string | null>(null);
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [body, setBody] = useState("");
+  const [refundTo, setRefundTo] = useState<"wallet" | "original">("wallet");
+  const photos = usePhotoPicker();
+
+  const orderId = fixedOrderId ?? chosenOrderId;
+  const playbooks = usePlaybooks();
+  const windowHours = useSupportSettings().data?.complaint_window_hours ?? 24;
+  const tickets = useSupportTickets();
+  const recent = useQuery({ queryKey: queryKeys.orders(userId), queryFn: ordersApi.list, enabled: !fixedOrderId && !!userId });
+  const order = useQuery({ queryKey: queryKeys.order(orderId ?? ""), queryFn: () => ordersApi.get(orderId!), enabled: !!orderId });
+  const o = orderId ? order.data : null;
+
+  const playbook = playbooks.data?.find((p) => p.category === category);
+  // Without an order only "Something else" applies; the B2B shop issue only fits B2B orders.
+  const issues = (playbooks.data ?? []).filter((p) => (noOrder ? p.category === OTHER : !!o && (p.category !== "shop_issue" || o.channel === "b2b")));
+  const openFor = (p: Playbook) => (orderId ? tickets.data?.find((t) => t.order_id === orderId && t.category === p.category && isOpenTicket(t)) : undefined);
+  const affectable = (o?.order_items ?? []).filter((i) => i.quantity > 0 && i.change !== "removed");
+  const items = Object.entries(quantities).filter(([, q]) => q > 0).map(([order_item_id, quantity]) => ({ order_item_id, quantity }));
+  const online = !!o && paidOnline(o);
+  const refundPreference = online ? refundTo : "wallet";
+  const asksRefund = !!o && playbook?.remedy.kind === "refund";
+
+  const chooseOrder = (id: string | null) => {
+    setChosenOrderId(id);
+    setNoOrder(id === null);
+    setCategory(id === null ? OTHER : null);
+    setQuantities({});
+  };
+  const changeOrder = () => {
+    setChosenOrderId(null);
+    setNoOrder(false);
+    setCategory(null);
+    setQuantities({});
+  };
+
+  const submit = useMutation({
+    mutationFn: async () => {
+      if (!playbook) throw new Error("Choose what went wrong.");
+      if (!orderId && !noOrder) throw new Error("ORDER_REQUIRED");
+      if (playbook.item_issue && !items.length) throw new Error("ITEMS_REQUIRED");
+      if (playbook.photo_required && !photos.photos.length) throw new Error("PHOTO_REQUIRED");
+      // Item issues speak for themselves; anything else needs the customer's words.
+      const text = body.trim() || (playbook.item_issue ? playbook.customer_label : "");
+      if (!text) throw new Error("Tell us what happened.");
+      return supportApi.create(
+        userId,
+        { order_id: noOrder ? null : orderId, category: playbook.category, body: text, items: playbook.item_issue ? items : [], refund_preference: refundPreference },
+        await readPhotos(photos.photos),
+      );
+    },
+    onSuccess: (ticketId) => {
+      void qc.invalidateQueries({ queryKey: queryKeys.supportTickets(userId) });
+      router.replace({ pathname: "/help/[id]", params: { id: ticketId } });
+    },
+  });
+
+  const recentOrders = (recent.data ?? []).filter((r) => !isPendingOrder(r)).slice(0, RECENT_ORDERS);
+  const picked = recent.data?.find((r) => r.id === orderId) ?? o;
+
+  return (
+    <Screen padded={false} edges={["top"]} keyboard>
+      <View style={styles.header}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/account/support"))} hitSlop={12}>
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
+        </Pressable>
+        <Typography variant="heading">Get help</Typography>
+        <View style={{ width: 24 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <Typography tone="muted">Tell us what went wrong. A member of the RATION support team reads every request and replies here.</Typography>
+
+        {fixedOrderId ? (
+          o ? (
+            <Typography variant="label" weight="semibold" style={{ marginTop: spacing.md }}>
+              Order #{o.order_number} · {STATUS_LABEL[o.status]} · {shortDate(o.delivered_at ?? o.created_at)}
+            </Typography>
+          ) : null
+        ) : (
+          <>
+            <Typography variant="heading" style={styles.section}>Which order is this about?</Typography>
+            {orderId || noOrder ? (
+              <OptionCard
+                icon={noOrder ? "chatbubble-ellipses-outline" : "receipt-outline"}
+                title={noOrder ? "Not about an order" : `Order #${picked?.order_number ?? ""}`}
+                subtitle={noOrder ? "Your account, the app or anything else" : picked ? `${shortDate(picked.created_at)} · ${STATUS_LABEL[picked.status]} · ${formatInr(picked.total)}` : undefined}
+                selected
+                onPress={changeOrder}
+                right={<Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Change</Typography>}
+              />
+            ) : recent.isLoading ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <View style={styles.options}>
+                {recentOrders.map((r) => (
+                  <OptionCard
+                    key={r.id}
+                    icon="receipt-outline"
+                    title={`Order #${r.order_number}`}
+                    subtitle={`${shortDate(r.created_at)} · ${STATUS_LABEL[r.status]} · ${formatInr(r.total)}`}
+                    onPress={() => chooseOrder(r.id)}
+                  />
+                ))}
+                <OptionCard icon="chatbubble-ellipses-outline" title="Not about an order" subtitle="Your account, the app or anything else" onPress={() => chooseOrder(null)} />
+              </View>
+            )}
+          </>
+        )}
+
+        {orderId && order.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : null}
+        {orderId && order.isSuccess && !o ? <Typography tone="muted" style={{ marginTop: spacing.xl }}>We could not find this order.</Typography> : null}
+
+        {issues.length ? (
+          <>
+            <Typography variant="heading" style={styles.section}>What went wrong?</Typography>
+            <View style={styles.options}>
+              {issues.map((p) => {
+                const open = openFor(p);
+                const blocked = p.item_issue && o ? itemIssueBlocked(o, windowHours) : null;
+                return (
+                  <OptionCard
+                    key={p.category}
+                    icon={p.item_issue ? "cube-outline" : "chatbubble-ellipses-outline"}
+                    title={p.customer_label}
+                    subtitle={open ? `Help request #${open.ticket_number} is in progress. Tap to open it.` : (blocked ?? undefined)}
+                    selected={category === p.category}
+                    disabled={!!blocked && !open}
+                    onPress={() => (open ? router.replace({ pathname: "/help/[id]", params: { id: open.id } }) : setCategory(p.category))}
+                  />
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+
+        {playbook?.item_issue && o ? (
+          <>
+            <Typography variant="heading" style={styles.section}>Which items?</Typography>
+            <Typography variant="caption" tone="muted">Choose each affected item and how many of it.</Typography>
+            <View style={styles.items}>
+              {affectable.map((i) => (
+                <AffectedItem key={i.id} item={i} quantity={quantities[i.id] ?? 0} onChange={(q) => setQuantities((current) => ({ ...current, [i.id]: Math.max(0, Math.min(q, i.quantity)) }))} />
+              ))}
+            </View>
+          </>
+        ) : null}
+
+        {playbook ? (
+          <>
+            <Typography variant="heading" style={styles.section}>{playbook.item_issue ? "Anything else we should know?" : "Tell us what happened"}</Typography>
+            <TextField
+              placeholder={playbook.item_issue ? "Optional: what you noticed" : "Describe the problem"}
+              value={body}
+              onChangeText={setBody}
+              maxLength={2000}
+              multiline
+              style={{ minHeight: 96, textAlignVertical: "top" }}
+            />
+
+            <Typography variant="heading" style={styles.section}>
+              Photos {playbook.photo_required ? "(needed)" : "(optional)"}
+            </Typography>
+            <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.sm }}>
+              {playbook.photo_required ? "Add a clear photo of the problem: the item, its pack or the expiry date." : `Add up to ${MAX_PHOTOS} photos if they help explain.`}
+            </Typography>
+            <PickedThumbs photos={photos.photos} onRemove={photos.remove} />
+            <View style={[styles.pickRow, photos.photos.length ? { marginTop: spacing.sm } : null]}>
+              <Button title="Take a photo" variant="secondary" left={<Ionicons name="camera-outline" size={18} color={colors.primary} />} disabled={photos.full} onPress={() => void photos.pick("camera")} style={{ flex: 1 }} />
+              <Button title="From gallery" variant="secondary" left={<Ionicons name="images-outline" size={18} color={colors.primary} />} disabled={photos.full} onPress={() => void photos.pick("library")} style={{ flex: 1 }} />
+            </View>
+          </>
+        ) : null}
+
+        {asksRefund && o ? (
+          <>
+            <Typography variant="heading" style={styles.section}>If we refund you</Typography>
+            <View style={styles.options}>
+              <OptionCard icon="wallet-outline" title="RATION wallet" subtitle="Instant. Use it on your next order." selected={refundPreference === "wallet"} onPress={() => setRefundTo("wallet")} />
+              {online ? (
+                <OptionCard icon="card-outline" title="Original payment method" subtitle="Back to the card, UPI or bank you paid with in 5 to 7 working days." selected={refundPreference === "original"} onPress={() => setRefundTo("original")} />
+              ) : (
+                <Typography variant="caption" tone="muted">
+                  This order was paid {o.payment_method === "cod" ? "on delivery" : "with your RATION wallet"}, so refunds go to your RATION wallet. If you need a bank or UPI transfer instead, say so in your message and support can arrange it.
+                </Typography>
+              )}
+            </View>
+          </>
+        ) : null}
+
+        {submit.error ? <Typography variant="label" tone="danger" style={{ marginTop: spacing.md }}>{describeSupportError(submit.error)}</Typography> : null}
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        <Button title="Send to support" variant="accent" size="lg" fullWidth loading={submit.isPending} disabled={!playbook} onPress={() => submit.mutate()} />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  scroll: { paddingHorizontal: spacing.lg },
+  section: { marginTop: spacing.xl, marginBottom: spacing.sm },
+  options: { gap: spacing.sm },
+  items: { marginTop: spacing.xs, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md },
+  item: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
+  stepper: { minWidth: 84, height: 34, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  choose: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.primary },
+  stepping: { backgroundColor: colors.primary, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 2 },
+  step: { width: 28, height: "100%", alignItems: "center", justifyContent: "center" },
+  pickRow: { flexDirection: "row", gap: spacing.sm },
+  footer: {
+    position: "absolute", left: 0, right: 0, bottom: 0,
+    paddingHorizontal: spacing.lg, paddingTop: spacing.md,
+    backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border,
+  },
+});

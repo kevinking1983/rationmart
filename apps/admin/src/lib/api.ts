@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createPartnerApi, createProfileApi, describePartnerError, type StoreRow } from "@ration/api";
+import { createAdminApi, createPartnerApi, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 
 import { supabase } from "./supabase";
@@ -9,6 +9,9 @@ export const admin = createAdminApi(supabase);
 export const profileApi = createProfileApi(supabase);
 /** Order work at one location: the Partner area (retailers) and the Ops pages (RATION staff). */
 export const partner = createPartnerApi(supabase);
+/** The Support desk (support agents and admins), and the playbooks and settings it reads. */
+export const desk = createSupportDeskApi(supabase);
+export const supportApi = createSupportApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,
@@ -37,6 +40,14 @@ export const qk = {
   listing: (storeId: string) => ["location-listing", storeId] as const,
   photoQueue: (storeId: string) => ["photo-queue", storeId] as const,
   photoUrl: (path: string) => ["photo-url", path] as const,
+  /** Without arguments this is a prefix of every inbox list. */
+  supportInbox: (statuses?: readonly TicketStatus[], assignee?: string | null) => (statuses ? ["support-inbox", statuses.join(","), assignee ?? "all"] : ["support-inbox"]) as readonly string[],
+  supportTicket: (id: string) => ["support-ticket", id] as const,
+  /** Without a status this is a prefix of both lists (and the pending count in the menu). */
+  supportApprovals: (status?: "pending" | "decided") => (status ? ["support-approvals", status] : ["support-approvals"]) as readonly string[],
+  supportAgents: ["support-agents"] as const,
+  supportPlaybooks: ["support-playbooks"] as const,
+  supportSettings: ["support-settings"] as const,
 };
 
 export const KIND_LABEL: Record<StoreRow["kind"], string> = {
@@ -79,6 +90,17 @@ export const describeError = (e: unknown): string => {
   if (/stores_confirm_minutes_check/.test(m)) return "Time to confirm must be 5 to 1440 minutes.";
   if (/row-level security|permission denied/i.test(m)) return "Only an admin can change this.";
   return map[m] ?? m;
+};
+
+/** Errors on the Support desk: the support codes first, then the console's general ones. */
+export const describeDeskError = (e: unknown): string => {
+  const m = e instanceof Error ? e.message : String(e);
+  const described = describeSupportError(e);
+  if (described !== m) return described;
+  if (m === "BAD_REQUEST") return "Check the details and try again.";
+  if (m === "NOT_FOUND") return "This ticket is no longer available. Go back to the inbox and refresh.";
+  if (/mime type|Payload too large|exceeded the maximum/i.test(m)) return "Attach JPG, PNG or WebP photos under 8 MB.";
+  return describeError(e);
 };
 
 /** Errors from order work, listings and photo bills (Partner area and Ops pages). */

@@ -16,6 +16,7 @@ import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { b2bApi } from "@/lib/api/b2b";
 import { coerceOrderError, ordersApi, type Order, type OrderItem } from "@/lib/api/orders";
+import { isOpenTicket, isPendingOrder, TICKET_STATUS_CUSTOMER, useSupportTickets } from "@/lib/api/support";
 import { openRazorpayCheckout, PaymentCancelled } from "@/lib/payments";
 import { env } from "@/lib/env";
 import { queryKeys } from "@/lib/query";
@@ -109,6 +110,9 @@ export default function OrderScreen() {
   const billUrl = useQuery({ queryKey: ["bill-photo", billPhotoPath], queryFn: () => b2bApi.photoUrl(billPhotoPath!), enabled: !!billPhotoPath, staleTime: 30 * 60_000 }).data;
 
   const o = order.data;
+  // Help requests already open on this order (one per issue); new ones start from "Get help".
+  const tickets = useSupportTickets(!!o && !isPendingOrder(o));
+  const openTickets = (tickets.data ?? []).filter((t) => t.order_id === id && isOpenTicket(t));
   const reviewing = !!o && (o.status === "pending_payment" || o.status.startsWith("awaiting"));
   const chosenPay = payBy ?? (o?.payment_method === "cod" ? "cod" : "upi");
   const back = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/orders"));
@@ -297,7 +301,27 @@ export default function OrderScreen() {
           </Typography>
 
           <Button title="Reorder these items" variant="primary" fullWidth onPress={reorder} style={{ marginTop: spacing.xl }} />
-          <Button title="Need help with this order?" variant="ghost" fullWidth onPress={() => router.push("/(tabs)/account")} />
+          {openTickets.map((t) => (
+            <Pressable key={t.id} onPress={() => router.push({ pathname: "/help/[id]", params: { id: t.id } })} style={styles.ticket}>
+              <Ionicons name="chatbubbles-outline" size={22} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Typography variant="label" weight="semibold">Help request #{t.ticket_number} in progress</Typography>
+                <Typography variant="caption" tone="muted">{TICKET_STATUS_CUSTOMER[t.status]}</Typography>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Pressable>
+          ))}
+          {isPendingOrder(o) ? (
+            <Button title="Need help? Contact support" variant="ghost" fullWidth onPress={() => router.push("/account/support")} />
+          ) : (
+            <Button
+              title="Get help with this order"
+              variant="ghost"
+              fullWidth
+              left={<Ionicons name="help-buoy-outline" size={18} color={colors.primary} />}
+              onPress={() => router.push({ pathname: "/help/new", params: { orderId: o.id } })}
+            />
+          )}
         </ScrollView>
       )}
     </Screen>
@@ -322,4 +346,5 @@ const styles = StyleSheet.create({
   billPhoto: { width: "100%", height: 320, marginTop: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted },
   options: { gap: spacing.sm, marginTop: spacing.xs },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
+  ticket: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primaryTint },
 });

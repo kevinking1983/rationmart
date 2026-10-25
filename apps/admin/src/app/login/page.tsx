@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Button, Field } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
-import { isPartner, useAuth } from "@/stores/auth";
+import { homeFor, useAuth } from "@/stores/auth";
 
 const normalise = (input: string) => {
   const d = input.replace(/\D/g, "");
@@ -24,8 +24,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Staff and admins land on the console, retailer partners on their shop's orders; the shell refuses everyone else.
-    if (status === "signed_in") router.replace(isPartner(profile) ? "/partner" : "/");
+    // Staff and admins land on the console, support agents on the inbox, retailer partners on their
+    // shop's orders; the shell refuses everyone else.
+    if (status === "signed_in") router.replace(homeFor(profile));
   }, [status, profile, router]);
 
   const send = async () => {
@@ -50,7 +51,7 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen place-items-center bg-primary-dark p-4">
       <form onSubmit={(e) => { e.preventDefault(); void (sent ? verify() : send()); }} className="w-full max-w-sm space-y-4 rounded-card bg-ivory p-6">
-        <div><p className="text-xs font-semibold uppercase tracking-widest text-gold-text">RATION Business Console</p><h1 className="text-xl font-bold">{sent ? "Enter the code" : "Staff and partner login"}</h1></div>
+        <div><p className="text-xs font-semibold uppercase tracking-widest text-gold-text">RATION Business Console</p><h1 className="text-xl font-bold">{sent ? "Enter the code" : "Staff, support and partner login"}</h1></div>
         {!sent ? <Field label="Mobile number" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={error} autoFocus /> : <Field label="6-digit OTP" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} error={error} autoFocus />}
         <Button type="submit" variant="accent" className="w-full" loading={loading}>{sent ? "Verify" : "Send OTP"}</Button>
         {sent ? <button type="button" className="w-full text-center text-xs text-muted" onClick={() => { setSent(null); setCode(""); }}>Change number</button> : null}

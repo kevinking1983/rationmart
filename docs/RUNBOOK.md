@@ -155,3 +155,27 @@ Riders (and shops that deliver themselves) must record whether each pay-on-deliv
 in cash or by UPI to RATION's QR. Business Console, **Ops → Cash and UPI**: pick the location and
 day to see each rider's cash and UPI collected, record cash handed over, and see what is still due.
 Check the UPI total against the bank statement.
+
+## 11. Customer support
+
+- Agents have the role **support** (testers.csv, or Business Console > People). They see the
+  Support area only: inbox, tickets, and logging a ticket for someone who phoned or messaged.
+  Admins see everything and decide **Approvals**.
+- Customers raise tickets from the order ("Get help") in the app or website, with photos. Item
+  problems are accepted up to 24 hours after delivery; agents can still log older ones.
+- Each ticket shows the order, the customer's claim history, the checklist for the issue and the
+  suggested remedy. Refunds go to the RATION wallet (instant), the original online payment, or a
+  manual bank/UPI transfer with a reference. The same item, or more than the order total, can never
+  be refunded twice.
+- A second person (an admin, never the agent who asked) must approve: refunds above Rs 500,
+  refunding a whole order, customers with 3 or more claims in 30 days, and anything outside policy.
+- Change the rules without code, in the SQL editor:
+
+  ```sql
+  -- thresholds (amounts in paise)
+  update public.support_settings set approval_above = 50000, repeat_claims = 3, repeat_claims_days = 30,
+         complaint_window_hours = 24, first_response_minutes = 15;
+  -- a checklist or remedy, e.g. late-delivery credit tiers
+  update public.support_playbooks set remedy = '{"kind":"credit","tiers":[{"from":15,"amount":2000},{"from":30,"amount":4000},{"from":60,"amount":7500}],"two_day_missed_slot":5000}'
+   where category = 'late_delivery';
+  ```

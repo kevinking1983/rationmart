@@ -8,11 +8,14 @@ import { useState } from "react";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { isStaff, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus } from "@ration/shared";
 
 export default function AdminOrderPage() {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
+  // Support agents read orders here; they act on an order only through its ticket.
+  const canAct = isStaff(useAuth((s) => s.profile));
   const [error, setError] = useState<string | null>(null);
   const order = useQuery({
     queryKey: qk.order(id),
@@ -22,7 +25,7 @@ export default function AdminOrderPage() {
       return data;
     },
   });
-  const riders = useQuery({ queryKey: qk.riders, queryFn: admin.people.riders });
+  const riders = useQuery({ queryKey: qk.riders, queryFn: admin.people.riders, enabled: canAct });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: qk.order(id) });
     void qc.invalidateQueries({ queryKey: ["admin-orders"] });
@@ -71,17 +74,19 @@ export default function AdminOrderPage() {
           <p className="mt-2 text-sm">{[addr.line1, addr.line2, addr.landmark, addr.city, addr.pincode].filter(Boolean).join(", ")}</p>
           {o.customer_note ? <p className="mt-2 rounded bg-accent-tint p-2 text-xs">Note: {o.customer_note}</p> : null}
         </Card>
-        <Card title="Actions">
-          <div className="space-y-2">
-            <select value={o.rider_id ?? ""} onChange={(e) => assign.mutate(e.target.value || null)} className="h-10 w-full rounded-lg border border-border bg-surface px-2 text-sm">
-              <option value="">No rider assigned</option>
-              {(riders.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.full_name ?? r.phone}</option>)}
-            </select>
-            {next ? <Button className="w-full" loading={advance.isPending} onClick={() => advance.mutate(next)}>Mark {STATUS_LABEL[next]}</Button> : null}
-            {!["delivered", "cancelled", "refunded"].includes(o.status) ? <Button className="w-full" variant="danger" loading={cancel.isPending} onClick={() => confirm("Cancel this order and refund the customer?") && cancel.mutate()}>Cancel order</Button> : null}
-            {error ? <p className="text-xs text-danger">{error}</p> : null}
-          </div>
-        </Card>
+        {canAct ? (
+          <Card title="Actions">
+            <div className="space-y-2">
+              <select value={o.rider_id ?? ""} onChange={(e) => assign.mutate(e.target.value || null)} className="h-10 w-full rounded-lg border border-border bg-surface px-2 text-sm">
+                <option value="">No rider assigned</option>
+                {(riders.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.full_name ?? r.phone}</option>)}
+              </select>
+              {next ? <Button className="w-full" loading={advance.isPending} onClick={() => advance.mutate(next)}>Mark {STATUS_LABEL[next]}</Button> : null}
+              {!["delivered", "cancelled", "refunded"].includes(o.status) ? <Button className="w-full" variant="danger" loading={cancel.isPending} onClick={() => confirm("Cancel this order and refund the customer?") && cancel.mutate()}>Cancel order</Button> : null}
+              {error ? <p className="text-xs text-danger">{error}</p> : null}
+            </div>
+          </Card>
+        ) : null}
       </div>
     </div>
   );

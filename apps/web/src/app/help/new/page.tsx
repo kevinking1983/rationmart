@@ -1,0 +1,238 @@
+"use client";
+
+import { STATUS_LABEL, describeSupportError, type Order, type Playbook } from "@ration/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+
+import { ProductImage } from "@/components/catalog/ProductCard";
+import { PhotoPicker, toUploads } from "@/components/support/Photos";
+import { Button, Card, Empty, Spinner, formatDate } from "@/components/ui";
+import { ordersApi, queryKeys, supportApi } from "@/lib/api";
+import { isOpenTicket, itemIssueBlock, needsOrder, paidOnline } from "@/lib/support";
+import { useAuth } from "@/stores/auth";
+import { formatInr } from "@ration/shared";
+
+const NO_ORDER = "none";
+
+const PAID_VIA: Record<string, string> = { cod: "on delivery", ration_wallet: "from your RATION wallet" };
+
+function NewRequest() {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const orderParam = useSearchParams().get("order");
+  const status = useAuth((s) => s.status);
+  const userId = useAuth((s) => s.session?.user.id ?? "");
+  useEffect(() => {
+    if (status === "signed_out") router.replace(`/login?next=${encodeURIComponent(`/help/new${orderParam ? `?order=${orderParam}` : ""}`)}`);
+  }, [status, router, orderParam]);
+
+  const playbooks = useQuery({ queryKey: queryKeys.supportPlaybooks, queryFn: supportApi.playbooks, staleTime: 10 * 60_000 });
+  const settings = useQuery({ queryKey: queryKeys.supportSettings, queryFn: supportApi.settings, staleTime: 10 * 60_000 });
+  const tickets = useQuery({ queryKey: queryKeys.myTickets(userId), queryFn: supportApi.mine, enabled: !!userId });
+  // From an order page the order is fixed; from Help the customer picks one of their recent orders.
+  const fixedOrder = useQuery({ queryKey: queryKeys.order(orderParam ?? ""), queryFn: () => ordersApi.get(orderParam!), enabled: !!orderParam && !!userId });
+  const orders = useQuery({ queryKey: queryKeys.orders(userId), queryFn: ordersApi.list, enabled: !orderParam && !!userId });
+
+  const [chosenOrder, setChosenOrder] = useState<string | null>(null);
+  const [category, setCategory] = useState<string | null>(null);
+  const [items, setItems] = useState<Record<string, number>>({});
+  const [body, setBody] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [preference, setPreference] = useState<"wallet" | "original">("wallet");
+  const [now] = useState(() => Date.now());
+
+  const orderId = orderParam ?? chosenOrder;
+  const order: Order | null = orderParam ? fixedOrder.data ?? null : orders.data?.find((o) => o.id === chosenOrder) ?? null;
+  const windowHours = settings.data?.complaint_window_hours ?? 24;
+
+  // Why an issue cannot be chosen for the current order (null when it can).
+  const blocked = (p: Playbook): string | null => {
+    if (orderId === NO_ORDER && needsOrder(p.category)) return "Choose the order this is about.";
+    if (p.item_issue) return itemIssueBlock(order, windowHours, now);
+    return null;
+  };
+  // The B2B shop issue only applies to B2B orders.
+  const issues = (playbooks.data ?? []).filter((p) => p.category !== "shop_issue" || order?.channel === "b2b");
+  const playbook = issues.find((p) => p.category === category && !blocked(p));
+  const itemIssue = !!playbook?.item_issue;
+  const refundable = playbook?.remedy.kind === "refund" && !!order;
+  const online = !!order && paidOnline(order);
+  const lines = (order?.order_items ?? []).filter((i) => i.quantity > 0 && i.change !== "removed");
+  const existing = playbook && order ? (tickets.data ?? []).find((t) => t.order_id === order.id && t.category === playbook.category && isOpenTicket(t)) : undefined;
+
+  const chooseOrder = (id: string) => {
+    setChosenOrder(id);
+    setItems({});
+  };
+  const toggleItem = (id: string, max: number) =>
+    setItems((cur) => {
+      const next = { ...cur };
+      if (id in next) delete next[id];
+      else next[id] = max;
+      return next;
+    });
+
+  const submit = useMutation({
+    mutationFn: async () => {
+      if (!orderId) throw new Error("ORDER_REQUIRED");
+      if (!playbook) throw new Error("Choose what went wrong.");
+      const chosen = itemIssue ? Object.entries(items).map(([order_item_id, quantity]) => ({ order_item_id, quantity })) : [];
+      if (itemIssue && !chosen.length) throw new Error("ITEMS_REQUIRED");
+      if (playbook.photo_required && !files.length) throw new Error("PHOTO_REQUIRED");
+      if (!body.trim()) throw new Error("Tell us what happened.");
+      return supportApi.create(
+        userId,
+        { order_id: order?.id ?? null, category: playbook.category, body: body.trim(), items: chosen, refund_preference: refundable && online ? preference : "wallet" },
+        toUploads(files),
+      );
+    },
+    onSuccess: (ticketId) => {
+      void qc.invalidateQueries({ queryKey: queryKeys.myTickets(userId) });
+      router.replace(`/help/${ticketId}`);
+    },
+  });
+
+  if (status !== "signed_in" || playbooks.isLoading || settings.isLoading || fixedOrder.isLoading || orders.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
+  if (orderParam && !fixedOrder.data) return <Empty title="Order not found" action="Your orders" href="/account/orders" />;
+
+  const recent = (orders.data ?? []).filter((o) => o.status !== "pending_payment").slice(0, 10);
+
+  return (
+    <div className="max-w-2xl space-y-4 py-6">
+      <h1 className="text-2xl font-bold">Get help</h1>
+      <p className="-mt-2 text-sm text-muted">Tell us what went wrong. A member of the RATION support team will reply here, usually within {settings.data?.first_response_minutes ?? 15} minutes.</p>
+
+      {orderParam && order ? (
+        <Card className="flex items-center justify-between text-sm">
+          <span><b>Order #{order.order_number}</b> · {STATUS_LABEL[order.status]} · {formatDate(order.created_at)}</span>
+          <Link href={`/account/orders/${order.id}`} className="text-primary underline">View order</Link>
+        </Card>
+      ) : (
+        <Card>
+          <h2 className="font-semibold">Which order is this about?</h2>
+          <div className="mt-2 space-y-2 text-sm">
+            {recent.map((o) => (
+              <label key={o.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${chosenOrder === o.id ? "border-primary bg-primary-tint" : "border-border"}`}>
+                <input type="radio" name="order" checked={chosenOrder === o.id} onChange={() => chooseOrder(o.id)} className="accent-primary" />
+                <span className="flex-1">
+                  <span className="block font-medium">#{o.order_number} · {STATUS_LABEL[o.status]}</span>
+                  <span className="line-clamp-1 text-xs text-muted">{formatDate(o.created_at)} · {o.order_items.map((i) => i.name).join(", ")}</span>
+                </span>
+                <span className="font-semibold">{formatInr(o.total)}</span>
+              </label>
+            ))}
+            <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${chosenOrder === NO_ORDER ? "border-primary bg-primary-tint" : "border-border"}`}>
+              <input type="radio" name="order" checked={chosenOrder === NO_ORDER} onChange={() => chooseOrder(NO_ORDER)} className="accent-primary" />
+              <span className="font-medium">It is not about an order</span>
+            </label>
+          </div>
+        </Card>
+      )}
+
+      {orderId ? (
+        <Card>
+          <h2 className="font-semibold">What went wrong?</h2>
+          <div className="mt-2 space-y-2 text-sm">
+            {issues.map((p) => {
+              const reason = blocked(p);
+              return (
+                <label key={p.category} className={`flex items-start gap-3 rounded-xl border px-3 py-2 ${reason ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${playbook?.category === p.category ? "border-primary bg-primary-tint" : "border-border"}`}>
+                  <input type="radio" name="issue" disabled={!!reason} checked={playbook?.category === p.category} onChange={() => setCategory(p.category)} className="mt-1 accent-primary" />
+                  <span>
+                    <span className="block font-medium">{p.customer_label}</span>
+                    {reason ? <span className="text-xs text-muted">{reason}</span> : null}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          {issues.some((p) => p.item_issue && blocked(p)) && order ? (
+            <p className="mt-3 text-xs text-muted">For anything else about this order, choose &ldquo;Something else&rdquo;.</p>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {existing ? (
+        <Card className="border-accent bg-accent-tint text-sm">
+          You already have help request #{existing.ticket_number} open about this.{" "}
+          <Link href={`/help/${existing.id}`} className="font-semibold text-primary underline">Add a message there</Link>
+        </Card>
+      ) : null}
+
+      {playbook && !existing ? (
+        <>
+          {itemIssue ? (
+            <Card>
+              <h2 className="font-semibold">Which items?</h2>
+              <ul className="mt-2 divide-y divide-divider">
+                {lines.map((i) => {
+                  const qty = items[i.id];
+                  const checked = qty !== undefined;
+                  return (
+                    <li key={i.id} className="flex items-center gap-3 py-2">
+                      <input type="checkbox" id={`item-${i.id}`} checked={checked} onChange={() => toggleItem(i.id, i.quantity)} className="h-4 w-4 accent-primary" />
+                      <ProductImage uri={i.image_url} alt={i.name} size={40} />
+                      <label htmlFor={`item-${i.id}`} className="flex-1 cursor-pointer text-sm">
+                        <span className="block font-medium">{i.name}</span>
+                        <span className="text-xs text-muted">{i.unit_label} × {i.quantity} · {formatInr(i.unit_price)} each</span>
+                      </label>
+                      {checked ? (
+                        <span className="flex items-center rounded-xl border border-primary text-primary">
+                          <button type="button" aria-label={`Fewer ${i.name}`} disabled={qty <= 1} className="h-8 w-8 font-bold disabled:opacity-40" onClick={() => setItems((c) => ({ ...c, [i.id]: qty - 1 }))}>−</button>
+                          <span className="w-6 text-center text-sm font-semibold" aria-live="polite">{qty}</span>
+                          <button type="button" aria-label={`More ${i.name}`} disabled={qty >= i.quantity} className="h-8 w-8 font-bold disabled:opacity-40" onClick={() => setItems((c) => ({ ...c, [i.id]: qty + 1 }))}>+</button>
+                        </span>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
+          ) : null}
+
+          <Card className="space-y-4">
+            <label className="block space-y-1">
+              <span className="text-sm font-semibold">Tell us what happened</span>
+              <textarea name="body" rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)}
+                placeholder={itemIssue ? "For example: the milk packet was leaking when it arrived." : "Give us the details so we can help quickly."}
+                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary" />
+            </label>
+            <PhotoPicker id="photos" files={files} onChange={setFiles} label={playbook.photo_required ? "Photo of the problem" : "Photos"} required={playbook.photo_required} />
+          </Card>
+
+          {refundable ? (
+            <Card>
+              <h2 className="font-semibold">If we refund you</h2>
+              {online ? (
+                <div className="mt-2 space-y-2 text-sm">
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === "wallet" ? "border-primary bg-primary-tint" : "border-border"}`}>
+                    <input type="radio" name="preference" checked={preference === "wallet"} onChange={() => setPreference("wallet")} className="mt-1 accent-primary" />
+                    <span><span className="block font-medium">RATION wallet</span><span className="text-xs text-muted">Instant. Use it on your next order.</span></span>
+                  </label>
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === "original" ? "border-primary bg-primary-tint" : "border-border"}`}>
+                    <input type="radio" name="preference" checked={preference === "original"} onChange={() => setPreference("original")} className="mt-1 accent-primary" />
+                    <span><span className="block font-medium">Original payment method</span><span className="text-xs text-muted">Takes {settings.data?.refund_settlement_text ?? "5 to 7 working days to the original payment method"}.</span></span>
+                  </label>
+                </div>
+              ) : (
+                <p className="mt-1 text-sm text-muted">
+                  This order was paid {PAID_VIA[order!.payment_method] ?? "offline"}, so refunds go to your RATION wallet instantly. If you need a bank or UPI transfer instead, say so in your message and our support team will arrange it.
+                </p>
+              )}
+            </Card>
+          ) : null}
+
+          {submit.error ? <p className="text-sm text-danger">{describeSupportError(submit.error)}</p> : null}
+          <Button variant="accent" size="lg" full loading={submit.isPending} onClick={() => submit.mutate()}>Send to RATION support</Button>
+        </>
+      ) : null}
+      <p className="text-center text-xs text-muted"><Link href="/help" className="underline">Your help requests</Link></p>
+    </div>
+  );
+}
+
+export default function NewHelpPage() {
+  return <Suspense><NewRequest /></Suspense>;
+}

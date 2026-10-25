@@ -202,6 +202,8 @@ alter table public.support_messages enable row level security;
 create policy "support_messages owner read" on public.support_messages for select
   using (not internal and exists (select 1 from public.support_tickets t where t.id = ticket_id and t.user_id = auth.uid()));
 create policy "support_messages agents read" on public.support_messages for select using (public.is_support());
+-- Live conversation in the apps and the console (realtime applies the read policies above).
+alter publication supabase_realtime add table public.support_messages;
 
 create table public.support_refunds (
   id uuid primary key default gen_random_uuid(),

@@ -48,5 +48,11 @@ export const useAuth = create<AuthState>((set, get) => ({
 }));
 
 export const isStaff = (p: Profile | null) => !!p && (p.role === "store_staff" || p.role === "admin");
+/** Can work the Support desk (as the database's is_support): support agents and admins. */
+export const isSupport = (p: Profile | null) => !!p && (p.role === "support" || p.role === "admin");
+export const isAdmin = (p: Profile | null) => p?.role === "admin";
 /** Retailer owner or staff: sees only the Partner area. (Profile["role"] does not list 'partner' yet.) */
 export const isPartner = (p: Profile | null) => p?.role === "partner";
+
+/** Where each business role lands after login: the console, the Partner area or the Support desk. */
+export const homeFor = (p: Profile | null) => (isPartner(p) ? "/partner" : isStaff(p) ? "/" : isSupport(p) ? "/support" : "/");

@@ -5,9 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { admin, qk } from "@/lib/api";
+import { admin, desk, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
-import { isPartner, isStaff, useAuth } from "@/stores/auth";
+import { homeFor, isAdmin, isPartner, isStaff, isSupport, useAuth } from "@/stores/auth";
 
 import { Button, Spinner } from "./ui";
 
@@ -35,6 +35,31 @@ const CONSOLE_NAV: NavGroup[] = [
     items: [
       ["/ops/photo-orders", "Photo orders"],
       ["/ops/cash", "Cash and UPI"],
+    ],
+  },
+];
+
+/** Admins also work the Support desk and decide the refunds that need a second person. */
+const ADMIN_NAV: NavGroup[] = [
+  ...CONSOLE_NAV,
+  {
+    title: "Support",
+    items: [
+      ["/support", "Inbox"],
+      ["/support/new", "New ticket"],
+      ["/support/approvals", "Approvals"],
+    ],
+  },
+];
+
+/** Support agents: the desk, and orders to read (they act on orders only through a ticket). */
+const SUPPORT_NAV: NavGroup[] = [
+  {
+    title: null,
+    items: [
+      ["/support", "Inbox"],
+      ["/support/new", "New ticket"],
+      ["/orders/history", "Orders"],
     ],
   },
 ];
@@ -96,14 +121,23 @@ function Gate({ children }: { children: React.ReactNode }) {
   const { status, profile, signOut } = useAuth();
   const { shops } = useMyShops();
   // Partners work only in /partner; staff and admins never do (the database ties that area to a shop's members).
-  const area = isPartner(profile) ? "partner" : isStaff(profile) ? "console" : null;
+  // Support agents work in /support and may read orders; only support agents and admins open /support.
+  const area = isPartner(profile) ? "partner" : isStaff(profile) ? "console" : isSupport(profile) ? "support" : null;
   const inPartnerArea = pathname === "/partner" || pathname.startsWith("/partner/");
-  const misplaced = status === "signed_in" && ((area === "partner" && !inPartnerArea) || (area === "console" && inPartnerArea));
+  const inSupport = pathname === "/support" || pathname.startsWith("/support/");
+  const readsOrders = /^\/orders\/[^/]+$/.test(pathname);
+  const allowed =
+    area === "partner" ? inPartnerArea
+      : area === "console" ? !inPartnerArea && (!inSupport || isSupport(profile))
+        : area === "support" ? (inSupport && pathname !== "/support/approvals") || readsOrders
+          : true;
+  const misplaced = status === "signed_in" && !allowed;
+  const pending = useQuery({ queryKey: qk.supportApprovals("pending"), queryFn: () => desk.approvals("pending"), enabled: status === "signed_in" && isAdmin(profile), refetchInterval: 30_000 });
 
   useEffect(() => {
     if (status === "signed_out" && pathname !== "/login") router.replace("/login");
-    else if (misplaced) router.replace(area === "partner" ? "/partner" : "/");
-  }, [status, pathname, router, misplaced, area]);
+    else if (misplaced) router.replace(homeFor(profile));
+  }, [status, pathname, router, misplaced, profile]);
 
   if (pathname === "/login") return <>{children}</>;
   if (status === "loading" || misplaced) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
@@ -111,7 +145,7 @@ function Gate({ children }: { children: React.ReactNode }) {
   if (!area) {
     return (
       <Centered title="Business accounts only">
-        <p className="mt-2 text-muted">This account ({profile?.phone}) is not a RATION staff or retailer account. Customers and riders use the RATION apps. Ask an admin if you need access.</p>
+        <p className="mt-2 text-muted">This account ({profile?.phone}) is not a RATION staff, support or retailer account. Customers and riders use the RATION apps. Ask an admin if you need access.</p>
         <Button className="mt-4" variant="secondary" onClick={() => signOut()}>Log out</Button>
       </Centered>
     );
@@ -126,17 +160,21 @@ function Gate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const nav = area === "partner" ? PARTNER_NAV : CONSOLE_NAV;
+  const nav = area === "partner" ? PARTNER_NAV : area === "support" ? SUPPORT_NAV : isAdmin(profile) ? ADMIN_NAV : CONSOLE_NAV;
+  const badges: Record<string, number> = { "/support/approvals": pending.data?.length ?? 0 };
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-56 shrink-0 flex-col bg-primary-dark text-ivory md:flex">
-        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><span className="mr-2 inline-grid h-7 w-7 place-items-center rounded bg-accent text-sm text-ink">R</span>RATION {area === "partner" ? "Partner" : "Admin"}</div>
+        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><span className="mr-2 inline-grid h-7 w-7 place-items-center rounded bg-accent text-sm text-ink">R</span>RATION {area === "partner" ? "Partner" : area === "support" ? "Support" : "Admin"}</div>
         <nav className="flex-1 space-y-0.5 px-3">
           {nav.map((g) => (
             <div key={g.title ?? "main"} className={g.title ? "pt-4" : ""}>
               {g.title ? <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-widest text-ivory/50">{g.title}</p> : null}
               {g.items.map(([href, label]) => (
-                <Link key={href} href={href} className={`block rounded-lg px-3 py-2 text-sm ${pathname === href ? "bg-white/15 font-semibold" : "hover:bg-white/10"}`}>{label}</Link>
+                <Link key={href} href={href} className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm ${pathname === href ? "bg-white/15 font-semibold" : "hover:bg-white/10"}`}>
+                  {label}
+                  {badges[href] ? <span className="rounded-full bg-accent px-1.5 text-xs font-bold text-ink">{badges[href]}</span> : null}
+                </Link>
               ))}
             </div>
           ))}
@@ -150,9 +188,9 @@ function Gate({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-3 border-b border-border bg-surface px-4 py-2">
           <nav className="no-scrollbar flex gap-1 overflow-x-auto md:hidden">
-            {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded px-2 py-1 text-xs ${pathname === href ? "bg-primary text-white" : "text-muted"}`}>{label}</Link>)}
+            {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded px-2 py-1 text-xs ${pathname === href ? "bg-primary text-white" : "text-muted"}`}>{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>)}
           </nav>
-          <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner"} /></div>
+          {area !== "support" ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner"} /></div> : null}
         </header>
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>
