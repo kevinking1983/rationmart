@@ -16,6 +16,8 @@ export const env = {
   supabaseAnonKey: read("EXPO_PUBLIC_SUPABASE_ANON_KEY", __DEV__ ? "local-dev-anon-key" : undefined),
   olaMapsApiKey: process.env.EXPO_PUBLIC_OLA_MAPS_API_KEY ?? "",
   /** "razorpay" (native SDK) or "mock" (open-source test stack hosted checkout). */
+  /** "off" hides online payment (test builds before Razorpay test keys); pay on delivery only. */
+  onlinePayments: process.env.EXPO_PUBLIC_ONLINE_PAYMENTS !== "off",
   paymentProvider: (process.env.EXPO_PUBLIC_PAYMENT_PROVIDER ?? "razorpay") as "razorpay" | "mock",
   mockGatewayUrl: (process.env.EXPO_PUBLIC_MOCK_GATEWAY_URL ?? "http://127.0.0.1:4010").replace(/\/$/, ""),
   /** "ola" (default when a key is set), "osm" (OpenStreetMap services) or "device" (OS geocoder only). */

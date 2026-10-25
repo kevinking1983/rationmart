@@ -3,6 +3,10 @@
  * Configure in Dashboard > Authentication > Hooks > Send SMS with this function's URL and
  * the hook secret (SEND_SMS_HOOK_SECRET). Deploy with --no-verify-jwt.
  * Payload: { user: { phone }, sms: { otp } }
+ *
+ * SMS_SENDING=off (test environment before MSG91 is set up): nothing is sent. Testers log in with
+ * the fixed codes in [auth.sms.test_otp], which Auth checks without calling this hook; everyone
+ * else simply never receives a code.
  */
 import { Webhook } from "npm:standardwebhooks@1";
 
@@ -17,7 +21,8 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get("SEND_SMS_HOOK_SECRET") ?? "";
   const authKey = Deno.env.get("MSG91_AUTH_KEY") ?? "";
   const templateId = Deno.env.get("MSG91_OTP_TEMPLATE_ID") ?? "";
-  if (!secret || !authKey || !templateId) return json({ error: "SMS hook not configured" }, 500);
+  const sendingOff = Deno.env.get("SMS_SENDING") === "off";
+  if (!secret || (!sendingOff && (!authKey || !templateId))) return json({ error: "SMS hook not configured" }, 500);
 
   const raw = await req.text();
   const headers = Object.fromEntries(req.headers);
@@ -27,6 +32,11 @@ Deno.serve(async (req) => {
     payload = wh.verify(raw, headers) as SendSmsPayload;
   } catch {
     return json({ error: "INVALID_SIGNATURE" }, 401);
+  }
+
+  if (sendingOff) {
+    console.log(`send-sms: sending is off; no code sent to a number ending ${payload.user.phone.slice(-4)}`);
+    return json({});
   }
 
   // MSG91 OTP API with a DLT-approved template that contains the ##OTP## variable.

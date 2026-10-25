@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Button, Card, TextField } from "@/components/ui";
 import { b2bApi, queryKeys, sectionsApi } from "@/lib/api";
+import { env } from "@/lib/env";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 
@@ -72,7 +73,7 @@ function PhotoOrder({ storeId }: { storeId: string }) {
       <Card>
         <h2 className="font-semibold">Payment</h2>
         <div className="mt-2 flex flex-wrap gap-2 text-sm">
-          {(["cod", "upi"] as const).map((m) => (
+          {(["cod", "upi"] as const).filter((m) => env.onlinePayments || m === "cod").map((m) => (
             <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 ${pay === m ? "border-primary bg-primary-tint" : "border-border"}`}>
               <input type="radio" name="pay" checked={pay === m} onChange={() => setPay(m)} className="accent-primary" />
               {m === "cod" ? "Pay on delivery (cash or UPI)" : "Pay online when I accept the bill"}

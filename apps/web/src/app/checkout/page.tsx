@@ -12,6 +12,7 @@ import { BillRows } from "@/components/checkout/BillRows";
 import { Button, Card, TextField } from "@/components/ui";
 import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
 import { b2bApi, catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
+import { env } from "@/lib/env";
 import { PaymentCancelled, openCheckout } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
@@ -33,7 +34,7 @@ export default function CheckoutPage() {
   const authStatus = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id ?? "");
-  const [pay, setPay] = useState<PayChoice>("online");
+  const [pay, setPay] = useState<PayChoice>(env.onlinePayments ? "online" : "cod");
   const [couponInput, setCouponInput] = useState(couponCode ?? "");
   const [note, setNote] = useState("");
   const [slot, setSlot] = useState<string | null>(null);
@@ -211,7 +212,7 @@ export default function CheckoutPage() {
               ["online", "Pay online", "UPI, cards, netbanking and wallets via Razorpay", true],
               ["cod", "Cash on delivery", "Pay the delivery partner when your order arrives", true],
               ["ration_wallet", "RATION wallet", `Balance ${formatInr(wallet)}${wallet < payable ? " · not enough for this order" : ""}`, wallet >= payable],
-            ]) as [PayChoice, string, string, boolean][]).map(([v, t, s, ok]) => (
+            ]) as [PayChoice, string, string, boolean][]).filter(([v]) => env.onlinePayments || v !== "online").map(([v, t, s, ok]) => (
               <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${pay === v ? "border-primary bg-primary-tint" : "border-border"} ${ok ? "" : "opacity-50"}`}>
                 <input type="radio" name="pay" value={v} checked={pay === v} disabled={!ok} onChange={() => setPay(v)} className="accent-primary" />
                 <span><span className="block text-sm font-semibold">{t}</span><span className="block text-xs text-muted">{s}</span></span>

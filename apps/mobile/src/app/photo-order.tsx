@@ -16,6 +16,7 @@ import { b2bApi, useBusinessProfile } from "@/lib/api/b2b";
 import { coerceOrderError } from "@/lib/api/orders";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
 import { queryKeys } from "@/lib/query";
+import { env } from "@/lib/env";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 import { formatSlot } from "@ration/api";
@@ -203,7 +204,7 @@ export default function PhotoOrderScreen() {
         <Typography variant="heading" style={styles.section}>Payment</Typography>
         <View style={styles.options}>
           <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
-          <OptionCard icon="phone-portrait-outline" title="Pay online when I accept the bill" subtitle="UPI, cards, netbanking and wallets via Razorpay" selected={pay === "upi"} onPress={() => setPay("upi")} />
+          {env.onlinePayments ? <OptionCard icon="phone-portrait-outline" title="Pay online when I accept the bill" subtitle="UPI, cards, netbanking and wallets via Razorpay" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
         </View>
 
         <Typography variant="heading" style={styles.section}>Note</Typography>

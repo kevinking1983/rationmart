@@ -66,3 +66,11 @@ playwright-report/
 
 # python bytecode
 __pycache__/
+
+# test environment (scripts/test-env.mjs)
+.next-test/
+infra/test-env/.workdir/
+infra/test-env/.logs/
+infra/test-env/backups/
+infra/test-env/testers.csv
+infra/test-env/test-env.env

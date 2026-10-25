@@ -11,6 +11,7 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { Button, Card, Empty, Spinner, formatTime } from "@/components/ui";
 import { b2bApi, ordersApi, queryKeys } from "@/lib/api";
+import { env } from "@/lib/env";
 import { PaymentCancelled, openCheckout } from "@/lib/payments";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
@@ -129,7 +130,7 @@ function OrderDetail() {
               </a>
             ) : null}
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              {(["cod", "upi"] as const).map((m) => (
+              {(["cod", "upi"] as const).filter((m) => env.onlinePayments || m === "cod").map((m) => (
                 <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 ${(payBy ?? (o.payment_method === "cod" ? "cod" : "upi")) === m ? "border-primary bg-primary-tint" : "border-border"}`}>
                   <input type="radio" name="payBy" checked={(payBy ?? (o.payment_method === "cod" ? "cod" : "upi")) === m} onChange={() => setPayBy(m)} className="accent-primary" />
                   {m === "cod" ? "Pay on delivery (cash or UPI)" : "Pay online now"}

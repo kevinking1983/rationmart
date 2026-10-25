@@ -1,0 +1,483 @@
+// RATION test environment: the real platform on your computer, reachable by your testers'
+// phones and laptops over the internet through a Cloudflare Tunnel. Nothing is simulated:
+// no mock gateway, no rider simulator, no virtual stores. See infra/test-env/README.md.
+//
+//   npm run test-env -- start        start (or restart) everything; builds the website and console when needed
+//   npm run test-env -- start --build   rebuild the website and console first
+//   npm run test-env -- testers      create or update tester accounts from infra/test-env/testers.csv
+//   npm run test-env -- status       check every service, locally and through the tunnel
+//   npm run test-env -- backup       save the database to infra/test-env/backups/
+//   npm run test-env -- reset        wipe all test data and start fresh (asks first)
+//   npm run test-env -- stop         stop everything (data is kept)
+//   npm run test-env -- app-keys     print the settings for building the Android test apps
+//   npm run test-env -- prepare      only write the generated Supabase project folder (to inspect it)
+//
+// It runs beside the developer stack (npm run oss:start) on its own ports (55xxx, 3100, 3200).
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import readline from "node:readline/promises";
+
+import { ROOT, check, die, has, isWindows, run, say, startDetached, waitFor } from "./oss-lib.mjs";
+
+process.chdir(ROOT);
+const [command = "start", ...flags] = process.argv.slice(2);
+
+const DIR = "infra/test-env";
+const WORK = `${DIR}/.workdir`;
+const LOGS = path.join(ROOT, DIR, ".logs");
+const PROJECT = "ration-test";
+const API_PORT = 55321;
+const DB_PORT = 55322;
+const WEB_PORT = 3100;
+const CONSOLE_PORT = 3200;
+const LOCAL_API = `http://127.0.0.1:${API_PORT}`;
+const DB_CONTAINER = `supabase_db_${PROJECT}`;
+
+// ---------------------------------------------------------------------------
+// Settings: infra/test-env/test-env.env (private, never committed)
+// ---------------------------------------------------------------------------
+const readEnvFile = (file) =>
+  fs.existsSync(file)
+    ? Object.fromEntries(
+        fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#") && l.includes("="))
+          .map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim()]),
+      )
+    : {};
+
+const settingsFile = path.join(ROOT, DIR, "test-env.env");
+if (!fs.existsSync(settingsFile)) {
+  fs.copyFileSync(path.join(ROOT, DIR, "test-env.example.env"), settingsFile);
+  console.log(`Created ${DIR}/test-env.env from the example. Fill in your addresses and tunnel token, then run this again.`);
+}
+const S = readEnvFile(settingsFile);
+const WEB_URL = (S.TEST_WEB_URL || "https://test.zrainbowpride.com").replace(/\/$/, "");
+const CONSOLE_URL = (S.TEST_CONSOLE_URL || "https://console-test.zrainbowpride.com").replace(/\/$/, "");
+const API_URL = (S.TEST_API_URL || "https://api-test.zrainbowpride.com").replace(/\/$/, "");
+const smsOn = !!(S.MSG91_AUTH_KEY && S.MSG91_OTP_TEMPLATE_ID);
+const onlinePayments = !!(S.RAZORPAY_KEY_ID && S.RAZORPAY_KEY_SECRET);
+
+// Secrets generated once and kept, so keys, logins and app builds stay valid across restarts.
+const secretsFile = path.join(ROOT, WORK, "secrets.json");
+const secrets = () => {
+  if (fs.existsSync(secretsFile)) return JSON.parse(fs.readFileSync(secretsFile, "utf8"));
+  const s = {
+    jwtSecret: crypto.randomBytes(48).toString("base64url"),
+    smsHookSecret: `v1,whsec_${crypto.randomBytes(32).toString("base64")}`,
+  };
+  fs.mkdirSync(path.dirname(secretsFile), { recursive: true });
+  fs.writeFileSync(secretsFile, JSON.stringify(s, null, 2));
+  return s;
+};
+
+// ---------------------------------------------------------------------------
+// Testers: infra/test-env/testers.csv (private, never committed)
+//   phone,name,role,otp      role: customer | business | rider | staff | partner | support | admin
+// ---------------------------------------------------------------------------
+const ROLES = { customer: "customer", business: "customer", rider: "rider", staff: "store_staff", partner: "partner", support: "support", admin: "admin" };
+
+const readTesters = () => {
+  const file = path.join(ROOT, DIR, "testers.csv");
+  if (!fs.existsSync(file)) return [];
+  const rows = fs.readFileSync(file, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  const out = [];
+  for (const [i, line] of rows.entries()) {
+    const [phoneRaw, name, roleRaw, otp] = line.split(",").map((c) => (c ?? "").trim());
+    if (i === 0 && /phone/i.test(phoneRaw)) continue; // header
+    const digits = phoneRaw.replace(/\D/g, "").replace(/^0+/, "");
+    const phone = digits.length === 10 ? `91${digits}` : digits;
+    const role = (roleRaw || "customer").toLowerCase();
+    if (!/^91[6-9]\d{9}$/.test(phone)) die(`testers.csv line ${i + 1}: "${phoneRaw}" is not a 10-digit Indian mobile number.`);
+    if (!ROLES[role]) die(`testers.csv line ${i + 1}: role "${roleRaw}" must be one of ${Object.keys(ROLES).join(", ")}.`);
+    if (!/^\d{6}$/.test(otp ?? "")) die(`testers.csv line ${i + 1}: the login code must be 6 digits.`);
+    out.push({ phone, name: name || null, role, otp });
+  }
+  return out;
+};
+
+// ---------------------------------------------------------------------------
+// The Supabase project folder for the test stack, generated from the repository on every start
+// ---------------------------------------------------------------------------
+const copyDir = (from, to) => {
+  fs.rmSync(to, { recursive: true, force: true });
+  fs.cpSync(from, to, { recursive: true, filter: (src) => !/[\\/](\.env|node_modules)$/.test(src) });
+};
+
+const writeWorkdir = (testers) => {
+  const sec = secrets();
+  const sb = path.join(ROOT, WORK, "supabase");
+  fs.mkdirSync(path.join(sb, "seeds"), { recursive: true });
+  copyDir(path.join(ROOT, "supabase/migrations"), path.join(sb, "migrations"));
+  copyDir(path.join(ROOT, "supabase/functions"), path.join(sb, "functions"));
+  fs.copyFileSync(path.join(ROOT, "supabase/seeds/catalog.sql"), path.join(sb, "seeds/catalog.sql"));
+  fs.copyFileSync(path.join(ROOT, "supabase/seeds/test-env.sql"), path.join(sb, "seeds/test-env.sql"));
+  const otps = testers.map((t) => `${t.phone} = "${t.otp}"`).join("\n");
+  fs.writeFileSync(
+    path.join(sb, "config.toml"),
+    `# Generated by scripts/test-env.mjs on every start. Do not edit; change the script instead.
+project_id = "${PROJECT}"
+
+[api]
+enabled = true
+port = ${API_PORT}
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = ${DB_PORT}
+shadow_port = 55320
+major_version = 17
+
+# Only the product catalogue: stores, stock, staff and orders are created by your testers.
+[db.seed]
+enabled = true
+sql_paths = ["./seeds/catalog.sql", "./seeds/test-env.sql"]
+
+[db.pooler]
+enabled = false
+
+# Off: Studio and the mail catcher give full access without a login.
+[studio]
+enabled = false
+
+[inbucket]
+enabled = false
+
+[analytics]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "${WEB_URL}"
+additional_redirect_urls = ["${WEB_URL}", "${CONSOLE_URL}", "ration://auth/callback"]
+# Unique to this computer (infra/test-env/.workdir/secrets.json), so nobody can forge keys.
+jwt_secret = "${sec.jwtSecret}"
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+template = "Your RATION OTP is {{ .Code }}. Valid for 10 minutes. Do not share it."
+max_frequency = "60s"
+
+# Testers' fixed login codes (infra/test-env/testers.csv). Auth never sends these.
+[auth.sms.test_otp]
+${otps}
+
+# Switches phone login on; numbers outside the list above go through the hook below instead.
+[auth.sms.twilio]
+enabled = true
+account_sid = "unused"
+message_service_sid = "unused"
+auth_token = "unused"
+
+# The real send-sms edge function. ${smsOn ? "MSG91 is configured, so real SMS are sent." : "SMS_SENDING=off until MSG91 keys are set in test-env.env."}
+[auth.hook.send_sms]
+enabled = true
+uri = "http://kong:8000/functions/v1/send-sms"
+secrets = "${sec.smsHookSecret}"
+
+[storage]
+enabled = true
+file_size_limit = "10MiB"
+
+[storage.buckets.product-images]
+public = true
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/png", "image/jpeg", "image/webp"]
+
+[storage.buckets.banners]
+public = true
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/png", "image/jpeg", "image/webp"]
+
+[realtime]
+enabled = true
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+inspector_port = 8183
+`,
+  );
+  const fnEnv = {
+    SEND_SMS_HOOK_SECRET: sec.smsHookSecret,
+    SMS_SENDING: smsOn ? "on" : "off",
+    MSG91_AUTH_KEY: S.MSG91_AUTH_KEY ?? "",
+    MSG91_OTP_TEMPLATE_ID: S.MSG91_OTP_TEMPLATE_ID ?? "",
+    PUSH_PROVIDER: "expo",
+    EXPO_ACCESS_TOKEN: S.EXPO_ACCESS_TOKEN ?? "",
+    ...(onlinePayments ? { RAZORPAY_KEY_ID: S.RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET: S.RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET: S.RAZORPAY_WEBHOOK_SECRET ?? "" } : {}),
+  };
+  fs.writeFileSync(path.join(ROOT, WORK, "functions.env"), Object.entries(fnEnv).map(([k, v]) => `${k}=${v}`).join("\n") + "\n");
+};
+
+const supabase = (args, opts) => run("npx", ["supabase", ...args, "--workdir", WORK], opts);
+
+const status = () => {
+  try {
+    return JSON.parse(supabase(["status", "-o", "json"], { quiet: true }));
+  } catch {
+    return null;
+  }
+};
+
+const psql = (sql) => run("docker", ["exec", "-i", DB_CONTAINER, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q"], { quiet: true, input: sql });
+
+// ---------------------------------------------------------------------------
+// Tester accounts: created up front with their roles and invites, so they log in once and work.
+// ---------------------------------------------------------------------------
+const bootstrapTesters = async (st, testers) => {
+  if (!testers.length) {
+    console.log(`  No testers yet: copy ${DIR}/testers.example.csv to ${DIR}/testers.csv and add people.`);
+    return;
+  }
+  const key = st.SERVICE_ROLE_KEY;
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  for (const t of testers) {
+    const created = await fetch(`${LOCAL_API}/auth/v1/admin/users`, { method: "POST", headers, body: JSON.stringify({ phone: `+${t.phone}`, phone_confirm: true }) });
+    if (!created.ok && created.status !== 422) die(`Could not create the account for ${t.phone}: ${await created.text()}`);
+    const res = await fetch(`${LOCAL_API}/rest/v1/profiles?phone=eq.${t.phone}`, {
+      method: "PATCH",
+      headers: { ...headers, Prefer: "return=minimal" },
+      body: JSON.stringify({ role: ROLES[t.role], ...(t.name ? { full_name: t.name } : {}) }),
+    });
+    if (!res.ok) die(`Could not set the role for ${t.phone}: ${await res.text()}`);
+    await fetch(`${LOCAL_API}/rest/v1/invites`, {
+      method: "POST",
+      headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ phone: t.phone, channels: null, note: t.name ? `Tester: ${t.name}` : "Tester" }),
+    });
+    console.log(`  ${t.phone.slice(0, 2)} ${t.phone.slice(2, 7)} ${t.phone.slice(7)}  ${t.role.padEnd(9)} ${t.name ?? ""}`);
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Website and Business Console: production builds pointing at the test API
+// ---------------------------------------------------------------------------
+const appEnv = (st) => ({
+  NEXT_PUBLIC_SUPABASE_URL: API_URL,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY,
+  NEXT_PUBLIC_SITE_URL: WEB_URL,
+  NEXT_PUBLIC_PAYMENT_PROVIDER: "razorpay",
+  NEXT_PUBLIC_ONLINE_PAYMENTS: onlinePayments ? "on" : "off",
+  NEXT_PUBLIC_MAPS_PROVIDER: S.OLA_MAPS_API_KEY ? "ola" : "osm",
+  NEXT_PUBLIC_OLA_MAPS_API_KEY: S.OLA_MAPS_API_KEY ?? "",
+  NEXT_DIST_DIR: ".next-test",
+  NEXT_TELEMETRY_DISABLED: "1",
+});
+
+const builtFile = path.join(ROOT, WORK, "built.json");
+const buildApps = (st, force) => {
+  const head = run("git", ["rev-parse", "HEAD"], { quiet: true, check: false }).trim();
+  const fingerprint = JSON.stringify({ head, api: API_URL, anon: st.ANON_KEY, onlinePayments, maps: !!S.OLA_MAPS_API_KEY });
+  const fresh = fs.existsSync(builtFile) && fs.readFileSync(builtFile, "utf8") === fingerprint
+    && fs.existsSync(path.join(ROOT, "apps/web/.next-test")) && fs.existsSync(path.join(ROOT, "apps/admin/.next-test"));
+  if (fresh && !force) return;
+  say("Building the website and Business Console for the test environment (a few minutes)");
+  run("npm", ["run", "build", "-w", "@ration/web"], { env: appEnv(st) });
+  run("npm", ["run", "build", "-w", "@ration/admin"], { env: appEnv(st) });
+  fs.writeFileSync(builtFile, fingerprint);
+};
+
+// ---------------------------------------------------------------------------
+// Long-running processes (edge functions, website, console, tunnel)
+// ---------------------------------------------------------------------------
+const TITLES = { functions: "RATION test - edge functions", web: "RATION test - website", console: "RATION test - console", tunnel: "RATION test - tunnel" };
+const pidFile = (name) => path.join(LOGS, `${name}.pid`);
+
+const startProcess = (name, cmd, args, env = {}) => {
+  stopProcess(name);
+  Object.assign(process.env, env);
+  const pid = startDetached(cmd, args, path.join(LOGS, `${name}.log`), TITLES[name]);
+  fs.writeFileSync(pidFile(name), String(pid));
+};
+
+function stopProcess(name) {
+  if (isWindows) {
+    // Each process runs in its own titled console window; close it by title.
+    run("taskkill", ["/FI", `WINDOWTITLE eq ${TITLES[name]}*`, "/T", "/F"], { quiet: true, check: false });
+  } else if (fs.existsSync(pidFile(name))) {
+    try {
+      process.kill(-Number(fs.readFileSync(pidFile(name), "utf8")), "SIGTERM");
+    } catch {
+      // already stopped
+    }
+  }
+  fs.rmSync(pidFile(name), { force: true });
+}
+
+// ---------------------------------------------------------------------------
+// Commands
+// ---------------------------------------------------------------------------
+const requireDocker = () => {
+  if (!has("docker")) die("Docker is not installed. Install Docker Desktop and start it.");
+  try {
+    run("docker", ["info"], { quiet: true });
+  } catch {
+    die("Docker is installed but not running. Start Docker Desktop, wait for it to say 'running', then retry.");
+  }
+};
+
+const printSummary = (testers) => {
+  console.log(`
+The RATION test environment is running.
+
+  Website           ${WEB_URL}            (local: http://localhost:${WEB_PORT})
+  Business Console  ${CONSOLE_URL}    (local: http://localhost:${CONSOLE_PORT})
+  API               ${API_URL}        (local: ${LOCAL_API})
+
+  Testers           ${testers.length} (${DIR}/testers.csv; log in with their phone number and fixed code)
+  Online payments   ${onlinePayments ? "on (Razorpay test keys)" : "off: pay on delivery only"}
+  SMS               ${smsOn ? "on (MSG91)" : "off: only testers' fixed codes work"}
+
+  Logs              ${DIR}/.logs/
+  Check             npm run test-env -- status
+  Stop              npm run test-env -- stop      (data is kept)
+
+Android test apps (built against ${API_URL}): npm run test-env -- app-keys, and ${DIR}/README.md step 5.`);
+};
+
+const start = async () => {
+  requireDocker();
+  fs.mkdirSync(LOGS, { recursive: true });
+  const testers = readTesters();
+  writeWorkdir(testers);
+
+  // Restart so changed settings (new testers' login codes, keys) take effect; data is kept.
+  if (status()) {
+    say("Restarting the test stack to apply settings (data is kept)");
+    supabase(["stop"], { check: false });
+  }
+  say("Starting the test database, login, storage and realtime (first run downloads images)");
+  supabase(["start"]);
+  say("Applying any new migrations");
+  supabase(["migration", "up"], { check: false });
+  const st = status();
+  if (!st?.ANON_KEY || !st?.SERVICE_ROLE_KEY) die("Could not read the test stack's keys. Run: npx supabase status --workdir infra/test-env/.workdir");
+
+  say("Connecting order notifications and background jobs");
+  psql(`select public.set_notify_config('http://kong:8000/functions/v1', '${st.SERVICE_ROLE_KEY.replace(/'/g, "''")}');\n`);
+
+  say("Tester accounts");
+  await bootstrapTesters(st, testers);
+
+  say("Starting edge functions");
+  startProcess("functions", "npx", ["supabase", "functions", "serve", "--workdir", WORK, "--env-file", `${WORK}/functions.env`, "--no-verify-jwt"]);
+
+  buildApps(st, flags.includes("--build"));
+  say("Starting the website and Business Console");
+  startProcess("web", "npm", ["exec", "-w", "@ration/web", "--", "next", "start", "-p", String(WEB_PORT)], appEnv(st));
+  startProcess("console", "npm", ["exec", "-w", "@ration/admin", "--", "next", "start", "-p", String(CONSOLE_PORT)], appEnv(st));
+
+  if (S.CLOUDFLARE_TUNNEL_TOKEN) {
+    if (!has("cloudflared")) die("cloudflared is not installed. See infra/test-env/README.md, step 2 (winget install --id Cloudflare.cloudflared).");
+    say("Connecting the Cloudflare Tunnel");
+    startProcess("tunnel", "cloudflared", ["tunnel", "--no-autoupdate", "run", "--token", S.CLOUDFLARE_TUNNEL_TOKEN]);
+  } else {
+    console.log("\n  No CLOUDFLARE_TUNNEL_TOKEN in test-env.env yet: everything works on this computer only. See README, step 2.");
+  }
+
+  process.stdout.write("\n  waiting for the website and console ");
+  await waitFor(`http://127.0.0.1:${WEB_PORT}/terms`, [200], 120);
+  await waitFor(`http://127.0.0.1:${CONSOLE_PORT}/login`, [200], 60);
+  console.log("ready");
+  printSummary(testers);
+};
+
+const statusCmd = async () => {
+  say("This computer");
+  await check("API", `${LOCAL_API}/rest/v1/`, [200, 401]);
+  await check("Login", `${LOCAL_API}/auth/v1/health`);
+  await check("Edge functions", `${LOCAL_API}/functions/v1/place-order`, [200, 401, 405], 30_000);
+  await check("Website", `http://127.0.0.1:${WEB_PORT}/terms`);
+  await check("Business Console", `http://127.0.0.1:${CONSOLE_PORT}/login`);
+  say("Through the tunnel (what testers reach)");
+  await check("API", `${API_URL}/auth/v1/health`, [200, 401], 15_000);
+  await check("Website", `${WEB_URL}/terms`, [200], 15_000);
+  await check("Business Console", `${CONSOLE_URL}/login`, [200], 15_000);
+};
+
+const backup = () => {
+  requireDocker();
+  const dir = path.join(ROOT, DIR, "backups");
+  fs.mkdirSync(dir, { recursive: true });
+  const name = `ration-test-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.dump`;
+  run("docker", ["exec", DB_CONTAINER, "pg_dump", "-U", "postgres", "-Fc", "-f", `/tmp/${name}`, "postgres"]);
+  run("docker", ["cp", `${DB_CONTAINER}:/tmp/${name}`, path.join(dir, name)]);
+  run("docker", ["exec", DB_CONTAINER, "rm", "-f", `/tmp/${name}`], { check: false });
+  console.log(`Saved ${DIR}/backups/${name}`);
+};
+
+const reset = async () => {
+  requireDocker();
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await rl.question("This deletes every test order, store, stock entry and account. Type RESET to continue: ");
+  rl.close();
+  if (answer.trim() !== "RESET") die("Nothing was changed.");
+  backup();
+  const testers = readTesters();
+  writeWorkdir(testers);
+  supabase(["db", "reset"]);
+  const st = status();
+  psql(`select public.set_notify_config('http://kong:8000/functions/v1', '${st.SERVICE_ROLE_KEY.replace(/'/g, "''")}');\n`);
+  say("Tester accounts");
+  await bootstrapTesters(st, testers);
+  console.log("Test data reset. A backup of the old data is in infra/test-env/backups/.");
+};
+
+const stop = () => {
+  for (const name of ["tunnel", "console", "web", "functions"]) stopProcess(name);
+  say("Stopping the test stack (data is kept)");
+  supabase(["stop"], { check: false });
+};
+
+switch (command) {
+  case "start":
+    await start();
+    break;
+  case "testers": {
+    requireDocker();
+    const testers = readTesters();
+    writeWorkdir(testers);
+    const st = status();
+    if (!st) die("The test environment is not running. Start it first: npm run test-env -- start");
+    say("Tester accounts");
+    await bootstrapTesters(st, testers);
+    console.log("\nNew login codes take effect after a restart: npm run test-env -- start");
+    break;
+  }
+  case "status":
+    await statusCmd();
+    break;
+  case "app-keys": {
+    // The public (anon) key the Android test apps need; it is safe to put in an app.
+    const st = status();
+    if (!st) die("The test environment is not running. Start it first: npm run test-env -- start");
+    console.log(`Run these once in apps/mobile and again in apps/rider (after npx eas init):\n
+  npx eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value ${st.ANON_KEY} --visibility plaintext --force
+  npx eas build --profile test --platform android\n
+The apps reach the test API at ${API_URL} (set in eas.json, "test" profile).`);
+    break;
+  }
+  case "prepare":
+    // Writes the generated project folder only (for checking the generated config).
+    writeWorkdir(readTesters());
+    console.log(`Wrote ${WORK}`);
+    break;
+  case "backup":
+    backup();
+    break;
+  case "reset":
+    await reset();
+    break;
+  case "stop":
+    stop();
+    break;
+  default:
+    die(`Unknown command "${command}". Use start, testers, status, app-keys, backup, reset or stop.`);
+}

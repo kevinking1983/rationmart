@@ -14,6 +14,7 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { useBusinessProfile } from "@/lib/api/b2b";
 import { catalogApi } from "@/lib/api/catalog";
 import { couponsApi } from "@/lib/api/coupons";
+import { env } from "@/lib/env";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
 import { InviteOnlyNotice } from "@/components/sections/Sections";
 import { coerceOrderError, ordersApi, type PlaceOrderResult } from "@/lib/api/orders";
@@ -40,7 +41,7 @@ export default function CartScreen() {
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id ?? "");
 
-  const [pay, setPay] = useState<PayChoice>("online");
+  const [pay, setPay] = useState<PayChoice>(env.onlinePayments ? "online" : "cod");
   const [couponInput, setCouponInput] = useState(couponCode ?? "");
   const [note, setNote] = useState("");
   const [slot, setSlot] = useState<string | null>(null);
@@ -256,11 +257,11 @@ export default function CartScreen() {
         {b2b ? (
           <View style={styles.options}>
             <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
-            <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "online"} onPress={() => setPay("online")} />
+            {env.onlinePayments ? <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "online"} onPress={() => setPay("online")} /> : null}
           </View>
         ) : (
           <View style={styles.options}>
-            <OptionCard icon="phone-portrait-outline" title="Pay online" subtitle="UPI, cards, netbanking and wallets via Razorpay" selected={pay === "online"} onPress={() => setPay("online")} />
+            {env.onlinePayments ? <OptionCard icon="phone-portrait-outline" title="Pay online" subtitle="UPI, cards, netbanking and wallets via Razorpay" selected={pay === "online"} onPress={() => setPay("online")} /> : null}
             <OptionCard icon="cash-outline" title="Cash on delivery" subtitle="Pay the delivery partner when your order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
             <OptionCard
               icon="wallet-outline"

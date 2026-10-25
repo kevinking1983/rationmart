@@ -17,6 +17,7 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { b2bApi } from "@/lib/api/b2b";
 import { coerceOrderError, ordersApi, type Order, type OrderItem } from "@/lib/api/orders";
 import { openRazorpayCheckout, PaymentCancelled } from "@/lib/payments";
+import { env } from "@/lib/env";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
@@ -174,7 +175,7 @@ export default function OrderScreen() {
                 </Pressable>
               ) : null}
               <View style={styles.options}>
-                {(["cod", "upi"] as const).map((m) => (
+                {(["cod", "upi"] as const).filter((m) => env.onlinePayments || m === "cod").map((m) => (
                   <OptionCard
                     key={m}
                     icon={m === "cod" ? "cash-outline" : "phone-portrait-outline"}
