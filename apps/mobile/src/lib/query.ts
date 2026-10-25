@@ -28,4 +28,9 @@ export const queryKeys = {
   retailers: (lat: number, lng: number) => ["retailers", lat.toFixed(4), lng.toFixed(4)] as const,
   business: (userId: string) => ["business", userId] as const,
   photoRequests: (userId: string) => ["photo-requests", userId] as const,
+  supportPlaybooks: ["support-playbooks"] as const,
+  supportSettings: ["support-settings"] as const,
+  supportTickets: (userId: string) => ["support-tickets", userId] as const,
+  supportTicket: (ticketId: string) => ["support-ticket", ticketId] as const,
+  supportPhoto: (path: string) => ["support-photo", path] as const,
 };
