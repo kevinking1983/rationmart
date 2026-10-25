@@ -640,7 +640,9 @@ begin
       raise exception 'public reply should be the first response';
     end if;
     perform set_config('request.jwt.claim.sub', v_user::text, true);
-    -- as the customer's database role, so row-level security applies
+    -- as the customer's database role, so row-level security applies (with the table privileges
+    -- Supabase grants by default, which plain Postgres in CI does not have)
+    grant select on public.support_messages, public.support_tickets, public.profiles to authenticated;
     perform set_config('role', 'authenticated', true);
     if (select count(*) from public.support_messages where ticket_id = v_t) <> 2 then raise exception 'customers must not see internal notes'; end if;
     perform set_config('role', 'postgres', true);
