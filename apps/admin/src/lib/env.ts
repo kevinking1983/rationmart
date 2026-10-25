@@ -2,4 +2,7 @@ const strip = (v: string | undefined, fallback: string) => (v ?? fallback).repla
 export const env = {
   supabaseUrl: strip(process.env.NEXT_PUBLIC_SUPABASE_URL, "http://127.0.0.1:54321"),
   supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "local-dev-anon-key",
+  mapsProvider: (process.env.NEXT_PUBLIC_MAPS_PROVIDER ?? (process.env.NEXT_PUBLIC_OLA_MAPS_API_KEY ? "ola" : "osm")) as "ola" | "osm",
+  olaMapsApiKey: process.env.NEXT_PUBLIC_OLA_MAPS_API_KEY ?? "",
+  photonUrl: strip(process.env.NEXT_PUBLIC_PHOTON_URL, "https://photon.komoot.io"),
 } as const;

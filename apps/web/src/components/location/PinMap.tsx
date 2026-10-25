@@ -12,7 +12,7 @@ interface Props {
   onMove: (point: GeoPoint) => void;
 }
 
-/** Map with a fixed centre pin: drag the map until the pin sits on the door. */
+/** Map with a fixed centre pin: click or drag the map until the pin sits on the door. */
 export function PinMap({ center, onMove }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -34,6 +34,8 @@ export function PinMap({ center, onMove }: Props) {
       const c = m.getCenter();
       onMoveRef.current({ lat: c.lat, lng: c.lng });
     });
+    // A click puts that spot under the pin; the centre effect below moves the map there.
+    m.on("click", (e) => onMoveRef.current({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
     map.current = m;
     return () => {
       m.remove();
@@ -57,7 +59,7 @@ export function PinMap({ center, onMove }: Props) {
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full">
         <div className="h-8 w-8 rotate-[-45deg] rounded-[50%_50%_50%_0] border-2 border-white bg-primary shadow-md" />
       </div>
-      <p className="bg-surface px-3 py-1.5 text-xs text-muted">Drag the map to place the pin exactly on your door.</p>
+      <p className="bg-surface px-3 py-1.5 text-xs text-muted">Click or drag the map to place the pin exactly on your door.</p>
     </div>
   );
 }

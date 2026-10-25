@@ -2,10 +2,14 @@
 
 import { GSTIN_PATTERN, type SlotWindowRow, type StoreRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
+
+// MapLibre needs the browser, so the map loads only when it is opened.
+const LocationPicker = dynamic(() => import("@/components/location-picker").then((m) => m.LocationPicker), { ssr: false });
 
 // Reads "12.9716, 77.5946" (Google Maps right-click) or a Google Maps / OpenStreetMap link.
 function parseLocation(text: string): { lat: string; lng: string } | null {
@@ -29,6 +33,7 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
   // Kept as text while typing, so "12." is not cut back to "12".
   const [coords, setCoords] = useState({ lat: initial.lat == null ? "" : String(initial.lat), lng: initial.lng == null ? "" : String(initial.lng) });
   const [pasted, setPasted] = useState("");
+  const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const kind = f.kind ?? "dark_store";
   const lat = Number(coords.lat), lng = Number(coords.lng);
@@ -71,10 +76,23 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
         />
         <Field label="Latitude" value={coords.lat} onChange={(e) => setCoords({ ...coords, lat: e.target.value.trim() })} inputMode="decimal" placeholder="12.9716" required />
         <Field label="Longitude" value={coords.lng} onChange={(e) => setCoords({ ...coords, lng: e.target.value.trim() })} inputMode="decimal" placeholder="77.5946" required />
-        <p className="md:col-span-3 text-xs text-muted">
-          In Google Maps, right-click the shop&apos;s entrance and click the numbers at the top of the menu to copy them, then paste above.
-          {coordsOk ? <> <a className="underline" href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`} target="_blank" rel="noreferrer">Check the pin on a map</a></> : null}
-        </p>
+        <div className="md:col-span-3 flex flex-wrap items-center gap-3">
+          <Button type="button" variant="secondary" onClick={() => setPicking(true)}>{coordsOk ? "Change on map" : "Pick on map"}</Button>
+          <p className="text-xs text-muted">
+            {coordsOk ? "Location set. " : ""}Or in Google Maps, right-click the entrance, click the numbers at the top of the menu to copy them, and paste above.
+          </p>
+        </div>
+        {picking ? (
+          <LocationPicker
+            initial={coordsOk ? { lat, lng } : null}
+            onClose={() => setPicking(false)}
+            onConfirm={(p) => {
+              setCoords({ lat: String(p.lat), lng: String(p.lng) });
+              setPasted("");
+              setPicking(false);
+            }}
+          />
+        ) : null}
       </div>
       <Field label="Service radius (m)" value={String(f.service_radius_m ?? 3000)} onChange={num("service_radius_m")} inputMode="numeric" />
       <Field label="Opens at" type="time" value={(f.opens_at ?? "06:00").slice(0, 5)} onChange={(e) => setF({ ...f, opens_at: e.target.value })} />
