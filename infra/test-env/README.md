@@ -33,10 +33,13 @@ Your email (MX, SPF, DMARC) depends on these records, so copy them before switch
    Cloudflare scans and imports the existing records.
 3. Compare Cloudflare's list with your screenshot, record by record. Make sure these are present
    and identical: every **MX** record, the **SPF** TXT (`v=spf1 ...`), the **DMARC** TXT
-   (`_dmarc`), and the A/CNAME records for `mail`, `webmail`, `ftp` and the website. For every mail
-   record set the proxy status to **DNS only** (grey cloud).
-4. Cloudflare shows two nameservers. At your domain registrar (where you renew the domain), replace
-   the current nameservers with Cloudflare's two. It can take a few hours.
+   (`_dmarc`), and the A/CNAME records for `mail`, `webmail`, `ftp` and the website. Set **every
+   imported record** to **DNS only** (grey cloud), so the website and email keep working exactly as
+   before; only the test addresses from step 2 go through Cloudflare.
+4. Cloudflare shows two nameservers. At your domain registrar (where you renew the domain), first
+   check **DNSSEC**: if it is on, turn it off and wait an hour (otherwise the domain stops working
+   when the nameservers change). Then replace the current nameservers with Cloudflare's two. It can
+   take a few hours.
 5. When Cloudflare says the site is **Active**, send a test email to and from tech@zrainbowpride.com.
 
 ## Step 2. Create the tunnel (once)
