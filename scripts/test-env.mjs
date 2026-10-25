@@ -408,8 +408,10 @@ const start = async () => {
 
   buildApps(st, flags.includes("--build"));
   say("Starting the website and Business Console");
-  startProcess("web", "npm", ["exec", "-w", "@ration/web", "--", "next", "start", "-p", String(WEB_PORT)], appEnv(st));
-  startProcess("console", "npm", ["exec", "-w", "@ration/admin", "--", "next", "start", "-p", String(CONSOLE_PORT)], appEnv(st));
+  // Next.js directly with node: npm and PowerShell can swallow "--" and take -p as their own flag.
+  const nextBin = path.join("node_modules", "next", "dist", "bin", "next");
+  startProcess("web", "node", [nextBin, "start", path.join("apps", "web"), "--port", String(WEB_PORT)], appEnv(st));
+  startProcess("console", "node", [nextBin, "start", path.join("apps", "admin"), "--port", String(CONSOLE_PORT)], appEnv(st));
 
   openTunnel();
 
