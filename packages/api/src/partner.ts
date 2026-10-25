@@ -83,10 +83,15 @@ export const createPartnerApi = (client: Client) => ({
     if (error) throw error;
   },
 
+  /** Everything listed at the location, paged past the API's 1,000-row limit. */
   listing: async (storeId: string): Promise<ListingRow[]> => {
-    const { data, error } = await client.from("inventory").select("product_id, quantity, reserved, price_override, products(name, unit_label, mrp, price, images)").eq("store_id", storeId).order("product_id").limit(1000);
-    if (error) throw error;
-    return (data ?? []) as unknown as ListingRow[];
+    const out: ListingRow[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await client.from("inventory").select("product_id, quantity, reserved, price_override, products(name, unit_label, mrp, price, images)").eq("store_id", storeId).order("product_id").range(from, from + 999);
+      if (error) throw error;
+      out.push(...((data ?? []) as unknown as ListingRow[]));
+      if (!data || data.length < 1000) return out;
+    }
   },
 
   /** Stock and selling price (paise; null = suggested price). The database refuses prices above MRP. */

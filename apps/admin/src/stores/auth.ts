@@ -49,4 +49,4 @@ export const useAuth = create<AuthState>((set, get) => ({
 
 export const isStaff = (p: Profile | null) => !!p && (p.role === "store_staff" || p.role === "admin");
 /** Retailer owner or staff: sees only the Partner area. (Profile["role"] does not list 'partner' yet.) */
-export const isPartner = (p: Profile | null) => (p?.role as string | undefined) === "partner";
+export const isPartner = (p: Profile | null) => p?.role === "partner";

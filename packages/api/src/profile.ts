@@ -5,7 +5,7 @@ export interface Profile {
   phone: string | null;
   full_name: string | null;
   email: string | null;
-  role: "customer" | "rider" | "store_staff" | "admin";
+  role: "customer" | "rider" | "store_staff" | "admin" | "partner";
   referral_code: string | null;
   wallet_balance: number;
 }
