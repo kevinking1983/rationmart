@@ -205,7 +205,8 @@ auth_token = "unused"
 # The real send-sms edge function. ${smsOn ? "MSG91 is configured, so real SMS are sent." : "SMS_SENDING=off until MSG91 keys are set in test-env.env."}
 [auth.hook.send_sms]
 enabled = true
-uri = "http://kong:8000/functions/v1/send-sms"
+# Auth accepts plain http only for local hosts; host.docker.internal reaches this computer's API port.
+uri = "http://host.docker.internal:${API_PORT}/functions/v1/send-sms"
 secrets = "${sec.smsHookSecret}"
 
 [storage]
