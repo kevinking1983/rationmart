@@ -157,8 +157,9 @@ Never commit or share google-services.json or the service account key.
 | Start over with empty data | `npm run test-env -- reset` (asks you to type RESET) |
 | Add or change testers | edit `testers.csv`, then `npm run test-env -- start` |
 
-On Windows each part runs in its own window titled "RATION test - ..."; leave them open. Logs are
-in `infra/test-env/.logs/` on macOS and Linux.
+On Windows each part runs in its own window titled "RATION test - ..."; leave them open (Alt+Tab
+finds them). Everything they print is also saved in `infra/test-env/.logs/` (`web.log`,
+`console.log`, `functions.log`).
 
 ## Keep it safe
 

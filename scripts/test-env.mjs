@@ -419,7 +419,7 @@ const start = async () => {
   const webUp = await waitFor(`http://127.0.0.1:${WEB_PORT}/terms`, [200], 120);
   const consoleUp = await waitFor(`http://127.0.0.1:${CONSOLE_PORT}/login`, [200], 60);
   if (!webUp || !consoleUp) {
-    const where = (name) => (isWindows ? `the window titled "${TITLES[name]}"` : `${DIR}/.logs/${name}.log`);
+    const where = (name) => `${DIR}/.logs/${name}.log${isWindows ? ` (or the window titled "${TITLES[name]}")` : ""}`;
     die(`not ready.${webUp ? "" : `\n  The website did not start: see ${where("web")}.`}${consoleUp ? "" : `\n  The Business Console did not start: see ${where("console")}.`}`);
   }
   console.log("ready");

@@ -31,14 +31,14 @@ export const run = (cmd, args, { quiet = false, cwd = ROOT, check = true, env, i
 export const has = (cmd) => spawnSync(isWindows ? "where" : "which", [cmd], { stdio: "ignore", shell: isWindows }).status === 0;
 
 /**
- * Starts a long-running process that outlives this script. On Windows it opens its own
- * console window (so logs are visible and it survives this script exiting); elsewhere it
- * runs detached with output in a log file.
+ * Starts a long-running process that outlives this script, with its output in a log file. On
+ * Windows it also opens its own console window (so it survives this script exiting).
  */
 export const startDetached = (cmd, args, logFile, title = "RATION") => {
   if (isWindows) {
-    const line = [cmd, ...args].join(" ");
-    const child = spawn("cmd.exe", ["/c", "start", `"${title}"`, "cmd.exe", "/k", line], { cwd: ROOT, detached: true, stdio: "ignore", windowsHide: false });
+    // Build the command line by hand: Node's quoting of a quoted title confuses `start`.
+    const line = ["node", path.join("scripts", "run-logged.mjs"), `"${logFile}"`, cmd, ...args].join(" ");
+    const child = spawn("cmd.exe", ["/c", `start "${title}" cmd.exe /k ${line}`], { cwd: ROOT, detached: true, stdio: "ignore", windowsHide: false, windowsVerbatimArguments: true });
     child.unref();
     return child.pid;
   }
