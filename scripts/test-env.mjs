@@ -59,16 +59,25 @@ const S = readEnvFile(settingsFile);
 const TUNNEL = (S.TUNNEL || (S.CLOUDFLARE_TUNNEL_TOKEN ? "cloudflare" : "tailscale")).toLowerCase();
 const FUNNEL_PORTS = { web: 443, console: 8443, api: 10000 };
 const LOCAL_PORTS = { web: WEB_PORT, console: CONSOLE_PORT, api: API_PORT };
+// The CLI is on PATH after installing; on Windows also look in the default install folder.
+const WIN_TAILSCALE = "C:\\Program Files\\Tailscale\\tailscale.exe";
+const TAILSCALE = has("tailscale") ? "tailscale" : isWindows && fs.existsSync(WIN_TAILSCALE) ? `"${WIN_TAILSCALE}"` : null;
+let TS_PROBLEM = null;
 const tailscaleName = () => {
-  if (!has("tailscale")) return null;
+  if (!TAILSCALE) return void (TS_PROBLEM = "Tailscale is not installed (README, step 1).");
+  let out = "";
   try {
-    const st = JSON.parse(run("tailscale", ["status", "--json"], { quiet: true }));
-    return st.BackendState === "Running" ? st.Self?.DNSName?.replace(/\.$/, "") || null : null;
+    out = run(TAILSCALE, ["status", "--json"], { quiet: true, check: false });
+    const st = JSON.parse(out.slice(out.indexOf("{")));
+    if (st.BackendState !== "Running") return void (TS_PROBLEM = `Tailscale is ${st.BackendState || "not connected"}: open Tailscale and log in.`);
+    const name = st.Self?.DNSName?.replace(/\.$/, "");
+    if (!name) return void (TS_PROBLEM = "Tailscale gave no address for this computer: turn on MagicDNS at login.tailscale.com > DNS.");
+    return name;
   } catch {
-    return null;
+    TS_PROBLEM = `Could not read \`tailscale status --json\`: ${out.trim().split(/\r?\n/)[0] || "no output"}`;
   }
 };
-const TS_NAME = TUNNEL === "tailscale" ? tailscaleName() : null;
+const TS_NAME = TUNNEL === "tailscale" ? tailscaleName() || null : null;
 const publicUrl = (part, setting) => {
   if (TUNNEL === "cloudflare" && S[setting]) return S[setting].replace(/\/$/, "");
   if (TS_NAME) return `https://${TS_NAME}${FUNNEL_PORTS[part] === 443 ? "" : `:${FUNNEL_PORTS[part]}`}`;
@@ -405,8 +414,12 @@ const start = async () => {
   openTunnel();
 
   process.stdout.write("\n  waiting for the website and console ");
-  await waitFor(`http://127.0.0.1:${WEB_PORT}/terms`, [200], 120);
-  await waitFor(`http://127.0.0.1:${CONSOLE_PORT}/login`, [200], 60);
+  const webUp = await waitFor(`http://127.0.0.1:${WEB_PORT}/terms`, [200], 120);
+  const consoleUp = await waitFor(`http://127.0.0.1:${CONSOLE_PORT}/login`, [200], 60);
+  if (!webUp || !consoleUp) {
+    const where = (name) => (isWindows ? `the window titled "${TITLES[name]}"` : `${DIR}/.logs/${name}.log`);
+    die(`not ready.${webUp ? "" : `\n  The website did not start: see ${where("web")}.`}${consoleUp ? "" : `\n  The Business Console did not start: see ${where("console")}.`}`);
+  }
   console.log("ready");
   printSummary(testers);
 };
@@ -420,18 +433,14 @@ const openTunnel = () => {
     return;
   }
   if (TUNNEL !== "tailscale") return;
-  if (!has("tailscale")) {
-    console.log("\n  Tailscale is not installed: everything works on this computer only. See README, step 1.");
-    return;
-  }
   if (!TS_NAME) {
-    console.log("\n  Tailscale is installed but not connected: open Tailscale, log in, then start again. Until then everything works on this computer only.");
+    console.log(`\n  ${TS_PROBLEM}\n  Until that is fixed everything works on this computer only; then start again.`);
     return;
   }
   say("Opening Tailscale Funnel (the first time it may print a link: open it, approve, and it carries on)");
   for (const part of ["web", "console", "api"]) {
     try {
-      run("tailscale", ["funnel", "--bg", `--https=${FUNNEL_PORTS[part]}`, `http://127.0.0.1:${LOCAL_PORTS[part]}`]);
+      run(TAILSCALE, ["funnel", "--bg", `--https=${FUNNEL_PORTS[part]}`, `http://127.0.0.1:${LOCAL_PORTS[part]}`]);
     } catch {
       console.log(`  Could not open Funnel for the ${part} (port ${FUNNEL_PORTS[part]}). See README, step 1, then start again.`);
       return;
@@ -441,8 +450,8 @@ const openTunnel = () => {
 
 const closeTunnel = () => {
   stopProcess("tunnel");
-  if (TUNNEL === "tailscale" && has("tailscale"))
-    for (const port of Object.values(FUNNEL_PORTS)) run("tailscale", ["funnel", `--https=${port}`, "off"], { quiet: true, check: false });
+  if (TUNNEL === "tailscale" && TAILSCALE)
+    for (const port of Object.values(FUNNEL_PORTS)) run(TAILSCALE, ["funnel", `--https=${port}`, "off"], { quiet: true, check: false });
 };
 
 const statusCmd = async () => {
@@ -453,7 +462,7 @@ const statusCmd = async () => {
   await check("Website", `http://127.0.0.1:${WEB_PORT}/terms`);
   await check("Business Console", `http://127.0.0.1:${CONSOLE_PORT}/login`);
   if (!isPublic) {
-    console.log("\n  No public address yet (Tailscale not set up or not connected): testers cannot reach it. See README, step 1.");
+    console.log(`\n  No public address yet, so testers cannot reach it. ${TS_PROBLEM ?? `TUNNEL is ${TUNNEL} in test-env.env.`}`);
     return;
   }
   say(`Through ${TUNNEL === "cloudflare" ? "the Cloudflare Tunnel" : "Tailscale Funnel"} (what testers reach)`);
