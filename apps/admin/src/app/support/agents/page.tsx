@@ -36,7 +36,7 @@ function AgentRow({ agent, now }: { agent: AgentSettings; now: number }) {
   return (
     <tr>
       <td className="px-3 py-2">
-        <span className="font-medium">{agent.profiles?.full_name ?? agent.profiles?.phone ?? "Agent"}</span>
+        <span className="font-medium">{agent.profiles?.full_name ?? agent.profiles?.phone ?? "Agent"}{agent.profiles?.role === "admin" ? <span className="text-xs text-muted"> · admin</span> : null}</span>
         <span className={`mt-0.5 block text-xs ${online ? "font-semibold text-success" : "text-muted"}`}>
           {online ? "Online" : agent.last_seen_at ? `Offline · last seen ${fmtDate(agent.last_seen_at)}` : "Not logged in yet"}
         </span>
@@ -67,7 +67,8 @@ function AgentRow({ agent, now }: { agent: AgentSettings; now: number }) {
 export default function SupportAgentsPage() {
   const agents = useQuery({ queryKey: qk.supportAgentSettings, queryFn: desk.agentSettings, refetchInterval: 30_000 });
   const now = useNow();
-  const rows = (agents.data ?? []).filter((a) => a.profiles?.role === "support");
+  // Admins appear once they have worked as an agent (View as: Support agent).
+  const rows = (agents.data ?? []).filter((a) => a.profiles?.role === "support" || a.profiles?.role === "admin");
   return (
     <div className="space-y-4">
       <div>
@@ -75,7 +76,7 @@ export default function SupportAgentsPage() {
         <p className="text-sm text-muted">
           Agents are online while their console is open. New tickets go to the online agent of that kind with the fewest open tickets, up to their limit; waiting
           tickets are handed out as agents come online or finish one. Tickets an agent has not answered go back to the queue after they have been away for 10 minutes.
-          Admins are not given tickets automatically.
+          Admins get tickets only while they work in View as: Support agent.
         </p>
       </div>
       <Card>

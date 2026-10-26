@@ -170,12 +170,20 @@ Check the UPI total against the bank statement.
 
 ## 11. Admins
 
-Admins can do everything every role can, at every location, without being assigned anywhere: the
-whole console, Support (any ticket), **Store staff view** (Store support), **Shop view (any
-shop)** (pick the shop at the top: its orders, listing, photo orders, delivery partners), the
-customer website and app, and the RATION Delivery app (claim and deliver any location's orders).
-Everything is recorded under the admin's own account, not as another person. Admins are never
-given deliveries or support tickets automatically.
+Admins have every permission at every location. The **View as** menu at the top of the Business
+Console lets an admin work exactly as another role does, across all locations:
+
+- **Admin**: everything (the default).
+- **Store staff (all locations)**: the store staff menu (dashboard, orders, photo orders, cash,
+  Store support) for every dark store and godown.
+- **Support agent**: the support desk; while in this view the admin is online and gets tickets
+  automatically like any agent, by their settings on Support > Agents (listed there once they have
+  worked as an agent). Leaving the view takes them offline.
+- **Shop (any shop)**: the Partner area of any B2B shop, picked at the top.
+
+Admins can also order in the customer website and app, and use the RATION Delivery app (claim and
+deliver any location's orders; never assigned automatically). Everything is recorded under the
+admin's own account, not as another person.
 
 ## 12. Customer support
 

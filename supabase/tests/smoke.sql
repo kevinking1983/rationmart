@@ -1081,6 +1081,11 @@ begin
     if not public.rider_serves_store(v_admin, (select id from public.stores where code = 'RTS1')) then raise exception 'admins may take any location''s deliveries'; end if;
     perform set_config('request.jwt.claim.sub', v_admin::text, true);
     if public.rider_summary() is null then raise exception 'admins may use the delivery app'; end if;
+    -- working as a support agent: online while the view sends heartbeats, offline after
+    if public.support_heartbeat() is null then raise exception 'admins may work as support agents'; end if;
+    if not public.support_agent_online(v_admin) then raise exception 'admin working as an agent should be online'; end if;
+    perform public.support_go_offline();
+    if public.support_agent_online(v_admin) then raise exception 'admin should go offline'; end if;
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 

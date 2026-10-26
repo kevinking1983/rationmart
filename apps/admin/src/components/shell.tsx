@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { admin, desk, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
-import { homeFor, isAdmin, isPartner, isStaff, isSupport, useAuth } from "@/stores/auth";
+import { VIEW_AS_LABEL, homeFor, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
 
 import { Button, Spinner } from "./ui";
 
@@ -64,20 +64,6 @@ const ADMIN_NAV: NavGroup[] = [
       ["/support/new", "New ticket"],
       ["/support/approvals", "Approvals"],
       ["/support/agents", "Agents"],
-    ],
-  },
-  // Admins can work as any role: a store's staff (above, plus Store support) or any B2B shop.
-  {
-    title: "Store staff view",
-    items: [["/store-support", "Store support"]],
-  },
-  {
-    title: "Shop view (any shop)",
-    items: [
-      ["/partner", "Shop orders"],
-      ["/partner/listing", "Shop listing"],
-      ["/partner/photo-orders", "Shop photo orders"],
-      ["/partner/delivery", "Shop delivery partners"],
     ],
   },
 ];
@@ -150,24 +136,36 @@ function StorePicker({ partnerArea }: { partnerArea: boolean }) {
 function Gate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { status, profile, signOut } = useAuth();
+  const { status, profile, signOut, viewAs, setViewAs } = useAuth();
   const { shops } = useMyShops();
-  // Partners work only in /partner; staff and admins never do (the database ties that area to a shop's members).
+  // Admins work in any role's console ("View as"), across every location; in "Admin" they see everything.
+  const adminUser = isAdmin(profile);
+  const adminView: ViewAs = adminUser ? viewAs : "admin";
+  // Partners work only in /partner; staff never do (the database ties that area to a shop's members).
   // Support agents work in /support and may read orders; only support agents and admins open /support.
-  const area = isPartner(profile) ? "partner" : isStaff(profile) ? "console" : isSupport(profile) ? "support" : null;
+  const area = adminUser
+    ? (adminView === "partner" ? "partner" : adminView === "support" ? "support" : "console")
+    : isPartner(profile) ? "partner" : isStaff(profile) ? "console" : isSupport(profile) ? "support" : null;
   const inPartnerArea = pathname === "/partner" || pathname.startsWith("/partner/");
   const inSupport = pathname === "/support" || pathname.startsWith("/support/");
   const readsOrders = /^\/orders\/[^/]+$/.test(pathname);
   const allowed =
-    isAdmin(profile) ? true
+    adminUser && adminView === "admin" ? true
     : area === "partner" ? inPartnerArea
-      : area === "console" ? !inPartnerArea && (isAdmin(profile) || STAFF_PATHS.test(pathname)) && (!inSupport || isSupport(profile))
+      : area === "console" ? !inPartnerArea && STAFF_PATHS.test(pathname)
         : area === "support" ? (inSupport && pathname !== "/support/approvals" && pathname !== "/support/agents") || readsOrders
           : true;
   const misplaced = status === "signed_in" && !allowed;
   const pending = useQuery({ queryKey: qk.supportApprovals("pending"), queryFn: () => desk.approvals("pending"), enabled: status === "signed_in" && isAdmin(profile), refetchInterval: 30_000 });
-  // Support agents are online while the console is open: the heartbeat also hands them waiting tickets.
-  const agent = status === "signed_in" && profile?.role === "support";
+  // Support agents (and admins working as one) are online while the console is open: the heartbeat
+  // also hands them waiting tickets.
+  const agent = status === "signed_in" && (profile?.role === "support" || (adminUser && adminView === "support"));
+  const home = adminUser ? ({ admin: "/", staff: "/", support: "/support", partner: "/partner" } as const)[adminView] : homeFor(profile);
+  const switchView = async (v: ViewAs) => {
+    if (adminView === "support" && v !== "support") await desk.goOffline().catch(() => undefined);
+    setViewAs(v);
+    router.replace(({ admin: "/", staff: "/", support: "/support", partner: "/partner" } as const)[v]);
+  };
   const load = useQuery({ queryKey: qk.supportHeartbeat, queryFn: desk.heartbeat, enabled: agent, refetchInterval: 60_000, refetchIntervalInBackground: true });
   const logOut = async () => {
     if (agent) await desk.goOffline().catch(() => undefined);
@@ -176,8 +174,8 @@ function Gate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (status === "signed_out" && pathname !== "/login") router.replace("/login");
-    else if (misplaced) router.replace(homeFor(profile));
-  }, [status, pathname, router, misplaced, profile]);
+    else if (misplaced) router.replace(home);
+  }, [status, pathname, router, misplaced, home]);
 
   if (pathname === "/login") return <>{children}</>;
   if (status === "loading" || misplaced) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
@@ -202,14 +200,18 @@ function Gate({ children }: { children: React.ReactNode }) {
   }
   if (area === "partner" && !shops.data?.length) {
     return (
-      <Centered title="No shop linked yet">
-        <p className="mt-2 text-muted">{shops.error ? "Could not load your shops. Refresh to try again." : `This account (${profile?.phone}) is not linked to a shop. Ask RATION to add you to your shop's staff.`}</p>
-        <Button className="mt-4" variant="secondary" onClick={() => logOut()}>Log out</Button>
+      <Centered title={adminUser ? "No B2B shops yet" : "No shop linked yet"}>
+        <p className="mt-2 text-muted">
+          {shops.error ? "Could not load your shops. Refresh to try again."
+            : adminUser ? "Add a retailer on Stores first, then view it as a shop."
+              : `This account (${profile?.phone}) is not linked to a shop. Ask RATION to add you to your shop's staff.`}
+        </p>
+        {adminUser ? <Button className="mt-4" onClick={() => void switchView("admin")}>Back to Admin</Button> : <Button className="mt-4" variant="secondary" onClick={() => logOut()}>Log out</Button>}
       </Centered>
     );
   }
 
-  const nav = area === "partner" ? PARTNER_NAV : area === "support" ? SUPPORT_NAV : isAdmin(profile) ? ADMIN_NAV : STAFF_NAV;
+  const nav = area === "partner" ? PARTNER_NAV : area === "support" ? SUPPORT_NAV : adminView === "admin" && adminUser ? ADMIN_NAV : STAFF_NAV;
   const badges: Record<string, number> = { "/support/approvals": pending.data?.length ?? 0 };
   return (
     <div className="flex min-h-screen">
@@ -239,7 +241,15 @@ function Gate({ children }: { children: React.ReactNode }) {
           <nav className="no-scrollbar flex gap-1 overflow-x-auto md:hidden">
             {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded px-2 py-1 text-xs ${pathname === href ? "bg-primary text-white" : "text-muted"}`}>{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>)}
           </nav>
-          {area !== "support" ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner" || (isAdmin(profile) && inPartnerArea)} /></div> : null}
+          {adminUser ? (
+            <label className="flex shrink-0 items-center gap-2 text-sm">
+              <span className="text-muted">View as</span>
+              <select value={adminView} onChange={(e) => void switchView(e.target.value as ViewAs)} className="h-9 rounded-lg border border-accent bg-accent-tint px-2 font-semibold">
+                {(Object.keys(VIEW_AS_LABEL) as ViewAs[]).map((v) => <option key={v} value={v}>{VIEW_AS_LABEL[v]}</option>)}
+              </select>
+            </label>
+          ) : null}
+          {area !== "support" ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner" || (adminUser && inPartnerArea)} /></div> : null}
           {agent && load.data ? (
             <div className="ml-auto flex items-center gap-2 text-xs">
               <span className="rounded-full bg-success-tint px-2 py-0.5 font-semibold text-success">Online</span>

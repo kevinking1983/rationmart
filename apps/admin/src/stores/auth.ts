@@ -7,6 +7,19 @@ import { create } from "zustand";
 import { profileApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 
+/** Admins can work as any role (across every location): the console then looks as it does for that role. */
+export type ViewAs = "admin" | "staff" | "support" | "partner";
+export const VIEW_AS_LABEL: Record<ViewAs, string> = { admin: "Admin", staff: "Store staff (all locations)", support: "Support agent", partner: "Shop (any shop)" };
+const VIEW_AS_KEY = "ration-admin-view-as";
+const savedViewAs = (): ViewAs => {
+  try {
+    const v = localStorage.getItem(VIEW_AS_KEY);
+    return v === "staff" || v === "support" || v === "partner" ? v : "admin";
+  } catch {
+    return "admin";
+  }
+};
+
 interface AuthState {
   status: "loading" | "signed_out" | "signed_in";
   session: Session | null;
@@ -14,6 +27,9 @@ interface AuthState {
   /** Staff: the location filter (null = all). Partners: the shop they are working on. */
   storeId: string | null;
   setStoreId: (id: string | null) => void;
+  /** Admins only: which role's console they are working in. */
+  viewAs: ViewAs;
+  setViewAs: (v: ViewAs) => void;
   initialise: () => () => void;
   signOut: () => Promise<void>;
 }
@@ -24,6 +40,15 @@ export const useAuth = create<AuthState>((set, get) => ({
   profile: null,
   storeId: null,
   setStoreId: (storeId) => set({ storeId }),
+  viewAs: typeof window === "undefined" ? "admin" : savedViewAs(),
+  setViewAs: (viewAs) => {
+    try {
+      localStorage.setItem(VIEW_AS_KEY, viewAs);
+    } catch {
+      // the choice then lasts until the page is reloaded
+    }
+    set({ viewAs, storeId: null });
+  },
   initialise: () => {
     const load = async (session: Session | null) => {
       const profile = session ? await profileApi.get(session.user.id).catch(() => undefined) : null;
