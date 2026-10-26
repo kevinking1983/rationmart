@@ -168,7 +168,16 @@ in cash or by UPI to RATION's QR. Business Console, **Ops → Cash and UPI**: pi
 day to see each rider's cash and UPI collected, record cash handed over, and see what is still due.
 Check the UPI total against the bank statement.
 
-## 11. Customer support
+## 11. Admins
+
+Admins can do everything every role can, at every location, without being assigned anywhere: the
+whole console, Support (any ticket), **Store staff view** (Store support), **Shop view (any
+shop)** (pick the shop at the top: its orders, listing, photo orders, delivery partners), the
+customer website and app, and the RATION Delivery app (claim and deliver any location's orders).
+Everything is recorded under the admin's own account, not as another person. Admins are never
+given deliveries or support tickets automatically.
+
+## 12. Customer support
 
 - Agents have the role **support** (testers.csv, or Business Console > People). They see the
   Support area only: inbox, tickets, and logging a ticket for someone who phoned or messaged.

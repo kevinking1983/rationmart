@@ -49,4 +49,5 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 }));
 
-export const isRider = (p: Profile | null) => p?.role === "rider";
+/** Riders use the app; so can admins (to act as a rider anywhere), recorded under their own account. */
+export const isRider = (p: Profile | null) => p?.role === "rider" || p?.role === "admin";

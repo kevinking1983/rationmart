@@ -66,6 +66,20 @@ const ADMIN_NAV: NavGroup[] = [
       ["/support/agents", "Agents"],
     ],
   },
+  // Admins can work as any role: a store's staff (above, plus Store support) or any B2B shop.
+  {
+    title: "Store staff view",
+    items: [["/store-support", "Store support"]],
+  },
+  {
+    title: "Shop view (any shop)",
+    items: [
+      ["/partner", "Shop orders"],
+      ["/partner/listing", "Shop listing"],
+      ["/partner/photo-orders", "Shop photo orders"],
+      ["/partner/delivery", "Shop delivery partners"],
+    ],
+  },
 ];
 
 /** Support agents: the desk, and orders to read (they act on orders only through a ticket). */
@@ -145,7 +159,8 @@ function Gate({ children }: { children: React.ReactNode }) {
   const inSupport = pathname === "/support" || pathname.startsWith("/support/");
   const readsOrders = /^\/orders\/[^/]+$/.test(pathname);
   const allowed =
-    area === "partner" ? inPartnerArea
+    isAdmin(profile) ? true
+    : area === "partner" ? inPartnerArea
       : area === "console" ? !inPartnerArea && (isAdmin(profile) || STAFF_PATHS.test(pathname)) && (!inSupport || isSupport(profile))
         : area === "support" ? (inSupport && pathname !== "/support/approvals" && pathname !== "/support/agents") || readsOrders
           : true;
@@ -224,7 +239,7 @@ function Gate({ children }: { children: React.ReactNode }) {
           <nav className="no-scrollbar flex gap-1 overflow-x-auto md:hidden">
             {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded px-2 py-1 text-xs ${pathname === href ? "bg-primary text-white" : "text-muted"}`}>{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>)}
           </nav>
-          {area !== "support" ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner"} /></div> : null}
+          {area !== "support" ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner" || (isAdmin(profile) && inPartnerArea)} /></div> : null}
           {agent && load.data ? (
             <div className="ml-auto flex items-center gap-2 text-xs">
               <span className="rounded-full bg-success-tint px-2 py-0.5 font-semibold text-success">Online</span>

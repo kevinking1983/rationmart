@@ -1074,6 +1074,16 @@ begin
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 
+  -- Admins can act as any role anywhere: a rider for any location, any shop's orders
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+  begin
+    if not public.rider_serves_store(v_admin, (select id from public.stores where code = 'RTS1')) then raise exception 'admins may take any location''s deliveries'; end if;
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    if public.rider_summary() is null then raise exception 'admins may use the delivery app'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+  end;
+
   if has_function_privilege('authenticated', 'public.admin_remove_person(uuid, uuid)', 'execute') then
     raise exception 'admin_remove_person must only be callable by the remove-person function';
   end if;
