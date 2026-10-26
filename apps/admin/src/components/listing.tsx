@@ -10,7 +10,10 @@ import { Field, rupees } from "./ui";
 
 /** Selling price at the location: its own price, else the suggested price. */
 export const listedPrice = (r: ListingRow) => r.price_override ?? r.products?.price ?? 0;
-export const availableQty = (r: ListingRow) => r.quantity - r.reserved;
+/** Orderable quantity: free stock, or for a shop that confirms every order, any offered product. */
+export const availableQty = (r: ListingRow) => r.available ?? (r.listed ? r.quantity - r.reserved : 0);
+/** "12 in stock", or "available" at a shop that confirms every order (it reports 999). */
+export const stockText = (r: ListingRow) => (availableQty(r) >= 999 ? "available" : `${availableQty(r)} in stock`);
 
 /** A location's stocked products (inventory joined to products; inactive products drop out). */
 export const useListing = (storeId: string) =>
@@ -35,7 +38,7 @@ export function ListingSearch({ storeId, onPick, label = "Add a product", exclud
             return (
               <li key={r.product_id}>
                 <button type="button" disabled={left <= 0} onClick={() => { onPick(r); setSearch(""); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-primary-tint disabled:cursor-not-allowed disabled:opacity-50">
-                  {r.products?.name} <span className="text-muted">· {r.products?.unit_label} · ₹{rupees(listedPrice(r))} · {left > 0 ? `${left} in stock` : "out of stock"}</span>
+                  {r.products?.name} <span className="text-muted">· {r.products?.unit_label} · ₹{rupees(listedPrice(r))} · {left > 0 ? stockText(r) : "out of stock"}</span>
                 </button>
               </li>
             );

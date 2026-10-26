@@ -469,7 +469,8 @@ begin
        or (select business_snapshot->>'business_name' from public.orders where id = v_o) <> 'Smoke Cafe' then
       raise exception 'b2b order not created as expected: %', v_res;
     end if;
-    if (select reserved from public.inventory where store_id = v_shop and product_id = v_dal) <> 3 then raise exception 'b2b stock not reserved'; end if;
+    -- a shop that reviews every order does not keep stock in RATION: nothing is held
+    if (select reserved from public.inventory where store_id = v_shop and product_id = v_dal) <> 0 then raise exception 'review shops must not hold stock'; end if;
     begin
       perform public.advance_order(v_o, 'accepted', null, null);
       raise exception 'expected INVALID_TRANSITION';
@@ -502,8 +503,8 @@ begin
       raise exception 'proposal totals wrong';
     end if;
     if (select reserved from public.inventory where store_id = v_shop and product_id = v_milk) <> 0
-       or (select reserved from public.inventory where store_id = v_shop and product_id = v_bread) <> 1 then
-      raise exception 'proposal should release and reserve stock';
+       or (select reserved from public.inventory where store_id = v_shop and product_id = v_bread) <> 0 then
+      raise exception 'a review shop''s proposal must not hold stock';
     end if;
     perform set_config('request.jwt.claim.sub', v_user::text, true);
     if public.respond_to_proposal(v_o, true, null) <> 'placed' then raise exception 'accepted cod proposal should be placed'; end if;
@@ -538,7 +539,7 @@ begin
     update public.orders set respond_by = now() - interval '1 minute' where id = v_o;
     if public.expire_proposals() < 1 then raise exception 'expected an expired proposal'; end if;
     if (select status from public.orders where id = v_o) <> 'cancelled' then raise exception 'unanswered b2b order should be cancelled'; end if;
-    if (select reserved from public.inventory where store_id = v_shop and product_id = v_dal) <> 1 then raise exception 'expiry should release b2b stock'; end if;
+    if (select reserved from public.inventory where store_id = v_shop and product_id = v_dal) <> 0 then raise exception 'review shops must not hold stock'; end if;
 
     -- photo order (10 min): staff builds the bill, the customer accepts
     perform set_config('request.jwt.claim.sub', v_user::text, true);
@@ -950,6 +951,91 @@ begin
     if exists (select 1 from public.support_tickets t join public.orders o on o.id = t.order_id where t.store_id is distinct from o.store_id) then
       raise exception 'customer ticket missing its order''s location';
     end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+  end;
+
+  -- B2B shops: stock kept in RATION (orders accepted at once) or not (listed items, every order reviewed);
+  -- shop-only items
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+    v_partner uuid := (select id from public.profiles where phone = '919999900097');
+    v_user uuid := (select id from public.profiles where phone = '919999900001');
+    v_shop uuid := (select id from public.stores where code = 'RTS1');
+    v_store uuid := (select id from public.stores where code = 'RC01');
+    v_dal uuid := (select id from public.products where slug = 'toor-dal');
+    v_addr uuid := (select id from public.addresses where user_id = (select id from public.profiles where phone = '919999900001') limit 1);
+    v_cat uuid := (select category_id from public.products where slug = 'toor-dal');
+    v_res jsonb;
+    v_item uuid;
+  begin
+    -- review shop: a listed product is orderable whatever its stock; an unlisted one is not
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    perform public.partner_set_listing(v_shop, v_dal, 0, null, true);
+    if (select public.available(i) from public.inventory i where store_id = v_shop and product_id = v_dal) <> 999 then raise exception 'listed review item should be orderable'; end if;
+    perform public.partner_set_listing(v_shop, v_dal, 0, null, false);
+    if (select public.available(i) from public.inventory i where store_id = v_shop and product_id = v_dal) <> 0 then raise exception 'unlisted item must not be orderable'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+    begin
+      perform public.b2b_place_order(v_user, v_shop, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 4)), 'cod');
+      raise exception 'expected OUT_OF_STOCK';
+    exception when others then
+      if sqlerrm not like 'OUT_OF_STOCK%' then raise; end if;
+    end;
+
+    -- auto shop: only real stock is orderable, and an in-stock order is accepted at once
+    update public.stores set order_mode = 'auto' where id = v_shop;
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    perform public.partner_set_listing(v_shop, v_dal, 5, null, true);
+    perform set_config('request.jwt.claim.sub', '', true);
+    if (select public.available(i) from public.inventory i where store_id = v_shop and product_id = v_dal) <> 5 then raise exception 'auto shop shows real stock'; end if;
+    v_res := public.b2b_place_order(v_user, v_shop, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 4)), 'cod');
+    if v_res->>'status' <> 'placed' then raise exception 'in-stock order at an auto shop should be accepted: %', v_res; end if;
+    if (select reserved from public.inventory where store_id = v_shop and product_id = v_dal) <> 4 then raise exception 'auto shop should hold stock'; end if;
+    begin
+      perform public.b2b_place_order(v_user, v_shop, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 4)), 'cod');
+      raise exception 'expected OUT_OF_STOCK';
+    exception when others then
+      if sqlerrm not like 'OUT_OF_STOCK%' then raise; end if;
+    end;
+    perform public.cancel_order((v_res->>'order_id')::uuid, v_admin, 'smoke', false);
+    update public.stores set order_mode = 'review' where id = v_shop;
+
+    -- the shop adds its own item: live at once, only in its shop
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    begin
+      perform public.partner_add_item(v_shop, 'Fresh Paneer', '200 g', v_cat, 9000, 9500, 5);
+      raise exception 'expected PRICE_ABOVE_MRP';
+    exception when others then
+      if sqlerrm not like 'PRICE_ABOVE_MRP%' then raise; end if;
+    end;
+    v_item := public.partner_add_item(v_shop, 'Fresh Paneer', '200 g', v_cat, 9000, 8500, 5, 10);
+    if not exists (select 1 from public.inventory where store_id = v_shop and product_id = v_item and quantity = 10) then raise exception 'shop item not stocked'; end if;
+    if (select owner_store_id from public.products where id = v_item) <> v_shop then raise exception 'shop item not owned by the shop'; end if;
+    perform public.partner_update_item(v_item, 'Fresh Paneer', '200 g', 9000, 8000, 5, 'Made this morning', true);
+    if (select price from public.products where id = v_item) <> 8000 then raise exception 'shop item not updated'; end if;
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    begin
+      perform public.staff_record_stock(v_store, v_item, 'intake', 1, null);
+      raise exception 'expected SHOP_ITEM';
+    exception when others then
+      if sqlerrm not like 'SHOP_ITEM%' then raise; end if;
+    end;
+    perform public.admin_hide_shop_item(v_item, true);
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    begin
+      perform public.partner_update_item(v_item, 'Fresh Paneer', '200 g', 9000, 8000, 5, null, true);
+      raise exception 'expected HIDDEN_BY_RATION';
+    exception when others then
+      if sqlerrm not like 'HIDDEN_BY_RATION%' then raise; end if;
+    end;
+    -- another shop's people cannot touch it
+    perform set_config('request.jwt.claim.sub', v_user::text, true);
+    begin
+      perform public.partner_update_item(v_item, 'Mine now', '200 g', 9000, 8000, 5, null, false);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 

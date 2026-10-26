@@ -199,14 +199,14 @@ isOneToOne: false
                   ]
                 },"inventory": {
                   Row: {
-                    "price_override": number | null,"product_id": string,"quantity": number,"reserved": number,"store_id": string,"updated_at": string
+                    "listed": boolean,"price_override": number | null,"product_id": string,"quantity": number,"reserved": number,"store_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "price_override"?: number | null,"product_id": string,"quantity"?: number,"reserved"?: number,"store_id": string,"updated_at"?: string
+                    "listed"?: boolean,"price_override"?: number | null,"product_id": string,"quantity"?: number,"reserved"?: number,"store_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "price_override"?: number | null,"product_id"?: string,"quantity"?: number,"reserved"?: number,"store_id"?: string,"updated_at"?: string
+                    "listed"?: boolean,"price_override"?: number | null,"product_id"?: string,"quantity"?: number,"reserved"?: number,"store_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -413,14 +413,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "brand_id": string | null,"category_id": string,"created_at": string,"description": string | null,"id": string,"image_credit": string | null,"images": (string)[],"is_active": boolean,"is_veg": boolean | null,"mrp": number,"name": string,"orderable": boolean,"price": number,"rating_avg": number | null,"rating_count": number,"search_text": unknown,"slug": string,"tags": (string)[],"tax_rate": number,"unit_label": string,"updated_at": string,"hsn_code": string | null
+                    "admin_hidden": boolean,"brand_id": string | null,"category_id": string,"created_at": string,"description": string | null,"hsn_code": string | null,"id": string,"image_credit": string | null,"images": (string)[],"is_active": boolean,"is_veg": boolean | null,"mrp": number,"name": string,"orderable": boolean,"owner_store_id": string | null,"price": number,"rating_avg": number | null,"rating_count": number,"search_text": unknown | null,"slug": string,"tags": (string)[],"tax_rate": number,"unit_label": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand_id"?: string | null,"category_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"image_credit"?: string | null,"images"?: (string)[],"is_active"?: boolean,"is_veg"?: boolean | null,"mrp": number,"name": string,"orderable"?: boolean,"price": number,"rating_avg"?: number | null,"rating_count"?: number,"search_text"?: never,"slug": string,"tags"?: (string)[],"tax_rate"?: number,"unit_label": string,"updated_at"?: string,"hsn_code"?: string | null
+                    "admin_hidden"?: boolean,"brand_id"?: string | null,"category_id": string,"created_at"?: string,"description"?: string | null,"hsn_code"?: string | null,"id"?: string,"image_credit"?: string | null,"images"?: (string)[],"is_active"?: boolean,"is_veg"?: boolean | null,"mrp": number,"name": string,"orderable"?: boolean,"owner_store_id"?: string | null,"price": number,"rating_avg"?: number | null,"rating_count"?: number,"search_text"?: unknown | null,"slug": string,"tags"?: (string)[],"tax_rate"?: number,"unit_label": string,"updated_at"?: string
                   }
                   Update: {
-                    "brand_id"?: string | null,"category_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"image_credit"?: string | null,"images"?: (string)[],"is_active"?: boolean,"is_veg"?: boolean | null,"mrp"?: number,"name"?: string,"orderable"?: boolean,"price"?: number,"rating_avg"?: number | null,"rating_count"?: number,"search_text"?: never,"slug"?: string,"tags"?: (string)[],"tax_rate"?: number,"unit_label"?: string,"updated_at"?: string,"hsn_code"?: string | null
+                    "admin_hidden"?: boolean,"brand_id"?: string | null,"category_id"?: string,"created_at"?: string,"description"?: string | null,"hsn_code"?: string | null,"id"?: string,"image_credit"?: string | null,"images"?: (string)[],"is_active"?: boolean,"is_veg"?: boolean | null,"mrp"?: number,"name"?: string,"orderable"?: boolean,"owner_store_id"?: string | null,"price"?: number,"rating_avg"?: number | null,"rating_count"?: number,"search_text"?: unknown | null,"slug"?: string,"tags"?: (string)[],"tax_rate"?: number,"unit_label"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -785,14 +785,14 @@ isOneToOne: true
                   ]
                 },"stores": {
                   Row: {
-                    "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
+                    "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"order_mode": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "address": string,"assign_radius_m"?: number,"auto_assign_riders"?: boolean,"brand_id"?: string,"closes_at"?: string,"code": string,"confirm_minutes"?: number,"contact_phone"?: string | null,"created_at"?: string,"delivery_fee"?: number,"delivery_mode"?: string,"free_delivery_above"?: number,"gstin"?: string | null,"id"?: string,"is_open"?: boolean,"kind"?: string,"lat": number,"lng": number,"location"?: unknown | null,"min_order_amount"?: number,"name": string,"opens_at"?: string,"promised_minutes"?: number,"service_area"?: unknown | null,"service_radius_m"?: number,"slot_days"?: number,"slot_lead_days"?: number
+                    "address": string,"assign_radius_m"?: number,"auto_assign_riders"?: boolean,"brand_id"?: string,"closes_at"?: string,"code": string,"confirm_minutes"?: number,"contact_phone"?: string | null,"created_at"?: string,"delivery_fee"?: number,"delivery_mode"?: string,"free_delivery_above"?: number,"gstin"?: string | null,"id"?: string,"is_open"?: boolean,"kind"?: string,"lat": number,"lng": number,"location"?: unknown | null,"min_order_amount"?: number,"name": string,"opens_at"?: string,"order_mode"?: string,"promised_minutes"?: number,"service_area"?: unknown | null,"service_radius_m"?: number,"slot_days"?: number,"slot_lead_days"?: number
                   }
                   Update: {
-                    "address"?: string,"assign_radius_m"?: number,"auto_assign_riders"?: boolean,"brand_id"?: string,"closes_at"?: string,"code"?: string,"confirm_minutes"?: number,"contact_phone"?: string | null,"created_at"?: string,"delivery_fee"?: number,"delivery_mode"?: string,"free_delivery_above"?: number,"gstin"?: string | null,"id"?: string,"is_open"?: boolean,"kind"?: string,"lat"?: number,"lng"?: number,"location"?: unknown | null,"min_order_amount"?: number,"name"?: string,"opens_at"?: string,"promised_minutes"?: number,"service_area"?: unknown | null,"service_radius_m"?: number,"slot_days"?: number,"slot_lead_days"?: number
+                    "address"?: string,"assign_radius_m"?: number,"auto_assign_riders"?: boolean,"brand_id"?: string,"closes_at"?: string,"code"?: string,"confirm_minutes"?: number,"contact_phone"?: string | null,"created_at"?: string,"delivery_fee"?: number,"delivery_mode"?: string,"free_delivery_above"?: number,"gstin"?: string | null,"id"?: string,"is_open"?: boolean,"kind"?: string,"lat"?: number,"lng"?: number,"location"?: unknown | null,"min_order_amount"?: number,"name"?: string,"opens_at"?: string,"order_mode"?: string,"promised_minutes"?: number,"service_area"?: unknown | null,"service_radius_m"?: number,"slot_days"?: number,"slot_lead_days"?: number
                   }
                   Relationships: [
                     
@@ -843,6 +843,15 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"admin_hide_shop_item":
+{ Args: { "p_hidden": boolean,"p_product_id": string }; Returns: undefined
+                           },
+"partner_update_item":
+{ Args: { "p_active"?: boolean,"p_description"?: string,"p_mrp": number,"p_name": string,"p_price": number,"p_product_id": string,"p_tax_rate"?: number,"p_unit_label": string }; Returns: undefined
+                           },
+"partner_add_item":
+{ Args: { "p_category_id": string,"p_description"?: string,"p_hsn_code"?: string,"p_is_veg"?: boolean,"p_mrp": number,"p_name": string,"p_price": number,"p_quantity"?: number,"p_store_id": string,"p_tax_rate"?: number,"p_unit_label": string }; Returns: string
+                           },
 "support_go_offline":
 { Args: never; Returns: undefined
                            },
@@ -892,7 +901,7 @@ isOneToOne: false
                            },
 "b2b_retailers":
 { Args: { "p_lat": number,"p_lng": number }; Returns: {
-              "address": string,"code": string,"confirm_minutes": number,"delivery_fee": number,"delivery_mode": string,"distance_m": number,"free_delivery_above": number,"id": string,"is_open": boolean,"min_order_amount": number,"name": string
+              "address": string,"code": string,"confirm_minutes": number,"delivery_fee": number,"delivery_mode": string,"distance_m": number,"free_delivery_above": number,"id": string,"is_open": boolean,"min_order_amount": number,"name": string,"order_mode": string
             }[]
                            },
 "bill_photo_request":
@@ -922,7 +931,7 @@ isOneToOne: false
 { Args: { "p_note"?: string,"p_order_id": string,"p_reductions"?: Json,"p_substitutes"?: Json }; Returns: Database["public"]['Enums']["order_status"]
                            },
 "partner_set_listing":
-{ Args: { "p_price"?: number,"p_product_id": string,"p_quantity": number,"p_store_id": string }; Returns: undefined
+{ Args: { "p_listed"?: boolean,"p_price"?: number,"p_product_id": string,"p_quantity": number,"p_store_id": string }; Returns: undefined
                            },
 "respond_to_proposal":
 { Args: { "p_accept": boolean,"p_order_id": string,"p_payment_method"?: Database["public"]['Enums']["payment_method"] }; Returns: Database["public"]['Enums']["order_status"]

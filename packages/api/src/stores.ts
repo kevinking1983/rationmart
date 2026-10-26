@@ -18,9 +18,10 @@ export interface ServingStore {
   opens_at: string;
   closes_at: string;
   distance_m: number;
-  /** B2B shops: minutes to confirm stock, and who delivers. */
+  /** B2B shops: minutes to confirm stock, who delivers, and whether orders are accepted at once. */
   confirm_minutes?: number;
   delivery_mode?: "self" | "ration";
+  order_mode?: "auto" | "review";
 }
 
 export const createStoresApi = (client: Client) => ({

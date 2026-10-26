@@ -1,6 +1,6 @@
 "use client";
 
-import { GSTIN_PATTERN, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, type PlaceOrderResult } from "@ration/api";
+import { GSTIN_PATTERN, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, shopOrderPromise, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -176,7 +176,7 @@ export default function CheckoutPage() {
                 <Button type="submit" variant="secondary" loading={saveBusiness.isPending}>Save</Button>
               </form>
             )}
-            <p className="mt-2 text-xs text-muted">{store?.name ?? "The shop"} confirms stock{store?.confirm_minutes ? ` within ${store.confirm_minutes} minutes` : ""}. If anything changes, you review it before the order is final, and you pay only after it is confirmed.</p>
+            <p className="mt-2 text-xs text-muted">{shopOrderPromise(store)}</p>
           </Card>
         ) : null}
 

@@ -4,7 +4,7 @@ import { NEXT_STATUS, STATUS_LABEL, type ListingRow, type Order, type PartnerSto
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
-import { ListingSearch, availableQty } from "@/components/listing";
+import { ListingSearch, availableQty, stockText } from "@/components/listing";
 import { Badge, Button, Card, Spinner, fmtDate, fmtTime } from "@/components/ui";
 import { PAYMENT_LABEL, describeWorkError, partner, qk } from "@/lib/api";
 import { countdown, useAlertSound, useNow } from "@/lib/live";
@@ -163,7 +163,7 @@ function ReviewForm({ order, storeId, onDone }: { order: Order; storeId: string;
               {qty[i.id] !== String(i.quantity) && qty[i.id] !== "" ? <p className="text-xs text-gold-text">{n === 0 ? "Removed" : `Reduced from ${i.quantity} to ${n}`}</p> : null}
               {lineSubs.map((s) => (
                 <div key={s.row.product_id} className="ml-4 flex flex-wrap items-center gap-2 rounded-lg bg-accent-tint px-3 py-1.5">
-                  <span className="min-w-0 flex-1">Substitute: {s.row.products?.name} <span className="text-muted">· {s.row.products?.unit_label} · {availableQty(s.row)} in stock</span></span>
+                  <span className="min-w-0 flex-1">Substitute: {s.row.products?.name} <span className="text-muted">· {s.row.products?.unit_label} · {stockText(s.row)}</span></span>
                   <input value={s.qty} onChange={(e) => setSubs(subs.map((x) => (x === s ? { ...x, qty: e.target.value.replace(/\D/g, "") } : x)))} className={qtyInput} inputMode="numeric" aria-label={`Quantity of ${s.row.products?.name}`} />
                   <Button size="sm" variant="ghost" onClick={() => setSubs(subs.filter((x) => x !== s))}>Remove</Button>
                 </div>

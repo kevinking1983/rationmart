@@ -27,6 +27,8 @@ export interface StoreRow {
   slot_days: number;
   /** Retailers: who delivers, how long they have to confirm, contact and GSTIN. */
   delivery_mode: "self" | "ration";
+  /** auto: stock kept in RATION, in-stock orders accepted at once; review: every order waits for the shop. */
+  order_mode: "auto" | "review";
   confirm_minutes: number;
   contact_phone: string | null;
   gstin: string | null;
@@ -141,6 +143,9 @@ export interface ProductRow {
   tags: string[];
   is_veg: boolean | null;
   is_active: boolean;
+  /** A B2B shop's own item (offered only in that shop), else null for RATION's catalogue. */
+  owner_store_id: string | null;
+  admin_hidden: boolean;
 }
 
 export interface InventoryRow {
@@ -275,7 +280,7 @@ export const createAdminApi = (client: Client) => ({
 
   stores: {
     list: async (): Promise<StoreRow[]> => {
-      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, kind, slot_lead_days, slot_days, delivery_mode, confirm_minutes, contact_phone, gstin").order("kind").order("name");
+      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, kind, slot_lead_days, slot_days, delivery_mode, order_mode, confirm_minutes, contact_phone, gstin").order("kind").order("name");
       if (error) throw error;
       return (data ?? []) as StoreRow[];
     },
@@ -294,10 +299,10 @@ export const createAdminApi = (client: Client) => ({
     },
     list: (): Promise<ProductRow[]> =>
       fetchAll<ProductRow>((from, to) =>
-        client.from("products").select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active").order("name").order("id").range(from, to),
+        client.from("products").select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").order("name").order("id").range(from, to),
       ),
     upsert: async (row: Partial<ProductRow> & Pick<ProductRow, "name" | "slug" | "category_id" | "unit_label" | "mrp" | "price">): Promise<ProductRow> => {
-      const { data, error } = await client.from("products").upsert(row).select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active").single();
+      const { data, error } = await client.from("products").upsert(row).select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").single();
       if (error) throw error;
       return data as ProductRow;
     },
@@ -461,6 +466,16 @@ export const createAdminApi = (client: Client) => ({
   },
 
   retailers: {
+    /** A shop's own items, for admins to review (and hide). */
+    shopItems: async (storeId: string): Promise<ProductRow[]> => {
+      const { data, error } = await client.from("products").select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").eq("owner_store_id", storeId).order("name");
+      if (error) throw error;
+      return (data ?? []) as ProductRow[];
+    },
+    hideShopItem: async (productId: string, hidden: boolean): Promise<void> => {
+      const { error } = await client.rpc("admin_hide_shop_item", { p_product_id: productId, p_hidden: hidden });
+      if (error) throw error;
+    },
     members: async (storeId: string): Promise<{ user_id: string; role: string; profiles: { phone: string | null; full_name: string | null } | null }[]> => {
       const { data, error } = await client.from("store_members").select("user_id, role, profiles(phone, full_name)").eq("store_id", storeId);
       if (error) throw error;

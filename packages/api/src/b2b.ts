@@ -14,7 +14,9 @@ export interface Retailer {
   min_order_amount: number;
   delivery_fee: number;
   free_delivery_above: number;
-  /** How long the shop has to confirm stock. */
+  /** "auto": stock is kept in RATION and in-stock orders are accepted at once; "review": the shop confirms every order. */
+  order_mode: "auto" | "review";
+  /** How long the shop has to confirm stock (review shops). */
   confirm_minutes: number;
   distance_m: number;
 }
@@ -125,4 +127,5 @@ export const retailerAsStore = (r: Retailer): ServingStore => ({
   distance_m: r.distance_m,
   confirm_minutes: r.confirm_minutes,
   delivery_mode: r.delivery_mode,
+  order_mode: r.order_mode,
 });

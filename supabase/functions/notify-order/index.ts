@@ -14,6 +14,8 @@ interface OrderRow {
   order_number: string;
   status: string;
   store_id: string;
+  /** Set on B2B orders. */
+  business_snapshot: Record<string, unknown> | null;
 }
 
 interface WebhookPayload {
@@ -85,14 +87,19 @@ Deno.serve(async (req) => {
     const { record, old_record } = payload;
     const db = adminClient();
 
-    // A new B2B order: alert everyone at the retailer (trigger orders_notify_insert, migration 0015).
-    if (payload.type === "INSERT" && record.status === "awaiting_confirmation") {
-      const { data: members } = await db.from("store_members").select("user_id").eq("store_id", record.store_id);
+    // A new B2B order: alert the retailer's owner and staff (trigger orders_notify_insert, migrations
+    // 0015 and 0022): to confirm it, or (shops with stock in RATION) accepted already, to pack.
+    const alertShop = async (title: string, body: string) => {
+      const { data: members } = await db.from("store_members").select("user_id").eq("store_id", record.store_id).in("role", ["owner", "staff"]);
       let sent = 0;
-      for (const m of members ?? []) {
-        sent += await sendTo(db, m.user_id, "New B2B order", `Order #${record.order_number} is waiting for you to confirm stock.`, { order_id: record.id, role: "partner" });
-      }
-      return json({ ok: true, sent });
+      for (const m of members ?? []) sent += await sendTo(db, m.user_id, title, body, { order_id: record.id, role: "partner" });
+      return sent;
+    };
+    if (payload.type === "INSERT" && record.status === "awaiting_confirmation") {
+      return json({ ok: true, sent: await alertShop("New B2B order", `Order #${record.order_number} is waiting for you to confirm stock.`) });
+    }
+    if (payload.type === "INSERT" && record.status === "placed" && record.business_snapshot) {
+      return json({ ok: true, sent: await alertShop("New B2B order", `Order #${record.order_number} was accepted from your stock. Please pack it.`) });
     }
     // A bill built from the customer's photo, waiting for them to accept.
     if (payload.type === "INSERT" && record.status === "awaiting_customer") {
@@ -110,6 +117,10 @@ Deno.serve(async (req) => {
     }
 
     if (old_record.status === record.status) return json({ ok: true, skipped: true });
+    // An online payment arrived for a B2B order accepted from stock: the shop can pack it now.
+    if (record.status === "placed" && old_record.status === "pending_payment" && record.business_snapshot) {
+      await alertShop("New B2B order", `Order #${record.order_number} is paid. Please pack it.`);
+    }
     const message = MESSAGES[record.status];
     if (!message) return json({ ok: true, skipped: true });
     const body = message.body.replace("{n}", record.order_number);

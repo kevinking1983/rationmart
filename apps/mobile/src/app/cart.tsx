@@ -23,7 +23,7 @@ import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { deliveryPromise, formatSlot, priceChangedTotal } from "@ration/api";
+import { deliveryPromise, formatSlot, priceChangedTotal, shopOrderPromise } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 type PayChoice = "online" | "cod" | "ration_wallet";
@@ -206,7 +206,7 @@ export default function CartScreen() {
         {b2b ? (
           <View style={styles.section}>
             <BusinessProfileCard
-              footer={`${store?.name ?? "The shop"} confirms stock${store?.confirm_minutes ? ` within ${store.confirm_minutes} minutes` : ""}. If anything changes, you review it before the order is final, and you pay only after it is confirmed.`}
+              footer={shopOrderPromise(store)}
             />
           </View>
         ) : (

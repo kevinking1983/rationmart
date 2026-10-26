@@ -11,6 +11,7 @@ export interface PartnerStore {
   code: string;
   kind: "dark_store" | "godown" | "retailer";
   delivery_mode: "self" | "ration";
+  order_mode: "auto" | "review";
   confirm_minutes: number;
   is_open: boolean;
 }
@@ -26,7 +27,26 @@ export interface ListingRow {
   quantity: number;
   reserved: number;
   price_override: number | null;
-  products: { name: string; unit_label: string; mrp: number; price: number; images: string[] } | null;
+  /** Offered at the location (a shop can take a product off without losing its stock record). */
+  listed: boolean;
+  /** What can be ordered (database public.available): free stock, or any offered product at a shop that confirms every order. */
+  available: number;
+  products: { name: string; unit_label: string; mrp: number; price: number; images: string[]; owner_store_id: string | null; is_active: boolean; admin_hidden: boolean; tax_rate: number; description: string | null } | null;
+}
+
+export interface ShopItemInput {
+  name: string;
+  unit_label: string;
+  /** Shelf (subcategory) it appears on. */
+  category_id: string;
+  /** Paise. */
+  mrp: number;
+  price: number;
+  tax_rate: number;
+  quantity?: number;
+  description?: string;
+  hsn_code?: string;
+  is_veg?: boolean | null;
 }
 
 export interface PhotoQueueItem extends PhotoRequest {
@@ -41,7 +61,7 @@ export interface PhotoQueueItem extends PhotoRequest {
 export const createPartnerApi = (client: Client) => ({
   /** Shops the signed-in partner belongs to. */
   myStores: async (userId: string): Promise<PartnerStore[]> => {
-    const { data, error } = await client.from("store_members").select("stores(id, name, code, kind, delivery_mode, confirm_minutes, is_open)").eq("user_id", userId);
+    const { data, error } = await client.from("store_members").select("stores(id, name, code, kind, delivery_mode, order_mode, confirm_minutes, is_open)").eq("user_id", userId);
     if (error) throw error;
     return ((data ?? []) as unknown as { stores: PartnerStore | null }[]).map((r) => r.stores).filter((s): s is PartnerStore => !!s);
   },
@@ -88,16 +108,50 @@ export const createPartnerApi = (client: Client) => ({
   listing: async (storeId: string): Promise<ListingRow[]> => {
     const out: ListingRow[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await client.from("inventory").select("product_id, quantity, reserved, price_override, products(name, unit_label, mrp, price, images)").eq("store_id", storeId).order("product_id").range(from, from + 999);
+      const { data, error } = await client.from("inventory").select("product_id, quantity, reserved, price_override, listed, available, products(name, unit_label, mrp, price, images, owner_store_id, is_active, admin_hidden, tax_rate, description)").eq("store_id", storeId).order("product_id").range(from, from + 999);
       if (error) throw error;
       out.push(...((data ?? []) as unknown as ListingRow[]));
       if (!data || data.length < 1000) return out;
     }
   },
 
-  /** Stock and selling price (paise; null = suggested price). The database refuses prices above MRP. */
-  setListing: async (storeId: string, productId: string, quantity: number, price: number | null): Promise<void> => {
-    const { error } = await client.rpc("partner_set_listing", { p_store_id: storeId, p_product_id: productId, p_quantity: quantity, p_price: price ?? undefined });
+  /** Stock, selling price (paise; null = suggested price) and whether it is offered. The database refuses prices above MRP. */
+  setListing: async (storeId: string, productId: string, quantity: number, price: number | null, listed = true): Promise<void> => {
+    const { error } = await client.rpc("partner_set_listing", { p_store_id: storeId, p_product_id: productId, p_quantity: quantity, p_price: price ?? undefined, p_listed: listed });
+    if (error) throw error;
+  },
+
+  /** The shop's own item, offered only in its shop; live at once. */
+  addItem: async (storeId: string, item: ShopItemInput): Promise<string> => {
+    const { data, error } = await client.rpc("partner_add_item", {
+      p_store_id: storeId,
+      p_name: item.name,
+      p_unit_label: item.unit_label,
+      p_category_id: item.category_id,
+      p_mrp: item.mrp,
+      p_price: item.price,
+      p_tax_rate: item.tax_rate,
+      p_quantity: item.quantity ?? 0,
+      p_description: item.description || undefined,
+      p_hsn_code: item.hsn_code || undefined,
+      p_is_veg: item.is_veg ?? undefined,
+    });
+    if (error) throw error;
+    return data as string;
+  },
+
+  /** Edit the shop's own item; active = false takes it off the shop. */
+  updateItem: async (productId: string, item: Omit<ShopItemInput, "category_id" | "quantity" | "hsn_code" | "is_veg">, active: boolean): Promise<void> => {
+    const { error } = await client.rpc("partner_update_item", {
+      p_product_id: productId,
+      p_name: item.name,
+      p_unit_label: item.unit_label,
+      p_mrp: item.mrp,
+      p_price: item.price,
+      p_tax_rate: item.tax_rate,
+      p_description: item.description || undefined,
+      p_active: active,
+    });
     if (error) throw error;
   },
 
@@ -144,6 +198,10 @@ export const describePartnerError = (e: unknown): string => {
     PRICE_ABOVE_MRP: "The price cannot be above the MRP.",
     SLOT_FULL: "There are no delivery slots left for this order.",
     BAD_REQUEST: "Something is missing. Check the form and try again.",
+    BAD_TAX_RATE: "GST must be 0, 5, 12, 18 or 28 %.",
+    HIDDEN_BY_RATION: "RATION has hidden this item. Contact RATION support to show it again.",
+    INVALID_QUANTITY: "Enter a whole number, 0 or more.",
+    STOCK_BELOW_RESERVED: `Open orders hold ${m.split(":")[1] ?? "some"} of this product. Finish or change those orders first.`,
   };
   return map[code] ?? m;
 };

@@ -54,3 +54,13 @@ export const SECTION_LABEL: Record<Section, string> = { ten_min: "10 min", two_d
 /** Header and cart line for a section: "Delivery in 12 min", "Delivery in 2 days, in your slot". */
 export const deliveryPromise = (section: Section, store: { promised_minutes: number; name?: string } | null): string =>
   section === "two_day" ? "Delivery in 2 days, in your slot" : section === "b2b" ? (store?.name ? `Wholesale from ${store.name}` : "Wholesale for businesses") : store ? `Delivery in ${store.promised_minutes} min` : "";
+
+/** "3 hours", "90 minutes": how long a B2B shop has to confirm an order. */
+export const confirmWithin = (minutes: number) =>
+  minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60} hour${minutes === 60 ? "" : "s"}` : `${minutes} minutes`;
+
+/** What the customer is told at checkout about a B2B shop's way of taking orders. */
+export const shopOrderPromise = (store: { name: string; order_mode?: "auto" | "review"; confirm_minutes?: number } | null | undefined) =>
+  store?.order_mode === "auto"
+    ? `${store.name} keeps its stock on RATION: your order is accepted at once.`
+    : `${store?.name ?? "The shop"} confirms stock${store?.confirm_minutes ? ` within ${confirmWithin(store.confirm_minutes)}` : ""}. If anything changes, you review it before the order is final, and you pay only after it is confirmed.`;

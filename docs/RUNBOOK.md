@@ -133,12 +133,17 @@ Business Console, **Sections**:
 
 1. Business Console, **Stores**: add the shop with type **Retailer**, its address and delivery
    radius, minimum order, delivery fee, who delivers (the shop, or RATION riders who collect from
-   the shop), how many minutes it has to confirm an order, contact phone and GSTIN.
-2. Ask the shop owner to log in once to the RATION app or website with their phone number, then
-   add them under **Retailer staff** on the shop (owner or staff). They now log in to the Business
-   Console and see only the Partner area for their shop.
+   the shop), contact phone and GSTIN, and how it takes **Orders**: *the shop checks every order*
+   (stock not kept in RATION; customers see the shop's offered products without quantities and
+   the shop confirms each order within 3 hours, else it is cancelled) or *accepted at once when in
+   stock* (the shop keeps its stock up to date in RATION; customers see only what is in stock).
+2. Add the shop's owner and staff on **People** (role Retailer staff, with the shop), or on
+   **Stores > Staff** for someone who already has an account. They log in to the Business Console
+   and see only the Partner area for their shop.
 3. In the Partner area the shop sets its **Listing** (stock and selling price; never above MRP,
-   empty = RATION's suggested price), and works **Orders**: new orders ring until acknowledged and
+   empty = RATION's suggested price; untick *Offered* to take a product off), adds **its own
+   items** that are not in the catalogue (live at once, sold only in that shop; admins can hide
+   any on Stores > the shop), and works **Orders**: new orders ring until acknowledged and
    must be confirmed within the time limit, or they are cancelled automatically. The shop can
    confirm, reduce or remove items, suggest substitutes, or reject. Prices cannot be changed.
 4. Customers review changes and accept or decline within 2 hours; online payment is due within 2

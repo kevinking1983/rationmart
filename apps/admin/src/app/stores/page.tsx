@@ -47,10 +47,10 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
       const retailer: Partial<StoreRow> = {};
       if (kind === "retailer") {
         const gstin = (f.gstin ?? "").trim().toUpperCase();
-        if (!inRange(f.confirm_minutes ?? 30, 5, 1440)) throw new Error("Time to confirm must be 5 to 1440 minutes");
+        if (!inRange(f.confirm_minutes ?? 180, 5, 1440)) throw new Error("Time to confirm must be 5 to 1440 minutes");
         if (contactPhone && !/^[6-9]\d{9}$/.test(contactPhone)) throw new Error("Enter a 10-digit contact number, or leave it empty");
         if (gstin && !GSTIN_PATTERN.test(gstin)) throw new Error("Enter a valid 15-character GSTIN, or leave it empty");
-        Object.assign(retailer, { delivery_mode: f.delivery_mode ?? "ration", confirm_minutes: f.confirm_minutes ?? 30, contact_phone: contactPhone ? `91${contactPhone}` : null, gstin: gstin || null });
+        Object.assign(retailer, { delivery_mode: f.delivery_mode ?? "ration", order_mode: f.order_mode ?? "review", confirm_minutes: f.confirm_minutes ?? 180, contact_phone: contactPhone ? `91${contactPhone}` : null, gstin: gstin || null });
       }
       return admin.stores.upsert({ ...f, ...retailer, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat, lng, min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
     },
@@ -110,7 +110,11 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
             <option value="self">Shop delivers</option>
             <option value="ration">RATION delivers (rider collects when ready)</option>
           </Select>
-          <Field label="Minutes to confirm an order" value={String(f.confirm_minutes ?? 30)} onChange={num("confirm_minutes")} inputMode="numeric" />
+          <Select label="Orders" value={f.order_mode ?? "review"} onChange={(e) => setF({ ...f, order_mode: e.target.value as StoreRow["order_mode"] })}>
+            <option value="review">The shop checks every order (stock not kept in RATION)</option>
+            <option value="auto">Accepted at once when in stock (shop keeps stock in RATION)</option>
+          </Select>
+          {(f.order_mode ?? "review") === "review" ? <Field label="Minutes to confirm an order" value={String(f.confirm_minutes ?? 180)} onChange={num("confirm_minutes")} inputMode="numeric" /> : null}
           <Field label="Contact phone" value={contactPhone} onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, "").slice(-10))} inputMode="numeric" maxLength={10} placeholder="10-digit mobile" />
           <Field label="GSTIN" value={f.gstin ?? ""} onChange={(e) => setF({ ...f, gstin: e.target.value.toUpperCase() })} maxLength={15} placeholder="Optional" />
         </>
@@ -255,7 +259,39 @@ function LocationStaff({ store }: { store: StoreRow }) {
   );
 }
 
-const eta = (s: StoreRow) => (s.kind === "dark_store" ? `${s.promised_minutes} min` : s.kind === "godown" ? `From +${s.slot_lead_days} day(s), ${s.slot_days} day(s) of slots` : `${s.delivery_mode === "self" ? "Shop delivers" : "RATION delivers"} · confirm in ${s.confirm_minutes} min`);
+/** Admins review a shop's own items and can hide any (the shop cannot show it again). */
+function ShopItems({ store }: { store: StoreRow }) {
+  const qc = useQueryClient();
+  const items = useQuery({ queryKey: ["shop-items", store.id], queryFn: () => admin.retailers.shopItems(store.id) });
+  const [error, setError] = useState<string | null>(null);
+  const hide = useMutation({
+    mutationFn: ({ id, hidden }: { id: string; hidden: boolean }) => admin.retailers.hideShopItem(id, hidden),
+    onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: ["shop-items", store.id] }); },
+    onError: (e) => setError(describeError(e)),
+  });
+  return (
+    <Card title={`Shop's own items · ${store.name}`}>
+      <p className="mb-3 text-sm text-muted">Items the shop added itself. They are sold only in this shop and went on sale when added. Hide anything that should not be sold.</p>
+      {items.isLoading ? <Spinner /> : !items.data?.length ? <p className="text-sm text-muted">The shop has not added its own items.</p> : (
+        <Table head={["Item", "MRP", "Price", "GST", "Status", ""]}>
+          {items.data.map((p) => (
+            <tr key={p.id}>
+              <td className="px-3 py-2"><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.unit_label}</span></td>
+              <td className="px-3 py-2">₹{rupees(p.mrp)}</td>
+              <td className="px-3 py-2">₹{rupees(p.price)}</td>
+              <td className="px-3 py-2">{Number(p.tax_rate)}%</td>
+              <td className="px-3 py-2">{p.admin_hidden ? <span className="text-danger">Hidden by RATION</span> : p.is_active ? "On sale" : <span className="text-muted">Taken off by the shop</span>}</td>
+              <td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" loading={hide.isPending && hide.variables?.id === p.id} onClick={() => hide.mutate({ id: p.id, hidden: !p.admin_hidden })}>{p.admin_hidden ? "Show again" : "Hide"}</Button></td>
+            </tr>
+          ))}
+        </Table>
+      )}
+      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+    </Card>
+  );
+}
+
+const eta = (s: StoreRow) => (s.kind === "dark_store" ? `${s.promised_minutes} min` : s.kind === "godown" ? `From +${s.slot_lead_days} day(s), ${s.slot_days} day(s) of slots` : `${s.delivery_mode === "self" ? "Shop delivers" : "RATION delivers"} · ${s.order_mode === "auto" ? "accepted at once" : `confirm in ${s.confirm_minutes} min`}`);
 
 export default function StoresPage() {
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
@@ -273,6 +309,7 @@ export default function StoresPage() {
       {editing ? <Card title={editing.id ? "Edit store" : "New store"}><StoreForm key={editing.id ?? "new"} initial={editing} onDone={() => setEditing(null)} /></Card> : null}
       {editingGodown ? <SlotWindows key={editingGodown.id} store={editingGodown} /> : null}
       {staffStore ? <LocationStaff key={staffStore.id} store={staffStore} /> : null}
+      {staffStore?.kind === "retailer" ? <ShopItems key={`items-${staffStore.id}`} store={staffStore} /> : null}
       {staffOf ? <Button variant="secondary" onClick={() => setStaffOfState(null)}>Close staff</Button> : null}
       {stores.isLoading ? <Spinner /> : (
         <Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "Open", ""]}>

@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { CHANNEL_LABEL, PAYMENT_LABEL, describeWorkError, partner, qk } from "@/lib/api";
 
-import { ListingSearch, availableQty, listedPrice } from "./listing";
+import { ListingSearch, availableQty, listedPrice, stockText } from "./listing";
 import { Button, Card, Field, Spinner, fmtDate, rupees, toPaise } from "./ui";
 
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -53,7 +53,7 @@ function BillBuilder({ request, storeId, onBilled }: { request: PhotoQueueItem; 
         <ul className="divide-y divide-divider rounded-lg border border-border text-sm">
           {lines.map((l, i) => (
             <li key={l.row.product_id} className="flex flex-wrap items-center gap-3 px-3 py-2">
-              <span className="min-w-0 flex-1">{l.row.products?.name} <span className="text-muted">· {l.row.products?.unit_label} · ₹{rupees(listedPrice(l.row))} · {availableQty(l.row)} in stock</span></span>
+              <span className="min-w-0 flex-1">{l.row.products?.name} <span className="text-muted">· {l.row.products?.unit_label} · ₹{rupees(listedPrice(l.row))} · {stockText(l.row)}</span></span>
               <input value={l.qty} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, qty: e.target.value.replace(/\D/g, "") } : x)))} className="h-8 w-16 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label={`Quantity of ${l.row.products?.name}`} />
               <span className="w-20 text-right">₹{rupees(listedPrice(l.row) * (Number(l.qty) || 0))}</span>
               <Button size="sm" variant="ghost" onClick={() => setLines(lines.filter((_, j) => j !== i))}>Remove</Button>

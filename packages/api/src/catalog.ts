@@ -40,8 +40,10 @@ export interface Product {
   image_credit?: string | null;
 }
 
+// inventory.available is the database's public.available(inventory): free stock, or for a B2B
+// shop that reviews every order, any product it lists (it confirms the stock itself).
 const PRODUCT_COLUMNS =
-  "id, slug, name, description, unit_label, mrp, price, images, is_veg, category_id, orderable, image_credit, brands(name), inventory!inner(store_id, quantity, reserved, price_override)";
+  "id, slug, name, description, unit_label, mrp, price, images, is_veg, category_id, orderable, image_credit, brands(name), inventory!inner(store_id, quantity, reserved, price_override, listed, available)";
 
 type ProductRow = {
   id: string;
@@ -57,7 +59,7 @@ type ProductRow = {
   orderable: boolean;
   image_credit: string | null;
   brands: { name: string } | null;
-  inventory: { store_id: string; quantity: number; reserved: number; price_override: number | null }[];
+  inventory: { store_id: string; quantity: number; reserved: number; price_override: number | null; listed: boolean; available: number | null }[];
 };
 
 const toProduct = (r: ProductRow): Product => {
@@ -74,7 +76,7 @@ const toProduct = (r: ProductRow): Product => {
     is_veg: r.is_veg,
     category_id: r.category_id,
     brand_name: r.brands?.name ?? null,
-    available: inv ? Math.max(0, inv.quantity - inv.reserved) : 0,
+    available: inv ? (inv.available ?? (inv.listed ? Math.max(0, inv.quantity - inv.reserved) : 0)) : 0,
     orderable: r.orderable,
     image_credit: r.image_credit,
   };
@@ -107,7 +109,7 @@ export const createCatalogApi = (client: Client) => ({
    */
   products: async (storeId: string, categoryIds?: string[], limit = 200): Promise<Product[]> => {
     if (!categoryIds?.length) {
-      const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).eq("inventory.store_id", storeId).limit(limit).order("name");
+      const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).eq("inventory.store_id", storeId).eq("inventory.listed", true).limit(limit).order("name");
       if (error) throw error;
       return (data as unknown as ProductRow[]).map(toProduct);
     }
@@ -117,6 +119,7 @@ export const createCatalogApi = (client: Client) => ({
       .in("category_id", categoryIds)
       .eq("products.is_active", true)
       .eq("products.inventory.store_id", storeId)
+      .eq("products.inventory.listed", true)
       .order("sort_order")
       .limit(limit * 2);
     if (error) throw error;
