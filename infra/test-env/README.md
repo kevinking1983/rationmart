@@ -98,8 +98,9 @@ Then, logged in to the Business Console as admin:
    them into "Location from Google Maps") and delivery radius.
 2. **Stores > Staff** on each location: add your `staff` testers to the dark store or godown they
    work at (they see only that location), and each retailer's `partner` tester to their shop.
-3. **Stock register**: record the opening stock (intake) at the dark store and godown. Products
-   only show to customers where there is stock.
+3. **Stock register**: record the opening stock (intake) at the dark store and godown (or set it
+   on **Inventory**). Every location starts with the whole catalogue; products without stock
+   show to customers as out of stock, in black and white.
 4. **Sections**: all three sections are on and invite-only; every tester is already invited.
 
 ## Step 5. Test apps for Android
@@ -116,6 +117,9 @@ eas init
 cd ..\..
 npm run test-env -- app-keys
 ```
+
+If `eas init` says it cannot write to `app.config.js`, that is expected: note the project ID it
+shows for each app and send it to me (it is not secret); I add it to the repository.
 
 `app-keys` prints three commands (the API address, the public app key, the build); run them in
 `apps\mobile` and again in `apps\rider`. Each build
