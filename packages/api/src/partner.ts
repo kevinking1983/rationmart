@@ -1,6 +1,7 @@
 import type { Json, OrderStatus } from "@ration/shared";
 
 import type { Client } from "./client";
+import { invokeAdmin } from "./admin";
 import { PHOTO_BUCKET, type PhotoRequest } from "./b2b";
 import { ORDER_COLUMNS, type Order } from "./orders";
 import { errorMessage } from "./errors";
@@ -32,6 +33,12 @@ export interface ListingRow {
   /** What can be ordered (database public.available): free stock, or any offered product at a shop that confirms every order. */
   available: number;
   products: { name: string; unit_label: string; mrp: number; price: number; images: string[]; owner_store_id: string | null; is_active: boolean; admin_hidden: boolean; tax_rate: number; description: string | null } | null;
+}
+
+export interface DeliveryPartner {
+  user_id: string;
+  created_at: string;
+  profiles: { full_name: string | null; phone: string | null } | null;
 }
 
 export interface ShopItemInput {
@@ -118,6 +125,22 @@ export const createPartnerApi = (client: Client) => ({
   /** Stock, selling price (paise; null = suggested price) and whether it is offered. The database refuses prices above MRP. */
   setListing: async (storeId: string, productId: string, quantity: number, price: number | null, listed = true): Promise<void> => {
     const { error } = await client.rpc("partner_set_listing", { p_store_id: storeId, p_product_id: productId, p_quantity: quantity, p_price: price ?? undefined, p_listed: listed });
+    if (error) throw error;
+  },
+
+  /** The shop's own delivery partners (riders who take only this shop's orders). */
+  deliveryPartners: async (storeId: string): Promise<DeliveryPartner[]> => {
+    const { data, error } = await client.from("store_members").select("user_id, created_at, profiles(full_name, phone)").eq("store_id", storeId).eq("role", "delivery").order("created_at");
+    if (error) throw error;
+    return (data ?? []) as unknown as DeliveryPartner[];
+  },
+
+  /** Adds a delivery partner to the shop (supabase/functions/add-person); in the test environment their login code goes into testers.csv. */
+  addDeliveryPartner: (storeId: string, phone: string, name: string) =>
+    invokeAdmin<{ id: string; existing: boolean; fixed_code: boolean }>(client, "add-person", { phone, name, role: "rider", store_id: storeId }),
+
+  removeDeliveryPartner: async (storeId: string, userId: string): Promise<void> => {
+    const { error } = await client.rpc("partner_remove_delivery_partner", { p_store_id: storeId, p_user_id: userId });
     if (error) throw error;
   },
 

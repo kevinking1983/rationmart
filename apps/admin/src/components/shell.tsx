@@ -88,6 +88,7 @@ const PARTNER_NAV: NavGroup[] = [
       ["/partner", "Orders"],
       ["/partner/listing", "Listing"],
       ["/partner/photo-orders", "Photo orders"],
+      ["/partner/delivery", "Delivery partners"],
     ],
   },
 ];

@@ -843,6 +843,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"partner_remove_delivery_partner":
+{ Args: { "p_store_id": string,"p_user_id": string }; Returns: undefined
+                           },
 "admin_hide_shop_item":
 { Args: { "p_hidden": boolean,"p_product_id": string }; Returns: undefined
                            },

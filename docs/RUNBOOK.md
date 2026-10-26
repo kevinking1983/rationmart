@@ -146,6 +146,9 @@ Business Console, **Sections**:
    any on Stores > the shop), and works **Orders**: new orders ring until acknowledged and
    must be confirmed within the time limit, or they are cancelled automatically. The shop can
    confirm, reduce or remove items, suggest substitutes, or reject. Prices cannot be changed.
+   A shop that delivers itself adds its **Delivery partners** (Partner area): they install the RATION
+   Delivery app, take only that shop's orders, and customers track them live. RATION's riders do
+   not see those shops' orders.
 4. Customers review changes and accept or decline within 2 hours; online payment is due within 2
    hours of confirmation. Pay-on-delivery orders record cash or UPI at handover.
 5. Settlement with the shop is manual until Razorpay Route is approved: pay the shop its order

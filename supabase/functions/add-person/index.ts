@@ -1,7 +1,8 @@
 /**
  * POST /add-person  Body: { phone, name?, role, store_id?, member_role? }
  * Admins add a person from the Business Console: creates their phone login if needed and sets
- * their role, name, invite and (retailer staff) shop. While SMS sending is off (test environment)
+ * their role, name, invite and (retailer or store staff) location. A B2B shop's owner or staff may
+ * add only delivery partners to their own shop (role "rider" with store_id). While SMS sending is off (test environment)
  * it also gives them a random fixed login code, queued in public.tester_codes: the test-env start
  * command writes it into testers.csv and activates it. The code is never returned to the browser.
  * With real SMS, people simply get a code by text when they log in.
@@ -24,21 +25,28 @@ Deno.serve(async (req) => {
 
     const db = adminClient();
     const { data: me } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    if (me?.role !== "admin") throw new HttpError(403, "FORBIDDEN");
+    const shopAddsRider = me?.role === "partner" && role === "rider" && typeof store_id === "string";
+    if (me?.role !== "admin" && !shopAddsRider) throw new HttpError(403, "FORBIDDEN");
+    if (shopAddsRider) {
+      const { data: member } = await db.from("store_members").select("role").eq("store_id", store_id).eq("user_id", user.id).in("role", ["owner", "staff"]).maybeSingle();
+      if (!member) throw new HttpError(403, "FORBIDDEN");
+    }
 
     // The login (auth user); its profile row is created by the on-signup trigger.
     const created = await db.auth.admin.createUser({ phone: `+91${digits}`, phone_confirm: true });
     const existing = !!created.error;
     if (created.error && (created.error as { status?: number }).status !== 422) throw new Error(created.error.message);
 
-    const { data: id, error } = await db.rpc("admin_add_person", {
-      p_actor: user.id,
-      p_phone: digits,
-      p_name: name ?? null,
-      p_role: role,
-      p_store_id: store_id ?? null,
-      p_member_role: member_role ?? "staff",
-    });
+    const { data: id, error } = shopAddsRider
+      ? await db.rpc("partner_add_delivery_partner", { p_actor: user.id, p_phone: digits, p_name: name ?? null, p_store_id: store_id })
+      : await db.rpc("admin_add_person", {
+          p_actor: user.id,
+          p_phone: digits,
+          p_name: name ?? null,
+          p_role: role,
+          p_store_id: store_id ?? null,
+          p_member_role: member_role ?? "staff",
+        });
     if (error) throw new Error(error.message);
 
     // Test environment: a fixed code for testers.csv. Re-adding keeps a code not yet written there.

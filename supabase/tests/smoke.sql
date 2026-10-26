@@ -1039,6 +1039,41 @@ begin
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 
+  -- A shop that delivers itself adds its own delivery partners; they take only that shop's orders
+  declare
+    v_partner uuid := (select id from public.profiles where phone = '919999900097');
+    v_user uuid := (select id from public.profiles where phone = '919999900001');
+    v_rider uuid := (select id from public.profiles where phone = '919999900011');
+    v_shop uuid := (select id from public.stores where code = 'RTS1');
+    v_store uuid := (select id from public.stores where code = 'RC01');
+    v_shop_rider uuid;
+  begin
+    insert into auth.users (phone) values ('919999900090');
+    begin
+      perform public.partner_add_delivery_partner(v_user, '9999900090', 'Not my shop', v_shop);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    begin
+      perform public.partner_add_delivery_partner(v_partner, '9999900011', 'RATION rider', v_shop);
+      raise exception 'expected ALREADY_HAS_ROLE';
+    exception when others then
+      if sqlerrm <> 'ALREADY_HAS_ROLE:rider' then raise; end if;
+    end;
+    v_shop_rider := public.partner_add_delivery_partner(v_partner, '9999900090', 'Shop Rider', v_shop);
+    if (select role from public.profiles where id = v_shop_rider) <> 'rider' then raise exception 'shop rider not a rider'; end if;
+    if not public.rider_serves_store(v_shop_rider, v_shop) or public.rider_serves_store(v_shop_rider, v_store) then raise exception 'shop rider must take only their shop''s orders'; end if;
+    if public.rider_serves_store(v_rider, v_shop) or not public.rider_serves_store(v_rider, v_store) then raise exception 'RATION riders must not take a self-delivering shop''s orders'; end if;
+    -- a shop rider is not shop staff: no access to the shop's orders or listing
+    perform set_config('request.jwt.claim.sub', v_shop_rider::text, true);
+    if public.is_store_member(v_shop) then raise exception 'delivery partners must not be shop staff'; end if;
+    perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    perform public.partner_remove_delivery_partner(v_shop, v_shop_rider);
+    if (select role from public.profiles where id = v_shop_rider) <> 'customer' then raise exception 'removed delivery partner should be an ordinary account'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+  end;
+
   if has_function_privilege('authenticated', 'public.admin_remove_person(uuid, uuid)', 'execute') then
     raise exception 'admin_remove_person must only be callable by the remove-person function';
   end if;

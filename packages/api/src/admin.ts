@@ -243,7 +243,7 @@ const fetchAll = async <T>(page: (from: number, to: number) => PromiseLike<{ dat
 /** Staff operations. Catalogue and settings writes need an admin (RLS); order and stock changes go through staff_* RPCs. */
 // Edge function errors in the same shape as database errors ("ALREADY_HAS_ROLE:rider"), so the
 // console describes both the same way.
-const invokeAdmin = async <T>(client: Client, name: string, body: Record<string, unknown>): Promise<T> => {
+export const invokeAdmin = async <T>(client: Client, name: string, body: Record<string, unknown>): Promise<T> => {
   const { data, error } = await client.functions.invoke<T>(name, { body });
   if (error) {
     const ctx = (error as { context?: Response }).context;
