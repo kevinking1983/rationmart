@@ -155,6 +155,21 @@ Once per computer:
    New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force
    ```
 
+6. Replace the Android build's `ninja.exe` with version 1.12 or newer (the bundled 1.10 cannot
+   handle long paths, so the build stops with `ninja: error: mkdir(...)`):
+
+   ```
+   $cm = "$env:LOCALAPPDATA\Android\Sdk\cmake\3.22.1\bin"
+   Copy-Item "$cm\ninja.exe" "$cm\ninja-old.exe"
+   Invoke-WebRequest https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip -OutFile "$env:TEMP\ninja.zip"
+   Expand-Archive "$env:TEMP\ninja.zip" -DestinationPath "$env:TEMP\ninja" -Force
+   Copy-Item "$env:TEMP\ninja\ninja.exe" "$cm\ninja.exe" -Force
+   ```
+
+If the build says JAVA_HOME or the SDK location is invalid: Android Studio may be installed in
+another folder (for example `Android Studio1`); point JAVA_HOME at its `jbr` folder, open a new
+PowerShell, and run `.\gradlew.bat --stop` in `apps\mobile\android` before building again.
+
 Each time (test environment running, emulator open):
 
 ```
