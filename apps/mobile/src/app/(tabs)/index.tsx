@@ -21,6 +21,7 @@ import { catalogApi } from "@/lib/api/catalog";
 import { useSectionStatus } from "@/lib/api/sections";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
+import { useCategories } from "@/lib/categories";
 
 /** Everyday shelves featured on the home screen, in this order (same list as the website). */
 const FEATURED_SHELVES = [
@@ -48,7 +49,7 @@ export default function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const categories = useQuery({ queryKey: queryKeys.categories, queryFn: catalogApi.categories });
+  const categories = useCategories();
   const banners = useQuery({ queryKey: queryKeys.banners, queryFn: catalogApi.banners });
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   const featured = useMemo(

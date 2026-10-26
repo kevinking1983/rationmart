@@ -321,7 +321,8 @@ export const createAdminApi = (client: Client) => ({
 
   categories: {
     list: async (): Promise<CategoryRow[]> => {
-      const { data, error } = await client.from("categories").select("id, parent_id, name, slug, image_url, sort_order, is_active").order("sort_order");
+      // RATION's tree only: shops' own categories are theirs (partner.categories).
+      const { data, error } = await client.from("categories").select("id, parent_id, name, slug, image_url, sort_order, is_active").is("owner_store_id", null).order("sort_order");
       if (error) throw error;
       return (data ?? []) as CategoryRow[];
     },

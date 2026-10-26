@@ -42,6 +42,9 @@ export interface Product {
 
 // inventory.available is the database's public.available(inventory): free stock, or for a B2B
 // shop that reviews every order, any product it lists (it confirms the stock itself).
+/** Products that can be ordered first, out-of-stock ones after, each group in its given order. */
+const inStockFirst = (list: Product[]): Product[] => [...list.filter((p) => p.available > 0), ...list.filter((p) => p.available <= 0)];
+
 const PRODUCT_COLUMNS =
   "id, slug, name, description, unit_label, mrp, price, images, is_veg, category_id, orderable, image_credit, brands(name), inventory!inner(store_id, quantity, reserved, price_override, listed, available)";
 
@@ -83,10 +86,14 @@ const toProduct = (r: ProductRow): Product => {
 };
 
 export const createCatalogApi = (client: Client) => ({
-  categories: async (): Promise<Category[]> => {
-    const { data, error } = await client.from("categories").select("id, parent_id, name, slug, image_url, sort_order, icon, description").eq("is_active", true).order("sort_order");
+  /**
+   * The category tree for a location's customers: RATION's, or at a B2B shop the shop's own
+   * arrangement (renamed, hidden and reordered categories, and its own). Without a location, RATION's.
+   */
+  categories: async (storeId?: string | null): Promise<Category[]> => {
+    const { data, error } = await client.rpc("store_categories", { p_store_id: storeId || undefined });
     if (error) throw error;
-    return data ?? [];
+    return (data ?? []).map(({ id, parent_id, name, slug, image_url, sort_order, icon, description }) => ({ id, parent_id, name, slug, image_url, sort_order, icon, description }));
   },
 
   banners: async (): Promise<Banner[]> => {
@@ -103,15 +110,16 @@ export const createCatalogApi = (client: Client) => ({
   },
 
   /**
-   * Products stocked at a store. With shelves (category ids), a product appears on every shelf
+   * Products in a store's inventory, out-of-stock ones included (after the rest). With shelves
+   * (category ids), a product appears on every shelf
    * it is linked to (product_categories), in the catalog's shelf order, once even when it sits
    * on several of the requested shelves.
    */
   products: async (storeId: string, categoryIds?: string[], limit = 200): Promise<Product[]> => {
     if (!categoryIds?.length) {
-      const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).eq("inventory.store_id", storeId).eq("inventory.listed", true).limit(limit).order("name");
+      const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).eq("inventory.store_id", storeId).limit(limit).order("name");
       if (error) throw error;
-      return (data as unknown as ProductRow[]).map(toProduct);
+      return inStockFirst((data as unknown as ProductRow[]).map(toProduct));
     }
     const { data, error } = await client
       .from("product_categories")
@@ -119,7 +127,6 @@ export const createCatalogApi = (client: Client) => ({
       .in("category_id", categoryIds)
       .eq("products.is_active", true)
       .eq("products.inventory.store_id", storeId)
-      .eq("products.inventory.listed", true)
       .order("sort_order")
       .limit(limit * 2);
     if (error) throw error;
@@ -131,7 +138,7 @@ export const createCatalogApi = (client: Client) => ({
       out.push(toProduct(row.products));
       if (out.length >= limit) break;
     }
-    return out;
+    return inStockFirst(out);
   },
 
   /** Current price and stock of specific products at a store (refreshes a saved cart). Unstocked products are left out. */

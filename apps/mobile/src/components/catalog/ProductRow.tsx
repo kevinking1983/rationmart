@@ -7,7 +7,7 @@ import type { Product } from "@/lib/api/catalog";
 import { formatInr } from "@ration/shared";
 
 import { AddButton } from "./AddButton";
-import { ProductCard, discountPercent } from "./ProductCard";
+import { ProductCard, discountPercent, isOutOfStock } from "./ProductCard";
 import { ProductImage } from "./ProductImage";
 
 /** Horizontal list row used in search results and category listings. */
@@ -15,7 +15,7 @@ export function ProductRow({ product }: { product: Product }) {
   const off = discountPercent(product);
   return (
     <Pressable onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })} style={styles.row}>
-      <ProductImage uri={product.images[0]} size={72} />
+      <ProductImage uri={product.images[0]} size={72} outOfStock={isOutOfStock(product)} />
       <View style={styles.body}>
         <Typography variant="label" numberOfLines={2}>{product.name}</Typography>
         <Typography variant="caption" tone="muted">{product.unit_label}</Typography>

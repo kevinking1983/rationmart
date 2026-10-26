@@ -15,7 +15,8 @@ export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,
   addresses: (userId: string) => ["addresses", userId] as const,
   servingStore: (lat: number, lng: number) => ["serving-store", lat.toFixed(4), lng.toFixed(4)] as const,
-  categories: ["categories"] as const,
+  /** Per location: a B2B shop arranges its own categories. */
+  categories: (storeId: string | null) => ["categories", storeId ?? "ration"] as const,
   banners: ["banners"] as const,
   products: (storeId: string, categoryId?: string) => ["products", storeId, categoryId ?? "all"] as const,
   product: (slug: string) => ["product", slug] as const,

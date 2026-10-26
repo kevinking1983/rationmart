@@ -3776,6 +3776,12 @@ on conflict (product_id, category_id) do update set sort_order = excluded.sort_o
 
 
 -- Stock: 50 of everything at every store (test stack only)
-insert into public.inventory (store_id, product_id, quantity)
-select s.id, p.id, 50 from public.stores s cross join public.products p
-on conflict do nothing;
+-- (dark stores and godowns already hold every new product with no stock: migration 0029)
+do $$
+begin
+  perform public.set_stock_context('opening');
+  insert into public.inventory (store_id, product_id, quantity)
+  select s.id, p.id, 50 from public.stores s cross join public.products p
+  on conflict (store_id, product_id) do update set quantity = excluded.quantity where public.inventory.quantity = 0;
+  perform public.set_stock_context(null);
+end $$;

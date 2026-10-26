@@ -6,15 +6,16 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
 
-import { AddButton, ProductImage, discountPercent } from "@/components/catalog/ProductCard";
+import { AddButton, ProductImage, discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Empty, Spinner } from "@/components/ui";
 import { catalogApi, queryKeys } from "@/lib/api";
 import { formatInr } from "@ration/shared";
+import { useCategories } from "@/lib/categories";
 
 function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
   const product = useQuery({ queryKey: queryKeys.product(storeId, slug), queryFn: () => catalogApi.product(storeId, slug) });
-  const categories = useQuery({ queryKey: queryKeys.categories, queryFn: catalogApi.categories });
+  const categories = useCategories();
   const p = product.data;
   const path = useMemo(() => {
     const shelf = categories.data?.find((c) => c.id === p?.category_id);
@@ -34,7 +35,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
         </nav>
       ) : null}
       <figure className="flex flex-col items-center gap-2">
-        <ProductImage uri={p.images[0]} alt={p.name} size={360} className="max-w-full" />
+        <ProductImage uri={p.images[0]} alt={p.name} size={360} className="max-w-full" outOfStock={isOutOfStock(p)} />
         {p.images[0] && p.image_credit ? <figcaption className="max-w-[360px] text-center text-[11px] text-muted">{p.image_credit}</figcaption> : null}
         {!p.images[0] ? <figcaption className="text-xs text-muted">Product photo coming soon</figcaption> : null}
       </figure>
@@ -47,6 +48,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
           {off > 0 ? <><span className="text-muted line-through">MRP {formatInr(p.mrp)}</span><span className="font-bold text-success">{off}% OFF</span></> : null}
         </div>
         <p className="text-xs text-muted">Inclusive of all taxes</p>
+        {isOutOfStock(p) ? <p className="mt-3 text-sm font-semibold text-danger">Out of stock at this store right now. Check back soon.</p> : null}
         <div className="mt-5"><AddButton product={p} /></div>
         {p.orderable === false ? <p className="mt-3 text-sm text-muted">We are getting this ready for delivery. It will be available to order soon.</p> : null}
         {p.is_veg !== null ? <p className="mt-4 text-sm text-muted">{p.is_veg ? "🟢 Vegetarian" : "🔴 Non-vegetarian"}</p> : null}

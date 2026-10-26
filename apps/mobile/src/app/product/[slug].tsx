@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDi
 import { CartBar } from "@/components/cart/CartBar";
 import { AddButton } from "@/components/catalog/AddButton";
 import { ProductImage } from "@/components/catalog/ProductImage";
-import { discountPercent } from "@/components/catalog/ProductCard";
+import { discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
 import { Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
@@ -37,7 +37,7 @@ export default function ProductScreen() {
         <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>This product is not available at your store.</Typography>
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
-          <ProductImage uri={p.images[0]} size={width - spacing.lg * 2} style={styles.image} />
+          <ProductImage uri={p.images[0]} size={width - spacing.lg * 2} style={styles.image} outOfStock={isOutOfStock(p)} />
           {p.images[0] && p.image_credit ? <Typography variant="caption" tone="muted" center style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xs }}>{p.image_credit}</Typography> : null}
           <View style={styles.body}>
             {p.brand_name ? <Typography variant="label" tone="muted">{p.brand_name}</Typography> : null}
@@ -54,6 +54,7 @@ export default function ProductScreen() {
               <AddButton product={p} />
             </View>
             {p.orderable === false ? <Typography variant="caption" tone="muted">We are getting this ready for delivery. It will be available to order soon.</Typography> : null}
+            {isOutOfStock(p) ? <Typography variant="label" tone="danger">Out of stock at this store right now. Check back soon.</Typography> : null}
             {p.is_veg !== null ? (
               <View style={styles.row}>
                 <View style={[styles.vegMark, { borderColor: p.is_veg ? colors.success : colors.danger }]}>

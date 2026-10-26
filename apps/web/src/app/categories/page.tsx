@@ -1,16 +1,15 @@
 "use client";
 
 import { buildCategoryTree, categoryIcon } from "@ration/api";
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo } from "react";
 
 import { CategoryTile } from "@/components/catalog/CategoryTile";
 import { Spinner } from "@/components/ui";
-import { catalogApi, queryKeys } from "@/lib/api";
+import { useCategories } from "@/lib/categories";
 
 export default function CategoriesPage() {
-  const categories = useQuery({ queryKey: queryKeys.categories, queryFn: catalogApi.categories });
+  const categories = useCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   if (categories.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
   return (

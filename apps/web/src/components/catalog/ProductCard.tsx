@@ -8,9 +8,20 @@ import { selectQuantity, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { formatInr } from "@ration/shared";
 
+/** In the store's inventory but nothing to sell right now (coming-soon products are shown as such instead). */
+export const isOutOfStock = (p: Pick<Product, "available" | "orderable">) => p.orderable !== false && p.available <= 0;
+
 export const discountPercent = (p: Pick<Product, "mrp" | "price">) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
 
-export function ProductImage({ uri, alt, size = 160, className = "" }: { uri?: string | null; alt: string; size?: number; className?: string }) {
+export function ProductImage({ uri, alt, size = 160, className = "", outOfStock }: { uri?: string | null; alt: string; size?: number; className?: string; outOfStock?: boolean }) {
+  if (outOfStock) {
+    return (
+      <span className="relative inline-block" style={{ width: size, height: size }}>
+        <ProductImage uri={uri} alt={alt} size={size} className={`opacity-60 grayscale ${className}`} />
+        <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded bg-ink/80 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Out of stock</span>
+      </span>
+    );
+  }
   if (!uri) {
     return (
       <div className={`grid place-items-center rounded-xl bg-primary-tint text-primary-light ${className}`} style={{ width: size, height: size }} aria-hidden>
@@ -46,11 +57,12 @@ export function AddButton({ product, compact }: { product: Product; compact?: bo
 
 export function ProductCard({ product }: { product: Product }) {
   const off = discountPercent(product);
+  const out = isOutOfStock(product);
   return (
-    <article className="flex flex-col gap-1 rounded-card border border-border bg-surface p-3">
+    <article className={`flex flex-col gap-1 rounded-card border border-border bg-surface p-3 ${out ? "text-muted" : ""}`}>
       <Link href={`/product/${product.slug}`} className="relative self-center">
-        <ProductImage uri={product.images[0]} alt={product.name} size={140} />
-        {off > 0 ? <span className="absolute left-0 top-0 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-ink">{off}% OFF</span> : null}
+        <ProductImage uri={product.images[0]} alt={product.name} size={140} outOfStock={out} />
+        {off > 0 && !out ? <span className="absolute left-0 top-0 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-ink">{off}% OFF</span> : null}
       </Link>
       <Link href={`/product/${product.slug}`} className="line-clamp-2 min-h-[2.5rem] text-sm font-medium hover:text-primary">{product.name}</Link>
       <span className="text-xs text-muted">{product.unit_label}</span>

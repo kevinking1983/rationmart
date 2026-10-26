@@ -38,13 +38,35 @@ export interface ListingRow {
   products: { name: string; unit_label: string; mrp: number; price: number; images: string[]; owner_store_id: string | null; is_active: boolean; admin_hidden: boolean; tax_rate: number; description: string | null; category_id: string } | null;
 }
 
+/** A category in a location's tree as its console sees it (store_categories with p_all). */
+export interface ShopCategory {
+  id: string;
+  parent_id: string | null;
+  /** The name customers of this location see. */
+  name: string;
+  slug: string;
+  sort_order: number;
+  /** The shop's own category (not RATION's). */
+  own: boolean;
+  hidden: boolean;
+  /** RATION's name, for RATION categories (shown when the shop renamed one). */
+  ration_name: string | null;
+}
+
 /** Bulk edits on a shop's listing (database partner_bulk_update). */
 export type BulkAction = "offer" | "stop" | "remove" | "price_ration" | "price_off_mrp" | "price_vs_ration" | "stock";
 
 export interface ListingImportRow {
   /** The CSV line, echoed back with errors. */
   line: number;
-  product_id: string;
+  /** Found by product_id, else by name (and unit when given). */
+  product_id?: string;
+  name?: string;
+  unit?: string;
+  /** A shop's new own item: the category and sub category it goes on, and its MRP (paise). */
+  category?: string;
+  sub_category?: string;
+  mrp?: number | null;
   /** Paise; null = RATION's price (own items: keep the item's price). */
   price: number | null;
   /** null = unchanged. */
@@ -182,7 +204,7 @@ export const createPartnerApi = (client: Client) => ({
     if (error) throw error;
   },
 
-  /** Adds every active RATION catalogue product the shop does not have (offered, at RATION's price, no stock). */
+  /** Adds every active RATION catalogue product the location does not have (offered, at RATION's price, no stock). */
   fillCatalogue: async (storeId: string): Promise<number> => {
     const { data, error } = await client.rpc("partner_fill_catalogue", { p_store_id: storeId });
     if (error) throw error;
@@ -190,7 +212,7 @@ export const createPartnerApi = (client: Client) => ({
   },
 
   /**
-   * One change for many products: offer, stop offering, remove, RATION price, value % off MRP,
+   * One change for many products at a location (a shop, or for admins any location): offer, stop offering, remove, RATION price, value % off MRP,
    * value % above (or, negative, below) RATION price, or set stock to value. Sent in chunks.
    */
   bulkUpdate: async (storeId: string, productIds: string[], action: BulkAction, value?: number): Promise<{ changed: number; skipped: number }> => {
@@ -206,17 +228,56 @@ export const createPartnerApi = (client: Client) => ({
   },
 
   /** Rows from the listing CSV; bad rows come back as errors and the rest apply. */
-  importListing: async (storeId: string, rows: ListingImportRow[]): Promise<{ added: number; updated: number; errors: { line: number; error: string }[] }> => {
-    const out = { added: 0, updated: 0, errors: [] as { line: number; error: string }[] };
+  importListing: async (storeId: string, rows: ListingImportRow[]): Promise<{ added: number; updated: number; created: number; errors: { line: number; error: string }[] }> => {
+    const out = { added: 0, updated: 0, created: 0, errors: [] as { line: number; error: string }[] };
     for (let i = 0; i < rows.length; i += 1000) {
       const { data, error } = await client.rpc("partner_import_listing", { p_store_id: storeId, p_rows: rows.slice(i, i + 1000) as unknown as Json });
       if (error) throw error;
       const r = data as unknown as typeof out;
       out.added += r.added;
       out.updated += r.updated;
+      out.created += r.created ?? 0;
       out.errors.push(...r.errors);
     }
     return out;
+  },
+
+  /** The location's category tree for its console, hidden categories included. */
+  categories: async (storeId: string): Promise<ShopCategory[]> => {
+    const { data, error } = await client.rpc("store_categories", { p_store_id: storeId, p_all: true });
+    if (error) throw error;
+    return (data ?? []).map(({ id, parent_id, name, slug, sort_order, own, hidden, ration_name }) => ({ id, parent_id, name, slug, sort_order, own, hidden, ration_name }));
+  },
+
+  /** Rename (empty = RATION's name), hide or show, and reorder a category for this shop only. */
+  setCategory: async (storeId: string, categoryId: string, name: string | null, hidden: boolean, sortOrder?: number | null): Promise<void> => {
+    const { error } = await client.rpc("partner_set_category", { p_store_id: storeId, p_category_id: categoryId, p_name: name ?? undefined, p_hidden: hidden, p_sort_order: sortOrder ?? undefined });
+    if (error) throw error;
+  },
+
+  /** The shop's own category: a department (no parent) or under a category, three levels at most. */
+  addCategory: async (storeId: string, parentId: string | null, name: string): Promise<string> => {
+    const { data, error } = await client.rpc("partner_add_category", { p_store_id: storeId, p_parent_id: parentId ?? undefined, p_name: name });
+    if (error) throw error;
+    return data as string;
+  },
+
+  deleteCategory: async (storeId: string, categoryId: string): Promise<void> => {
+    const { error } = await client.rpc("partner_delete_category", { p_store_id: storeId, p_category_id: categoryId });
+    if (error) throw error;
+  },
+
+  /** Moves the shop's own item to another category of its tree. */
+  moveItem: async (productId: string, categoryId: string): Promise<void> => {
+    const { error } = await client.rpc("partner_move_item", { p_product_id: productId, p_category_id: categoryId });
+    if (error) throw error;
+  },
+
+  /** Takes everything off the location's listing except products open orders hold. */
+  clearListing: async (storeId: string): Promise<{ changed: number; skipped: number }> => {
+    const { data, error } = await client.rpc("partner_clear_listing", { p_store_id: storeId });
+    if (error) throw error;
+    return data as unknown as { changed: number; skipped: number };
   },
 
   dashboard: async (storeId: string): Promise<ShopDashboard> => {
@@ -349,6 +410,8 @@ export const describePartnerError = (e: unknown): string => {
     TOO_MANY: "Too many products at once. Narrow the selection and try again.",
     NOT_FOUND: "Not found. Refresh and try again.",
     SHOP_ITEM: "That item belongs to another shop.",
+    NOT_EMPTY: "Move or remove what is in this category first (its sub categories and your items on it).",
+    TOO_DEEP: "Categories go three levels deep at most (department, category, sub category).",
   };
   return map[code] ?? m;
 };

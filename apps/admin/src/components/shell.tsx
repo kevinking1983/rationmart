@@ -94,6 +94,7 @@ const PARTNER_NAV: NavGroup[] = [
     title: "Products",
     items: [
       ["/partner/listing", "Listing and prices"],
+      ["/partner/categories", "Categories"],
       ["/partner/stock", "Stock register"],
     ],
   },

@@ -123,6 +123,18 @@ Business Console, **Sections**:
 - **Store staff** work only at the locations they are added to (Stores > Staff, or the location
   chosen when adding them on People): those locations' orders, photo orders and cash. They have no
   stock access.
+- **Inventory** (admins): pick any location (dark store, godown or B2B shop). Every location
+  starts with the whole RATION catalogue at RATION's prices, and new catalogue products are added
+  to every dark store and godown with no stock (shops add them with *Add all RATION products not
+  here*). Change what each location offers, its prices (empty = RATION's price) and stock, with
+  department and category filters, Category and Sub category columns, bulk changes, **Clear all**
+  (type CLEAR; products open orders hold stay), and spreadsheets: **Sample CSV** shows the format,
+  **Download (CSV)** gives the full inventory, **Upload CSV** applies it (rows found by product_id,
+  or by name and unit; at a shop, a new name with mrp, your_price, category and sub_category
+  becomes the shop's own item).
+- Customers see every product in their location's inventory: those with no free stock (or not
+  offered) show as **out of stock, in black and white**, after the rest. Removing a product from
+  the inventory hides it.
 - **Stock register** (admins only; support agents change stock through a ticket): record goods
   received (with supplier bill number and unit cost), returns, goods sent out, damage, transfers
   between locations and physical counts. Every change to stock,
@@ -154,11 +166,15 @@ Business Console, **Sections**:
      and **Offer**, **Stop offering**, **Remove from shop** (stock written off; not products open
      orders hold), set **Price** (% below MRP, % above or below RATION's price, or back to RATION's
      price; whole rupees, never above MRP) or **Set stock**. One by one: price, stock, offered.
-     **Download spreadsheet** / **Upload spreadsheet** to edit the whole listing in Excel or Google
-     Sheets (your_price empty = RATION's price; keep product_id). **Add a RATION product**, **Add
-     all RATION products you don't have** (new catalogue products, or ones removed earlier), and
+     The same spreadsheet tools, Clear all and category columns as on Inventory (above).
+     **Add a RATION product**, **Add all RATION products not here** (new catalogue products, or
+     ones removed earlier), and
      **Add your own item** (not in the catalogue; live at once, sold only in that shop; admins can
      hide any).
+   - **Categories**: the shop arranges the categories its own customers see: rename, hide or
+     reorder RATION's departments, categories and sub categories, and add its own (three levels at
+     most; own ones can be deleted once empty). Only that shop changes. Own items go on any of
+     these, and can be moved later (Edit item).
    - **Stock register**: goods received (supplier bill, cost), sent out, damaged, returned and
      counted, with the history of every change; no reasons or confirmations needed.
    - **Team**: the owner adds and removes staff (admins also add owners). **Delivery partners**:

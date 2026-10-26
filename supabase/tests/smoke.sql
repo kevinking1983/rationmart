@@ -1192,6 +1192,89 @@ begin
     if (select order_mode <> 'auto' or confirm_minutes <> 60 from public.stores where id = v_shop) then raise exception 'admin shop settings not saved'; end if;
     perform set_config('request.jwt.claim.sub', '', true);
   end;
+  -- Location inventory (0029): every location starts with the catalogue, admins edit dark stores and
+  -- godowns with the listing tools, store staff cannot, imports find products by name and create a
+  -- shop's own items on a sub category, and a location can be cleared
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+    v_staff uuid := (select id from public.profiles where phone = '919999900098');
+    v_owner uuid := (select id from public.profiles where phone = '919999900081');
+    v_shop uuid := (select id from public.stores where code = 'RTT1');
+    v_dark uuid;
+    v_new uuid;
+    v_dal uuid := (select id from public.products where slug = 'toor-dal');
+    v_sub record;
+    v_res jsonb;
+  begin
+    insert into public.stores (name, code, address, lat, lng, kind) values ('Smoke Dark Store', 'DSX1', 'Lane 1', 12.9, 77.5, 'dark_store') returning id into v_dark;
+    if (select count(*) from public.inventory where store_id = v_dark and quantity = 0)
+       <> (select count(*) from public.products where owner_store_id is null and is_active) then
+      raise exception 'a new dark store should start with the whole catalogue, out of stock';
+    end if;
+    insert into public.products (category_id, name, slug, unit_label, mrp, price)
+    values ((select category_id from public.products where id = v_dal), 'Smoke New Product', 'smoke-new-product', '1 kg', 10000, 9000) returning id into v_new;
+    if not exists (select 1 from public.inventory where store_id = v_dark and product_id = v_new) then raise exception 'new catalogue products should reach dark stores'; end if;
+    if exists (select 1 from public.inventory where store_id = v_shop and product_id = v_new) then raise exception 'new catalogue products must not be pushed into shops'; end if;
+    -- shown, not hidden: unlisted products come back from search with nothing available
+    update public.inventory set listed = false where store_id = v_dark and product_id = v_new;
+    if (select available from public.search_products(v_dark, 'Smoke New Product') where id = v_new) <> 0 then raise exception 'out-of-stock products should still be found'; end if;
+
+    perform set_config('request.jwt.claim.sub', v_staff::text, true);
+    begin
+      perform public.partner_bulk_update(v_dark, array[v_dal], 'stock', 5);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.partner_set_listing(v_dark, v_dal, 9, 15000, true);
+    if (select quantity <> 9 or price_override <> 15000 from public.inventory where store_id = v_dark and product_id = v_dal) then raise exception 'admin listing edit at a dark store failed'; end if;
+    v_res := public.partner_import_listing(v_dark, jsonb_build_array(
+      jsonb_build_object('line', 2, 'name', 'Smoke New Product', 'unit', '1 KG', 'stock', 4),
+      jsonb_build_object('line', 3, 'name', 'Not A Real Product', 'mrp', 1000, 'price', 900, 'sub_category', 'Anything')));
+    if (v_res->>'updated')::int <> 1 or v_res->'errors'->0->>'error' <> 'NOT_IN_CATALOGUE' then raise exception 'dark store import: %', v_res; end if;
+    v_res := public.partner_clear_listing(v_dark);
+    if exists (select 1 from public.inventory where store_id = v_dark) then raise exception 'clear all left products: %', v_res; end if;
+
+    -- a shop's import creates its own item on a category > sub category
+    select c.name as sub, pc.name as cat into v_sub from public.categories c join public.categories pc on pc.id = c.parent_id
+     where not exists (select 1 from public.categories x where x.parent_id = c.id) and pc.parent_id is not null limit 1;
+    perform set_config('request.jwt.claim.sub', v_owner::text, true);
+    v_res := public.partner_import_listing(v_shop, jsonb_build_array(
+      jsonb_build_object('line', 2, 'name', 'Smoke House Masala', 'unit', '100 g', 'category', v_sub.cat, 'sub_category', v_sub.sub, 'mrp', 6000, 'price', 5500, 'stock', 6),
+      jsonb_build_object('line', 3, 'name', 'Smoke Odd Item', 'unit', '1 pc', 'sub_category', 'No Such Shelf', 'mrp', 6000, 'price', 5500)));
+    if (v_res->>'created')::int <> 1 or v_res->'errors'->0->>'error' <> 'UNKNOWN_CATEGORY' then raise exception 'shop import: %', v_res; end if;
+    if not exists (select 1 from public.inventory i join public.products p on p.id = i.product_id where i.store_id = v_shop and p.name = 'Smoke House Masala' and p.owner_store_id = v_shop and i.quantity = 6) then
+      raise exception 'imported own item not created with its stock';
+    end if;
+
+    -- the shop arranges categories for its own customers only
+    declare
+      v_dept uuid := (select id from public.categories where parent_id is null and owner_store_id is null order by sort_order limit 1);
+      v_own uuid;
+      v_item uuid := (select id from public.products where name = 'Smoke House Masala' and owner_store_id = v_shop);
+    begin
+      perform public.partner_set_category(v_shop, v_dept, 'Our Staples', false, 0);
+      if (select name from public.store_categories(v_shop) where id = v_dept) <> 'Our Staples' then raise exception 'shop rename not applied'; end if;
+      if (select name from public.store_categories(null) where id = v_dept) = 'Our Staples' then raise exception 'shop rename leaked into RATION''s tree'; end if;
+      perform public.partner_set_category(v_shop, v_dept, null, true);
+      if exists (select 1 from public.store_categories(v_shop) where id = v_dept) then raise exception 'hidden category still shown'; end if;
+      if not (select hidden from public.store_categories(v_shop, true) where id = v_dept) then raise exception 'console should list hidden categories'; end if;
+      v_own := public.partner_add_category(v_shop, null, 'House Specials');
+      v_own := public.partner_add_category(v_shop, v_own, 'Masalas');
+      if not exists (select 1 from public.store_categories(v_shop) where id = v_own and own) then raise exception 'own category missing'; end if;
+      if exists (select 1 from public.store_categories((select id from public.stores where code = 'RTS1')) where id = v_own) then raise exception 'own category leaked to another shop'; end if;
+      perform public.partner_move_item(v_item, v_own);
+      begin
+        perform public.partner_delete_category(v_shop, v_own);
+        raise exception 'expected NOT_EMPTY';
+      exception when others then
+        if sqlerrm not like 'NOT_EMPTY%' then raise; end if;
+      end;
+    end;
+    perform set_config('request.jwt.claim.sub', '', true);
+  end;
+
   if has_function_privilege('authenticated', 'public.partner_add_staff(uuid, text, text, uuid)', 'execute')
      or has_function_privilege('authenticated', 'public.fill_shop_catalogue(uuid)', 'execute') then
     raise exception 'partner_add_staff and fill_shop_catalogue must not be callable by authenticated';

@@ -15,6 +15,7 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
+import { useCategories } from "@/lib/categories";
 
 const RAIL_WIDTH = 84;
 
@@ -26,7 +27,7 @@ export default function CategoryScreen() {
   const { slug, sub } = useLocalSearchParams<{ slug: string; sub?: string }>();
   const { width } = useWindowDimensions();
   const storeId = useLocation((s) => s.store?.id ?? "");
-  const categories = useQuery({ queryKey: queryKeys.categories, queryFn: catalogApi.categories });
+  const categories = useCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   const path = useMemo(() => categoryPath(tree, slug), [tree, slug]);
   const node = path[path.length - 1];

@@ -11,6 +11,7 @@ import { ProductCard } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Spinner } from "@/components/ui";
 import { catalogApi, queryKeys } from "@/lib/api";
+import { useCategories } from "@/lib/categories";
 
 const RAIL_SIZE = 12;
 /** Everyday shelves featured on the home page, in this order. Missing or empty shelves are skipped. */
@@ -48,7 +49,7 @@ function ShelfRail({ storeId, shelf, parent }: { storeId: string; shelf: Categor
 }
 
 function Storefront({ storeId }: { storeId: string }) {
-  const categories = useQuery({ queryKey: queryKeys.categories, queryFn: catalogApi.categories });
+  const categories = useCategories();
   const banners = useQuery({ queryKey: queryKeys.banners, queryFn: catalogApi.banners });
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   const featured = useMemo(

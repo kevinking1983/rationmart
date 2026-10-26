@@ -14,21 +14,25 @@ interface Props {
   width?: number;
 }
 
+/** In the store's inventory but nothing to sell right now (coming-soon products are shown as such instead). */
+export const isOutOfStock = (p: Pick<Product, "available" | "orderable">) => p.orderable !== false && p.available <= 0;
+
 export const discountPercent = (p: Pick<Product, "mrp" | "price">) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
 
 export function ProductCard({ product, width = 150 }: Props) {
   const off = discountPercent(product);
+  const out = isOutOfStock(product);
   return (
     <Pressable onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })} style={[styles.card, { width }]}>
       <View>
-        <ProductImage uri={product.images[0]} size={width - spacing.md * 2} style={styles.image} />
-        {off > 0 ? (
+        <ProductImage uri={product.images[0]} size={width - spacing.md * 2} style={styles.image} outOfStock={out} />
+        {off > 0 && !out ? (
           <View style={styles.badge}>
             <Typography variant="caption" weight="bold" style={{ color: colors.textOnAccent }}>{off}% OFF</Typography>
           </View>
         ) : null}
       </View>
-      <Typography variant="label" numberOfLines={2} style={styles.name}>{product.name}</Typography>
+      <Typography variant="label" numberOfLines={2} tone={out ? "muted" : "default"} style={styles.name}>{product.name}</Typography>
       <Typography variant="caption" tone="muted">{product.unit_label}</Typography>
       <View style={styles.footer}>
         <View>

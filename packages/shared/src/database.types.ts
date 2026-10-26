@@ -113,14 +113,14 @@ isOneToOne: true
                   ]
                 },"categories": {
                   Row: {
-                    "description": string | null,"icon": string | null,"id": string,"image_url": string | null,"is_active": boolean,"name": string,"parent_id": string | null,"slug": string,"sort_order": number
+                    "description": string | null,"icon": string | null,"id": string,"image_url": string | null,"is_active": boolean,"name": string,"owner_store_id": string | null,"parent_id": string | null,"slug": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "description"?: string | null,"icon"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean,"name": string,"parent_id"?: string | null,"slug": string,"sort_order"?: number
+                    "description"?: string | null,"icon"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean,"name": string,"owner_store_id"?: string | null,"parent_id"?: string | null,"slug": string,"sort_order"?: number
                   }
                   Update: {
-                    "description"?: string | null,"icon"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean,"name"?: string,"parent_id"?: string | null,"slug"?: string,"sort_order"?: number
+                    "description"?: string | null,"icon"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean,"name"?: string,"owner_store_id"?: string | null,"parent_id"?: string | null,"slug"?: string,"sort_order"?: number
                   }
                   Relationships: [
                     {
@@ -857,6 +857,27 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"partner_move_item":
+{ Args: { "p_category_id": string,"p_product_id": string }; Returns: undefined
+                           },
+"partner_delete_category":
+{ Args: { "p_category_id": string,"p_store_id": string }; Returns: undefined
+                           },
+"partner_add_category":
+{ Args: { "p_name": string,"p_parent_id"?: string,"p_store_id": string }; Returns: string
+                           },
+"partner_set_category":
+{ Args: { "p_category_id": string,"p_hidden"?: boolean,"p_name"?: string,"p_sort_order"?: number,"p_store_id": string }; Returns: undefined
+                           },
+"store_categories":
+{ Args: { "p_store_id"?: string,"p_all"?: boolean }; Returns: { "id": string,"parent_id": string | null,"name": string,"slug": string,"image_url": string | null,"sort_order": number,"icon": string | null,"description": string | null,"own": boolean,"hidden": boolean,"ration_name": string | null }[]
+                           },
+"can_edit_listing":
+{ Args: { "p_store_id": string }; Returns: boolean
+                           },
+"partner_clear_listing":
+{ Args: { "p_store_id": string }; Returns: Json
+                           },
 "partner_dashboard":
 { Args: { "p_store_id": string }; Returns: Json
                            },

@@ -17,7 +17,8 @@ export const supportApi = createSupportApi(supabase);
 export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,
   addresses: (userId: string) => ["addresses", userId] as const,
-  categories: ["categories"] as const,
+  /** Per location: a B2B shop arranges its own categories. */
+  categories: (storeId: string | null) => ["categories", storeId ?? "ration"] as const,
   banners: ["banners"] as const,
   products: (storeId: string, scope = "all") => ["products", storeId, scope] as const,
   product: (storeId: string, slug: string) => ["product", storeId, slug] as const,

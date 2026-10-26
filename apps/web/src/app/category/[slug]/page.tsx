@@ -12,6 +12,7 @@ import { ProductGrid } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Empty, Spinner } from "@/components/ui";
 import { catalogApi, queryKeys } from "@/lib/api";
+import { useCategories } from "@/lib/categories";
 
 function Breadcrumbs({ path }: { path: CategoryNode[] }) {
   return (
@@ -70,7 +71,7 @@ function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; 
 
 function CategoryListing({ storeId, slug }: { storeId: string; slug: string }) {
   const params = useSearchParams();
-  const categories = useQuery({ queryKey: queryKeys.categories, queryFn: catalogApi.categories });
+  const categories = useCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   const path = useMemo(() => categoryPath(tree, slug), [tree, slug]);
 

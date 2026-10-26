@@ -1,5 +1,4 @@
 import { buildCategoryTree, categoryIcon } from "@ration/api";
-import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 
@@ -7,12 +6,11 @@ import { CartBar } from "@/components/cart/CartBar";
 import { CategoryTile } from "@/components/catalog/CategoryTile";
 import { Screen, Typography } from "@/components/ui";
 import { colors, spacing } from "@/constants/theme";
-import { catalogApi } from "@/lib/api/catalog";
-import { queryKeys } from "@/lib/query";
+import { useCategories } from "@/lib/categories";
 
 export default function CategoriesScreen() {
   const { width } = useWindowDimensions();
-  const categories = useQuery({ queryKey: queryKeys.categories, queryFn: catalogApi.categories });
+  const categories = useCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   const tileWidth = Math.floor((width - spacing.lg * 2) / 4);
 
