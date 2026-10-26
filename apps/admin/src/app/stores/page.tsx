@@ -205,7 +205,8 @@ function SlotWindows({ store }: { store: StoreRow }) {
 const showPhone = (phone: string | null | undefined) => (phone ? `+${phone.slice(0, 2)} ${phone.slice(2)}` : "—");
 
 /** A retailer's owner and staff: they log in to the Business Console and see only this shop. */
-function RetailerStaff({ store }: { store: StoreRow }) {
+function LocationStaff({ store }: { store: StoreRow }) {
+  const retailer = store.kind === "retailer";
   const qc = useQueryClient();
   const members = useQuery({ queryKey: qk.retailerMembers(store.id), queryFn: () => admin.retailers.members(store.id) });
   const [phone, setPhone] = useState("");
@@ -223,8 +224,13 @@ function RetailerStaff({ store }: { store: StoreRow }) {
   });
   const remove = useMutation({ mutationFn: (userId: string) => admin.retailers.removeMember(store.id, userId), onSuccess: refresh, onError: (e) => setError(describeError(e)) });
   return (
-    <Card title={`Retailer staff · ${store.name}`}>
-      <p className="mb-3 text-sm text-muted">They log in to this console with their mobile number and see only this shop: its orders, listing and photo orders. Each person must log in to the RATION app or website once before you add them.</p>
+    <Card title={`Staff · ${store.name}`}>
+      <p className="mb-3 text-sm text-muted">
+        {retailer
+          ? "The shop's owner and staff log in to this console with their mobile number and see only this shop: its orders, listing and photo orders."
+          : "RATION store staff work only at the locations they are added to: those locations' orders, photo orders and cash. They cannot change stock."}{" "}
+        Add new people on People first, or add an existing account here by their number.
+      </p>
       {members.isLoading ? <Spinner /> : (
         <Table head={["Name", "Phone", "Role", ""]}>
           {(members.data ?? []).map((m) => (
@@ -238,7 +244,7 @@ function RetailerStaff({ store }: { store: StoreRow }) {
           <tr className="bg-surface-muted/50">
             <td className="px-3 py-2 text-muted" />
             <td className="px-3 py-2"><input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} maxLength={12} placeholder="10-digit mobile" className="h-8 w-36 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label="New member's mobile number" /></td>
-            <td className="px-3 py-2"><select value={role} onChange={(e) => setRole(e.target.value as "owner" | "staff")} className="h-8 rounded border border-border bg-surface px-2 text-sm" aria-label="New member's role"><option value="staff">Staff</option><option value="owner">Owner</option></select></td>
+            <td className="px-3 py-2">{retailer ? <select value={role} onChange={(e) => setRole(e.target.value as "owner" | "staff")} className="h-8 rounded border border-border bg-surface px-2 text-sm" aria-label="New member's role"><option value="staff">Staff</option><option value="owner">Owner</option></select> : <span className="text-sm text-muted">Store staff</span>}</td>
             <td className="px-3 py-2 text-right"><Button size="sm" loading={add.isPending} onClick={() => add.mutate()}>+ Add</Button></td>
           </tr>
         </Table>
@@ -254,24 +260,24 @@ const eta = (s: StoreRow) => (s.kind === "dark_store" ? `${s.promised_minutes} m
 export default function StoresPage() {
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
   const [editing, setEditingState] = useState<Partial<StoreRow> | null>(null);
-  // A retailer's staff on their own, without the store form ("Staff" in the list).
+  // A location's staff on their own, without the store form ("Staff" in the list).
   const [staffOf, setStaffOfState] = useState<StoreRow | null>(null);
   // The form and boxes open at the top of the page, so bring them into view.
   const setEditing = (s: Partial<StoreRow> | null) => { setStaffOfState(null); setEditingState(s); if (s) window.scrollTo({ top: 0, behavior: "smooth" }); };
   const setStaffOf = (s: StoreRow) => { setEditingState(null); setStaffOfState(s); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const editingGodown = editing?.id && editing.kind === "godown" ? (editing as StoreRow) : null;
-  const editingRetailer = staffOf ?? (editing?.id && editing.kind === "retailer" ? (editing as StoreRow) : null);
+  const staffStore = staffOf ?? (editing?.id ? (editing as StoreRow) : null);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Stores</h1><Button onClick={() => setEditing({ kind: "dark_store", is_open: true, service_radius_m: 3000, auto_assign_riders: true, assign_radius_m: 5000, promised_minutes: 15, slot_lead_days: 1, slot_days: 3, opens_at: "06:00", closes_at: "23:59" })}>+ New store</Button></div>
       {editing ? <Card title={editing.id ? "Edit store" : "New store"}><StoreForm key={editing.id ?? "new"} initial={editing} onDone={() => setEditing(null)} /></Card> : null}
       {editingGodown ? <SlotWindows key={editingGodown.id} store={editingGodown} /> : null}
-      {editingRetailer ? <RetailerStaff key={editingRetailer.id} store={editingRetailer} /> : null}
-      {staffOf ? <Button variant="secondary" onClick={() => setStaffOfState(null)}>Close retailer staff</Button> : null}
+      {staffStore ? <LocationStaff key={staffStore.id} store={staffStore} /> : null}
+      {staffOf ? <Button variant="secondary" onClick={() => setStaffOfState(null)}>Close staff</Button> : null}
       {stores.isLoading ? <Spinner /> : (
         <Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "Open", ""]}>
           {(stores.data ?? []).map((s) => (
-            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span></td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{s.opens_at.slice(0, 5)}–{s.closes_at.slice(0, 5)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.is_open ? "Yes" : "No"}</td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button> : null}<Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
+            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span></td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{s.opens_at.slice(0, 5)}–{s.closes_at.slice(0, 5)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.is_open ? "Yes" : "No"}</td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2"><Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
           ))}
         </Table>
       )}

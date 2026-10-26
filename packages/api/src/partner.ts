@@ -9,7 +9,7 @@ export interface PartnerStore {
   id: string;
   name: string;
   code: string;
-  kind: string;
+  kind: "dark_store" | "godown" | "retailer";
   delivery_mode: "self" | "ration";
   confirm_minutes: number;
   is_open: boolean;

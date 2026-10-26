@@ -1,6 +1,6 @@
 import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared";
 
-import type { Client } from "./client";
+import { sessionUserId, type Client } from "./client";
 
 export interface OrderItem {
   id: string;
@@ -161,7 +161,9 @@ export const createOrdersApi = (client: Client) => ({
     invoke<{ order_id: string; status: OrderStatus; refund_online: number }>(client, "cancel-order", { order_id, reason }),
 
   list: async (): Promise<Order[]> => {
-    const { data, error } = await client.from("orders").select(ORDER_COLUMNS).order("created_at", { ascending: false }).limit(50);
+    const uid = await sessionUserId(client);
+    if (!uid) return [];
+    const { data, error } = await client.from("orders").select(ORDER_COLUMNS).eq("user_id", uid).order("created_at", { ascending: false }).limit(50);
     if (error) throw error;
     return (data ?? []) as unknown as Order[];
   },

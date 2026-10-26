@@ -297,6 +297,7 @@ const syncConsoleTesters = () => {
       if (at !== -1) counts.removed++;
       lines = lines.filter((l) => phoneOf(l) !== r.phone);
     } else if (at === -1) {
+      if (r.code === "000000") continue; // a role change for someone not in the file
       lines.push(`${r.phone.slice(2)},${r.name},${r.role},${r.code}`);
       counts.added++;
     } else {

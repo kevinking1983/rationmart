@@ -1,4 +1,4 @@
-import type { Client } from "./client";
+import { sessionUserId, type Client } from "./client";
 
 export interface Profile {
   id: string;
@@ -39,7 +39,9 @@ export const createProfileApi = (client: Client) => ({
   },
 
   walletTransactions: async (): Promise<WalletTx[]> => {
-    const { data, error } = await client.from("wallet_transactions").select("id, amount, kind, note, created_at").order("created_at", { ascending: false }).limit(100);
+    const uid = await sessionUserId(client);
+    if (!uid) return [];
+    const { data, error } = await client.from("wallet_transactions").select("id, amount, kind, note, created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(100);
     if (error) throw error;
     return data ?? [];
   },

@@ -120,8 +120,12 @@ Business Console, **Sections**:
 - Godown delivery slots: edit the godown and add its windows (e.g. 09:00 to 13:00, capacity 30).
   "First slot" is how many days after today the earliest slot is; "days of slots" how many days
   are offered. Slots starting within 2 hours are not offered.
-- **Stock register**: record goods received (with supplier bill number and unit cost), returns,
-  goods sent out, damage, transfers between locations and physical counts. Every change to stock,
+- **Store staff** work only at the locations they are added to (Stores > Staff, or the location
+  chosen when adding them on People): those locations' orders, photo orders and cash. They have no
+  stock access.
+- **Stock register** (admins only; support agents change stock through a ticket): record goods
+  received (with supplier bill number and unit cost), returns, goods sent out, damage, transfers
+  between locations and physical counts. Every change to stock,
   including sales when an order is delivered, is logged with who did it. Stock cannot go below what
   open orders are holding.
 

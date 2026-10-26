@@ -96,7 +96,8 @@ Then, logged in to the Business Console as admin:
    windows) and each retailer (Retailer: who delivers, minimum order, confirm time), with their
    exact addresses, location (right-click the place in Google Maps, copy the numbers and paste
    them into "Location from Google Maps") and delivery radius.
-2. **Stores > Retailer staff**: link each retailer's partner tester to their shop.
+2. **Stores > Staff** on each location: add your `staff` testers to the dark store or godown they
+   work at (they see only that location), and each retailer's `partner` tester to their shop.
 3. **Stock register**: record the opening stock (intake) at the dark store and godown. Products
    only show to customers where there is stock.
 4. **Sections**: all three sections are on and invite-only; every tester is already invited.

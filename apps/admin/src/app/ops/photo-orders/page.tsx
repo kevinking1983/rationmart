@@ -1,22 +1,21 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { PhotoQueue } from "@/components/photo-orders";
 import { Select, Spinner } from "@/components/ui";
-import { KIND_LABEL, admin, qk } from "@/lib/api";
+import { KIND_LABEL } from "@/lib/api";
+import { useWorkLocations } from "@/lib/shop";
 import { useAuth } from "@/stores/auth";
 
 /** RATION staff bill photo orders for dark stores and godowns; retailers bill their own in the Partner area. */
 export default function OpsPhotoOrdersPage() {
   const globalStore = useAuth((s) => s.storeId);
-  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
-  const locations = useMemo(() => (stores.data ?? []).filter((s) => s.kind !== "retailer"), [stores.data]);
+  const { locations, isLoading } = useWorkLocations();
   const [picked, setPicked] = useState("");
   const storeId = [picked, globalStore ?? ""].find((id) => locations.some((l) => l.id === id)) ?? locations[0]?.id ?? "";
 
-  if (stores.isLoading) return <Spinner />;
+  if (isLoading) return <Spinner />;
   if (!storeId) return <p className="text-muted">Create a dark store or godown first.</p>;
   return (
     <div className="space-y-4">

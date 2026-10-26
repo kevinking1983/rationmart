@@ -6,6 +6,7 @@ import { Fragment, useState } from "react";
 
 import { Button, Card, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
+import { useWorkLocations } from "@/lib/shop";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
@@ -38,21 +39,21 @@ function HandoverForm({ storeId, row, onDone }: { storeId: string; row: CashRow;
 export default function CashPage() {
   const qc = useQueryClient();
   const globalStore = useAuth((s) => s.storeId);
-  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
+  const { locations, isLoading } = useWorkLocations();
   const [today] = useState(todayIst);
   const [day, setDay] = useState(today);
   const [picked, setPicked] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   // "" = all locations. Default: the header's store, else the first RATION location.
-  const storeId = picked ?? globalStore ?? (stores.data ?? []).find((s) => s.kind !== "retailer")?.id ?? "";
-  const cash = useQuery({ queryKey: qk.cash(storeId || null, day), queryFn: () => admin.cash.reconciliation(storeId || null, day), enabled: !stores.isLoading && !!day });
+  const storeId = picked ?? globalStore ?? locations[0]?.id ?? "";
+  const cash = useQuery({ queryKey: qk.cash(storeId || null, day), queryFn: () => admin.cash.reconciliation(storeId || null, day), enabled: !isLoading && !!day });
   const rows = cash.data ?? [];
   const sum = (k: keyof Pick<CashRow, "orders" | "cash_collected" | "upi_collected" | "cash_handed_over" | "cash_due">) => rows.reduce((t, r) => t + r[k], 0);
   // Handovers are dated when recorded, so they can only be added to today's sheet, at one location.
   const canRecord = !!storeId && day === today;
 
-  if (stores.isLoading) return <Spinner />;
+  if (isLoading) return <Spinner />;
   return (
     <div className="space-y-4">
       <div>
@@ -63,7 +64,7 @@ export default function CashPage() {
         <div className="grid gap-3 md:grid-cols-2">
           <Select label="Location" value={storeId} onChange={(e) => { setPicked(e.target.value); setOpen(null); setDone(null); }}>
             <option value="">All locations</option>
-            {(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({KIND_LABEL[s.kind]})</option>)}
+            {locations.map((s) => <option key={s.id} value={s.id}>{s.name} ({KIND_LABEL[s.kind]})</option>)}
           </Select>
           <Field label="Day" type="date" value={day} max={today} onChange={(e) => { setDay(e.target.value); setOpen(null); setDone(null); }} />
         </div>

@@ -1,4 +1,4 @@
-import type { Client } from "./client";
+import { sessionUserId, type Client } from "./client";
 
 export type AddressLabel = "home" | "work" | "other";
 
@@ -26,7 +26,9 @@ const COLUMNS = "id, user_id, label, recipient_name, recipient_phone, line1, lin
 
 export const createAddressesApi = (client: Client) => ({
   list: async (): Promise<Address[]> => {
-    const { data, error } = await client.from("addresses").select(COLUMNS).order("is_default", { ascending: false }).order("created_at", { ascending: false });
+    const uid = await sessionUserId(client);
+    if (!uid) return [];
+    const { data, error } = await client.from("addresses").select(COLUMNS).eq("user_id", uid).order("is_default", { ascending: false }).order("created_at", { ascending: false });
     if (error) throw error;
     return (data ?? []) as Address[];
   },

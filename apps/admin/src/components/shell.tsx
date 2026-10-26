@@ -39,6 +39,20 @@ const CONSOLE_NAV: NavGroup[] = [
   },
 ];
 
+/** Store staff: their locations' orders, photo orders and cash; no stock, catalogue or settings. */
+const STAFF_NAV: NavGroup[] = [
+  {
+    title: null,
+    items: [
+      ["/", "Dashboard"],
+      ["/orders", "Orders"],
+      ["/ops/photo-orders", "Photo orders"],
+      ["/ops/cash", "Cash and UPI"],
+    ],
+  },
+];
+const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/)/;
+
 /** Admins also work the Support desk and decide the refunds that need a second person. */
 const ADMIN_NAV: NavGroup[] = [
   ...CONSOLE_NAV,
@@ -87,11 +101,12 @@ function Centered({ title, children }: { title: string; children: React.ReactNod
   );
 }
 
-/** Location filter for staff, shop picker for partners with more than one shop. */
+/** Location filter for admins (every store) and staff (their locations), shop picker for partners with more than one shop. */
 function StorePicker({ partnerArea }: { partnerArea: boolean }) {
   const { status, profile, storeId, setStoreId } = useAuth();
-  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: status === "signed_in" && isStaff(profile) });
+  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: status === "signed_in" && isAdmin(profile) });
   const { shops, shop } = useMyShops();
+  const locations = isAdmin(profile) ? (stores.data ?? []) : (shops.data ?? []);
   if (partnerArea) {
     const list = shops.data ?? [];
     if (list.length <= 1) return <span className="text-sm font-semibold">{shop?.name}{shop && !shop.is_open ? <span className="ml-2 font-normal text-danger">Closed</span> : null}</span>;
@@ -108,8 +123,8 @@ function StorePicker({ partnerArea }: { partnerArea: boolean }) {
     <>
       <span className="text-muted">Store</span>
       <select value={storeId ?? ""} onChange={(e) => setStoreId(e.target.value || null)} className="h-9 rounded-lg border border-border bg-surface px-2">
-        <option value="">All stores</option>
-        {(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        <option value="">{isAdmin(profile) ? "All stores" : "All my locations"}</option>
+        {locations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select>
     </>
   );
@@ -128,7 +143,7 @@ function Gate({ children }: { children: React.ReactNode }) {
   const readsOrders = /^\/orders\/[^/]+$/.test(pathname);
   const allowed =
     area === "partner" ? inPartnerArea
-      : area === "console" ? !inPartnerArea && (!inSupport || isSupport(profile))
+      : area === "console" ? !inPartnerArea && (isAdmin(profile) || STAFF_PATHS.test(pathname)) && (!inSupport || isSupport(profile))
         : area === "support" ? (inSupport && pathname !== "/support/approvals") || readsOrders
           : true;
   const misplaced = status === "signed_in" && !allowed;
@@ -151,6 +166,15 @@ function Gate({ children }: { children: React.ReactNode }) {
     );
   }
   if (area === "partner" && shops.isLoading) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
+  if (area === "console" && !isAdmin(profile) && shops.isLoading) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
+  if (area === "console" && !isAdmin(profile) && !shops.data?.length) {
+    return (
+      <Centered title="No location assigned yet">
+        <p className="mt-2 text-muted">{shops.error ? "Could not load your locations. Refresh to try again." : `This account (${profile?.phone}) is not assigned to a dark store or godown. Ask an admin to add you to your location's staff.`}</p>
+        <Button className="mt-4" variant="secondary" onClick={() => signOut()}>Log out</Button>
+      </Centered>
+    );
+  }
   if (area === "partner" && !shops.data?.length) {
     return (
       <Centered title="No shop linked yet">
@@ -160,7 +184,7 @@ function Gate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const nav = area === "partner" ? PARTNER_NAV : area === "support" ? SUPPORT_NAV : isAdmin(profile) ? ADMIN_NAV : CONSOLE_NAV;
+  const nav = area === "partner" ? PARTNER_NAV : area === "support" ? SUPPORT_NAV : isAdmin(profile) ? ADMIN_NAV : STAFF_NAV;
   const badges: Record<string, number> = { "/support/approvals": pending.data?.length ?? 0 };
   return (
     <div className="flex min-h-screen">

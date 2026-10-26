@@ -20,6 +20,7 @@ function AddPerson() {
   const qc = useQueryClient();
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
   const retailers = (stores.data ?? []).filter((s) => s.kind === "retailer");
+  const locations = (stores.data ?? []).filter((s) => s.kind !== "retailer");
   const [f, setF] = useState<AddPersonInput>({ phone: "", name: "", role: "rider", member_role: "staff" });
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -27,8 +28,9 @@ function AddPerson() {
     mutationFn: async () => {
       const digits = f.phone.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
       if (!/^[6-9]\d{9}$/.test(digits)) throw new Error("INVALID_PHONE");
-      if (f.role === "partner" && !f.store_id) throw new Error("Choose the retailer this person works for");
-      return admin.people.add({ ...f, phone: digits, store_id: f.role === "partner" ? f.store_id : undefined });
+      if (f.role === "partner" && !retailers.some((s) => s.id === f.store_id)) throw new Error("Choose the retailer this person works for");
+      if (f.role === "store_staff" && !locations.some((s) => s.id === f.store_id)) throw new Error("LOCATION_REQUIRED");
+      return admin.people.add({ ...f, phone: digits, store_id: f.role === "partner" || f.role === "store_staff" ? f.store_id : undefined });
     },
     onSuccess: (r) => {
       setError(null);
@@ -56,6 +58,11 @@ function AddPerson() {
           <Select label="Retailer" value={f.store_id ?? ""} onChange={(e) => setF({ ...f, store_id: e.target.value || undefined })}>
             <option value="">Choose the shop…</option>
             {retailers.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
+          </Select>
+        ) : f.role === "store_staff" ? (
+          <Select label="Location" value={f.store_id ?? ""} onChange={(e) => setF({ ...f, store_id: e.target.value || undefined })}>
+            <option value="">Choose the dark store or godown…</option>
+            {locations.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
           </Select>
         ) : <div />}
         {f.role === "partner" ? (
@@ -103,7 +110,7 @@ export default function PeoplePage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">People</h1><input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search name or phone" className="ml-auto h-9 rounded-lg border border-border bg-surface px-3 text-sm" /></div>
       {isAdmin ? <AddPerson /> : null}
-      <p className="text-sm text-muted">Riders, store staff and support agents are regular accounts with a role. Only admins can change roles.</p>
+      <p className="text-sm text-muted">Riders, store staff and support agents are regular accounts with a role. Only admins can change roles. Store staff work only at the locations they are added to (Stores → Staff).</p>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {notice ? <p className="text-sm text-success">{notice}</p> : null}
       {people.isLoading ? <Spinner /> : (

@@ -6,6 +6,9 @@ update public.profiles set role = 'admin' where phone = '919999900099';
 update public.profiles set role = 'store_staff' where phone = '919999900098';
 update public.profiles set role = 'support' where phone = '919999900096';
 update public.profiles set role = 'rider' where phone in ('919999900011', '919999900012', '919999900013');
+-- Store staff work only where they are assigned: here, the RC01 dark store.
+insert into public.store_members (store_id, user_id, role)
+select s.id, p.id, 'staff' from public.stores s, public.profiles p where s.code = 'RC01' and p.phone = '919999900098';
 
 do $$
 declare
@@ -380,8 +383,16 @@ begin
     perform set_config('request.jwt.claim.sub', '', true);
     update public.sections set is_enabled = true, invite_only = false where channel = 'ten_min';
 
-    -- stock register: intake, damage, transfer and count are logged; sales come from deliveries
+    -- stock register: intake, damage, transfer and count are logged; sales come from deliveries.
+    -- Only admins (and support agents through a ticket) change stock at RATION locations.
     perform set_config('request.jwt.claim.sub', v_staff::text, true);
+    begin
+      perform public.staff_record_stock(v_store, v_milk, 'intake', 1, null);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    perform set_config('request.jwt.claim.sub', (select id from public.profiles where phone = '919999900099')::text, true);
     perform public.staff_record_stock(v_godown, v_milk, 'intake', 100, 'Supplier delivery', 'BILL-77', 2100);
     perform public.staff_record_stock(v_godown, v_milk, 'damage', 4, 'Burst pouches');
     perform public.staff_transfer_stock(v_godown, v_store, v_milk, 20, 'Morning top-up');
@@ -795,6 +806,62 @@ begin
     perform set_config('role', 'authenticated', true);
     if exists (select 1 from public.tester_codes) then raise exception 'tester codes must not be readable'; end if;
     perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claim.sub', '', true);
+  end;
+
+  -- Store staff only see and act on their own locations
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+    v_staff uuid := (select id from public.profiles where phone = '919999900098');
+    v_store uuid := (select id from public.stores where code = 'RC01');
+    v_godown uuid := (select id from public.stores where code = 'GD01');
+    v_rider uuid := (select id from public.profiles where phone = '919999900011');
+    v_other uuid := (select id from public.orders where store_id = v_godown order by created_at limit 1);
+  begin
+    if v_other is null then raise exception 'smoke needs a godown order'; end if;
+    perform set_config('request.jwt.claim.sub', v_staff::text, true);
+    begin
+      perform public.staff_cancel_order(v_other, 'not my store');
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    begin
+      perform public.staff_record_handover(v_godown, v_rider, 100, null);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    if (public.staff_dashboard(v_godown)) is not null then raise exception 'staff must not see another location''s dashboard'; end if;
+    if (public.staff_dashboard(null)) is null then raise exception 'staff should see their own locations'' dashboard'; end if;
+    -- row rules (granting what Supabase grants by default, which plain Postgres in CI does not)
+    grant select on public.orders, public.profiles, public.wallet_transactions, public.addresses to authenticated;
+    perform set_config('role', 'authenticated', true);
+    if exists (select 1 from public.orders where store_id = v_godown) then raise exception 'staff must not read another location''s orders'; end if;
+    if not exists (select 1 from public.orders where store_id = v_store) then raise exception 'staff should read their location''s orders'; end if;
+    if exists (select 1 from public.addresses) then raise exception 'staff must not read customers'' addresses'; end if;
+    if exists (select 1 from public.wallet_transactions where user_id <> v_staff) then raise exception 'staff must not read others'' wallets'; end if;
+    if exists (select 1 from public.profiles p where p.role = 'admin') then raise exception 'staff must not read unrelated profiles'; end if;
+    perform set_config('role', 'postgres', true);
+    -- adding store staff from People needs their location
+    perform set_config('request.jwt.claim.sub', '', true);
+    insert into auth.users (phone) values ('919999900091');
+    begin
+      perform public.admin_add_person(v_admin, '9999900091', 'New Packer', 'store_staff');
+      raise exception 'expected LOCATION_REQUIRED';
+    exception when others then
+      if sqlerrm not like 'LOCATION_REQUIRED%' then raise; end if;
+    end;
+    perform public.admin_add_person(v_admin, '9999900091', 'New Packer', 'store_staff', v_godown);
+    if not exists (select 1 from public.store_members m join public.profiles p on p.id = m.user_id where p.phone = '919999900091' and m.store_id = v_godown) then
+      raise exception 'store staff not assigned to the location';
+    end if;
+    -- a new role drops location links that no longer fit
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.staff_set_role((select id from public.profiles where phone = '919999900091'), 'rider');
+    if exists (select 1 from public.store_members m join public.profiles p on p.id = m.user_id where p.phone = '919999900091') then
+      raise exception 'location link kept after role change';
+    end if;
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 
