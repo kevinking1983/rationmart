@@ -29,6 +29,17 @@ const KIND_TEXT: Record<string, string> = {
 };
 
 const wholeNumber = (v: string, min: number) => (/^\d+$/.test(v.trim()) && Number(v) >= min ? Number(v) : null);
+const belowReserved = (e: unknown) => /^STOCK_BELOW_RESERVED/.test(e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? ""));
+
+/** Shown when a change would leave less stock than open orders hold: the admin may go ahead. */
+function ForceButton({ onClick, loading }: { onClick: () => void; loading: boolean }) {
+  return (
+    <div className="rounded-lg border border-danger p-2 text-sm">
+      <p>Some open orders then cannot be filled. Check them on Orders first.</p>
+      <Button type="button" size="sm" variant="danger" className="mt-2" loading={loading} onClick={onClick}>Change anyway</Button>
+    </div>
+  );
+}
 
 /** Every action on the register changes stock and history at one or two locations. */
 const useRefresh = () => {
@@ -46,18 +57,19 @@ function RecordForm({ storeId, product }: { storeId: string; product: ProductRow
   const [f, setF] = useState({ kind: "intake" as StockKind, quantity: "", reference: "", cost: "", note: "" });
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [canForce, setCanForce] = useState(false);
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: (force: boolean) => {
       const qty = wholeNumber(f.quantity, 1);
       if (qty === null) throw new Error("Enter a quantity of 1 or more");
-      return admin.stock.record(storeId, product.id, f.kind, qty, f.note.trim(), f.reference.trim(), f.kind === "intake" && f.cost.trim() ? toPaise(f.cost) : null);
+      return admin.stock.record(storeId, product.id, f.kind, qty, f.note.trim(), f.reference.trim(), f.kind === "intake" && f.cost.trim() ? toPaise(f.cost) : null, force);
     },
-    onSuccess: (after) => { setError(null); setDone(`Recorded. Stock is now ${after}.`); setF({ ...f, quantity: "", reference: "", cost: "", note: "" }); refresh(storeId); },
-    onError: (e) => { setDone(null); setError(describeError(e)); },
+    onSuccess: (after) => { setError(null); setCanForce(false); setDone(`Recorded. Stock is now ${after}.`); setF({ ...f, quantity: "", reference: "", cost: "", note: "" }); refresh(storeId); },
+    onError: (e) => { setDone(null); setCanForce(belowReserved(e)); setError(describeError(e)); },
   });
   return (
     <Card title="Record goods in or out">
-      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(false); }}>
         <Select label="What happened" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as StockKind })}>
           {RECORD_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
         </Select>
@@ -66,6 +78,7 @@ function RecordForm({ storeId, product }: { storeId: string; product: ProductRow
         {f.kind === "intake" ? <Field label="Unit cost (₹, optional)" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} inputMode="decimal" /> : null}
         <Field label="Note" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         {error ? <p className="text-sm text-danger">{error}</p> : done ? <p className="text-sm text-success">{done}</p> : null}
+        {canForce ? <ForceButton loading={save.isPending} onClick={() => save.mutate(true)} /> : null}
         <div><Button type="submit" loading={save.isPending}>Record</Button></div>
       </form>
     </Card>
@@ -114,22 +127,24 @@ function CountForm({ storeId, product, current }: { storeId: string; product: Pr
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [canForce, setCanForce] = useState(false);
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: (force: boolean) => {
       const qty = wholeNumber(counted, 0);
       if (qty === null) throw new Error("Enter a whole number, 0 or more");
-      return admin.stock.count(storeId, product.id, qty, note.trim());
+      return admin.stock.count(storeId, product.id, qty, note.trim(), force);
     },
-    onSuccess: (after) => { setError(null); setDone(after === current ? "Count matches the register." : `Register corrected by ${after > current ? "+" : "−"}${Math.abs(after - current)}. Stock is now ${after}.`); setCounted(""); setNote(""); refresh(storeId); },
-    onError: (e) => { setDone(null); setError(describeError(e)); },
+    onSuccess: (after) => { setError(null); setCanForce(false); setDone(after === current ? "Count matches the register." : `Register corrected by ${after > current ? "+" : "−"}${Math.abs(after - current)}. Stock is now ${after}.`); setCounted(""); setNote(""); refresh(storeId); },
+    onError: (e) => { setDone(null); setCanForce(belowReserved(e)); setError(describeError(e)); },
   });
   return (
     <Card title="Physical count">
-      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(false); }}>
         <p className="text-sm text-muted">The register shows {current} {product.unit_label}. Enter what is on the shelf; the difference is recorded.</p>
         <Field label={`Counted (${product.unit_label})`} value={counted} onChange={(e) => setCounted(e.target.value.replace(/\D/g, ""))} inputMode="numeric" required />
         <Field label="Note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Stock count" />
         {error ? <p className="text-sm text-danger">{error}</p> : done ? <p className="text-sm text-success">{done}</p> : null}
+        {canForce ? <ForceButton loading={save.isPending} onClick={() => save.mutate(true)} /> : null}
         <div><Button type="submit" loading={save.isPending}>Save count</Button></div>
       </form>
     </Card>

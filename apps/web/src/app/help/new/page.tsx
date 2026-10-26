@@ -28,7 +28,7 @@ function NewRequest() {
     if (status === "signed_out") router.replace(`/login?next=${encodeURIComponent(`/help/new${orderParam ? `?order=${orderParam}` : ""}`)}`);
   }, [status, router, orderParam]);
 
-  const playbooks = useQuery({ queryKey: queryKeys.supportPlaybooks, queryFn: supportApi.playbooks, staleTime: 10 * 60_000 });
+  const playbooks = useQuery({ queryKey: queryKeys.supportPlaybooks, queryFn: () => supportApi.playbooks(), staleTime: 10 * 60_000 });
   const settings = useQuery({ queryKey: queryKeys.supportSettings, queryFn: supportApi.settings, staleTime: 10 * 60_000 });
   const tickets = useQuery({ queryKey: queryKeys.myTickets(userId), queryFn: supportApi.mine, enabled: !!userId });
   // From an order page the order is fixed; from Help the customer picks one of their recent orders.

@@ -10,7 +10,7 @@ export { describeSupportError, TICKET_STATUS_CUSTOMER } from "@ration/api";
 export const supportApi = createSupportApi(supabase);
 
 /** Issues the customer can pick, in the order support set. */
-export const usePlaybooks = () => useQuery({ queryKey: queryKeys.supportPlaybooks, queryFn: supportApi.playbooks, staleTime: 60 * 60_000 });
+export const usePlaybooks = () => useQuery({ queryKey: queryKeys.supportPlaybooks, queryFn: () => supportApi.playbooks(), staleTime: 60 * 60_000 });
 
 export const useSupportSettings = () => useQuery({ queryKey: queryKeys.supportSettings, queryFn: supportApi.settings, staleTime: 60 * 60_000 });
 

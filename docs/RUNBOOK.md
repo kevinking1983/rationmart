@@ -165,6 +165,17 @@ Check the UPI total against the bank statement.
 - Agents have the role **support** (testers.csv, or Business Console > People). They see the
   Support area only: inbox, tickets, and logging a ticket for someone who phoned or messaged.
   Admins see everything and decide **Approvals**.
+- **Customer support and store support.** Store staff report stock problems from **Store
+  support** (goods received, wrong stock, damage, moving stock). Store staff never change stock:
+  the agent the ticket is assigned to records the change from the ticket's **Stock** panel (also on
+  customer tickets about an order), and it is kept in the stock history with the ticket number.
+  Going below what open orders hold shows those orders first and needs a confirmation.
+- **Automatic assignment** (Support > **Agents**, admins): each agent works the customer queue,
+  the store queue or both, with a limit of open tickets per queue and a preferred queue. Agents are
+  online while their console is open; new tickets go to the online agent with the fewest open
+  tickets; waiting tickets are handed out as agents come online or finish one; tickets an agent has
+  not answered go back to the queue after 10 minutes away. Admins are not given tickets
+  automatically.
 - Customers raise tickets from the order ("Get help") in the app or website, with photos. Item
   problems are accepted up to 24 hours after delivery; agents can still log older ones.
 - Each ticket shows the order, the customer's claim history, the checklist for the issue and the

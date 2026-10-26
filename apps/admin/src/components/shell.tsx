@@ -48,10 +48,11 @@ const STAFF_NAV: NavGroup[] = [
       ["/orders", "Orders"],
       ["/ops/photo-orders", "Photo orders"],
       ["/ops/cash", "Cash and UPI"],
+      ["/store-support", "Store support"],
     ],
   },
 ];
-const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/)/;
+const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$))/;
 
 /** Admins also work the Support desk and decide the refunds that need a second person. */
 const ADMIN_NAV: NavGroup[] = [
@@ -62,6 +63,7 @@ const ADMIN_NAV: NavGroup[] = [
       ["/support", "Inbox"],
       ["/support/new", "New ticket"],
       ["/support/approvals", "Approvals"],
+      ["/support/agents", "Agents"],
     ],
   },
 ];
@@ -144,10 +146,17 @@ function Gate({ children }: { children: React.ReactNode }) {
   const allowed =
     area === "partner" ? inPartnerArea
       : area === "console" ? !inPartnerArea && (isAdmin(profile) || STAFF_PATHS.test(pathname)) && (!inSupport || isSupport(profile))
-        : area === "support" ? (inSupport && pathname !== "/support/approvals") || readsOrders
+        : area === "support" ? (inSupport && pathname !== "/support/approvals" && pathname !== "/support/agents") || readsOrders
           : true;
   const misplaced = status === "signed_in" && !allowed;
   const pending = useQuery({ queryKey: qk.supportApprovals("pending"), queryFn: () => desk.approvals("pending"), enabled: status === "signed_in" && isAdmin(profile), refetchInterval: 30_000 });
+  // Support agents are online while the console is open: the heartbeat also hands them waiting tickets.
+  const agent = status === "signed_in" && profile?.role === "support";
+  const load = useQuery({ queryKey: qk.supportHeartbeat, queryFn: desk.heartbeat, enabled: agent, refetchInterval: 60_000, refetchIntervalInBackground: true });
+  const logOut = async () => {
+    if (agent) await desk.goOffline().catch(() => undefined);
+    await signOut();
+  };
 
   useEffect(() => {
     if (status === "signed_out" && pathname !== "/login") router.replace("/login");
@@ -161,7 +170,7 @@ function Gate({ children }: { children: React.ReactNode }) {
     return (
       <Centered title="Business accounts only">
         <p className="mt-2 text-muted">This account ({profile?.phone}) is not a RATION staff, support or retailer account. Customers and riders use the RATION apps. Ask an admin if you need access.</p>
-        <Button className="mt-4" variant="secondary" onClick={() => signOut()}>Log out</Button>
+        <Button className="mt-4" variant="secondary" onClick={() => logOut()}>Log out</Button>
       </Centered>
     );
   }
@@ -171,7 +180,7 @@ function Gate({ children }: { children: React.ReactNode }) {
     return (
       <Centered title="No location assigned yet">
         <p className="mt-2 text-muted">{shops.error ? "Could not load your locations. Refresh to try again." : `This account (${profile?.phone}) is not assigned to a dark store or godown. Ask an admin to add you to your location's staff.`}</p>
-        <Button className="mt-4" variant="secondary" onClick={() => signOut()}>Log out</Button>
+        <Button className="mt-4" variant="secondary" onClick={() => logOut()}>Log out</Button>
       </Centered>
     );
   }
@@ -179,7 +188,7 @@ function Gate({ children }: { children: React.ReactNode }) {
     return (
       <Centered title="No shop linked yet">
         <p className="mt-2 text-muted">{shops.error ? "Could not load your shops. Refresh to try again." : `This account (${profile?.phone}) is not linked to a shop. Ask RATION to add you to your shop's staff.`}</p>
-        <Button className="mt-4" variant="secondary" onClick={() => signOut()}>Log out</Button>
+        <Button className="mt-4" variant="secondary" onClick={() => logOut()}>Log out</Button>
       </Centered>
     );
   }
@@ -206,7 +215,7 @@ function Gate({ children }: { children: React.ReactNode }) {
         <div className="border-t border-white/10 p-3 text-xs">
           <p className="truncate font-medium">{profile?.full_name ?? profile?.phone}</p>
           <p className="text-ivory/60">{profile?.role}</p>
-          <button type="button" onClick={() => signOut()} className="mt-2 text-accent hover:underline">Log out</button>
+          <button type="button" onClick={() => logOut()} className="mt-2 text-accent hover:underline">Log out</button>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -215,6 +224,13 @@ function Gate({ children }: { children: React.ReactNode }) {
             {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded px-2 py-1 text-xs ${pathname === href ? "bg-primary text-white" : "text-muted"}`}>{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>)}
           </nav>
           {area !== "support" ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner"} /></div> : null}
+          {agent && load.data ? (
+            <div className="ml-auto flex items-center gap-2 text-xs">
+              <span className="rounded-full bg-success-tint px-2 py-0.5 font-semibold text-success">Online</span>
+              {load.data.handles_customer ? <span>Customer {load.data.customer_open}/{load.data.customer_limit}</span> : null}
+              {load.data.handles_store ? <span>Store {load.data.store_open}/{load.data.store_limit}</span> : null}
+            </div>
+          ) : null}
         </header>
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>

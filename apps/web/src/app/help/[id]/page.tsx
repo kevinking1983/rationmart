@@ -116,7 +116,7 @@ export default function HelpRequestPage() {
       void supabase.removeChannel(channel);
     };
   }, [id, qc]);
-  const playbooks = useQuery({ queryKey: queryKeys.supportPlaybooks, queryFn: supportApi.playbooks, staleTime: 10 * 60_000 });
+  const playbooks = useQuery({ queryKey: queryKeys.supportPlaybooks, queryFn: () => supportApi.playbooks(), staleTime: 10 * 60_000 });
   const settings = useQuery({ queryKey: queryKeys.supportSettings, queryFn: supportApi.settings, staleTime: 10 * 60_000 });
   const orderId = data.data?.ticket.order_id;
   const order = useQuery({ queryKey: queryKeys.order(orderId ?? ""), queryFn: () => ordersApi.get(orderId!), enabled: !!orderId });

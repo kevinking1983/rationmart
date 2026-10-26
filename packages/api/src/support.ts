@@ -1,15 +1,19 @@
 import type { Json } from "@ration/shared";
 
 import { PHOTO_BUCKET } from "./b2b";
-import type { Client } from "./client";
+import { sessionUserId, type Client } from "./client";
 import { ORDER_COLUMNS, type Order } from "./orders";
 import { errorMessage } from "./errors";
 
 export type TicketStatus = "new" | "open" | "waiting_customer" | "waiting_approval" | "resolved" | "closed";
 export type RefundDestination = "wallet" | "original" | "manual";
 
+export type TicketKind = "customer" | "store";
+
 export interface Playbook {
   category: string;
+  /** Customer topics, or store topics (stock problems raised by RATION store staff). */
+  kind: TicketKind;
   title: string;
   customer_label: string;
   /** About specific items: the complaint window applies and items must be chosen. */
@@ -34,7 +38,11 @@ export interface SupportSettings {
 export interface Ticket {
   id: string;
   ticket_number: string;
+  /** Who raised it: the customer, or the store staff member for a store ticket. */
   user_id: string;
+  kind: TicketKind;
+  /** The location: the order's store, or the dark store or godown a store ticket is about. */
+  store_id: string | null;
   order_id: string | null;
   category: string;
   status: TicketStatus;
@@ -142,7 +150,7 @@ export const APPROVAL_RULE_LABEL: Record<string, string> = {
 };
 
 const TICKET_COLUMNS =
-  "id, ticket_number, user_id, order_id, category, status, priority, source, refund_preference, assignee_id, linked_ticket_id, first_response_due, first_response_at, resolved_at, rating, rating_note, created_at, updated_at";
+  "id, ticket_number, user_id, kind, store_id, order_id, category, status, priority, source, refund_preference, assignee_id, linked_ticket_id, first_response_due, first_response_at, resolved_at, rating, rating_note, created_at, updated_at";
 
 const uploadAll = async (client: Client, folder: string, photos: { body: Blob | ArrayBuffer; contentType: string }[]): Promise<string[]> => {
   const paths: string[] = [];
@@ -158,8 +166,11 @@ const uploadAll = async (client: Client, folder: string, photos: { body: Blob | 
 
 /** Customer side: get help on an order, follow the conversation, rate the help. */
 export const createSupportApi = (client: Client) => ({
-  playbooks: async (): Promise<Playbook[]> => {
-    const { data, error } = await client.from("support_playbooks").select("category, title, customer_label, item_issue, photo_required, remedy, steps, sort_order").order("sort_order");
+  /** Topics: the customer's by default, the store's, or all (the agent's desk). */
+  playbooks: async (kind: TicketKind | "all" = "customer"): Promise<Playbook[]> => {
+    let q = client.from("support_playbooks").select("category, kind, title, customer_label, item_issue, photo_required, remedy, steps, sort_order");
+    if (kind !== "all") q = q.eq("kind", kind);
+    const { data, error } = await q.order("sort_order");
     if (error) throw error;
     return (data ?? []) as unknown as Playbook[];
   },
@@ -190,7 +201,9 @@ export const createSupportApi = (client: Client) => ({
   },
 
   mine: async (): Promise<Ticket[]> => {
-    const { data, error } = await client.from("support_tickets").select(TICKET_COLUMNS).order("created_at", { ascending: false }).limit(50);
+    const uid = await sessionUserId(client);
+    if (!uid) return [];
+    const { data, error } = await client.from("support_tickets").select(TICKET_COLUMNS).eq("user_id", uid).eq("kind", "customer").order("created_at", { ascending: false }).limit(50);
     if (error) throw error;
     return (data ?? []) as Ticket[];
   },
@@ -214,6 +227,23 @@ export const createSupportApi = (client: Client) => ({
     if (error) throw error;
   },
 
+  /** Store staff: report a stock problem at their location (photos go to their own folder). */
+  createStoreTicket: async (userId: string, input: { store_id: string; category: string; body: string }, photos: { body: Blob | ArrayBuffer; contentType: string }[] = []): Promise<string> => {
+    const attachments = await uploadAll(client, `${userId}/support`, photos);
+    const { data, error } = await client.rpc("create_store_ticket", { p_store_id: input.store_id, p_category: input.category, p_body: input.body, p_attachments: attachments });
+    if (error) throw error;
+    return data as string;
+  },
+
+  /** Store staff: their locations' store tickets, newest first. */
+  storeTickets: async (storeId?: string | null): Promise<(Ticket & { profiles: { full_name: string | null } | null })[]> => {
+    let q = client.from("support_tickets").select(`${TICKET_COLUMNS}, profiles!support_tickets_user_id_fkey(full_name)`).eq("kind", "store");
+    if (storeId) q = q.eq("store_id", storeId);
+    const { data, error } = await q.order("created_at", { ascending: false }).limit(100);
+    if (error) throw error;
+    return (data ?? []) as unknown as (Ticket & { profiles: { full_name: string | null } | null })[];
+  },
+
   rate: async (ticketId: string, rating: number, note?: string): Promise<void> => {
     const { error } = await client.rpc("support_rate", { p_ticket_id: ticketId, p_rating: rating, p_note: note || undefined });
     if (error) throw error;
@@ -228,9 +258,10 @@ export const createSupportApi = (client: Client) => ({
 
 /** Agent side (support role and admins): inbox, conversation, remedies, approvals. */
 export const createSupportDeskApi = (client: Client) => ({
-  inbox: async (statuses: TicketStatus[], opts: { assignee?: string | null; limit?: number } = {}): Promise<(Ticket & { profiles: { full_name: string | null; phone: string | null } | null })[]> => {
+  inbox: async (statuses: TicketStatus[], opts: { assignee?: string | null; kind?: TicketKind | null; limit?: number } = {}): Promise<(Ticket & { profiles: { full_name: string | null; phone: string | null } | null })[]> => {
     let q = client.from("support_tickets").select(`${TICKET_COLUMNS}, profiles!support_tickets_user_id_fkey(full_name, phone)`).in("status", statuses);
     if (opts.assignee) q = q.eq("assignee_id", opts.assignee);
+    if (opts.kind) q = q.eq("kind", opts.kind);
     const { data, error } = await q.order("first_response_due").limit(opts.limit ?? 200);
     if (error) throw error;
     return (data ?? []) as unknown as (Ticket & { profiles: { full_name: string | null; phone: string | null } | null })[];
@@ -355,7 +386,96 @@ export const createSupportDeskApi = (client: Client) => ({
     if (error) throw error;
     return data.signedUrl;
   },
+
+  /**
+   * Change stock at the ticket's location (the assigned agent, or an admin). force: go below what
+   * open orders hold; without it that is refused with STOCK_BELOW_RESERVED. Returns the new stock.
+   */
+  stockChange: async (ticketId: string, input: StockChangeInput): Promise<number> => {
+    const { data, error } = await client.rpc("support_stock_change", {
+      p_ticket_id: ticketId,
+      p_product_id: input.product_id,
+      p_kind: input.kind,
+      p_quantity: input.quantity,
+      p_note: input.note,
+      p_reference: input.reference || undefined,
+      p_unit_cost: input.unit_cost ?? undefined,
+      p_to_store: input.to_store ?? undefined,
+      p_force: input.force ?? false,
+    });
+    if (error) throw error;
+    return data as number;
+  },
+
+  /** Open orders at a location that hold a product (shown before stock goes below them). */
+  ordersHoldingStock: async (storeId: string, productId: string): Promise<{ order_id: string; order_number: string; status: string; quantity: number }[]> => {
+    const { data, error } = await client.rpc("orders_holding_stock", { p_store_id: storeId, p_product_id: productId });
+    if (error) throw error;
+    return (data ?? []) as { order_id: string; order_number: string; status: string; quantity: number }[];
+  },
+
+  /** Support agents' queues, limits and presence (admins edit them). */
+  agentSettings: async (): Promise<AgentSettings[]> => {
+    const { data, error } = await client.from("support_agents").select("user_id, handles_customer, handles_store, customer_limit, store_limit, first_queue, online, last_seen_at, profiles(full_name, phone, role)");
+    if (error) throw error;
+    return (data ?? []) as unknown as AgentSettings[];
+  },
+
+  updateAgent: async (userId: string, patch: Partial<Pick<AgentSettings, "handles_customer" | "handles_store" | "customer_limit" | "store_limit" | "first_queue">>): Promise<void> => {
+    const { error } = await client.from("support_agents").update(patch).eq("user_id", userId);
+    if (error) throw error;
+  },
+
+  /** Called every minute while a support agent has the console open: marks them online and hands them waiting tickets. */
+  heartbeat: async (): Promise<AgentLoad | null> => {
+    const { data, error } = await client.rpc("support_heartbeat");
+    if (error) throw error;
+    return (data as unknown as AgentLoad | null) ?? null;
+  },
+
+  goOffline: async (): Promise<void> => {
+    const { error } = await client.rpc("support_go_offline");
+    if (error) throw error;
+  },
 });
+
+export interface StockChangeInput {
+  product_id: string;
+  /** In: intake, return. Out: outtake, damage. count: set to the counted quantity. transfer: to to_store. */
+  kind: "intake" | "return" | "outtake" | "damage" | "count" | "transfer";
+  quantity: number;
+  note: string;
+  reference?: string;
+  /** Paise, goods received only. */
+  unit_cost?: number | null;
+  to_store?: string | null;
+  force?: boolean;
+}
+
+export interface AgentSettings {
+  user_id: string;
+  handles_customer: boolean;
+  handles_store: boolean;
+  customer_limit: number;
+  store_limit: number;
+  first_queue: TicketKind;
+  online: boolean;
+  last_seen_at: string | null;
+  profiles: { full_name: string | null; phone: string | null; role: string } | null;
+}
+
+export interface AgentLoad {
+  handles_customer: boolean;
+  handles_store: boolean;
+  customer_open: number;
+  customer_limit: number;
+  store_open: number;
+  store_limit: number;
+}
+
+/** Online means a heartbeat in the last 3 minutes (as the database's support_agent_online). */
+export const agentIsOnline = (a: Pick<AgentSettings, "online" | "last_seen_at">, now = Date.now()) =>
+  a.online && !!a.last_seen_at && now - Date.parse(a.last_seen_at) < 3 * 60 * 1000;
 
 /** Suggested remedy from the playbook: the affected items' value, or the late-delivery credit. */
 export const suggestedRemedy = (playbook: Playbook | undefined, order: Order | null, items: TicketItem[]): number => {
@@ -398,6 +518,12 @@ export const describeSupportError = (e: unknown): string => {
     SELF_APPROVAL: "Someone else must approve a refund you asked for.",
     INVALID_TRANSITION: "That is not possible in the ticket's current state.",
     NOT_AN_AGENT: "Tickets can only be assigned to support agents or admins.",
+    NOT_ASSIGNED: "Only the agent this ticket is assigned to (or an admin) can change stock from it.",
+    TICKET_CLOSED: "This ticket is resolved. Reopen it to make changes.",
+    NOT_A_RATION_LOCATION: "Stock can only be changed at RATION dark stores and godowns.",
+    STOCK_BELOW_RESERVED: `Open orders hold ${m.split(":")[1] ?? "some"} of this product, more than the stock would be.`,
+    INVALID_QUANTITY: "Stock cannot go below 0.",
+    BAD_REQUEST: "Check the details: product, quantity and a note are needed.",
   };
   return map[code] ?? m;
 };

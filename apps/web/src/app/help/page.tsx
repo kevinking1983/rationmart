@@ -19,7 +19,7 @@ export default function HelpPage() {
     if (status === "signed_out") router.replace("/login?next=/help");
   }, [status, router]);
   const tickets = useQuery({ queryKey: queryKeys.myTickets(userId), queryFn: supportApi.mine, enabled: !!userId, refetchInterval: 30_000 });
-  const playbooks = useQuery({ queryKey: queryKeys.supportPlaybooks, queryFn: supportApi.playbooks, staleTime: 10 * 60_000 });
+  const playbooks = useQuery({ queryKey: queryKeys.supportPlaybooks, queryFn: () => supportApi.playbooks(), staleTime: 10 * 60_000 });
   const label = (category: string) => playbooks.data?.find((p) => p.category === category)?.customer_label ?? "Help request";
 
   if (tickets.isLoading || status === "loading") return <div className="py-20 text-center"><Spinner /></div>;

@@ -8,6 +8,7 @@ import {
   type Order,
   type Playbook,
   type RefundDestination,
+  type StockChangeInput,
   type SupportSettings,
   type Ticket,
   type TicketAction,
@@ -20,7 +21,7 @@ import { useState } from "react";
 
 import { DESTINATION_LABEL, MAX_PHOTO_BYTES, PHOTO_TYPES, PRIORITY_LABEL, SOURCE_LABEL, TicketPhoto, textarea, useDeskRefs } from "@/components/support";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
-import { CHANNEL_LABEL, PAYMENT_LABEL, describeDeskError, desk, qk, supportApi } from "@/lib/api";
+import { CHANNEL_LABEL, KIND_LABEL, PAYMENT_LABEL, admin as adminApi, describeDeskError, desk, qk, supportApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared";
@@ -132,6 +133,14 @@ function CustomerCard({ data, settings }: { data: TicketData; settings: SupportS
   const p = data.ticket.profiles;
   const s = data.customer;
   const repeat = !!s && !!settings && s.refunded_tickets_30d + 1 >= settings.repeat_claims;
+  if (data.ticket.kind === "store") {
+    return (
+      <Card title="Raised by (store staff)">
+        <p className="text-sm font-semibold">{p?.full_name ?? "Store staff"}</p>
+        <p className="text-sm text-muted">{p?.phone}</p>
+      </Card>
+    );
+  }
   return (
     <Card title="Customer">
       <p className="text-sm font-semibold">{p?.full_name ?? "Customer"}</p>
@@ -455,7 +464,7 @@ function ControlsCard({ data, refs, me, onDone }: { data: TicketData; refs: Refs
           </Select>
         </div>
         <Select label="Category" value={t.category} disabled={update.isPending} onChange={(e) => update.mutate({ category: e.target.value })}>
-          {(refs.playbooks.data ?? []).map((p) => <option key={p.category} value={p.category}>{p.title}</option>)}
+          {(refs.playbooks.data ?? []).filter((p) => p.kind === t.kind).map((p) => <option key={p.category} value={p.category}>{p.title}</option>)}
         </Select>
         <div className="flex items-end gap-2">
           <div className="flex-1">
@@ -474,8 +483,159 @@ function ControlsCard({ data, refs, me, onDone }: { data: TicketData; refs: Refs
   );
 }
 
+// ---------------------------------------------------------------------------
+// Stock at the ticket's location (RATION dark stores and godowns): the assigned agent or an admin
+// ---------------------------------------------------------------------------
+
+const STOCK_KINDS: { kind: StockChangeInput["kind"]; label: string; hint: string }[] = [
+  { kind: "intake", label: "Goods received", hint: "Adds to stock" },
+  { kind: "return", label: "Returned to stock", hint: "Adds to stock" },
+  { kind: "damage", label: "Damaged or expired", hint: "Takes off stock" },
+  { kind: "outtake", label: "Sent out (to supplier)", hint: "Takes off stock" },
+  { kind: "count", label: "Physical count", hint: "Sets stock to the counted quantity" },
+  { kind: "transfer", label: "Move to another location", hint: "Takes off here, adds there" },
+];
+
+type Product = { id: string; name: string; unit_label: string };
+
+function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: string | null; isAdminUser: boolean; onDone: () => void }) {
+  const t = data.ticket;
+  const qc = useQueryClient();
+  const stores = useQuery({ queryKey: qk.stores, queryFn: adminApi.stores.list, staleTime: 5 * 60_000 });
+  const location = stores.data?.find((s) => s.id === t.store_id);
+  const [search, setSearch] = useState("");
+  const [product, setProduct] = useState<Product | null>(null);
+  const [f, setF] = useState({ kind: "intake" as StockChangeInput["kind"], quantity: "", note: "", reference: "", cost: "", to: "" });
+  const [holding, setHolding] = useState<Awaited<ReturnType<typeof desk.ordersHoldingStock>> | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const matches = useQuery({
+    queryKey: ["stock-product-search", search.trim().toLowerCase()],
+    queryFn: async () => {
+      const { data: rows, error: e } = await supabase.from("products").select("id, name, unit_label").ilike("name", `%${search.trim()}%`).order("name").limit(15);
+      if (e) throw e;
+      return (rows ?? []) as Product[];
+    },
+    enabled: search.trim().length >= 2 && !product,
+  });
+  const stock = useQuery({
+    queryKey: qk.stockAt(t.store_id ?? "", product?.id ?? ""),
+    queryFn: async () => {
+      const { data: row, error: e } = await supabase.from("inventory").select("quantity, reserved").eq("store_id", t.store_id!).eq("product_id", product!.id).maybeSingle();
+      if (e) throw e;
+      return row ?? { quantity: 0, reserved: 0 };
+    },
+    enabled: !!product && !!t.store_id,
+  });
+  const change = useMutation({
+    mutationFn: (force: boolean) => {
+      const quantity = Number(f.quantity);
+      if (!product) throw new Error("Choose the product");
+      if (!Number.isInteger(quantity) || quantity < 0 || (f.kind !== "count" && quantity === 0)) throw new Error("Enter a whole number quantity");
+      if (!f.note.trim()) throw new Error("Write what happened (it is kept in the stock history)");
+      if (f.kind === "transfer" && !f.to) throw new Error("Choose where the stock goes");
+      return desk.stockChange(t.id, {
+        product_id: product.id,
+        kind: f.kind,
+        quantity,
+        note: f.note.trim(),
+        reference: f.reference.trim() || undefined,
+        unit_cost: f.kind === "intake" && f.cost ? toPaise(f.cost) : null,
+        to_store: f.kind === "transfer" ? f.to : null,
+        force,
+      });
+    },
+    onSuccess: (after) => {
+      setError(null);
+      setHolding(null);
+      setDone(`Done: ${product?.name} is now ${after} in stock.`);
+      setF({ ...f, quantity: "", note: "", reference: "", cost: "" });
+      void qc.invalidateQueries({ queryKey: ["stock-at"] });
+      onDone();
+    },
+    onError: async (e) => {
+      setDone(null);
+      const message = describeDeskError(e);
+      if (product && t.store_id && /^STOCK_BELOW_RESERVED/.test(e instanceof Error ? e.message : String((e as { message?: string }).message ?? ""))) {
+        setHolding(await desk.ordersHoldingStock(t.store_id, product.id).catch(() => []));
+      }
+      setError(message);
+    },
+  });
+
+  if (!location || location.kind === "retailer") return null;
+  const closed = t.status === "resolved" || t.status === "closed";
+  const canChange = (isAdminUser || t.assignee_id === me) && !closed;
+  const targets = (stores.data ?? []).filter((s) => s.kind !== "retailer" && s.id !== location.id);
+  return (
+    <Card title={`Stock · ${location.name}`}>
+      {!canChange ? (
+        <p className="text-sm text-muted">{closed ? "Reopen the ticket to change stock." : "Only the agent this ticket is assigned to (or an admin) can change stock from it."}</p>
+      ) : (
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); change.mutate(false); }}>
+          {product ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm">
+              <span><b>{product.name}</b> · {product.unit_label}{stock.data ? <span className="text-muted"> · {stock.data.quantity} in stock, {stock.data.reserved} held by open orders</span> : null}</span>
+              <button type="button" className="text-xs font-semibold text-primary" onClick={() => { setProduct(null); setHolding(null); }}>Change</button>
+            </div>
+          ) : (
+            <div className="relative">
+              <Field label="Product" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the catalogue by name" />
+              {matches.data?.length ? (
+                <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
+                  {matches.data.map((p) => (
+                    <li key={p.id}><button type="button" onClick={() => { setProduct(p); setSearch(""); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-primary-tint">{p.name} <span className="text-muted">· {p.unit_label}</span></button></li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <Select label="What happened" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as StockChangeInput["kind"] })}>
+              {STOCK_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
+            </Select>
+            <Field label={f.kind === "count" ? "Counted quantity" : "Quantity"} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value.replace(/\D/g, "") })} inputMode="numeric" />
+          </div>
+          <p className="text-xs text-muted">{STOCK_KINDS.find((k) => k.kind === f.kind)?.hint}</p>
+          {f.kind === "transfer" ? (
+            <Select label="To" value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })}>
+              <option value="">Choose the location…</option>
+              {targets.map((s) => <option key={s.id} value={s.id}>{s.name} ({KIND_LABEL[s.kind]})</option>)}
+            </Select>
+          ) : null}
+          {f.kind === "intake" ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Supplier bill no." value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
+              <Field label="Unit cost (₹, optional)" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} inputMode="decimal" />
+            </div>
+          ) : (
+            <Field label="Reference (optional)" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
+          )}
+          <Field label="What happened" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Delivery from Sri Traders, checked against the bill" />
+          <Button type="submit" loading={change.isPending && !holding}>Record</Button>
+          {holding ? (
+            <div className="rounded-lg border border-danger p-3 text-sm">
+              <p className="font-semibold">These open orders hold this product:</p>
+              <ul className="my-2 list-disc pl-5">
+                {holding.map((o) => <li key={o.order_id}><Link href={`/orders/${o.order_id}`} className="text-primary">{o.order_number}</Link> · {o.quantity} · {STATUS_LABEL[o.status as OrderStatus] ?? o.status}</li>)}
+              </ul>
+              <p className="text-xs text-muted">If you go ahead, some of them cannot be filled: tell the store which ones.</p>
+              <Button type="button" variant="danger" size="sm" className="mt-2" loading={change.isPending} onClick={() => change.mutate(true)}>Change anyway</Button>
+            </div>
+          ) : null}
+          {done ? <p className="text-sm text-success">{done}</p> : null}
+          {error && !holding ? <p className="text-sm text-danger">{error}</p> : null}
+        </form>
+      )}
+    </Card>
+  );
+}
+
 const ACTION_LABEL: Record<string, string> = {
   opened: "Opened",
+  assigned: "Assigned",
+  requeued: "Back in the queue",
+  stock_change: "Stock changed",
   updated: "Updated",
   linked_duplicate: "Closed as a duplicate",
   refunded: "Refund paid",
@@ -507,6 +667,12 @@ function actionDetails(a: TicketAction, refs: Refs): string {
       return `${d.approved ? `Approved ${money(d.amount)}` : "Rejected"}${d.note ? ` · ${d.note}` : ""}`;
     case "cancelled_order":
       return typeof d.status === "string" ? `order now ${STATUS_LABEL[d.status as OrderStatus] ?? d.status}` : "";
+    case "assigned":
+      return `to ${refs.agentName(String(d.assignee)) ?? "an agent"}${d.auto ? " (automatically)" : ""}`;
+    case "requeued":
+      return "the agent was away";
+    case "stock_change":
+      return `${String(d.kind).replace("_", " ")} ${d.quantity} × ${d.product}, stock now ${d.stock_after}${d.forced ? " (below open orders, confirmed)" : ""}`;
     default:
       return Object.keys(d).length ? JSON.stringify(d) : "";
   }
@@ -569,10 +735,15 @@ export default function SupportTicketPage() {
         </Card>
         <div className="space-y-4">
           <CustomerCard data={data} settings={settings.data} />
-          <OrderCard data={data} />
+          {t.kind === "customer" ? <OrderCard data={data} /> : null}
           <PlaybookCard playbook={playbook} suggested={suggested} />
-          <RefundForm key={`${t.id}:${t.category}`} data={data} suggested={suggested} settings={settings.data} admin={admin} onDone={refresh} />
-          <RefundsCard data={data} refs={refs} admin={admin} />
+          <StockCard data={data} me={me} isAdminUser={admin} onDone={refresh} />
+          {t.kind === "customer" ? (
+            <>
+              <RefundForm key={`${t.id}:${t.category}`} data={data} suggested={suggested} settings={settings.data} admin={admin} onDone={refresh} />
+              <RefundsCard data={data} refs={refs} admin={admin} />
+            </>
+          ) : null}
           <ControlsCard data={data} refs={refs} me={me} onDone={refresh} />
           <AuditTrail data={data} refs={refs} />
         </div>

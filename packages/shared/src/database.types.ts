@@ -659,28 +659,28 @@ isOneToOne: true
                   ]
                 },"support_playbooks": {
                   Row: {
-                    "category": string,"customer_label": string,"item_issue": boolean,"photo_required": boolean,"remedy": Json,"sort_order": number,"steps": string,"title": string
+                    "category": string,"customer_label": string,"item_issue": boolean,"kind": string,"photo_required": boolean,"remedy": Json,"sort_order": number,"steps": string,"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category": string,"customer_label": string,"item_issue"?: boolean,"photo_required"?: boolean,"remedy"?: Json,"sort_order"?: number,"steps": string,"title": string
+                    "category": string,"customer_label": string,"item_issue"?: boolean,"kind"?: string,"photo_required"?: boolean,"remedy"?: Json,"sort_order"?: number,"steps": string,"title": string
                   }
                   Update: {
-                    "category"?: string,"customer_label"?: string,"item_issue"?: boolean,"photo_required"?: boolean,"remedy"?: Json,"sort_order"?: number,"steps"?: string,"title"?: string
+                    "category"?: string,"customer_label"?: string,"item_issue"?: boolean,"kind"?: string,"photo_required"?: boolean,"remedy"?: Json,"sort_order"?: number,"steps"?: string,"title"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"support_tickets": {
                   Row: {
-                    "assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"first_response_at": string | null,"first_response_due": string,"id": string,"linked_ticket_id": string | null,"order_id": string | null,"priority": string,"rating": number | null,"rating_note": string | null,"refund_preference": string,"resolved_at": string | null,"source": string,"status": string,"ticket_number": string,"updated_at": string,"user_id": string
+                    "assignee_id": string | null,"category": string,"created_at": string,"created_by": string | null,"first_response_at": string | null,"first_response_due": string,"id": string,"kind": string,"linked_ticket_id": string | null,"order_id": string | null,"priority": string,"rating": number | null,"rating_note": string | null,"refund_preference": string,"resolved_at": string | null,"source": string,"status": string,"store_id": string | null,"ticket_number": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"first_response_at"?: string | null,"first_response_due": string,"id"?: string,"linked_ticket_id"?: string | null,"order_id"?: string | null,"priority"?: string,"rating"?: number | null,"rating_note"?: string | null,"refund_preference"?: string,"resolved_at"?: string | null,"source"?: string,"status"?: string,"ticket_number": string,"updated_at"?: string,"user_id": string
+                    "assignee_id"?: string | null,"category": string,"created_at"?: string,"created_by"?: string | null,"first_response_at"?: string | null,"first_response_due": string,"id"?: string,"kind"?: string,"linked_ticket_id"?: string | null,"order_id"?: string | null,"priority"?: string,"rating"?: number | null,"rating_note"?: string | null,"refund_preference"?: string,"resolved_at"?: string | null,"source"?: string,"status"?: string,"store_id"?: string | null,"ticket_number": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"first_response_at"?: string | null,"first_response_due"?: string,"id"?: string,"linked_ticket_id"?: string | null,"order_id"?: string | null,"priority"?: string,"rating"?: number | null,"rating_note"?: string | null,"refund_preference"?: string,"resolved_at"?: string | null,"source"?: string,"status"?: string,"ticket_number"?: string,"updated_at"?: string,"user_id"?: string
+                    "assignee_id"?: string | null,"category"?: string,"created_at"?: string,"created_by"?: string | null,"first_response_at"?: string | null,"first_response_due"?: string,"id"?: string,"kind"?: string,"linked_ticket_id"?: string | null,"order_id"?: string | null,"priority"?: string,"rating"?: number | null,"rating_note"?: string | null,"refund_preference"?: string,"resolved_at"?: string | null,"source"?: string,"status"?: string,"store_id"?: string | null,"ticket_number"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -769,6 +769,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"support_agents": {
+                  Row: {
+                    "customer_limit": number,"first_queue": string,"handles_customer": boolean,"handles_store": boolean,"last_assigned_at": string | null,"last_seen_at": string | null,"online": boolean,"store_limit": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "customer_limit"?: number,"first_queue"?: string,"handles_customer"?: boolean,"handles_store"?: boolean,"last_assigned_at"?: string | null,"last_seen_at"?: string | null,"online"?: boolean,"store_limit"?: number,"user_id": string
+                  }
+                  Update: {
+                    "customer_limit"?: number,"first_queue"?: string,"handles_customer"?: boolean,"handles_store"?: boolean,"last_assigned_at"?: string | null,"last_seen_at"?: string | null,"online"?: boolean,"store_limit"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -829,6 +843,23 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"support_go_offline":
+{ Args: never; Returns: undefined
+                           },
+"support_heartbeat":
+{ Args: never; Returns: Json
+                           },
+"orders_holding_stock":
+{ Args: { "p_product_id": string,"p_store_id": string }; Returns: {
+              "order_id": string,"order_number": string,"quantity": number,"status": Database["public"]['Enums']["order_status"]
+            }[]
+                           },
+"support_stock_change":
+{ Args: { "p_force"?: boolean,"p_kind": string,"p_note"?: string,"p_product_id": string,"p_quantity": number,"p_reference"?: string,"p_ticket_id": string,"p_to_store"?: string,"p_unit_cost"?: number }; Returns: number
+                           },
+"create_store_ticket":
+{ Args: { "p_attachments"?: (string)[],"p_body": string,"p_category": string,"p_store_id": string }; Returns: string
+                           },
             "available_slots":
 { Args: { "p_store_id": string }; Returns: {
               "remaining": number,"slot_end": string,"slot_start": string
@@ -848,10 +879,10 @@ isOneToOne: false
             }[]
                            },
 "staff_count_stock":
-{ Args: { "p_counted": number,"p_note"?: string,"p_product_id": string,"p_store_id": string }; Returns: number
+{ Args: { "p_counted": number,"p_force"?: boolean,"p_note"?: string,"p_product_id": string,"p_store_id": string }; Returns: number
                            },
 "staff_record_stock":
-{ Args: { "p_kind": string,"p_note"?: string,"p_product_id": string,"p_quantity": number,"p_reference"?: string,"p_store_id": string,"p_unit_cost"?: number }; Returns: number
+{ Args: { "p_force"?: boolean,"p_kind": string,"p_note"?: string,"p_product_id": string,"p_quantity": number,"p_reference"?: string,"p_store_id": string,"p_unit_cost"?: number }; Returns: number
                            },
 "staff_transfer_stock":
 { Args: { "p_from_store": string,"p_note"?: string,"p_product_id": string,"p_quantity": number,"p_to_store": string }; Returns: string

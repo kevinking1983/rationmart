@@ -41,7 +41,8 @@ export const qk = {
   photoQueue: (storeId: string) => ["photo-queue", storeId] as const,
   photoUrl: (path: string) => ["photo-url", path] as const,
   /** Without arguments this is a prefix of every inbox list. */
-  supportInbox: (statuses?: readonly TicketStatus[], assignee?: string | null) => (statuses ? ["support-inbox", statuses.join(","), assignee ?? "all"] : ["support-inbox"]) as readonly string[],
+  supportInbox: (statuses?: readonly TicketStatus[], assignee?: string | null, kind?: string | null) =>
+    (statuses ? ["support-inbox", statuses.join(","), assignee ?? "all", kind ?? "all"] : ["support-inbox"]) as readonly string[],
   supportTicket: (id: string) => ["support-ticket", id] as const,
   /** A linked ticket's number, by id. */
   supportTicketNumber: (id: string | null) => ["support-ticket-number", id ?? ""] as const,
@@ -50,6 +51,11 @@ export const qk = {
   supportAgents: ["support-agents"] as const,
   supportPlaybooks: ["support-playbooks"] as const,
   supportSettings: ["support-settings"] as const,
+  supportAgentSettings: ["support-agent-settings"] as const,
+  supportHeartbeat: ["support-heartbeat"] as const,
+  storeTickets: (storeId: string | null) => ["store-tickets", storeId ?? "all"] as const,
+  storeTicket: (id: string) => ["store-ticket", id] as const,
+  stockAt: (storeId: string, productId: string) => ["stock-at", storeId, productId] as const,
 };
 
 export const KIND_LABEL: Record<StoreRow["kind"], string> = {

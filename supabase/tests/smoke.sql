@@ -865,6 +865,94 @@ begin
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 
+  -- Store support: staff report a stock problem, the assigned agent fixes the stock from the ticket
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+    v_staff uuid := (select id from public.profiles where phone = '919999900098');
+    v_agent uuid := (select id from public.profiles where phone = '919999900096');
+    v_store uuid := (select id from public.stores where code = 'RC01');
+    v_godown uuid := (select id from public.stores where code = 'GD01');
+    v_bread uuid := (select id from public.products where slug = 'brown-bread');
+    v_t uuid;
+    v_before integer;
+  begin
+    if not exists (select 1 from public.support_agents where user_id = v_agent) then raise exception 'support agent settings not created'; end if;
+    perform set_config('request.jwt.claim.sub', v_staff::text, true);
+    begin
+      perform public.create_store_ticket(v_godown, 'stock_wrong', 'Not my location');
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    begin
+      perform public.create_store_ticket(v_store, 'stock_received', 'Delivery from Sri Traders');
+      raise exception 'expected PHOTO_REQUIRED';
+    exception when others then
+      if sqlerrm not like 'PHOTO_REQUIRED%' then raise; end if;
+    end;
+    begin
+      perform public.create_store_ticket(v_store, 'missing_item', 'Customer topic');
+      raise exception 'expected BAD_REQUEST';
+    exception when others then
+      if sqlerrm not like 'BAD_REQUEST%' then raise; end if;
+    end;
+    v_t := public.create_store_ticket(v_store, 'stock_wrong', 'Brown bread shows more than the shelf has');
+    begin
+      perform public.support_stock_change(v_t, v_bread, 'count', 0, 'staff try');
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    perform public.support_customer_reply(v_t, 'Counted again: 2 on the shelf');
+
+    -- the agent comes online; store tickets reach them once they handle the store queue
+    perform set_config('request.jwt.claim.sub', v_agent::text, true);
+    perform public.support_heartbeat();
+    if (select assignee_id from public.support_tickets where id = v_t) is not null then raise exception 'store ticket given to a customer-only agent'; end if;
+    update public.support_agents set handles_store = true, first_queue = 'store' where user_id = v_agent;
+    perform public.support_heartbeat();
+    if (select assignee_id from public.support_tickets where id = v_t) is distinct from v_agent then raise exception 'store ticket not assigned to the online agent'; end if;
+
+    -- stock goes below what open orders hold only when the agent confirms
+    update public.inventory set reserved = reserved + 3, quantity = greatest(quantity, reserved + 3) where store_id = v_store and product_id = v_bread;
+    begin
+      perform public.support_stock_change(v_t, v_bread, 'count', 0, 'Shelf count');
+      raise exception 'expected STOCK_BELOW_RESERVED';
+    exception when others then
+      if sqlerrm not like 'STOCK_BELOW_RESERVED%' then raise; end if;
+    end;
+    if public.support_stock_change(v_t, v_bread, 'count', 2, 'Shelf count', null, null, null, true) <> 2 then raise exception 'count not applied'; end if;
+    v_before := (select quantity from public.inventory where store_id = v_godown and product_id = v_bread);
+    perform public.support_stock_change(v_t, v_bread, 'transfer', 1, 'Top-up to the godown', null, null, v_godown, true);
+    if (select quantity from public.inventory where store_id = v_godown and product_id = v_bread) <> coalesce(v_before, 0) + 1 then raise exception 'transfer not applied'; end if;
+    update public.inventory set reserved = greatest(0, reserved - 3) where store_id = v_store and product_id = v_bread;
+    if (select reference from public.stock_movements where store_id = v_store and product_id = v_bread and kind = 'count' order by created_at desc limit 1)
+       not like (select ticket_number from public.support_tickets where id = v_t) || '%' then
+      raise exception 'stock change not recorded against the ticket';
+    end if;
+    if not exists (select 1 from public.support_actions where ticket_id = v_t and kind = 'stock_change') then raise exception 'stock change not logged on the ticket'; end if;
+
+    -- staff of the location see the store ticket, but not internal notes
+    perform set_config('request.jwt.claim.sub', v_staff::text, true);
+    grant select on public.support_tickets, public.support_messages to authenticated;
+    perform set_config('role', 'authenticated', true);
+    if not exists (select 1 from public.support_tickets where id = v_t) then raise exception 'staff should see their store ticket'; end if;
+    if exists (select 1 from public.support_messages where ticket_id = v_t and internal) then raise exception 'staff must not see internal notes'; end if;
+    perform set_config('role', 'postgres', true);
+
+    -- an agent away for 10 minutes loses the tickets they have not answered
+    update public.support_tickets set first_response_at = null where id = v_t;
+    update public.support_agents set last_seen_at = now() - interval '11 minutes' where user_id = v_agent;
+    perform public.support_requeue_stale();
+    if (select assignee_id from public.support_tickets where id = v_t) is not null then raise exception 'unanswered ticket not returned to the queue'; end if;
+
+    -- a customer's ticket about an order belongs to that order's location
+    if exists (select 1 from public.support_tickets t join public.orders o on o.id = t.order_id where t.store_id is distinct from o.store_id) then
+      raise exception 'customer ticket missing its order''s location';
+    end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+  end;
+
   if has_function_privilege('authenticated', 'public.admin_remove_person(uuid, uuid)', 'execute') then
     raise exception 'admin_remove_person must only be callable by the remove-person function';
   end if;

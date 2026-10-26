@@ -27,7 +27,8 @@ export const age = (iso: string, at: number) => {
 
 /** Playbooks (categories) and agents change rarely; every support page shares one copy. */
 export function useDeskRefs() {
-  const playbooks = useQuery({ queryKey: qk.supportPlaybooks, queryFn: supportApi.playbooks, staleTime: 10 * 60_000 });
+  // All topics (customer and store), so any ticket's category has its title.
+  const playbooks = useQuery({ queryKey: qk.supportPlaybooks, queryFn: () => supportApi.playbooks("all"), staleTime: 10 * 60_000 });
   const agents = useQuery({ queryKey: qk.supportAgents, queryFn: desk.agents, staleTime: 5 * 60_000 });
   const playbookTitle = (category: string) => playbooks.data?.find((p) => p.category === category)?.title ?? category;
   const agentName = (id: string | null | undefined) => {

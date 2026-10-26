@@ -51,7 +51,7 @@ export default function NewTicketPage() {
             <Field label={`Order number${book?.item_issue ? "" : " (optional)"}`} value={f.order} onChange={(e) => setF({ ...f, order: e.target.value.toUpperCase() })} placeholder="e.g. RT26-0100234" />
             <Select label="Category" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
               <option value="">Choose…</option>
-              {(playbooks.data ?? []).map((p) => <option key={p.category} value={p.category}>{p.title}</option>)}
+              {(playbooks.data ?? []).filter((p) => p.kind === "customer").map((p) => <option key={p.category} value={p.category}>{p.title}</option>)}
             </Select>
             <Select label="Contacted us by" value={f.source} onChange={(e) => setF({ ...f, source: e.target.value as typeof f.source })}>
               <option value="phone">Phone</option>
