@@ -63,6 +63,12 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#FFFCF6"
+    "backgroundColor": "#FFFCF6",
+    "owner": "zrainbowpride.tech",
+    "extra": {
+      "eas": {
+        "projectId": "9712c962-989a-416e-a4af-5c635b0acb9d"
+      }
+    }
   }
 }
