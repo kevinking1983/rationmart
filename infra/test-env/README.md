@@ -146,7 +146,10 @@ Once per computer:
    [Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Program Files\Android\Android Studio\jbr", "User")
    [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Android\Sdk\platform-tools", "User")
    ```
-4. Allow long file paths (PowerShell **as Administrator**, once), or the Android build can fail on Windows:
+4. Keep the project in a **short folder** such as `D:\r`: the Android build repeats the folder
+   path inside its own file paths, and with a long folder name it fails with
+   `ninja: error: mkdir(...): No such file or directory`.
+5. Allow long file paths (PowerShell **as Administrator**, once), or the Android build can fail on Windows:
 
    ```
    New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force
