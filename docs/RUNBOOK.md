@@ -141,15 +141,31 @@ Business Console, **Sections**:
 2. Add the shop's owner and staff on **People** (role Retailer staff, with the shop), or on
    **Stores > Staff** for someone who already has an account. They log in to the Business Console
    and see only the Partner area for their shop.
-3. In the Partner area the shop sets its **Listing** (stock and selling price; never above MRP,
-   empty = RATION's suggested price; untick *Offered* to take a product off), adds **its own
-   items** that are not in the catalogue (live at once, sold only in that shop; admins can hide
-   any on Stores > the shop), and works **Orders**: new orders ring until acknowledged and
-   must be confirmed within the time limit, or they are cancelled automatically. The shop can
-   confirm, reduce or remove items, suggest substitutes, or reject. Prices cannot be changed.
-   A shop that delivers itself adds its **Delivery partners** (Partner area): they install the RATION
-   Delivery app, take only that shop's orders, and customers track them live. RATION's riders do
-   not see those shops' orders.
+3. Every shop starts with the **whole RATION catalogue at RATION's prices** (offered, no stock;
+   shops that existed before get it too, without touching what they had listed). Keep a new shop
+   **Closed** (Shop settings) until it has trimmed its listing. The shop's console (Partner area):
+   - **Dashboard**: orders to confirm, photo orders, today's and 7-day sales, out-of-stock and
+     low-stock counts, and a getting-started checklist.
+   - **Orders**: new orders ring until acknowledged and must be confirmed within the time limit,
+     or they are cancelled automatically. The shop can confirm, reduce or remove items, suggest
+     substitutes, or reject. Prices cannot be changed.
+   - **Listing and prices**: filter by department, search, and by status (offered, not offered,
+     out of stock, own price, RATION price, own items); tick products (or *select all that match*)
+     and **Offer**, **Stop offering**, **Remove from shop** (stock written off; not products open
+     orders hold), set **Price** (% below MRP, % above or below RATION's price, or back to RATION's
+     price; whole rupees, never above MRP) or **Set stock**. One by one: price, stock, offered.
+     **Download spreadsheet** / **Upload spreadsheet** to edit the whole listing in Excel or Google
+     Sheets (your_price empty = RATION's price; keep product_id). **Add a RATION product**, **Add
+     all RATION products you don't have** (new catalogue products, or ones removed earlier), and
+     **Add your own item** (not in the catalogue; live at once, sold only in that shop; admins can
+     hide any).
+   - **Stock register**: goods received (supplier bill, cost), sent out, damaged, returned and
+     counted, with the history of every change; no reasons or confirmations needed.
+   - **Team**: the owner adds and removes staff (admins also add owners). **Delivery partners**:
+     a shop that delivers itself adds them; they install the RATION Delivery app, take only that
+     shop's orders, and customers track them live. RATION's riders do not see those orders.
+   - **Shop settings**: open or closed, minimum order, phone, GSTIN. How orders are taken and who
+     delivers are changed by admins (here, or on Stores).
 4. Customers review changes and accept or decline within 2 hours; online payment is due within 2
    hours of confirmation. Pay-on-delivery orders record cash or UPI at handover.
 5. Settlement with the shop is manual until Razorpay Route is approved: pay the shop its order
@@ -180,7 +196,9 @@ Console lets an admin work exactly as another role does, across all locations:
 - **Support agent**: the support desk; while in this view the admin is online and gets tickets
   automatically like any agent, by their settings on Support > Agents (listed there once they have
   worked as an agent). Leaving the view takes them offline.
-- **Shop (any shop)**: the Partner area of any B2B shop, picked at the top.
+- **B2B shop (owner)**: any B2B shop's console exactly as its owner sees it, with every change
+  allowed (including the settings only RATION may change). Pick the shop in **Shop** next to View
+  as, or press **Open shop** on Stores.
 
 Two switches next to View as: **Receive tickets** (online for support in any view, so tickets
 come automatically; always on in the support agent view) and **Receive deliveries** (automatic

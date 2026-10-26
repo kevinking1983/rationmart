@@ -3,10 +3,12 @@
 import { GSTIN_PATTERN, type SlotWindowRow, type StoreRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
+import { useAuth } from "@/stores/auth";
 
 // MapLibre needs the browser, so the map loads only when it is opened.
 const LocationPicker = dynamic(() => import("@/components/location-picker").then((m) => m.LocationPicker), { ssr: false });
@@ -295,6 +297,10 @@ const eta = (s: StoreRow) => (s.kind === "dark_store" ? `${s.promised_minutes} m
 
 export default function StoresPage() {
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
+  const router = useRouter();
+  const { setStoreId, setViewAs } = useAuth();
+  // Work in a B2B shop's own console, as its owner (View as: Shop, with this shop picked).
+  const openShop = (s: StoreRow) => { setViewAs("partner"); setStoreId(s.id); router.push("/partner/dashboard"); };
   const [editing, setEditingState] = useState<Partial<StoreRow> | null>(null);
   // A location's staff on their own, without the store form ("Staff" in the list).
   const [staffOf, setStaffOfState] = useState<StoreRow | null>(null);
@@ -314,7 +320,7 @@ export default function StoresPage() {
       {stores.isLoading ? <Spinner /> : (
         <Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "Open", ""]}>
           {(stores.data ?? []).map((s) => (
-            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span></td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{s.opens_at.slice(0, 5)}–{s.closes_at.slice(0, 5)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.is_open ? "Yes" : "No"}</td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2"><Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
+            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span></td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{s.opens_at.slice(0, 5)}–{s.closes_at.slice(0, 5)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.is_open ? "Yes" : "No"}</td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" onClick={() => openShop(s)}>Open shop</Button> : null}<Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
           ))}
         </Table>
       )}

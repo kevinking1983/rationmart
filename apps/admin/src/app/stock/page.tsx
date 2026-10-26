@@ -1,82 +1,16 @@
 "use client";
 
-import type { ProductRow, StockKind, StoreRow } from "@ration/api";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ProductRow, StoreRow } from "@ration/api";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
+import { CountForm, RecordForm, StockHistory, useRefreshStock, wholeNumber } from "@/components/stock";
+import { Button, Card, Field, Select, Spinner, Table } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 
-const RECORD_KINDS: { kind: StockKind; label: string }[] = [
-  { kind: "intake", label: "Intake (goods received)" },
-  { kind: "return", label: "Return (back into stock)" },
-  { kind: "outtake", label: "Outtake (goods sent out)" },
-  { kind: "damage", label: "Damage (written off)" },
-];
-
-const KIND_TEXT: Record<string, string> = {
-  opening: "Opening",
-  intake: "Intake",
-  outtake: "Outtake",
-  sale: "Sale",
-  return: "Return",
-  damage: "Damage",
-  transfer_in: "Transfer in",
-  transfer_out: "Transfer out",
-  count: "Count",
-  adjustment: "Adjustment",
-};
-
-const wholeNumber = (v: string, min: number) => (/^\d+$/.test(v.trim()) && Number(v) >= min ? Number(v) : null);
-// Admins may leave less stock than open orders hold; say so, since some orders then cannot be filled.
-const heldNote = (after: number, reserved: number) =>
-  after < reserved ? ` Open orders hold ${reserved}, so some of them cannot be filled. Check them on Orders.` : "";
-
-/** Every action on the register changes stock and history at one or two locations. */
-const useRefresh = () => {
-  const qc = useQueryClient();
-  return (...storeIds: string[]) => {
-    for (const id of storeIds) {
-      void qc.invalidateQueries({ queryKey: qk.inventory(id) });
-      void qc.invalidateQueries({ queryKey: qk.stockMovements(id) });
-    }
-  };
-};
-
-function RecordForm({ storeId, product, reserved }: { storeId: string; product: ProductRow; reserved: number }) {
-  const refresh = useRefresh();
-  const [f, setF] = useState({ kind: "intake" as StockKind, quantity: "", reference: "", cost: "", note: "" });
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-  const save = useMutation({
-    mutationFn: () => {
-      const qty = wholeNumber(f.quantity, 1);
-      if (qty === null) throw new Error("Enter a quantity of 1 or more");
-      return admin.stock.record(storeId, product.id, f.kind, qty, f.note.trim(), f.reference.trim(), f.kind === "intake" && f.cost.trim() ? toPaise(f.cost) : null);
-    },
-    onSuccess: (after) => { setError(null); setDone(`Recorded. Stock is now ${after}.${heldNote(after, reserved)}`); setF({ ...f, quantity: "", reference: "", cost: "", note: "" }); refresh(storeId); },
-    onError: (e) => { setDone(null); setError(describeError(e)); },
-  });
-  return (
-    <Card title="Record goods in or out">
-      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-        <Select label="What happened" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as StockKind })}>
-          {RECORD_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
-        </Select>
-        <Field label={`Quantity (${product.unit_label})`} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value.replace(/\D/g, "") })} inputMode="numeric" required />
-        <Field label="Reference (e.g. supplier bill no.)" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
-        {f.kind === "intake" ? <Field label="Unit cost (₹, optional)" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} inputMode="decimal" /> : null}
-        <Field label="Note (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
-        {error ? <p className="text-sm text-danger">{error}</p> : done ? <p className="text-sm text-success">{done}</p> : null}
-        <div><Button type="submit" loading={save.isPending}>Record</Button></div>
-      </form>
-    </Card>
-  );
-}
-
 function TransferForm({ storeId, product, locations }: { storeId: string; product: ProductRow; locations: StoreRow[] }) {
-  const refresh = useRefresh();
+  const refresh = useRefreshStock();
   const targets = locations.filter((l) => l.id !== storeId);
   const [to, setTo] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -107,34 +41,6 @@ function TransferForm({ storeId, product, locations }: { storeId: string; produc
           <div><Button type="submit" loading={save.isPending}>Transfer</Button></div>
         </form>
       )}
-    </Card>
-  );
-}
-
-function CountForm({ storeId, product, current, reserved }: { storeId: string; product: ProductRow; current: number; reserved: number }) {
-  const refresh = useRefresh();
-  const [counted, setCounted] = useState("");
-  const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
-  const save = useMutation({
-    mutationFn: () => {
-      const qty = wholeNumber(counted, 0);
-      if (qty === null) throw new Error("Enter a whole number, 0 or more");
-      return admin.stock.count(storeId, product.id, qty, note.trim());
-    },
-    onSuccess: (after) => { setError(null); setDone(`${after === current ? "Count matches the register." : `Register corrected by ${after > current ? "+" : "−"}${Math.abs(after - current)}. Stock is now ${after}.`}${heldNote(after, reserved)}`); setCounted(""); setNote(""); refresh(storeId); },
-    onError: (e) => { setDone(null); setError(describeError(e)); },
-  });
-  return (
-    <Card title="Physical count">
-      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-        <p className="text-sm text-muted">The register shows {current} {product.unit_label}. Enter what is on the shelf; the difference is recorded.</p>
-        <Field label={`Counted (${product.unit_label})`} value={counted} onChange={(e) => setCounted(e.target.value.replace(/\D/g, ""))} inputMode="numeric" required />
-        <Field label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Stock count" />
-        {error ? <p className="text-sm text-danger">{error}</p> : done ? <p className="text-sm text-success">{done}</p> : null}
-        <div><Button type="submit" loading={save.isPending}>Save count</Button></div>
-      </form>
     </Card>
   );
 }
@@ -233,26 +139,7 @@ export default function StockRegisterPage() {
         </Card>
       )}
 
-      <div className="space-y-2">
-        <h2 className="font-semibold">History{product ? ` · ${product.name}` : ""}</h2>
-        {movements.isLoading ? <Spinner /> : (
-          <Table head={["Date", "Product", "Kind", "Change", "Stock after", "Reference", "Note"]}>
-            {(movements.data ?? []).map((m) => (
-              <tr key={m.id}>
-                <td className="whitespace-nowrap px-3 py-2 text-muted">{fmtDate(m.created_at)}</td>
-                <td className="px-3 py-2">{m.products?.name ?? "—"}<span className="block text-xs text-muted">{m.products?.unit_label}</span></td>
-                <td className="px-3 py-2"><Badge value={m.kind} label={KIND_TEXT[m.kind] ?? m.kind} /></td>
-                <td className={`px-3 py-2 font-semibold ${m.quantity > 0 ? "text-success" : "text-danger"}`}>{m.quantity > 0 ? `+${m.quantity}` : `−${Math.abs(m.quantity)}`}</td>
-                <td className="px-3 py-2">{m.quantity_after}</td>
-                <td className="max-w-48 truncate px-3 py-2 text-muted" title={m.reference ?? undefined}>{m.reference ?? "—"}{m.unit_cost !== null ? <span className="block text-xs">₹{rupees(m.unit_cost)} each</span> : null}</td>
-                <td className="px-3 py-2 text-muted">{m.note ?? "—"}</td>
-              </tr>
-            ))}
-          </Table>
-        )}
-        {movements.data && !movements.data.length ? <p className="text-sm text-muted">Nothing recorded yet.</p> : null}
-        {movements.data?.length === 200 ? <p className="text-xs text-muted">Showing the latest 200 entries.</p> : null}
-      </div>
+      <StockHistory title={`History${product ? ` · ${product.name}` : ""}`} movements={movements.data} loading={movements.isLoading} />
     </div>
   );
 }

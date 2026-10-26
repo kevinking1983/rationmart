@@ -80,15 +80,29 @@ const SUPPORT_NAV: NavGroup[] = [
   },
 ];
 
-/** Retailer staff see only their shop. */
+/** A shop's owner and staff (and admins viewing as a shop) see only that shop. */
 const PARTNER_NAV: NavGroup[] = [
   {
     title: null,
     items: [
+      ["/partner/dashboard", "Dashboard"],
       ["/partner", "Orders"],
-      ["/partner/listing", "Listing"],
       ["/partner/photo-orders", "Photo orders"],
+    ],
+  },
+  {
+    title: "Products",
+    items: [
+      ["/partner/listing", "Listing and prices"],
+      ["/partner/stock", "Stock register"],
+    ],
+  },
+  {
+    title: "Shop",
+    items: [
+      ["/partner/team", "Team"],
       ["/partner/delivery", "Delivery partners"],
+      ["/partner/settings", "Shop settings"],
     ],
   },
 ];
@@ -104,24 +118,31 @@ function Centered({ title, children }: { title: string; children: React.ReactNod
   );
 }
 
+/** Which shop the Partner area works on: an admin picks any B2B shop, a partner one of theirs. */
+function ShopPicker({ highlight }: { highlight?: boolean }) {
+  const setStoreId = useAuth((s) => s.setStoreId);
+  const { shops, shop } = useMyShops();
+  const list = [...(shops.data ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  const closed = shop && !shop.is_open ? <span className="ml-1 text-xs font-semibold text-danger">Closed</span> : null;
+  if (list.length <= 1 && !highlight) return <span className="text-sm font-semibold">{shop?.name}{closed}</span>;
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <span className="text-muted">Shop</span>
+      <select value={shop?.id ?? ""} onChange={(e) => setStoreId(e.target.value)} className={`h-9 max-w-64 rounded-lg border px-2 ${highlight ? "border-accent bg-accent-tint font-semibold" : "border-border bg-surface"}`} aria-label="Shop to work on">
+        {list.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code}){s.is_open ? "" : " · closed"}</option>)}
+      </select>
+      {highlight ? null : closed}
+    </label>
+  );
+}
+
 /** Location filter for admins (every store) and staff (their locations), shop picker for partners with more than one shop. */
 function StorePicker({ partnerArea }: { partnerArea: boolean }) {
   const { status, profile, storeId, setStoreId } = useAuth();
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: status === "signed_in" && isAdmin(profile) });
-  const { shops, shop } = useMyShops();
+  const { shops } = useMyShops();
   const locations = isAdmin(profile) ? (stores.data ?? []) : (shops.data ?? []);
-  if (partnerArea) {
-    const list = shops.data ?? [];
-    if (list.length <= 1) return <span className="text-sm font-semibold">{shop?.name}{shop && !shop.is_open ? <span className="ml-2 font-normal text-danger">Closed</span> : null}</span>;
-    return (
-      <>
-        <span className="text-muted">Shop</span>
-        <select value={shop?.id ?? ""} onChange={(e) => setStoreId(e.target.value)} className="h-9 rounded-lg border border-border bg-surface px-2">
-          {list.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
-      </>
-    );
-  }
+  if (partnerArea) return <ShopPicker />;
   return (
     <>
       <span className="text-muted">Store</span>
@@ -170,11 +191,11 @@ function Gate({ children }: { children: React.ReactNode }) {
     if (!on && adminView !== "support") await desk.goOffline().catch(() => undefined);
     setAutoTickets(on);
   };
-  const home = adminUser ? ({ admin: "/", staff: "/", support: "/support", partner: "/partner" } as const)[adminView] : homeFor(profile);
+  const home = adminUser ? ({ admin: "/", staff: "/", support: "/support", partner: "/partner/dashboard" } as const)[adminView] : homeFor(profile);
   const switchView = async (v: ViewAs) => {
     if (adminView === "support" && v !== "support") await desk.goOffline().catch(() => undefined);
     setViewAs(v);
-    router.replace(({ admin: "/", staff: "/", support: "/support", partner: "/partner" } as const)[v]);
+    router.replace(({ admin: "/", staff: "/", support: "/support", partner: "/partner/dashboard" } as const)[v]);
   };
   const load = useQuery({ queryKey: qk.supportHeartbeat, queryFn: desk.heartbeat, enabled: agent, refetchInterval: 60_000, refetchIntervalInBackground: true });
   const logOut = async () => {
@@ -259,6 +280,7 @@ function Gate({ children }: { children: React.ReactNode }) {
               </select>
             </label>
           ) : null}
+          {adminUser && area === "partner" ? <ShopPicker highlight /> : null}
           {adminUser ? (
             <div className="flex shrink-0 items-center gap-1 text-xs">
               <Button
@@ -281,7 +303,7 @@ function Gate({ children }: { children: React.ReactNode }) {
               </Button>
             </div>
           ) : null}
-          {area !== "support" ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner" || (adminUser && inPartnerArea)} /></div> : null}
+          {area !== "support" && !(adminUser && area === "partner") ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner" || (adminUser && inPartnerArea)} /></div> : null}
           {agent && load.data ? (
             <div className="ml-auto flex items-center gap-2 text-xs">
               <span className="rounded-full bg-success-tint px-2 py-0.5 font-semibold text-success">Online</span>
@@ -290,6 +312,11 @@ function Gate({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
         </header>
+        {adminUser && area === "partner" ? (
+          <p className="border-b border-accent bg-accent-tint px-4 py-1.5 text-xs">
+            You are working in this shop as its owner, with admin rights: every change is allowed here, including the shop settings only RATION may change. Switch shops with <b>Shop</b> above.
+          </p>
+        ) : null}
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>
     </div>

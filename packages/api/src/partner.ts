@@ -15,6 +15,9 @@ export interface PartnerStore {
   order_mode: "auto" | "review";
   confirm_minutes: number;
   is_open: boolean;
+  min_order_amount: number;
+  contact_phone: string | null;
+  gstin: string | null;
 }
 
 export interface OrderContact {
@@ -32,7 +35,58 @@ export interface ListingRow {
   listed: boolean;
   /** What can be ordered (database public.available): free stock, or any offered product at a shop that confirms every order. */
   available: number;
-  products: { name: string; unit_label: string; mrp: number; price: number; images: string[]; owner_store_id: string | null; is_active: boolean; admin_hidden: boolean; tax_rate: number; description: string | null } | null;
+  products: { name: string; unit_label: string; mrp: number; price: number; images: string[]; owner_store_id: string | null; is_active: boolean; admin_hidden: boolean; tax_rate: number; description: string | null; category_id: string } | null;
+}
+
+/** Bulk edits on a shop's listing (database partner_bulk_update). */
+export type BulkAction = "offer" | "stop" | "remove" | "price_ration" | "price_off_mrp" | "price_vs_ration" | "stock";
+
+export interface ListingImportRow {
+  /** The CSV line, echoed back with errors. */
+  line: number;
+  product_id: string;
+  /** Paise; null = RATION's price (own items: keep the item's price). */
+  price: number | null;
+  /** null = unchanged. */
+  stock: number | null;
+  offered: boolean | null;
+}
+
+export interface ShopMember {
+  user_id: string;
+  role: "owner" | "staff";
+  created_at: string;
+  profiles: { full_name: string | null; phone: string | null } | null;
+}
+
+export interface ShopDashboard {
+  orders_today: number;
+  /** Paise. */
+  sales_today: number;
+  sales_7_days: number;
+  delivered_7_days: number;
+  to_confirm: number;
+  waiting_on_customer: number;
+  in_progress: number;
+  photo_orders: number;
+  products: number;
+  offered: number;
+  out_of_stock: number;
+  low_stock: number;
+  own_items: number;
+  own_price: number;
+}
+
+/** What a shop changes itself; order_mode, confirm_minutes and delivery_mode are for admins. */
+export interface ShopSettings {
+  is_open?: boolean;
+  /** Paise. */
+  min_order_amount?: number;
+  contact_phone?: string | null;
+  gstin?: string | null;
+  order_mode?: "auto" | "review";
+  confirm_minutes?: number;
+  delivery_mode?: "self" | "ration";
 }
 
 export interface DeliveryPartner {
@@ -68,7 +122,7 @@ export interface PhotoQueueItem extends PhotoRequest {
 export const createPartnerApi = (client: Client) => ({
   /** Shops the signed-in partner belongs to. */
   myStores: async (userId: string): Promise<PartnerStore[]> => {
-    const { data, error } = await client.from("store_members").select("stores(id, name, code, kind, delivery_mode, order_mode, confirm_minutes, is_open)").eq("user_id", userId);
+    const { data, error } = await client.from("store_members").select("stores(id, name, code, kind, delivery_mode, order_mode, confirm_minutes, is_open, min_order_amount, contact_phone, gstin)").eq("user_id", userId);
     if (error) throw error;
     return ((data ?? []) as unknown as { stores: PartnerStore | null }[]).map((r) => r.stores).filter((s): s is PartnerStore => !!s);
   },
@@ -115,7 +169,7 @@ export const createPartnerApi = (client: Client) => ({
   listing: async (storeId: string): Promise<ListingRow[]> => {
     const out: ListingRow[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await client.from("inventory").select("product_id, quantity, reserved, price_override, listed, available, products(name, unit_label, mrp, price, images, owner_store_id, is_active, admin_hidden, tax_rate, description)").eq("store_id", storeId).order("product_id").range(from, from + 999);
+      const { data, error } = await client.from("inventory").select("product_id, quantity, reserved, price_override, listed, available, products(name, unit_label, mrp, price, images, owner_store_id, is_active, admin_hidden, tax_rate, description, category_id)").eq("store_id", storeId).order("product_id").range(from, from + 999);
       if (error) throw error;
       out.push(...((data ?? []) as unknown as ListingRow[]));
       if (!data || data.length < 1000) return out;
@@ -125,6 +179,70 @@ export const createPartnerApi = (client: Client) => ({
   /** Stock, selling price (paise; null = suggested price) and whether it is offered. The database refuses prices above MRP. */
   setListing: async (storeId: string, productId: string, quantity: number, price: number | null, listed = true): Promise<void> => {
     const { error } = await client.rpc("partner_set_listing", { p_store_id: storeId, p_product_id: productId, p_quantity: quantity, p_price: price ?? undefined, p_listed: listed });
+    if (error) throw error;
+  },
+
+  /** Adds every active RATION catalogue product the shop does not have (offered, at RATION's price, no stock). */
+  fillCatalogue: async (storeId: string): Promise<number> => {
+    const { data, error } = await client.rpc("partner_fill_catalogue", { p_store_id: storeId });
+    if (error) throw error;
+    return data as number;
+  },
+
+  /**
+   * One change for many products: offer, stop offering, remove, RATION price, value % off MRP,
+   * value % above (or, negative, below) RATION price, or set stock to value. Sent in chunks.
+   */
+  bulkUpdate: async (storeId: string, productIds: string[], action: BulkAction, value?: number): Promise<{ changed: number; skipped: number }> => {
+    const out = { changed: 0, skipped: 0 };
+    for (let i = 0; i < productIds.length; i += 2000) {
+      const { data, error } = await client.rpc("partner_bulk_update", { p_store_id: storeId, p_product_ids: productIds.slice(i, i + 2000), p_action: action, p_value: value });
+      if (error) throw error;
+      const r = data as { changed: number; skipped: number };
+      out.changed += r.changed;
+      out.skipped += r.skipped;
+    }
+    return out;
+  },
+
+  /** Rows from the listing CSV; bad rows come back as errors and the rest apply. */
+  importListing: async (storeId: string, rows: ListingImportRow[]): Promise<{ added: number; updated: number; errors: { line: number; error: string }[] }> => {
+    const out = { added: 0, updated: 0, errors: [] as { line: number; error: string }[] };
+    for (let i = 0; i < rows.length; i += 1000) {
+      const { data, error } = await client.rpc("partner_import_listing", { p_store_id: storeId, p_rows: rows.slice(i, i + 1000) as unknown as Json });
+      if (error) throw error;
+      const r = data as unknown as typeof out;
+      out.added += r.added;
+      out.updated += r.updated;
+      out.errors.push(...r.errors);
+    }
+    return out;
+  },
+
+  dashboard: async (storeId: string): Promise<ShopDashboard> => {
+    const { data, error } = await client.rpc("partner_dashboard", { p_store_id: storeId });
+    if (error) throw error;
+    return data as unknown as ShopDashboard;
+  },
+
+  updateShop: async (storeId: string, settings: ShopSettings): Promise<void> => {
+    const { error } = await client.rpc("partner_update_shop", { p_store_id: storeId, p_settings: settings as unknown as Json });
+    if (error) throw error;
+  },
+
+  /** The shop's owners and staff. */
+  team: async (storeId: string): Promise<ShopMember[]> => {
+    const { data, error } = await client.from("store_members").select("user_id, role, created_at, profiles(full_name, phone)").eq("store_id", storeId).in("role", ["owner", "staff"]).order("created_at");
+    if (error) throw error;
+    return (data ?? []) as unknown as ShopMember[];
+  },
+
+  /** The owner adds staff (admins may add an owner too); in the test environment their login code goes into testers.csv. */
+  addTeamMember: (storeId: string, phone: string, name: string, role: "owner" | "staff" = "staff") =>
+    invokeAdmin<{ id: string; existing: boolean; fixed_code: boolean }>(client, "add-person", { phone, name, role: "partner", store_id: storeId, member_role: role }),
+
+  removeTeamMember: async (storeId: string, userId: string): Promise<void> => {
+    const { error } = await client.rpc("partner_remove_member", { p_store_id: storeId, p_user_id: userId });
     if (error) throw error;
   },
 
@@ -225,6 +343,12 @@ export const describePartnerError = (e: unknown): string => {
     HIDDEN_BY_RATION: "RATION has hidden this item. Contact RATION support to show it again.",
     INVALID_QUANTITY: "Enter a whole number, 0 or more.",
     STOCK_BELOW_RESERVED: `Open orders hold ${m.split(":")[1] ?? "some"} of this product. Finish or change those orders first.`,
+    ADMIN_ONLY: "Only RATION can change how this shop takes orders or delivers.",
+    INVALID_PHONE: "Enter a valid 10-digit mobile number.",
+    ALREADY_HAS_ROLE: "That number is already used by another RATION account (rider, staff or support), so it cannot be added to your shop.",
+    TOO_MANY: "Too many products at once. Narrow the selection and try again.",
+    NOT_FOUND: "Not found. Refresh and try again.",
+    SHOP_ITEM: "That item belongs to another shop.",
   };
   return map[code] ?? m;
 };

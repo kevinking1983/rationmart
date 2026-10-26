@@ -1098,6 +1098,105 @@ begin
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 
+  -- B2B shop tools (0028): a new shop starts with RATION's catalogue, trims it in bulk, imports a
+  -- CSV, keeps its own stock register, changes its settings, and the owner manages staff
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+    v_owner uuid;
+    v_helper uuid;
+    v_shop uuid;
+    v_dal uuid := (select id from public.products where slug = 'toor-dal');
+    v_milk uuid := (select id from public.products where slug = 'toned-milk');
+    v_catalogue integer := (select count(*) from public.products where owner_store_id is null and is_active);
+    v_res jsonb;
+  begin
+    insert into auth.users (phone) values ('919999900081'), ('919999900082');
+    v_owner := (select id from public.profiles where phone = '919999900081');
+    v_helper := (select id from public.profiles where phone = '919999900082');
+    insert into public.stores (name, code, address, lat, lng, kind, delivery_mode)
+    values ('Tools Wholesale', 'RTT1', 'Market Road', 12.9760, 77.6010, 'retailer', 'self') returning id into v_shop;
+    if (select count(*) from public.inventory where store_id = v_shop and listed and price_override is null and quantity = 0) <> v_catalogue then
+      raise exception 'a new shop should start with the whole catalogue at RATION prices';
+    end if;
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.admin_add_store_member(v_shop, '9999900081', 'owner');
+
+    perform set_config('request.jwt.claim.sub', v_owner::text, true);
+    -- bulk: 10 % off MRP rounds to whole rupees; RATION price again; stop offering; stock; remove
+    v_res := public.partner_bulk_update(v_shop, array[v_dal, v_milk], 'price_off_mrp', 10);
+    if (v_res->>'changed')::int <> 2 then raise exception 'bulk price: %', v_res; end if;
+    if (select price_override from public.inventory where store_id = v_shop and product_id = v_dal)
+       <> least((select mrp from public.products where id = v_dal), round((select mrp from public.products where id = v_dal) * 0.9 / 100) * 100) then
+      raise exception 'unexpected bulk price %', (select price_override from public.inventory where store_id = v_shop and product_id = v_dal);
+    end if;
+    perform public.partner_bulk_update(v_shop, array[v_dal], 'price_ration');
+    if (select price_override from public.inventory where store_id = v_shop and product_id = v_dal) is not null then raise exception 'RATION price not restored'; end if;
+    perform public.partner_bulk_update(v_shop, array[v_milk], 'stop');
+    if (select listed from public.inventory where store_id = v_shop and product_id = v_milk) then raise exception 'bulk stop offering failed'; end if;
+    perform public.partner_bulk_update(v_shop, array[v_dal, v_milk], 'stock', 7);
+    if (select sum(quantity) from public.inventory where store_id = v_shop and product_id in (v_dal, v_milk)) <> 14 then raise exception 'bulk stock failed'; end if;
+    update public.inventory set reserved = 1 where store_id = v_shop and product_id = v_dal;
+    v_res := public.partner_bulk_update(v_shop, array[v_dal, v_milk], 'remove');
+    if (v_res->>'changed')::int <> 1 or (v_res->>'skipped')::int <> 1 then raise exception 'bulk remove: %', v_res; end if;
+    if exists (select 1 from public.inventory where store_id = v_shop and product_id = v_milk) then raise exception 'removed product still listed'; end if;
+    if not exists (select 1 from public.stock_movements where store_id = v_shop and product_id = v_milk and kind = 'adjustment' and quantity = -7) then raise exception 'removal should log the stock written off'; end if;
+    update public.inventory set reserved = 0 where store_id = v_shop and product_id = v_dal;
+    if public.partner_fill_catalogue(v_shop) <> 1 then raise exception 'filling the catalogue should bring back the removed product'; end if;
+
+    -- CSV import: one good row, one above MRP (reported, the rest still applies)
+    v_res := public.partner_import_listing(v_shop, jsonb_build_array(
+      jsonb_build_object('line', 2, 'product_id', v_milk, 'price', (select mrp from public.products where id = v_milk), 'stock', 3, 'offered', false),
+      jsonb_build_object('line', 3, 'product_id', v_dal, 'price', (select mrp from public.products where id = v_dal) + 100)));
+    if (v_res->>'updated')::int <> 1 or jsonb_array_length(v_res->'errors') <> 1 or v_res->'errors'->0->>'error' <> 'PRICE_ABOVE_MRP' then raise exception 'import: %', v_res; end if;
+    if (select quantity from public.inventory where store_id = v_shop and product_id = v_milk) <> 3 then raise exception 'import stock not applied'; end if;
+
+    -- the shop's own stock register, without reasons; not at other locations
+    if public.staff_record_stock(v_shop, v_dal, 'intake', 5, null) <> 12 then raise exception 'shop intake failed'; end if;
+    if public.staff_count_stock(v_shop, v_dal, 2) <> 2 then raise exception 'shop count failed'; end if;
+    begin
+      perform public.staff_record_stock((select id from public.stores where code = 'RC01'), v_dal, 'intake', 1, null);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+
+    -- settings: the shop opens and closes; how orders are taken is for admins
+    perform public.partner_update_shop(v_shop, jsonb_build_object('is_open', false, 'min_order_amount', 50000, 'contact_phone', '9876543210'));
+    if (select is_open or min_order_amount <> 50000 or contact_phone <> '919876543210' from public.stores where id = v_shop) then raise exception 'shop settings not saved'; end if;
+    begin
+      perform public.partner_update_shop(v_shop, jsonb_build_object('order_mode', 'auto'));
+      raise exception 'expected ADMIN_ONLY';
+    exception when others then
+      if sqlerrm not like 'ADMIN_ONLY%' then raise; end if;
+    end;
+    if (public.partner_dashboard(v_shop)->>'products')::int <> v_catalogue then raise exception 'dashboard product count'; end if;
+
+    -- the owner adds and removes staff (through add-person); staff cannot remove the owner
+    perform set_config('request.jwt.claim.sub', '', true);
+    perform public.partner_add_staff(v_owner, '9999900082', 'Helper', v_shop);
+    if (select role from public.store_members where store_id = v_shop and user_id = v_helper) <> 'staff' then raise exception 'staff not added'; end if;
+    perform set_config('request.jwt.claim.sub', v_helper::text, true);
+    begin
+      perform public.partner_remove_member(v_shop, v_owner);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    perform set_config('request.jwt.claim.sub', v_owner::text, true);
+    perform public.partner_remove_member(v_shop, v_helper);
+    if (select role from public.profiles where id = v_helper) <> 'customer' then raise exception 'removed staff should be an ordinary account'; end if;
+
+    -- an admin changes what only admins may
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform public.partner_update_shop(v_shop, jsonb_build_object('order_mode', 'auto', 'confirm_minutes', 60));
+    if (select order_mode <> 'auto' or confirm_minutes <> 60 from public.stores where id = v_shop) then raise exception 'admin shop settings not saved'; end if;
+    perform set_config('request.jwt.claim.sub', '', true);
+  end;
+  if has_function_privilege('authenticated', 'public.partner_add_staff(uuid, text, text, uuid)', 'execute')
+     or has_function_privilege('authenticated', 'public.fill_shop_catalogue(uuid)', 'execute') then
+    raise exception 'partner_add_staff and fill_shop_catalogue must not be callable by authenticated';
+  end if;
+
   if has_function_privilege('authenticated', 'public.admin_remove_person(uuid, uuid)', 'execute') then
     raise exception 'admin_remove_person must only be callable by the remove-person function';
   end if;

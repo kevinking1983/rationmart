@@ -9,7 +9,7 @@ import { supabase } from "@/lib/supabase";
 
 /** Admins can work as any role (across every location): the console then looks as it does for that role. */
 export type ViewAs = "admin" | "staff" | "support" | "partner";
-export const VIEW_AS_LABEL: Record<ViewAs, string> = { admin: "Admin", staff: "Store staff (all locations)", support: "Support agent", partner: "Shop (any shop)" };
+export const VIEW_AS_LABEL: Record<ViewAs, string> = { admin: "Admin", staff: "Store staff (all locations)", support: "Support agent", partner: "B2B shop (owner)" };
 const VIEW_AS_KEY = "ration-admin-view-as";
 const AUTO_TICKETS_KEY = "ration-admin-auto-tickets";
 const savedViewAs = (): ViewAs => {
@@ -99,4 +99,4 @@ export const isAdmin = (p: Profile | null) => p?.role === "admin";
 export const isPartner = (p: Profile | null) => p?.role === "partner";
 
 /** Where each business role lands after login: the console, the Partner area or the Support desk. */
-export const homeFor = (p: Profile | null) => (isPartner(p) ? "/partner" : isStaff(p) ? "/" : isSupport(p) ? "/support" : "/");
+export const homeFor = (p: Profile | null) => (isPartner(p) ? "/partner/dashboard" : isStaff(p) ? "/" : isSupport(p) ? "/support" : "/");

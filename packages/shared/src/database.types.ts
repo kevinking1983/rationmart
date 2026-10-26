@@ -857,6 +857,27 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"partner_dashboard":
+{ Args: { "p_store_id": string }; Returns: Json
+                           },
+"partner_add_staff":
+{ Args: { "p_actor": string,"p_name": string,"p_phone": string,"p_store_id": string }; Returns: string
+                           },
+"partner_remove_member":
+{ Args: { "p_store_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"partner_update_shop":
+{ Args: { "p_settings": Json,"p_store_id": string }; Returns: undefined
+                           },
+"partner_import_listing":
+{ Args: { "p_rows": Json,"p_store_id": string }; Returns: Json
+                           },
+"partner_bulk_update":
+{ Args: { "p_action": string,"p_product_ids": string[],"p_store_id": string,"p_value"?: number }; Returns: Json
+                           },
+"partner_fill_catalogue":
+{ Args: { "p_store_id": string }; Returns: number
+                           },
 "admin_set_auto_deliveries":
 { Args: { "p_on": boolean }; Returns: boolean
                            },
