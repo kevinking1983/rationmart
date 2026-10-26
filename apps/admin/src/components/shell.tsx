@@ -158,7 +158,7 @@ function StorePicker({ partnerArea }: { partnerArea: boolean }) {
 function Gate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { status, profile, signOut, viewAs, setViewAs, autoTickets, setAutoTickets, session } = useAuth();
+  const { status, profile, signOut, viewAs, setViewAs, autoTickets, setAutoTickets, supportOffline, setSupportOffline, session } = useAuth();
   const { shops } = useMyShops();
   // Admins work in any role's console ("View as"), across every location; in "Admin" they see everything.
   const adminUser = isAdmin(profile);
@@ -181,7 +181,9 @@ function Gate({ children }: { children: React.ReactNode }) {
   const pending = useQuery({ queryKey: qk.supportApprovals("pending"), queryFn: () => desk.approvals("pending"), enabled: status === "signed_in" && isAdmin(profile), refetchInterval: 30_000 });
   // Support agents (and admins working as one) are online while the console is open: the heartbeat
   // also hands them waiting tickets.
-  const agent = status === "signed_in" && (profile?.role === "support" || (adminUser && (adminView === "support" || autoTickets)));
+  // In the support view an admin is online unless they chose to appear offline; elsewhere only with Receive tickets on.
+  const hiddenInSupport = adminUser && adminView === "support" && supportOffline;
+  const agent = status === "signed_in" && (profile?.role === "support" || (adminUser && (adminView === "support" ? !supportOffline : autoTickets)));
   const qc = useQueryClient();
   const autoDeliveries = useQuery({ queryKey: ["admin-auto-deliveries"], queryFn: () => admin.autoWork.deliveries(session!.user.id), enabled: adminUser && !!session });
   const toggleDeliveries = useMutation({
@@ -189,7 +191,13 @@ function Gate({ children }: { children: React.ReactNode }) {
     onSuccess: (on) => qc.setQueryData(["admin-auto-deliveries"], on),
   });
   const toggleTickets = async (on: boolean) => {
-    if (!on && adminView !== "support") await desk.goOffline().catch(() => undefined);
+    if (adminView === "support") {
+      // Appear offline: no new tickets, and the desk shows them offline; the inbox still works.
+      if (!on) await desk.goOffline().catch(() => undefined);
+      setSupportOffline(!on);
+      return;
+    }
+    if (!on) await desk.goOffline().catch(() => undefined);
     setAutoTickets(on);
   };
   const home = adminUser ? ({ admin: "/", staff: "/", support: "/support", partner: "/partner/dashboard" } as const)[adminView] : homeFor(profile);
@@ -287,11 +295,12 @@ function Gate({ children }: { children: React.ReactNode }) {
               <Button
                 size="sm"
                 variant={agent ? "primary" : "secondary"}
-                disabled={adminView === "support"}
-                title={adminView === "support" ? "Always on in the support agent view" : "Get support tickets automatically while the console is open (Support > Agents sets which and how many)"}
-                onClick={() => void toggleTickets(!autoTickets)}
+                title={adminView === "support"
+                  ? "Off: you stay in the support view but show as offline, so no tickets are handed to you (tickets you have not answered go back to the queue after 10 minutes)"
+                  : "Get support tickets automatically while the console is open (Support > Agents sets which and how many)"}
+                onClick={() => void toggleTickets(!agent)}
               >
-                Receive tickets: {agent ? "on" : "off"}
+                {adminView === "support" ? (agent ? "Online: on" : "Appear offline") : `Receive tickets: ${agent ? "on" : "off"}`}
               </Button>
               <Button
                 size="sm"
@@ -305,6 +314,11 @@ function Gate({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
           {area !== "support" && !(adminUser && area === "partner") ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner" || (adminUser && inPartnerArea)} /></div> : null}
+          {hiddenInSupport ? (
+            <div className="ml-auto flex items-center gap-2 text-xs">
+              <span className="rounded-full bg-surface-muted px-2 py-0.5 font-semibold text-muted" title="Agents and the desk see you as offline; no tickets are handed to you">Offline (hidden)</span>
+            </div>
+          ) : null}
           {agent && load.data ? (
             <div className="ml-auto flex items-center gap-2 text-xs">
               <span className="rounded-full bg-success-tint px-2 py-0.5 font-semibold text-success">Online</span>

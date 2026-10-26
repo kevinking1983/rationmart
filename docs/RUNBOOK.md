@@ -211,13 +211,15 @@ Console lets an admin work exactly as another role does, across all locations:
   Store support) for every dark store and godown.
 - **Support agent**: the support desk; while in this view the admin is online and gets tickets
   automatically like any agent, by their settings on Support > Agents (listed there once they have
-  worked as an agent). Leaving the view takes them offline.
+  worked as an agent). The button next to View as switches to **Appear offline**: the admin keeps
+  working in the view (inbox, tickets) but shows as offline and is given no tickets; tickets they
+  have not answered go back to the queue after 10 minutes. Leaving the view takes them offline.
 - **B2B shop (owner)**: any B2B shop's console exactly as its owner sees it, with every change
   allowed (including the settings only RATION may change). Pick the shop in **Shop** next to View
   as, or press **Open shop** on Stores.
 
 Two switches next to View as: **Receive tickets** (online for support in any view, so tickets
-come automatically; always on in the support agent view) and **Receive deliveries** (automatic
+come automatically; in the support agent view it becomes Online / Appear offline) and **Receive deliveries** (automatic
 assignment may give the admin deliveries while they are online in the RATION Delivery app).
 
 Admins can also order in the customer website and app, and use the RATION Delivery app (claim and

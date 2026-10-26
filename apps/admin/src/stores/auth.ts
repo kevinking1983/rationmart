@@ -12,6 +12,7 @@ export type ViewAs = "admin" | "staff" | "support" | "partner";
 export const VIEW_AS_LABEL: Record<ViewAs, string> = { admin: "Admin", staff: "Store staff (all locations)", support: "Support agent", partner: "B2B shop (owner)" };
 const VIEW_AS_KEY = "ration-admin-view-as";
 const AUTO_TICKETS_KEY = "ration-admin-auto-tickets";
+const SUPPORT_OFFLINE_KEY = "ration-admin-support-offline";
 const savedViewAs = (): ViewAs => {
   try {
     const v = localStorage.getItem(VIEW_AS_KEY);
@@ -31,9 +32,12 @@ interface AuthState {
   /** Admins only: which role's console they are working in. */
   viewAs: ViewAs;
   setViewAs: (v: ViewAs) => void;
-  /** Admins only: take support tickets automatically in any view (always on in the support view). */
+  /** Admins only: take support tickets automatically in any view (on in the support view unless supportOffline). */
   autoTickets: boolean;
   setAutoTickets: (on: boolean) => void;
+  /** Admins only: work in the support view while showing as offline (no tickets handed out to them). */
+  supportOffline: boolean;
+  setSupportOffline: (on: boolean) => void;
   initialise: () => () => void;
   signOut: () => Promise<void>;
 }
@@ -67,6 +71,21 @@ export const useAuth = create<AuthState>((set, get) => ({
       // lasts until the page is reloaded
     }
     set({ autoTickets });
+  },
+  supportOffline: typeof window !== "undefined" && (() => {
+    try {
+      return localStorage.getItem(SUPPORT_OFFLINE_KEY) === "on";
+    } catch {
+      return false;
+    }
+  })(),
+  setSupportOffline: (supportOffline) => {
+    try {
+      localStorage.setItem(SUPPORT_OFFLINE_KEY, supportOffline ? "on" : "off");
+    } catch {
+      // lasts until the page is reloaded
+    }
+    set({ supportOffline });
   },
   initialise: () => {
     const load = async (session: Session | null) => {

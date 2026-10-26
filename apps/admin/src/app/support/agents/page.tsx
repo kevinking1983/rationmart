@@ -76,7 +76,7 @@ export default function SupportAgentsPage() {
         <p className="text-sm text-muted">
           Agents are online while their console is open. New tickets go to the online agent of that kind with the fewest open tickets, up to their limit; waiting
           tickets are handed out as agents come online or finish one. Tickets an agent has not answered go back to the queue after they have been away for 10 minutes.
-          Admins get tickets only while they work in View as: Support agent.
+          Admins get tickets while they work in View as: Support agent (unless they switch to Appear offline), or anywhere with Receive tickets on.
         </p>
       </div>
       <Card>
