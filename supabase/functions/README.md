@@ -13,7 +13,7 @@
 Secrets (set with `supabase secrets set`): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
 `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`.
 
-Deploy: `supabase functions deploy place-order verify-payment cancel-order` and
+Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order add-person` and
 `supabase functions deploy razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
 
 Order notifications: run this once in the SQL editor of each project. It stores both values in

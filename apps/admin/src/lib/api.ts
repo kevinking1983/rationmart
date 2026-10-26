@@ -25,6 +25,7 @@ export const qk = {
   banners: ["admin-banners"] as const,
   riders: ["admin-riders"] as const,
   customers: ["admin-customers"] as const,
+  loginCodes: ["admin-login-codes"] as const,
   sections: ["admin-sections"] as const,
   invites: ["admin-invites"] as const,
   waitlist: ["admin-waitlist"] as const,
@@ -58,6 +59,15 @@ export const KIND_LABEL: Record<StoreRow["kind"], string> = {
   retailer: "Retailer · B2B",
 };
 
+export const ROLE_LABEL: Record<string, string> = {
+  customer: "Customer",
+  rider: "Rider",
+  store_staff: "Store staff",
+  support: "Support",
+  partner: "Retailer staff",
+  admin: "Admin",
+};
+
 export const CHANNEL_LABEL: Record<string, string> = { ten_min: "10-minute", two_day: "2-day slot", b2b: "B2B" };
 
 export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
@@ -84,7 +94,11 @@ export const describeError = (e: unknown): string => {
     USER_NOT_FOUND: "No RATION account uses that number. Ask them to log in to the RATION app or website once first, then add them again.",
     ROLE_CONFLICT: "That number belongs to a RATION staff, admin or rider account, which cannot also be retailer staff.",
     NOT_A_RETAILER: "Staff can only be added to retailer stores.",
+    INVALID_PHONE: "Enter a 10-digit Indian mobile number.",
+    UNAUTHENTICATED: "Please log in again.",
   };
+  const hasRole = /^ALREADY_HAS_ROLE:(\w+)$/.exec(m);
+  if (hasRole) return `That number already has the ${ROLE_LABEL[hasRole[1]] ?? hasRole[1]} role. Change it in the list below instead.`;
   const reserved = /^STOCK_BELOW_RESERVED:(\d+)$/.exec(m);
   if (reserved) return `Stock cannot go below ${reserved[1]}, the quantity held for open orders.`;
   if (/delivery_slot_windows_store_id_start_time_key/.test(m)) return "This godown already has a slot starting at that time.";

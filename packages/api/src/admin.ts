@@ -195,6 +195,32 @@ export interface RiderRow {
   phone: string | null;
 }
 
+export type PersonRole = "customer" | "rider" | "store_staff" | "support" | "partner" | "admin";
+
+export interface AddPersonInput {
+  phone: string;
+  name?: string;
+  role: PersonRole;
+  /** Retailer staff only: their shop, and whether they own it. */
+  store_id?: string;
+  member_role?: "owner" | "staff";
+}
+
+export interface AddPersonResult {
+  id: string;
+  /** They already had a login (for example, they had used the app as a customer). */
+  existing: boolean;
+  code_sent: boolean;
+  code_error: string | null;
+}
+
+/** A login code kept while SMS sending is off (test environment). */
+export interface LoginCodeRow {
+  phone: string;
+  code: string;
+  created_at: string;
+}
+
 export interface CustomerRow {
   id: string;
   phone: string | null;
@@ -333,9 +359,28 @@ export const createAdminApi = (client: Client) => ({
       if (error) throw error;
       return (data ?? []) as CustomerRow[];
     },
-    setRole: async (userId: string, role: "customer" | "rider" | "store_staff" | "admin"): Promise<void> => {
+    setRole: async (userId: string, role: Exclude<PersonRole, "partner">): Promise<void> => {
       const { error } = await client.rpc("staff_set_role", { p_user_id: userId, p_role: role });
       if (error) throw error;
+    },
+    /** Creates or updates the person and sends them a login code (supabase/functions/add-person). */
+    add: async (input: AddPersonInput): Promise<AddPersonResult> => {
+      const { data, error } = await client.functions.invoke<AddPersonResult>("add-person", { body: input });
+      if (error) {
+        const ctx = (error as { context?: Response }).context;
+        const reply = ctx && typeof ctx.json === "function" ? ((await ctx.json().catch(() => null)) as { error?: string; message?: string } | null) : null;
+        // Same shape as database errors ("ALREADY_HAS_ROLE:rider"), so the console can describe it.
+        if (reply?.error) throw new Error(reply.message && reply.message !== reply.error ? `${reply.error}:${reply.message}` : reply.error);
+        throw new Error(error.message);
+      }
+      return data as AddPersonResult;
+    },
+    /** Codes from the last 24 hours, newest first (they are valid that long in the test environment). */
+    loginCodes: async (): Promise<LoginCodeRow[]> => {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { data, error } = await client.from("login_codes").select("phone, code, created_at").gte("created_at", since).order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as LoginCodeRow[];
     },
   },
 

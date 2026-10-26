@@ -197,8 +197,10 @@ enable_signup = true
 [auth.sms]
 enable_signup = true
 enable_confirmations = true
-template = "Your RATION OTP is {{ .Code }}. Valid for 10 minutes. Do not share it."
+template = "Your RATION OTP is {{ .Code }}. Do not share it."
 max_frequency = "60s"
+# 24 hours: codes are read out by an admin (People > Login codes) while SMS is off.
+otp_expiry = 86400
 
 # Testers' fixed login codes (infra/test-env/testers.csv). Auth never sends these.
 [auth.sms.test_otp]

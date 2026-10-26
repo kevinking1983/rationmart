@@ -723,6 +723,52 @@ begin
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 
+  -- HQ adds people from the console; the add-person function has already created their logins
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+    v_agent uuid := (select id from public.profiles where phone = '919999900096');
+    v_shop uuid := (select id from public.stores where code = 'RTS1');
+    v_new uuid;
+  begin
+    insert into auth.users (phone) values ('919999900094'), ('919999900093');
+    v_new := public.admin_add_person(v_admin, '9999900094', 'Smoke Rider', 'rider');
+    if (select role::text || full_name from public.profiles where id = v_new) <> 'riderSmoke Rider' then raise exception 'rider not added'; end if;
+    if not exists (select 1 from public.invites where phone = '919999900094') then raise exception 'added person not invited'; end if;
+    perform public.admin_add_person(v_admin, '9999900094', null, 'rider');
+    if (select full_name from public.profiles where id = v_new) <> 'Smoke Rider' then raise exception 'name lost when adding again'; end if;
+    perform public.admin_add_person(v_admin, '919999900093', 'Shop Hand', 'partner', v_shop, 'staff');
+    if not exists (select 1 from public.store_members m join public.profiles p on p.id = m.user_id where p.phone = '919999900093' and m.store_id = v_shop and m.role = 'staff') then
+      raise exception 'retailer staff not linked';
+    end if;
+    begin
+      perform public.admin_add_person(v_admin, '9999900094', null, 'store_staff');
+      raise exception 'expected ALREADY_HAS_ROLE';
+    exception when others then
+      if sqlerrm <> 'ALREADY_HAS_ROLE:rider' then raise; end if;
+    end;
+    begin
+      perform public.admin_add_person(v_agent, '9999900001', null, 'admin');
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    begin
+      perform public.admin_add_person(v_admin, '9999900092', null, 'rider');
+      raise exception 'expected USER_NOT_FOUND';
+    exception when others then
+      if sqlerrm not like 'USER_NOT_FOUND%' then raise; end if;
+    end;
+    begin
+      perform public.admin_add_person(v_admin, '9999900001', null, 'partner', (select id from public.stores where code = 'RC01'));
+      raise exception 'expected NOT_A_RETAILER';
+    exception when others then
+      if sqlerrm not like 'NOT_A_RETAILER%' then raise; end if;
+    end;
+  end;
+
+  if has_function_privilege('authenticated', 'public.admin_add_person(uuid, text, text, public.user_role, uuid, text)', 'execute') then
+    raise exception 'admin_add_person must only be callable by the add-person function';
+  end if;
   if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint, timestamptz)', 'execute') then
     raise exception 'place_order must not be callable by authenticated';
   end if;
