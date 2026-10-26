@@ -181,8 +181,12 @@ Console lets an admin work exactly as another role does, across all locations:
   worked as an agent). Leaving the view takes them offline.
 - **Shop (any shop)**: the Partner area of any B2B shop, picked at the top.
 
+Two switches next to View as: **Receive tickets** (online for support in any view, so tickets
+come automatically; always on in the support agent view) and **Receive deliveries** (automatic
+assignment may give the admin deliveries while they are online in the RATION Delivery app).
+
 Admins can also order in the customer website and app, and use the RATION Delivery app (claim and
-deliver any location's orders; never assigned automatically). Everything is recorded under the
+deliver any location's orders). Everything is recorded under the
 admin's own account, not as another person.
 
 ## 12. Customer support

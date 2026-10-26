@@ -465,6 +465,20 @@ export const createAdminApi = (client: Client) => ({
     },
   },
 
+  /** Admins: whether automatic assignment may give them deliveries (while online in the delivery app). */
+  autoWork: {
+    deliveries: async (userId: string): Promise<boolean> => {
+      const { data, error } = await client.from("admin_auto_work").select("deliveries").eq("user_id", userId).maybeSingle();
+      if (error) throw error;
+      return data?.deliveries ?? false;
+    },
+    setDeliveries: async (on: boolean): Promise<boolean> => {
+      const { data, error } = await client.rpc("admin_set_auto_deliveries", { p_on: on });
+      if (error) throw error;
+      return !!data;
+    },
+  },
+
   retailers: {
     /** A shop's own items, for admins to review (and hide). */
     shopItems: async (storeId: string): Promise<ProductRow[]> => {

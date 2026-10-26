@@ -783,6 +783,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"admin_auto_work": {
+                  Row: {
+                    "deliveries": boolean,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "deliveries"?: boolean,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "deliveries"?: boolean,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"order_mode": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -843,6 +857,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"admin_set_auto_deliveries":
+{ Args: { "p_on": boolean }; Returns: boolean
+                           },
 "partner_remove_delivery_partner":
 { Args: { "p_store_id": string,"p_user_id": string }; Returns: undefined
                            },

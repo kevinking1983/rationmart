@@ -1086,6 +1086,9 @@ begin
     if not public.support_agent_online(v_admin) then raise exception 'admin working as an agent should be online'; end if;
     perform public.support_go_offline();
     if public.support_agent_online(v_admin) then raise exception 'admin should go offline'; end if;
+    -- deliveries only when the admin opts in
+    if not public.admin_set_auto_deliveries(true) or not (select deliveries from public.admin_auto_work where user_id = v_admin) then raise exception 'auto deliveries not switched on'; end if;
+    perform public.admin_set_auto_deliveries(false);
     perform set_config('request.jwt.claim.sub', '', true);
   end;
 

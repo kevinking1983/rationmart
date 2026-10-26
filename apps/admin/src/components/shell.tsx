@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -136,7 +136,7 @@ function StorePicker({ partnerArea }: { partnerArea: boolean }) {
 function Gate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { status, profile, signOut, viewAs, setViewAs } = useAuth();
+  const { status, profile, signOut, viewAs, setViewAs, autoTickets, setAutoTickets, session } = useAuth();
   const { shops } = useMyShops();
   // Admins work in any role's console ("View as"), across every location; in "Admin" they see everything.
   const adminUser = isAdmin(profile);
@@ -159,7 +159,17 @@ function Gate({ children }: { children: React.ReactNode }) {
   const pending = useQuery({ queryKey: qk.supportApprovals("pending"), queryFn: () => desk.approvals("pending"), enabled: status === "signed_in" && isAdmin(profile), refetchInterval: 30_000 });
   // Support agents (and admins working as one) are online while the console is open: the heartbeat
   // also hands them waiting tickets.
-  const agent = status === "signed_in" && (profile?.role === "support" || (adminUser && adminView === "support"));
+  const agent = status === "signed_in" && (profile?.role === "support" || (adminUser && (adminView === "support" || autoTickets)));
+  const qc = useQueryClient();
+  const autoDeliveries = useQuery({ queryKey: ["admin-auto-deliveries"], queryFn: () => admin.autoWork.deliveries(session!.user.id), enabled: adminUser && !!session });
+  const toggleDeliveries = useMutation({
+    mutationFn: (on: boolean) => admin.autoWork.setDeliveries(on),
+    onSuccess: (on) => qc.setQueryData(["admin-auto-deliveries"], on),
+  });
+  const toggleTickets = async (on: boolean) => {
+    if (!on && adminView !== "support") await desk.goOffline().catch(() => undefined);
+    setAutoTickets(on);
+  };
   const home = adminUser ? ({ admin: "/", staff: "/", support: "/support", partner: "/partner" } as const)[adminView] : homeFor(profile);
   const switchView = async (v: ViewAs) => {
     if (adminView === "support" && v !== "support") await desk.goOffline().catch(() => undefined);
@@ -237,7 +247,7 @@ function Gate({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-border bg-surface px-4 py-2">
+        <header className="flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-2">
           <nav className="no-scrollbar flex gap-1 overflow-x-auto md:hidden">
             {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded px-2 py-1 text-xs ${pathname === href ? "bg-primary text-white" : "text-muted"}`}>{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>)}
           </nav>
@@ -248,6 +258,28 @@ function Gate({ children }: { children: React.ReactNode }) {
                 {(Object.keys(VIEW_AS_LABEL) as ViewAs[]).map((v) => <option key={v} value={v}>{VIEW_AS_LABEL[v]}</option>)}
               </select>
             </label>
+          ) : null}
+          {adminUser ? (
+            <div className="flex shrink-0 items-center gap-1 text-xs">
+              <Button
+                size="sm"
+                variant={agent ? "primary" : "secondary"}
+                disabled={adminView === "support"}
+                title={adminView === "support" ? "Always on in the support agent view" : "Get support tickets automatically while the console is open (Support > Agents sets which and how many)"}
+                onClick={() => void toggleTickets(!autoTickets)}
+              >
+                Receive tickets: {agent ? "on" : "off"}
+              </Button>
+              <Button
+                size="sm"
+                variant={autoDeliveries.data ? "primary" : "secondary"}
+                loading={toggleDeliveries.isPending}
+                title="Get deliveries automatically while you are online in the RATION Delivery app"
+                onClick={() => toggleDeliveries.mutate(!autoDeliveries.data)}
+              >
+                Receive deliveries: {autoDeliveries.data ? "on" : "off"}
+              </Button>
+            </div>
           ) : null}
           {area !== "support" ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner" || (adminUser && inPartnerArea)} /></div> : null}
           {agent && load.data ? (

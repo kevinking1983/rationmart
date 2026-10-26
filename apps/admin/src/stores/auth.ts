@@ -11,6 +11,7 @@ import { supabase } from "@/lib/supabase";
 export type ViewAs = "admin" | "staff" | "support" | "partner";
 export const VIEW_AS_LABEL: Record<ViewAs, string> = { admin: "Admin", staff: "Store staff (all locations)", support: "Support agent", partner: "Shop (any shop)" };
 const VIEW_AS_KEY = "ration-admin-view-as";
+const AUTO_TICKETS_KEY = "ration-admin-auto-tickets";
 const savedViewAs = (): ViewAs => {
   try {
     const v = localStorage.getItem(VIEW_AS_KEY);
@@ -30,6 +31,9 @@ interface AuthState {
   /** Admins only: which role's console they are working in. */
   viewAs: ViewAs;
   setViewAs: (v: ViewAs) => void;
+  /** Admins only: take support tickets automatically in any view (always on in the support view). */
+  autoTickets: boolean;
+  setAutoTickets: (on: boolean) => void;
   initialise: () => () => void;
   signOut: () => Promise<void>;
 }
@@ -48,6 +52,21 @@ export const useAuth = create<AuthState>((set, get) => ({
       // the choice then lasts until the page is reloaded
     }
     set({ viewAs, storeId: null });
+  },
+  autoTickets: typeof window !== "undefined" && (() => {
+    try {
+      return localStorage.getItem(AUTO_TICKETS_KEY) === "on";
+    } catch {
+      return false;
+    }
+  })(),
+  setAutoTickets: (autoTickets) => {
+    try {
+      localStorage.setItem(AUTO_TICKETS_KEY, autoTickets ? "on" : "off");
+    } catch {
+      // lasts until the page is reloaded
+    }
+    set({ autoTickets });
   },
   initialise: () => {
     const load = async (session: Session | null) => {
