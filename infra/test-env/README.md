@@ -129,6 +129,46 @@ from the browser the first time. Rebuild only when the apps change (I will tell 
 
 Do step 6 before the first build so the apps get push notifications.
 
+## Try the apps on this computer (Android emulator)
+
+While the apps are still changing, run them on your computer instead of waiting for builds: a
+change reaches the emulator in seconds. Build APKs for testers' phones (step 5) when things settle.
+
+Once per computer:
+
+1. Install **Android Studio** (developer.android.com/studio) with the default options.
+2. Android Studio > **Device Manager** > **Create virtual device** > a Pixel phone > the newest
+   Android system image (x86_64) > Finish. Start it with the play button.
+3. In PowerShell (then close and reopen PowerShell):
+
+   ```
+   [Environment]::SetEnvironmentVariable("ANDROID_HOME", "$env:LOCALAPPDATA\Android\Sdk", "User")
+   [Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Program Files\Android\Android Studio\jbr", "User")
+   [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:LOCALAPPDATA\Android\Sdk\platform-tools", "User")
+   ```
+4. Allow long file paths (PowerShell **as Administrator**, once), or the Android build can fail on Windows:
+
+   ```
+   New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force
+   ```
+
+Each time (test environment running, emulator open):
+
+```
+npm run test-env -- app-env
+cd apps\mobile
+npx expo run:android
+```
+
+`app-env` writes the test address and app key into `apps\mobile\.env` and `apps\rider\.env` (not
+committed). The first `run:android` compiles the app (10 to 20 minutes); later runs take a minute
+or two. Keep that window open: after `git pull`, press `r` in it and the app reloads with the new
+code. Run `npx expo run:android` again only when told the native parts changed. For the delivery
+app, in a second window: `cd apps\rider` then `npx expo run:android --port 8082`.
+
+In the emulator, set the location to your test area (the **...** button beside the emulator >
+**Location**), so the apps find your store.
+
 ## Step 6. Push notifications (once, before building the apps)
 
 Riders get "new delivery" alerts, customers get order updates, "please review your order" and
@@ -168,6 +208,7 @@ Never commit or share google-services.json or the service account key.
 | Stop for the day | `npm run test-env -- stop` (all data is kept) |
 | Start over with empty data | `npm run test-env -- reset` (asks you to type RESET) |
 | Add or change testers | edit `testers.csv`, then `npm run test-env -- start` |
+| Apps on this computer | `npm run test-env -- app-env`, then `npx expo run:android` in `apps\mobile` or `apps\rider` |
 
 On Windows each part runs in its own window titled "RATION test - ..."; leave them open (Alt+Tab
 finds them). Everything they print is also saved in `infra/test-env/.logs/` (`web.log`,

@@ -11,6 +11,7 @@
 //   npm run test-env -- reset        wipe all test data and start fresh (asks first)
 //   npm run test-env -- stop         stop everything (data is kept)
 //   npm run test-env -- app-keys     print the settings for building the Android test apps
+//   npm run test-env -- app-env      write apps/mobile/.env and apps/rider/.env to run the apps on this computer (emulator)
 //   npm run test-env -- prepare      only write the generated Supabase project folder (to inspect it)
 //
 // It runs beside the developer stack (npm run oss:start) on its own ports (55xxx, 3100, 3200).
@@ -597,6 +598,26 @@ The apps will reach the test API at ${API_URL}. If this address ever changes (re
 or tailnet), run these again and rebuild the apps.`);
     break;
   }
+  case "app-env": {
+    // For running the apps on this computer (Android emulator, npx expo run:android) against the
+    // test environment: the same public settings the test builds get. The files are git-ignored.
+    const st = status();
+    if (!st) die("The test environment is not running. Start it first: npm run test-env -- start");
+    if (!isPublic) die("There is no public address yet. Set up Tailscale (README step 1), start again, then run app-env.");
+    const body = [
+      "# Written by npm run test-env -- app-env: the apps talk to your test environment. Not committed.",
+      `EXPO_PUBLIC_SUPABASE_URL=${API_URL}`,
+      `EXPO_PUBLIC_SUPABASE_ANON_KEY=${st.ANON_KEY}`,
+      "EXPO_PUBLIC_MAPS_PROVIDER=osm",
+      "EXPO_PUBLIC_ONLINE_PAYMENTS=off",
+      "",
+    ].join("\n");
+    for (const app of ["apps/mobile", "apps/rider"]) fs.writeFileSync(path.join(ROOT, app, ".env"), body);
+    console.log(`Wrote apps/mobile/.env and apps/rider/.env (API ${API_URL}).
+Run an app in the Android emulator: cd apps/mobile (or apps/rider), then npx expo run:android
+(README "Try the apps on this computer").`);
+    break;
+  }
   case "prepare":
     // Writes the generated project folder only (for checking the generated config).
     writeWorkdir(readTesters());
@@ -612,5 +633,5 @@ or tailnet), run these again and rebuild the apps.`);
     stop();
     break;
   default:
-    die(`Unknown command "${command}". Use start, testers, status, app-keys, backup, reset or stop.`);
+    die(`Unknown command "${command}". Use start, testers, status, app-keys, app-env, backup, reset or stop.`);
 }
