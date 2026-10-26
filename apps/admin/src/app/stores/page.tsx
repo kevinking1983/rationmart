@@ -253,19 +253,25 @@ const eta = (s: StoreRow) => (s.kind === "dark_store" ? `${s.promised_minutes} m
 
 export default function StoresPage() {
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
-  const [editing, setEditing] = useState<Partial<StoreRow> | null>(null);
+  const [editing, setEditingState] = useState<Partial<StoreRow> | null>(null);
+  // A retailer's staff on their own, without the store form ("Staff" in the list).
+  const [staffOf, setStaffOfState] = useState<StoreRow | null>(null);
+  // The form and boxes open at the top of the page, so bring them into view.
+  const setEditing = (s: Partial<StoreRow> | null) => { setStaffOfState(null); setEditingState(s); if (s) window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const setStaffOf = (s: StoreRow) => { setEditingState(null); setStaffOfState(s); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const editingGodown = editing?.id && editing.kind === "godown" ? (editing as StoreRow) : null;
-  const editingRetailer = editing?.id && editing.kind === "retailer" ? (editing as StoreRow) : null;
+  const editingRetailer = staffOf ?? (editing?.id && editing.kind === "retailer" ? (editing as StoreRow) : null);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Stores</h1><Button onClick={() => setEditing({ kind: "dark_store", is_open: true, service_radius_m: 3000, auto_assign_riders: true, assign_radius_m: 5000, promised_minutes: 15, slot_lead_days: 1, slot_days: 3, opens_at: "06:00", closes_at: "23:59" })}>+ New store</Button></div>
       {editing ? <Card title={editing.id ? "Edit store" : "New store"}><StoreForm key={editing.id ?? "new"} initial={editing} onDone={() => setEditing(null)} /></Card> : null}
       {editingGodown ? <SlotWindows key={editingGodown.id} store={editingGodown} /> : null}
       {editingRetailer ? <RetailerStaff key={editingRetailer.id} store={editingRetailer} /> : null}
+      {staffOf ? <Button variant="secondary" onClick={() => setStaffOfState(null)}>Close retailer staff</Button> : null}
       {stores.isLoading ? <Spinner /> : (
         <Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "Open", ""]}>
           {(stores.data ?? []).map((s) => (
-            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span></td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{s.opens_at.slice(0, 5)}–{s.closes_at.slice(0, 5)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.is_open ? "Yes" : "No"}</td><td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></td></tr>
+            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span></td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{s.opens_at.slice(0, 5)}–{s.closes_at.slice(0, 5)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.is_open ? "Yes" : "No"}</td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button> : null}<Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
           ))}
         </Table>
       )}
