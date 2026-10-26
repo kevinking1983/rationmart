@@ -1,4 +1,5 @@
 export * from "./client";
+export * from "./errors";
 export * from "./catalog";
 export * from "./catalogTree";
 export * from "./stores";

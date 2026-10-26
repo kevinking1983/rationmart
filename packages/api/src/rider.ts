@@ -2,6 +2,7 @@ import type { OrderStatus } from "@ration/shared";
 
 import type { Client } from "./client";
 import { ORDER_COLUMNS, type Order } from "./orders";
+import { errorMessage } from "./errors";
 
 export interface RiderSummary {
   delivered_today: number;
@@ -80,7 +81,7 @@ export const createRiderApi = (client: Client) => ({
 });
 
 export const describeRiderError = (e: unknown): string => {
-  const m = e instanceof Error ? e.message : String(e);
+  const m = errorMessage(e);
   const map: Record<string, string> = {
     FORBIDDEN: "This account is not a delivery partner account.",
     LOCATION_REQUIRED: "Turn on location to go online.",

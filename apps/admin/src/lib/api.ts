@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createPartnerApi, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createPartnerApi, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 
 import { supabase } from "./supabase";
@@ -70,7 +70,7 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
 };
 
 export const describeError = (e: unknown): string => {
-  const m = e instanceof Error ? e.message : String(e);
+  const m = errorMessage(e);
   const map: Record<string, string> = {
     FORBIDDEN: "You do not have permission to do that.",
     INVALID_TRANSITION: "That status change is not allowed.",
@@ -96,7 +96,7 @@ export const describeError = (e: unknown): string => {
 
 /** Errors on the Support desk: the support codes first, then the console's general ones. */
 export const describeDeskError = (e: unknown): string => {
-  const m = e instanceof Error ? e.message : String(e);
+  const m = errorMessage(e);
   const described = describeSupportError(e);
   if (described !== m) return described;
   if (m === "BAD_REQUEST") return "Check the details and try again.";
@@ -107,7 +107,7 @@ export const describeDeskError = (e: unknown): string => {
 
 /** Errors from order work, listings and photo bills (Partner area and Ops pages). */
 export const describeWorkError = (e: unknown): string => {
-  const m = e instanceof Error ? e.message : String(e);
+  const m = errorMessage(e);
   const map: Record<string, string> = {
     INVALID_QUANTITY: "Enter a whole number, 0 or more.",
     EMPTY_CART: "Add at least one item to the bill.",

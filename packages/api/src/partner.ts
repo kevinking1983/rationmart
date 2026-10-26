@@ -3,6 +3,7 @@ import type { Json, OrderStatus } from "@ration/shared";
 import type { Client } from "./client";
 import { PHOTO_BUCKET, type PhotoRequest } from "./b2b";
 import { ORDER_COLUMNS, type Order } from "./orders";
+import { errorMessage } from "./errors";
 
 export interface PartnerStore {
   id: string;
@@ -131,7 +132,7 @@ export const createPartnerApi = (client: Client) => ({
 });
 
 export const describePartnerError = (e: unknown): string => {
-  const m = e instanceof Error ? e.message : String(e);
+  const m = errorMessage(e);
   const code = m.split(":")[0];
   const map: Record<string, string> = {
     FORBIDDEN: "You do not have access to this shop.",

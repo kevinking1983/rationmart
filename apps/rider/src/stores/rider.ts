@@ -1,3 +1,4 @@
+import { errorMessage } from "@ration/api";
 import { create } from "zustand";
 
 import { riderApi } from "@/lib/api";
@@ -40,7 +41,7 @@ export const useRider = create<RiderState>((set, get) => ({
         set({ online: false });
       }
     } catch (e) {
-      const m = e instanceof Error ? e.message : String(e);
+      const m = errorMessage(e);
       set({ error: m === "LOCATION_PERMISSION" ? "Allow location access to go online." : m });
     } finally {
       set({ busy: false });

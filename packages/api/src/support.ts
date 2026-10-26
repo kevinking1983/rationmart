@@ -3,6 +3,7 @@ import type { Json } from "@ration/shared";
 import { PHOTO_BUCKET } from "./b2b";
 import type { Client } from "./client";
 import { ORDER_COLUMNS, type Order } from "./orders";
+import { errorMessage } from "./errors";
 
 export type TicketStatus = "new" | "open" | "waiting_customer" | "waiting_approval" | "resolved" | "closed";
 export type RefundDestination = "wallet" | "original" | "manual";
@@ -378,7 +379,7 @@ export const suggestedRemedy = (playbook: Playbook | undefined, order: Order | n
 };
 
 export const describeSupportError = (e: unknown): string => {
-  const m = e instanceof Error ? e.message : String(e);
+  const m = errorMessage(e);
   const code = m.split(":")[0];
   const map: Record<string, string> = {
     COMPLAINT_WINDOW_CLOSED: `Item problems can be reported within ${m.split(":")[1] ?? "24"} hours of delivery. For anything else, choose "Something else".`,
