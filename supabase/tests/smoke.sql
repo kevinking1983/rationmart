@@ -766,6 +766,41 @@ begin
     end;
   end;
 
+  -- HQ removes people: access goes, and the removal is queued for testers.csv
+  declare
+    v_admin uuid := (select id from public.profiles where phone = '919999900099');
+    v_agent uuid := (select id from public.profiles where phone = '919999900096');
+    v_hand uuid := (select id from public.profiles where phone = '919999900093');
+  begin
+    perform public.admin_remove_person(v_admin, v_hand);
+    if (select role from public.profiles where id = v_hand) <> 'customer' then raise exception 'removed person kept their role'; end if;
+    if exists (select 1 from public.store_members where user_id = v_hand) then raise exception 'removed person still linked to the shop'; end if;
+    if exists (select 1 from public.invites where phone = '919999900093') then raise exception 'removed person still invited'; end if;
+    if not (select removed from public.tester_codes where phone = '919999900093') then raise exception 'removal not queued for testers.csv'; end if;
+    begin
+      perform public.admin_remove_person(v_admin, v_admin);
+      raise exception 'expected CANNOT_REMOVE_SELF';
+    exception when others then
+      if sqlerrm not like 'CANNOT_REMOVE_SELF%' then raise; end if;
+    end;
+    begin
+      perform public.admin_remove_person(v_agent, v_hand);
+      raise exception 'expected FORBIDDEN';
+    exception when others then
+      if sqlerrm not like 'FORBIDDEN%' then raise; end if;
+    end;
+    -- no one signed in can read login codes, not even an admin (as Supabase grants tables by default)
+    grant select on public.tester_codes to authenticated;
+    perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    perform set_config('role', 'authenticated', true);
+    if exists (select 1 from public.tester_codes) then raise exception 'tester codes must not be readable'; end if;
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claim.sub', '', true);
+  end;
+
+  if has_function_privilege('authenticated', 'public.admin_remove_person(uuid, uuid)', 'execute') then
+    raise exception 'admin_remove_person must only be callable by the remove-person function';
+  end if;
   if has_function_privilege('authenticated', 'public.admin_add_person(uuid, text, text, public.user_role, uuid, text)', 'execute') then
     raise exception 'admin_add_person must only be callable by the add-person function';
   end if;

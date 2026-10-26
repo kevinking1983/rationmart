@@ -1,9 +1,10 @@
 /**
  * POST /add-person  Body: { phone, name?, role, store_id?, member_role? }
- * Admins add a person from the Business Console: creates their phone login if needed, sets
- * their role, name, invite and (retailer staff) shop, then sends them a login code. With real
- * SMS the code goes to their phone; with SMS_SENDING=off (test environment) the send-sms hook
- * keeps it in public.login_codes, where admins read it (Business Console > People).
+ * Admins add a person from the Business Console: creates their phone login if needed and sets
+ * their role, name, invite and (retailer staff) shop. While SMS sending is off (test environment)
+ * it also gives them a random fixed login code, queued in public.tester_codes: the test-env start
+ * command writes it into testers.csv and activates it. The code is never returned to the browser.
+ * With real SMS, people simply get a code by text when they log in.
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
@@ -40,17 +41,18 @@ Deno.serve(async (req) => {
     });
     if (error) throw new Error(error.message);
 
-    // Same request the login screen makes: Auth generates a code and passes it to send-sms.
-    const otp = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/otp`, {
-      method: "POST",
-      headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", "Content-Type": "application/json" },
-      body: JSON.stringify({ phone: `+91${digits}`, create_user: false }),
-    });
-    const reply = otp.ok ? null : ((await otp.json().catch(() => ({}))) as { msg?: string; message?: string });
-    const codeError = reply ? (reply.msg ?? reply.message ?? `status ${otp.status}`) : null;
-    if (codeError) console.error("add-person: login code not sent:", codeError);
+    // Test environment: a fixed code for testers.csv. Re-adding keeps a code not yet written there.
+    const fixedCode = Deno.env.get("SMS_SENDING") === "off";
+    if (fixedCode) {
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+      const row = { phone: `91${digits}`, role: role === "store_staff" ? "staff" : role, name: typeof name === "string" && name.trim() ? name.trim() : null, removed: false, created_at: new Date().toISOString() };
+      const { data: queued } = await db.from("tester_codes").select("removed").eq("phone", row.phone).maybeSingle();
+      const write = queued && !queued.removed ? db.from("tester_codes").update(row).eq("phone", row.phone) : db.from("tester_codes").upsert({ ...row, code });
+      const { error: queueError } = await write;
+      if (queueError) throw new Error(queueError.message);
+    }
 
-    return json({ id, existing, code_sent: !codeError, code_error: codeError });
+    return json({ id, existing, fixed_code: fixedCode });
   } catch (e) {
     return errorResponse(e);
   }

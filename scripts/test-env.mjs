@@ -199,8 +199,6 @@ enable_signup = true
 enable_confirmations = true
 template = "Your RATION OTP is {{ .Code }}. Do not share it."
 max_frequency = "60s"
-# 24 hours: codes are read out by an admin (People > Login codes) while SMS is off.
-otp_expiry = 86400
 
 # Testers' fixed login codes (infra/test-env/testers.csv). Auth never sends these.
 [auth.sms.test_otp]
@@ -266,6 +264,52 @@ const status = () => {
 };
 
 const psql = (sql) => run("docker", ["exec", "-i", DB_CONTAINER, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q"], { quiet: true, input: sql });
+
+// ---------------------------------------------------------------------------
+// People added or removed in the Business Console (People) are queued in public.tester_codes:
+// written into testers.csv here, so every login code lives in that one private file. Codes are
+// never printed. Needs the test database running; does nothing otherwise.
+// ---------------------------------------------------------------------------
+const syncConsoleTesters = () => {
+  let out;
+  try {
+    out = run("docker", ["exec", DB_CONTAINER, "psql", "-U", "postgres", "-d", "postgres", "-At", "-F", "\t", "-c", "select phone, role, coalesce(name, ''), code, removed from public.tester_codes order by created_at"], { quiet: true });
+  } catch {
+    return; // not running yet, or the queue table is not there yet
+  }
+  const rows = out.split(/\r?\n/).filter(Boolean).map((l) => {
+    const [phone, role, name, code, removed] = l.split("\t");
+    return { phone, role, name: name.replace(/,/g, " ").replace(/\s+/g, " ").trim(), code, removed: removed === "t" };
+  });
+  if (!rows.length) return;
+  const file = path.join(ROOT, DIR, "testers.csv");
+  let lines = fs.existsSync(file) ? fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/) : ["phone,name,role,otp"];
+  const phoneOf = (line) => {
+    if (!line.trim() || line.trim().startsWith("#")) return null;
+    const d = line.split(",")[0].replace(/\D/g, "").replace(/^0+/, "");
+    return d.length === 10 ? `91${d}` : d;
+  };
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  const counts = { added: 0, updated: 0, removed: 0 };
+  for (const r of rows) {
+    const at = lines.findIndex((l) => phoneOf(l) === r.phone);
+    if (r.removed) {
+      if (at !== -1) counts.removed++;
+      lines = lines.filter((l) => phoneOf(l) !== r.phone);
+    } else if (at === -1) {
+      lines.push(`${r.phone.slice(2)},${r.name},${r.role},${r.code}`);
+      counts.added++;
+    } else {
+      // Already listed: keep the code they were given, take the new role (and name, if any).
+      const [phone, name, , otp] = lines[at].split(",").map((c) => (c ?? "").trim());
+      lines[at] = `${phone},${r.name || name},${r.role},${otp}`;
+      counts.updated++;
+    }
+  }
+  fs.writeFileSync(file, lines.join(isWindows ? "\r\n" : "\n") + (isWindows ? "\r\n" : "\n"));
+  psql(`delete from public.tester_codes where phone in (${rows.map((r) => `'${r.phone}'`).join(", ")});\n`);
+  say(`testers.csv: ${counts.added} added, ${counts.updated} updated, ${counts.removed} removed in the Business Console`);
+};
 
 // ---------------------------------------------------------------------------
 // Tester accounts: created up front with their roles and invites, so they log in once and work.
@@ -386,6 +430,7 @@ Android test apps (built against ${API_URL}): npm run test-env -- app-keys, and 
 const start = async () => {
   requireDocker();
   fs.mkdirSync(LOGS, { recursive: true });
+  syncConsoleTesters();
   const testers = readTesters();
   writeWorkdir(testers);
 
@@ -498,6 +543,7 @@ const reset = async () => {
   rl.close();
   if (answer.trim() !== "RESET") die("Nothing was changed.");
   backup();
+  syncConsoleTesters();
   const testers = readTesters();
   writeWorkdir(testers);
   supabase(["db", "reset"]);
@@ -509,6 +555,7 @@ const reset = async () => {
 };
 
 const stop = () => {
+  syncConsoleTesters();
   closeTunnel();
   for (const name of ["console", "web", "functions"]) stopProcess(name);
   freePort(WEB_PORT);
@@ -523,6 +570,7 @@ switch (command) {
     break;
   case "testers": {
     requireDocker();
+    syncConsoleTesters();
     const testers = readTesters();
     writeWorkdir(testers);
     const st = status();

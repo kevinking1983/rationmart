@@ -210,15 +210,8 @@ export interface AddPersonResult {
   id: string;
   /** They already had a login (for example, they had used the app as a customer). */
   existing: boolean;
-  code_sent: boolean;
-  code_error: string | null;
-}
-
-/** A login code kept while SMS sending is off (test environment). */
-export interface LoginCodeRow {
-  phone: string;
-  code: string;
-  created_at: string;
+  /** Test environment: their fixed login code is queued for testers.csv (never sent to the browser). */
+  fixed_code: boolean;
 }
 
 export interface CustomerRow {
@@ -243,6 +236,19 @@ const fetchAll = async <T>(page: (from: number, to: number) => PromiseLike<{ dat
 };
 
 /** Staff operations. Catalogue and settings writes need an admin (RLS); order and stock changes go through staff_* RPCs. */
+// Edge function errors in the same shape as database errors ("ALREADY_HAS_ROLE:rider"), so the
+// console describes both the same way.
+const invokeAdmin = async <T>(client: Client, name: string, body: Record<string, unknown>): Promise<T> => {
+  const { data, error } = await client.functions.invoke<T>(name, { body });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const reply = ctx && typeof ctx.json === "function" ? ((await ctx.json().catch(() => null)) as { error?: string; message?: string } | null) : null;
+    if (reply?.error) throw new Error(reply.message && reply.message !== reply.error ? `${reply.error}:${reply.message}` : reply.error);
+    throw new Error(error.message);
+  }
+  return data as T;
+};
+
 export const createAdminApi = (client: Client) => ({
   orders: {
     list: async (opts: { storeId?: string; active?: boolean; limit?: number } = {}): Promise<Order[]> => {
@@ -363,25 +369,10 @@ export const createAdminApi = (client: Client) => ({
       const { error } = await client.rpc("staff_set_role", { p_user_id: userId, p_role: role });
       if (error) throw error;
     },
-    /** Creates or updates the person and sends them a login code (supabase/functions/add-person). */
-    add: async (input: AddPersonInput): Promise<AddPersonResult> => {
-      const { data, error } = await client.functions.invoke<AddPersonResult>("add-person", { body: input });
-      if (error) {
-        const ctx = (error as { context?: Response }).context;
-        const reply = ctx && typeof ctx.json === "function" ? ((await ctx.json().catch(() => null)) as { error?: string; message?: string } | null) : null;
-        // Same shape as database errors ("ALREADY_HAS_ROLE:rider"), so the console can describe it.
-        if (reply?.error) throw new Error(reply.message && reply.message !== reply.error ? `${reply.error}:${reply.message}` : reply.error);
-        throw new Error(error.message);
-      }
-      return data as AddPersonResult;
-    },
-    /** Codes from the last 24 hours, newest first (they are valid that long in the test environment). */
-    loginCodes: async (): Promise<LoginCodeRow[]> => {
-      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const { data, error } = await client.from("login_codes").select("phone, code, created_at").gte("created_at", since).order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as LoginCodeRow[];
-    },
+    /** Creates or updates the person (supabase/functions/add-person). */
+    add: (input: AddPersonInput) => invokeAdmin<AddPersonResult>(client, "add-person", { ...input }),
+    /** Removes their access, and their login when nothing refers to them (supabase/functions/remove-person). */
+    remove: (userId: string) => invokeAdmin<{ deleted: boolean }>(client, "remove-person", { user_id: userId }),
   },
 
   sections: {

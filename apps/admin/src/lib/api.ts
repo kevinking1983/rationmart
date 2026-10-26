@@ -25,7 +25,6 @@ export const qk = {
   banners: ["admin-banners"] as const,
   riders: ["admin-riders"] as const,
   customers: ["admin-customers"] as const,
-  loginCodes: ["admin-login-codes"] as const,
   sections: ["admin-sections"] as const,
   invites: ["admin-invites"] as const,
   waitlist: ["admin-waitlist"] as const,
@@ -96,6 +95,7 @@ export const describeError = (e: unknown): string => {
     NOT_A_RETAILER: "Staff can only be added to retailer stores.",
     INVALID_PHONE: "Enter a 10-digit Indian mobile number.",
     UNAUTHENTICATED: "Please log in again.",
+    CANNOT_REMOVE_SELF: "You cannot remove yourself.",
   };
   const hasRole = /^ALREADY_HAS_ROLE:(\w+)$/.exec(m);
   if (hasRole) return `That number already has the ${ROLE_LABEL[hasRole[1]] ?? hasRole[1]} role. Change it in the list below instead.`;

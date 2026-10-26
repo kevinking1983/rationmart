@@ -74,10 +74,11 @@ phone,name,role,otp
 Changes to the list: run `npm run test-env -- start` again (it restarts in about a minute and keeps
 all data).
 
-You can also add people without editing this file: Business Console > **People** > **Add person**
-(number, name, role, and the shop for retailer staff). It sends them a login code; while SMS is
-off, the code appears under **Login codes** on the same page (valid for 24 hours) for you to give
-them privately. If they ask for a new code on the login screen, the new one replaces it there.
+You can also add and remove people in the Business Console: **People** > **Add person** (number,
+name, role, and the shop for retailer staff) or **Remove** on their row. The console never shows
+login codes: a person added there gets a random code, which the next `npm run test-env -- start`
+(or `stop`) writes into this file; it works from that start on. Removed people are taken out of the
+file the same way. Someone already in the file keeps their code.
 
 ## Step 4. Start
 

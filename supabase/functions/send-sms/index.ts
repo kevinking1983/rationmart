@@ -5,14 +5,12 @@
  * Payload: { user: { phone }, sms: { otp } }
  *
  * SMS_SENDING=off (test environment before MSG91 is set up): nothing is sent. Testers log in with
- * the fixed codes in [auth.sms.test_otp], which Auth checks without calling this hook; for anyone
- * else the latest code is kept in public.login_codes, where admins read it out to the person
- * (Business Console > People).
+ * the fixed codes in [auth.sms.test_otp] (testers.csv), which Auth checks without calling this
+ * hook; everyone else simply never receives a code.
  */
 import { Webhook } from "npm:standardwebhooks@1";
 
 import { json } from "../_shared/http.ts";
-import { adminClient } from "../_shared/supabase.ts";
 
 interface SendSmsPayload {
   user: { phone: string };
@@ -37,10 +35,7 @@ Deno.serve(async (req) => {
   }
 
   if (sendingOff) {
-    const phone = payload.user.phone.replace(/^\+/, "");
-    const { error } = await adminClient().from("login_codes").upsert({ phone, code: payload.sms.otp, created_at: new Date().toISOString() });
-    if (error) return json({ error: "CODE_NOT_SAVED", detail: error.message }, 500);
-    console.log(`send-sms: sending is off; code for the number ending ${phone.slice(-4)} kept for admins`);
+    console.log(`send-sms: sending is off; no code sent to a number ending ${payload.user.phone.slice(-4)}`);
     return json({});
   }
 

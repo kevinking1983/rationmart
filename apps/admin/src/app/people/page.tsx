@@ -15,7 +15,7 @@ const ADD_ROLES: PersonRole[] = ["rider", "store_staff", "partner", "support", "
 
 const showPhone = (phone: string | null | undefined) => (phone ? `+${phone.slice(0, 2)} ${phone.slice(2)}` : "—");
 
-/** Creates the person's account with a role and sends them a login code. */
+/** Creates the person's account with a role; in the test environment their login code goes into testers.csv. */
 function AddPerson() {
   const qc = useQueryClient();
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
@@ -34,12 +34,13 @@ function AddPerson() {
       setError(null);
       setDone(
         `${f.name || showPhone(`91${f.phone.replace(/\D/g, "").slice(-10)}`)} added as ${ROLE_LABEL[f.role]}${r.existing ? " (they already had an account)" : ""}. ` +
-          (r.code_sent ? "A login code was sent to their phone." : `The login code could not be sent (${r.code_error}); they can ask for one on the login screen.`),
+          (r.fixed_code
+            ? "Their login code goes into testers.csv and starts working after you run: npm run test-env -- start. If they are already in testers.csv, they keep their code."
+            : "They log in with their number and the code they get by SMS."),
       );
       setF({ phone: "", name: "", role: f.role, member_role: "staff", store_id: f.store_id });
       void qc.invalidateQueries({ queryKey: qk.customers });
       void qc.invalidateQueries({ queryKey: qk.riders });
-      void qc.invalidateQueries({ queryKey: qk.loginCodes });
     },
     onError: (e) => { setDone(null); setError(describeError(e)); },
   });
@@ -63,31 +64,11 @@ function AddPerson() {
             <option value="owner">Owner</option>
           </Select>
         ) : null}
-        <div className="flex items-end md:col-span-4"><Button type="submit" loading={add.isPending}>Add and send login code</Button></div>
+        <div className="flex items-end md:col-span-4"><Button type="submit" loading={add.isPending}>Add person</Button></div>
       </form>
       <p className="mt-3 text-xs text-muted">They log in to the RATION app, website or Business Console with this number and the code. Riders use the delivery app; store staff, support and retailer staff use the Business Console.</p>
       {done ? <p className="mt-2 text-sm text-success">{done}</p> : null}
       {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
-    </Card>
-  );
-}
-
-/** While SMS sending is off (test environment), login codes are kept here instead of being sent. */
-function LoginCodes() {
-  const codes = useQuery({ queryKey: qk.loginCodes, queryFn: admin.people.loginCodes, refetchInterval: 5000 });
-  if (!codes.data?.length) return null;
-  return (
-    <Card title="Login codes">
-      <p className="mb-3 text-sm text-muted">SMS is off in the test environment, so login codes appear here instead of being texted. Give the code to the person privately. Only the newest code for each number works; asking again on the login screen replaces it. Codes are valid for 24 hours.</p>
-      <Table head={["Phone", "Code", "Requested"]}>
-        {codes.data.map((c) => (
-          <tr key={c.phone}>
-            <td className="px-3 py-2">{showPhone(c.phone)}</td>
-            <td className="px-3 py-2 font-mono text-lg font-semibold tracking-widest">{c.code}</td>
-            <td className="px-3 py-2 text-muted">{fmtDate(c.created_at)}</td>
-          </tr>
-        ))}
-      </Table>
     </Card>
   );
 }
@@ -104,15 +85,29 @@ export default function PeoplePage() {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.customers }); void qc.invalidateQueries({ queryKey: qk.riders }); },
     onError: (e) => setError(describeError(e)),
   });
+  const [notice, setNotice] = useState<string | null>(null);
+  const remove = useMutation({
+    mutationFn: (id: string) => admin.people.remove(id),
+    onSuccess: (r) => {
+      setError(null);
+      setNotice(
+        (r.deleted ? "Removed." : "Their access was removed; the account stays because orders or other records refer to it.") +
+          " They are taken out of testers.csv the next time you run npm run test-env -- start or stop.",
+      );
+      void qc.invalidateQueries({ queryKey: qk.customers });
+      void qc.invalidateQueries({ queryKey: qk.riders });
+    },
+    onError: (e) => { setNotice(null); setError(describeError(e)); },
+  });
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">People</h1><input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search name or phone" className="ml-auto h-9 rounded-lg border border-border bg-surface px-3 text-sm" /></div>
       {isAdmin ? <AddPerson /> : null}
-      {isAdmin ? <LoginCodes /> : null}
       <p className="text-sm text-muted">Riders, store staff and support agents are regular accounts with a role. Only admins can change roles.</p>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {notice ? <p className="text-sm text-success">{notice}</p> : null}
       {people.isLoading ? <Spinner /> : (
-        <Table head={["Person", "Phone", "Role", "Wallet", "Joined"]}>
+        <Table head={isAdmin ? ["Person", "Phone", "Role", "Wallet", "Joined", ""] : ["Person", "Phone", "Role", "Wallet", "Joined"]}>
           {(people.data ?? []).filter((p) => `${p.full_name ?? ""} ${p.phone ?? ""}`.toLowerCase().includes(filter.toLowerCase())).map((p) => (
             <tr key={p.id}>
               <td className="px-3 py-2 font-medium">{p.full_name ?? "—"}</td>
@@ -124,6 +119,20 @@ export default function PeoplePage() {
               </td>
               <td className="px-3 py-2">{formatInr(p.wallet_balance)}</td>
               <td className="px-3 py-2 text-muted">{fmtDate(p.created_at)}</td>
+              {isAdmin ? (
+                <td className="px-3 py-2 text-right">
+                  {p.id !== me?.id ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      loading={remove.isPending && remove.variables === p.id}
+                      onClick={() => confirm(`Remove ${p.full_name ?? showPhone(p.phone)}? They lose their role and access, and are taken out of testers.csv.`) && remove.mutate(p.id)}
+                    >
+                      Remove
+                    </Button>
+                  ) : null}
+                </td>
+              ) : null}
             </tr>
           ))}
         </Table>

@@ -755,16 +755,16 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
-                },"login_codes": {
+                },"tester_codes": {
                   Row: {
-                    "code": string,"created_at": string,"phone": string
+                    "code": string,"created_at": string,"name": string | null,"phone": string,"removed": boolean,"role": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"phone": string
+                    "code": string,"created_at"?: string,"name"?: string | null,"phone": string,"removed"?: boolean,"role": string
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"phone"?: string
+                    "code"?: string,"created_at"?: string,"name"?: string | null,"phone"?: string,"removed"?: boolean,"role"?: string
                   }
                   Relationships: [
                     
