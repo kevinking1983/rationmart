@@ -168,6 +168,15 @@ export default function StockRegisterPage() {
     const q = search.trim().toLowerCase();
     return q ? (products.data ?? []).filter((p) => p.name.toLowerCase().includes(q)).slice(0, 20) : [];
   }, [products.data, search]);
+  // What is stocked at the location, each with a button to change it (the forms need a product).
+  const stocked = useMemo(() => {
+    const byId = new Map((products.data ?? []).map((p) => [p.id, p]));
+    const q = search.trim().toLowerCase();
+    return (inventory.data ?? [])
+      .map((i) => ({ ...i, product: byId.get(i.product_id) }))
+      .filter((r) => r.product && (r.quantity > 0 || r.reserved > 0) && (!q || r.product.name.toLowerCase().includes(q)))
+      .sort((a, b) => a.product!.name.localeCompare(b.product!.name));
+  }, [inventory.data, products.data, search]);
 
   if (stores.isLoading || products.isLoading) return <Spinner />;
   if (!storeId) return <p className="text-muted">Create a dark store or godown first.</p>;
@@ -216,7 +225,25 @@ export default function StockRegisterPage() {
           <TransferForm key={`t-${storeId}-${product.id}`} storeId={storeId} product={product} locations={locations} />
           <CountForm key={`c-${storeId}-${product.id}`} storeId={storeId} product={product} current={stock?.quantity ?? 0} />
         </div>
-      ) : <p className="text-sm text-muted">Choose a product to record intake, outtake, transfers or a count.</p>}
+      ) : (
+        <Card title={`In stock here (${stocked.length})`}>
+          <p className="mb-3 text-sm text-muted">Click <b>Change stock</b> on a product to record goods in or out, a transfer or a physical count. For a product not stocked here yet, search for it above.</p>
+          {inventory.isLoading ? <Spinner /> : !stocked.length ? <p className="text-sm text-muted">{search.trim() ? "Nothing stocked here matches." : "Nothing is stocked at this location yet. Search for a product above to record goods received."}</p> : (
+            <Table head={["Product", "Stock", "Held for orders", "Available", ""]}>
+              {stocked.slice(0, 200).map((r) => (
+                <tr key={r.product_id}>
+                  <td className="px-3 py-2"><span className="font-medium">{r.product!.name}</span><span className="block text-xs text-muted">{r.product!.unit_label}</span></td>
+                  <td className="px-3 py-2">{r.quantity}</td>
+                  <td className="px-3 py-2 text-muted">{r.reserved}</td>
+                  <td className="px-3 py-2">{r.quantity - r.reserved}</td>
+                  <td className="px-3 py-2 text-right"><Button size="sm" onClick={() => { setProductId(r.product_id); setSearch(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Change stock</Button></td>
+                </tr>
+              ))}
+            </Table>
+          )}
+          {stocked.length > 200 ? <p className="mt-2 text-xs text-muted">Showing the first 200. Type in Product above to narrow the list.</p> : null}
+        </Card>
+      )}
 
       <div className="space-y-2">
         <h2 className="font-semibold">History{product ? ` · ${product.name}` : ""}</h2>
