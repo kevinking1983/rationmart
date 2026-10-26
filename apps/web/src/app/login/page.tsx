@@ -41,6 +41,15 @@ function LoginForm() {
     setSeconds(30);
   };
 
+  // For a code the person was given (for example by RATION): asking for a new one would replace it.
+  const haveCode = () => {
+    const e164 = normaliseIndianMobile(phone);
+    if (!e164) return setError("Enter a valid 10-digit Indian mobile number");
+    setError(null);
+    setSent(e164);
+    setSeconds(0);
+  };
+
   const verify = async () => {
     if (!sent || code.length !== 6) return;
     setLoading(true);
@@ -57,11 +66,12 @@ function LoginForm() {
     <div className="mx-auto max-w-md py-10">
       <div className="rounded-card border border-border bg-surface p-6">
         <h1 className="text-2xl font-bold">{sent ? "Enter the code" : "Log in or sign up"}</h1>
-        <p className="mt-1 text-sm text-muted">{sent ? `Sent to ${formatIndianMobile(sent)}` : "We will send a one-time password to your number."}</p>
+        <p className="mt-1 text-sm text-muted">{sent ? `For ${formatIndianMobile(sent)}` : "We will send a one-time password to your number."}</p>
         {!sent ? (
           <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); void sendOtp(); }}>
             <TextField label="Mobile number" name="phone" prefix="+91" inputMode="numeric" autoComplete="tel" maxLength={10} placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={error} autoFocus />
             <Button type="submit" variant="accent" size="lg" full loading={loading}>Continue</Button>
+            <button type="button" className="w-full text-center text-sm font-semibold text-primary" onClick={haveCode}>I already have a code</button>
             <p className="text-center text-xs text-muted">By continuing you agree to the RATION Terms of Service and Privacy Policy.</p>
           </form>
         ) : (

@@ -11,11 +11,12 @@ const OTP_LENGTH = 6;
 const RESEND_SECONDS = 30;
 
 export default function OtpScreen() {
-  const { phone } = useLocalSearchParams<{ phone: string }>();
+  const { phone, given } = useLocalSearchParams<{ phone: string; given?: string }>();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [seconds, setSeconds] = useState(RESEND_SECONDS);
+  // No code was just sent when the person already had one, so they can ask for one straight away.
+  const [seconds, setSeconds] = useState(given ? 0 : RESEND_SECONDS);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
@@ -51,7 +52,7 @@ export default function OtpScreen() {
       </Pressable>
       <Typography variant="title">Enter the code</Typography>
       <Typography variant="body" tone="muted">
-        Sent to {phone ? formatIndianMobile(phone) : "your number"}
+        {given ? "For" : "Sent to"} {phone ? formatIndianMobile(phone) : "your number"}
       </Typography>
 
       <Pressable onPress={() => input.current?.focus()} style={styles.boxes}>

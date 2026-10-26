@@ -40,6 +40,15 @@ export default function LoginPage() {
     setSent(e164);
   };
 
+  // For a code the person was given (for example by an admin, from People > Login codes): asking
+  // for a new one would replace it.
+  const haveCode = () => {
+    const e164 = normalise(phone);
+    if (!e164) return setError("Enter a valid 10-digit mobile number");
+    setError(null);
+    setSent(e164);
+  };
+
   const verify = async () => {
     if (!sent) return;
     setLoading(true);
@@ -54,7 +63,7 @@ export default function LoginPage() {
         <div><p className="text-xs font-semibold uppercase tracking-widest text-gold-text">RATION Business Console</p><h1 className="text-xl font-bold">{sent ? "Enter the code" : "Staff, support and partner login"}</h1></div>
         {!sent ? <Field label="Mobile number" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={error} autoFocus /> : <Field label="6-digit OTP" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} error={error} autoFocus />}
         <Button type="submit" variant="accent" className="w-full" loading={loading}>{sent ? "Verify" : "Send OTP"}</Button>
-        {sent ? <button type="button" className="w-full text-center text-xs text-muted" onClick={() => { setSent(null); setCode(""); }}>Change number</button> : null}
+        {sent ? <button type="button" className="w-full text-center text-xs text-muted" onClick={() => { setSent(null); setCode(""); }}>Change number</button> : <button type="button" className="w-full text-center text-xs text-muted" onClick={haveCode}>I already have a code</button>}
       </form>
     </div>
   );

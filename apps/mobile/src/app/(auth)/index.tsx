@@ -29,6 +29,17 @@ export default function PhoneScreen() {
     router.push({ pathname: "/(auth)/otp", params: { phone: e164 } });
   };
 
+  // For a code the person was given (for example by RATION): asking for a new one would replace it.
+  const haveCode = () => {
+    const e164 = normaliseIndianMobile(phone);
+    if (!e164) {
+      setError("Enter a valid 10-digit Indian mobile number");
+      return;
+    }
+    setError(null);
+    router.push({ pathname: "/(auth)/otp", params: { phone: e164, given: "1" } });
+  };
+
   return (
     <Screen background={colors.primaryDark} keyboard padded={false}>
       <View style={styles.hero}>
@@ -58,6 +69,7 @@ export default function PhoneScreen() {
           autoFocus
         />
         <Button title="Continue" variant="accent" size="lg" fullWidth loading={loading} onPress={submit} style={{ marginTop: spacing.xl }} />
+        <Button title="I already have a code" variant="ghost" fullWidth onPress={haveCode} style={{ marginTop: spacing.sm }} />
         <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>
           By continuing you agree to the RATION Terms of Service and Privacy Policy.
         </Typography>
