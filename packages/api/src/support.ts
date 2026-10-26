@@ -397,7 +397,7 @@ export const createSupportDeskApi = (client: Client) => ({
       p_product_id: input.product_id,
       p_kind: input.kind,
       p_quantity: input.quantity,
-      p_note: input.note,
+      p_note: input.note || undefined,
       p_reference: input.reference || undefined,
       p_unit_cost: input.unit_cost ?? undefined,
       p_to_store: input.to_store ?? undefined,
@@ -444,7 +444,8 @@ export interface StockChangeInput {
   /** In: intake, return. Out: outtake, damage. count: set to the counted quantity. transfer: to to_store. */
   kind: "intake" | "return" | "outtake" | "damage" | "count" | "transfer";
   quantity: number;
-  note: string;
+  /** What happened; required from support agents, optional for admins. */
+  note?: string;
   reference?: string;
   /** Paise, goods received only. */
   unit_cost?: number | null;

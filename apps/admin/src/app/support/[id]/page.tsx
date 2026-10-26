@@ -532,7 +532,7 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
       const quantity = Number(f.quantity);
       if (!product) throw new Error("Choose the product");
       if (!Number.isInteger(quantity) || quantity < 0 || (f.kind !== "count" && quantity === 0)) throw new Error("Enter a whole number quantity");
-      if (!f.note.trim()) throw new Error("Write what happened (it is kept in the stock history)");
+      if (!f.note.trim() && !isAdminUser) throw new Error("Write what happened (it is kept in the stock history)");
       if (f.kind === "transfer" && !f.to) throw new Error("Choose where the stock goes");
       return desk.stockChange(t.id, {
         product_id: product.id,
@@ -548,7 +548,9 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
     onSuccess: (after) => {
       setError(null);
       setHolding(null);
-      setDone(`Done: ${product?.name} is now ${after} in stock.`);
+      // Admins are not asked first; tell them when open orders now hold more than is left.
+      const held = stock.data?.reserved ?? 0;
+      setDone(`Done: ${product?.name} is now ${after} in stock.${f.kind !== "transfer" && after < held ? ` Open orders hold ${held}, so some of them cannot be filled: tell the store which ones.` : ""}`);
       setF({ ...f, quantity: "", note: "", reference: "", cost: "" });
       void qc.invalidateQueries({ queryKey: ["stock-at"] });
       onDone();
@@ -611,7 +613,7 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
           ) : (
             <Field label="Reference (optional)" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
           )}
-          <Field label="What happened" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Delivery from Sri Traders, checked against the bill" />
+          <Field label={isAdminUser ? "What happened (optional)" : "What happened"} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Delivery from Sri Traders, checked against the bill" />
           <Button type="submit" loading={change.isPending && !holding}>Record</Button>
           {holding ? (
             <div className="rounded-lg border border-danger p-3 text-sm">

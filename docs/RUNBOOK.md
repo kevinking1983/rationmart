@@ -126,8 +126,9 @@ Business Console, **Sections**:
 - **Stock register** (admins only; support agents change stock through a ticket): record goods
   received (with supplier bill number and unit cost), returns, goods sent out, damage, transfers
   between locations and physical counts. Every change to stock,
-  including sales when an order is delivered, is logged with who did it. Stock cannot go below what
-  open orders are holding.
+  including sales when an order is delivered, is logged with who did it. Admins need no note and
+  are not asked to confirm: they may go below what open orders hold (never below 0), and the page
+  then says so, so the affected orders can be sorted out.
 
 ## 8. B2B retailers
 
@@ -198,7 +199,8 @@ admin's own account, not as another person.
   support** (goods received, wrong stock, damage, moving stock). Store staff never change stock:
   the agent the ticket is assigned to records the change from the ticket's **Stock** panel (also on
   customer tickets about an order), and it is kept in the stock history with the ticket number.
-  Going below what open orders hold shows those orders first and needs a confirmation.
+  Agents must write what happened; going below what open orders hold shows those orders first and
+  needs a confirmation. Admins changing stock from a ticket need neither.
 - **Automatic assignment** (Support > **Agents**, admins): each agent works the customer queue,
   the store queue or both, with a limit of open tickets per queue and a preferred queue. Agents are
   online while their console is open; new tickets go to the online agent with the fewest open

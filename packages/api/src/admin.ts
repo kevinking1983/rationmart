@@ -446,10 +446,10 @@ export const createAdminApi = (client: Client) => ({
     },
     /**
      * Goods in (intake, return) or out (outtake, damage). quantity is positive; unitCost in paise for
-     * intake. force: go below what open orders hold (otherwise refused with STOCK_BELOW_RESERVED).
+     * intake. Admins need no reason and may go below what open orders hold (never below 0).
      */
-    record: async (storeId: string, productId: string, kind: StockKind, quantity: number, note?: string, reference?: string, unitCost?: number | null, force = false): Promise<number> => {
-      const { data, error } = await client.rpc("staff_record_stock", { p_store_id: storeId, p_product_id: productId, p_kind: kind, p_quantity: quantity, p_note: note || undefined, p_reference: reference || undefined, p_unit_cost: unitCost ?? undefined, p_force: force });
+    record: async (storeId: string, productId: string, kind: StockKind, quantity: number, note?: string, reference?: string, unitCost?: number | null): Promise<number> => {
+      const { data, error } = await client.rpc("staff_record_stock", { p_store_id: storeId, p_product_id: productId, p_kind: kind, p_quantity: quantity, p_note: note || undefined, p_reference: reference || undefined, p_unit_cost: unitCost ?? undefined });
       if (error) throw error;
       return data as number;
     },
@@ -458,8 +458,8 @@ export const createAdminApi = (client: Client) => ({
       if (error) throw error;
       return data as string;
     },
-    count: async (storeId: string, productId: string, counted: number, note?: string, force = false): Promise<number> => {
-      const { data, error } = await client.rpc("staff_count_stock", { p_store_id: storeId, p_product_id: productId, p_counted: counted, p_note: note || undefined, p_force: force });
+    count: async (storeId: string, productId: string, counted: number, note?: string): Promise<number> => {
+      const { data, error } = await client.rpc("staff_count_stock", { p_store_id: storeId, p_product_id: productId, p_counted: counted, p_note: note || undefined });
       if (error) throw error;
       return data as number;
     },

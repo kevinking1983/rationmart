@@ -317,6 +317,7 @@ begin
     v_slot record;
     v_o uuid;
     v_res jsonb;
+    v_qty int;
     v_staff uuid := (select id from public.profiles where phone = '919999900098');
   begin
     if (select count(*) from public.serving_locations(12.975, 77.60)) <> 2
@@ -399,10 +400,15 @@ begin
     perform public.staff_count_stock(v_godown, v_milk, 120, null);
     begin
       perform public.staff_record_stock(v_godown, v_dal, 'outtake', 1000, null);
-      raise exception 'expected STOCK_BELOW_RESERVED';
+      raise exception 'expected INVALID_QUANTITY';
     exception when others then
-      if sqlerrm not like 'STOCK_BELOW_RESERVED%' then raise; end if;
+      if sqlerrm not like 'INVALID_QUANTITY%' then raise; end if;
     end;
+    -- an admin may go below what open orders hold, without a reason or a confirmation (never below 0)
+    -- (the 2-day order above holds 2 dal here; put the stock back afterwards so it can still be delivered)
+    v_qty := (select quantity from public.inventory where store_id = v_godown and product_id = v_dal);
+    if public.staff_count_stock(v_godown, v_dal, 0) <> 0 then raise exception 'admin count to 0 should apply'; end if;
+    update public.inventory set quantity = v_qty where store_id = v_godown and product_id = v_dal;
     perform set_config('request.jwt.claim.sub', '', true);
     if (select string_agg(kind || ':' || quantity, ',' order by created_at) from public.stock_movements where store_id = v_godown and product_id = v_milk and kind <> 'opening')
        <> 'intake:100,damage:-4,transfer_out:-20,count:-6' then
