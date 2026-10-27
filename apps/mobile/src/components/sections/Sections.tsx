@@ -1,7 +1,7 @@
 import { SECTION_LABEL, SECTIONS } from "@ration/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -9,26 +9,39 @@ import { sectionsApi, useSections, type Section, type SectionStatus } from "@/li
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 
-/** 10 min · 2 day · B2B pills under the delivery header. Switching keeps each section's own cart. */
+/** 10 min · 2 day · B2B tabs under the delivery header. Switching keeps each section's own cart. */
 export function SectionSwitcher() {
   const section = useLocation((s) => s.section);
   const setSection = useLocation((s) => s.setSection);
   const sections = useSections().data;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.switcher}>
+    <View style={styles.switcher} accessibilityRole="tablist">
       {SECTIONS.map((s) => {
         const st = sections?.find((x) => x.channel === s);
         const active = s === section;
+        const label = st?.name ?? SECTION_LABEL[s];
+        const soon = !!st && !st.is_enabled;
         return (
-          <Pressable key={s} onPress={() => setSection(s)} accessibilityRole="button" accessibilityState={{ selected: active }} style={[styles.pill, active && styles.pillActive]}>
-            <Typography variant="label" weight="semibold" style={{ color: active ? colors.textOnAccent : colors.textOnDark }}>
-              {st?.name ?? SECTION_LABEL[s]}
-              {st && !st.is_enabled ? "  · soon" : ""}
+          <Pressable
+            key={s}
+            onPress={() => setSection(s)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={soon ? `${label}, coming soon` : label}
+            style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && !active && styles.tabPressed]}
+          >
+            <Typography variant="label" weight="semibold" numberOfLines={1} style={{ color: active ? colors.textOnAccent : colors.textOnDark }}>
+              {label}
             </Typography>
+            {soon ? (
+              <Typography variant="caption" numberOfLines={1} style={{ color: active ? colors.textOnAccent : colors.textOnDark, opacity: 0.75 }}>
+                soon
+              </Typography>
+            ) : null}
           </Pressable>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -68,9 +81,11 @@ export function InviteOnlyNotice({ status }: { status: SectionStatus }) {
 }
 
 const styles = StyleSheet.create({
-  switcher: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  pill: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xs + 2, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.12)" },
-  pillActive: { backgroundColor: colors.accent },
+  // Three equal tabs in one rounded track (fixed height, so it never stretches down the screen).
+  switcher: { flexDirection: "row", marginHorizontal: spacing.lg, marginBottom: spacing.md, padding: 4, gap: 4, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.12)" },
+  tab: { flex: 1, minHeight: 40, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
+  tabActive: { backgroundColor: colors.accent },
+  tabPressed: { backgroundColor: "rgba(255,255,255,0.08)" },
   notice: { marginTop: spacing.xxxl, alignItems: "center", gap: spacing.md, padding: spacing.lg },
   invite: { margin: spacing.lg, marginBottom: 0, padding: spacing.md, gap: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.accentTint },
 });

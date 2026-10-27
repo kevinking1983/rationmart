@@ -30,7 +30,7 @@ export function DeliveryHeader() {
         </View>
         <View style={styles.row}>
           <Ionicons name="location" size={14} color={colors.accent} />
-          <Typography variant="label" tone="onDark" numberOfLines={1} style={{ flex: 1 }}>
+          <Typography variant="label" tone="onDark" numberOfLines={1} style={{ flexShrink: 1 }}>
             {location ? `${location.label}` : "Tap to choose a delivery address"}
           </Typography>
           <Ionicons name="chevron-down" size={16} color={colors.textOnDark} />
