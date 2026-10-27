@@ -257,7 +257,7 @@ export default function CartScreen() {
                   error={couponError ?? bill.coupon_error}
                 />
               </View>
-              <Button title={couponCode ? "Remove" : "Apply"} variant="secondary" onPress={couponCode ? () => { setCoupon(null); setCouponInput(""); } : applyCoupon} />
+              <Button title={couponCode ? "Remove" : "Apply"} variant="secondary" onPress={couponCode ? () => { setCoupon(null); setCouponInput(""); } : applyCoupon} style={{ alignSelf: "flex-start" }} />
             </View>
             {coupons.data?.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -305,7 +305,7 @@ export default function CartScreen() {
           right={<Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Change</Typography>}
         />
         {!addressId ? (
-          <Button title="Add house / flat details" variant="ghost" onPress={() => router.push("/location/form")} style={{ marginTop: spacing.xs }} />
+          <Button title="Add house / flat details" variant="ghost" fullWidth onPress={() => router.push("/location/form")} style={{ marginTop: spacing.xs }} />
         ) : null}
 
         <Typography variant="heading" style={styles.section}>Payment</Typography>

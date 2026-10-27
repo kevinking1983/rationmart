@@ -35,7 +35,7 @@ export function BusinessProfileCard({ footer }: { footer?: string }) {
           <TextField placeholder="Business name" value={name} onChangeText={setName} maxLength={120} />
           <TextField placeholder="GSTIN (optional)" autoCapitalize="characters" autoCorrect={false} value={gstin} onChangeText={(t) => setGstin(t.toUpperCase())} maxLength={15} />
           {save.error ? <Typography variant="caption" tone="danger">{save.error instanceof Error ? save.error.message : "Could not save"}</Typography> : null}
-          <Button title="Save" variant="secondary" size="sm" loading={save.isPending} onPress={() => save.mutate()} />
+          <Button title="Save" variant="secondary" size="sm" fullWidth loading={save.isPending} onPress={() => save.mutate()} />
         </>
       ) : null}
       {footer ? <Typography variant="caption" tone="muted">{footer}</Typography> : null}

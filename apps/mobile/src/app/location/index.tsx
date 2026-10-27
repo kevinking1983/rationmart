@@ -193,7 +193,7 @@ export default function LocationScreen() {
               </Pressable>
               {error ? (
                 <View style={styles.errorBox} accessibilityLiveRegion="polite">
-                  <Typography variant="caption" tone="danger">{error}</Typography>
+                  <Typography variant="caption" tone="danger" center>{error}</Typography>
                   {errorCode === "blocked" ? (
                     <Button title="Open Settings" size="sm" variant="secondary" onPress={() => void Linking.openSettings()} />
                   ) : errorCode === "denied" || errorCode === "off" || errorCode === "timeout" ? (

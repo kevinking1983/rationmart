@@ -228,7 +228,7 @@ export default function OrderScreen() {
             <View style={[styles.card, styles.highlight]}>
               <Typography variant="heading">Payment due</Typography>
               <Typography variant="label" tone="muted">Your order is confirmed. Pay {formatInr(o.total)}{o.respond_by ? ` by ${time(o.respond_by)}` : ""} to keep it.</Typography>
-              <Button title={`Pay now · ${formatInr(o.total)}`} variant="accent" loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: spacing.sm }} />
+              <Button title={`Pay now · ${formatInr(o.total)}`} variant="accent" fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: spacing.sm }} />
             </View>
           ) : null}
 
@@ -266,6 +266,7 @@ export default function OrderScreen() {
                 title="Cancel order"
                 variant="secondary"
                 size="sm"
+                fullWidth
                 loading={cancel.isPending}
                 onPress={() =>
                   Alert.alert("Cancel this order?", "Any payment made will be refunded to the original method.", [

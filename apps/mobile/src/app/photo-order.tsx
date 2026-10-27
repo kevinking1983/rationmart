@@ -202,7 +202,7 @@ export default function PhotoOrderScreen() {
           right={<Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Change</Typography>}
         />
         {!addressId ? (
-          <Button title="Add house / flat details" variant="ghost" onPress={() => router.push("/location/form")} style={{ marginTop: spacing.xs }} />
+          <Button title="Add house / flat details" variant="ghost" fullWidth onPress={() => router.push("/location/form")} style={{ marginTop: spacing.xs }} />
         ) : null}
 
         <Typography variant="heading" style={styles.section}>Payment</Typography>

@@ -53,7 +53,7 @@ export function RetailerPicker() {
               Minimum order {formatInr(r.min_order_amount)} · delivery {r.delivery_fee ? formatInr(r.delivery_fee) : "free"}
               {r.free_delivery_above && r.delivery_fee ? ` (free above ${formatInr(r.free_delivery_above)})` : ""} · {r.delivery_mode === "self" ? "delivered by the shop" : "delivered by RATION"}
             </Typography>
-            <Button title="Shop here" size="sm" disabled={!r.is_open} onPress={() => choose(r)} />
+            <Button title="Shop here" size="sm" fullWidth disabled={!r.is_open} onPress={() => choose(r)} />
           </View>
         ))
       )}

@@ -88,7 +88,7 @@ function RateHelp({ ticket, onRated }: { ticket: Ticket; onRated: () => void }) 
       {rating ? (
         <>
           <TextField placeholder="Anything to add? (optional)" value={note} onChangeText={setNote} maxLength={500} multiline />
-          <Button title="Send rating" size="sm" loading={rate.isPending} onPress={() => rate.mutate()} style={{ marginTop: spacing.sm }} />
+          <Button title="Send rating" size="sm" fullWidth loading={rate.isPending} onPress={() => rate.mutate()} style={{ marginTop: spacing.sm }} />
         </>
       ) : null}
       {rate.error ? <Typography variant="caption" tone="danger">{describeSupportError(rate.error)}</Typography> : null}

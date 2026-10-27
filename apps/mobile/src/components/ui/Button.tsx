@@ -26,6 +26,7 @@ const variantStyles: Record<Variant, { bg: string; fg: string; border?: string }
   danger: { bg: colors.danger, fg: colors.surface },
 };
 
+// Buttons that are not full width sit centred in their column (or row), so notices stay symmetric.
 // Minimum heights: buttons grow with the phone's font size instead of clipping their label.
 const sizeStyles: Record<Size, { height: number; font: number; px: number }> = {
   sm: { height: 40, font: fontSize.sm, px: spacing.md },
@@ -71,7 +72,7 @@ export function Button({
           borderColor: v.border ?? "transparent",
           borderWidth: v.border ? 1.5 : 0,
           opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,
-          alignSelf: fullWidth ? "stretch" : "flex-start",
+          alignSelf: fullWidth ? "stretch" : "center",
         },
         style,
       ]}

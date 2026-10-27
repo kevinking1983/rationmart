@@ -98,7 +98,7 @@ function ProfileForm({ profile }: { profile: Profile | null }) {
         error={referralMsg && !referralMsg.ok ? referralMsg.text : null}
         hint={referralMsg?.ok ? referralMsg.text : "Applies once, before your first delivered order"}
       />
-      <Button title="Apply code" variant="secondary" loading={applying} onPress={applyReferral} style={{ marginTop: spacing.sm }} />
+      <Button title="Apply code" variant="secondary" fullWidth loading={applying} onPress={applyReferral} style={{ marginTop: spacing.sm }} />
     </>
   );
 }
