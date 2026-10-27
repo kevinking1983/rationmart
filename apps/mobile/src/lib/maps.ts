@@ -246,8 +246,27 @@ export const getDevicePosition = async (): Promise<GeoPoint> => {
     const switchedOn = Platform.OS === "android" ? await Location.enableNetworkProviderAsync().then(() => true, () => false) : false;
     if (!switchedOn) throw new LocationError("off", "Your phone's location is switched off. Turn it on, or search for your address above.");
   }
-  const fresh = await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null), 12_000);
+  // High accuracy (GPS) gives the right building; indoors it can be slow, hence the cap and the cached fallback.
+  const fresh = await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null), 12_000);
   const pos = fresh ?? (await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 }).catch(() => null));
   if (!pos) throw new LocationError("timeout", "Could not find your position. Move near a window or outdoors and try again, or search for your address above.");
   return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+};
+
+/** Where "Pick on the map" starts when the phone's position is not known: central Bengaluru. */
+export const DEFAULT_MAP_START = { point: { lat: 12.9716, lng: 77.5946 }, zoom: 12 };
+
+/**
+ * A rough starting point for picking on the map, without asking for anything: the phone's last
+ * known position if location access is already allowed, else null.
+ */
+export const getRoughPosition = async (): Promise<GeoPoint | null> => {
+  try {
+    const { status } = await Location.getForegroundPermissionsAsync();
+    if (status !== "granted") return null;
+    const pos = await Location.getLastKnownPositionAsync();
+    return pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : null;
+  } catch {
+    return null;
+  }
 };

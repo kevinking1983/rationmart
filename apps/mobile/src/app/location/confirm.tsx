@@ -1,25 +1,32 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Redirect, router } from "expo-router";
-import { useEffect, useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PinMapOrNothing, pinMapAvailable } from "@/components/location/PinMapOrNothing";
-import { Button, Screen, Typography } from "@/components/ui";
+import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { maps, type GeoPoint } from "@/lib/maps";
 import { useCloseLocation } from "@/lib/nav";
 import { useLocation } from "@/stores/location";
 
-/** Shown after a GPS or search result: confirms serviceability before the user decides to save it. */
+/**
+ * Shown after a GPS fix, a search result or "Pick on the map": the user drags the map (or taps a
+ * spot) to put the pin on their door, sees whether we deliver there, then confirms or saves it.
+ */
 export default function ConfirmLocationScreen() {
-  const { location, stores, status, error, setLocation, refreshStore } = useLocation();
+  const { location, stores, status, error, errorCode, setLocation, refreshStore, detectLocation } = useLocation();
+  const { zoom } = useLocalSearchParams<{ zoom?: string }>();
   const close = useCloseLocation();
+  const insets = useSafeAreaInsets();
+  const [locating, setLocating] = useState(false);
   const pinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
     if (pinTimer.current) clearTimeout(pinTimer.current);
   }, []);
 
-  // Pin dragged: look the point up again (debounced; geocoders are rate limited) and re-check
+  // Pin moved: look the point up again (debounced; geocoders are rate limited) and re-check
   // serviceability. The lookup never fails (it falls back to the pinned point).
   const pinMoved = (point: GeoPoint) => {
     if (pinTimer.current) clearTimeout(pinTimer.current);
@@ -29,6 +36,12 @@ export default function ConfirmLocationScreen() {
     }, 400);
   };
 
+  const locate = async () => {
+    setLocating(true);
+    await detectLocation();
+    setLocating(false);
+  };
+
   if (!location) return <Redirect href="/location" />;
 
   // Serviceable when any section delivers here: a dark store (10 min) or a godown (2 day).
@@ -36,72 +49,119 @@ export default function ConfirmLocationScreen() {
   const checking = status === "resolving";
   const failed = status === "error";
   const serviceable = !checking && !failed && !!(quick || stores.two_day);
+  // "Find me" on the map failed (no permission, location off, no fix): say why under the address.
+  const locateProblem = errorCode && errorCode !== "failed" ? error : null;
 
   return (
-    <Screen scroll edges={["top", "bottom"]} style={styles.content}>
-      <View style={styles.header}>
-        <Button title="Back" variant="ghost" size="sm" onPress={() => router.back()} left={<Ionicons name="chevron-back" size={18} color={colors.primary} />} accessibilityLabel="Back to search" />
-      </View>
-      {pinMapAvailable ? (
-        <View style={styles.map}>
-          <PinMapOrNothing center={{ lat: location.lat, lng: location.lng }} onMove={pinMoved} />
-        </View>
-      ) : (
-        <View style={styles.pin}>
-          <Ionicons name="location" size={48} color={serviceable ? colors.primary : colors.danger} />
-        </View>
-      )}
-      <Typography variant="title" center accessibilityRole="header">{location.label}</Typography>
-      <Typography tone="muted" center style={{ marginTop: spacing.xs }}>{location.line1}</Typography>
-
-      <View
-        style={[styles.status, { backgroundColor: checking ? colors.surfaceMuted : serviceable ? colors.successTint : colors.dangerTint }]}
-        accessibilityLiveRegion="polite"
-      >
-        {checking ? (
-          <Typography tone="muted">Checking if we deliver here…</Typography>
-        ) : failed ? (
-          <>
-            <Typography weight="semibold" tone="danger">Could not check this location</Typography>
-            <Typography variant="caption" tone="muted" center>{error ?? "Check your internet connection and try again."}</Typography>
-            <Button title="Try again" size="sm" variant="secondary" onPress={() => void refreshStore()} />
-          </>
-        ) : serviceable ? (
-          <>
-            <Typography weight="semibold" tone="success">We deliver here</Typography>
-            <Typography variant="caption" tone="muted" center>
-              {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}
-            </Typography>
-          </>
+    <View style={styles.screen}>
+      <View style={styles.mapArea}>
+        {pinMapAvailable ? (
+          <PinMapOrNothing center={{ lat: location.lat, lng: location.lng }} onMove={pinMoved} zoom={zoom ? Number(zoom) : undefined} onLocate={() => void locate()} locating={locating} />
         ) : (
-          <>
-            <Typography weight="semibold" tone="danger">Not serviceable yet</Typography>
-            <Typography variant="caption" tone="muted" center>We are not delivering to this area right now. Try another location.</Typography>
-          </>
+          <View style={styles.noMap}>
+            <Ionicons name="location" size={56} color={serviceable ? colors.primary : colors.danger} />
+          </View>
         )}
+        <Pressable
+          onPress={() => router.back()}
+          style={[styles.back, { top: insets.top + spacing.sm }]}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Back to search"
+        >
+          <Ionicons name="arrow-back" size={22} color={colors.text} />
+        </Pressable>
       </View>
 
-      <View style={styles.actions}>
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
+        {pinMapAvailable ? (
+          <Typography variant="caption" tone="muted" center>Drag the map or tap a spot to put the pin on your door</Typography>
+        ) : null}
+        <View style={styles.address}>
+          <Ionicons name="location" size={22} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Typography variant="heading" numberOfLines={1} accessibilityRole="header">{location.label}</Typography>
+            <Typography variant="caption" tone="muted" numberOfLines={2}>{location.line1}</Typography>
+          </View>
+        </View>
+        {locateProblem ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{locateProblem}</Typography> : null}
+
+        <View
+          style={[styles.status, { backgroundColor: checking ? colors.surfaceMuted : serviceable ? colors.successTint : colors.dangerTint }]}
+          accessibilityLiveRegion="polite"
+        >
+          {checking ? (
+            <Typography variant="label" tone="muted">Checking if we deliver here…</Typography>
+          ) : failed ? (
+            <View style={styles.statusRow}>
+              <View style={{ flex: 1 }}>
+                <Typography variant="label" weight="semibold" tone="danger">Could not check this location</Typography>
+                <Typography variant="caption" tone="muted">{error ?? "Check your internet connection and try again."}</Typography>
+              </View>
+              <Button title="Retry" size="sm" variant="secondary" onPress={() => void refreshStore()} />
+            </View>
+          ) : serviceable ? (
+            <>
+              <Typography variant="label" weight="semibold" tone="success">We deliver here</Typography>
+              <Typography variant="caption" tone="muted">
+                {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}
+              </Typography>
+            </>
+          ) : (
+            <>
+              <Typography variant="label" weight="semibold" tone="danger">Not serviceable yet</Typography>
+              <Typography variant="caption" tone="muted">We are not delivering here right now. Move the pin or search for another address.</Typography>
+            </>
+          )}
+        </View>
+
         <Button title="Deliver here" variant="accent" size="lg" fullWidth disabled={!serviceable} onPress={close} />
-        <Button
-          title="Save as an address"
-          variant="secondary"
-          fullWidth
-          disabled={!serviceable}
-          onPress={() => router.push("/location/form")}
-          accessibilityHint="Add your house or flat details and save this address"
-        />
-        <Button title="Change location" variant="ghost" fullWidth onPress={() => router.back()} />
+        <View style={styles.row}>
+          <Button
+            title="Save address"
+            variant="secondary"
+            disabled={!serviceable}
+            onPress={() => router.push("/location/form")}
+            accessibilityHint="Add your house or flat details and save this address"
+            style={{ flex: 1 }}
+          />
+          <Button title="Search again" variant="secondary" onPress={() => router.back()} style={{ flex: 1 }} />
+        </View>
       </View>
-    </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1 },
-  header: { flexDirection: "row", marginBottom: spacing.sm },
-  pin: { alignItems: "center", marginTop: spacing.xxl, marginBottom: spacing.lg },
-  map: { marginBottom: spacing.lg },
-  status: { marginTop: spacing.xl, padding: spacing.lg, borderRadius: radius.lg, gap: spacing.xs, alignItems: "center" },
-  actions: { marginTop: "auto", paddingTop: spacing.xl, gap: spacing.md },
+  screen: { flex: 1, backgroundColor: colors.background },
+  mapArea: { flex: 1, minHeight: 240 },
+  noMap: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryTint },
+  back: {
+    position: "absolute",
+    left: spacing.md,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  sheet: {
+    marginTop: -radius.xl,
+    paddingTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    backgroundColor: colors.background,
+  },
+  address: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+  status: { padding: spacing.md, borderRadius: radius.lg, gap: 2 },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  row: { flexDirection: "row", gap: spacing.sm },
 });

@@ -7,7 +7,8 @@ import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, View } fro
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { addressesApi, type Address } from "@/lib/api/addresses";
-import { maps, type PlaceSuggestion } from "@/lib/maps";
+import { pinMapAvailable } from "@/components/location/PinMapOrNothing";
+import { DEFAULT_MAP_START, getRoughPosition, maps, type PlaceSuggestion } from "@/lib/maps";
 import { useCloseLocation } from "@/lib/nav";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
@@ -30,7 +31,7 @@ export default function LocationScreen() {
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"gps" | "place" | "saved" | null>(null);
+  const [busy, setBusy] = useState<"gps" | "place" | "saved" | "map" | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
 
   const addresses = useQuery({ queryKey: queryKeys.addresses(userId), queryFn: addressesApi.list, enabled: !!userId });
@@ -68,6 +69,22 @@ export default function LocationScreen() {
     const ok = await detectLocation();
     setBusy(null);
     if (ok) router.push("/location/confirm");
+  };
+
+  // Pick on the map: start from the current delivery point, else the phone's last known position,
+  // else the city, and let the user drag the pin to their door.
+  const onPickOnMap = async () => {
+    setPickError(null);
+    setBusy("map");
+    try {
+      const current = useLocation.getState().location;
+      const rough = current ? null : await getRoughPosition();
+      const start = current ? { point: current, zoom: 17 } : rough ? { point: rough, zoom: 16 } : DEFAULT_MAP_START;
+      if (!current) await setLocation(await maps.reverseGeocode(start.point));
+      router.push({ pathname: "/location/confirm", params: { zoom: String(start.zoom) } });
+    } finally {
+      setBusy(null);
+    }
   };
 
   const onSuggestion = async (s: PlaceSuggestion) => {
@@ -191,6 +208,25 @@ export default function LocationScreen() {
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
               </Pressable>
+              {pinMapAvailable ? (
+                <Pressable
+                  onPress={onPickOnMap}
+                  style={({ pressed }) => [styles.current, pressed && styles.pressed]}
+                  disabled={busy !== null}
+                  accessibilityRole="button"
+                  accessibilityLabel="Pick your location on the map"
+                  accessibilityState={{ busy: busy === "map", disabled: busy !== null }}
+                >
+                  <View style={styles.currentIcon}>
+                    {busy === "map" ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="map-outline" size={20} color={colors.primary} />}
+                  </View>
+                  <View style={styles.rowBody}>
+                    <Typography weight="semibold" style={{ color: colors.primary }}>Pick on the map</Typography>
+                    <Typography variant="caption" tone="muted">Drag the pin to your door</Typography>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </Pressable>
+              ) : null}
               {error ? (
                 <View style={styles.errorBox} accessibilityLiveRegion="polite">
                   <Typography variant="caption" tone="danger" center>{error}</Typography>
