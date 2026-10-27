@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { addressesApi, type Address, type AddressInput, type AddressLabel } from "@/lib/api/addresses";
+import { goBack, useCloseLocation } from "@/lib/nav";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
@@ -33,7 +35,15 @@ export default function AddressFormScreen() {
   if (id && !existing.data) {
     return (
       <Screen edges={["top", "bottom"]}>
-        {existing.isLoading ? <ActivityIndicator color={colors.primary} /> : <Typography tone="muted">Address not found.</Typography>}
+        <BackRow />
+        {existing.isLoading ? (
+          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />
+        ) : (
+          <View style={{ gap: spacing.md, marginTop: spacing.xxl, alignItems: "center" }}>
+            <Typography tone="muted" center>{existing.isError ? "Could not load this address." : "Address not found."}</Typography>
+            {existing.isError ? <Button title="Try again" size="sm" variant="secondary" onPress={() => void existing.refetch()} /> : null}
+          </View>
+        )}
       </Screen>
     );
   }
@@ -58,7 +68,16 @@ export default function AddressFormScreen() {
   return <AddressForm key={id ?? "new"} id={id} userId={userId} initial={initial} />;
 }
 
+function BackRow() {
+  return (
+    <Pressable onPress={() => goBack("/location")} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+      <Ionicons name="arrow-back" size={24} color={colors.text} />
+    </Pressable>
+  );
+}
+
 function AddressForm({ id, userId, initial }: { id?: string; userId: string; initial: AddressInput }) {
+  const close = useCloseLocation();
   const location = useLocation((s) => s.location);
   const selectSavedAddress = useLocation((s) => s.selectSavedAddress);
   const qc = useQueryClient();
@@ -71,7 +90,7 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
     onSuccess: async (saved) => {
       await qc.invalidateQueries({ queryKey: queryKeys.addresses(userId) });
       await selectSavedAddress(saved);
-      router.dismissAll();
+      close();
     },
     onError: (e) => setError(e instanceof Error ? e.message : "Could not save address"),
   });
@@ -80,14 +99,20 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
     mutationFn: () => addressesApi.remove(id!),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: queryKeys.addresses(userId) });
-      router.back();
+      goBack("/location");
     },
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not delete address"),
   });
+  const confirmRemove = () =>
+    Alert.alert("Delete this address?", "You can add it again later.", [
+      { text: "Keep", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => remove.mutate() },
+    ]);
 
   const submit = () => {
     if (!form.line1.trim()) return setError("Enter your house, flat or building");
     if (!/^[1-9][0-9]{5}$/.test(form.pincode)) return setError("Enter a valid 6-digit pincode");
-    if (!form.lat || !form.lng) return setError("Pick a location first");
+    if (!form.lat || !form.lng) return setError("Choose the location on the previous screen first (use your current location or search).");
     setError(null);
     save.mutate();
   };
@@ -96,7 +121,8 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
 
   return (
     <Screen scroll keyboard edges={["top", "bottom"]}>
-      <Typography variant="title">{id ? "Edit address" : "Save address"}</Typography>
+      <BackRow />
+      <Typography variant="title" accessibilityRole="header">{id ? "Edit address" : "Save address"}</Typography>
       <Typography tone="muted" style={{ marginBottom: spacing.lg }}>{form.line2 || location?.line1}</Typography>
 
       <View style={styles.fields}>
@@ -115,23 +141,38 @@ function AddressForm({ id, userId, initial }: { id?: string; userId: string; ini
           {LABELS.map((l) => {
             const active = form.label === l.value;
             return (
-              <Pressable key={l.value} onPress={() => set("label", l.value)} style={[styles.chip, active && styles.chipActive]}>
+              <Pressable
+                key={l.value}
+                onPress={() => set("label", l.value)}
+                style={[styles.chip, active && styles.chipActive]}
+                hitSlop={6}
+                accessibilityRole="radio"
+                accessibilityLabel={`Save as ${l.title}`}
+                accessibilityState={{ selected: active }}
+              >
                 <Typography variant="label" style={{ color: active ? colors.textOnPrimary : colors.text }}>{l.title}</Typography>
               </Pressable>
             );
           })}
         </View>
 
-        <Pressable onPress={() => set("is_default", !form.is_default)} style={styles.checkbox}>
-          <View style={[styles.box, form.is_default && styles.boxActive]} />
+        <Pressable
+          onPress={() => set("is_default", !form.is_default)}
+          style={styles.checkbox}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: form.is_default }}
+        >
+          <View style={[styles.box, form.is_default && styles.boxActive]}>
+            {form.is_default ? <Ionicons name="checkmark" size={14} color={colors.textOnPrimary} /> : null}
+          </View>
           <Typography>Make this my default address</Typography>
         </Pressable>
       </View>
 
-      {error ? <Typography variant="label" tone="danger" style={{ marginTop: spacing.md }}>{error}</Typography> : null}
+      {error ? <Typography variant="label" tone="danger" style={{ marginTop: spacing.md }} accessibilityLiveRegion="polite">{error}</Typography> : null}
 
       <Button title={id ? "Save changes" : "Save and deliver here"} variant="accent" size="lg" fullWidth loading={save.isPending} onPress={submit} style={{ marginTop: spacing.xl }} />
-      {id ? <Button title="Delete address" variant="ghost" fullWidth loading={remove.isPending} onPress={() => remove.mutate()} style={{ marginTop: spacing.sm }} /> : null}
+      {id ? <Button title="Delete address" variant="ghost" fullWidth loading={remove.isPending} onPress={confirmRemove} style={{ marginTop: spacing.sm }} /> : null}
     </Screen>
   );
 }
@@ -140,9 +181,10 @@ const styles = StyleSheet.create({
   fields: { gap: spacing.md },
   inline: { flexDirection: "row", gap: spacing.md },
   chips: { flexDirection: "row", gap: spacing.sm },
-  chip: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  chip: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 40, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  checkbox: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
-  box: { width: 20, height: 20, borderRadius: radius.xs, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
+  back: { width: 44, height: 44, justifyContent: "center", marginBottom: spacing.xs },
+  checkbox: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm, minHeight: 44 },
+  box: { width: 22, height: 22, borderRadius: radius.xs, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   boxActive: { backgroundColor: colors.primary, borderColor: colors.primary },
 });

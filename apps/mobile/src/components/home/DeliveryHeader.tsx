@@ -14,7 +14,12 @@ export function DeliveryHeader() {
 
   return (
     <View style={styles.wrap}>
-      <Pressable onPress={() => router.push("/location")} style={styles.address}>
+      <Pressable
+        onPress={() => router.push("/location")}
+        style={styles.address}
+        accessibilityRole="button"
+        accessibilityLabel={location ? `${eyebrow} ${status === "ready" ? eta : ""}. Delivering to ${location.label}. Change location` : "Choose a delivery address"}
+      >
         <Typography variant="caption" tone="onDark" style={styles.eyebrow}>
           {eyebrow}
         </Typography>
@@ -31,7 +36,7 @@ export function DeliveryHeader() {
           <Ionicons name="chevron-down" size={16} color={colors.textOnDark} />
         </View>
       </Pressable>
-      <Pressable onPress={() => router.push("/(tabs)/account")} hitSlop={8} style={styles.avatar}>
+      <Pressable onPress={() => router.navigate("/(tabs)/account")} hitSlop={8} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Account">
         <Ionicons name="person-circle-outline" size={32} color={colors.textOnDark} />
       </Pressable>
     </View>

@@ -6,8 +6,10 @@ import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
+import { useLightStatusBar } from "@/lib/statusBar";
 
 export default function PhoneScreen() {
+  useLightStatusBar();
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

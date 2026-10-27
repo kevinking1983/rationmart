@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
+import { useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
-import { CartBar } from "@/components/cart/CartBar";
+import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { OrderCard } from "@/components/orders/OrderCard";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -24,24 +25,34 @@ export default function OrdersScreen() {
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.photoRequests(userId) }),
     onError: (e) => Alert.alert("Could not cancel", coerceOrderError(e)),
   });
-  const refresh = () => {
-    void orders.refetch();
-    void photos.refetch();
+  // Only the pull gesture shows the spinner (background refetches stay silent).
+  const [pulling, setPulling] = useState(false);
+  const refresh = async () => {
+    setPulling(true);
+    await Promise.allSettled([orders.refetch(), photos.refetch()]);
+    setPulling(false);
   };
+  const bottomSpace = useCartBarSpace({ inTabs: true });
 
   return (
     <Screen padded={false}>
-      <Typography variant="title" style={styles.title}>Your orders</Typography>
+      <Typography variant="title" style={styles.title} accessibilityRole="header">Your orders</Typography>
       {orders.isLoading ? (
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
+      ) : orders.isError ? (
+        <View style={styles.empty}>
+          <Typography variant="heading">Could not load your orders</Typography>
+          <Typography tone="muted" center>Check your internet connection and try again.</Typography>
+          <Button title="Try again" onPress={() => void refresh()} />
+        </View>
       ) : (
         <FlatList
           data={orders.data ?? []}
           keyExtractor={(o) => o.id}
           renderItem={({ item }) => <OrderCard order={item} />}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingBottom: bottomSpace }]}
           ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-          refreshControl={<RefreshControl refreshing={orders.isFetching} onRefresh={refresh} tintColor={colors.primary} />}
+          refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={colors.primary} />}
           ListHeaderComponent={
             pending.length ? (
               <View style={styles.photos}>
@@ -52,7 +63,9 @@ export default function OrdersScreen() {
                       <Typography variant="label" weight="bold">Photo order</Typography> · we are building your bill ({new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}). You will be asked to accept it here.
                     </Typography>
                     <Pressable
-                      hitSlop={8}
+                      hitSlop={12}
+                      accessibilityRole="button"
+                      accessibilityLabel="Cancel this photo order"
                       disabled={cancelPhoto.isPending}
                       onPress={() =>
                         Alert.alert("Cancel this photo order?", undefined, [
@@ -74,20 +87,20 @@ export default function OrdersScreen() {
                 <Ionicons name="receipt-outline" size={56} color={colors.primaryLight} />
                 <Typography variant="heading">No orders yet</Typography>
                 <Typography tone="muted" center>Your orders and their live status will show up here.</Typography>
-                <Button title="Start shopping" onPress={() => router.push("/(tabs)")} />
+                <Button title="Start shopping" onPress={() => router.navigate("/(tabs)")} />
               </View>
             )
           }
         />
       )}
-      <CartBar />
+      <CartBar inTabs />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   title: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
-  list: { padding: spacing.lg, paddingBottom: 120 },
+  list: { padding: spacing.lg },
   photos: { gap: spacing.sm, marginBottom: spacing.md },
   photo: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.primaryTint },
   empty: { alignItems: "center", gap: spacing.md, marginTop: spacing.xxxl, padding: spacing.lg },

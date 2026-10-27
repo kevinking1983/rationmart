@@ -14,7 +14,12 @@ export function OrderCard({ order }: { order: Order }) {
   const cancelled = order.status === "cancelled" || order.status === "refunded";
   const summary = order.order_items.map((i) => `${i.name} × ${i.quantity}`).join(", ");
   return (
-    <Pressable onPress={() => router.push({ pathname: "/order/[id]", params: { id: order.id } })} style={styles.card}>
+    <Pressable
+      onPress={() => router.push({ pathname: "/order/[id]", params: { id: order.id } })}
+      style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`Order ${order.order_number}, ${STATUS_LABEL[order.status]}, ${formatInr(order.total)}`}
+    >
       <View style={styles.top}>
         <View style={[styles.dot, { backgroundColor: cancelled ? colors.danger : active ? colors.accent : colors.success }]} />
         <Typography variant="label" weight="semibold" style={{ flex: 1 }}>{STATUS_LABEL[order.status]}</Typography>

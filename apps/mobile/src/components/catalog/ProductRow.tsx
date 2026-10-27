@@ -14,7 +14,13 @@ import { ProductImage } from "./ProductImage";
 export function ProductRow({ product }: { product: Product }) {
   const off = discountPercent(product);
   return (
-    <Pressable onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })} style={styles.row}>
+    <Pressable
+      onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${product.name}, ${product.unit_label}, ${formatInr(product.price)}${isOutOfStock(product) ? ", out of stock" : ""}`}
+      accessibilityHint="Opens the product"
+    >
       <ProductImage uri={product.images[0]} size={72} outOfStock={isOutOfStock(product)} />
       <View style={styles.body}>
         <Typography variant="label" numberOfLines={2}>{product.name}</Typography>

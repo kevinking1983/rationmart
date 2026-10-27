@@ -20,6 +20,7 @@ import { env } from "@/lib/env";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 import { formatSlot } from "@ration/api";
+import { goBack } from "@/lib/nav";
 
 const MAX_PHOTOS = 5;
 
@@ -83,7 +84,9 @@ export default function PhotoOrderScreen() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.photoRequests(userId) });
-      router.replace("/(tabs)/orders");
+      // Back to the tabs already underneath (not a second copy of them), on Orders.
+      router.dismissTo("/(tabs)/orders");
+      Alert.alert("List sent", `${store?.name ?? "The store"} is building your bill. You will be asked to accept it on the Orders tab.`);
     },
   });
 
@@ -103,11 +106,11 @@ export default function PhotoOrderScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} hitSlop={12}>
+      <Pressable onPress={() => goBack()} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
         <Ionicons name="arrow-back" size={24} color={colors.text} />
       </Pressable>
-      <Typography variant="heading">Order with a photo</Typography>
-      <View style={{ width: 24 }} />
+      <Typography variant="heading" accessibilityRole="header">Order with a photo</Typography>
+      <View style={styles.iconButton} />
     </View>
   );
 
@@ -129,16 +132,16 @@ export default function PhotoOrderScreen() {
           <Typography tone="muted" center>
             {b2b ? "Choose a wholesale shop on the home screen first, then send it your list." : "We need a delivery location that RATION serves before you can send your list."}
           </Typography>
-          <Button title={b2b ? "Choose a shop" : "Change location"} onPress={() => (b2b ? router.replace("/(tabs)") : router.push("/location"))} />
+          <Button title={b2b ? "Choose a shop" : "Change location"} onPress={() => (b2b ? router.dismissTo("/(tabs)") : router.push("/location"))} />
         </View>
       </Screen>
     );
   }
 
   return (
-    <Screen padded={false} edges={["top"]}>
+    <Screen padded={false} edges={["top"]} keyboard>
       {header}
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 150 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Typography tone="muted">
           Take a clear photo of your handwritten list. {store.name} builds the bill from it; you check the items and total and accept before anything is final.
         </Typography>
@@ -155,9 +158,10 @@ export default function PhotoOrderScreen() {
           <View style={styles.thumbs}>
             {photos.map((p, i) => (
               <View key={p.uri}>
-                <Image source={{ uri: p.uri }} style={styles.thumb} contentFit="cover" />
-                <Pressable onPress={() => setPhotos(photos.filter((_, j) => j !== i))} hitSlop={8} style={styles.remove} accessibilityLabel="Remove photo">
-                  <Ionicons name="close" size={14} color={colors.textOnPrimary} />
+                <Image source={{ uri: p.uri }} style={styles.thumb} contentFit="cover" accessibilityLabel={`List photo ${i + 1}`} />
+                {/* Inside the thumbnail: Android ignores taps outside a parent's bounds. */}
+                <Pressable onPress={() => setPhotos(photos.filter((_, j) => j !== i))} hitSlop={8} style={styles.remove} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}>
+                  <Ionicons name="close" size={16} color={colors.textOnPrimary} />
                 </Pressable>
               </View>
             ))}
@@ -208,12 +212,17 @@ export default function PhotoOrderScreen() {
         </View>
 
         <Typography variant="heading" style={styles.section}>Note</Typography>
-        <TextField placeholder="Anything we should know? (brands you prefer, substitutes)" value={note} onChangeText={setNote} maxLength={300} multiline />
-
-        {submit.error ? <Typography variant="label" tone="danger" style={{ marginTop: spacing.md }}>{coerceOrderError(submit.error)}</Typography> : null}
+        <TextField accessibilityLabel="Note for the store" placeholder="Anything we should know? (brands you prefer, substitutes)" value={note} onChangeText={setNote} maxLength={300} multiline />
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        {submit.error ? (
+          <Typography variant="caption" tone="danger" style={{ marginBottom: spacing.xs }} accessibilityLiveRegion="polite">{coerceOrderError(submit.error)}</Typography>
+        ) : !photos.length ? (
+          <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.xs }}>Add a photo of your list to send it.</Typography>
+        ) : twoDay && !slot ? (
+          <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.xs }}>Choose a delivery slot.</Typography>
+        ) : null}
         <Button
           title="Send my list"
           variant="accent"
@@ -229,13 +238,14 @@ export default function PhotoOrderScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   scroll: { paddingHorizontal: spacing.lg },
   section: { marginTop: spacing.xl, marginBottom: spacing.sm },
   gate: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
   thumbs: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.sm },
   thumb: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
-  remove: { position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center" },
+  iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  remove: { position: "absolute", top: 4, right: 4, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center" },
   pickRow: { flexDirection: "row", gap: spacing.sm },
   options: { gap: spacing.sm },
   footer: {

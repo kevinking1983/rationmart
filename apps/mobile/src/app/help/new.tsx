@@ -28,6 +28,7 @@ import {
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
+import { goBack } from "@/lib/nav";
 
 /** The only issue that can be raised without an order. */
 const OTHER = "other";
@@ -54,11 +55,19 @@ function AffectedItem({ item, quantity, onChange }: { item: OrderItem; quantity:
         </Pressable>
       ) : (
         <View style={[styles.stepper, styles.stepping]}>
-          <Pressable onPress={tap(quantity - 1)} hitSlop={8} style={styles.step} accessibilityLabel="One fewer">
+          <Pressable onPress={tap(quantity - 1)} hitSlop={8} style={styles.step} accessibilityRole="button" accessibilityLabel={`One fewer ${item.name}`}>
             <Ionicons name="remove" size={16} color={colors.textOnPrimary} />
           </Pressable>
-          <Typography variant="label" weight="bold" tone="onPrimary">{quantity}</Typography>
-          <Pressable onPress={tap(quantity + 1)} hitSlop={8} style={styles.step} disabled={quantity >= item.quantity} accessibilityLabel="One more">
+          <Typography variant="label" weight="bold" tone="onPrimary" accessibilityLabel={`${quantity} chosen`}>{quantity}</Typography>
+          <Pressable
+            onPress={tap(quantity + 1)}
+            hitSlop={8}
+            style={styles.step}
+            disabled={quantity >= item.quantity}
+            accessibilityRole="button"
+            accessibilityLabel={`One more ${item.name}`}
+            accessibilityState={{ disabled: quantity >= item.quantity }}
+          >
             <Ionicons name="add" size={16} color={quantity >= item.quantity ? colors.primaryLight : colors.textOnPrimary} />
           </Pressable>
         </View>
@@ -143,11 +152,11 @@ export default function NewHelpScreen() {
   return (
     <Screen padded={false} edges={["top"]} keyboard>
       <View style={styles.header}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/account/support"))} hitSlop={12}>
+        <Pressable onPress={() => goBack("/account/support")} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
-        <Typography variant="heading">Get help</Typography>
-        <View style={{ width: 24 }} />
+        <Typography variant="heading" accessibilityRole="header">Get help</Typography>
+        <View style={styles.iconButton} />
       </View>
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
@@ -193,6 +202,12 @@ export default function NewHelpScreen() {
         {orderId && order.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : null}
         {orderId && order.isSuccess && !o ? <Typography tone="muted" style={{ marginTop: spacing.xl }}>We could not find this order.</Typography> : null}
 
+        {playbooks.isError ? (
+          <View style={styles.retry}>
+            <Typography tone="danger">Could not load the list of issues.</Typography>
+            <Button title="Try again" size="sm" variant="secondary" onPress={() => void playbooks.refetch()} />
+          </View>
+        ) : null}
         {issues.length ? (
           <>
             <Typography variant="heading" style={styles.section}>What went wrong?</Typography>
@@ -270,10 +285,14 @@ export default function NewHelpScreen() {
           </>
         ) : null}
 
-        {submit.error ? <Typography variant="label" tone="danger" style={{ marginTop: spacing.md }}>{describeSupportError(submit.error)}</Typography> : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        {submit.error ? (
+          <Typography variant="caption" tone="danger" style={{ marginBottom: spacing.xs }} accessibilityLiveRegion="polite">{describeSupportError(submit.error)}</Typography>
+        ) : !playbook ? (
+          <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.xs }}>Choose what went wrong to continue.</Typography>
+        ) : null}
         <Button title="Send to support" variant="accent" size="lg" fullWidth loading={submit.isPending} disabled={!playbook} onPress={() => submit.mutate()} />
       </View>
     </Screen>
@@ -281,16 +300,18 @@ export default function NewHelpScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   scroll: { paddingHorizontal: spacing.lg },
   section: { marginTop: spacing.xl, marginBottom: spacing.sm },
   options: { gap: spacing.sm },
   items: { marginTop: spacing.xs, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md },
   item: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-  stepper: { minWidth: 84, height: 34, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  retry: { marginTop: spacing.xl, gap: spacing.sm, alignItems: "flex-start" },
+  stepper: { minWidth: 88, minHeight: 36, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
   choose: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.primary },
   stepping: { backgroundColor: colors.primary, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 2 },
-  step: { width: 28, height: "100%", alignItems: "center", justifyContent: "center" },
+  step: { width: 30, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
   pickRow: { flexDirection: "row", gap: spacing.sm },
   footer: {
     position: "absolute", left: 0, right: 0, bottom: 0,

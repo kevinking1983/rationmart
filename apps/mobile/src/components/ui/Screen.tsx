@@ -1,4 +1,4 @@
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
 import { colors, spacing } from "@/constants/theme";
@@ -24,7 +24,8 @@ export function Screen({ children, scroll, padded = true, edges = ["top"], backg
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: background }]} edges={edges}>
       {keyboard ? (
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        // Android draws edge to edge, so the window no longer shrinks for the keyboard: pad on both platforms.
+        <KeyboardAvoidingView style={styles.fill} behavior="padding">
           {content}
         </KeyboardAvoidingView>
       ) : (

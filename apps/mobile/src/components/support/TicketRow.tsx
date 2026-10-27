@@ -11,7 +11,12 @@ export function TicketRow({ ticket, label }: { ticket: Ticket; label: string }) 
   const open = isOpenTicket(ticket);
   const replied = ticket.status === "waiting_customer";
   return (
-    <Pressable onPress={() => router.push({ pathname: "/help/[id]", params: { id: ticket.id } })} style={styles.row}>
+    <Pressable
+      onPress={() => router.push({ pathname: "/help/[id]", params: { id: ticket.id } })}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, request ${ticket.ticket_number}, ${TICKET_STATUS_CUSTOMER[ticket.status]}`}
+    >
       <View style={{ flex: 1, gap: 2 }}>
         <Typography variant="label" weight="semibold" numberOfLines={1}>{label}</Typography>
         <Typography variant="caption" tone="muted">

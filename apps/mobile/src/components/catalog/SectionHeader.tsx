@@ -8,7 +8,7 @@ export function SectionHeader({ title, onSeeAll }: { title: string; onSeeAll?: (
     <View style={styles.row}>
       <Typography variant="heading">{title}</Typography>
       {onSeeAll ? (
-        <Pressable onPress={onSeeAll} hitSlop={8}>
+        <Pressable onPress={onSeeAll} hitSlop={12} accessibilityRole="button" accessibilityLabel={`See all, ${title}`}>
           <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>See all</Typography>
         </Pressable>
       ) : null}

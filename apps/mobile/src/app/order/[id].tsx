@@ -26,6 +26,8 @@ import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { formatSlot } from "@ration/api";
 import { formatInr, type Bill } from "@ration/shared";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { goBack } from "@/lib/nav";
 
 const toBill = (o: Order): Bill => ({
   subtotal: o.subtotal,
@@ -115,14 +117,16 @@ export default function OrderScreen() {
   const openTickets = (tickets.data ?? []).filter((t) => t.order_id === id && isOpenTicket(t));
   const reviewing = !!o && (o.status === "pending_payment" || o.status.startsWith("awaiting"));
   const chosenPay = payBy ?? (o?.payment_method === "cod" ? "cod" : "upi");
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/orders"));
+  const back = () => goBack("/(tabs)/orders");
+  const insets = useSafeAreaInsets();
 
   const reorder = () => {
     if (!o) return;
     const storeId = useLocation.getState().store?.id;
     if (!storeId) return router.push("/location");
     const add = useCart.getState().add;
-    for (const item of o.order_items) {
+    // Only what was actually delivered: lines the shop removed are left out.
+    for (const item of o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed")) {
       add(
         { id: item.product_id, slug: "", name: item.name, description: null, unit_label: item.unit_label, mrp: item.mrp, price: item.unit_price, images: item.image_url ? [item.image_url] : [], is_veg: null, category_id: "", brand_name: null, available: 50, orderable: true },
         storeId,
@@ -135,25 +139,30 @@ export default function OrderScreen() {
   return (
     <Screen padded={false} edges={["top"]}>
       <View style={styles.header}>
-        <Pressable onPress={back} hitSlop={12}>
+        <Pressable onPress={back} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
-        <Typography variant="heading">{o ? `Order #${o.order_number}` : "Order"}</Typography>
-        <View style={{ width: 24 }} />
+        <Typography variant="heading" accessibilityRole="header">{o ? `Order #${o.order_number}` : "Order"}</Typography>
+        <View style={styles.iconButton} />
       </View>
 
       {order.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" />
+      ) : order.isError ? (
+        <View style={styles.notice}>
+          <Typography tone="muted" center>Could not load this order. Check your internet connection.</Typography>
+          <Button title="Try again" onPress={() => void order.refetch()} />
+        </View>
       ) : !o ? (
         <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>We could not find this order.</Typography>
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: spacing.xxxl + insets.bottom }]} showsVerticalScrollIndicator={false}>
           {placed === "1" ? (
             <View style={styles.success}>
               <Ionicons name="checkmark-circle" size={28} color={colors.success} />
               <View style={{ flex: 1 }}>
                 <Typography weight="semibold" tone="success">Order placed</Typography>
-                <Typography variant="caption" tone="muted">We have sent it to {`the store`}. Sit tight.</Typography>
+                <Typography variant="caption" tone="muted">We have sent it to the store. Sit tight; you can follow it here.</Typography>
               </View>
             </View>
           ) : null}
@@ -330,7 +339,9 @@ export default function OrderScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  scroll: { padding: spacing.lg, paddingBottom: spacing.xxxl, gap: spacing.md },
+  scroll: { padding: spacing.lg, gap: spacing.md },
+  iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  notice: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md, alignItems: "center" },
   success: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.successTint },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
   steps: { flexDirection: "row", marginTop: spacing.lg, position: "relative" },

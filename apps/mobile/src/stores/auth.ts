@@ -2,6 +2,7 @@ import { createProfileApi, type Profile } from "@ration/api";
 import type { Session } from "@supabase/supabase-js";
 import { create } from "zustand";
 
+import { unregisterPush } from "@/lib/push";
 import { supabase } from "@/lib/supabase";
 
 export type { Profile };
@@ -22,10 +23,14 @@ export const useAuth = create<AuthState>((set, get) => ({
   profile: null,
 
   initialise: () => {
-    supabase.auth.getSession().then(({ data }) => {
-      set({ session: data.session, status: data.session ? "signed_in" : "signed_out" });
-      if (data.session) void get().refreshProfile();
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        set({ session: data.session, status: data.session ? "signed_in" : "signed_out" });
+        if (data.session) void get().refreshProfile();
+      })
+      // Never leave the splash screen up: without a readable session, start logged out.
+      .catch(() => set({ session: null, status: "signed_out" }));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       set({ session, status: session ? "signed_in" : "signed_out", profile: session ? get().profile : null });
       if (session) void get().refreshProfile();
@@ -46,7 +51,10 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
-    await supabase.auth.signOut();
+    await unregisterPush();
+    // "local" clears this phone's session even when offline (a global sign-out needs the network
+    // and would otherwise leave the person logged in on the next launch).
+    await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
     set({ session: null, profile: null, status: "signed_out" });
   },
 }));

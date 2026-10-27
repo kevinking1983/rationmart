@@ -8,6 +8,7 @@
  * docs when the key is added; the response mapping below is defensive).
  */
 import * as Location from "expo-location";
+import { Platform } from "react-native";
 
 import { env } from "./env";
 
@@ -33,10 +34,21 @@ export interface PlaceSuggestion {
 
 const OLA_BASE = "https://api.olamaps.io";
 
+/** fetch that gives up after `ms`: a slow maps service must not leave the screen spinning. */
+const fetchWithTimeout = async (url: string | URL, init: RequestInit = {}, ms = 8000): Promise<Response> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 const olaFetch = async <T>(path: string, params: Record<string, string>): Promise<T> => {
   const url = new URL(path, OLA_BASE);
   Object.entries({ ...params, api_key: env.olaMapsApiKey }).forEach(([k, v]) => url.searchParams.set(k, v));
-  const res = await fetch(url, { headers: { "X-Request-Id": `ration-${Date.now()}` } });
+  const res = await fetchWithTimeout(url, { headers: { "X-Request-Id": `ration-${Date.now()}` } });
   if (!res.ok) throw new Error(`Maps request failed (${res.status})`);
   return (await res.json()) as T;
 };
@@ -112,7 +124,7 @@ const fromNominatim = (r: NominatimResult): ResolvedAddress => {
 const osm = {
   reverseGeocode: async (point: GeoPoint): Promise<ResolvedAddress> => {
     const url = `${env.nominatimUrl}/reverse?format=jsonv2&lat=${point.lat}&lon=${point.lng}&addressdetails=1`;
-    const res = await fetch(url, { headers: OSM_HEADERS });
+    const res = await fetchWithTimeout(url, { headers: OSM_HEADERS });
     if (!res.ok) throw new Error(`Nominatim ${res.status}`);
     return { ...fromNominatim((await res.json()) as NominatimResult), ...point };
   },
@@ -126,7 +138,7 @@ const osm = {
       url.searchParams.set("lat", String(near.lat));
       url.searchParams.set("lon", String(near.lng));
     }
-    const res = await fetch(url, { headers: OSM_HEADERS });
+    const res = await fetchWithTimeout(url, { headers: OSM_HEADERS });
     if (!res.ok) throw new Error(`Photon ${res.status}`);
     const data = (await res.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: Record<string, string> }[] };
     return (data.features ?? []).map((f) => {
@@ -139,27 +151,45 @@ const osm = {
     });
   },
   placeDetails: async (placeId: string): Promise<ResolvedAddress> => {
-    const m = placeId.match(/^osm:([-\d.]+),([-\d.]+):/);
+    const m = placeId.match(/^osm:([-\d.]+),([-\d.]+):(.*)$/);
     if (!m) throw new Error("Not an OSM place");
     const point = { lat: Number(m[1]), lng: Number(m[2]) };
-    return osm.reverseGeocode(point);
+    // The suggestion already has its coordinates: if the lookup fails, keep its name.
+    return osm.reverseGeocode(point).catch(() => ({ ...pointOnly(point), label: m[3] || "Selected place" }));
   },
 };
 
+/**
+ * When no geocoder can name the place (offline, rate limited, no device geocoder), the point is
+ * still a valid delivery location: serviceability only needs the coordinates, and the user adds
+ * the house details on the address form.
+ */
+const pointOnly = (point: GeoPoint): ResolvedAddress => ({
+  ...point,
+  label: "Pinned location",
+  line1: `Near ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`,
+  city: "",
+  state: "",
+  pincode: "",
+});
+
+const reverseGeocodeAny = async (point: GeoPoint): Promise<ResolvedAddress> => {
+  if (env.mapsProvider === "osm") return osm.reverseGeocode(point).catch(() => deviceReverseGeocode(point));
+  if (env.mapsProvider === "device" || !env.olaMapsApiKey) return deviceReverseGeocode(point);
+  try {
+    const data = await olaFetch<{ results?: OlaGeocodeResult[] }>("/places/v1/reverse-geocode", {
+      latlng: `${point.lat},${point.lng}`,
+    });
+    const first = data.results?.[0];
+    return first ? fromOla(first, point) : deviceReverseGeocode(point);
+  } catch {
+    return deviceReverseGeocode(point);
+  }
+};
+
 export const maps = {
-  reverseGeocode: async (point: GeoPoint): Promise<ResolvedAddress> => {
-    if (env.mapsProvider === "osm") return osm.reverseGeocode(point).catch(() => deviceReverseGeocode(point));
-    if (env.mapsProvider === "device" || !env.olaMapsApiKey) return deviceReverseGeocode(point);
-    try {
-      const data = await olaFetch<{ results?: OlaGeocodeResult[] }>("/places/v1/reverse-geocode", {
-        latlng: `${point.lat},${point.lng}`,
-      });
-      const first = data.results?.[0];
-      return first ? fromOla(first, point) : deviceReverseGeocode(point);
-    } catch {
-      return deviceReverseGeocode(point);
-    }
-  },
+  /** Never fails: falls back to the pinned coordinates when the place cannot be named. */
+  reverseGeocode: (point: GeoPoint): Promise<ResolvedAddress> => reverseGeocodeAny(point).catch(() => pointOnly(point)),
 
   autocomplete: async (query: string, near?: GeoPoint): Promise<PlaceSuggestion[]> => {
     if (query.trim().length < 3) return [];
@@ -185,10 +215,39 @@ export const maps = {
   },
 };
 
-export const getDevicePosition = async (): Promise<GeoPoint | null> => {
-  const { status } = await Location.requestForegroundPermissionsAsync();
-  if (status !== "granted") return null;
-  const last = await Location.getLastKnownPositionAsync({ maxAge: 60_000 });
-  const pos = last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+/** Why the phone's position could not be read, with a message fit to show the user. */
+export class LocationError extends Error {
+  constructor(
+    /** denied: can ask again; blocked: only Settings can allow it; off: location services are off; timeout: no fix in time. */
+    readonly code: "denied" | "blocked" | "off" | "timeout",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const within = <T>(promise: Promise<T>, ms: number): Promise<T | null> =>
+  Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
+
+/**
+ * The phone's current position. Asks for permission, asks Android to switch location on when it
+ * is off, then takes a fresh fix (a recent cached one if the fix is slow, e.g. indoors).
+ * Throws LocationError with a user-facing message; never hangs.
+ */
+export const getDevicePosition = async (): Promise<GeoPoint> => {
+  const permission = await Location.requestForegroundPermissionsAsync();
+  if (permission.status !== "granted") {
+    throw permission.canAskAgain
+      ? new LocationError("denied", "Allow location access to find your address, or search for it above.")
+      : new LocationError("blocked", "Location access is turned off for RATION. Open Settings to allow it, or search for your address above.");
+  }
+  if (!(await Location.hasServicesEnabledAsync().catch(() => true))) {
+    // Android shows the system "Turn on location" dialog; it throws if the user says no.
+    const switchedOn = Platform.OS === "android" ? await Location.enableNetworkProviderAsync().then(() => true, () => false) : false;
+    if (!switchedOn) throw new LocationError("off", "Your phone's location is switched off. Turn it on, or search for your address above.");
+  }
+  const fresh = await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null), 12_000);
+  const pos = fresh ?? (await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 }).catch(() => null));
+  if (!pos) throw new LocationError("timeout", "Could not find your position. Move near a window or outdoors and try again, or search for your address above.");
   return { lat: pos.coords.latitude, lng: pos.coords.longitude };
 };

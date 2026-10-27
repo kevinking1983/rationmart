@@ -3,7 +3,7 @@ import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 
-import { CartBar } from "@/components/cart/CartBar";
+import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { formatIndianMobile } from "@/lib/phone";
@@ -20,7 +20,13 @@ interface RowProps {
 
 function Row({ icon, title, subtitle, onPress, danger }: RowProps) {
   return (
-    <Pressable onPress={onPress} style={styles.row}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+      android_ripple={{ color: colors.primaryTint }}
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+    >
       <Ionicons name={icon} size={22} color={danger ? colors.danger : colors.primary} />
       <View style={{ flex: 1 }}>
         <Typography variant="label" weight="medium" tone={danger ? "danger" : "default"}>{title}</Typography>
@@ -37,18 +43,30 @@ export default function AccountScreen() {
   const code = profile?.referral_code ?? "";
 
   const share = async () => {
-    await Share.share({ message: `Get groceries in minutes with RATION. Use my code ${code} for ₹50 off your first order.` });
+    if (!code) return;
+    await Share.share({ message: `Get groceries in minutes with RATION. Use my code ${code} for ₹50 off your first order.` }).catch(() => undefined);
   };
 
   const copy = async () => {
-    await Clipboard.setStringAsync(code);
-    Alert.alert("Copied", "Your referral code is on the clipboard.");
+    if (!code) return;
+    try {
+      await Clipboard.setStringAsync(code);
+      Alert.alert("Copied", "Your referral code is on the clipboard.");
+    } catch {
+      Alert.alert("Could not copy", `Your code is ${code}.`);
+    }
   };
+  const bottomSpace = useCartBarSpace({ inTabs: true });
 
   return (
     <Screen padded={false}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={() => router.push("/account/profile")} style={styles.profile}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: bottomSpace }]} showsVerticalScrollIndicator={false}>
+        <Pressable
+          onPress={() => router.push("/account/profile")}
+          style={styles.profile}
+          accessibilityRole="button"
+          accessibilityLabel={`${profile?.full_name ?? "Add your name"}. Edit profile`}
+        >
           <View style={styles.avatar}>
             <Typography variant="title" tone="onPrimary">{(profile?.full_name ?? "R").charAt(0).toUpperCase()}</Typography>
           </View>
@@ -65,7 +83,7 @@ export default function AccountScreen() {
             <Typography variant="title" tone="onDark">{formatInr(profile?.wallet_balance ?? 0)}</Typography>
             <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Refunds and rewards land here instantly</Typography>
           </View>
-          <Pressable onPress={() => router.push("/account/wallet")} style={styles.walletCta}>
+          <Pressable onPress={() => router.push("/account/wallet")} style={styles.walletCta} accessibilityRole="button" accessibilityLabel="Wallet history">
             <Typography variant="label" weight="bold" style={{ color: colors.textOnAccent }}>History</Typography>
           </Pressable>
         </View>
@@ -74,18 +92,18 @@ export default function AccountScreen() {
           <Ionicons name="gift-outline" size={24} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Typography variant="label" weight="semibold">Refer friends, earn rewards</Typography>
-            <Typography variant="caption" tone="muted">Share code {code} · they get ₹50 off, you get ₹50 after their first order</Typography>
+            <Typography variant="caption" tone="muted">{code ? `Share code ${code} · they get ₹50 off, you get ₹50 after their first order` : "Your referral code is loading…"}</Typography>
           </View>
-          <Pressable onPress={copy} hitSlop={8} style={{ marginRight: spacing.sm }}>
-            <Ionicons name="copy-outline" size={20} color={colors.primary} />
+          <Pressable onPress={copy} disabled={!code} hitSlop={8} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Copy referral code" accessibilityState={{ disabled: !code }}>
+            <Ionicons name="copy-outline" size={20} color={code ? colors.primary : colors.border} />
           </Pressable>
-          <Pressable onPress={share} hitSlop={8}>
-            <Ionicons name="share-social-outline" size={20} color={colors.primary} />
+          <Pressable onPress={share} disabled={!code} hitSlop={8} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Share referral code" accessibilityState={{ disabled: !code }}>
+            <Ionicons name="share-social-outline" size={20} color={code ? colors.primary : colors.border} />
           </Pressable>
         </View>
 
         <View style={styles.group}>
-          <Row icon="receipt-outline" title="Your orders" onPress={() => router.push("/(tabs)/orders")} />
+          <Row icon="receipt-outline" title="Your orders" onPress={() => router.navigate("/(tabs)/orders")} />
           <Row icon="location-outline" title="Saved addresses" onPress={() => router.push("/location")} />
           <Row icon="wallet-outline" title="Wallet and refunds" onPress={() => router.push("/account/wallet")} />
           <Row icon="help-circle-outline" title="Help and support" subtitle="Chat with us about an order" onPress={() => router.push("/account/support")} />
@@ -107,13 +125,14 @@ export default function AccountScreen() {
         </View>
         <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>RATION v0.1.0</Typography>
       </ScrollView>
-      <CartBar />
+      <CartBar inTabs />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: spacing.lg, paddingBottom: 120, gap: spacing.md },
+  scroll: { padding: spacing.lg, gap: spacing.md },
+  iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   profile: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm },
   avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
   wallet: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.primaryDark, borderRadius: radius.lg, padding: spacing.lg },

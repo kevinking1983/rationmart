@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { buildCategoryTree, categoryIcon, findCategory, type CategoryNode } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -22,6 +22,7 @@ import { useSectionStatus } from "@/lib/api/sections";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { useCategories } from "@/lib/categories";
+import { useLightStatusBar } from "@/lib/statusBar";
 
 /** Everyday shelves featured on the home screen, in this order (same list as the website). */
 const FEATURED_SHELVES = [
@@ -38,14 +39,25 @@ const FEATURED_SHELVES = [
 ];
 
 export default function HomeScreen() {
-  const { status, store, location, refreshStore, section, chooseRetailer } = useLocation();
+  useLightStatusBar();
+  const { status, store, location, refreshStore, section, chooseRetailer, error } = useLocation();
   const sectionStatus = useSectionStatus(section);
   const { width } = useWindowDimensions();
   const storeId = store?.id ?? "";
 
+  // First open with no address yet: ask for one straight away (the screen below explains it too,
+  // so closing the picker never leaves a blank page).
+  // The saved address loads from storage just after launch: decide only once it has.
   useEffect(() => {
-    if (status === "idle") router.push("/location");
-    else void refreshStore();
+    const decide = () => {
+      if (!useLocation.getState().location) router.push("/location");
+      else void refreshStore();
+    };
+    if (useLocation.persist.hasHydrated()) {
+      decide();
+      return;
+    }
+    return useLocation.persist.onFinishHydration(decide);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -60,11 +72,12 @@ export default function HomeScreen() {
     [tree, categories.data],
   );
 
-  const refreshing = categories.isFetching;
-  const refresh = () => {
-    void refreshStore();
-    void categories.refetch();
-    void banners.refetch();
+  // Only the pull gesture shows the spinner (background refetches stay silent).
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    await Promise.allSettled([refreshStore(), categories.refetch(), banners.refetch()]);
+    setRefreshing(false);
   };
 
   const tileWidth = Math.floor((width - spacing.lg * 2) / 4);
@@ -80,6 +93,20 @@ export default function HomeScreen() {
         ) : section === "b2b" && location && !store ? (
           // B2B: pick a wholesale shop first (it then serves as the section's store).
           sectionStatus ? <RetailerPicker /> : <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+        ) : !location ? (
+          <View style={styles.notice}>
+            <Ionicons name="location-outline" size={44} color={colors.primary} />
+            <Typography variant="heading" center>Where should we deliver?</Typography>
+            <Typography tone="muted" center>Set your delivery location to see what is available near you.</Typography>
+            <Button title="Set delivery location" variant="accent" onPress={() => router.push("/location")} />
+          </View>
+        ) : status === "error" ? (
+          <View style={styles.notice} accessibilityLiveRegion="polite">
+            <Ionicons name="cloud-offline-outline" size={44} color={colors.textMuted} />
+            <Typography variant="heading" center>Could not load your store</Typography>
+            <Typography tone="muted" center>{error ?? "Check your internet connection and try again."}</Typography>
+            <Button title="Try again" onPress={() => void refreshStore()} />
+          </View>
         ) : status === "unserviceable" ? (
           <View style={styles.notice}>
             <Typography variant="heading">We are not here yet</Typography>
@@ -87,15 +114,21 @@ export default function HomeScreen() {
             <Button title="Change location" onPress={() => router.push("/location")} />
           </View>
         ) : !storeId || categories.isLoading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
+          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} accessibilityLabel="Loading" />
+        ) : categories.isError ? (
+          <View style={styles.notice}>
+            <Typography variant="heading" center>Could not load the shelves</Typography>
+            <Typography tone="muted" center>Check your internet connection and try again.</Typography>
+            <Button title="Try again" onPress={() => void categories.refetch()} />
+          </View>
         ) : (
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}>
             {section === "b2b" && store ? (
               <View style={styles.shop}>
                 <Typography variant="label" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
                   Shopping at <Typography variant="label" weight="bold">{store.name}</Typography>
                 </Typography>
-                <Pressable onPress={() => chooseRetailer(null)} hitSlop={8}>
+                <Pressable onPress={() => chooseRetailer(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Change shop">
                   <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Change shop</Typography>
                 </Pressable>
               </View>
@@ -103,7 +136,12 @@ export default function HomeScreen() {
             {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
             <BannerCarousel banners={banners.data ?? []} />
 
-            <Pressable onPress={() => router.push("/photo-order")} style={styles.photo}>
+            <Pressable
+              onPress={() => router.push("/photo-order")}
+              style={({ pressed }) => [styles.photo, pressed && { opacity: 0.8 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Order with a photo of your handwritten list"
+            >
               <Ionicons name="document-text-outline" size={28} color={colors.primary} />
               <View style={{ flex: 1 }}>
                 <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Have a handwritten list? Order with a photo</Typography>
@@ -112,7 +150,7 @@ export default function HomeScreen() {
               <Ionicons name="chevron-forward" size={18} color={colors.primary} />
             </Pressable>
 
-            <SectionHeader title="Shop by category" onSeeAll={() => router.push("/(tabs)/categories")} />
+            <SectionHeader title="Shop by category" onSeeAll={() => router.navigate("/(tabs)/categories")} />
             {tree.map((dept) => (
               <View key={dept.id}>
                 <Typography variant="label" weight="bold" style={styles.dept}>{dept.name}</Typography>
@@ -130,7 +168,7 @@ export default function HomeScreen() {
           </ScrollView>
         )}
       </View>
-      <CartBar />
+      <CartBar inTabs />
     </SafeAreaView>
   );
 }

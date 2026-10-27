@@ -40,9 +40,9 @@ export default function LegalScreen() {
   const all = pages(useCompany().legalName);
   const content = all[page ?? "terms"] ?? all.terms;
   return (
-    <Screen scroll edges={[]}>
+    <Screen scroll edges={["bottom"]}>
       <Stack.Screen options={{ title: content.title }} />
-      <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.md }}>Last updated 16 October 2026. Draft for review by the RATION legal advisor before launch.</Typography>
+      <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.md }}>Last updated 16 October 2026.</Typography>
       {content.body.map((p, i) => (
         <Typography key={i} style={{ marginBottom: spacing.md }}>{p}</Typography>
       ))}

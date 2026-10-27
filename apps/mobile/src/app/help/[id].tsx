@@ -24,6 +24,7 @@ import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
+import { goBack } from "@/lib/nav";
 
 /** New messages arrive over realtime; status and refunds (not published) are polled. */
 const POLL_MS = 15_000;
@@ -79,7 +80,7 @@ function RateHelp({ ticket, onRated }: { ticket: Ticket; onRated: () => void }) 
       <Typography variant="caption" tone="muted">Rate the help you got with this request.</Typography>
       <View style={styles.stars}>
         {[1, 2, 3, 4, 5].map((v) => (
-          <Pressable key={v} onPress={() => setRating(v)} hitSlop={6} accessibilityLabel={`Rate ${v} of 5`}>
+          <Pressable key={v} onPress={() => setRating(v)} hitSlop={6} style={styles.star} accessibilityRole="radio" accessibilityLabel={`Rate ${v} of 5`} accessibilityState={{ selected: v === rating }}>
             <Ionicons name={v <= rating ? "star" : "star-outline"} size={32} color={v <= rating ? colors.rating : colors.textMuted} />
           </Pressable>
         ))}
@@ -153,7 +154,8 @@ export default function HelpRequestScreen() {
     },
   });
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/account/support"));
+  const back = () => goBack("/account/support");
+  const seenMessages = useRef(-1);
   const done = t?.status === "resolved" || t?.status === "closed";
   const canSend = (!!text.trim() || photos.photos.length > 0) && !reply.isPending;
   const playbook = playbooks.data?.find((p) => p.category === t?.category);
@@ -161,15 +163,20 @@ export default function HelpRequestScreen() {
   return (
     <Screen padded={false} edges={["top"]} keyboard>
       <View style={styles.header}>
-        <Pressable onPress={back} hitSlop={12}>
+        <Pressable onPress={back} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
-        <Typography variant="heading">{t ? `Help request #${t.ticket_number}` : "Help request"}</Typography>
-        <View style={{ width: 24 }} />
+        <Typography variant="heading" accessibilityRole="header">{t ? `Help request #${t.ticket_number}` : "Help request"}</Typography>
+        <View style={styles.iconButton} />
       </View>
 
       {ticket.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" />
+      ) : ticket.isError ? (
+        <View style={styles.notice}>
+          <Typography tone="muted" center>Could not load this help request. Check your internet connection.</Typography>
+          <Button title="Try again" onPress={() => void ticket.refetch()} />
+        </View>
       ) : !t || !ticket.data ? (
         <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>We could not find this help request.</Typography>
       ) : (
@@ -179,7 +186,14 @@ export default function HelpRequestScreen() {
             contentContainerStyle={styles.scroll}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
-            onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
+            onContentSizeChange={() => {
+              // Follow new messages, not every size change (typing a rating note must not jump the page).
+              const count = ticket.data?.messages.length ?? 0;
+              if (count !== seenMessages.current) {
+                seenMessages.current = count;
+                scroll.current?.scrollToEnd({ animated: false });
+              }
+            }}
           >
             <View style={styles.card}>
               <Typography variant="heading">{playbookLabel(playbooks.data, t.category)}</Typography>
@@ -229,13 +243,14 @@ export default function HelpRequestScreen() {
             <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
               <PickedThumbs photos={photos.photos} onRemove={photos.remove} size={56} />
               <View style={styles.composeRow}>
-                <Pressable onPress={() => void photos.pick("camera")} disabled={photos.full} hitSlop={6} style={styles.tool} accessibilityLabel="Take a photo">
+                <Pressable onPress={() => void photos.pick("camera")} disabled={photos.full} hitSlop={6} style={styles.tool} accessibilityRole="button" accessibilityLabel="Take a photo">
                   <Ionicons name="camera-outline" size={24} color={photos.full ? colors.textMuted : colors.primary} />
                 </Pressable>
-                <Pressable onPress={() => void photos.pick("library")} disabled={photos.full} hitSlop={6} style={styles.tool} accessibilityLabel="Add a photo from the gallery">
+                <Pressable onPress={() => void photos.pick("library")} disabled={photos.full} hitSlop={6} style={styles.tool} accessibilityRole="button" accessibilityLabel="Add a photo from the gallery">
                   <Ionicons name="images-outline" size={24} color={photos.full ? colors.textMuted : colors.primary} />
                 </Pressable>
                 <TextInput
+                  accessibilityLabel="Message to support"
                   style={styles.input}
                   placeholder={t.status === "resolved" ? "Reply to reopen this request" : "Write a message"}
                   placeholderTextColor={colors.textMuted}
@@ -275,12 +290,15 @@ const styles = StyleSheet.create({
   stars: { flexDirection: "row", gap: spacing.sm, marginVertical: spacing.xs },
   composer: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
   composeRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md },
-  tool: { height: 40, justifyContent: "center" },
+  tool: { height: 44, minWidth: 40, alignItems: "center", justifyContent: "center" },
+  star: { padding: 4 },
+  iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  notice: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md, alignItems: "center" },
   input: {
     flex: 1, maxHeight: 120, minHeight: 40,
     paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.sm,
     borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background,
     color: colors.text, fontSize: fontSize.md,
   },
-  send: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
 });

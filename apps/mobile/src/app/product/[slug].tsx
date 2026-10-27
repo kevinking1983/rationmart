@@ -3,16 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 
-import { CartBar } from "@/components/cart/CartBar";
+import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { AddButton } from "@/components/catalog/AddButton";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
-import { Screen, Typography } from "@/components/ui";
+import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { formatInr } from "@ration/shared";
+import { goBack } from "@/lib/nav";
 
 export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -20,23 +21,34 @@ export default function ProductScreen() {
   const storeId = useLocation((s) => s.store?.id ?? "");
   const product = useQuery({ queryKey: queryKeys.product(`${storeId}:${slug}`), queryFn: () => catalogApi.product(storeId, slug), enabled: !!storeId && !!slug });
   const p = product.data;
+  const bottomSpace = useCartBarSpace();
 
   return (
     <Screen padded={false} edges={["top"]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable onPress={() => goBack()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
-        <Pressable onPress={() => router.push("/search")} hitSlop={12}>
+        <Pressable onPress={() => router.push("/search")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Search">
           <Ionicons name="search" size={22} color={colors.text} />
         </Pressable>
       </View>
-      {product.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />
+      {!storeId ? (
+        <View style={styles.notice}>
+          <Typography tone="muted" center>Set your delivery location to see the price and stock here.</Typography>
+          <Button title="Set delivery location" onPress={() => router.push("/location")} />
+        </View>
+      ) : product.isLoading ? (
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" />
+      ) : product.isError ? (
+        <View style={styles.notice}>
+          <Typography tone="muted" center>Could not load this product. Check your internet connection.</Typography>
+          <Button title="Try again" onPress={() => void product.refetch()} />
+        </View>
       ) : !p ? (
         <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>This product is not available at your store.</Typography>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace + spacing.lg }} showsVerticalScrollIndicator={false}>
           <ProductImage uri={p.images[0]} size={width - spacing.lg * 2} style={styles.image} outOfStock={isOutOfStock(p)} />
           {p.images[0] && p.image_credit ? <Typography variant="caption" tone="muted" center style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xs }}>{p.image_credit}</Typography> : null}
           <View style={styles.body}>
@@ -82,6 +94,7 @@ export default function ProductScreen() {
 }
 
 const styles = StyleSheet.create({
+  notice: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md, alignItems: "center" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   image: { alignSelf: "center", borderRadius: radius.xl },
   body: { padding: spacing.lg, gap: spacing.xs },

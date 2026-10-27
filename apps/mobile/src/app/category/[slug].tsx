@@ -7,15 +7,16 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 
-import { CartBar } from "@/components/cart/CartBar";
+import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { CategoryTile } from "@/components/catalog/CategoryTile";
 import { ProductRow } from "@/components/catalog/ProductRow";
-import { Screen, Typography } from "@/components/ui";
+import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { useCategories } from "@/lib/categories";
+import { goBack } from "@/lib/nav";
 
 const RAIL_WIDTH = 84;
 
@@ -27,6 +28,7 @@ export default function CategoryScreen() {
   const { slug, sub } = useLocalSearchParams<{ slug: string; sub?: string }>();
   const { width } = useWindowDimensions();
   const storeId = useLocation((s) => s.store?.id ?? "");
+  const bottomSpace = useCartBarSpace();
   const categories = useCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   const path = useMemo(() => categoryPath(tree, slug), [tree, slug]);
@@ -46,17 +48,27 @@ export default function CategoryScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} hitSlop={12} accessibilityLabel="Back">
+      <Pressable onPress={() => goBack()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
         <Ionicons name="arrow-back" size={24} color={colors.text} />
       </Pressable>
-      <Typography variant="heading" numberOfLines={1} style={{ flex: 1 }}>{category?.name ?? "Category"}</Typography>
-      <Pressable onPress={() => router.push("/search")} hitSlop={12} accessibilityLabel="Search">
+      <Typography variant="heading" numberOfLines={1} style={{ flex: 1 }} accessibilityRole="header">{category?.name ?? "Category"}</Typography>
+      <Pressable onPress={() => router.push("/search")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Search">
         <Ionicons name="search" size={22} color={colors.text} />
       </Pressable>
     </View>
   );
 
-  if (categories.isLoading) return <Screen padded={false} edges={["top"]}>{header}<ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} /></Screen>;
+  if (categories.isLoading) return <Screen padded={false} edges={["top"]}>{header}<ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" /></Screen>;
+  if (categories.isError)
+    return (
+      <Screen padded={false} edges={["top"]}>
+        {header}
+        <View style={styles.notice}>
+          <Typography tone="muted" center>Could not load categories. Check your internet connection.</Typography>
+          <Button title="Try again" onPress={() => void categories.refetch()} />
+        </View>
+      </Screen>
+    );
   if (!category) return <Screen padded={false} edges={["top"]}>{header}<Typography tone="muted" center style={{ marginTop: spacing.xxl }}>This category is not available.</Typography></Screen>;
 
   if (category.depth === 0) {
@@ -64,7 +76,7 @@ export default function CategoryScreen() {
     return (
       <Screen padded={false} edges={["top"]}>
         {header}
-        <ScrollView contentContainerStyle={styles.deptGrid}>
+        <ScrollView contentContainerStyle={[styles.deptGrid, { paddingBottom: bottomSpace }]}>
           {category.children.map((c) => <CategoryTile key={c.id} category={c} width={tileWidth} icon={categoryIcon(tree, c.slug)} />)}
         </ScrollView>
         <CartBar />
@@ -78,11 +90,11 @@ export default function CategoryScreen() {
     <Screen padded={false} edges={["top"]}>
       {header}
       <View style={styles.split}>
-        <ScrollView style={styles.rail} contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.rail} contentContainerStyle={{ paddingBottom: bottomSpace }} showsVerticalScrollIndicator={false}>
           {sections.map((s) => {
             const on = s.slug === (selected?.slug ?? null);
             return (
-              <Pressable key={s.id} onPress={() => setPicked(s.slug)} accessibilityRole="button" accessibilityState={{ selected: on }} style={[styles.section, on && styles.sectionOn]}>
+              <Pressable key={s.id} onPress={() => setPicked(s.slug)} accessibilityRole="tab" accessibilityLabel={s.name} accessibilityState={{ selected: on }} style={[styles.section, on && styles.sectionOn]}>
                 <View style={styles.sectionImage}>
                   {s.image_url ? <Image source={{ uri: s.image_url }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Typography style={{ fontSize: 22 }}>{icon}</Typography>}
                 </View>
@@ -92,15 +104,25 @@ export default function CategoryScreen() {
           })}
         </ScrollView>
         <View style={{ flex: 1 }}>
-          {products.isLoading ? (
-            <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />
+          {!storeId ? (
+            <View style={styles.notice}>
+              <Typography tone="muted" center>Set your delivery location to see what is in stock near you.</Typography>
+              <Button title="Set location" size="sm" onPress={() => router.push("/location")} />
+            </View>
+          ) : products.isLoading ? (
+            <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" />
+          ) : products.isError ? (
+            <View style={styles.notice}>
+              <Typography tone="muted" center>Could not load products.</Typography>
+              <Button title="Try again" size="sm" onPress={() => void products.refetch()} />
+            </View>
           ) : (
             <FlashList
               data={products.data ?? []}
               keyExtractor={(p) => p.id}
               renderItem={({ item }) => <ProductRow product={item} />}
               ItemSeparatorComponent={() => <View style={styles.sep} />}
-              contentContainerStyle={{ paddingBottom: 120 }}
+              contentContainerStyle={{ paddingBottom: bottomSpace }}
               ListHeaderComponent={<Typography variant="label" weight="bold" style={styles.listTitle}>{selected ? selected.name : `All ${category.name}`}</Typography>}
               ListEmptyComponent={<Typography tone="muted" center style={{ marginTop: spacing.xxl }}>Nothing stocked here yet.</Typography>}
             />
@@ -114,10 +136,11 @@ export default function CategoryScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  deptGrid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: spacing.lg, paddingBottom: 120 },
+  deptGrid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: spacing.lg },
+  notice: { marginTop: spacing.xxl, paddingHorizontal: spacing.md, gap: spacing.md, alignItems: "center" },
   split: { flex: 1, flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.divider },
   rail: { width: RAIL_WIDTH, flexGrow: 0, backgroundColor: colors.surfaceMuted },
-  section: { alignItems: "center", gap: 4, paddingVertical: spacing.sm, paddingHorizontal: 4, borderLeftWidth: 3, borderLeftColor: "transparent" },
+  section: { alignItems: "center", gap: 4, minHeight: 84, paddingVertical: spacing.sm, paddingHorizontal: 4, borderLeftWidth: 3, borderLeftColor: "transparent" },
   sectionOn: { backgroundColor: colors.surface, borderLeftColor: colors.primary },
   sectionImage: { width: 48, height: 48, borderRadius: radius.md, backgroundColor: colors.primaryTint, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   listTitle: { paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xs },

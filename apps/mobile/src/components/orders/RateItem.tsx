@@ -36,8 +36,8 @@ export function RateItem({ productId, orderId, initial }: Props) {
   return (
     <View style={styles.row}>
       {[1, 2, 3, 4, 5].map((v) => (
-        <Pressable key={v} onPress={() => pick(v)} hitSlop={6} accessibilityLabel={`Rate ${v} of 5`}>
-          <Ionicons name={v <= rating ? "star" : "star-outline"} size={18} color={v <= rating ? colors.rating : colors.textMuted} />
+        <Pressable key={v} onPress={() => pick(v)} hitSlop={8} style={styles.star} accessibilityRole="radio" accessibilityLabel={`Rate ${v} of 5`} accessibilityState={{ selected: v === rating }}>
+          <Ionicons name={v <= rating ? "star" : "star-outline"} size={24} color={v <= rating ? colors.rating : colors.textMuted} />
         </Pressable>
       ))}
       {save.isError ? <Typography variant="caption" tone="danger">Could not save</Typography> : null}
@@ -46,5 +46,6 @@ export function RateItem({ productId, orderId, initial }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.xxs, marginTop: spacing.xxs },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xxs },
+  star: { padding: 2 },
 });

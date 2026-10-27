@@ -107,8 +107,11 @@ export const useCart = create<CartState>()(
         let changed = false;
         for (const [id, line] of Object.entries(get().lines)) {
           const p = fresh.get(id);
-          const next = p ? { ...line, name: p.name, price: p.price, mrp: p.mrp, available: p.available } : { ...line, available: 0 };
-          changed ||= next.price !== line.price || next.mrp !== line.mrp || next.available !== line.available || next.name !== line.name;
+          // Never more in the cart than the store has; sold-out lines stay (shown as out of stock) until removed.
+          const next = p
+            ? { ...line, name: p.name, price: p.price, mrp: p.mrp, available: p.available, quantity: p.available > 0 ? Math.min(line.quantity, p.available) : line.quantity }
+            : { ...line, available: 0 };
+          changed ||= next.price !== line.price || next.mrp !== line.mrp || next.available !== line.available || next.name !== line.name || next.quantity !== line.quantity;
           lines[id] = next;
         }
         if (changed) set({ lines });

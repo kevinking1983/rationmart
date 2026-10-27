@@ -11,7 +11,7 @@ interface Props extends TextInputProps {
   suffix?: React.ReactNode;
 }
 
-export function TextField({ label, error, hint, prefix, suffix, style, onFocus, onBlur, ...rest }: Props) {
+export function TextField({ label, error, hint, prefix, suffix, style, onFocus, onBlur, accessibilityLabel, ...rest }: Props) {
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
   return (
@@ -20,6 +20,8 @@ export function TextField({ label, error, hint, prefix, suffix, style, onFocus, 
       <View style={[styles.field, { borderColor, borderWidth: focused || error ? 1.5 : 1 }]}>
         {prefix ? <View style={styles.affix}>{prefix}</View> : null}
         <TextInput
+          accessibilityLabel={accessibilityLabel ?? label ?? rest.placeholder}
+          accessibilityHint={error ?? hint}
           placeholderTextColor={colors.textMuted}
           style={[styles.input, style]}
           onFocus={(e) => {
@@ -35,7 +37,7 @@ export function TextField({ label, error, hint, prefix, suffix, style, onFocus, 
         {suffix ? <View style={styles.affix}>{suffix}</View> : null}
       </View>
       {error ? (
-        <Text style={styles.error}>{error}</Text>
+        <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>
       ) : hint ? (
         <Text style={styles.hint}>{hint}</Text>
       ) : null}

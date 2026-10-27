@@ -60,7 +60,7 @@ export function PickedThumbs({ photos, onRemove, size = 72 }: { photos: PickedPh
       {photos.map((p, i) => (
         <View key={p.uri}>
           <Image source={{ uri: p.uri }} style={[styles.thumb, { width: size, height: size }]} contentFit="cover" />
-          <Pressable onPress={() => onRemove(i)} hitSlop={8} style={styles.remove} accessibilityLabel="Remove photo">
+          <Pressable onPress={() => onRemove(i)} hitSlop={8} style={styles.remove} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}>
             <Ionicons name="close" size={14} color={colors.textOnPrimary} />
           </Pressable>
         </View>
@@ -82,5 +82,6 @@ export function TicketPhoto({ path, size = 72 }: { path: string; size?: number }
 const styles = StyleSheet.create({
   thumbs: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   thumb: { borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
-  remove: { position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center" },
+  // Inside the thumbnail: Android ignores taps outside a parent's bounds.
+  remove: { position: "absolute", top: 4, right: 4, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center" },
 });

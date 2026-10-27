@@ -5,13 +5,14 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { CartBar } from "@/components/cart/CartBar";
+import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { ProductRow } from "@/components/catalog/ProductRow";
-import { Screen, Typography } from "@/components/ui";
+import { Button, Screen, Typography } from "@/components/ui";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
+import { goBack } from "@/lib/nav";
 
 const SUGGESTIONS = ["Milk", "Bread", "Atta", "Rice", "Eggs", "Chips", "Onion", "Juice"];
 
@@ -25,6 +26,7 @@ export default function SearchScreen() {
     return () => clearTimeout(t);
   }, [text]);
 
+  const bottomSpace = useCartBarSpace();
   const results = useQuery({
     queryKey: queryKeys.search(storeId, debounced),
     queryFn: () => catalogApi.search(storeId, debounced),
@@ -34,7 +36,7 @@ export default function SearchScreen() {
   return (
     <Screen padded={false} edges={["top"]}>
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable onPress={() => goBack()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
         <View style={styles.field}>
@@ -51,7 +53,7 @@ export default function SearchScreen() {
             accessibilityLabel="Search products"
           />
           {text ? (
-            <Pressable onPress={() => setText("")} hitSlop={8}>
+            <Pressable onPress={() => setText("")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
               <Ionicons name="close-circle" size={18} color={colors.textMuted} />
             </Pressable>
           ) : null}
@@ -63,14 +65,26 @@ export default function SearchScreen() {
           <Typography variant="label" tone="muted">POPULAR SEARCHES</Typography>
           <View style={styles.chips}>
             {SUGGESTIONS.map((s) => (
-              <Pressable key={s} onPress={() => setText(s)} style={styles.chip}>
+              <Pressable key={s} onPress={() => setText(s)} style={styles.chip} accessibilityRole="button" accessibilityLabel={`Search for ${s}`}>
                 <Typography variant="label">{s}</Typography>
               </Pressable>
             ))}
           </View>
         </View>
+      ) : !storeId ? (
+        <View style={styles.empty}>
+          <Typography variant="heading" center>Set your delivery location</Typography>
+          <Typography tone="muted" center>We search the store that delivers to you.</Typography>
+          <Button title="Set delivery location" onPress={() => router.push("/location")} />
+        </View>
       ) : results.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} />
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} accessibilityLabel="Searching" />
+      ) : results.isError ? (
+        <View style={styles.empty}>
+          <Typography variant="heading" center>Search did not work</Typography>
+          <Typography tone="muted" center>Check your internet connection and try again.</Typography>
+          <Button title="Try again" onPress={() => void results.refetch()} />
+        </View>
       ) : (
         <FlashList
           data={results.data ?? []}
@@ -78,7 +92,7 @@ export default function SearchScreen() {
           renderItem={({ item }) => <ProductRow product={item} />}
           ItemSeparatorComponent={() => <View style={styles.sep} />}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: 120 }}
+          contentContainerStyle={{ paddingBottom: bottomSpace }}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Typography variant="heading" center>No results for “{debounced}”</Typography>
@@ -94,11 +108,11 @@ export default function SearchScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  field: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, height: 46, paddingHorizontal: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  field: { flex: 1, flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
   input: { flex: 1, fontSize: fontSize.md, color: colors.text },
   suggestions: { padding: spacing.lg, gap: spacing.md },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 40, justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   sep: { height: 1, backgroundColor: colors.divider },
-  empty: { marginTop: spacing.xxxl, padding: spacing.lg, gap: spacing.sm },
+  empty: { marginTop: spacing.xxxl, padding: spacing.lg, gap: spacing.sm, alignItems: "center" },
 });

@@ -18,6 +18,7 @@ import { env } from "@/lib/env";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
 import { InviteOnlyNotice } from "@/components/sections/Sections";
 import { coerceOrderError, ordersApi, type PlaceOrderResult } from "@/lib/api/orders";
+import { goBack } from "@/lib/nav";
 import { openRazorpayCheckout, PaymentCancelled } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
@@ -41,11 +42,12 @@ export default function CartScreen() {
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id ?? "");
 
-  const [pay, setPay] = useState<PayChoice>(env.onlinePayments ? "online" : "cod");
+  const [chosenPay, setPay] = useState<PayChoice>(env.onlinePayments ? "online" : "cod");
   const [couponInput, setCouponInput] = useState(couponCode ?? "");
   const [note, setNote] = useState("");
   const [slot, setSlot] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
   const idempotencyKey = useRef(newIdempotencyKey());
 
   const coupons = useQuery({ queryKey: queryKeys.coupons, queryFn: couponsApi.list });
@@ -79,6 +81,8 @@ export default function CartScreen() {
   const slots = useQuery({ queryKey: queryKeys.slots(store?.id ?? ""), queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
 
   const walletBalance = profile?.wallet_balance ?? 0;
+  // The wallet cannot pay a total above its balance: then it is pay on delivery.
+  const pay: PayChoice = chosenPay === "ration_wallet" && walletBalance < payable ? "cod" : chosenPay;
   const addressId = location?.addressId ?? null;
   const serviceable = status === "ready" && !!store;
   const belowMinimum = store ? bill.subtotal < store.min_order_amount : false;
@@ -114,16 +118,24 @@ export default function CartScreen() {
             idempotencyKey.current = newIdempotencyKey();
             throw new Error("Payment was cancelled. Your order was not placed.");
           }
-          throw e;
+          // The order exists and money may have been taken: never place it again from here. The
+          // order page shows its payment state (and "Pay now" if it really is unpaid).
+          return { orderId: result.order_id, paid: false };
         }
       }
       return { orderId: result.order_id, paid: true };
     },
-    onSuccess: ({ orderId }) => {
+    onSuccess: ({ orderId, paid }) => {
       clear();
       void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
       void useAuth.getState().refreshProfile();
       router.replace({ pathname: "/order/[id]", params: { id: orderId, placed: "1" } });
+      if (!paid) {
+        Alert.alert(
+          "Checking your payment",
+          "Your order is saved, but we could not confirm the payment yet. If money was taken it will show as paid shortly; otherwise you can pay from the order page. Do not place the order again.",
+        );
+      }
     },
     onError: (e) => {
       const message = coerceOrderError(e);
@@ -141,12 +153,28 @@ export default function CartScreen() {
     const code = couponInput.trim().toUpperCase();
     if (!code) return setCoupon(null);
     const match = coupons.data?.find((c) => c.code.toUpperCase() === code);
-    if (!match) return setError("That coupon code is not valid.");
-    setError(null);
+    if (!match) return setCouponError("That coupon code is not valid.");
+    setCouponError(null);
     setCoupon(match.code);
   };
 
-  const canPlace = serviceable && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= payable) && (!twoDay || !!slot) && sectionStatus?.has_access !== false && !b2bBlocked;
+
+  const soldOut = lines.some((l) => l.available <= 0);
+  // Why the order cannot be placed yet, shown next to the button (a saved address is asked for on tap).
+  const blockReason = !serviceable
+    ? "We do not deliver to this location right now. Change the delivery address."
+    : soldOut
+      ? "Remove the items that are out of stock."
+      : twoDay && !slot
+        ? "Choose a delivery slot."
+        : sectionStatus?.has_access === false
+          ? "This section is invite-only for now."
+          : b2b && !business.data
+            ? "Add your business details above."
+            : b2bBlocked
+              ? (bill.coupon_error ?? "This order cannot be sent yet.")
+              : null;
+  const canPlace = !blockReason && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= payable);
 
   const confirmPlace = () => {
     if (!addressId) {
@@ -168,16 +196,16 @@ export default function CartScreen() {
           <Ionicons name="cart-outline" size={56} color={colors.primaryLight} />
           <Typography variant="heading">Your cart is empty</Typography>
           <Typography tone="muted" center>Add fresh groceries and we will bring them to your door in minutes.</Typography>
-          <Button title="Start shopping" onPress={() => router.back()} />
+          <Button title="Start shopping" onPress={() => goBack()} />
         </View>
       </Screen>
     );
   }
 
   return (
-    <Screen edges={["top"]} padded={false}>
+    <Screen edges={["top"]} padded={false} keyboard>
       <Header />
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 140 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 170 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {store ? (
           <View style={styles.eta}>
             <Ionicons name="time-outline" size={18} color={colors.primary} />
@@ -214,14 +242,34 @@ export default function CartScreen() {
             <Typography variant="heading" style={styles.section}>Coupon</Typography>
             <View style={styles.couponRow}>
               <View style={{ flex: 1 }}>
-                <TextField placeholder="Enter coupon code" autoCapitalize="characters" autoCorrect={false} value={couponInput} onChangeText={setCouponInput} error={bill.coupon_error} />
+                <TextField
+                  accessibilityLabel="Coupon code"
+                  placeholder="Enter coupon code"
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  value={couponInput}
+                  onChangeText={(v) => {
+                    setCouponInput(v);
+                    setCouponError(null);
+                  }}
+                  onSubmitEditing={applyCoupon}
+                  returnKeyType="done"
+                  error={couponError ?? bill.coupon_error}
+                />
               </View>
               <Button title={couponCode ? "Remove" : "Apply"} variant="secondary" onPress={couponCode ? () => { setCoupon(null); setCouponInput(""); } : applyCoupon} />
             </View>
             {coupons.data?.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
                 {coupons.data.map((c) => (
-                  <Pressable key={c.id} onPress={() => { setCouponInput(c.code); setCoupon(c.code); setError(null); }} style={[styles.chip, couponCode === c.code && styles.chipActive]}>
+                  <Pressable
+                    key={c.id}
+                    onPress={() => { setCouponInput(c.code); setCoupon(c.code); setCouponError(null); }}
+                    style={[styles.chip, couponCode === c.code && styles.chipActive]}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`Coupon ${c.code}, ${c.title}`}
+                    accessibilityState={{ selected: couponCode === c.code }}
+                  >
                     <Typography variant="caption" weight="bold" style={{ color: couponCode === c.code ? colors.textOnPrimary : colors.primary }}>{c.code}</Typography>
                     <Typography variant="caption" style={{ color: couponCode === c.code ? colors.textOnPrimary : colors.textMuted }}>{c.title}</Typography>
                   </Pressable>
@@ -232,7 +280,14 @@ export default function CartScreen() {
             <Typography variant="heading" style={styles.section}>Tip your delivery partner</Typography>
             <View style={styles.chips}>
               {TIPS.map((t) => (
-                <Pressable key={t} onPress={() => setTip(t)} style={[styles.chip, tip === t && styles.chipActive]}>
+                <Pressable
+                  key={t}
+                  onPress={() => setTip(t)}
+                  style={[styles.chip, tip === t && styles.chipActive]}
+                  accessibilityRole="radio"
+                  accessibilityLabel={t === 0 ? "No tip" : `Tip ${formatInr(t)}`}
+                  accessibilityState={{ selected: tip === t }}
+                >
                   <Typography variant="label" style={{ color: tip === t ? colors.textOnPrimary : colors.text }}>{t === 0 ? "No tip" : formatInr(t)}</Typography>
                 </Pressable>
               ))}
@@ -295,17 +350,21 @@ export default function CartScreen() {
         ) : null}
 
         <Typography variant="heading" style={styles.section}>Delivery instructions</Typography>
-        <TextField placeholder="e.g. Leave at the door, call on arrival" value={note} onChangeText={setNote} maxLength={200} />
+        <TextField accessibilityLabel="Delivery instructions" placeholder="e.g. Leave at the door, call on arrival" value={note} onChangeText={setNote} maxLength={200} />
 
         <View style={styles.section}>
           <BillSummary bill={bill} />
         </View>
 
-        {error ? <Typography variant="label" tone="danger" style={{ marginTop: spacing.md }}>{error}</Typography> : null}
         {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+        {/* Errors and the reason the button is disabled sit right above it, where the customer is looking. */}
+        {error || (blockReason && lines.length > 0) ? (
+          <Typography variant="caption" tone="danger" style={styles.footerNote} accessibilityLiveRegion="polite">{error ?? blockReason}</Typography>
+        ) : null}
+        <View style={styles.footerRow}>
         <View>
           <Typography variant="caption" tone="muted">To pay</Typography>
           <Typography variant="heading">{formatInr(payable)}</Typography>
@@ -319,6 +378,7 @@ export default function CartScreen() {
           onPress={confirmPlace}
           style={{ flex: 1, marginLeft: spacing.lg }}
         />
+        </View>
       </View>
     </Screen>
   );
@@ -327,17 +387,17 @@ export default function CartScreen() {
 function Header() {
   return (
     <View style={styles.header}>
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} hitSlop={12}>
+      <Pressable onPress={() => goBack()} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel="Close checkout">
         <Ionicons name="close" size={26} color={colors.text} />
       </Pressable>
-      <Typography variant="heading">Checkout</Typography>
-      <View style={{ width: 26 }} />
+      <Typography variant="heading" accessibilityRole="header">Checkout</Typography>
+      <View style={styles.close} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   scroll: { paddingHorizontal: spacing.lg },
   eta: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginBottom: spacing.md },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md },
@@ -351,9 +411,11 @@ const styles = StyleSheet.create({
   options: { gap: spacing.sm },
   footer: {
     position: "absolute", left: 0, right: 0, bottom: 0,
-    flexDirection: "row", alignItems: "center",
-    paddingHorizontal: spacing.lg, paddingTop: spacing.md,
+    paddingHorizontal: spacing.lg, paddingTop: spacing.sm,
     backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border,
   },
+  footerRow: { flexDirection: "row", alignItems: "center", paddingTop: spacing.xs },
+  footerNote: { paddingBottom: spacing.xs },
+  close: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
 });

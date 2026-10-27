@@ -33,14 +33,27 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="light" />
+        {/* Dark icons on the light screens; the dark-headed screens switch to light while focused (useLightStatusBar). */}
+        <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+          {/* Every signed-in screen is listed here, so logging out (or an expired session) closes them all. */}
           <Stack.Protected guard={status === "signed_in"}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="location" options={{ presentation: "modal" }} />
+            <Stack.Screen name="cart" />
+            <Stack.Screen name="search" options={{ animation: "fade" }} />
+            <Stack.Screen name="product/[slug]" />
+            <Stack.Screen name="category/[slug]" />
+            <Stack.Screen name="order/[id]" />
+            <Stack.Screen name="help/new" />
+            <Stack.Screen name="help/[id]" />
+            <Stack.Screen name="account" />
+            <Stack.Screen name="photo-order" />
           </Stack.Protected>
           <Stack.Protected guard={status === "signed_out"}>
             <Stack.Screen name="(auth)" />
           </Stack.Protected>
+          <Stack.Screen name="payment" />
         </Stack>
       </QueryClientProvider>
     </SafeAreaProvider>

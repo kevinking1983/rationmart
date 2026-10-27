@@ -7,7 +7,7 @@ import { b2bApi, retailerAsStore, type Retailer } from "@/lib/api/b2b";
 import type { Section } from "@/lib/api/sections";
 import { findServingAll, type ServingStore } from "@/lib/api/stores";
 import { useCart } from "@/stores/cart";
-import { getDevicePosition, maps, type ResolvedAddress } from "@/lib/maps";
+import { LocationError, getDevicePosition, maps, type ResolvedAddress } from "@/lib/maps";
 
 export interface DeliveryLocation extends ResolvedAddress {
   /** Set when the location is one of the user's saved addresses. */
@@ -26,6 +26,8 @@ interface LocationState {
   /** idle: nothing chosen yet; resolving: looking up store; ready; unserviceable; error */
   status: "idle" | "resolving" | "ready" | "unserviceable" | "error";
   error: string | null;
+  /** Why "Use my current location" failed: "blocked" means only the phone's Settings can allow it. */
+  errorCode: LocationError["code"] | "failed" | null;
   setLocation: (location: DeliveryLocation) => Promise<void>;
   selectSavedAddress: (address: Address) => Promise<void>;
   detectLocation: () => Promise<boolean>;
@@ -50,9 +52,10 @@ export const useLocation = create<LocationState>()(
       store: null,
       status: "idle",
       error: null,
+      errorCode: null,
 
       setLocation: async (location) => {
-        set({ location, status: "resolving", error: null });
+        set({ location, status: "resolving", error: null, errorCode: null });
         await get().refreshStore();
       },
 
@@ -71,18 +74,19 @@ export const useLocation = create<LocationState>()(
       },
 
       detectLocation: async () => {
-        set({ status: "resolving", error: null });
+        // A failed attempt leaves the current location and its status as they were.
+        const before = get().status;
+        set({ status: "resolving", error: null, errorCode: null });
         try {
           const point = await getDevicePosition();
-          if (!point) {
-            set({ status: get().location ? "ready" : "idle", error: "Location permission was not granted" });
-            return false;
-          }
-          const resolved = await maps.reverseGeocode(point);
-          await get().setLocation(resolved);
+          await get().setLocation(await maps.reverseGeocode(point));
           return true;
         } catch (e) {
-          set({ status: "error", error: e instanceof Error ? e.message : "Could not get your location" });
+          set({
+            status: before === "resolving" ? (get().location ? "ready" : "idle") : before,
+            error: e instanceof Error ? e.message : "Could not get your location. Search for your address instead.",
+            errorCode: e instanceof LocationError ? e.code : "failed",
+          });
           return false;
         }
       },
@@ -96,12 +100,12 @@ export const useLocation = create<LocationState>()(
           const shop = retailers.find((r) => r.id === get().stores?.b2b?.id);
           const stores = { ...served, ...(shop ? { b2b: retailerAsStore(shop) } : {}) };
           set({ stores, ...forSection(get().section, stores, true) });
-        } catch (e) {
-          set({ status: "error", error: e instanceof Error ? e.message : "Could not check serviceability" });
+        } catch {
+          set({ status: "error", error: "Could not check whether we deliver here. Check your internet connection and try again.", errorCode: "failed" });
         }
       },
 
-      clear: () => set({ location: null, stores: {}, store: null, status: "idle", error: null }),
+      clear: () => set({ location: null, stores: {}, store: null, status: "idle", error: null, errorCode: null }),
 
       chooseRetailer: (retailer) => {
         const stores = { ...get().stores, b2b: retailer ? retailerAsStore(retailer) : undefined };

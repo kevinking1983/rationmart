@@ -2,12 +2,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, View } from "react-native";
 
-import { Screen, TextField, Typography } from "@/components/ui";
+import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { addressesApi, type Address } from "@/lib/api/addresses";
 import { maps, type PlaceSuggestion } from "@/lib/maps";
+import { useCloseLocation } from "@/lib/nav";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
@@ -18,143 +19,230 @@ const labelIcon: Record<Address["label"], keyof typeof Ionicons.glyphMap> = {
   other: "location-outline",
 };
 
+const addressTitle = (a: Address) => (a.label === "other" ? a.line1 : a.label.charAt(0).toUpperCase() + a.label.slice(1));
+const addressText = (a: Address) => [a.line1, a.line2, a.city, a.pincode].filter(Boolean).join(", ");
+
 export default function LocationScreen() {
   const userId = useAuth((s) => s.session?.user.id ?? "");
-  const { detectLocation, selectSavedAddress, setLocation, status, error, location } = useLocation();
+  const { detectLocation, selectSavedAddress, setLocation, status, error, errorCode } = useLocation();
+  const close = useCloseLocation();
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [searching, setSearching] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"gps" | "place" | "saved" | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
 
   const addresses = useQuery({ queryKey: queryKeys.addresses(userId), queryFn: addressesApi.list, enabled: !!userId });
 
+  // Search as the user types (debounced; the free geocoders allow about one request a second).
   useEffect(() => {
-    if (query.trim().length < 3) return;
+    const q = query.trim();
+    if (q.length < 3) return;
     let cancelled = false;
     const t = setTimeout(async () => {
       setSearching(true);
       try {
-        const res = await maps.autocomplete(query, location ?? undefined);
-        if (!cancelled) setSuggestions(res);
+        const res = await maps.autocomplete(q, useLocation.getState().location ?? undefined);
+        if (!cancelled) {
+          setSuggestions(res);
+          setSearchError(null);
+        }
+      } catch {
+        if (!cancelled) setSearchError("Could not search right now. Check your internet connection and try again.");
       } finally {
         if (!cancelled) setSearching(false);
       }
-    }, 300);
+    }, 350);
     return () => {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [query, location]);
+  }, [query]);
 
-  const showSuggestions = query.trim().length >= 3 && suggestions.length > 0;
-
-  const finish = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/(tabs)");
-  };
+  const searchMode = query.trim().length >= 3;
 
   const onDevice = async () => {
-    setBusy(true);
+    setPickError(null);
+    setBusy("gps");
     const ok = await detectLocation();
-    setBusy(false);
+    setBusy(null);
     if (ok) router.push("/location/confirm");
   };
 
   const onSuggestion = async (s: PlaceSuggestion) => {
-    setBusy(true);
+    setPickError(null);
+    setBusy("place");
     try {
-      const resolved = await maps.placeDetails(s.id);
-      await setLocation(resolved);
+      await setLocation(await maps.placeDetails(s.id));
       router.push("/location/confirm");
+    } catch {
+      setPickError("Could not open that place. Try another result or search again.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   const onSaved = async (a: Address) => {
-    setBusy(true);
-    await selectSavedAddress(a);
-    setBusy(false);
-    finish();
+    setPickError(null);
+    setBusy("saved");
+    try {
+      await selectSavedAddress(a);
+      close();
+    } catch {
+      setPickError("Could not switch to that address. Try again.");
+    } finally {
+      setBusy(null);
+    }
   };
+
+  const locating = busy === "gps" || status === "resolving";
 
   return (
     <Screen edges={["top", "bottom"]} padded={false}>
       <View style={styles.header}>
-        <Pressable onPress={finish} hitSlop={12} disabled={!location}>
-          <Ionicons name="close" size={26} color={location ? colors.text : colors.border} />
+        <Pressable onPress={close} hitSlop={14} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Close">
+          <Ionicons name="close" size={26} color={colors.text} />
         </Pressable>
-        <Typography variant="heading">Set delivery location</Typography>
-        <View style={{ width: 26 }} />
+        <Typography variant="heading" accessibilityRole="header">Set delivery location</Typography>
+        <View style={styles.iconButton} />
       </View>
 
       <View style={styles.search}>
         <TextField
+          accessibilityLabel="Search for your area or street"
           placeholder="Search for area, street name..."
           value={query}
           onChangeText={setQuery}
           prefix={<Ionicons name="search" size={18} color={colors.textMuted} />}
-          suffix={searching ? <ActivityIndicator size="small" color={colors.primary} /> : undefined}
+          suffix={
+            searching ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : query ? (
+              <Pressable onPress={() => setQuery("")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
+                <Ionicons name="close-circle" size={20} color={colors.textMuted} />
+              </Pressable>
+            ) : undefined
+          }
           autoCorrect={false}
+          returnKeyType="search"
         />
+        {query.trim().length > 0 && query.trim().length < 3 ? (
+          <Typography variant="caption" tone="muted" style={styles.hint}>Type at least 3 letters to search.</Typography>
+        ) : null}
       </View>
 
-      {showSuggestions ? (
+      {pickError ? <Typography variant="caption" tone="danger" style={styles.error}>{pickError}</Typography> : null}
+
+      {searchMode ? (
         <FlatList
           data={suggestions}
           keyExtractor={(s) => s.id}
           keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.listPad}
           renderItem={({ item }) => (
-            <Pressable onPress={() => onSuggestion(item)} style={styles.row}>
+            <Pressable
+              onPress={() => onSuggestion(item)}
+              disabled={busy !== null}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              android_ripple={{ color: colors.primaryTint }}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.title}${item.subtitle ? `, ${item.subtitle}` : ""}`}
+            >
               <Ionicons name="location-outline" size={20} color={colors.textMuted} />
               <View style={styles.rowBody}>
                 <Typography weight="medium">{item.title}</Typography>
-                <Typography variant="caption" tone="muted" numberOfLines={1}>{item.subtitle}</Typography>
+                {item.subtitle ? <Typography variant="caption" tone="muted" numberOfLines={2}>{item.subtitle}</Typography> : null}
               </View>
+              {busy === "place" ? <ActivityIndicator size="small" color={colors.primary} /> : null}
             </Pressable>
           )}
           ItemSeparatorComponent={() => <View style={styles.sep} />}
+          ListEmptyComponent={
+            searching ? undefined : (
+              <Typography tone={searchError ? "danger" : "muted"} center style={styles.empty}>
+                {searchError ?? "No places found. Try a nearby landmark, area or street name."}
+              </Typography>
+            )
+          }
         />
       ) : (
         <FlatList
           data={addresses.data ?? []}
           keyExtractor={(a) => a.id}
           keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.listPad}
           ListHeaderComponent={
             <View>
-              <Pressable onPress={onDevice} style={styles.current} disabled={busy}>
+              <Pressable
+                onPress={onDevice}
+                style={({ pressed }) => [styles.current, pressed && styles.pressed]}
+                disabled={busy !== null}
+                accessibilityRole="button"
+                accessibilityLabel="Use my current location"
+                accessibilityState={{ busy: locating, disabled: busy !== null }}
+              >
                 <View style={styles.currentIcon}>
-                  {busy || status === "resolving" ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="navigate" size={20} color={colors.primary} />}
+                  {locating ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="navigate" size={20} color={colors.primary} />}
                 </View>
                 <View style={styles.rowBody}>
                   <Typography weight="semibold" style={{ color: colors.primary }}>Use my current location</Typography>
-                  <Typography variant="caption" tone="muted">Using GPS</Typography>
+                  <Typography variant="caption" tone="muted">{locating ? "Finding you… this can take a few seconds" : "Using your phone's GPS"}</Typography>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
               </Pressable>
-              {error ? <Typography variant="caption" tone="danger" style={styles.error}>{error}</Typography> : null}
+              {error ? (
+                <View style={styles.errorBox} accessibilityLiveRegion="polite">
+                  <Typography variant="caption" tone="danger">{error}</Typography>
+                  {errorCode === "blocked" ? (
+                    <Button title="Open Settings" size="sm" variant="secondary" onPress={() => void Linking.openSettings()} />
+                  ) : errorCode === "denied" || errorCode === "off" || errorCode === "timeout" ? (
+                    <Button title="Try again" size="sm" variant="secondary" onPress={onDevice} />
+                  ) : null}
+                </View>
+              ) : null}
               {addresses.data?.length ? <Typography variant="label" tone="muted" style={styles.section}>SAVED ADDRESSES</Typography> : null}
             </View>
           }
           renderItem={({ item }) => (
-            <Pressable onPress={() => onSaved(item)} style={styles.row} disabled={busy}>
-              <Ionicons name={labelIcon[item.label]} size={20} color={colors.textMuted} />
-              <View style={styles.rowBody}>
-                <Typography weight="medium">{item.label === "other" ? item.line1 : item.label.charAt(0).toUpperCase() + item.label.slice(1)}</Typography>
-                <Typography variant="caption" tone="muted" numberOfLines={2}>
-                  {[item.line1, item.line2, item.city, item.pincode].filter(Boolean).join(", ")}
-                </Typography>
-              </View>
-              <Pressable onPress={() => router.push({ pathname: "/location/form", params: { id: item.id } })} hitSlop={10}>
-                <Ionicons name="create-outline" size={20} color={colors.textMuted} />
+            <View style={styles.savedRow}>
+              <Pressable
+                onPress={() => onSaved(item)}
+                disabled={busy !== null}
+                style={({ pressed }) => [styles.row, styles.savedMain, pressed && styles.pressed]}
+                android_ripple={{ color: colors.primaryTint }}
+                accessibilityRole="button"
+                accessibilityLabel={`Deliver to ${addressTitle(item)}, ${addressText(item)}`}
+              >
+                <Ionicons name={labelIcon[item.label]} size={20} color={colors.textMuted} />
+                <View style={styles.rowBody}>
+                  <Typography weight="medium">{addressTitle(item)}</Typography>
+                  <Typography variant="caption" tone="muted" numberOfLines={2}>{addressText(item)}</Typography>
+                </View>
               </Pressable>
-            </Pressable>
+              <Pressable
+                onPress={() => router.push({ pathname: "/location/form", params: { id: item.id } })}
+                hitSlop={8}
+                style={styles.edit}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${addressTitle(item)} address`}
+              >
+                <Ionicons name="create-outline" size={20} color={colors.primary} />
+              </Pressable>
+            </View>
           )}
           ItemSeparatorComponent={() => <View style={styles.sep} />}
           ListEmptyComponent={
-            addresses.isLoading ? undefined : (
-              <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>
-                No saved addresses yet. Use your location or search above.
+            addresses.isLoading ? (
+              <ActivityIndicator color={colors.primary} style={styles.empty} />
+            ) : addresses.isError ? (
+              <View style={styles.emptyBox}>
+                <Typography tone="danger" center>Could not load your saved addresses.</Typography>
+                <Button title="Try again" size="sm" variant="secondary" onPress={() => void addresses.refetch()} />
+              </View>
+            ) : (
+              <Typography tone="muted" center style={styles.empty}>
+                No saved addresses yet. Use your current location or search above.
               </Typography>
             )
           }
@@ -169,10 +257,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
+  iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   search: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  hint: { marginTop: spacing.xs },
+  listPad: { paddingBottom: spacing.xxl },
   current: {
     flexDirection: "row",
     alignItems: "center",
@@ -180,6 +271,7 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
     marginBottom: spacing.sm,
     padding: spacing.md,
+    minHeight: 64,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -187,8 +279,15 @@ const styles = StyleSheet.create({
   },
   currentIcon: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
   section: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.sm, letterSpacing: 0.6 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: 56 },
+  savedRow: { flexDirection: "row", alignItems: "center" },
+  savedMain: { flex: 1, paddingRight: spacing.sm },
+  edit: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginRight: spacing.sm },
+  pressed: { opacity: 0.7 },
   rowBody: { flex: 1, gap: 2 },
   sep: { height: 1, backgroundColor: colors.divider, marginLeft: spacing.lg + 20 + spacing.md },
   error: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  errorBox: { marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.dangerTint },
+  empty: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg },
+  emptyBox: { marginTop: spacing.xxl, alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg },
 });

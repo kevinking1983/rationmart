@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 
-import { Screen, Typography } from "@/components/ui";
+import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
@@ -39,7 +39,7 @@ export default function WalletScreen() {
   });
 
   return (
-    <Screen padded={false} edges={[]}>
+    <Screen padded={false} edges={["bottom"]}>
       <Stack.Screen options={{ title: "Wallet" }} />
       <View style={styles.balance}>
         <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>AVAILABLE BALANCE</Typography>
@@ -47,7 +47,12 @@ export default function WalletScreen() {
         <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Use it at checkout by choosing RATION wallet.</Typography>
       </View>
       {tx.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
+        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />
+      ) : tx.isError ? (
+        <View style={{ marginTop: spacing.xl, gap: spacing.md, alignItems: "center", paddingHorizontal: spacing.lg }}>
+          <Typography tone="muted" center>Could not load your wallet history.</Typography>
+          <Button title="Try again" onPress={() => void tx.refetch()} />
+        </View>
       ) : (
         <FlatList
           data={tx.data ?? []}
@@ -57,7 +62,7 @@ export default function WalletScreen() {
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
                 <Typography variant="label" weight="medium">{KIND_LABEL[item.kind] ?? item.kind}</Typography>
-                <Typography variant="caption" tone="muted">{item.note ?? ""} · {new Date(item.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</Typography>
+                <Typography variant="caption" tone="muted">{[item.note, new Date(item.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })].filter(Boolean).join(" · ")}</Typography>
               </View>
               <Typography variant="label" weight="bold" tone={item.amount >= 0 ? "success" : "default"}>{item.amount >= 0 ? "+" : "-"}{formatInr(Math.abs(item.amount))}</Typography>
             </View>

@@ -23,7 +23,13 @@ export function ProductCard({ product, width = 150 }: Props) {
   const off = discountPercent(product);
   const out = isOutOfStock(product);
   return (
-    <Pressable onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })} style={[styles.card, { width }]}>
+    <Pressable
+      onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
+      style={({ pressed }) => [styles.card, { width }, pressed && { opacity: 0.85 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${product.name}, ${product.unit_label}, ${formatInr(product.price)}${out ? ", out of stock" : ""}`}
+      accessibilityHint="Opens the product"
+    >
       <View>
         <ProductImage uri={product.images[0]} size={width - spacing.md * 2} style={styles.image} outOfStock={out} />
         {off > 0 && !out ? (

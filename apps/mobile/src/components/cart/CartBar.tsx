@@ -8,16 +8,32 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { selectCount, selectSubtotal, useCart } from "@/stores/cart";
 import { formatInr } from "@ration/shared";
 
-/** Sticky "View cart" bar shown above the tab bar whenever the cart has items. */
-export function CartBar({ bottom = 0 }: { bottom?: number }) {
+/**
+ * Space to leave under scrolling content so its last row is not hidden behind the CartBar (and,
+ * outside the tabs, the phone's navigation bar). Tab screens already sit above the tab bar.
+ */
+export function useCartBarSpace({ inTabs = false }: { inTabs?: boolean } = {}) {
+  const count = useCart(selectCount);
+  const insets = useSafeAreaInsets();
+  return (inTabs ? 0 : insets.bottom) + (count > 0 ? 96 : spacing.lg);
+}
+
+/** Sticky "View cart" bar shown whenever the cart has items (above the tab bar on tab screens). */
+export function CartBar({ bottom = 0, inTabs = false }: { bottom?: number; inTabs?: boolean }) {
   const count = useCart(selectCount);
   const subtotal = useCart(selectSubtotal);
   const insets = useSafeAreaInsets();
   if (count === 0) return null;
+  const items = `${count} ${count === 1 ? "item" : "items"}`;
   return (
-    <Pressable onPress={() => router.push("/cart")} style={[styles.bar, { bottom: bottom + Math.max(insets.bottom, spacing.sm) }]}>
+    <Pressable
+      onPress={() => router.push("/cart")}
+      style={({ pressed }) => [styles.bar, { bottom: bottom + (inTabs ? spacing.sm : Math.max(insets.bottom, spacing.sm)) }, pressed && { opacity: 0.9 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`View cart, ${items}, ${formatInr(subtotal)}`}
+    >
       <View>
-        <Typography variant="label" tone="onPrimary">{count} {count === 1 ? "item" : "items"}</Typography>
+        <Typography variant="label" tone="onPrimary">{items}</Typography>
         <Typography variant="heading" tone="onPrimary">{formatInr(subtotal)}</Typography>
       </View>
       <View style={styles.cta}>

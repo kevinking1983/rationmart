@@ -16,7 +16,14 @@ interface Props {
 
 export function OptionCard({ icon, title, subtitle, selected, disabled, onPress, right }: Props) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.card, selected && styles.selected, disabled && styles.disabled]}>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [styles.card, selected && styles.selected, disabled && styles.disabled, pressed && !disabled && { opacity: 0.8 }]}
+      accessibilityRole={right ? "button" : "radio"}
+      accessibilityLabel={[title, subtitle].filter(Boolean).join(", ")}
+      accessibilityState={{ selected: !!selected, checked: right ? undefined : !!selected, disabled: !!disabled }}
+    >
       <View style={styles.icon}>
         <Ionicons name={icon} size={20} color={selected ? colors.primary : colors.textMuted} />
       </View>

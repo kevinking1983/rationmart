@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { TicketRow } from "@/components/support/TicketRow";
 import { Button, Screen, Typography } from "@/components/ui";
@@ -31,23 +31,27 @@ export default function SupportScreen() {
       void refetchTickets();
     }, [refetchTickets]),
   );
+  // No WhatsApp / mail app (common on emulators and some phones): say so instead of failing silently.
+  const open = (url: string, app: string, fallback?: string) =>
+    void Linking.openURL(url).catch(() => Alert.alert("Could not open", `${app} is not available on this phone.${fallback ? ` Write to us at ${fallback}.` : ""}`));
+
   return (
-    <Screen scroll edges={[]}>
+    <Screen scroll edges={["bottom"]}>
       <Stack.Screen options={{ title: "Help and support" }} />
       <View style={styles.actions}>
         {SUPPORT_WHATSAPP ? (
-          <Pressable onPress={() => Linking.openURL(`https://wa.me/${SUPPORT_WHATSAPP}`)} style={styles.action}>
+          <Pressable onPress={() => open(`https://wa.me/${SUPPORT_WHATSAPP}`, "WhatsApp")} style={styles.action} accessibilityRole="button" accessibilityLabel="Chat with us on WhatsApp">
             <Ionicons name="logo-whatsapp" size={24} color={colors.primary} />
             <Typography variant="label" weight="semibold">WhatsApp</Typography>
           </Pressable>
         ) : null}
         {SUPPORT_PHONE ? (
-          <Pressable onPress={() => Linking.openURL(`tel:${SUPPORT_PHONE}`)} style={styles.action}>
+          <Pressable onPress={() => open(`tel:${SUPPORT_PHONE}`, "the phone app")} style={styles.action} accessibilityRole="button" accessibilityLabel="Call us">
             <Ionicons name="call-outline" size={24} color={colors.primary} />
             <Typography variant="label" weight="semibold">Call us</Typography>
           </Pressable>
         ) : null}
-        <Pressable onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`)} style={styles.action}>
+        <Pressable onPress={() => open(`mailto:${SUPPORT_EMAIL}`, "an email app", SUPPORT_EMAIL)} style={styles.action} accessibilityRole="button" accessibilityLabel="Email us">
           <Ionicons name="mail-outline" size={24} color={colors.primary} />
           <Typography variant="label" weight="semibold">Email</Typography>
         </Pressable>

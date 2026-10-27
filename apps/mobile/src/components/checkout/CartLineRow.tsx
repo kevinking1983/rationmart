@@ -10,7 +10,9 @@ import { formatInr } from "@ration/shared";
 export function CartLineRow({ line }: { line: CartLine }) {
   const increment = useCart((s) => s.increment);
   const decrement = useCart((s) => s.decrement);
+  const remove = useCart((s) => s.remove);
   const atMax = line.quantity >= line.available;
+  const soldOut = line.available <= 0;
   return (
     <View style={styles.row}>
       <ProductImage uri={line.image} size={56} />
@@ -22,15 +24,38 @@ export function CartLineRow({ line }: { line: CartLine }) {
           {line.mrp > line.price ? <Typography variant="caption" tone="muted" style={styles.mrp}>{formatInr(line.mrp * line.quantity)}</Typography> : null}
         </View>
       </View>
-      <View style={styles.stepper}>
-        <Pressable onPress={() => decrement(line.productId)} hitSlop={8} style={styles.step} accessibilityLabel="Remove one">
-          <Ionicons name={line.quantity === 1 ? "trash-outline" : "remove"} size={16} color={colors.textOnPrimary} />
-        </Pressable>
-        <Typography variant="label" weight="bold" tone="onPrimary">{line.quantity}</Typography>
-        <Pressable onPress={() => increment(line.productId)} hitSlop={8} style={styles.step} disabled={atMax} accessibilityLabel="Add one">
-          <Ionicons name="add" size={16} color={atMax ? colors.primaryLight : colors.textOnPrimary} />
-        </Pressable>
-      </View>
+      {soldOut ? (
+        <View style={styles.soldOut}>
+          <Typography variant="caption" tone="danger" weight="semibold">Out of stock</Typography>
+          <Pressable onPress={() => remove(line.productId)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove ${line.name} from cart`}>
+            <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Remove</Typography>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.stepper}>
+          <Pressable
+            onPress={() => decrement(line.productId)}
+            hitSlop={8}
+            style={styles.step}
+            accessibilityRole="button"
+            accessibilityLabel={line.quantity === 1 ? `Remove ${line.name} from cart` : `Remove one ${line.name}`}
+          >
+            <Ionicons name={line.quantity === 1 ? "trash-outline" : "remove"} size={16} color={colors.textOnPrimary} />
+          </Pressable>
+          <Typography variant="label" weight="bold" tone="onPrimary" accessibilityLabel={`${line.quantity} in cart`} accessibilityLiveRegion="polite">{line.quantity}</Typography>
+          <Pressable
+            onPress={() => increment(line.productId)}
+            hitSlop={8}
+            style={styles.step}
+            disabled={atMax}
+            accessibilityRole="button"
+            accessibilityLabel={`Add one more ${line.name}`}
+            accessibilityState={{ disabled: atMax }}
+          >
+            <Ionicons name="add" size={16} color={atMax ? colors.primaryLight : colors.textOnPrimary} />
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
@@ -40,6 +65,7 @@ const styles = StyleSheet.create({
   body: { flex: 1, gap: 2 },
   price: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   mrp: { textDecorationLine: "line-through" },
-  stepper: { height: 32, minWidth: 84, backgroundColor: colors.primary, borderRadius: radius.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 2 },
-  step: { width: 28, height: "100%", alignItems: "center", justifyContent: "center" },
+  soldOut: { alignItems: "flex-end", gap: spacing.xs },
+  stepper: { minHeight: 36, minWidth: 88, backgroundColor: colors.primary, borderRadius: radius.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 2 },
+  step: { width: 30, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
 });
