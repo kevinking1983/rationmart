@@ -1,5 +1,4 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -8,6 +7,7 @@ import { colors, radius } from "@/constants/theme";
 import type { Product } from "@/lib/api/catalog";
 import { selectQuantity, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { selectionFeedback } from "@/lib/haptics";
 
 interface Props {
   product: Product;
@@ -23,7 +23,7 @@ export function AddButton({ product, compact }: Props) {
   const storeId = useLocation((s) => s.store?.id);
 
   const tap = (fn: () => void) => () => {
-    void Haptics.selectionAsync();
+    selectionFeedback();
     fn();
   };
 

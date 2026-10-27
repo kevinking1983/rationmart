@@ -1,7 +1,7 @@
-import * as Haptics from "expo-haptics";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type PressableProps, type ViewStyle } from "react-native";
 
 import { colors, fontSize, fontWeight, radius, spacing } from "@/constants/theme";
+import { tapFeedback } from "@/lib/haptics";
 
 type Variant = "primary" | "accent" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
@@ -59,7 +59,7 @@ export function Button({
       hitSlop={size === "sm" ? 4 : undefined}
       disabled={isDisabled}
       onPress={(e) => {
-        if (haptic) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        if (haptic) tapFeedback();
         onPress?.(e);
       }}
       style={({ pressed }) => [

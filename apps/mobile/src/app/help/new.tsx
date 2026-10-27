@@ -1,6 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -29,6 +28,7 @@ import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 import { goBack } from "@/lib/nav";
+import { selectionFeedback } from "@/lib/haptics";
 
 /** The only issue that can be raised without an order. */
 const OTHER = "other";
@@ -39,7 +39,7 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { d
 /** "Choose" that turns into a − qty + stepper, capped at the quantity delivered. */
 function AffectedItem({ item, quantity, onChange }: { item: OrderItem; quantity: number; onChange: (q: number) => void }) {
   const tap = (q: number) => () => {
-    void Haptics.selectionAsync();
+    selectionFeedback();
     onChange(q);
   };
   return (
