@@ -2,7 +2,7 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 import { router } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
 import { supabase } from "@/lib/supabase";
@@ -36,17 +36,35 @@ export const registerForPush = async (userId: string): Promise<void> => {
     if (status !== "granted") return;
     const { data: token } = await Notifications.getExpoPushTokenAsync();
     await supabase.from("push_tokens").upsert({ user_id: userId, token, platform: Platform.OS === "ios" ? "ios" : "android", updated_at: new Date().toISOString() });
+    registeredToken = token;
   } catch (e) {
     console.warn("push registration failed", e);
   }
 };
 
+/** This phone's push token once registered: logging out removes it, so delivery alerts stop. */
+let registeredToken: string | null = null;
+
+export const unregisterPush = async (): Promise<void> => {
+  if (!registeredToken) return;
+  const token = registeredToken;
+  registeredToken = null;
+  await Promise.resolve(supabase.from("push_tokens").delete().eq("token", token)).catch(() => undefined);
+};
+
 /** Opens the order a tapped "new delivery" or "ready for pickup" notification is about. */
 export const useNotificationTaps = (enabled: boolean): void => {
   const response = Notifications.useLastNotificationResponse();
+  // The last response stays the same until another notification is tapped: open each tap once
+  // (not again after logging out and back in).
+  const handled = useRef<string | null>(null);
   useEffect(() => {
     if (!enabled || !response) return;
+    const id = response.notification.request.identifier;
+    if (handled.current === id) return;
+    handled.current = id;
     const data = response.notification.request.content.data as { order_id?: string };
     if (data.order_id) router.push({ pathname: "/order/[id]", params: { id: data.order_id } });
+    void Notifications.clearLastNotificationResponseAsync?.().catch(() => undefined);
   }, [enabled, response]);
 };

@@ -1,7 +1,7 @@
-import * as Haptics from "expo-haptics";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type PressableProps, type ViewStyle } from "react-native";
 
 import { colors, fontSize, fontWeight, radius, spacing } from "@/constants/theme";
+import { tapFeedback } from "@/lib/haptics";
 
 type Variant = "primary" | "accent" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
@@ -26,9 +26,11 @@ const variantStyles: Record<Variant, { bg: string; fg: string; border?: string }
   danger: { bg: colors.danger, fg: colors.surface },
 };
 
+// Buttons that are not full width sit centred in their column (or row), so notices stay symmetric.
+// Minimum heights: buttons grow with the phone's font size instead of clipping their label.
 const sizeStyles: Record<Size, { height: number; font: number; px: number }> = {
-  sm: { height: 36, font: fontSize.sm, px: spacing.md },
-  md: { height: 46, font: fontSize.md, px: spacing.lg },
+  sm: { height: 40, font: fontSize.sm, px: spacing.md },
+  md: { height: 48, font: fontSize.md, px: spacing.lg },
   lg: { height: 54, font: fontSize.lg, px: spacing.xl },
 };
 
@@ -52,22 +54,25 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={title}
       accessibilityState={{ disabled: !!isDisabled, busy: !!loading }}
+      hitSlop={size === "sm" ? 4 : undefined}
       disabled={isDisabled}
       onPress={(e) => {
-        if (haptic) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        if (haptic) tapFeedback();
         onPress?.(e);
       }}
       style={({ pressed }) => [
         styles.base,
         {
           backgroundColor: v.bg,
-          height: s.height,
+          minHeight: s.height,
           paddingHorizontal: s.px,
+          paddingVertical: spacing.xs,
           borderColor: v.border ?? "transparent",
           borderWidth: v.border ? 1.5 : 0,
           opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,
-          alignSelf: fullWidth ? "stretch" : "flex-start",
+          alignSelf: fullWidth ? "stretch" : "center",
         },
         style,
       ]}
@@ -78,7 +83,7 @@ export function Button({
       ) : (
         <View style={styles.row}>
           {left}
-          <Text style={[styles.label, { color: v.fg, fontSize: s.font }]}>{title}</Text>
+          <Text style={[styles.label, { color: v.fg, fontSize: s.font }]} maxFontSizeMultiplier={1.6}>{title}</Text>
           {right}
         </View>
       )}
@@ -88,6 +93,6 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: { borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  label: { fontWeight: fontWeight.semibold },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 1 },
+  label: { fontWeight: fontWeight.semibold, textAlign: "center", flexShrink: 1 },
 });

@@ -34,22 +34,52 @@ const sendHeartbeat = async () => {
   if (pos) await trackingApi.publishPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.heading ?? null).catch(() => undefined);
 };
 
+/** Why the partner cannot go online: no permission yet, permission blocked (Settings only), location off, or no fix. */
+export type LocationProblem = "denied" | "blocked" | "off" | "no_fix";
+
+export class LocationUnavailable extends Error {
+  constructor(readonly problem: LocationProblem) {
+    super(problem);
+  }
+}
+
 export const requestLocationPermissions = async (): Promise<{ foreground: boolean; background: boolean }> => {
   const fg = await Location.requestForegroundPermissionsAsync();
-  if (fg.status !== "granted") return { foreground: false, background: false };
+  if (fg.status !== "granted") throw new LocationUnavailable(fg.canAskAgain ? "denied" : "blocked");
+  // Asked once; after a refusal only the phone's Settings can change it, so do not keep asking.
+  const bgNow = await Location.getBackgroundPermissionsAsync().catch(() => null);
+  if (bgNow?.granted) return { foreground: true, background: true };
+  if (bgNow && !bgNow.canAskAgain) return { foreground: true, background: false };
   const bg = await Location.requestBackgroundPermissionsAsync().catch(() => ({ status: "denied" as const }));
   return { foreground: true, background: bg.status === "granted" };
 };
 
+const within = <T>(promise: Promise<T>, ms: number): Promise<T | null> =>
+  Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
+
+/** A position to go online with: a fix from the last 30 seconds, else a fresh one (never waits more than 15 s). */
 export const currentPosition = async (): Promise<{ lat: number; lng: number } | null> => {
-  const last = await Location.getLastKnownPositionAsync({ maxAge: 30_000 });
-  const pos = last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null));
+  const last = await Location.getLastKnownPositionAsync({ maxAge: 30_000 }).catch(() => null);
+  const pos = last ?? (await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null), 15_000));
   return pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : null;
 };
 
-export const startPublishing = async (onPosition?: (p: { lat: number; lng: number }) => void): Promise<void> => {
+/** Asks Android to switch location on when it is off (the system dialog); false when it stays off. */
+const ensureLocationOn = async (): Promise<boolean> => {
+  if (await Location.hasServicesEnabledAsync().catch(() => true)) return true;
+  return Location.enableNetworkProviderAsync().then(
+    () => true,
+    () => false,
+  );
+};
+
+/**
+ * Starts sharing the partner's position. Throws LocationUnavailable when location access is
+ * refused or location is switched off. Returns whether sharing continues with the app closed.
+ */
+export const startPublishing = async (onPosition?: (p: { lat: number; lng: number }) => void): Promise<{ background: boolean }> => {
   const perms = await requestLocationPermissions();
-  if (!perms.foreground) throw new Error("LOCATION_PERMISSION");
+  if (!(await ensureLocationOn())) throw new LocationUnavailable("off");
   if (!foregroundSub) {
     foregroundSub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 5_000, distanceInterval: 15 }, (loc) => {
       onPosition?.({ lat: loc.coords.latitude, lng: loc.coords.longitude });
@@ -70,6 +100,7 @@ export const startPublishing = async (onPosition?: (p: { lat: number; lng: numbe
       });
     }
   }
+  return { background: perms.background };
 };
 
 export const stopPublishing = async (): Promise<void> => {

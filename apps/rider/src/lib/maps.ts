@@ -1,14 +1,19 @@
 import { distanceMetres } from "@ration/api";
-import { Linking, Platform } from "react-native";
+import { Alert, Linking, Platform } from "react-native";
 
 type Point = { lat: number; lng: number };
 
 const coords = (p: Point) => `${p.lat},${p.lng}`;
 
+/** Opens a link; a phone that cannot open it gets a message instead of a silent failure. */
+export const openUrl = (url: string) => {
+  Linking.openURL(url).catch(() => Alert.alert("Could not open", "No app on this phone can open this link."));
+};
+
 /** Directions to a point in the phone's maps app, or Google Maps in the browser when none opens. */
 export const openInMaps = (p: Point, label: string) => {
   const url = Platform.select({ ios: `maps://?daddr=${coords(p)}&dirflg=d`, default: `geo:${coords(p)}?q=${coords(p)}(${encodeURIComponent(label)})` });
-  Linking.openURL(url!).catch(() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${coords(p)}`));
+  Linking.openURL(url!).catch(() => openUrl(`https://www.google.com/maps/dir/?api=1&destination=${coords(p)}`));
 };
 
 /** Visit order from a start point: always drive to the closest stop not yet visited. */

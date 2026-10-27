@@ -5,9 +5,11 @@ import { StyleSheet, Text, View } from "react-native";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { normaliseIndianMobile } from "@/lib/phone";
+import { useLightStatusBar } from "@/lib/statusBar";
 import { supabase } from "@/lib/supabase";
 
 export default function PhoneScreen() {
+  useLightStatusBar();
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -20,13 +22,18 @@ export default function PhoneScreen() {
     }
     setError(null);
     setLoading(true);
-    const { error: otpError } = await supabase.auth.signInWithOtp({ phone: e164, options: { channel: "sms", shouldCreateUser: false } });
-    setLoading(false);
-    if (otpError) {
-      setError(/signups not allowed/i.test(otpError.message) ? "This number is not registered as a delivery partner. Contact your store." : otpError.message);
-      return;
+    try {
+      const { error: otpError } = await supabase.auth.signInWithOtp({ phone: e164, options: { channel: "sms", shouldCreateUser: false } });
+      if (otpError) {
+        setError(/signups not allowed/i.test(otpError.message) ? "This number is not registered as a delivery partner. Contact your store." : otpError.message);
+        return;
+      }
+      router.push({ pathname: "/(auth)/otp", params: { phone: e164 } });
+    } catch {
+      setError("Could not send the code. Check your internet connection and try again.");
+    } finally {
+      setLoading(false);
     }
-    router.push({ pathname: "/(auth)/otp", params: { phone: e164 } });
   };
 
   // For a code the person was given (for example by RATION): asking for a new one would replace it.
@@ -49,7 +56,7 @@ export default function PhoneScreen() {
         </Typography>
       </View>
       <View style={styles.sheet}>
-        <Typography variant="title">Partner login</Typography>
+        <Typography variant="title" accessibilityRole="header">Partner login</Typography>
         <Typography variant="body" tone="muted" style={{ marginBottom: spacing.lg }}>
           We will send a one-time password to your number.
         </Typography>

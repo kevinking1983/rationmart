@@ -35,7 +35,8 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="light" />
+        {/* Dark icons on the light screens; the dark-headed screens switch to light while focused (useLightStatusBar). */}
+        <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Protected guard={rider}>
             <Stack.Screen name="(tabs)" />

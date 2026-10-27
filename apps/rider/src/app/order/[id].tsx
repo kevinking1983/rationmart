@@ -3,14 +3,16 @@ import { formatSlot, STATUS_LABEL, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { MapOrFallback } from "@/components/MapOrFallback";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { RIDER_CAN_DECLINE, RIDER_NEXT, describeRiderError, riderApi } from "@/lib/api";
-import { openInMaps } from "@/lib/maps";
+import { openInMaps, openUrl } from "@/lib/maps";
+import { goBack } from "@/lib/nav";
 import { STORE_KIND_LABEL, amountToCollect, fetchStores } from "@/lib/orders";
+import { usePullRefresh } from "@/lib/pull";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { formatInr } from "@ration/shared";
@@ -38,6 +40,8 @@ export default function RiderOrderScreen() {
       return data as unknown as Order | null;
     },
     enabled: !!id,
+    // Keeps the next step current while waiting at the store (the Deliveries tab's live updates refresh it too).
+    refetchInterval: 20_000,
   });
   const storeId = order.data?.store_id;
   const store = useQuery({ queryKey: queryKeys.stores(storeId ? [storeId] : []), queryFn: async () => (await fetchStores([storeId!]))[0] ?? null, enabled: !!storeId, staleTime: 10 * 60_000 });
@@ -46,16 +50,24 @@ export default function RiderOrderScreen() {
     void qc.invalidateQueries({ queryKey: queryKeys.active });
     void qc.invalidateQueries({ queryKey: queryKeys.summary });
   };
+  const pull = usePullRefresh(order.refetch);
   const advance = useMutation({ mutationFn: (s: keyof typeof STEP_LABEL) => riderApi.advance(id, s as Order["status"]), onSuccess: refresh, onError: (e) => setError(describeRiderError(e)) });
   // Delivery always goes through completeDelivery: pay-on-delivery orders must say how the customer paid.
-  const complete = useMutation({ mutationFn: (v?: CollectedVia) => riderApi.completeDelivery(id, v), onSuccess: refresh, onError: (e) => setError(describeRiderError(e)) });
+  const complete = useMutation({
+    mutationFn: (v?: CollectedVia) => riderApi.completeDelivery(id, v),
+    onSuccess: () => {
+      refresh();
+      Alert.alert("Delivered", "Nice work. The order is complete.");
+      goBack();
+    },
+    onError: (e) => setError(describeRiderError(e)),
+  });
   const decline = useMutation({
     mutationFn: (reason: string) => riderApi.decline(id, reason),
     onSuccess: () => {
       refresh();
       void qc.invalidateQueries({ queryKey: queryKeys.pool });
-      if (router.canGoBack()) router.back();
-      else router.replace("/(tabs)");
+      goBack();
     },
     onError: (e) => setError(describeRiderError(e)),
   });
@@ -67,9 +79,36 @@ export default function RiderOrderScreen() {
       { text: "Other reason", style: "destructive", onPress: () => decline.mutate("Other") },
     ]);
 
+  const backButton = (
+    <Pressable onPress={() => goBack()} hitSlop={10} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+      <Ionicons name="arrow-back" size={24} color={colors.text} />
+    </Pressable>
+  );
   const o = order.data;
-  if (order.isLoading) return <Screen><ActivityIndicator color={colors.primary} /></Screen>;
-  if (!o) return <Screen><Typography tone="muted">This order is no longer available.</Typography></Screen>;
+  // A failed background refresh keeps showing the order already loaded.
+  if (!o) {
+    return (
+      <Screen padded={false} edges={["top", "bottom"]}>
+        <View style={styles.header}>{backButton}</View>
+        <View style={styles.state}>
+          {order.isLoading ? (
+            <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
+          ) : order.isError ? (
+            <>
+              <Typography tone="danger" center>Could not load this order.</Typography>
+              <Typography variant="caption" tone="muted" center>Check your internet connection and try again.</Typography>
+              <Button title="Try again" onPress={pull.onRefresh} />
+            </>
+          ) : (
+            <>
+              <Typography tone="muted" center>This order is no longer assigned to you.</Typography>
+              <Button title="Back to deliveries" onPress={() => router.replace("/(tabs)")} />
+            </>
+          )}
+        </View>
+      </Screen>
+    );
+  }
   const a = o.address_snapshot;
   const next = RIDER_NEXT[o.status];
   const phone = a.recipient_phone;
@@ -77,16 +116,24 @@ export default function RiderOrderScreen() {
   const open = o.status !== "delivered" && o.status !== "cancelled";
   const pickup = store.data;
   const place = pickup ? (STORE_KIND_LABEL[pickup.kind] ?? "Store").toLowerCase() : "store";
+  // Before pickup the map leads to the store; after, to the customer.
+  const toStore = !!pickup && (o.status === "accepted" || o.status === "packing" || o.status === "ready");
+  const destination = toStore && pickup ? { lat: pickup.lat, lng: pickup.lng } : { lat: a.lat, lng: a.lng };
+  const confirmDelivered = (v?: CollectedVia) =>
+    Alert.alert("Delivered to the customer?", collect > 0 && v ? `You collected ${formatInr(collect)} by ${v === "cash" ? "cash" : "UPI"}.` : "Only confirm once the customer has the order.", [
+      { text: "Not yet", style: "cancel" },
+      { text: "Yes, delivered", onPress: () => complete.mutate(v) },
+    ]);
   const slot = o.channel === "two_day" && o.slot_start && o.slot_end ? formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end }) : null;
 
   return (
-    <Screen padded={false} edges={["top"]}>
+    <Screen padded={false} edges={["top", "bottom"]}>
       <View style={styles.header}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))} hitSlop={12}><Ionicons name="arrow-back" size={24} color={colors.text} /></Pressable>
-        <Typography variant="heading">Order #{o.order_number}</Typography>
-        <View style={{ width: 24 }} />
+        {backButton}
+        <Typography variant="heading" accessibilityRole="header">Order #{o.order_number}</Typography>
+        <View style={styles.back} />
       </View>
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={pull.pulling} onRefresh={pull.onRefresh} tintColor={colors.primary} />}>
         <View style={styles.statusRow}>
           <View style={styles.badge}><Typography variant="label" weight="semibold" style={{ color: colors.primary }}>{STATUS_LABEL[o.status]}</Typography></View>
           {slot ? <Typography variant="caption" tone="muted">Slot {slot}</Typography> : o.promised_at ? <Typography variant="caption" tone="muted">Deliver by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</Typography> : null}
@@ -106,7 +153,7 @@ export default function RiderOrderScreen() {
           </View>
         ) : null}
 
-        {open ? <MapOrFallback destination={{ lat: a.lat, lng: a.lng }} /> : null}
+        {open ? <MapOrFallback destination={destination} /> : null}
 
         {pickup ? (
           <View style={styles.card}>
@@ -126,7 +173,7 @@ export default function RiderOrderScreen() {
           {o.customer_note ? <View style={styles.note}><Typography variant="caption">Note: {o.customer_note}</Typography></View> : null}
           <View style={styles.actions}>
             <Button title="Navigate" variant="primary" left={<Ionicons name="navigate" size={16} color={colors.textOnPrimary} />} onPress={() => openInMaps(a, a.recipient_name || "Customer")} style={{ flex: 1 }} />
-            <Button title="Call" variant="secondary" left={<Ionicons name="call" size={16} color={colors.primary} />} disabled={!phone} onPress={() => phone && Linking.openURL(`tel:${phone}`)} style={{ flex: 1 }} />
+            <Button title="Call" variant="secondary" left={<Ionicons name="call" size={16} color={colors.primary} />} disabled={!phone} onPress={() => phone && openUrl(`tel:${phone}`)} style={{ flex: 1 }} accessibilityLabel={phone ? `Call ${a.recipient_name || "the customer"}` : "No phone number for this customer"} />
           </View>
         </View>
 
@@ -148,7 +195,7 @@ export default function RiderOrderScreen() {
             <Typography variant="caption" tone="muted">How did the customer pay?</Typography>
             <View style={styles.actions}>
               {VIA_CHOICES.map((c) => (
-                <Pressable key={c.via} accessibilityRole="radio" accessibilityState={{ selected: via === c.via }} onPress={() => { setError(null); setVia(c.via); }} style={[styles.choice, via === c.via && styles.choiceOn]}>
+                <Pressable key={c.via} accessibilityRole="radio" accessibilityState={{ checked: via === c.via }} accessibilityLabel={`${c.title}: ${c.hint}`} onPress={() => { setError(null); setVia(c.via); }} style={[styles.choice, via === c.via && styles.choiceOn]}>
                   <Ionicons name={c.icon} size={32} color={via === c.via ? colors.primary : colors.textMuted} />
                   <Typography variant="heading">{c.title}</Typography>
                   <Typography variant="caption" tone="muted" center>{c.hint}</Typography>
@@ -158,7 +205,7 @@ export default function RiderOrderScreen() {
           </View>
         ) : null}
 
-        {error ? <Typography variant="label" tone="danger">{error}</Typography> : null}
+        {error ? <Typography variant="label" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
         {next === "delivered" ? (
           <Button
             title={collect > 0 ? (via ? `Delivered · ${formatInr(collect)} by ${via === "cash" ? "cash" : "UPI"}` : "Choose cash or UPI") : STEP_LABEL.delivered}
@@ -169,7 +216,7 @@ export default function RiderOrderScreen() {
             loading={complete.isPending}
             onPress={() => {
               setError(null);
-              complete.mutate(collect > 0 && via ? via : undefined);
+              confirmDelivered(collect > 0 && via ? via : undefined);
             }}
           />
         ) : next ? (
@@ -192,7 +239,9 @@ export default function RiderOrderScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  state: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
   body: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl },
   statusRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   badge: { backgroundColor: colors.primaryTint, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },

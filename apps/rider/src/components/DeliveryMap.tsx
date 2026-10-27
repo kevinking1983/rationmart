@@ -15,7 +15,11 @@ export function DeliveryMap({ destination }: { destination: { lat: number; lng: 
   const mapStyle = useMemo(() => mapStyleFor(env.mapsProvider === "ola" ? "ola" : "osm", env.olaMapsApiKey) as string | StyleSpecification, []);
 
   useEffect(() => {
-    if (!me) return;
+    // Without my position yet, at least keep the destination (store or customer) in view.
+    if (!me) {
+      camera.current?.easeTo({ center: [destination.lng, destination.lat], duration: 400 });
+      return;
+    }
     camera.current?.fitBounds([Math.min(me.lng, destination.lng), Math.min(me.lat, destination.lat), Math.max(me.lng, destination.lng), Math.max(me.lat, destination.lat)], { padding: { top: 60, right: 60, bottom: 60, left: 60 }, duration: 600 });
   }, [me, destination.lat, destination.lng]);
 
