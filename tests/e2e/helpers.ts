@@ -26,6 +26,9 @@ export const mockGeocoders = async (page: Page) => {
   );
   // Map tiles are not needed for assertions; keep tests offline-safe.
   await page.route(/tile\.openstreetmap\.org/, (route) => route.fulfill({ status: 204, body: "" }));
+  await page.route(/tiles\.openfreemap\.org/, (route) =>
+    route.request().url().includes("/styles/") ? route.fulfill({ json: { version: 8, sources: {}, layers: [] } }) : route.fulfill({ status: 204, body: "" }),
+  );
 };
 
 export const login = async (page: Page, phone = TEST_PHONE) => {

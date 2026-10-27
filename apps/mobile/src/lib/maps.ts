@@ -226,13 +226,45 @@ export class LocationError extends Error {
   }
 }
 
-const within = <T>(promise: Promise<T>, ms: number): Promise<T | null> =>
-  Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
+/**
+ * The most accurate reading the phone gives within `ms`: the first fix is often a rough one from
+ * mobile towers or Wi-Fi, and GPS sharpens it over a few seconds. Stops early once a reading is
+ * within `goodEnough` metres. Resolves null when no reading arrives at all.
+ */
+const bestFix = (ms: number, goodEnough: number): Promise<Location.LocationObject | null> =>
+  new Promise((resolve) => {
+    let best: Location.LocationObject | null = null;
+    let watch: Location.LocationSubscription | null = null;
+    let done = false;
+    const accuracy = (p: Location.LocationObject) => p.coords.accuracy ?? Number.POSITIVE_INFINITY;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      watch?.remove();
+      resolve(best);
+    };
+    const consider = (p: Location.LocationObject | null) => {
+      if (!p || done) return;
+      if (!best || accuracy(p) < accuracy(best)) best = p;
+      if (accuracy(p) <= goodEnough) finish();
+    };
+    const timer = setTimeout(finish, ms);
+    Location.watchPositionAsync({ accuracy: Location.Accuracy.Highest, timeInterval: 1000, distanceInterval: 0 }, consider).then(
+      (w) => {
+        watch = w;
+        if (done) w.remove();
+      },
+      () => undefined,
+    );
+    // Some phones (and the emulator) answer a one-off request sooner than a watch.
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Highest }).then(consider, () => undefined);
+  });
 
 /**
  * The phone's current position. Asks for permission, asks Android to switch location on when it
- * is off, then takes a fresh fix (a recent cached one if the fix is slow, e.g. indoors).
- * Throws LocationError with a user-facing message; never hangs.
+ * is off, then takes the most accurate fix it can get in a few seconds (a very recent cached one if
+ * none arrives, e.g. deep indoors). Throws LocationError with a user-facing message; never hangs.
  */
 export const getDevicePosition = async (): Promise<GeoPoint> => {
   const permission = await Location.requestForegroundPermissionsAsync();
@@ -246,9 +278,10 @@ export const getDevicePosition = async (): Promise<GeoPoint> => {
     const switchedOn = Platform.OS === "android" ? await Location.enableNetworkProviderAsync().then(() => true, () => false) : false;
     if (!switchedOn) throw new LocationError("off", "Your phone's location is switched off. Turn it on, or search for your address above.");
   }
-  // High accuracy (GPS) gives the right building; indoors it can be slow, hence the cap and the cached fallback.
-  const fresh = await within(Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(() => null), 12_000);
-  const pos = fresh ?? (await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 }).catch(() => null));
+  // Up to 12 seconds for a reading within 25 m (the right building); else the best one seen, else
+  // a reading from the last two minutes (an older one may be from somewhere else entirely).
+  const fresh = await bestFix(12_000, 25);
+  const pos = fresh ?? (await Location.getLastKnownPositionAsync({ maxAge: 2 * 60_000 }).catch(() => null));
   if (!pos) throw new LocationError("timeout", "Could not find your position. Move near a window or outdoors and try again, or search for your address above.");
   return { lat: pos.coords.latitude, lng: pos.coords.longitude };
 };
