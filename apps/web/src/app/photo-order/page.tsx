@@ -41,8 +41,8 @@ function PhotoOrder({ storeId }: { storeId: string }) {
     onSuccess: () => router.replace("/account/orders?photo=1"),
   });
 
-  if (section === "b2b" && business.isSuccess && !business.data) {
-    return <Card className="mt-6"><p>Add your business name at checkout first: open the cart, go to checkout and save your business details, then come back.</p></Card>;
+  if (section === "b2b" && business.isSuccess && !business.data?.gstin) {
+    return <Card className="mt-6"><p>Add your business name and GSTIN at checkout first: open the cart, go to checkout and save your business details, then come back.</p></Card>;
   }
 
   return (

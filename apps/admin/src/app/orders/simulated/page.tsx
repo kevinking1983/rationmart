@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { SimulationProgress } from "@/components/simulation";
-import { Badge, Button, Card, Checkbox, Spinner, Table, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, Spinner, Table, fmtDate } from "@/components/ui";
 import { qk, tools } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus } from "@ration/shared";
@@ -20,12 +20,11 @@ export default function SimulationsPage() {
   const sims = useQuery({ queryKey: qk.simulations, queryFn: () => tools.simulations.list(30), enabled: adminUser, refetchInterval: 3000 });
   const copies = useQuery({ queryKey: qk.simulatedOrders, queryFn: tools.orders.simulated, enabled: adminUser });
   const voided = useQuery({ queryKey: qk.voidedOrders, queryFn: tools.orders.voided, enabled: adminUser });
-  const [stock, setStock] = useState<boolean | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const removeAll = useMutation({
-    mutationFn: () => tools.orders.voidSimulated(stock ?? settings.data?.void_update_stock ?? false),
+    mutationFn: () => tools.orders.voidSimulated(),
     onSuccess: (n) => {
-      setMessage(`${n} simulated ${n === 1 ? "order" : "orders"} voided. Their copies stay below; voided orders can be brought back.`);
+      setMessage(`${n} simulated ${n === 1 ? "order" : "orders"} voided, with their stock lines. Their copies stay below; voided orders can be brought back.`);
       void qc.invalidateQueries({ queryKey: qk.simulatedOrders });
       void qc.invalidateQueries({ queryKey: qk.voidedOrders });
       void qc.invalidateQueries({ queryKey: qk.adminLog() });
@@ -57,9 +56,9 @@ export default function SimulationsPage() {
       <Card title="Remove simulated orders">
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <span>{live.length} simulated {live.length === 1 ? "order is" : "orders are"} still in the live data.</span>
-          <Checkbox label="Put delivered items back in the stock register" checked={stock ?? settings.data?.void_update_stock ?? false} onChange={(e) => setStock(e.target.checked)} />
           <Button variant="danger" disabled={!live.length || running.length > 0} loading={removeAll.isPending} onClick={() => confirm(`Void all ${live.length} simulated orders?`) && removeAll.mutate()}>Void all simulated orders</Button>
         </div>
+        <p className="mt-2 text-xs text-muted">Their sale lines and what they added to stock-in lines leave the stock register too, as if they never happened. Counts do not move.</p>
         {running.length ? <p className="mt-2 text-xs text-muted">Wait for running simulations to finish first.</p> : null}
         {message ? <p className="mt-2 text-sm">{message}</p> : null}
       </Card>

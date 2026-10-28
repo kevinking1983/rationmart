@@ -232,8 +232,16 @@ Business Console, **Admin** menu (admins only). Every action below is written to
 (who, when, what changed, before and after), kept apart from the order timeline that customers and
 staff see.
 
-- **Settings**: the defaults for every tick box on these forms (alerts, stock register, simulation
-  speed and options). Each form can still change them for that one action.
+- **Settings**: where the ticks start on these forms, in sub-settings (Creating, Editing, Voiding,
+  Simulations). Each option is a statement with a **Yes** tick and says what happens either way;
+  brackets say which sections it is for (10 min, 2 day, B2B, 10 min and 2 day (B2C), real orders).
+  Each form shows the same options for that one action.
+- **Item IDs**: every product has a readable ID: department + category number + serial
+  (`GK02-0013` = Grocery & Kitchen, category 2, item 13); a shop's own items start with the shop
+  code (`RTS1-0004`). The item pickers search by name or ID and list the location's whole stock.
+- **B2B needs a GSTIN on both sides**: the buyer's (saved at checkout under Your business) and the
+  shop's (Stores > Edit, or the shop's own Settings). Shops without one are not offered to buyers
+  and take no orders; older orders are untouched.
 - **Create or simulate > Create**: an order for any customer and saved address, at any location
   (no opening-hours, delivery-area or slot-capacity checks), with any items and prices up to MRP,
   pay on delivery or online. "Already paid" records an online payment taken outside the app; it is
@@ -241,12 +249,13 @@ staff see.
 - **Order page > Edit anything on this order**: status, location, rider, address, items and prices,
   fees, total, payment method and status, every date (placed, promised, delivered, cancelled, slot)
   and each timeline entry's time and note. No money moves; refunds stay a separate action. Open
-  orders' stock reservations always follow the items; **Update the stock register** also moves the
-  stock of a delivered order's changed items.
+  orders' stock reservations follow the items; an edit never changes the stock register (a missing
+  or damaged item is put right by support on the customer's ticket, which records the stock change).
 - **Order page > Void order**: the order and everything attached to it (items, timeline, payments,
   refunds, coupon use) move to **Voided orders**, so it disappears from every screen, list and
-  report. Its stock reservations are released; a delivered order's items go back to the stock
-  register only if ticked. **Bring back** restores it exactly as it was.
+  report. Its stock reservations are released; a delivered real order's sale stays in the stock
+  register unless **The items came back to the store** is ticked (a return line). **Voided orders**
+  lists real and simulated orders separately. **Bring back** restores it exactly as it was.
 
 ### Ride simulations (test environment only)
 
@@ -263,6 +272,12 @@ runs are alike.
 - Simulated orders are ordinary orders everywhere. A copy of each goes to **Simulations**, where
   **Void all simulated orders** removes them together (they can be brought back from Voided
   orders), so reports stay clean.
+- Stock: a simulated sale shows in the stock register as usual, and the same quantity is added to
+  that item's most recent stock-in line at the location, so the count never changes. Editing a
+  simulated order keeps this balance; voiding it removes both lines, as if it never happened
+  (bringing it back puts them back). Which lines were balanced is kept in
+  `simulated_stock_offsets`; the orders and register lines themselves carry no marker. An order
+  created with **Create** is a real order: a real rider delivers it and stock moves as usual.
 - While a simulation drives a rider, that rider's phone does not overwrite the position.
 - The simulator runs only with the test environment (`npm run test-env -- start` starts it in the
   "RATION test - ride simulator" window); the console offers simulations only while it reports in.

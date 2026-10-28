@@ -61,7 +61,7 @@ export default function CartScreen() {
   }, [b2b, lines, store, coupon, tip]);
   const business = useBusinessProfile(b2b);
   // B2B orders need a business profile and the shop's minimum (computeB2bBill reports it as coupon_error).
-  const b2bBlocked = b2b && (!business.data || !!bill.coupon_error);
+  const b2bBlocked = b2b && (!business.data?.gstin || !!bill.coupon_error);
   // Saved carts keep the price from when an item was added; bring them up to date.
   const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
   const prices = useQuery({
@@ -169,8 +169,8 @@ export default function CartScreen() {
         ? "Choose a delivery slot."
         : sectionStatus?.has_access === false
           ? "This section is invite-only for now."
-          : b2b && !business.data
-            ? "Add your business details above."
+          : b2b && !business.data?.gstin
+            ? "Add your business name and GSTIN above."
             : b2bBlocked
               ? (bill.coupon_error ?? "This order cannot be sent yet.")
               : null;

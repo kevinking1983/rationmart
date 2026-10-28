@@ -103,8 +103,9 @@ test("business customer orders from a B2B shop and waits for it to confirm stock
   await page.getByRole("button", { name: /^Cart, 1 item/ }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();
   await page.getByPlaceholder("Business name").fill("E2E Cafe");
+  await page.getByPlaceholder("GSTIN").fill("29ABCDE1234F1Z5");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText(/E2E Cafe · no GSTIN/)).toBeVisible();
+  await expect(page.getByText(/E2E Cafe · GSTIN 29ABCDE1234F1Z5/)).toBeVisible();
   await page.getByLabel(/Pay on delivery/).check();
   await page.getByRole("button", { name: /^Send order to the shop/ }).click();
   await page.waitForURL(/\/account\/orders\//, { timeout: 60_000 });

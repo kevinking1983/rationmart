@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { Button, Card, Checkbox, Field, Select, fmtDate, rupees, toPaise } from "@/components/ui";
+import { OptionList, OptionRow } from "@/components/option-row";
+import { Button, Card, Field, Select, fmtDate, rupees, toPaise } from "@/components/ui";
 import { admin, qk, tools } from "@/lib/api";
 import { formatInr, type OrderStatus } from "@ration/shared";
 
@@ -45,7 +46,7 @@ type OrderDoc = {
   payments?: { status: string; provider: string }[];
 };
 
-type ItemDraft = { id?: string; product_id: string; name: string; unit_label: string; quantity: number; unitPrice: string; mrp: number };
+type ItemDraft = { id?: string; product_id: string; item_code?: string; name: string; unit_label: string; quantity: number; unitPrice: string; mrp: number };
 
 /** Admin: change anything on the order. Only fields that changed are sent. */
 export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () => void }) {
@@ -55,6 +56,7 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
   const riders = useQuery({ queryKey: ["pick-riders"], queryFn: tools.pick.riders });
   const shopPeople = useQuery({ queryKey: ["pick-shop-people", order.store_id], queryFn: () => tools.pick.shopPeople(order.store_id) });
   const addresses = useQuery({ queryKey: ["pick-addresses", order.user_id], queryFn: () => tools.pick.addresses(order.user_id) });
+  const simulated = useQuery({ queryKey: ["is-simulated", order.id], queryFn: () => tools.orders.isSimulated(order.id) });
 
   const [f, setF] = useState(() => ({
     status: order.status,
@@ -82,7 +84,8 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
   const [events, setEvents] = useState(() => [...order.order_events].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((e) => ({ id: e.id, status: e.status, note: e.note ?? "", at: toLocal(e.created_at), origNote: e.note ?? "", origAt: toLocal(e.created_at) })));
   const [productQuery, setProductQuery] = useState("");
   const products = useQuery({ queryKey: ["pick-products", f.store_id, productQuery], queryFn: () => tools.pick.products(f.store_id, productQuery), enabled: productQuery.trim().length > 1 });
-  const [updateStock, setUpdateStock] = useState<boolean | null>(null);
+  const codes = useQuery({ queryKey: ["pick-products", f.store_id, ""], queryFn: () => tools.pick.products(f.store_id, "") });
+  const codeOf = (productId: string) => codes.data?.find((p) => p.product_id === productId)?.item_code ?? "";
   const [notify, setNotify] = useState<boolean | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +117,6 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
         fields,
         items: draft !== original ? items.map((i) => ({ ...(i.id ? { id: i.id } : {}), product_id: i.product_id, quantity: i.quantity, unit_price: i.unitPrice ? toPaise(i.unitPrice) : null })) : null,
         events: changedEvents.length ? changedEvents : null,
-        updateStock: updateStock ?? settings.data?.edit_update_stock ?? false,
         notify: notify ?? settings.data?.edit_notify ?? false,
         note: note || null,
       });
@@ -157,11 +159,12 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
         <section>
           <h3 className="mb-2 font-semibold">Items</h3>
           <table className="w-full">
-            <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item</th><th>Qty</th><th>Price (₹)</th><th className="text-right">Line</th><th /></tr></thead>
+            <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item ID</th><th>Item</th><th>Qty</th><th>Price (₹)</th><th className="text-right">Line</th><th /></tr></thead>
             <tbody className="divide-y divide-divider">
               {items.map((i, idx) => (
                 <tr key={i.id ?? `new-${i.product_id}`}>
-                  <td className="py-1.5">{i.name} <span className="text-muted">· {i.unit_label}</span></td>
+                  <td className="py-1.5 font-mono text-xs text-muted">{i.item_code ?? codeOf(i.product_id)}</td>
+                  <td>{i.name} <span className="text-muted">· {i.unit_label}</span></td>
                   <td><input type="number" min={1} value={i.quantity} onChange={(e) => setItems((xs) => xs.map((x, j) => (j === idx ? { ...x, quantity: Math.max(1, Number(e.target.value) || 1) } : x)))} className="h-8 w-16 rounded border border-border px-2" aria-label={`Quantity of ${i.name}`} /></td>
                   <td><input type="number" min={0} step="0.01" value={i.unitPrice} placeholder="location's" onChange={(e) => setItems((xs) => xs.map((x, j) => (j === idx ? { ...x, unitPrice: e.target.value } : x)))} className="h-8 w-24 rounded border border-border px-2" aria-label={`Price of ${i.name}`} /> <span className="text-xs text-muted">MRP {rupees(i.mrp)}</span></td>
                   <td className="text-right">{i.unitPrice ? formatInr(toPaise(i.unitPrice) * i.quantity) : "—"}</td>
@@ -171,11 +174,11 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
             </tbody>
           </table>
           <div className="mt-2">
-            <Field placeholder="Add a product: type its name" value={productQuery} onChange={(e) => setProductQuery(e.target.value)} aria-label="Add a product" />
+            <Field placeholder="Add an item: type its name or item ID (e.g. GK02-0013)" value={productQuery} onChange={(e) => setProductQuery(e.target.value)} aria-label="Add an item by name or item ID" />
             {products.data?.length ? (
               <ul className="mt-1 max-h-40 divide-y divide-divider overflow-y-auto rounded-lg border border-border">
                 {products.data.map((p) => (
-                  <li key={p.product_id}><button className="flex w-full justify-between px-3 py-1.5 text-left hover:bg-surface-muted" onClick={() => { setItems((xs) => [...xs, { product_id: p.product_id, name: p.name, unit_label: p.unit_label, quantity: 1, unitPrice: rupees(p.price), mrp: p.mrp }]); setProductQuery(""); }}><span>{p.name} · {p.unit_label}</span><span>{formatInr(p.price)}</span></button></li>
+                  <li key={p.product_id}><button className="flex w-full items-center gap-3 px-3 py-1.5 text-left hover:bg-surface-muted" onClick={() => { setItems((xs) => [...xs, { product_id: p.product_id, item_code: p.item_code, name: p.name, unit_label: p.unit_label, quantity: 1, unitPrice: rupees(p.price), mrp: p.mrp }]); setProductQuery(""); }}><span className="w-24 shrink-0 font-mono text-xs text-muted">{p.item_code}</span><span className="flex-1">{p.name} · {p.unit_label}</span><span>{formatInr(p.price)}</span></button></li>
                 ))}
               </ul>
             ) : null}
@@ -226,8 +229,14 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
         </section>
 
         <section className="space-y-2 border-t border-divider pt-3">
-          <Checkbox label="Update the stock register" checked={updateStock ?? settings.data?.edit_update_stock ?? false} onChange={(e) => setUpdateStock(e.target.checked)} />
-          <Checkbox label="Notify the customer and rider of a new status or rider" checked={notify ?? settings.data?.edit_notify ?? false} onChange={(e) => setNotify(e.target.checked)} />
+          <OptionList>
+            <OptionRow n={1} label="Tell the customer and rider when I change the status or rider" checked={notify ?? settings.data?.edit_notify ?? false} onChange={setNotify} />
+          </OptionList>
+          <p className="text-xs text-muted">
+            {simulated.data
+              ? "Simulated order: its stock lines follow the change and stay balanced on the latest stock-in line, so the count does not move."
+              : "The stock register does not change. For a missing or damaged item, support records the stock change on the customer's ticket."}
+          </p>
           <Field label="Admin note (admin log only)" value={note} onChange={(e) => setNote(e.target.value)} />
           <p className="text-xs text-muted">No money moves: refunds stay a separate action. Reservations of open orders always follow the items.</p>
           {error ? <p className="text-danger">{error}</p> : null}
@@ -242,12 +251,13 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
 export function VoidOrderButton({ orderId, orderNumber, delivered }: { orderId: string; orderNumber: string; delivered: boolean }) {
   const router = useRouter();
   const settings = useQuery({ queryKey: qk.adminSettings, queryFn: tools.settings.get });
+  const simulated = useQuery({ queryKey: ["is-simulated", orderId], queryFn: () => tools.orders.isSimulated(orderId) });
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [stock, setStock] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = useMutation({
-    mutationFn: () => tools.orders.void(orderId, reason || null, stock ?? settings.data?.void_update_stock ?? false),
+    mutationFn: () => tools.orders.void(orderId, reason || null, !simulated.data && (stock ?? settings.data?.void_update_stock ?? false)),
     onSuccess: () => router.push("/orders/voided"),
     onError: (e) => setError(describeAdminToolsError(e)),
   });
@@ -256,7 +266,14 @@ export function VoidOrderButton({ orderId, orderNumber, delivered }: { orderId: 
     <div className="space-y-2 rounded-lg border border-danger p-3 text-sm">
       <p>Void order #{orderNumber}? It leaves every screen, list and report. Admins can bring it back from Voided orders.</p>
       <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-      {delivered ? <Checkbox label="Put its items back in the stock register" checked={stock ?? settings.data?.void_update_stock ?? false} onChange={(e) => setStock(e.target.checked)} /> : null}
+      {simulated.data ? (
+        <p className="text-xs text-muted">Simulated order: its stock lines are removed too, as if it never happened. The count does not move.</p>
+      ) : delivered ? (
+        <OptionList>
+          <OptionRow n={1} label="The items came back to the store" scope="Real orders" hint="Ticked: a return line puts them back in stock. Unticked: the sale stays in the stock register."
+            checked={stock ?? settings.data?.void_update_stock ?? false} onChange={setStock} />
+        </OptionList>
+      ) : null}
       {error ? <p className="text-xs text-danger">{error}</p> : null}
       <div className="flex gap-2">
         <Button variant="danger" loading={run.isPending} onClick={() => run.mutate()}>Void</Button>

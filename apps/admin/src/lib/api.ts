@@ -112,13 +112,14 @@ export const describeError = (e: unknown): string => {
     INVALID_PHONE: "Enter a 10-digit Indian mobile number.",
     UNAUTHENTICATED: "Please log in again.",
     CANNOT_REMOVE_SELF: "You cannot remove yourself.",
+    GSTIN_REQUIRED: "A B2B shop needs its GSTIN; it cannot be removed.",
   };
   const hasRole = /^ALREADY_HAS_ROLE:(\w+)$/.exec(m);
   if (hasRole) return `That number already has the ${ROLE_LABEL[hasRole[1]] ?? hasRole[1]} role. Change it in the list below instead.`;
   const reserved = /^STOCK_BELOW_RESERVED:(\d+)$/.exec(m);
   if (reserved) return `Stock cannot go below ${reserved[1]}, the quantity held for open orders.`;
   if (/delivery_slot_windows_store_id_start_time_key/.test(m)) return "This godown already has a slot starting at that time.";
-  if (/stores_gstin_check/.test(m)) return "Enter a valid 15-character GSTIN, or leave it empty.";
+  if (/stores_gstin_check/.test(m)) return "Enter a valid 15-character GSTIN (for example 29ABCDE1234F1Z5).";
   if (/stores_confirm_minutes_check/.test(m)) return "Time to confirm must be 5 to 1440 minutes.";
   if (/row-level security|permission denied/i.test(m)) return "Only an admin can change this.";
   return map[m] ?? m;

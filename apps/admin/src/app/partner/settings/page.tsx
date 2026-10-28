@@ -29,8 +29,8 @@ function SettingsForm({ shop }: { shop: PartnerStore }) {
     mutationFn: () => {
       const min = toPaise(f.min_order);
       if (!(min >= 0) || Number.isNaN(min)) throw new Error("Enter the minimum order in rupees (0 for none)");
-      if (f.gstin.trim() && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(f.gstin.trim().toUpperCase())) throw new Error("Enter a valid 15-character GSTIN, or leave it empty");
-      const settings: ShopSettings = { is_open: f.is_open, min_order_amount: min, contact_phone: f.phone.trim() || null, gstin: f.gstin.trim() || null };
+      if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(f.gstin.trim().toUpperCase())) throw new Error("Enter your shop's 15-character GSTIN (for example 29ABCDE1234F1Z5). B2B orders need it");
+      const settings: ShopSettings = { is_open: f.is_open, min_order_amount: min, contact_phone: f.phone.trim() || null, gstin: f.gstin.trim().toUpperCase() };
       if (admin) {
         const minutes = Math.round(Number(f.confirm_hours) * 60);
         if (!(minutes >= 5 && minutes <= 1440)) throw new Error("Confirmation time must be between 5 minutes and 24 hours");
@@ -62,7 +62,10 @@ function SettingsForm({ shop }: { shop: PartnerStore }) {
       <Card title="Contact and billing">
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Shop phone" value={f.phone} onChange={(e) => set({ phone: e.target.value.replace(/[^\d+ ]/g, "") })} inputMode="numeric" placeholder="10-digit mobile" />
-          <Field label="GSTIN (optional)" value={f.gstin} onChange={(e) => set({ gstin: e.target.value.toUpperCase() })} placeholder="29ABCDE1234F1Z5" />
+          <div className="space-y-1">
+            <Field label="GSTIN (required)" value={f.gstin} onChange={(e) => set({ gstin: e.target.value.toUpperCase() })} placeholder="29ABCDE1234F1Z5" maxLength={15} />
+            {shop.gstin ? null : <p className="text-xs text-danger">Buyers do not see your shop until you add your GSTIN.</p>}
+          </div>
         </div>
       </Card>
 

@@ -58,14 +58,15 @@ export default function CheckoutPage() {
   const saveBusiness = useMutation({
     mutationFn: () => {
       const gstin = biz.gstin.trim().toUpperCase();
-      if (biz.name.trim().length < 2) throw new Error("Enter your business name.");
-      if (gstin && !GSTIN_PATTERN.test(gstin)) throw new Error("That GSTIN does not look right. Leave it empty if you do not have one.");
-      return b2bApi.saveBusinessProfile(userId, { business_name: biz.name, gstin: gstin || null });
+      const name = biz.name.trim() || business.data?.business_name || "";
+      if (name.length < 2) throw new Error("Enter your business name.");
+      if (!GSTIN_PATTERN.test(gstin)) throw new Error("Enter your 15-character GSTIN (for example 29ABCDE1234F1Z5). B2B orders need one.");
+      return b2bApi.saveBusinessProfile(userId, { business_name: name, gstin });
     },
     onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: queryKeys.business(userId) }); },
     onError: (e) => setError(e instanceof Error ? e.message : "Could not save"),
   });
-  const b2bBlocked = b2b && (!business.data || !!bill.coupon_error);
+  const b2bBlocked = b2b && (!business.data?.gstin || !!bill.coupon_error);
   // Saved carts keep the price from when an item was added; bring them up to date.
   const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
   const prices = useQuery({
@@ -167,14 +168,18 @@ export default function CheckoutPage() {
         {b2b ? (
           <Card>
             <h2 className="font-semibold">Your business</h2>
-            {business.data ? (
-              <p className="mt-1 text-sm">{business.data.business_name}{business.data.gstin ? ` · GSTIN ${business.data.gstin}` : " · no GSTIN"}</p>
+            {business.data?.gstin ? (
+              <p className="mt-1 text-sm">{business.data.business_name} · GSTIN {business.data.gstin}</p>
             ) : (
-              <form className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); saveBusiness.mutate(); }}>
-                <TextField name="business_name" placeholder="Business name" value={biz.name} onChange={(e) => setBiz({ ...biz, name: e.target.value })} />
-                <TextField name="gstin" placeholder="GSTIN (optional)" value={biz.gstin} onChange={(e) => setBiz({ ...biz, gstin: e.target.value.toUpperCase() })} maxLength={15} />
-                <Button type="submit" variant="secondary" loading={saveBusiness.isPending}>Save</Button>
-              </form>
+              <>
+                {business.data ? <p className="mt-1 text-sm">{business.data.business_name}: add your GSTIN to order from shops.</p> : null}
+                <form className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); saveBusiness.mutate(); }}>
+                  {business.data ? null : <TextField name="business_name" placeholder="Business name" value={biz.name} onChange={(e) => setBiz({ ...biz, name: e.target.value })} />}
+                  <TextField name="gstin" placeholder="GSTIN" aria-label="GSTIN" value={biz.gstin} onChange={(e) => setBiz({ ...biz, gstin: e.target.value.toUpperCase() })} maxLength={15} />
+                  <Button type="submit" variant="secondary" loading={saveBusiness.isPending}>Save</Button>
+                </form>
+                <p className="mt-1 text-xs text-muted">B2B orders are billed with GST, so the shop needs your GSTIN.</p>
+              </>
             )}
             <p className="mt-2 text-xs text-muted">{shopOrderPromise(store)}</p>
           </Card>

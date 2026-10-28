@@ -101,7 +101,7 @@ export default function PhotoOrderScreen() {
     submit.mutate();
   };
 
-  const needsBusiness = b2b && !business.data;
+  const needsBusiness = b2b && !business.data?.gstin;
   const canSend = !!store && photos.length > 0 && (!twoDay || !!slot) && !needsBusiness && sectionStatus?.has_access !== false;
 
   const header = (

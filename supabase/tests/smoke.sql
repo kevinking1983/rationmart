@@ -440,6 +440,7 @@ begin
   begin
     insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, delivery_mode, min_order_amount, delivery_fee, free_delivery_above)
     values ('Smoke Wholesale', 'RTS1', 'Market Road', 12.9760, 77.6010, 10000, 'retailer', 'self', 10000, 3000, 500000) returning id into v_shop;
+    update public.stores set gstin = '29AAACR1234A1Z5' where id = v_shop;
     delete from public.inventory where store_id = v_shop;
     update public.sections set is_enabled = true, invite_only = false where channel = 'b2b';
 

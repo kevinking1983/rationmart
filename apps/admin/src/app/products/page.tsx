@@ -88,15 +88,16 @@ export default function ProductsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Products</h1>
-        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search" className="ml-auto h-9 rounded-lg border border-border bg-surface px-3 text-sm" />
+        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search by name or item ID" aria-label="Search products by name or item ID" className="ml-auto h-9 rounded-lg border border-border bg-surface px-3 text-sm" />
         <Link href="/products/import" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Import CSV</Link>
         <Button onClick={() => setEditing(empty(categories.data?.[0]?.id ?? ""))}>+ New product</Button>
       </div>
       {editing ? <Card title={editing.id ? "Edit product" : "New product"}><ProductForm initial={editing} onDone={() => setEditing(null)} /></Card> : null}
       {products.isLoading ? <Spinner /> : (
-        <Table head={["Product", "Category", "MRP", "Price", "Active", ""]}>
-          {(products.data ?? []).filter((p) => p.name.toLowerCase().includes(filter.toLowerCase())).map((p) => (
+        <Table head={["Item ID", "Product", "Category", "MRP", "Price", "Active", ""]}>
+          {(products.data ?? []).filter((p) => `${p.name} ${p.item_code ?? ""}`.toLowerCase().includes(filter.toLowerCase())).map((p) => (
             <tr key={p.id}>
+              <td className="px-3 py-2 font-mono text-xs text-muted">{p.item_code}</td>
               <td className="px-3 py-2"><span className="flex items-center gap-2">{p.images[0] ? <Image src={p.images[0]} alt="" width={32} height={32} className="h-8 w-8 rounded object-cover" unoptimized /> : <span className="h-8 w-8 rounded bg-primary-tint" />}<span><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.unit_label}</span></span></span></td>
               <td className="px-3 py-2 text-muted">{catName(p.category_id)}</td>
               <td className="px-3 py-2">₹{rupees(p.mrp)}</td>

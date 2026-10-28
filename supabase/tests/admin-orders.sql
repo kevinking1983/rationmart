@@ -1,5 +1,6 @@
 -- Runs after smoke.sql (it reuses its people, addresses and shops). Admin order powers: settings,
--- create, edit (with and without the stock register), void and unvoid, ride simulations.
+-- create, edit (with and without the stock register), void and unvoid, ride simulations (their
+-- stock balanced on the most recent stock-in line), item IDs and the B2B GSTIN rule.
 \set ON_ERROR_STOP on
 do $$
 declare
@@ -22,6 +23,10 @@ declare
   v_s jsonb;
   v_t0 timestamptz := date_trunc('second', now());
   v_line uuid;
+  v_n text;
+  v_in_before integer;
+  v_shop2 uuid;
+  v_buyer uuid;
 begin
   -- Only admins
   perform set_config('request.jwt.claim.sub', v_user::text, true);
@@ -41,14 +46,70 @@ begin
 
   -- Settings: defaults, unknown keys and wrong types dropped
   v_s := public.admin_settings_get();
-  if (v_s->>'edit_update_stock')::boolean or not (v_s->>'sim_notify')::boolean or (v_s->>'simulator_online')::boolean then
+  if (v_s->>'void_update_stock')::boolean or not (v_s->>'sim_notify')::boolean or (v_s->>'simulator_online')::boolean then
     raise exception 'unexpected default settings %', v_s;
   end if;
-  v_s := public.admin_settings_set('{"edit_update_stock": true, "bogus": 1, "sim_factor": "fast"}'::jsonb);
-  if not (v_s->>'edit_update_stock')::boolean or v_s ? 'bogus' or (v_s->>'sim_factor')::int <> 10 then
+  v_s := public.admin_settings_set('{"void_update_stock": true, "bogus": 1, "sim_factor": "fast", "edit_update_stock": true}'::jsonb);
+  if not (v_s->>'void_update_stock')::boolean or v_s ? 'bogus' or v_s ? 'edit_update_stock' or (v_s->>'sim_factor')::int <> 10 then
     raise exception 'settings not cleaned %', v_s;
   end if;
-  perform public.admin_settings_set('{"edit_update_stock": false}'::jsonb);
+  perform public.admin_settings_set('{"void_update_stock": false}'::jsonb);
+  if v_s ? 'sim_skip_stock' or (v_s->>'create_skip_confirmation')::boolean or v_s->>'sim_speed_scheduled' <> 'adjustable' then
+    raise exception 'settings keys wrong %', v_s;
+  end if;
+  begin
+    perform public.admin_settings_set('{"sim_speed_scheduled": "realistic"}'::jsonb);
+    raise exception 'expected INVALID_SETTING';
+  exception when others then
+    if sqlerrm <> 'INVALID_SETTING' then raise; end if;
+  end;
+
+  -- Item IDs: department + category number + serial; a shop's own items carry the shop code
+  if exists (select 1 from public.products where item_code is null)
+     or exists (select 1 from public.products where owner_store_id is null and item_code !~ '^[A-Z0-9]{2}[0-9]{2}-[0-9]{4}$') then
+    raise exception 'catalogue item IDs wrong: %', (select item_code from public.products where item_code is null or (owner_store_id is null and item_code !~ '^[A-Z0-9]{2}[0-9]{2}-[0-9]{4}$') limit 1);
+  end if;
+  if exists (select 1 from public.products p join public.stores s on s.id = p.owner_store_id where p.item_code not like s.code || '-%') then
+    raise exception 'shop item IDs should start with the shop code';
+  end if;
+  v_n := (select item_code from public.products where id = v_dal);
+  if (select count(*) from public.admin_pick_products(v_store, lower(v_n))) <> 1
+     or (select product_id from public.admin_pick_products(v_store, v_dal::text)) <> v_dal
+     or (select count(*) from public.admin_pick_products(v_store, 'toor')) < 1 then
+    raise exception 'item picker search by ID, product id or name failed';
+  end if;
+
+  -- GSTIN: both the buyer and the shop need one for a B2B order
+  insert into auth.users (phone) values ('919999900071');
+  v_buyer := (select id from public.profiles where phone = '919999900071');
+  begin
+    insert into public.business_profiles (user_id, business_name) values (v_buyer, 'No GST Traders');
+    raise exception 'expected GSTIN_REQUIRED';
+  exception when others then
+    if sqlerrm <> 'GSTIN_REQUIRED' then raise; end if;
+  end;
+  begin
+    perform public.admin_create_order(v_buyer, v_shop, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod');
+    raise exception 'expected BUYER_GSTIN_REQUIRED';
+  exception when others then
+    if sqlerrm <> 'BUYER_GSTIN_REQUIRED' then raise; end if;
+  end;
+  insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, delivery_mode)
+  values ('No GST Wholesale', 'RTN1', 'Market Road', 12.9760, 77.6010, 10000, 'retailer', 'self') returning id into v_shop2;
+  begin
+    perform public.admin_create_order(v_user, v_shop2, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod');
+    raise exception 'expected SHOP_GSTIN_REQUIRED';
+  exception when others then
+    if sqlerrm <> 'SHOP_GSTIN_REQUIRED' then raise; end if;
+  end;
+  if exists (select 1 from public.b2b_retailers(12.975, 77.60) where code = 'RTN1') then raise exception 'a shop without GSTIN should not be offered'; end if;
+  begin
+    update public.stores set gstin = null where id = v_shop;
+    raise exception 'expected GSTIN_REQUIRED';
+  exception when others then
+    if sqlerrm <> 'GSTIN_REQUIRED' then raise; end if;
+  end;
+  delete from public.stores where id = v_shop2;
 
   -- Create for a customer, at an admin price below the shop's
   select quantity, reserved into v_q0, v_r0 from public.inventory where store_id = v_store and product_id = v_milk;
@@ -87,25 +148,27 @@ begin
   end if;
   if (select changes->'status'->>'to' from public.admin_order_log where action = 'edit' and order_id = v_order) <> 'delivered' then raise exception 'edit not logged'; end if;
 
-  -- Edit with the stock register: milk 3 -> 1 puts 2 back
+  -- An edit never moves the register, even if asked (support records corrections on the ticket): milk 3 -> 1
   perform public.admin_update_order(v_order, '{}'::jsonb,
     jsonb_build_array(jsonb_build_object('id', v_line, 'product_id', v_milk, 'quantity', 1),
                       jsonb_build_object('id', (select id from public.order_items where order_id = v_order and product_id = v_dal), 'product_id', v_dal, 'quantity', 1)),
     null, true);
-  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 2 then raise exception 'register not updated by the edit'; end if;
-  if not exists (select 1 from public.stock_movements where reference = v_number and kind = 'return' and quantity = 2) then raise exception 'return movement missing'; end if;
+  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0
+     or exists (select 1 from public.stock_movements where reference = v_number) then
+    raise exception 'an edit moved the stock register';
+  end if;
 
-  -- Void with stock back, then unvoid
+  -- Void with the items back in stock, then unvoid
   v_void := public.admin_void_order(v_order, 'test order', true);
   if exists (select 1 from public.orders where id = v_order) or exists (select 1 from public.order_items where order_id = v_order) then raise exception 'void left rows'; end if;
-  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 3 then raise exception 'void did not return stock'; end if;
+  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 1 then raise exception 'void did not return stock'; end if;
   if not (select stock_returned from public.voided_orders where id = v_void) then raise exception 'stock_returned not recorded'; end if;
   perform public.admin_unvoid_order(v_void);
   if (select status from public.orders where id = v_order) <> 'delivered' or (select count(*) from public.order_items where order_id = v_order) <> 2
      or (select count(*) from public.order_events where order_id = v_order) < 2 or not exists (select 1 from public.payments where order_id = v_order) then
     raise exception 'unvoid did not restore the order';
   end if;
-  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 2 then raise exception 'unvoid did not take stock again'; end if;
+  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 then raise exception 'unvoid did not take stock again'; end if;
   if exists (select 1 from public.voided_orders where id = v_void) then raise exception 'voided row left behind'; end if;
   if (select count(*) from public.admin_order_log where order_id = v_order and action in ('void', 'unvoid')) <> 2 then raise exception 'void/unvoid not logged'; end if;
 
@@ -162,9 +225,19 @@ begin
      or (select provider_payment_id from public.payments where order_id = v_order) !~ '^pay_[A-Za-z0-9]{14}$' then
     raise exception 'simulated online payment wrong: %', (select to_jsonb(p) from public.payments p where order_id = v_order);
   end if;
-  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 - 1 then raise exception 'simulated sale not in the register'; end if;
-  if (select created_at from public.stock_movements where reference = (select order_number from public.orders where id = v_order) and kind = 'sale') <> v_t0 - interval '2 minutes' then
-    raise exception 'sale movement not at the recorded time';
+  -- the sale is in the register at its recorded time, the latest stock-in took the same quantity: count unchanged
+  v_number := (select order_number from public.orders where id = v_order);
+  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 then raise exception 'simulated sale changed the count'; end if;
+  if (select quantity::text || '@' || created_at::text from public.stock_movements where reference = v_number and kind = 'sale')
+     <> '-1@' || (v_t0 - interval '2 minutes')::text then
+    raise exception 'sale line wrong: %', (select jsonb_agg(to_jsonb(m)) from public.stock_movements m where reference = v_number);
+  end if;
+  if (select count(*) from public.simulated_stock_offsets f join public.stock_movements i on i.id = f.influx_id
+       where f.order_id = v_order and f.quantity = 1 and i.kind in ('opening', 'intake', 'transfer_in', 'count', 'adjustment') and i.created_at <= v_t0 - interval '2 minutes') <> 1 then
+    raise exception 'sale not balanced on a stock-in line';
+  end if;
+  if (select quantity_after from public.stock_movements where store_id = v_store and product_id = v_milk order by created_at desc, id desc limit 1) <> v_q0 then
+    raise exception 'register balance does not match the count';
   end if;
   if not exists (select 1 from public.simulated_orders where order_id = v_order and snapshot->'order'->>'status' = 'delivered') then raise exception 'simulated copy missing'; end if;
   if (select sim_until from public.rider_locations where rider_id = v_rider) is not null then raise exception 'rider lock not released'; end if;
@@ -181,7 +254,7 @@ begin
   perform public.sim_worker_heartbeat();
   v_sim := public.admin_start_simulation(jsonb_build_object('user_id', v_user, 'address_id', v_addr, 'store_id', v_shop,
     'items', jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 3), jsonb_build_object('product_id', v_milk, 'quantity', 2)),
-    'payment_method', 'cod', 'collect_via', 'upi', 'notify', false, 'skip_stock', true,
+    'payment_method', 'cod', 'collect_via', 'upi', 'notify', false, 'skip_stock', true,  -- an old switch: ignored now
     'speed', jsonb_build_object('mode', 'instant'), 'ending', 'delivered', 'delivery', jsonb_build_object('by', 'shop', 'rider_id', v_rider)));
   perform public.sim_set_plan(v_sim, '[]'::jsonb);
   select quantity into v_dal_q0 from public.inventory where store_id = v_shop and product_id = v_dal;
@@ -211,7 +284,22 @@ begin
      or (select collected_at from public.payments where order_id = v_order) <> v_t0 - interval '70 minutes' then
     raise exception 'collection not recorded as the rider at the recorded time';
   end if;
-  if (select quantity from public.inventory where store_id = v_shop and product_id = v_dal) <> v_dal_q0 then raise exception 'skip_stock moved stock'; end if;
+  if (select quantity from public.inventory where store_id = v_shop and product_id = v_dal) <> v_dal_q0 then raise exception 'b2b simulation changed the count'; end if;
+  if not exists (select 1 from public.stock_movements where reference = (select order_number from public.orders where id = v_order) and product_id = v_dal and kind = 'sale' and quantity = -1) then
+    raise exception 'b2b simulated sale not in the register';
+  end if;
+  if (select quantity_after from public.stock_movements where store_id = v_shop and product_id = v_dal order by created_at desc, id desc limit 1) <> v_dal_q0 then
+    raise exception 'shop register balance does not match the count';
+  end if;
+
+  -- Editing a delivered simulated order: dal 1 -> 0 (removed), the lines follow; the count never moves
+  perform public.admin_update_order(v_order, '{}'::jsonb,
+    jsonb_build_array(jsonb_build_object('id', (select id from public.order_items where order_id = v_order and product_id = v_milk), 'product_id', v_milk, 'quantity', 2)),
+    null, true);
+  if (select quantity from public.inventory where store_id = v_shop and product_id = v_dal) <> v_dal_q0 then raise exception 'simulated edit changed the count'; end if;
+  if (select coalesce(sum(quantity), 0) from public.stock_movements where reference = (select order_number from public.orders where id = v_order) and product_id = v_dal) <> 0 then
+    raise exception 'simulated edit did not return the dal line';
+  end if;
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
 
   -- Cancelled by the store: reservation released, cancellation at the recorded time
@@ -240,9 +328,34 @@ begin
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
 
   -- Remove every simulated order at once; the copies stay
-  if public.admin_void_simulated(false) <> 3 then raise exception 'expected 3 simulated orders voided'; end if;
+  select quantity into v_q0 from public.inventory where store_id = v_store and product_id = v_milk;
+  select quantity into v_dal_q0 from public.inventory where store_id = v_shop and product_id = v_dal;
+  select sum(quantity) into v_in_before from public.stock_movements where store_id = v_store and product_id = v_milk and kind in ('opening', 'intake', 'transfer_in', 'count', 'adjustment');
+  if public.admin_void_simulated() <> 3 then raise exception 'expected 3 simulated orders voided'; end if;
   if exists (select 1 from public.orders o join public.simulated_orders s on s.order_id = o.id) then raise exception 'simulated orders still live'; end if;
-  if (select count(*) from public.simulated_orders) <> 3 or (select count(*) from public.voided_orders) <> 3 then raise exception 'copies or voids missing'; end if;
+  if (select count(*) from public.simulated_orders) <> 3 or (select count(*) from public.voided_orders where simulated) <> 3 then raise exception 'copies or voids missing'; end if;
+  -- as if they never happened: no lines, stock-in lines back as they were, counts unchanged
+  if exists (select 1 from public.stock_movements m join public.simulated_orders s on s.order_number = m.reference) or exists (select 1 from public.simulated_stock_offsets) then
+    raise exception 'simulated stock lines left behind';
+  end if;
+  if (select sum(quantity) from public.stock_movements where store_id = v_store and product_id = v_milk and kind in ('opening', 'intake', 'transfer_in', 'count', 'adjustment')) <> v_in_before - 1 then
+    raise exception 'stock-in line not restored';
+  end if;
+  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0
+     or (select quantity from public.inventory where store_id = v_shop and product_id = v_dal) <> v_dal_q0
+     or (select quantity_after from public.stock_movements where store_id = v_store and product_id = v_milk order by created_at desc, id desc limit 1) <> v_q0 then
+    raise exception 'voiding simulated orders moved stock';
+  end if;
+  -- bringing one back puts its balanced lines back
+  v_void := (select v.id from public.voided_orders v join public.simulated_orders s on s.order_id = v.order_id where v.status = 'delivered' and v.store_id = v_store);
+  v_order := public.admin_unvoid_order(v_void);
+  if (select count(*) from public.stock_movements where reference = (select order_number from public.orders where id = v_order) and kind = 'sale' and quantity = -1
+        and created_at = (select delivered_at from public.orders where id = v_order)) <> 1
+     or (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0
+     or (select quantity_after from public.stock_movements where store_id = v_store and product_id = v_milk order by created_at desc, id desc limit 1) <> v_q0 then
+    raise exception 'restored simulated order not balanced';
+  end if;
+  if (select count(*) from public.voided_orders where not simulated) <> 0 then raise exception 'real voided list should be empty'; end if;
   perform set_config('request.jwt.claim.sub', '', true);
 
   if has_function_privilege('authenticated', 'public.sim_run_step(uuid, jsonb)', 'execute')

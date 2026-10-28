@@ -4,38 +4,45 @@ import { describeAdminToolsError, type AdminSettings } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { Card, Checkbox, Field, Select, Spinner } from "@/components/ui";
+import { OptionRow, type OptionScope } from "@/components/option-row";
+import { Card, Field, Select, Spinner } from "@/components/ui";
 import { qk, tools } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
-type Key = Exclude<keyof AdminSettings, "simulator_online" | "sim_speed" | "sim_factor">;
+type Flag = { [K in keyof AdminSettings]: AdminSettings[K] extends boolean ? K : never }[keyof AdminSettings];
+type Option = { key: Exclude<Flag, "simulator_online">; label: string; scope: OptionScope; hint: string };
 
-const GROUPS: { title: string; hint: string; items: [Key, string, string][] }[] = [
+// Sub-settings, one card each. Every option is a statement answered by a "Yes" tick; the hint says
+// what happens ticked and unticked.
+const GROUPS: { title: string; hint: string; options: Option[] }[] = [
   {
     title: "Creating orders",
-    hint: "Orders an admin places for a customer (Admin > Create or simulate).",
-    items: [["create_notify", "Send the usual alerts", "The shop or store is alerted to the new order, as for any order."]],
+    hint: "Orders you place for a customer (Admin > Create or simulate > Create). A real rider or the shop delivers them; their stock moves like any order.",
+    options: [
+      { key: "create_notify", label: "Send alerts to the customer, rider and shop", scope: "Every section", hint: "Ticked: they get the usual push alerts for the new order. Unticked: nobody is alerted." },
+      { key: "create_skip_confirmation", label: "Skip the shop's stock check", scope: "B2B", hint: "Ticked: the order goes straight to the shop as confirmed. Unticked: the shop checks stock first, as for a buyer's order." },
+    ],
   },
   {
     title: "Editing orders",
-    hint: "Changes an admin makes to an order, including delivered ones.",
-    items: [
-      ["edit_update_stock", "Update the stock register", "Changes to items of a delivered order put stock back or take it out, logged in the stock register. Reservations of open orders always follow."],
-      ["edit_notify", "Notify the customer and rider", "A changed status or rider sends the usual push notification."],
+    hint: "Changes you make to an existing order (Edit on the order's page). An edit never changes the stock register; a missing or damaged item is put right by support on the customer's ticket, where the stock change is recorded.",
+    options: [
+      { key: "edit_notify", label: "Tell the customer and rider when I change the status or rider", scope: "Every section", hint: "Ticked: they get the usual push alert. Unticked: the change is silent." },
     ],
   },
   {
     title: "Voiding orders",
-    hint: "A voided order leaves every screen and report; it can be brought back from Voided orders.",
-    items: [["void_update_stock", "Put a delivered order's items back in the stock register", "Off: the stock register is not touched (open orders always release their reservations)."]],
+    hint: "Voiding removes an order from every screen and report; it can be brought back from Voided orders.",
+    options: [
+      { key: "void_update_stock", label: "The items of a delivered order came back to the store", scope: "Real orders", hint: "Ticked: a return line puts them back in stock. Unticked: the sale stays in the stock register. Voiding a simulated order always removes its stock lines, as if it never happened." },
+    ],
   },
   {
-    title: "Ride simulations",
-    hint: "Test environment only. Simulated orders are real orders; a copy of each is kept apart so they can be removed together.",
-    items: [
-      ["sim_notify", "Send real push notifications", "The chosen customer and rider get the alerts a real order sends."],
-      ["sim_skip_stock", "Leave stock and the stock register untouched", "Off: the simulated sale reserves and takes out stock like a real one."],
-      ["sim_hiccups", "Realistic hiccups", "Delays, traffic, a rider waiting at the store, a shop changing a B2B order. Every run is different either way."],
+    title: "Simulations",
+    hint: "Test environment only. Simulated orders look like real orders everywhere. Stock: the sale shows in the stock register and the same quantity is added to the item's latest stock-in line, so the count never changes.",
+    options: [
+      { key: "sim_notify", label: "Send alerts to the chosen customer and rider", scope: "Every section", hint: "Ticked: their phones get the alerts a real order sends. Unticked: no alerts." },
+      { key: "sim_hiccups", label: "Add realistic delays and surprises", scope: "Every section", hint: "Ticked: traffic, a rider waiting at the store, a shop changing a B2B order. Unticked: every step goes smoothly. Times always look real either way." },
     ],
   },
 ];
@@ -62,30 +69,37 @@ export default function SettingsPage() {
     <div className="max-w-3xl space-y-4">
       <div>
         <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-sm text-muted">Defaults for the tick boxes on the admin&apos;s order forms. Every form still lets you change them for that one action.</p>
+        <p className="text-sm text-muted">
+          Where the ticks start on the admin&apos;s order forms. Every form shows the same options, so you can change them for that one action.
+          Brackets say which sections an option is for: 10 min, 2 day, B2B, or 10 min and 2 day (B2C).
+        </p>
       </div>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {GROUPS.map((g) => (
         <Card key={g.title} title={g.title}>
-          <p className="mb-3 text-xs text-muted">{g.hint}</p>
-          <div className="space-y-3">
-            {g.items.map(([key, label, help]) => (
-              <div key={key}>
-                <Checkbox label={label} checked={!!s[key]} disabled={save.isPending} onChange={(e) => save.mutate({ [key]: e.target.checked })} />
-                <p className="ml-6 text-xs text-muted">{help}</p>
-              </div>
+          <p className="mb-4 text-xs text-muted">{g.hint}</p>
+          <div className="space-y-4">
+            {g.options.map((o, i) => (
+              <OptionRow key={o.key} n={i + 1} label={o.label} scope={o.scope} hint={o.hint} checked={!!s[o.key]} disabled={save.isPending} onChange={(v) => save.mutate({ [o.key]: v })} />
             ))}
           </div>
-          {g.title === "Ride simulations" ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Select label="Default speed" value={s.sim_speed} onChange={(e) => save.mutate({ sim_speed: e.target.value as AdminSettings["sim_speed"] })}>
-                <option value="instant">Instant: all at once</option>
-                <option value="adjustable">Adjustable: faster than real life</option>
-                <option value="realistic">Realistic: real time (10-minute orders)</option>
-              </Select>
-              <Field label="Adjustable speed (times faster)" type="number" min={1} max={500} defaultValue={s.sim_factor}
-                onBlur={(e) => Number(e.target.value) !== s.sim_factor && save.mutate({ sim_factor: Math.min(500, Math.max(1, Number(e.target.value) || 10)) })} />
-              <p className={`text-xs sm:col-span-2 ${s.simulator_online ? "text-success" : "text-muted"}`}>
+          {g.title === "Simulations" ? (
+            <div className="mt-5 space-y-3 border-t border-divider pt-4 text-sm">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Select label={`${g.options.length + 1}) Speed for 10-minute orders (10 min)`} value={s.sim_speed} onChange={(e) => save.mutate({ sim_speed: e.target.value as AdminSettings["sim_speed"] })}>
+                  <option value="instant">Instant: finished at once</option>
+                  <option value="adjustable">Adjustable: faster than real life</option>
+                  <option value="realistic">Realistic: real time</option>
+                </Select>
+                <Select label={`${g.options.length + 2}) Speed for 2-day and B2B orders (2 day, B2B)`} value={s.sim_speed_scheduled} onChange={(e) => save.mutate({ sim_speed_scheduled: e.target.value as AdminSettings["sim_speed_scheduled"] })}>
+                  <option value="instant">Instant: finished at once</option>
+                  <option value="adjustable">Adjustable: faster than real life</option>
+                </Select>
+                <Field label={`${g.options.length + 3}) How many times faster is "Adjustable" (Every section)`} type="number" min={1} max={500} defaultValue={s.sim_factor}
+                  onBlur={(e) => Number(e.target.value) !== s.sim_factor && save.mutate({ sim_factor: Math.min(500, Math.max(1, Number(e.target.value) || 10)) })} />
+              </div>
+              <p className="text-xs text-muted">2-day and B2B orders take hours or days in real life, so they have no real-time option.</p>
+              <p className={`text-xs ${s.simulator_online ? "text-success" : "text-muted"}`}>
                 {s.simulator_online ? "The ride simulator is running on the test computer." : "The ride simulator is not running here. It starts with the test environment (npm run test-env -- start)."}
               </p>
             </div>

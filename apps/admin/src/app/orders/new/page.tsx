@@ -1,20 +1,21 @@
 "use client";
 
-import { describeAdminToolsError, type SimEnding, type SimSpeedMode } from "@ration/api";
+import { describeAdminToolsError, type PickPerson, type SimEnding, type SimSpeedMode } from "@ration/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
+import { OptionList, OptionRow } from "@/components/option-row";
 import { SimulationProgress } from "@/components/simulation";
-import { Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
+import { Button, Card, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
 import { admin, qk, tools } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, type PaymentMethod } from "@ration/shared";
 
 type Kind = "dark_store" | "godown" | "retailer";
 const KIND_LABEL: Record<Kind, string> = { dark_store: "10 min (dark store)", godown: "2 day (godown)", retailer: "B2B (retailer)" };
-type Line = { product_id: string; name: string; unit_label: string; mrp: number; price: number; quantity: number; unitPrice: string };
+type Line = { product_id: string; item_code: string; name: string; unit_label: string; mrp: number; price: number; quantity: number; unitPrice: string };
 
 /** Debounced copy of a value (search boxes). */
 function useDebounced<T>(value: T, ms = 300) {
@@ -37,7 +38,7 @@ export default function CreateOrderPage() {
   const [personQuery, setPersonQuery] = useState("");
   const personSearch = useDebounced(personQuery);
   const people = useQuery({ queryKey: ["pick-people", personSearch], queryFn: () => tools.pick.people(personSearch), enabled: adminUser });
-  const [customer, setCustomer] = useState<{ id: string; full_name: string | null; phone: string | null } | null>(null);
+  const [customer, setCustomer] = useState<PickPerson | null>(null);
   const addresses = useQuery({ queryKey: ["pick-addresses", customer?.id], queryFn: () => tools.pick.addresses(customer!.id), enabled: !!customer });
   const [addressId, setAddressId] = useState("");
   const address = addresses.data?.find((a) => a.id === addressId) ?? null;
@@ -66,19 +67,18 @@ export default function CreateOrderPage() {
   const [customerNote, setCustomerNote] = useState("");
   const [tip, setTip] = useState("");
   const [adminNote, setAdminNote] = useState("");
-  const [skipConfirmation, setSkipConfirmation] = useState(false);
   // Tick boxes start from Settings; each form can change them for this one action.
+  const [skipConfirmation, setSkipConfirmation] = useState<boolean | null>(null);
   const [notify, setNotify] = useState<boolean | null>(null);
-  const [skipStock, setSkipStock] = useState<boolean | null>(null);
   const [hiccups, setHiccups] = useState<boolean | null>(null);
   const [speed, setSpeed] = useState<SimSpeedMode | null>(null);
   const [factor, setFactor] = useState<number | null>(null);
   const s = settings.data;
   const notifyValue = notify ?? (mode === "simulate" ? s?.sim_notify : s?.create_notify) ?? true;
-  const skipStockValue = skipStock ?? s?.sim_skip_stock ?? false;
+  const skipConfirmationValue = skipConfirmation ?? s?.create_skip_confirmation ?? false;
   const hiccupsValue = hiccups ?? s?.sim_hiccups ?? true;
-  const speedDefault = s?.sim_speed ?? "adjustable";
-  const speedValue: SimSpeedMode = speed ?? (speedDefault === "realistic" && kind !== "dark_store" ? "adjustable" : speedDefault);
+  const speedDefault: SimSpeedMode = (kind === "dark_store" ? s?.sim_speed : s?.sim_speed_scheduled) ?? "adjustable";
+  const speedValue: SimSpeedMode = speed === "realistic" && kind !== "dark_store" ? speedDefault : (speed ?? speedDefault);
   const factorValue = factor ?? s?.sim_factor ?? 10;
   // Simulation: who delivers, and how it ends
   const [deliveryBy, setDeliveryBy] = useState<"ration" | "shop">("ration");
@@ -94,6 +94,12 @@ export default function CreateOrderPage() {
   const [error, setError] = useState<string | null>(null);
   const [simulationId, setSimulationId] = useState<string | null>(null);
 
+  // B2B needs a GSTIN on both sides.
+  const store = (stores.data ?? []).find((x) => x.id === storeId);
+  const gstinProblem = kind !== "retailer" ? null
+    : customer && !customer.business_profiles?.gstin ? "This customer has no GSTIN. B2B orders need the buyer's GSTIN: they add it at checkout (Your business)."
+      : store && !store.gstin ? "This shop has no GSTIN yet. Add it under Stores (Edit) first."
+        : null;
   const subtotal = useMemo(() => lines.reduce((n, l) => n + (l.unitPrice ? toPaise(l.unitPrice) : l.price) * l.quantity, 0), [lines]);
   const resetLocation = (k: Kind) => {
     setKind(k);
@@ -103,11 +109,11 @@ export default function CreateOrderPage() {
     if (k !== "retailer") setDeliveryBy("ration");
     if (k !== "retailer" && ending === "rejected_by_customer") setEnding("delivered");
   };
-  const addLine = (p: { product_id: string; name: string; unit_label: string; mrp: number; price: number }) =>
+  const addLine = (p: { product_id: string; item_code: string; name: string; unit_label: string; mrp: number; price: number }) =>
     setLines((ls) => (ls.some((l) => l.product_id === p.product_id) ? ls.map((l) => (l.product_id === p.product_id ? { ...l, quantity: l.quantity + 1 } : l)) : [...ls, { ...p, quantity: 1, unitPrice: "" }]));
 
   const items = lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity, ...(l.unitPrice ? { unit_price: toPaise(l.unitPrice) } : {}) }));
-  const ready = !!customer && !!addressId && !!storeId && lines.length > 0 && (mode === "create" || ending !== "delivered" || !!riderId);
+  const ready = !!customer && !!addressId && !!storeId && lines.length > 0 && !gstinProblem && (mode === "create" || ending !== "delivered" || !!riderId);
 
   const create = useMutation({
     mutationFn: () => {
@@ -115,7 +121,7 @@ export default function CreateOrderPage() {
       return tools.orders.create({
         userId: customer!.id, storeId, addressId, items, paymentMethod: payment, paid: payment !== "cod" && paid,
         slotStart: slot?.slot_start ?? null, slotEnd: slot?.slot_end ?? null, customerNote: customerNote || null, tip: toPaise(tip),
-        skipConfirmation, notify: notifyValue, note: adminNote || null,
+        skipConfirmation: skipConfirmationValue, notify: notifyValue, note: adminNote || null,
       });
     },
     onSuccess: (r) => router.push(`/orders/${r.order_id}`),
@@ -128,7 +134,7 @@ export default function CreateOrderPage() {
         items: items.map(({ product_id, quantity }) => ({ product_id, quantity })),
         payment_method: payment, collect_via: collectVia, customer_note: customerNote || null, tip: toPaise(tip),
         delivery: { by: kind === "retailer" ? deliveryBy : "ration", rider_id: riderId || null },
-        speed: { mode: speedValue, factor: factorValue }, ending, hiccups: hiccupsValue, notify: notifyValue, skip_stock: skipStockValue,
+        speed: { mode: speedValue, factor: factorValue }, ending, hiccups: hiccupsValue, notify: notifyValue,
       }),
     onSuccess: (id) => setSimulationId(id),
     onError: (e) => setError(describeAdminToolsError(e)),
@@ -161,6 +167,7 @@ export default function CreateOrderPage() {
           {customer ? (
             <div className="flex items-center gap-3 text-sm">
               <span className="font-semibold">{customer.full_name ?? "Unnamed"}</span><span className="text-muted">{customer.phone}</span>
+              {customer.business_profiles ? <span className="text-xs text-muted">{customer.business_profiles.business_name} · {customer.business_profiles.gstin ? `GSTIN ${customer.business_profiles.gstin}` : "no GSTIN"}</span> : null}
               <Button size="sm" variant="ghost" onClick={() => { setCustomer(null); setAddressId(""); setStoreId(""); }}>Change</Button>
             </div>
           ) : (
@@ -168,7 +175,7 @@ export default function CreateOrderPage() {
               <Field placeholder="Search by name or phone" value={personQuery} onChange={(e) => setPersonQuery(e.target.value)} aria-label="Search customers" />
               <ul className="max-h-56 divide-y divide-divider overflow-y-auto rounded-lg border border-border text-sm">
                 {(people.data ?? []).map((p) => (
-                  <li key={p.id}><button className="flex w-full justify-between px-3 py-2 text-left hover:bg-surface-muted" onClick={() => setCustomer(p)}><span>{p.full_name ?? "Unnamed"} <span className="text-muted">· {p.role}</span></span><span className="text-muted">{p.phone}</span></button></li>
+                  <li key={p.id}><button className="flex w-full justify-between px-3 py-2 text-left hover:bg-surface-muted" onClick={() => setCustomer(p)}><span>{p.full_name ?? "Unnamed"} <span className="text-muted">· {p.role}{p.business_profiles?.gstin ? ` · GSTIN ${p.business_profiles.gstin}` : ""}</span></span><span className="text-muted">{p.phone}</span></button></li>
                 ))}
                 {people.data?.length === 0 ? <li className="px-3 py-2 text-muted">Nobody found.</li> : null}
               </ul>
@@ -197,7 +204,11 @@ export default function CreateOrderPage() {
           <div className="mt-3">
             <Select label={kind === "retailer" ? "Shop" : kind === "godown" ? "Godown" : "Dark store"} value={storeId} onChange={(e) => { setStoreId(e.target.value); setLines([]); }}>
               <option value="">Choose…</option>
-              {locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.code}){l.id === serving.data ? " · serves this address" : ""}{l.is_open ? "" : " · closed"}</option>)}
+              {locations.map((l) => (
+                <option key={l.id} value={l.id} disabled={kind === "retailer" && !l.gstin}>
+                  {l.name} ({l.code}){kind === "retailer" ? (l.gstin ? ` · GSTIN ${l.gstin}` : " · no GSTIN, cannot take orders") : ""}{l.id === serving.data ? " · serves this address" : ""}{l.is_open ? "" : " · closed"}
+                </option>
+              ))}
             </Select>
             {address && kind !== "retailer" && serving.isSuccess && !serving.data ? <p className="mt-1 text-xs text-muted">No {kind === "godown" ? "godown" : "dark store"} covers this address; you can still choose one.</p> : null}
           </div>
@@ -210,15 +221,21 @@ export default function CreateOrderPage() {
             </div>
           ) : null}
           {kind === "godown" && mode === "simulate" ? <p className="mt-2 text-xs text-muted">The simulation picks a recent delivery slot and places the order a day or two before it.</p> : null}
+          {gstinProblem ? <p className="mt-2 text-sm text-danger">{gstinProblem}</p> : null}
         </Card>
 
         <Card title="3. Items">
           {!storeId ? <p className="text-sm text-muted">Choose a location first.</p> : (
             <div className="space-y-3">
-              <Field placeholder="Search this location's products" value={productQuery} onChange={(e) => setProductQuery(e.target.value)} aria-label="Search products" />
-              <ul className="max-h-52 divide-y divide-divider overflow-y-auto rounded-lg border border-border text-sm">
+              <Field placeholder="Search by name or item ID (e.g. GK02-0013)" value={productQuery} onChange={(e) => setProductQuery(e.target.value)} aria-label="Search products by name or item ID" />
+              <p className="text-xs text-muted">
+                {products.isLoading ? "Loading this location's items…" : `${products.data?.length ?? 0} ${productSearch.trim() ? "matching" : ""} items at this location`}
+                {" "}· Item IDs: department + category number + serial (GK02-0013 = Grocery & Kitchen, category 2, item 13); a shop&apos;s own items start with the shop code.
+              </p>
+              <ul className="max-h-80 divide-y divide-divider overflow-y-auto rounded-lg border border-border text-sm">
                 {(products.data ?? []).map((p) => (
                   <li key={p.product_id} className="flex items-center gap-3 px-3 py-1.5">
+                    <span className="w-24 shrink-0 font-mono text-xs text-muted">{p.item_code}</span>
                     <span className="flex-1">{p.name} <span className="text-muted">· {p.unit_label}</span></span>
                     <span className="text-xs text-muted">{kind === "retailer" ? (p.listed ? "listed" : "not listed") : `${p.available} free`}</span>
                     <span className="w-20 text-right">{formatInr(p.price)}</span>
@@ -229,11 +246,12 @@ export default function CreateOrderPage() {
               </ul>
               {lines.length ? (
                 <table className="w-full text-sm">
-                  <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item</th><th>Qty</th><th>Price (₹, empty = location&apos;s)</th><th className="text-right">Line</th><th /></tr></thead>
+                  <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item ID</th><th>Item</th><th>Qty</th><th>Price (₹, empty = location&apos;s)</th><th className="text-right">Line</th><th /></tr></thead>
                   <tbody className="divide-y divide-divider">
                     {lines.map((l) => (
                       <tr key={l.product_id}>
-                        <td className="py-1.5">{l.name} <span className="text-muted">· {l.unit_label}</span></td>
+                        <td className="py-1.5 font-mono text-xs text-muted">{l.item_code}</td>
+                        <td>{l.name} <span className="text-muted">· {l.unit_label}</span></td>
                         <td><input type="number" min={1} max={500} value={l.quantity} onChange={(e) => setLines((ls) => ls.map((x) => (x.product_id === l.product_id ? { ...x, quantity: Math.max(1, Number(e.target.value) || 1) } : x)))} className="h-8 w-16 rounded border border-border px-2" aria-label={`Quantity of ${l.name}`} /></td>
                         <td><input type="number" min={0} step="0.01" placeholder={rupees(l.price)} value={l.unitPrice} onChange={(e) => setLines((ls) => ls.map((x) => (x.product_id === l.product_id ? { ...x, unitPrice: e.target.value } : x)))} className="h-8 w-24 rounded border border-border px-2" aria-label={`Price of ${l.name}`} /> <span className="text-xs text-muted">MRP {rupees(l.mrp)}</span></td>
                         <td className="text-right">{formatInr((l.unitPrice ? toPaise(l.unitPrice) : l.price) * l.quantity)}</td>
@@ -263,7 +281,7 @@ export default function CreateOrderPage() {
               </Select>
             ) : null}
             {payment !== "cod" && mode === "create" ? (
-              <div className="self-end pb-2"><Checkbox label="Already paid (recorded, never charged)" checked={paid} onChange={(e) => setPaid(e.target.checked)} /></div>
+              <div className="self-end pb-2"><OptionRow n={1} label="The customer has already paid" hint="Ticked: recorded as paid, never charged. Unticked: the customer pays in the app." checked={paid} onChange={setPaid} /></div>
             ) : null}
             {payment !== "cod" && mode === "simulate" ? <p className="self-end pb-2 text-xs text-muted">The customer pays online right after ordering (B2B: after the shop confirms), recorded like a real gateway payment.</p> : null}
             <Field label="Note from the customer" value={customerNote} onChange={(e) => setCustomerNote(e.target.value)} />
@@ -303,9 +321,11 @@ export default function CreateOrderPage() {
                 <option value="cancelled_by_store">{kind === "retailer" ? "Shop declines" : "Store cancels"}</option>
                 {kind === "retailer" ? <option value="rejected_by_customer">Shop changes it, customer declines</option> : null}
               </Select>
-              <Checkbox label="Realistic hiccups (delays, traffic, shop changes)" checked={hiccupsValue} onChange={(e) => setHiccups(e.target.checked)} />
-              <Checkbox label="Send real push notifications" checked={notifyValue} onChange={(e) => setNotify(e.target.checked)} />
-              <Checkbox label="Leave stock and the stock register untouched" checked={skipStockValue} onChange={(e) => setSkipStock(e.target.checked)} />
+              <OptionList>
+                <OptionRow n={1} label="Send alerts to the chosen customer and rider" checked={notifyValue} onChange={setNotify} />
+                <OptionRow n={2} label="Add realistic delays and surprises" checked={hiccupsValue} onChange={setHiccups} />
+              </OptionList>
+              <p className="text-xs text-muted">Stock: the sale shows in the stock register and the same quantity is added to the item&apos;s latest stock-in line, so the count does not change.</p>
               {!s?.simulator_online ? <p className="text-xs text-danger">The ride simulator is not running here. It runs with the test environment (npm run test-env -- start).</p> : null}
               {error ? <p className="text-sm text-danger">{error}</p> : null}
               <Button className="w-full" variant="accent" disabled={!ready || !s?.simulator_online || (!!simulationId && !simulate.isError)} loading={simulate.isPending} onClick={() => { setError(null); simulate.mutate(); }}>Start simulation</Button>
@@ -320,8 +340,11 @@ export default function CreateOrderPage() {
         ) : (
           <Card title="Create">
             <div className="space-y-3">
-              {kind === "retailer" ? <Checkbox label="Skip the shop's stock confirmation" checked={skipConfirmation} onChange={(e) => setSkipConfirmation(e.target.checked)} /> : null}
-              <Checkbox label="Send the usual alerts" checked={notifyValue} onChange={(e) => setNotify(e.target.checked)} />
+              <OptionList>
+                <OptionRow n={1} label="Send alerts to the customer, rider and shop" checked={notifyValue} onChange={setNotify} />
+                {kind === "retailer" ? <OptionRow n={2} label="Skip the shop's stock check" scope="B2B" checked={skipConfirmationValue} onChange={setSkipConfirmation} /> : null}
+              </OptionList>
+              <p className="text-xs text-muted">A real rider (or the shop) delivers it in their app: the count goes down and the stock register records the sale, like any order.</p>
               <Field label="Admin note (admin log only)" value={adminNote} onChange={(e) => setAdminNote(e.target.value)} />
               <p className="text-xs text-muted">The order is placed at the chosen location whatever its hours or delivery area. Prices never go above MRP.</p>
               {error ? <p className="text-sm text-danger">{error}</p> : null}

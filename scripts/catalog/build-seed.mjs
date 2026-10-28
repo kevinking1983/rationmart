@@ -105,7 +105,7 @@ for (const level of [0, 1, 2]) {
   const rows = categoryRows.filter((r) => (level === 0 ? r[0] === null : level === 1 ? r[0] !== null && assortment.departments.some((d) => d.slug === r[0]) : r[0] !== null && !assortment.departments.some((d) => d.slug === r[0])));
   for (const chunk of chunks(rows)) {
     if (level === 0) out.push(`insert into public.categories (parent_id, name, slug, sort_order, icon, description, image_url, is_active) values\n${chunk.map((r) => `  (null, ${q(r[1])}, ${q(r[2])}, ${r[3]}, ${q(r[4])}, ${q(r[5])}, ${q(r[6])}, ${r[7]})`).join(",\n")};`);
-    else out.push(`insert into public.categories (parent_id, name, slug, sort_order, icon, description, image_url, is_active)\nselect p.id, v.name, v.slug, v.sort_order, v.icon, v.description, v.image_url, v.is_active from (values\n${chunk.map((r) => `  (${q(r[0])}, ${q(r[1])}, ${q(r[2])}, ${r[3]}, ${q(r[4])}, ${q(r[5])}, ${q(r[6])}, ${r[7]})`).join(",\n")}\n) as v(parent_slug, name, slug, sort_order, icon, description, image_url, is_active)\njoin public.categories p on p.slug = v.parent_slug;`);
+    else out.push(`insert into public.categories (parent_id, name, slug, sort_order, icon, description, image_url, is_active)\nselect p.id, v.name, v.slug, v.sort_order, v.icon, v.description, v.image_url, v.is_active from (values\n${chunk.map((r) => `  (${q(r[0])}, ${q(r[1])}, ${q(r[2])}, ${r[3]}, ${q(r[4])}, ${q(r[5])}, ${q(r[6])}, ${r[7]})`).join(",\n")}\n) as v(parent_slug, name, slug, sort_order, icon, description, image_url, is_active)\njoin public.categories p on p.slug = v.parent_slug\norder by p.sort_order, v.sort_order;`);
   }
 }
 

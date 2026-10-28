@@ -196,7 +196,13 @@ export const describeOrderError = (e: unknown): string => {
       case "SLOT_FULL":
         return "That delivery slot is no longer available. Choose another one.";
       case "BUSINESS_PROFILE_REQUIRED":
-        return "Add your business name before ordering from B2B.";
+        return "Add your business name and GSTIN before ordering from B2B.";
+      case "BUYER_GSTIN_REQUIRED":
+        return "Add your GSTIN before ordering from B2B: shops bill B2B orders with GST.";
+      case "SHOP_GSTIN_REQUIRED":
+        return "This shop cannot take orders until it adds its GSTIN. Choose another shop.";
+      case "GSTIN_REQUIRED":
+        return "Enter your 15-character GSTIN.";
       case "BELOW_MINIMUM":
         return `This shop's minimum order is ${/^\d+$/.test(e.message) ? formatInr(Number(e.message)) : "higher"}. Add more items.`;
       case "PAYMENT_METHOD_NOT_ALLOWED":

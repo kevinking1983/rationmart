@@ -130,6 +130,8 @@ export interface ProductImportResult {
 
 export interface ProductRow {
   id: string;
+  /** Readable item ID, set by the database (GK02-0013; a shop's own items start with the shop code). */
+  item_code?: string | null;
   category_id: string;
   brand_id: string | null;
   name: string;
@@ -299,10 +301,10 @@ export const createAdminApi = (client: Client) => ({
     },
     list: (): Promise<ProductRow[]> =>
       fetchAll<ProductRow>((from, to) =>
-        client.from("products").select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").order("name").order("id").range(from, to),
+        client.from("products").select("id, item_code, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").order("name").order("id").range(from, to),
       ),
     upsert: async (row: Partial<ProductRow> & Pick<ProductRow, "name" | "slug" | "category_id" | "unit_label" | "mrp" | "price">): Promise<ProductRow> => {
-      const { data, error } = await client.from("products").upsert(row).select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").single();
+      const { data, error } = await client.from("products").upsert(row).select("id, item_code, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").single();
       if (error) throw error;
       return data as ProductRow;
     },
@@ -483,7 +485,7 @@ export const createAdminApi = (client: Client) => ({
   retailers: {
     /** A shop's own items, for admins to review (and hide). */
     shopItems: async (storeId: string): Promise<ProductRow[]> => {
-      const { data, error } = await client.from("products").select("id, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").eq("owner_store_id", storeId).order("name");
+      const { data, error } = await client.from("products").select("id, item_code, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").eq("owner_store_id", storeId).order("name");
       if (error) throw error;
       return (data ?? []) as ProductRow[];
     },

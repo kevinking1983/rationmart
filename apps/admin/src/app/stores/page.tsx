@@ -51,8 +51,8 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
         const gstin = (f.gstin ?? "").trim().toUpperCase();
         if (!inRange(f.confirm_minutes ?? 180, 5, 1440)) throw new Error("Time to confirm must be 5 to 1440 minutes");
         if (contactPhone && !/^[6-9]\d{9}$/.test(contactPhone)) throw new Error("Enter a 10-digit contact number, or leave it empty");
-        if (gstin && !GSTIN_PATTERN.test(gstin)) throw new Error("Enter a valid 15-character GSTIN, or leave it empty");
-        Object.assign(retailer, { delivery_mode: f.delivery_mode ?? "ration", order_mode: f.order_mode ?? "review", confirm_minutes: f.confirm_minutes ?? 180, contact_phone: contactPhone ? `91${contactPhone}` : null, gstin: gstin || null });
+        if (!GSTIN_PATTERN.test(gstin)) throw new Error("Enter the shop's 15-character GSTIN (for example 29ABCDE1234F1Z5). B2B shops need one");
+        Object.assign(retailer, { delivery_mode: f.delivery_mode ?? "ration", order_mode: f.order_mode ?? "review", confirm_minutes: f.confirm_minutes ?? 180, contact_phone: contactPhone ? `91${contactPhone}` : null, gstin });
       }
       return admin.stores.upsert({ ...f, ...retailer, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat, lng, min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
     },
@@ -118,7 +118,7 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
           </Select>
           {(f.order_mode ?? "review") === "review" ? <Field label="Minutes to confirm an order" value={String(f.confirm_minutes ?? 180)} onChange={num("confirm_minutes")} inputMode="numeric" /> : null}
           <Field label="Contact phone" value={contactPhone} onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, "").slice(-10))} inputMode="numeric" maxLength={10} placeholder="10-digit mobile" />
-          <Field label="GSTIN" value={f.gstin ?? ""} onChange={(e) => setF({ ...f, gstin: e.target.value.toUpperCase() })} maxLength={15} placeholder="Optional" />
+          <Field label="GSTIN (required)" value={f.gstin ?? ""} onChange={(e) => setF({ ...f, gstin: e.target.value.toUpperCase() })} maxLength={15} placeholder="29ABCDE1234F1Z5" />
         </>
       ) : null}
       <Field label="Minimum order (₹)" value={fees.min} onChange={(e) => setFees({ ...fees, min: e.target.value })} inputMode="decimal" />
@@ -320,7 +320,7 @@ export default function StoresPage() {
       {stores.isLoading ? <Spinner /> : (
         <Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "Open", ""]}>
           {(stores.data ?? []).map((s) => (
-            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span></td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{s.opens_at.slice(0, 5)}–{s.closes_at.slice(0, 5)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.is_open ? "Yes" : "No"}</td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" onClick={() => openShop(s)}>Open shop</Button> : null}<Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
+            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span></td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{s.opens_at.slice(0, 5)}–{s.closes_at.slice(0, 5)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.kind === "retailer" && !s.gstin ? <span className="text-danger">No: GSTIN missing</span> : s.is_open ? "Yes" : "No"}</td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" onClick={() => openShop(s)}>Open shop</Button> : null}<Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
           ))}
         </Table>
       )}

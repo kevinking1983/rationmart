@@ -113,14 +113,14 @@ isOneToOne: true
                   ]
                 },"categories": {
                   Row: {
-                    "description": string | null,"icon": string | null,"id": string,"image_url": string | null,"is_active": boolean,"name": string,"owner_store_id": string | null,"parent_id": string | null,"slug": string,"sort_order": number
+                    "code": string | null,"description": string | null,"icon": string | null,"id": string,"image_url": string | null,"is_active": boolean,"name": string,"owner_store_id": string | null,"parent_id": string | null,"slug": string,"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "description"?: string | null,"icon"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean,"name": string,"owner_store_id"?: string | null,"parent_id"?: string | null,"slug": string,"sort_order"?: number
+                    "code"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean,"name": string,"owner_store_id"?: string | null,"parent_id"?: string | null,"slug": string,"sort_order"?: number
                   }
                   Update: {
-                    "description"?: string | null,"icon"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean,"name"?: string,"owner_store_id"?: string | null,"parent_id"?: string | null,"slug"?: string,"sort_order"?: number
+                    "code"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: string,"image_url"?: string | null,"is_active"?: boolean,"name"?: string,"owner_store_id"?: string | null,"parent_id"?: string | null,"slug"?: string,"sort_order"?: number
                   }
                   Relationships: [
                     {
@@ -413,14 +413,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "admin_hidden": boolean,"brand_id": string | null,"category_id": string,"created_at": string,"description": string | null,"hsn_code": string | null,"id": string,"image_credit": string | null,"images": (string)[],"is_active": boolean,"is_veg": boolean | null,"mrp": number,"name": string,"orderable": boolean,"owner_store_id": string | null,"price": number,"rating_avg": number | null,"rating_count": number,"search_text": unknown | null,"slug": string,"tags": (string)[],"tax_rate": number,"unit_label": string,"updated_at": string
+                    "admin_hidden": boolean,"brand_id": string | null,"category_id": string,"created_at": string,"description": string | null,"hsn_code": string | null,"id": string,"image_credit": string | null,"images": (string)[],"is_active": boolean,"is_veg": boolean | null,"item_code": string | null,"mrp": number,"name": string,"orderable": boolean,"owner_store_id": string | null,"price": number,"rating_avg": number | null,"rating_count": number,"search_text": unknown | null,"slug": string,"tags": (string)[],"tax_rate": number,"unit_label": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_hidden"?: boolean,"brand_id"?: string | null,"category_id": string,"created_at"?: string,"description"?: string | null,"hsn_code"?: string | null,"id"?: string,"image_credit"?: string | null,"images"?: (string)[],"is_active"?: boolean,"is_veg"?: boolean | null,"mrp": number,"name": string,"orderable"?: boolean,"owner_store_id"?: string | null,"price": number,"rating_avg"?: number | null,"rating_count"?: number,"search_text"?: unknown | null,"slug": string,"tags"?: (string)[],"tax_rate"?: number,"unit_label": string,"updated_at"?: string
+                    "admin_hidden"?: boolean,"brand_id"?: string | null,"category_id": string,"created_at"?: string,"description"?: string | null,"hsn_code"?: string | null,"id"?: string,"image_credit"?: string | null,"images"?: (string)[],"is_active"?: boolean,"is_veg"?: boolean | null,"item_code"?: string | null,"mrp": number,"name": string,"orderable"?: boolean,"owner_store_id"?: string | null,"price": number,"rating_avg"?: number | null,"rating_count"?: number,"search_text"?: unknown | null,"slug": string,"tags"?: (string)[],"tax_rate"?: number,"unit_label": string,"updated_at"?: string
                   }
                   Update: {
-                    "admin_hidden"?: boolean,"brand_id"?: string | null,"category_id"?: string,"created_at"?: string,"description"?: string | null,"hsn_code"?: string | null,"id"?: string,"image_credit"?: string | null,"images"?: (string)[],"is_active"?: boolean,"is_veg"?: boolean | null,"mrp"?: number,"name"?: string,"orderable"?: boolean,"owner_store_id"?: string | null,"price"?: number,"rating_avg"?: number | null,"rating_count"?: number,"search_text"?: unknown | null,"slug"?: string,"tags"?: (string)[],"tax_rate"?: number,"unit_label"?: string,"updated_at"?: string
+                    "admin_hidden"?: boolean,"brand_id"?: string | null,"category_id"?: string,"created_at"?: string,"description"?: string | null,"hsn_code"?: string | null,"id"?: string,"image_credit"?: string | null,"images"?: (string)[],"is_active"?: boolean,"is_veg"?: boolean | null,"item_code"?: string | null,"mrp"?: number,"name"?: string,"orderable"?: boolean,"owner_store_id"?: string | null,"price"?: number,"rating_avg"?: number | null,"rating_count"?: number,"search_text"?: unknown | null,"slug"?: string,"tags"?: (string)[],"tax_rate"?: number,"unit_label"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -827,14 +827,14 @@ isOneToOne: true
                   ]
                 },"voided_orders": {
                   Row: {
-                    "id": string,"order_created_at": string | null,"order_id": string,"order_number": string,"reason": string | null,"snapshot": Json,"status": string | null,"stock_returned": boolean,"store_id": string | null,"total": number | null,"user_id": string | null,"voided_at": string,"voided_by": string | null
+                    "id": string,"order_created_at": string | null,"order_id": string,"order_number": string,"reason": string | null,"simulated": boolean,"snapshot": Json,"status": string | null,"stock_returned": boolean,"store_id": string | null,"total": number | null,"user_id": string | null,"voided_at": string,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"order_created_at"?: string | null,"order_id": string,"order_number": string,"reason"?: string | null,"snapshot": Json,"status"?: string | null,"stock_returned"?: boolean,"store_id"?: string | null,"total"?: number | null,"user_id"?: string | null,"voided_at"?: string,"voided_by"?: string | null
+                    "id"?: string,"order_created_at"?: string | null,"order_id": string,"order_number": string,"reason"?: string | null,"simulated"?: boolean,"snapshot": Json,"status"?: string | null,"stock_returned"?: boolean,"store_id"?: string | null,"total"?: number | null,"user_id"?: string | null,"voided_at"?: string,"voided_by"?: string | null
                   }
                   Update: {
-                    "id"?: string,"order_created_at"?: string | null,"order_id"?: string,"order_number"?: string,"reason"?: string | null,"snapshot"?: Json,"status"?: string | null,"stock_returned"?: boolean,"store_id"?: string | null,"total"?: number | null,"user_id"?: string | null,"voided_at"?: string,"voided_by"?: string | null
+                    "id"?: string,"order_created_at"?: string | null,"order_id"?: string,"order_number"?: string,"reason"?: string | null,"simulated"?: boolean,"snapshot"?: Json,"status"?: string | null,"stock_returned"?: boolean,"store_id"?: string | null,"total"?: number | null,"user_id"?: string | null,"voided_at"?: string,"voided_by"?: string | null
                   }
                   Relationships: [
                     
@@ -863,6 +863,20 @@ isOneToOne: true
                   }
                   Update: {
                     "created_at"?: string,"order_id"?: string,"order_number"?: string,"simulation_id"?: string | null,"snapshot"?: Json | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"simulated_stock_offsets": {
+                  Row: {
+                    "created_at": string,"id": string,"influx_created": boolean,"influx_id": string,"movement_id": string,"order_id": string,"order_number": string,"quantity": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"influx_created"?: boolean,"influx_id": string,"movement_id": string,"order_id": string,"order_number": string,"quantity": number
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"influx_created"?: boolean,"influx_id"?: string,"movement_id"?: string,"order_id"?: string,"order_number"?: string,"quantity"?: number
                   }
                   Relationships: [
                     
@@ -927,6 +941,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"admin_pick_products":
+{ Args: { "p_store_id": string; "p_query"?: string; "p_limit"?: number }; Returns: { product_id: string; item_code: string; name: string; unit_label: string; mrp: number; price: number; available: number; listed: boolean }[]
+                           },
 "sim_run_step":
 { Args: { "p_id": string; "p_step": Json }; Returns: Json
                            },
@@ -946,7 +963,7 @@ isOneToOne: false
 { Args: { "p_config": Json }; Returns: string
                            },
 "admin_void_simulated":
-{ Args: { "p_update_stock"?: boolean }; Returns: number
+{ Args: never; Returns: number
                            },
 "admin_unvoid_order":
 { Args: { "p_void_id": string }; Returns: string

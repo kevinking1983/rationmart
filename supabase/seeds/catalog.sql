@@ -37,7 +37,8 @@ select p.id, v.name, v.slug, v.sort_order, v.icon, v.description, v.image_url, v
   ('household-essentials', 'Cleaners & Repellents', 'cleaners-repellents', 1, '🧽', 'Repellents & Disinfectants, Detergent Powder & Bars, Liquid Detergents, Laundry Additives, Dishwashing Gels & Bars, Dishwashing Accessories', 'https://images.openproductsfacts.org/images/products/890/910/600/6478/front_en.7.400.jpg', true),
   ('household-essentials', 'Stationery & Games', 'stationery-games', 2, '✏️', 'Notebooks & Diaries, Pens & Pencils, Toys & Games, Glue & Tape, Books & Magazines, Bags & School Needs', 'https://images.openproductsfacts.org/images/products/406/403/519/4673/front_it.3.400.jpg', true)
 ) as v(parent_slug, name, slug, sort_order, icon, description, image_url, is_active)
-join public.categories p on p.slug = v.parent_slug;
+join public.categories p on p.slug = v.parent_slug
+order by p.sort_order, v.sort_order;
 
 insert into public.categories (parent_id, name, slug, sort_order, icon, description, image_url, is_active)
 select p.id, v.name, v.slug, v.sort_order, v.icon, v.description, v.image_url, v.is_active from (values
@@ -268,7 +269,8 @@ select p.id, v.name, v.slug, v.sort_order, v.icon, v.description, v.image_url, v
   ('stationery-games', 'Sports & Gym', 'stationery-games-sports-gym', 11, null, null, null, true),
   ('stationery-games', 'Shoe Polish & Brush', 'stationery-games-shoe-polish-brush', 12, null, null, null, true)
 ) as v(parent_slug, name, slug, sort_order, icon, description, image_url, is_active)
-join public.categories p on p.slug = v.parent_slug;
+join public.categories p on p.slug = v.parent_slug
+order by p.sort_order, v.sort_order;
 
 
 -- Brands

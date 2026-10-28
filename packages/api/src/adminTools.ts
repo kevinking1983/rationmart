@@ -6,12 +6,16 @@ import { errorMessage } from "./errors";
 /** Tick-box defaults for the admin's order forms (Business Console > Settings). */
 export interface AdminSettings {
   create_notify: boolean;
+  /** B2B: new admin orders skip the shop's stock check. */
+  create_skip_confirmation: boolean;
   edit_notify: boolean;
-  edit_update_stock: boolean;
+  /** Real orders only. */
   void_update_stock: boolean;
   sim_notify: boolean;
-  sim_skip_stock: boolean;
+  /** 10-minute orders. */
   sim_speed: SimSpeedMode;
+  /** 2-day and B2B orders (no real-time option). */
+  sim_speed_scheduled: Exclude<SimSpeedMode, "realistic">;
   sim_factor: number;
   sim_hiccups: boolean;
   /** Read-only: the ride simulator on the test computer has reported in during the last 90 s. */
@@ -62,7 +66,6 @@ export interface SimulationConfig {
   ending: SimEnding;
   hiccups: boolean;
   notify: boolean;
-  skip_stock: boolean;
 }
 
 export interface SimulationRow {
@@ -99,6 +102,8 @@ export interface VoidedOrderRow {
   total: number | null;
   order_created_at: string | null;
   stock_returned: boolean;
+  /** Voided from the simulated orders (kept in their own list). */
+  simulated: boolean;
   reason: string | null;
   voided_at: string;
   profiles: { full_name: string | null; phone: string | null } | null;
@@ -110,6 +115,26 @@ export interface SimulatedOrderRow {
   simulation_id: string | null;
   created_at: string;
   snapshot: { order?: { status?: string; total?: number; channel?: string } } | null;
+}
+
+export interface PickPerson {
+  id: string;
+  full_name: string | null;
+  phone: string | null;
+  role: string;
+  business_profiles: { business_name: string; gstin: string | null } | null;
+}
+
+export interface PickProduct {
+  product_id: string;
+  /** Readable item ID: department + category number + serial (GK02-0013), or the shop code for a shop's own item. */
+  item_code: string;
+  name: string;
+  unit_label: string;
+  mrp: number;
+  price: number;
+  available: number;
+  listed: boolean;
 }
 
 const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> => {
@@ -145,15 +170,17 @@ export const createAdminToolsApi = (client: Client) => ({
           p_note: i.note ?? undefined,
         }),
       )) as unknown as { order_id: string; order_number: string; status: string; total: number },
-    /** fields: see public.admin_update_order. items replaces the whole list when given. */
-    update: (orderId: string, input: { fields?: Record<string, unknown>; items?: AdminOrderItemInput[] | null; events?: { id: string; created_at?: string; note?: string | null }[] | null; updateStock?: boolean; notify?: boolean; note?: string | null }) =>
+    /**
+     * fields: see public.admin_update_order. items replaces the whole list when given. An edit never
+     * moves a real order's stock register (support records corrections on the customer's ticket).
+     */
+    update: (orderId: string, input: { fields?: Record<string, unknown>; items?: AdminOrderItemInput[] | null; events?: { id: string; created_at?: string; note?: string | null }[] | null; notify?: boolean; note?: string | null }) =>
       ok(
         client.rpc("admin_update_order", {
           p_order_id: orderId,
           p_fields: (input.fields ?? {}) as Json,
           p_items: (input.items ?? undefined) as Json | undefined,
           p_events: (input.events ?? undefined) as Json | undefined,
-          p_update_stock: input.updateStock ?? false,
           p_notify: input.notify ?? false,
           p_note: input.note ?? undefined,
         }),
@@ -162,19 +189,24 @@ export const createAdminToolsApi = (client: Client) => ({
       ok(client.rpc("admin_void_order", { p_order_id: orderId, p_reason: reason ?? undefined, p_update_stock: updateStock })) as Promise<string>,
     unvoid: (voidId: string) => ok(client.rpc("admin_unvoid_order", { p_void_id: voidId })) as Promise<string>,
     voided: (): Promise<VoidedOrderRow[]> =>
-      ok(client.from("voided_orders").select("id, order_id, order_number, status, total, order_created_at, stock_returned, reason, voided_at, profiles!voided_orders_voided_by_fkey(full_name, phone)").order("voided_at", { ascending: false }).limit(500)) as unknown as Promise<VoidedOrderRow[]>,
+      ok(client.from("voided_orders").select("id, order_id, order_number, status, total, order_created_at, stock_returned, simulated, reason, voided_at, profiles!voided_orders_voided_by_fkey(full_name, phone)").order("voided_at", { ascending: false }).limit(500)) as unknown as Promise<VoidedOrderRow[]>,
     simulated: (): Promise<SimulatedOrderRow[]> =>
       ok(client.from("simulated_orders").select("order_id, order_number, simulation_id, created_at, snapshot").order("created_at", { ascending: false }).limit(500)) as unknown as Promise<SimulatedOrderRow[]>,
-    voidSimulated: (updateStock: boolean) => ok(client.rpc("admin_void_simulated", { p_update_stock: updateStock })) as Promise<number>,
+    /** Their stock lines go with them, as if they never happened. */
+    voidSimulated: () => ok(client.rpc("admin_void_simulated")) as Promise<number>,
+    /** A simulated order keeps stock where it was, so edits and voids have no stock tick box. */
+    isSimulated: async (orderId: string): Promise<boolean> =>
+      !!(await ok(client.from("simulated_orders").select("order_id").eq("order_id", orderId).maybeSingle())),
   },
 
   /** Lookups for the Create order form. */
   pick: {
-    people: async (query: string): Promise<{ id: string; full_name: string | null; phone: string | null; role: string }[]> => {
+    /** People to order for; business_profiles is their B2B business (a GSTIN is needed for B2B). */
+    people: async (query: string): Promise<PickPerson[]> => {
       const q = query.trim().replace(/[%,()]/g, "");
-      let req = client.from("profiles").select("id, full_name, phone, role").order("full_name").limit(25);
+      let req = client.from("profiles").select("id, full_name, phone, role, business_profiles(business_name, gstin)").order("full_name").limit(25);
       if (q) req = req.or(`phone.ilike.%${q.replace(/\D/g, "") || q}%,full_name.ilike.%${q}%`);
-      return (await ok(req)) as unknown as { id: string; full_name: string | null; phone: string | null; role: string }[];
+      return (await ok(req)) as unknown as PickPerson[];
     },
     addresses: async (userId: string): Promise<{ id: string; label: string; line1: string; line2: string | null; city: string; pincode: string; lat: number; lng: number }[]> =>
       (await ok(client.from("addresses").select("id, label, line1, line2, city, pincode, lat, lng").eq("user_id", userId).order("created_at"))) as unknown as { id: string; label: string; line1: string; line2: string | null; city: string; pincode: string; lat: number; lng: number }[],
@@ -184,14 +216,9 @@ export const createAdminToolsApi = (client: Client) => ({
       const rows = (data ?? []) as unknown as { id: string; channel: string }[];
       return rows.find((r) => r.channel === (kind === "dark_store" ? "ten_min" : "two_day"))?.id ?? null;
     },
-    products: async (storeId: string, query: string): Promise<{ product_id: string; name: string; unit_label: string; mrp: number; price: number; available: number; listed: boolean }[]> => {
-      let req = client.from("inventory").select("product_id, quantity, reserved, price_override, listed, products!inner(name, unit_label, mrp, price, is_active)").eq("store_id", storeId).eq("products.is_active", true).limit(30);
-      if (query.trim()) req = req.ilike("products.name", `%${query.trim().replace(/[%,]/g, "")}%`);
-      const rows = (await ok(req)) as unknown as { product_id: string; quantity: number; reserved: number; price_override: number | null; listed: boolean; products: { name: string; unit_label: string; mrp: number; price: number } }[];
-      return rows
-        .map((r) => ({ product_id: r.product_id, name: r.products.name, unit_label: r.products.unit_label, mrp: r.products.mrp, price: r.price_override ?? r.products.price, available: r.quantity - r.reserved, listed: r.listed }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-    },
+    /** The location's whole inventory, or the items matching a name, item ID (GK02-0013) or product id. */
+    products: async (storeId: string, query: string): Promise<PickProduct[]> =>
+      ((await ok(client.rpc("admin_pick_products", { p_store_id: storeId, p_query: query.trim() || undefined }))) ?? []) as unknown as PickProduct[],
     slots: async (storeId: string): Promise<{ slot_start: string; slot_end: string; remaining: number }[]> =>
       ((await ok(client.rpc("available_slots", { p_store_id: storeId }))) ?? []) as unknown as { slot_start: string; slot_end: string; remaining: number }[],
     /** A shop's own people (owner, staff, delivery partners), for "delivered by the shop". */
@@ -247,6 +274,9 @@ export const describeAdminToolsError = (e: unknown): string => {
     NOT_A_RIDER: "That person cannot be the rider.",
     PAYMENT_METHOD_NOT_ALLOWED: "Choose another payment method.",
     INVALID_SETTING: "That setting is not allowed.",
+    BUYER_GSTIN_REQUIRED: "This customer has no GSTIN. B2B orders need the buyer's GSTIN: they add it at checkout (Your business).",
+    SHOP_GSTIN_REQUIRED: "This shop has no GSTIN yet. Add it under Stores (Edit) before it takes B2B orders.",
+    GSTIN_REQUIRED: "A GSTIN is required.",
   };
   if (m.startsWith("ABOVE_MRP:")) return `${m.slice(10)}: the price cannot be above MRP.`;
   if (m.startsWith("PRODUCT_UNAVAILABLE")) return "One of the products no longer exists.";
