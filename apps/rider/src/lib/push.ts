@@ -27,7 +27,7 @@ export const registerForPush = async (userId: string): Promise<void> => {
       await Notifications.setNotificationChannelAsync("orders", {
         name: "Order updates",
         importance: AndroidImportance.HIGH,
-        sound: "default",
+        // No `sound`: the channel then uses the phone's default notification sound.
         lightColor: "#D9A441",
       });
     }
@@ -38,6 +38,8 @@ export const registerForPush = async (userId: string): Promise<void> => {
     await supabase.from("push_tokens").upsert({ user_id: userId, token, platform: Platform.OS === "ios" ? "ios" : "android", updated_at: new Date().toISOString() });
     registeredToken = token;
   } catch (e) {
+    // A build made on a computer without google-services.json has no Firebase: push is simply off there.
+    if (/FirebaseApp is not initialized|Firebase Messaging/i.test(String(e))) return;
     console.warn("push registration failed", e);
   }
 };

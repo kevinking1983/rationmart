@@ -184,8 +184,18 @@ or two. Keep that window open: after `git pull`, press `r` in it and the app rel
 code. Run `npx expo run:android` again only when told the native parts changed. For the delivery
 app, in a second window: `cd apps\rider` then `npx expo run:android --port 8082`.
 
-In the emulator, set the location to your test area (the **...** button beside the emulator >
-**Location**), so the apps find your store.
+The emulator has no GPS and never uses the computer's location: it reports California until told
+otherwise. Set it to your test area with the **...** button beside the emulator > **Location** >
+**Set location**, or in PowerShell (longitude first): `adb emu geo fix 78.4867 17.3850`.
+
+**On your own phone (real GPS).** Turn on Developer options and USB debugging on the phone, connect
+it by USB, accept "Allow USB debugging?", check `adb devices` lists it, close the emulator, then
+run `npx expo run:android --device` in `apps\mobile` (the first build for a phone takes 10 to 15
+minutes). The phone uses the same Metro window: press `r` there to reload.
+
+Push notifications need Firebase, which builds made on this computer leave out (the app just skips
+push). To include it, set the path to your google-services.json before building:
+`$env:GOOGLE_SERVICES_JSON = "C:\path\to\google-services.json"`, then `npx expo run:android`.
 
 ## Step 6. Push notifications (once, before building the apps)
 
