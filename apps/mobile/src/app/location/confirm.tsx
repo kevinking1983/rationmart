@@ -59,7 +59,9 @@ export default function ConfirmLocationScreen() {
           <PinMapOrNothing center={{ lat: location.lat, lng: location.lng }} onMove={pinMoved} zoom={zoom ? Number(zoom) : undefined} onLocate={() => void locate()} locating={locating} />
         ) : (
           <View style={styles.noMap}>
-            <Ionicons name="location" size={56} color={serviceable ? colors.primary : colors.danger} />
+            <Ionicons name="map-outline" size={44} color={colors.textMuted} />
+            <Typography variant="label" weight="semibold" center>The map could not load on this phone</Typography>
+            <Typography variant="caption" tone="muted" center>The address below is where we will deliver. Search again to pick another place.</Typography>
           </View>
         )}
         <Pressable
@@ -135,7 +137,7 @@ export default function ConfirmLocationScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   mapArea: { flex: 1, minHeight: 240 },
-  noMap: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryTint },
+  noMap: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.xl, backgroundColor: colors.primaryTint },
   back: {
     position: "absolute",
     left: spacing.md,

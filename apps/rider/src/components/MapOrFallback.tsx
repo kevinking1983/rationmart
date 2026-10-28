@@ -16,7 +16,9 @@ const loadMap = (): ComponentType<Props> | null => {
     require("@maplibre/maplibre-react-native");
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return (require("./DeliveryMap") as { DeliveryMap: ComponentType<Props> }).DeliveryMap;
-  } catch {
+  } catch (e) {
+    // Shows in the Metro window: tells why the map is missing from this build.
+    if (__DEV__) console.warn("In-app delivery map unavailable:", e);
     return null;
   }
 };
