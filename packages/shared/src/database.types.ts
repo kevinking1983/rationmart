@@ -1007,6 +1007,104 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"suppliers": {
+                  Row: {
+                    "address": string | null,"contact_name": string | null,"created_at": string,"email": string | null,"gstin": string | null,"id": string,"is_active": boolean,"lead_time_days": number,"min_order_value": number,"name": string,"notes": string | null,"payment_terms_days": number,"phone": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"contact_name"?: string | null,"created_at"?: string,"email"?: string | null,"gstin"?: string | null,"id"?: string,"is_active"?: boolean,"lead_time_days"?: number,"min_order_value"?: number,"name": string,"notes"?: string | null,"payment_terms_days"?: number,"phone"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string | null,"contact_name"?: string | null,"created_at"?: string,"email"?: string | null,"gstin"?: string | null,"id"?: string,"is_active"?: boolean,"lead_time_days"?: number,"min_order_value"?: number,"name"?: string,"notes"?: string | null,"payment_terms_days"?: number,"phone"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"supplier_products": {
+                  Row: {
+                    "case_size": number,"is_preferred": boolean,"last_price": number | null,"min_order_qty": number,"price_updated_at": string | null,"product_id": string,"supplier_code": string | null,"supplier_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "case_size"?: number,"is_preferred"?: boolean,"last_price"?: number | null,"min_order_qty"?: number,"price_updated_at"?: string | null,"product_id": string,"supplier_code"?: string | null,"supplier_id": string
+                  }
+                  Update: {
+                    "case_size"?: number,"is_preferred"?: boolean,"last_price"?: number | null,"min_order_qty"?: number,"price_updated_at"?: string | null,"product_id"?: string,"supplier_code"?: string | null,"supplier_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"supplier_price_history": {
+                  Row: {
+                    "id": number,"previous_price": number | null,"product_id": string,"purchase_order_id": string | null,"recorded_at": string,"supplier_id": string,"unit_price": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: number,"previous_price"?: number | null,"product_id": string,"purchase_order_id"?: string | null,"recorded_at"?: string,"supplier_id": string,"unit_price": number
+                  }
+                  Update: {
+                    "id"?: number,"previous_price"?: number | null,"product_id"?: string,"purchase_order_id"?: string | null,"recorded_at"?: string,"supplier_id"?: string,"unit_price"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"purchase_orders": {
+                  Row: {
+                    "closed_at": string | null,"created_at": string,"created_by": string | null,"expected_at": string | null,"id": string,"notes": string | null,"po_number": string,"sent_at": string | null,"status": string,"store_id": string,"supplier_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"expected_at"?: string | null,"id"?: string,"notes"?: string | null,"po_number"?: string,"sent_at"?: string | null,"status"?: string,"store_id": string,"supplier_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"expected_at"?: string | null,"id"?: string,"notes"?: string | null,"po_number"?: string,"sent_at"?: string | null,"status"?: string,"store_id"?: string,"supplier_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"purchase_order_lines": {
+                  Row: {
+                    "id": string,"product_id": string,"purchase_order_id": string,"quantity_ordered": number,"quantity_received": number,"quantity_rejected": number,"unit_price": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"product_id": string,"purchase_order_id": string,"quantity_ordered": number,"quantity_received"?: number,"quantity_rejected"?: number,"unit_price"?: number | null
+                  }
+                  Update: {
+                    "id"?: string,"product_id"?: string,"purchase_order_id"?: string,"quantity_ordered"?: number,"quantity_received"?: number,"quantity_rejected"?: number,"unit_price"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"purchase_receipts": {
+                  Row: {
+                    "bill_reference": string | null,"days_late": number | null,"id": string,"lines": Json,"note": string | null,"purchase_order_id": string,"received_at": string,"received_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bill_reference"?: string | null,"days_late"?: number | null,"id"?: string,"lines": Json,"note"?: string | null,"purchase_order_id": string,"received_at"?: string,"received_by"?: string | null
+                  }
+                  Update: {
+                    "bill_reference"?: string | null,"days_late"?: number | null,"id"?: string,"lines"?: Json,"note"?: string | null,"purchase_order_id"?: string,"received_at"?: string,"received_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"supplier_claims": {
+                  Row: {
+                    "amount": number,"batch_id": string | null,"closed_at": string | null,"created_at": string,"created_by": string | null,"credited_amount": number | null,"id": string,"notes": string | null,"product_id": string | null,"purchase_order_id": string | null,"quantity": number | null,"reason": string,"reference": string | null,"status": string,"store_id": string | null,"supplier_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount"?: number,"batch_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"credited_amount"?: number | null,"id"?: string,"notes"?: string | null,"product_id"?: string | null,"purchase_order_id"?: string | null,"quantity"?: number | null,"reason": string,"reference"?: string | null,"status"?: string,"store_id"?: string | null,"supplier_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"batch_id"?: string | null,"closed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"credited_amount"?: number | null,"id"?: string,"notes"?: string | null,"product_id"?: string | null,"purchase_order_id"?: string | null,"quantity"?: number | null,"reason"?: string,"reference"?: string | null,"status"?: string,"store_id"?: string | null,"supplier_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"order_mode": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -1067,6 +1165,24 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"admin_supplier_scorecard":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
+"admin_reorder_suggestions":
+{ Args: { "p_store_id": string; "p_budget"?: number; "p_cover_days"?: number; "p_safety_days"?: number }; Returns: Json[]
+                           },
+"admin_set_claim_status":
+{ Args: { "p_id": string; "p_status": string; "p_credited_amount"?: number; "p_reference"?: string }; Returns: undefined
+                           },
+"admin_receive_purchase_order":
+{ Args: { "p_id": string; "p_lines": Json; "p_bill_reference"?: string; "p_note"?: string }; Returns: Json
+                           },
+"admin_set_purchase_order_status":
+{ Args: { "p_id": string; "p_status": string }; Returns: undefined
+                           },
+"admin_save_purchase_order":
+{ Args: { "p_id"?: string; "p_supplier_id": string; "p_store_id": string; "p_lines": Json; "p_expected_at"?: string; "p_notes"?: string }; Returns: string
+                           },
 "set_item_bin":
 { Args: { "p_store_id": string; "p_product_id": string; "p_bin": string }; Returns: undefined
                            },

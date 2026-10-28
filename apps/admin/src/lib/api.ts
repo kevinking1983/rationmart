@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createAdminToolsApi, createPartnerApi, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 
 import { supabase } from "./supabase";
@@ -14,6 +14,7 @@ export const desk = createSupportDeskApi(supabase);
 export const supportApi = createSupportApi(supabase);
 /** Admin-only: create, edit and void orders, the admin log, settings and ride simulations. */
 export const tools = createAdminToolsApi(supabase);
+export const purchasing = createPurchasingApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,
@@ -157,3 +158,6 @@ export const describeWorkError = (e: unknown): string => {
   if (/mime type|Payload too large|exceeded the maximum/i.test(m)) return "Upload a JPG, PNG or WebP photo under 8 MB.";
   return map[code] ?? describePartnerError(e);
 };
+
+/** Errors on the Buying pages: purchase-order wording first, then the console's general ones. */
+export const describeBuyingError = (e: unknown): string => describePurchasingError(errorMessage(e)) ?? describeError(e);

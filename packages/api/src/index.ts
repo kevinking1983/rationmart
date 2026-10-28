@@ -19,3 +19,4 @@ export * from "./partner";
 export * from "./support";
 export * from "./adminTools";
 export * from "./analytics";
+export * from "./purchasing";

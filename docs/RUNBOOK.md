@@ -324,7 +324,30 @@ Recorded from the customer app and website (no AI; nothing here decides anything
   fixed score (can't-find reports, recent corrections, how fast it moves, days since the last count,
   stock about to expire). Count it, then mark the report checked.
 
-## 14. Customer support
+## 14. Buying stock: suppliers, purchase orders, claims
+
+Business Console > **Buying** (admins; RATION dark stores and godowns):
+
+- **Suppliers**: contact, GSTIN, promised lead time, payment terms, minimum order value. **Items**
+  lists what each supplies: their code, case size, minimum order, price per unit and whether it is
+  the item's **preferred** supplier (one per item, used by suggestions).
+- **Reorder suggestions**: a fixed formula, not AI. Average daily sales over the last 28 days,
+  counted only on days the item was in stock (simulated orders excluded), times lead time + cover
+  days + safety buffer, minus what is available and already on order, rounded up to the case size
+  and minimum order. With **cash available**, the items closest to running out are kept first and
+  the rest marked over budget. Review, change quantities, then **Create draft purchase orders**
+  (one per supplier). Nothing is ordered automatically.
+- **Purchase orders**: draft -> sent (send it your usual way, then mark it sent) -> **Receive
+  goods** (received, rejected, price, batch, expiry, supplier's bill no.). Received units go into
+  the stock register with the order number; rejected units open a supplier claim; a price more than
+  5 % away from the last one is flagged. A partly received order stays open until everything has
+  arrived or it is closed.
+- **Supplier claims**: rejected, damaged, expired, short or over-priced goods to recover: open ->
+  claimed -> credited (amount and credit note no.) or written off.
+- **Supplier scorecard**: on-time deliveries, average days late, fill rate, rejected units, open
+  claims, credits, big price moves, and categories whose items all come from one supplier.
+
+## 15. Customer support
 
 - Agents have the role **support** (testers.csv, or Business Console > People). They see the
   Support area only: inbox, tickets, and logging a ticket for someone who phoned or messaged.

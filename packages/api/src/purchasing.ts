@@ -1,0 +1,192 @@
+import type { Json } from "@ration/shared";
+
+import type { Client } from "./client";
+
+export interface SupplierRow {
+  id: string;
+  name: string;
+  contact_name: string | null;
+  phone: string | null;
+  email: string | null;
+  gstin: string | null;
+  address: string | null;
+  /** Promised days from order to delivery. */
+  lead_time_days: number;
+  payment_terms_days: number;
+  /** Paise. */
+  min_order_value: number;
+  notes: string | null;
+  is_active: boolean;
+}
+
+export interface SupplierProductRow {
+  supplier_id: string;
+  product_id: string;
+  supplier_code: string | null;
+  case_size: number;
+  min_order_qty: number;
+  /** Paise per unit. */
+  last_price: number | null;
+  price_updated_at: string | null;
+  is_preferred: boolean;
+  products?: { name: string; unit_label: string; item_code: string | null } | null;
+}
+
+export type PurchaseOrderStatus = "draft" | "sent" | "partly_received" | "received" | "cancelled";
+
+export interface PurchaseOrderRow {
+  id: string;
+  po_number: string;
+  supplier_id: string;
+  store_id: string;
+  status: PurchaseOrderStatus;
+  expected_at: string | null;
+  notes: string | null;
+  created_at: string;
+  sent_at: string | null;
+  closed_at: string | null;
+  suppliers?: { name: string } | null;
+  stores?: { name: string; code: string } | null;
+  purchase_order_lines?: PurchaseOrderLineRow[];
+}
+
+export interface PurchaseOrderLineRow {
+  id: string;
+  product_id: string;
+  quantity_ordered: number;
+  unit_price: number | null;
+  quantity_received: number;
+  quantity_rejected: number;
+  products?: { name: string; unit_label: string; item_code: string | null } | null;
+}
+
+export interface ReceiveLineInput {
+  line_id: string;
+  received: number;
+  rejected?: number;
+  unit_price?: number | null;
+  batch_code?: string | null;
+  expiry?: string | null;
+}
+
+export type ClaimReason = "rejected_delivery" | "damaged" | "expired" | "short" | "quality" | "price";
+export type ClaimStatus = "open" | "claimed" | "credited" | "written_off";
+
+export interface SupplierClaimRow {
+  id: string;
+  supplier_id: string;
+  store_id: string | null;
+  purchase_order_id: string | null;
+  product_id: string | null;
+  reason: ClaimReason;
+  quantity: number | null;
+  amount: number;
+  status: ClaimStatus;
+  credited_amount: number | null;
+  reference: string | null;
+  notes: string | null;
+  created_at: string;
+  closed_at: string | null;
+  suppliers?: { name: string } | null;
+  products?: { name: string; unit_label: string; item_code: string | null } | null;
+  purchase_orders?: { po_number: string } | null;
+}
+
+export interface ReorderSuggestion {
+  product_id: string;
+  item_code: string | null;
+  name: string;
+  unit_label: string;
+  supplier_id: string | null;
+  supplier: string | null;
+  available: number;
+  on_order: number;
+  daily_demand: number;
+  days_in_stock: number;
+  lead_days: number;
+  days_left: number | null;
+  suggested: number;
+  unit_price: number | null;
+  cost: number;
+  within_budget: boolean;
+  reason: string;
+}
+
+export interface SupplierScorecard {
+  suppliers: {
+    id: string; name: string; lead_time_days: number; is_active: boolean; orders: number; deliveries: number; on_time: number; avg_days_late: number | null;
+    ordered_units: number; received_units: number; rejected_units: number; claims_open: number; credited: number; price_changes: number;
+  }[];
+  price_changes: { supplier: string; product: string; item_code: string | null; from: number; to: number; at: string }[];
+  single_supplier_categories: { category: string; supplier: string; items: number }[];
+}
+
+const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> => {
+  const { data, error } = await p;
+  if (error) throw error;
+  return data as T;
+};
+
+const PRODUCT = "products(name, unit_label, item_code)";
+
+/** Buying stock (admins): suppliers, purchase orders, receiving, claims, suggestions, scorecard. */
+export const createPurchasingApi = (client: Client) => ({
+  suppliers: {
+    list: async (): Promise<SupplierRow[]> => (await ok(client.from("suppliers").select("*").order("name"))) as unknown as SupplierRow[],
+    save: async (row: Partial<SupplierRow> & Pick<SupplierRow, "name">): Promise<SupplierRow> =>
+      (await ok(client.from("suppliers").upsert(row).select("*").single())) as unknown as SupplierRow,
+    products: async (supplierId: string): Promise<SupplierProductRow[]> =>
+      (await ok(client.from("supplier_products").select(`*, ${PRODUCT}`).eq("supplier_id", supplierId))) as unknown as SupplierProductRow[],
+    /** Preferred: the supplier suggestions use for this item (one per item). */
+    saveProduct: async (row: Omit<SupplierProductRow, "products" | "price_updated_at">): Promise<void> => {
+      if (row.is_preferred) await ok(client.from("supplier_products").update({ is_preferred: false }).eq("product_id", row.product_id).neq("supplier_id", row.supplier_id));
+      await ok(client.from("supplier_products").upsert({ ...row, price_updated_at: row.last_price ? new Date().toISOString() : null }));
+    },
+    removeProduct: async (supplierId: string, productId: string): Promise<void> => {
+      await ok(client.from("supplier_products").delete().eq("supplier_id", supplierId).eq("product_id", productId));
+    },
+  },
+
+  orders: {
+    list: async (status?: PurchaseOrderStatus | "open"): Promise<PurchaseOrderRow[]> => {
+      let q = client.from("purchase_orders").select("*, suppliers(name), stores(name, code), purchase_order_lines(quantity_ordered, unit_price, quantity_received, quantity_rejected)").order("created_at", { ascending: false }).limit(300);
+      if (status === "open") q = q.in("status", ["draft", "sent", "partly_received"]);
+      else if (status) q = q.eq("status", status);
+      return (await ok(q)) as unknown as PurchaseOrderRow[];
+    },
+    get: async (id: string): Promise<PurchaseOrderRow | null> =>
+      (await ok(client.from("purchase_orders").select(`*, suppliers(name), stores(name, code), purchase_order_lines(*, ${PRODUCT})`).eq("id", id).maybeSingle())) as unknown as PurchaseOrderRow | null,
+    /** Creates (id null) or replaces a draft. Prices default to the supplier's last price. */
+    save: (id: string | null, supplierId: string, storeId: string, lines: { product_id: string; quantity: number; unit_price?: number | null }[], expectedAt?: string | null, notes?: string | null) =>
+      ok(client.rpc("admin_save_purchase_order", { p_id: id ?? undefined, p_supplier_id: supplierId, p_store_id: storeId, p_lines: lines as unknown as Json, p_expected_at: expectedAt || undefined, p_notes: notes || undefined })) as Promise<string>,
+    setStatus: (id: string, status: "sent" | "cancelled" | "received") => ok(client.rpc("admin_set_purchase_order_status", { p_id: id, p_status: status })),
+    receive: async (id: string, lines: ReceiveLineInput[], billReference?: string, note?: string): Promise<{ status: PurchaseOrderStatus; price_alerts: { product_id: string; from: number; to: number }[]; claims: number }> =>
+      (await ok(client.rpc("admin_receive_purchase_order", { p_id: id, p_lines: lines as unknown as Json, p_bill_reference: billReference || undefined, p_note: note || undefined }))) as unknown as { status: PurchaseOrderStatus; price_alerts: { product_id: string; from: number; to: number }[]; claims: number },
+  },
+
+  claims: {
+    list: async (open = true): Promise<SupplierClaimRow[]> => {
+      let q = client.from("supplier_claims").select(`*, suppliers(name), ${PRODUCT}, purchase_orders(po_number)`).order("created_at", { ascending: false }).limit(300);
+      if (open) q = q.in("status", ["open", "claimed"]);
+      return (await ok(q)) as unknown as SupplierClaimRow[];
+    },
+    create: async (row: Pick<SupplierClaimRow, "supplier_id" | "reason" | "amount"> & Partial<Pick<SupplierClaimRow, "store_id" | "product_id" | "quantity" | "notes" | "purchase_order_id">>): Promise<void> => {
+      await ok(client.from("supplier_claims").insert(row));
+    },
+    setStatus: (id: string, status: Exclude<ClaimStatus, "open">, creditedAmount?: number | null, reference?: string) =>
+      ok(client.rpc("admin_set_claim_status", { p_id: id, p_status: status, p_credited_amount: creditedAmount ?? undefined, p_reference: reference || undefined })),
+  },
+
+  /** A fixed formula's suggestions (not AI); a person creates the order. Budget in paise. */
+  suggestions: async (storeId: string, budget?: number | null, coverDays = 7, safetyDays = 2): Promise<ReorderSuggestion[]> =>
+    ((await ok(client.rpc("admin_reorder_suggestions", { p_store_id: storeId, p_budget: budget ?? undefined, p_cover_days: coverDays, p_safety_days: safetyDays }))) ?? []) as unknown as ReorderSuggestion[],
+
+  scorecard: async (days = 90): Promise<SupplierScorecard> => (await ok(client.rpc("admin_supplier_scorecard", { p_days: days }))) as unknown as SupplierScorecard,
+});
+
+export const describePurchasingError = (code: string): string | null =>
+  ({
+    NOT_A_RATION_LOCATION: "Purchase orders are for RATION dark stores and godowns.",
+    INVALID_TRANSITION: "That is not possible in the order's current state.",
+    BAD_REQUEST: "Check the lines: every quantity must be 1 or more.",
+  })[code] ?? null;

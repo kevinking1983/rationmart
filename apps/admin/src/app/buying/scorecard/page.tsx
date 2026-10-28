@@ -1,0 +1,67 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { describeBuyingError, purchasing } from "@/lib/api";
+import { isAdmin, useAuth } from "@/stores/auth";
+import { formatInr } from "@ration/shared";
+
+const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a * 100) / b)} %` : "—");
+
+/** How suppliers perform: on time, complete, rejections, money to recover, price moves, single-supplier risk. */
+export default function SupplierScorecardPage() {
+  const adminUser = isAdmin(useAuth((s) => s.profile));
+  const [days, setDays] = useState(90);
+  const card = useQuery({ queryKey: ["scorecard", days], queryFn: () => purchasing.scorecard(days), enabled: adminUser });
+  if (!adminUser) return <p className="text-muted">Only admins see the supplier scorecard.</p>;
+  const c = card.data;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Supplier scorecard</h1>
+          <p className="text-sm text-muted">The cheapest supplier can cost more when deliveries are late, short or rejected. Figures come from purchase orders and receipts.</p>
+        </div>
+        <div className="ml-auto w-44"><Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">1 year</option></Select></div>
+      </div>
+      {card.error ? <p className="text-sm text-danger">{describeBuyingError(card.error)}</p> : null}
+      {!c ? <Spinner /> : (
+        <>
+          <Table head={["Supplier", "Orders", "Deliveries", "On time", "Avg. days late", "Fill rate", "Rejected", "Open claims", "Credited", "Price changes"]}>
+            {c.suppliers.map((s) => (
+              <tr key={s.id} className={s.is_active ? "" : "text-muted"}>
+                <td className="px-3 py-2 font-medium">{s.name}<span className="block text-xs text-muted">promises {s.lead_time_days} d</span></td>
+                <td className="px-3 py-2">{s.orders}</td>
+                <td className="px-3 py-2">{s.deliveries}</td>
+                <td className="px-3 py-2">{pct(s.on_time, s.deliveries)}</td>
+                <td className="px-3 py-2">{s.avg_days_late ?? "—"}</td>
+                <td className="px-3 py-2">{pct(s.received_units, s.ordered_units)}</td>
+                <td className="px-3 py-2">{s.rejected_units ? `${s.rejected_units} unit(s)` : "—"}</td>
+                <td className="px-3 py-2">{s.claims_open ? formatInr(s.claims_open) : "—"}</td>
+                <td className="px-3 py-2">{s.credited ? formatInr(s.credited) : "—"}</td>
+                <td className="px-3 py-2">{s.price_changes || "—"}</td>
+              </tr>
+            ))}
+          </Table>
+          <Card title="Prices that moved more than 5 %">
+            {c.price_changes.length ? (
+              <ul className="space-y-1 text-sm">{c.price_changes.map((p, i) => (
+                <li key={i} className="flex flex-wrap gap-2"><span className="font-mono text-xs text-muted">{p.item_code}</span><b>{p.product}</b><span className="text-muted">{p.supplier}</span>
+                  <span className={p.to > p.from ? "text-danger" : "text-success"}>{formatInr(p.from)} → {formatInr(p.to)} ({p.to > p.from ? "+" : ""}{Math.round(((p.to - p.from) * 100) / p.from)} %)</span>
+                  <span className="ml-auto text-xs text-muted">{fmtDate(p.at)}</span></li>
+              ))}</ul>
+            ) : <p className="text-sm text-muted">No big price moves in this period.</p>}
+          </Card>
+          <Card title="Categories depending on one supplier">
+            {c.single_supplier_categories.length ? (
+              <ul className="space-y-1 text-sm">{c.single_supplier_categories.map((x) => <li key={x.category}><b>{x.category}</b>: all {x.items} preferred items from {x.supplier}</li>)}</ul>
+            ) : <p className="text-sm text-muted">No category depends on a single supplier (among items with a preferred supplier).</p>}
+            <p className="mt-2 text-xs text-muted">If that supplier fails, the whole category runs out. Consider a second supplier for essentials.</p>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
