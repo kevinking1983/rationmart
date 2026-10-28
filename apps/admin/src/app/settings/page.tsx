@@ -27,7 +27,7 @@ const GROUPS: { title: string; hint: string; options: Option[] }[] = [
     title: "Editing orders",
     hint: "Changes you make to an existing order (Edit on the order's page). The stock register changes only when you say the change comes from a customer service ticket on that order (e.g. a missing item goes back into stock); the form asks each time.",
     options: [
-      { key: "edit_notify", label: "Tell the customer and rider when I change the status or rider", scope: "Every section", hint: "Ticked: they get the usual push alert. Unticked: the change is silent." },
+      { key: "edit_notify", label: "Tell the customer and rider when I change the status or rider", scope: "Orders in progress", hint: "For orders not yet delivered. Ticked: they get the usual phone alert (e.g. a new rider is told the order is theirs). Unticked: the change is silent. Edits after delivery or cancellation never alert anyone." },
     ],
   },
   {

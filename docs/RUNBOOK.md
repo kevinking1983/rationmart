@@ -252,7 +252,9 @@ staff see.
   orders' stock reservations follow the items. The stock register changes only when **This change
   comes from a customer service ticket** is ticked and that order's ticket chosen (a missing item:
   one fewer on the order, a return line back into stock naming the ticket, logged on the ticket);
-  otherwise it stays the same.
+  otherwise it stays the same. Edits of a delivered or cancelled order never alert anyone; for an
+  order still in progress, **Tell the customer and rider when I change the status or rider** sends
+  the usual alerts (e.g. a new rider is told the order is theirs).
 - **Order page > Void order**: the order and everything attached to it (items, timeline, payments,
   refunds, coupon use) move to **Voided orders**, so it disappears from every screen, list and
   report. Its stock reservations are released; a delivered real order's stock register stays the

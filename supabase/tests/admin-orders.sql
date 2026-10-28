@@ -179,6 +179,11 @@ begin
     raise exception 'ticket edit not logged on the ticket and in the admin log';
   end if;
 
+  -- Edits after delivery are silent even when alerts are asked for
+  perform set_config('ration.silent', '', true);
+  perform public.admin_update_order(v_order, '{"tip": 1600}'::jsonb, null, null, null, true);
+  if coalesce(current_setting('ration.silent', true), '') <> 'on' then raise exception 'an edit after delivery should not alert anyone'; end if;
+
   -- Void a delivered real order: the register stays the same; then unvoid
   v_void := public.admin_void_order(v_order, 'test order');
   if exists (select 1 from public.orders where id = v_order) or exists (select 1 from public.order_items where order_id = v_order) then raise exception 'void left rows'; end if;

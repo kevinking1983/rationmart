@@ -1,7 +1,7 @@
 "use client";
 
 /** Which sections an option applies to, shown in brackets after it. */
-export type OptionScope = "10 min" | "2 day" | "B2B" | "10 min, 2 day (B2C)" | "2 day, B2B" | "Real orders" | "Every section";
+export type OptionScope = "10 min" | "2 day" | "B2B" | "10 min, 2 day (B2C)" | "2 day, B2B" | "Real orders" | "Orders in progress" | "Every section";
 
 /**
  * One yes/no option, numbered and worded as a statement with a "Yes" tick box:
