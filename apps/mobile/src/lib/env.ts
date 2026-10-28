@@ -1,9 +1,12 @@
 /**
  * Public runtime configuration. Only EXPO_PUBLIC_* variables are inlined into the bundle;
  * anything secret lives in Supabase Edge Function secrets.
+ *
+ * Release builds inline only literal `process.env.EXPO_PUBLIC_NAME` references: a computed lookup
+ * by key is empty there (it only works in development), so every value is read by its name.
  */
-const read = (key: string, fallback?: string): string => {
-  const value = process.env[key] ?? fallback;
+const read = (key: string, value: string | undefined, fallback?: string): string => {
+  value = value || fallback;
   if (!value) {
     throw new Error(`Missing environment variable ${key}. Copy .env.example to apps/mobile/.env, or set it in the EAS environment for release builds.`);
   }
@@ -12,8 +15,8 @@ const read = (key: string, fallback?: string): string => {
 
 export const env = {
   // Local defaults only in development: a release build without these must fail, not talk to localhost.
-  supabaseUrl: read("EXPO_PUBLIC_SUPABASE_URL", __DEV__ ? "http://127.0.0.1:54321" : undefined),
-  supabaseAnonKey: read("EXPO_PUBLIC_SUPABASE_ANON_KEY", __DEV__ ? "local-dev-anon-key" : undefined),
+  supabaseUrl: read("EXPO_PUBLIC_SUPABASE_URL", process.env.EXPO_PUBLIC_SUPABASE_URL, __DEV__ ? "http://127.0.0.1:54321" : undefined),
+  supabaseAnonKey: read("EXPO_PUBLIC_SUPABASE_ANON_KEY", process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY, __DEV__ ? "local-dev-anon-key" : undefined),
   olaMapsApiKey: process.env.EXPO_PUBLIC_OLA_MAPS_API_KEY ?? "",
   /** "razorpay" (native SDK) or "mock" (open-source test stack hosted checkout). */
   /** "off" hides online payment (test builds before Razorpay test keys); pay on delivery only. */
