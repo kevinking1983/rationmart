@@ -909,6 +909,62 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"analytics_events": {
+                  Row: {
+                    "app": string,"available": number | null,"created_at": string,"event": string,"id": number,"payload": Json | null,"product_id": string | null,"quantity": number | null,"query": string | null,"results": number | null,"section": string | null,"session_id": string,"store_id": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app": string,"available"?: number | null,"created_at"?: string,"event": string,"id"?: number,"payload"?: Json | null,"product_id"?: string | null,"quantity"?: number | null,"query"?: string | null,"results"?: number | null,"section"?: string | null,"session_id": string,"store_id"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "app"?: string,"available"?: number | null,"created_at"?: string,"event"?: string,"id"?: number,"payload"?: Json | null,"product_id"?: string | null,"quantity"?: number | null,"query"?: string | null,"results"?: number | null,"section"?: string | null,"session_id"?: string,"store_id"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"stock_outages": {
+                  Row: {
+                    "ended_at": string | null,"id": number,"product_id": string,"started_at": string,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ended_at"?: string | null,"id"?: number,"product_id": string,"started_at"?: string,"store_id": string
+                  }
+                  Update: {
+                    "ended_at"?: string | null,"id"?: number,"product_id"?: string,"started_at"?: string,"store_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"inventory_costs": {
+                  Row: {
+                    "last_unit_cost": number,"product_id": string,"store_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "last_unit_cost": number,"product_id": string,"store_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "last_unit_cost"?: number,"product_id"?: string,"store_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"order_item_costs": {
+                  Row: {
+                    "created_at": string,"order_id": string,"order_item_id": string,"unit_cost": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"order_id": string,"order_item_id": string,"unit_cost": number
+                  }
+                  Update: {
+                    "created_at"?: string,"order_id"?: string,"order_item_id"?: string,"unit_cost"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"order_mode": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -969,6 +1025,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"admin_unmet_demand":
+{ Args: { "p_days"?: number; "p_store_id"?: string }; Returns: Json
+                           },
+"log_events":
+{ Args: { "p_session": string; "p_app": string; "p_events": Json }; Returns: number
+                           },
 "admin_decide_order_edit":
 { Args: { "p_edit_id": string; "p_approve": boolean; "p_note"?: string }; Returns: undefined
                            },

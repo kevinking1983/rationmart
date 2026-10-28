@@ -18,13 +18,14 @@ import { env } from "@/lib/env";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
 import { InviteOnlyNotice } from "@/components/sections/Sections";
 import { coerceOrderError, ordersApi, type PlaceOrderResult } from "@/lib/api/orders";
+import { analytics } from "@/lib/analytics";
 import { goBack } from "@/lib/nav";
 import { openRazorpayCheckout, PaymentCancelled } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { deliveryPromise, formatSlot, priceChangedTotal, shopOrderPromise } from "@ration/api";
+import { OrderError, deliveryPromise, formatSlot, priceChangedTotal, shopOrderPromise } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 type PayChoice = "online" | "cod" | "ration_wallet";
@@ -39,6 +40,16 @@ export default function CartScreen() {
   const { couponCode, tip, setCoupon, setTip, clear, refreshPrices } = useCart();
   const { location, store, status, section } = useLocation();
   const sectionStatus = useSectionStatus(section);
+  // Opening the cart with items goes to the demand report (checkouts that never became an order).
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current || !lines.length) return;
+    viewed.current = true;
+    analytics.track({
+      event: "checkout_view", section, store_id: store?.id ?? null, quantity: lines.length,
+      payload: { lines: lines.slice(0, 40).map((l) => ({ product_id: l.productId, quantity: l.quantity, available: l.available })) },
+    });
+  }, [lines, section, store?.id]);
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id ?? "");
 
@@ -138,6 +149,7 @@ export default function CartScreen() {
       }
     },
     onError: (e) => {
+      analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof OrderError ? e.code : "other" } });
       const message = coerceOrderError(e);
       setError(message);
       const total = priceChangedTotal(e);

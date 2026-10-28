@@ -58,6 +58,10 @@ const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$))/;
 const ADMIN_NAV: NavGroup[] = [
   ...CONSOLE_NAV,
   {
+    title: "Reports",
+    items: [["/reports/unmet-demand", "Unmet customer demand"]],
+  },
+  {
     title: "Admin",
     items: [
       ["/orders/new", "Create or simulate"],

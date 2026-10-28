@@ -19,6 +19,7 @@ const pages = (legalName: string): Record<string, { title: string; body: string[
     title: "Privacy policy",
     body: [
       "We collect your phone number to log you in, your addresses and location to deliver, and your order history to serve you better.",
+      "To improve what we stock and how the app works, we record what you search for, the products you view and what you add to or remove from your cart. We use this only for RATION's own service and keep it for up to 13 months.",
       "Payments are processed by Razorpay. We never see or store your card number, UPI PIN or bank credentials.",
       "We do not sell your personal data. We share it only with delivery partners, payment and SMS providers as needed to fulfil your order.",
       "You can ask us to delete your account and data from Help and support. We retain invoices as required by Indian tax law.",

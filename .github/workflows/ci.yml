@@ -82,6 +82,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/smoke.sql
       - name: Admin orders and simulations
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/admin-orders.sql
+      - name: Data groundwork
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/data-groundwork.sql
 
   e2e:
     name: End-to-end on the open-source stack

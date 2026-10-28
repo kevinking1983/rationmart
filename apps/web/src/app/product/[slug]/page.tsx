@@ -4,12 +4,14 @@ import { buildCategoryTree, categoryPath } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { AddButton, ProductImage, discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Empty, Spinner } from "@/components/ui";
+import { analytics } from "@/lib/analytics";
 import { catalogApi, queryKeys } from "@/lib/api";
+import { useLocation } from "@/stores/location";
 import { formatInr } from "@ration/shared";
 import { useCategories } from "@/lib/categories";
 
@@ -17,6 +19,11 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
   const product = useQuery({ queryKey: queryKeys.product(storeId, slug), queryFn: () => catalogApi.product(storeId, slug) });
   const categories = useCategories();
   const p = product.data;
+  const section = useLocation((s) => s.section);
+  // Views (and whether the item was in stock) go to the demand report.
+  useEffect(() => {
+    if (p) analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: storeId });
+  }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const path = useMemo(() => {
     const shelf = categories.data?.find((c) => c.id === p?.category_id);
     return shelf ? categoryPath(buildCategoryTree(categories.data ?? []), shelf.slug) : [];

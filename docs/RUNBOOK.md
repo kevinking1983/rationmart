@@ -287,7 +287,24 @@ runs are alike.
   "RATION test - ride simulator" window); the console offers simulations only while it reports in.
   Road routes come from the public OSRM router (testing only; `SIM_ROUTER_URL` changes it).
 
-## 12. Customer support
+## 12. Shopping data and the unmet-demand report
+
+Recorded from the customer app and website (no AI; nothing here decides anything):
+
+- **`analytics_events`**: searches (the query the shopper settled on, how many products were found
+  and how many in stock), product views (with the units available), cart additions and removals,
+  carts opened and checkout errors. Written only through `log_events`, read only by admins, kept 400
+  days (`purge_housekeeping`). The privacy policy says so.
+- **`stock_outages`**: when each listed item was out of stock at each location (dark stores,
+  godowns, and shops accepted at once when in stock), so low sales can be told apart from no stock.
+- **Costs**: `inventory_costs` keeps each item's last goods-received cost per location (enter the
+  unit cost when recording goods received); `order_item_costs` keeps the cost of every new order
+  line when it was ordered, for margin per order. Both are admin-only.
+- **Business Console > Reports > Unmet customer demand**: searches that found nothing (or nothing
+  in stock), items viewed while out of stock and how long they were out, carts opened without an
+  order within two hours, why checkouts failed, and waitlist requests, by period and location.
+
+## 13. Customer support
 
 - Agents have the role **support** (testers.csv, or Business Console > People). They see the
   Support area only: inbox, tickets, and logging a ticket for someone who phoned or messaged.

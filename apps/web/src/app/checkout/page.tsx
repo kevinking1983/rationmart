@@ -1,6 +1,6 @@
 "use client";
 
-import { GSTIN_PATTERN, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, shopOrderPromise, type PlaceOrderResult } from "@ration/api";
+import { GSTIN_PATTERN, OrderError, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, shopOrderPromise, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { Button, Card, TextField } from "@/components/ui";
 import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
+import { analytics } from "@/lib/analytics";
 import { b2bApi, catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
 import { env } from "@/lib/env";
 import { PaymentCancelled, openCheckout } from "@/lib/payments";
@@ -30,6 +31,16 @@ export default function CheckoutPage() {
   const { couponCode, tip, setCoupon, setTip, clear, increment, decrement, refreshPrices } = useCart();
   const { location, store, status, section } = useLocation();
   const sectionStatus = useSectionStatus(section);
+  // Opening the cart with items goes to the demand report (checkouts that never became an order).
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current || !lines.length) return;
+    viewed.current = true;
+    analytics.track({
+      event: "checkout_view", section, store_id: store?.id ?? null, quantity: lines.length,
+      payload: { lines: lines.slice(0, 40).map((l) => ({ product_id: l.productId, quantity: l.quantity, available: l.available })) },
+    });
+  }, [lines, section, store?.id]);
   const openLocation = useLocationModal((s) => s.open);
   const authStatus = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
@@ -118,6 +129,7 @@ export default function CheckoutPage() {
       router.replace(`/account/orders/${orderId}?placed=1`);
     },
     onError: (e) => {
+      analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof OrderError ? e.code : "other" } });
       setError(describeOrderError(e));
       const total = priceChangedTotal(e);
       if (total !== null) {

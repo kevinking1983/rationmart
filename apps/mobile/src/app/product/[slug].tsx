@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
+import { useEffect } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
@@ -9,6 +10,7 @@ import { ProductImage } from "@/components/catalog/ProductImage";
 import { discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
+import { analytics } from "@/lib/analytics";
 import { catalogApi } from "@/lib/api/catalog";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
@@ -22,6 +24,11 @@ export default function ProductScreen() {
   const product = useQuery({ queryKey: queryKeys.product(`${storeId}:${slug}`), queryFn: () => catalogApi.product(storeId, slug), enabled: !!storeId && !!slug });
   const p = product.data;
   const bottomSpace = useCartBarSpace();
+  const section = useLocation((s) => s.section);
+  // Views (and whether the item was in stock) go to the demand report.
+  useEffect(() => {
+    if (p) analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: storeId });
+  }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Screen padded={false} edges={["top"]}>

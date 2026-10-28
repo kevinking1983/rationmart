@@ -5,6 +5,8 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { analytics } from "@/lib/analytics";
+
 export interface CartLine {
   productId: string;
   slug: string;
@@ -51,6 +53,10 @@ interface CartState {
 
 export const MAX_PER_LINE = 50;
 
+/** Cart changes go to RATION's shopping reports (what was added or taken out, and where). */
+const trackLine = (state: { section: Section; storeId: string | null }, productId: string, quantity: number, added: boolean) =>
+  analytics.track({ event: added ? "add_to_cart" : "remove_from_cart", product_id: productId, quantity, section: state.section, store_id: state.storeId });
+
 export const useCart = create<CartState>()(
   persist(
     (set, get) => ({
@@ -72,22 +78,28 @@ export const useCart = create<CartState>()(
           lines[p.id] = { productId: p.id, slug: p.slug, name: p.name, unit_label: p.unit_label, image: p.images[0] ?? null, price: p.price, mrp: p.mrp, quantity: 1, available: p.available };
         }
         set({ lines, storeId });
+        if (lines[p.id] && lines[p.id].quantity !== existing?.quantity) trackLine({ section: get().section, storeId }, p.id, lines[p.id].quantity, true);
       },
       increment: (id) => {
         const line = get().lines[id];
         if (!line) return;
-        set({ lines: { ...get().lines, [id]: { ...line, quantity: Math.min(line.quantity + 1, line.available, MAX_PER_LINE) } } });
+        const quantity = Math.min(line.quantity + 1, line.available, MAX_PER_LINE);
+        set({ lines: { ...get().lines, [id]: { ...line, quantity } } });
+        if (quantity !== line.quantity) trackLine(get(), id, quantity, true);
       },
       decrement: (id) => {
         const line = get().lines[id];
         if (!line) return;
         if (line.quantity <= 1) return get().remove(id);
         set({ lines: { ...get().lines, [id]: { ...line, quantity: line.quantity - 1 } } });
+        trackLine(get(), id, line.quantity - 1, false);
       },
       remove: (id) => {
         const rest = { ...get().lines };
+        const had = !!rest[id];
         delete rest[id];
         set({ lines: rest });
+        if (had) trackLine(get(), id, 0, false);
       },
       refreshPrices: (products) => {
         const fresh = new Map(products.map((p) => [p.id, p]));

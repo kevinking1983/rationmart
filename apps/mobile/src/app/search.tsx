@@ -9,6 +9,7 @@ import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
+import { analytics } from "@/lib/analytics";
 import { catalogApi } from "@/lib/api/catalog";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
@@ -18,6 +19,7 @@ const SUGGESTIONS = ["Milk", "Bread", "Atta", "Rice", "Eggs", "Chips", "Onion", 
 
 export default function SearchScreen() {
   const storeId = useLocation((s) => s.store?.id ?? "");
+  const section = useLocation((s) => s.section);
   const [text, setText] = useState("");
   const [debounced, setDebounced] = useState("");
 
@@ -32,6 +34,10 @@ export default function SearchScreen() {
     queryFn: () => catalogApi.search(storeId, debounced),
     enabled: !!storeId && debounced.length >= 2,
   });
+  // The search the shopper settles on (with how many results were in stock) goes to the demand report.
+  useEffect(() => {
+    if (results.data) analytics.search(debounced, results.data, { section, store_id: storeId });
+  }, [results.data, debounced, section, storeId]);
 
   return (
     <Screen padded={false} edges={["top"]}>
