@@ -86,6 +86,17 @@ CI (`.github/workflows/ci.yml`) typechecks every workspace, lints and builds the
 typechecks the edge functions with Deno, and applies every migration plus
 `supabase/tests/smoke.sql` on a PostGIS container.
 
+## AI rule: AI never decides
+
+Company rule. AI (language models, analytics, forecasting, scoring, any model or AI service)
+**recommends and serves; people decide**. AI may serve information and drafts (search results,
+estimates, descriptions, translations, answers, forecasts, alerts, draft replies). Anything that
+changes money, stock, orders, prices, accounts or people is only ever a recommendation that a
+person accepts, edits or rejects; accepting runs the normal human action, logged under that
+person. AI services get no write access to business tables (only their own recommendations
+record), and every AI suggestion is labelled as such on screen. Fixed rules the team configures
+(e.g. auto-assigning the nearest rider) are not AI and stay allowed. See CLAUDE.md.
+
 ## Money
 
 All amounts are integer paise. Use `formatInr()` from `@ration/shared` for display. The
