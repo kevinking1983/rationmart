@@ -56,6 +56,7 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
         {(categories.data ?? []).map((c) => <option key={c.id} value={c.id}>{c.parent_id ? "— " : ""}{c.name}</option>)}
       </Select>
       <Field label="Unit label (e.g. 500 g, 1 L, 6 pcs)" value={f.unit_label ?? ""} onChange={(e) => set("unit_label", e.target.value)} required />
+      <Field label="Barcode (EAN / UPC, optional)" value={f.barcode ?? ""} onChange={(e) => set("barcode", e.target.value.replace(/\D/g, "") || null)} inputMode="numeric" maxLength={14} placeholder="Scan or type the 8 to 14 digits" />
       <Field label="MRP (₹)" value={mrp} onChange={(e) => setMrp(e.target.value)} inputMode="decimal" />
       <Field label="Selling price (₹)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
       <Field label="GST rate (%)" value={String(f.tax_rate ?? 0)} onChange={(e) => set("tax_rate", Number(e.target.value) || 0)} inputMode="decimal" />

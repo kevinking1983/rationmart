@@ -40,6 +40,23 @@ export default function AdminOrderPage() {
     },
   });
   const [showOriginal, setShowOriginal] = useState(false);
+  // Packing: each item's rack, and "can't find" reports from the picker.
+  const packing = !!order.data && ["placed", "accepted", "packing"].includes(order.data.status as string);
+  const bins = useQuery({
+    queryKey: ["order-bins", id, order.data?.store_id],
+    queryFn: async () => {
+      const ids = ((order.data?.order_items ?? []) as { product_id: string }[]).map((i) => i.product_id);
+      const { data } = await supabase.from("inventory").select("product_id, bin").eq("store_id", order.data!.store_id as string).in("product_id", ids);
+      return new Map((data ?? []).map((r) => [r.product_id, r.bin as string | null]));
+    },
+    enabled: canAct && packing,
+  });
+  const [reported, setReported] = useState<Record<string, boolean>>({});
+  const cantFind = useMutation({
+    mutationFn: (itemId: string) => admin.stockChecks.reportCantFind(itemId),
+    onSuccess: (_, itemId) => setReported((r) => ({ ...r, [itemId]: true })),
+    onError: (e) => setError(describeError(e)),
+  });
   // A ride simulation playing (or played) this order.
   const simulation = useQuery({
     queryKey: ["order-simulation", id],
@@ -71,12 +88,21 @@ export default function AdminOrderPage() {
         <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">Order #{o.order_number}</h1><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus]} /><span className="text-sm text-muted">{fmtDate(o.created_at)}</span></div>
         <Card title="Items">
           <ul className="divide-y divide-divider text-sm">
-            {(o.order_items as { id: string; name: string; unit_label: string; quantity: number; line_total: number }[]).map((i) => {
+            {(o.order_items as { id: string; product_id: string; name: string; unit_label: string; quantity: number; line_total: number }[])
+              .slice().sort((a, b) => (bins.data?.get(a.product_id) ?? "~").localeCompare(bins.data?.get(b.product_id) ?? "~"))
+              .map((i) => {
               // Pointers to ticket changes: which ticket changed this line, from what.
               const changes = (copy.data?.edits ?? []).flatMap((e) => e.lines.filter((l) => l.item_id === i.id).map((l) => ({ ...l, ticket: e.ticket_number })));
               return (
                 <li key={i.id} className="flex justify-between gap-3 py-2">
-                  <span className={i.quantity === 0 ? "text-muted line-through" : ""}>{i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span></span>
+                  <span className={i.quantity === 0 ? "text-muted line-through" : ""}>
+                    {packing && bins.data?.get(i.product_id) ? <span className="mr-2 rounded bg-surface-muted px-1.5 font-mono text-xs">{bins.data.get(i.product_id)}</span> : null}
+                    {i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span>
+                  </span>
+                  {packing && canAct && i.quantity > 0 ? (
+                    reported[i.id] ? <span className="text-xs text-muted">Reported</span>
+                      : <button className="text-xs text-danger underline" onClick={() => confirm(`Report that ${i.name} cannot be found on the rack? Stock does not change; it goes to Stock checks to be counted.`) && cantFind.mutate(i.id)}>Can&apos;t find</button>
+                  ) : null}
                   {changes.length ? <span className="ml-auto rounded-full bg-accent-tint px-2 py-0.5 text-xs text-gold-text">{changes.map((c) => `${c.from} → ${c.to} · ticket ${c.ticket}`).join("; ")}</span> : null}
                   <span>{formatInr(i.line_total)}</span>
                 </li>

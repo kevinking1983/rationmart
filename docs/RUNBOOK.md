@@ -304,7 +304,27 @@ Recorded from the customer app and website (no AI; nothing here decides anything
   in stock), items viewed while out of stock and how long they were out, carts opened without an
   order within two hours, why checkouts failed, and waitlist requests, by period and location.
 
-## 13. Customer support
+## 13. Store accuracy: batches, expiry, recalls, racks, barcodes
+
+- **Batches.** Every unit in stock belongs to a batch (`stock_batches`). When recording goods
+  received (Stock register), enter the batch / lot number and expiry when the pack has one;
+  otherwise the units join the item's "no batch" pool. Units leave stock first-to-expire first
+  (no expiry last), and `batch_allocations` records which batch each stock line moved. A location's
+  batches always add up to its stock.
+- **Business Console > Batches and expiry**: what expires soon or has expired, blocked batches, all
+  batches. **Trace / act** shows every order that received a batch (customer and phone, for a
+  recall) and every line. **Block batch** takes its units out of sale (an outtake line naming the
+  batch); **Unblock** puts them back; **Write off** records the units as damaged.
+- **Racks**: set an item's rack (e.g. A3-2) on the Stock register. The order page shows racks and
+  sorts items by rack while an order is being packed.
+- **Barcodes**: add an EAN / UPC on Products; the Stock register search accepts a scan (a USB
+  scanner types the code and Enter) or an item ID.
+- **Can't find this item**: while packing, staff press **Can't find** on an order line. Stock does
+  not change; the item goes to the top of **Stock checks**, which lists what to count first by a
+  fixed score (can't-find reports, recent corrections, how fast it moves, days since the last count,
+  stock about to expire). Count it, then mark the report checked.
+
+## 14. Customer support
 
 - Agents have the role **support** (testers.csv, or Business Console > People). They see the
   Support area only: inbox, tickets, and logging a ticket for someone who phoned or messaged.

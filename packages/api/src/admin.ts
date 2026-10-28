@@ -132,6 +132,8 @@ export interface ProductRow {
   id: string;
   /** Readable item ID, set by the database (GK02-0013; a shop's own items start with the shop code). */
   item_code?: string | null;
+  /** EAN / UPC, 8 to 14 digits; scanned at goods received and in searches. */
+  barcode?: string | null;
   category_id: string;
   brand_id: string | null;
   name: string;
@@ -156,6 +158,59 @@ export interface InventoryRow {
   quantity: number;
   reserved: number;
   price_override: number | null;
+  /** Rack position, e.g. A3-2. */
+  bin?: string | null;
+}
+
+export interface StockBatchRow {
+  id: string;
+  store_id: string;
+  product_id: string;
+  /** null: the item's "no batch" pool at the location. */
+  batch_code: string | null;
+  expiry_date: string | null;
+  received_at: string;
+  reference: string | null;
+  unit_cost: number | null;
+  quantity_received: number;
+  quantity_left: number;
+  status: "active" | "blocked" | "written_off";
+  /** Units taken out of sale while blocked. */
+  held: number;
+  status_reason: string | null;
+  status_at: string | null;
+  products?: { name: string; unit_label: string; item_code: string | null } | null;
+}
+
+export interface BatchTrace {
+  batch: StockBatchRow & { product: string; unit_label: string; item_code: string | null; store: string };
+  orders: { order_id: string; order_number: string; status: string; delivered_at: string | null; customer: string | null; phone: string | null; quantity: number }[];
+  lines: { at: string; kind: string; quantity: number; reference: string | null; note: string | null }[];
+}
+
+export interface StockCheckRow {
+  product_id: string;
+  item_code: string | null;
+  name: string;
+  unit_label: string;
+  bin: string | null;
+  quantity: number;
+  score: number;
+  cant_find: number;
+  corrections: number;
+  moves_7d: number;
+  days_since_count: number | null;
+  expiring: number;
+}
+
+export interface PickFailureRow {
+  id: string;
+  store_id: string;
+  product_id: string;
+  order_id: string | null;
+  note: string | null;
+  created_at: string;
+  products: { name: string; unit_label: string; item_code: string | null } | null;
 }
 
 export interface CouponRow {
@@ -301,10 +356,10 @@ export const createAdminApi = (client: Client) => ({
     },
     list: (): Promise<ProductRow[]> =>
       fetchAll<ProductRow>((from, to) =>
-        client.from("products").select("id, item_code, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").order("name").order("id").range(from, to),
+        client.from("products").select("id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").order("name").order("id").range(from, to),
       ),
     upsert: async (row: Partial<ProductRow> & Pick<ProductRow, "name" | "slug" | "category_id" | "unit_label" | "mrp" | "price">): Promise<ProductRow> => {
-      const { data, error } = await client.from("products").upsert(row).select("id, item_code, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").single();
+      const { data, error } = await client.from("products").upsert(row).select("id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").single();
       if (error) throw error;
       return data as ProductRow;
     },
@@ -313,7 +368,7 @@ export const createAdminApi = (client: Client) => ({
   inventory: {
     forStore: (storeId: string): Promise<InventoryRow[]> =>
       fetchAll<InventoryRow>((from, to) =>
-        client.from("inventory").select("store_id, product_id, quantity, reserved, price_override").eq("store_id", storeId).order("product_id").range(from, to),
+        client.from("inventory").select("store_id, product_id, quantity, reserved, price_override, bin").eq("store_id", storeId).order("product_id").range(from, to),
       ),
     set: async (storeId: string, productId: string, quantity: number, priceOverride: number | null): Promise<void> => {
       const { error } = await client.rpc("staff_set_stock", { p_store_id: storeId, p_product_id: productId, p_quantity: quantity, p_price_override: priceOverride ?? undefined });
@@ -451,8 +506,11 @@ export const createAdminApi = (client: Client) => ({
      * Goods in (intake, return) or out (outtake, damage). quantity is positive; unitCost in paise for
      * intake. Admins need no reason and may go below what open orders hold (never below 0).
      */
-    record: async (storeId: string, productId: string, kind: StockKind, quantity: number, note?: string, reference?: string, unitCost?: number | null): Promise<number> => {
-      const { data, error } = await client.rpc("staff_record_stock", { p_store_id: storeId, p_product_id: productId, p_kind: kind, p_quantity: quantity, p_note: note || undefined, p_reference: reference || undefined, p_unit_cost: unitCost ?? undefined });
+    record: async (storeId: string, productId: string, kind: StockKind, quantity: number, note?: string, reference?: string, unitCost?: number | null, batch?: { code?: string | null; expiry?: string | null }): Promise<number> => {
+      const { data, error } = await client.rpc("staff_record_stock", {
+        p_store_id: storeId, p_product_id: productId, p_kind: kind, p_quantity: quantity, p_note: note || undefined, p_reference: reference || undefined,
+        p_unit_cost: unitCost ?? undefined, p_batch_code: batch?.code || undefined, p_expiry: batch?.expiry || undefined,
+      });
       if (error) throw error;
       return data as number;
     },
@@ -465,6 +523,58 @@ export const createAdminApi = (client: Client) => ({
       const { data, error } = await client.rpc("staff_count_stock", { p_store_id: storeId, p_product_id: productId, p_counted: counted, p_note: note || undefined });
       if (error) throw error;
       return data as number;
+    },
+  },
+
+  /** Batches and expiry at a location; tracing and blocking (recalls). */
+  batches: {
+    list: async (storeId: string, opts: { productId?: string; view?: "expiring" | "blocked" | "all"; days?: number } = {}): Promise<StockBatchRow[]> => {
+      let q = client.from("stock_batches").select("*, products(name, unit_label, item_code)").eq("store_id", storeId);
+      if (opts.productId) q = q.eq("product_id", opts.productId);
+      if (opts.view === "blocked") q = q.eq("status", "blocked");
+      else if (opts.view === "expiring") {
+        const until = new Date(Date.now() + (opts.days ?? 14) * 86_400_000).toISOString().slice(0, 10);
+        q = q.eq("status", "active").gt("quantity_left", 0).not("expiry_date", "is", null).lte("expiry_date", until);
+      } else q = q.or("quantity_left.gt.0,held.gt.0");
+      const { data, error } = await q.order("expiry_date", { ascending: true, nullsFirst: false }).limit(500);
+      if (error) throw error;
+      return (data ?? []) as unknown as StockBatchRow[];
+    },
+    trace: async (batchId: string): Promise<BatchTrace> => {
+      const { data, error } = await client.rpc("admin_batch_trace", { p_batch_id: batchId });
+      if (error) throw error;
+      return data as unknown as BatchTrace;
+    },
+    setStatus: async (batchId: string, action: "block" | "unblock" | "write_off", reason?: string): Promise<void> => {
+      const { error } = await client.rpc("admin_set_batch_status", { p_batch_id: batchId, p_action: action, p_reason: reason || undefined });
+      if (error) throw error;
+    },
+  },
+
+  /** "Can't find this item" while packing, and which items to count first. */
+  stockChecks: {
+    priorities: async (storeId: string, limit = 50): Promise<StockCheckRow[]> => {
+      const { data, error } = await client.rpc("stock_check_priorities", { p_store_id: storeId, p_limit: limit });
+      if (error) throw error;
+      return (data ?? []) as unknown as StockCheckRow[];
+    },
+    openReports: async (storeId: string): Promise<PickFailureRow[]> => {
+      const { data, error } = await client.from("pick_failures").select("id, store_id, product_id, order_id, note, created_at, products(name, unit_label, item_code)").eq("store_id", storeId).is("resolved_at", null).order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      return (data ?? []) as unknown as PickFailureRow[];
+    },
+    reportCantFind: async (orderItemId: string, note?: string): Promise<void> => {
+      const { error } = await client.rpc("report_pick_failure", { p_order_item_id: orderItemId, p_note: note || undefined });
+      if (error) throw error;
+    },
+    resolve: async (storeId: string, productId: string, resolution?: string): Promise<number> => {
+      const { data, error } = await client.rpc("resolve_pick_failures", { p_store_id: storeId, p_product_id: productId, p_resolution: resolution || undefined });
+      if (error) throw error;
+      return data as number;
+    },
+    setBin: async (storeId: string, productId: string, bin: string): Promise<void> => {
+      const { error } = await client.rpc("set_item_bin", { p_store_id: storeId, p_product_id: productId, p_bin: bin });
+      if (error) throw error;
     },
   },
 
@@ -485,7 +595,7 @@ export const createAdminApi = (client: Client) => ({
   retailers: {
     /** A shop's own items, for admins to review (and hide). */
     shopItems: async (storeId: string): Promise<ProductRow[]> => {
-      const { data, error } = await client.from("products").select("id, item_code, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").eq("owner_store_id", storeId).order("name");
+      const { data, error } = await client.from("products").select("id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").eq("owner_store_id", storeId).order("name");
       if (error) throw error;
       return (data ?? []) as ProductRow[];
     },

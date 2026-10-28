@@ -45,6 +45,21 @@ function TransferForm({ storeId, product, locations }: { storeId: string; produc
   );
 }
 
+/** Where the item sits at this location (shown to pickers). */
+function BinField({ storeId, productId, bin }: { storeId: string; productId: string; bin: string }) {
+  const refresh = useRefreshStock();
+  const [value, setValue] = useState(bin);
+  const [error, setError] = useState<string | null>(null);
+  const save = useMutation({ mutationFn: () => admin.stockChecks.setBin(storeId, productId, value), onSuccess: () => { setError(null); refresh(storeId); }, onError: (e) => setError(describeError(e)) });
+  return (
+    <span className="flex items-center gap-1">
+      Rack
+      <input value={value} onChange={(e) => setValue(e.target.value.toUpperCase())} onBlur={() => value !== bin && save.mutate()} maxLength={20} placeholder="e.g. A3-2" className="h-7 w-20 rounded border border-border px-1 font-mono text-xs" aria-label="Rack position" />
+      {error ? <span className="text-xs text-danger">{error}</span> : null}
+    </span>
+  );
+}
+
 export default function StockRegisterPage() {
   const globalStore = useAuth((s) => s.storeId);
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
@@ -60,7 +75,9 @@ export default function StockRegisterPage() {
   const stock = inventory.data?.find((i) => i.product_id === productId);
   const matches = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return q ? (products.data ?? []).filter((p) => p.name.toLowerCase().includes(q)).slice(0, 20) : [];
+    // A barcode scanner types the code and Enter: an exact barcode or item ID match comes first.
+    return q ? (products.data ?? []).filter((p) => p.barcode === q || (p.item_code ?? "").toLowerCase() === q || p.name.toLowerCase().includes(q) || (p.item_code ?? "").toLowerCase().includes(q))
+      .sort((a, b) => Number(b.barcode === q) - Number(a.barcode === q)).slice(0, 20) : [];
   }, [products.data, search]);
   // What is stocked at the location, each with a button to change it (the forms need a product).
   const stocked = useMemo(() => {
@@ -88,11 +105,11 @@ export default function StockRegisterPage() {
             {locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({KIND_LABEL[l.kind]})</option>)}
           </Select>
           <div className="relative">
-            <Field label="Product" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={product ? "Search for another product" : "Search products by name"} />
+            <Field label="Product" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={product ? "Search for another product" : "Name, item ID or scan a barcode"} onKeyDown={(e) => { if (e.key === "Enter" && matches.length === 1) { setProductId(matches[0].id); setSearch(""); } }} />
             {matches.length ? (
               <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
                 {matches.map((p) => (
-                  <li key={p.id}><button type="button" onClick={() => { setProductId(p.id); setSearch(""); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-primary-tint">{p.name} <span className="text-muted">· {p.unit_label}{p.is_active ? "" : " · inactive"}</span></button></li>
+                  <li key={p.id}><button type="button" onClick={() => { setProductId(p.id); setSearch(""); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-primary-tint"><span className="mr-2 font-mono text-xs text-muted">{p.item_code}</span>{p.name} <span className="text-muted">· {p.unit_label}{p.is_active ? "" : " · inactive"}</span></button></li>
                 ))}
               </ul>
             ) : search.trim() ? <p className="mt-1 text-xs text-muted">No products match.</p> : null}
@@ -106,6 +123,7 @@ export default function StockRegisterPage() {
                 <span>Stock <b>{stock?.quantity ?? 0}</b></span>
                 <span>Reserved <b>{stock?.reserved ?? 0}</b></span>
                 <span>Available <b>{(stock?.quantity ?? 0) - (stock?.reserved ?? 0)}</b></span>
+                <BinField key={`${storeId}-${product.id}`} storeId={storeId} productId={product.id} bin={stock?.bin ?? ""} />
               </>
             )}
             <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setProductId("")}>Show all products</Button>
@@ -123,10 +141,11 @@ export default function StockRegisterPage() {
         <Card title={`In stock here (${stocked.length})`}>
           <p className="mb-3 text-sm text-muted">Click <b>Change stock</b> on a product to record goods in or out, a transfer or a physical count. For a product not stocked here yet, search for it above.</p>
           {inventory.isLoading ? <Spinner /> : !stocked.length ? <p className="text-sm text-muted">{search.trim() ? "Nothing stocked here matches." : "Nothing is stocked at this location yet. Search for a product above to record goods received."}</p> : (
-            <Table head={["Product", "Stock", "Held for orders", "Available", ""]}>
+            <Table head={["Product", "Rack", "Stock", "Held for orders", "Available", ""]}>
               {stocked.slice(0, 200).map((r) => (
                 <tr key={r.product_id}>
-                  <td className="px-3 py-2"><span className="font-medium">{r.product!.name}</span><span className="block text-xs text-muted">{r.product!.unit_label}</span></td>
+                  <td className="px-3 py-2"><span className="font-medium">{r.product!.name}</span><span className="block text-xs text-muted">{r.product!.item_code} · {r.product!.unit_label}</span></td>
+                  <td className="px-3 py-2 font-mono text-xs">{r.bin ?? "—"}</td>
                   <td className="px-3 py-2">{r.quantity}</td>
                   <td className="px-3 py-2 text-muted">{r.reserved}</td>
                   <td className="px-3 py-2">{r.quantity - r.reserved}</td>

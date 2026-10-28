@@ -51,16 +51,18 @@ export const useRefreshStock = () => {
 
 export function RecordForm({ storeId, product, reserved }: { storeId: string; product: StockProduct; reserved: number }) {
   const refresh = useRefreshStock();
-  const [f, setF] = useState({ kind: "intake" as StockKind, quantity: "", reference: "", cost: "", note: "" });
+  const [f, setF] = useState({ kind: "intake" as StockKind, quantity: "", reference: "", cost: "", note: "", batch: "", expiry: "" });
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: () => {
       const qty = wholeNumber(f.quantity, 1);
       if (qty === null) throw new Error("Enter a quantity of 1 or more");
-      return admin.stock.record(storeId, product.id, f.kind, qty, f.note.trim(), f.reference.trim(), f.kind === "intake" && f.cost.trim() ? toPaise(f.cost) : null);
+      const intake = f.kind === "intake";
+      return admin.stock.record(storeId, product.id, f.kind, qty, f.note.trim(), f.reference.trim(), intake && f.cost.trim() ? toPaise(f.cost) : null,
+        intake ? { code: f.batch.trim() || null, expiry: f.expiry || null } : undefined);
     },
-    onSuccess: (after) => { setError(null); setDone(`Recorded. Stock is now ${after}.${heldNote(after, reserved)}`); setF({ ...f, quantity: "", reference: "", cost: "", note: "" }); refresh(storeId); },
+    onSuccess: (after) => { setError(null); setDone(`Recorded. Stock is now ${after}.${heldNote(after, reserved)}`); setF({ ...f, quantity: "", reference: "", cost: "", note: "", batch: "", expiry: "" }); refresh(storeId); },
     onError: (e) => { setDone(null); setError(describeError(e)); },
   });
   return (
@@ -71,7 +73,16 @@ export function RecordForm({ storeId, product, reserved }: { storeId: string; pr
         </Select>
         <Field label={`Quantity (${product.unit_label})`} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value.replace(/\D/g, "") })} inputMode="numeric" required />
         <Field label="Reference (e.g. supplier bill no.)" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
-        {f.kind === "intake" ? <Field label="Unit cost (₹, optional)" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} inputMode="decimal" /> : null}
+        {f.kind === "intake" ? (
+          <>
+            <Field label="Unit cost (₹; needed for profit per order)" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} inputMode="decimal" />
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Batch / lot no. (optional)" value={f.batch} onChange={(e) => setF({ ...f, batch: e.target.value })} maxLength={40} />
+              <Field label="Expiry date (optional)" type="date" value={f.expiry} onChange={(e) => setF({ ...f, expiry: e.target.value })} />
+            </div>
+            <p className="text-xs text-muted">With an expiry, this stock goes out before later-expiring stock, and shows in Batches and expiry.</p>
+          </>
+        ) : null}
         <Field label="Note (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         {error ? <p className="text-sm text-danger">{error}</p> : done ? <p className="text-sm text-success">{done}</p> : null}
         <div><Button type="submit" loading={save.isPending}>Record</Button></div>
