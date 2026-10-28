@@ -201,6 +201,63 @@ begin
   if exists (select 1 from public.voided_orders where id = v_void) then raise exception 'voided row left behind'; end if;
   if (select count(*) from public.admin_order_log where order_id = v_order and action in ('void', 'unvoid')) <> 2 then raise exception 'void/unvoid not logged'; end if;
 
+  -- Support prepares an order change on a ticket; it happens only when an admin approves it
+  r := public.admin_create_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 2), jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod');
+  v_order := (r->>'order_id')::uuid;
+  v_number := r->>'order_number';
+  perform public.advance_order(v_order, 'delivered', v_admin, null);
+  select quantity into v_q0 from public.inventory where store_id = v_store and product_id = v_milk;
+  v_line := (select id from public.order_items where order_id = v_order and product_id = v_milk);
+  insert into public.support_tickets (ticket_number, user_id, order_id, category, first_response_due)
+  values ('TEST-0000002', v_user, v_order, 'missing_item', now() + interval '1 hour') returning id into v_ticket;
+  perform set_config('request.jwt.claim.sub', (select id from public.profiles where phone = '919999900096')::text, true);
+  begin
+    perform public.support_propose_order_edit(v_ticket, jsonb_build_array(jsonb_build_object('item_id', v_line, 'quantity', 3)));
+    raise exception 'expected INVALID_CHANGE';
+  exception when others then
+    if sqlerrm <> 'INVALID_CHANGE' then raise; end if;
+  end;
+  begin
+    perform public.support_propose_order_edit(v_ticket, (select jsonb_agg(jsonb_build_object('item_id', id, 'quantity', 0)) from public.order_items where order_id = v_order));
+    raise exception 'expected ORDER_WOULD_BE_EMPTY';
+  exception when others then
+    if sqlerrm <> 'ORDER_WOULD_BE_EMPTY' then raise; end if;
+  end;
+  v_void := public.support_propose_order_edit(v_ticket, jsonb_build_array(jsonb_build_object('item_id', v_line, 'quantity', 1)), 'one milk missing');
+  if (select quantity from public.order_items where id = v_line) <> 2 or (select status from public.support_tickets where id = v_ticket) <> 'waiting_approval' then
+    raise exception 'a prepared change must wait for an admin';
+  end if;
+  begin
+    perform public.support_propose_order_edit(v_ticket, jsonb_build_array(jsonb_build_object('item_id', v_line, 'quantity', 0)));
+    raise exception 'expected EDIT_PENDING';
+  exception when others then
+    if sqlerrm <> 'EDIT_PENDING' then raise; end if;
+  end;
+  begin
+    perform public.admin_decide_order_edit(v_void, true);
+    raise exception 'expected FORBIDDEN';
+  exception when others then
+    if sqlerrm <> 'FORBIDDEN' then raise; end if;
+  end;
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  v_r0 := (select total from public.orders where id = v_order);
+  perform public.admin_decide_order_edit(v_void, true, 'checked the photo');
+  if (select quantity::text || '/' || original_quantity || '/' || change from public.order_items where id = v_line) <> '1/2/reduced'
+     or (select total from public.orders where id = v_order) <> v_r0 - (select unit_price from public.order_items where id = v_line) then
+    raise exception 'approved change not made: %', (select to_jsonb(i) from public.order_items i where id = v_line);
+  end if;
+  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 1
+     or not exists (select 1 from public.stock_movements where reference = v_number and kind = 'return' and quantity = 1 and note = 'Support ticket TEST-0000002') then
+    raise exception 'approved change did not put the milk back naming the ticket';
+  end if;
+  -- the customer keeps seeing the order as placed; the ticket shows what changed
+  if (select (x->>'quantity')::int from public.order_customer_copies c, jsonb_array_elements(c.snapshot->'items') x where c.order_id = v_order and (x->>'id')::uuid = v_line) <> 2
+     or (select e->>'ticket_number' from public.order_customer_copies c, jsonb_array_elements(c.edits) e where c.order_id = v_order) <> 'TEST-0000002'
+     or (select status from public.support_tickets where id = v_ticket) <> 'open'
+     or (select status from public.support_order_edits where id = v_void) <> 'approved' then
+    raise exception 'customer copy, ticket preview or ticket status wrong';
+  end if;
+
   -- Simulations need the worker
   begin
     perform public.admin_start_simulation('{}'::jsonb);

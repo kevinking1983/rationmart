@@ -165,15 +165,33 @@ export const createOrdersApi = (client: Client) => ({
     if (!uid) return [];
     const { data, error } = await client.from("orders").select(ORDER_COLUMNS).eq("user_id", uid).order("created_at", { ascending: false }).limit(50);
     if (error) throw error;
-    return (data ?? []) as unknown as Order[];
+    return asPlaced(client, (data ?? []) as unknown as Order[]);
   },
 
   get: async (id: string): Promise<Order | null> => {
     const { data, error } = await client.from("orders").select(`${ORDER_COLUMNS}, order_events(id, status, note, created_at)`).eq("id", id).maybeSingle();
     if (error) throw error;
-    return (data as unknown as Order | null) ?? null;
+    if (!data) return null;
+    return (await asPlaced(client, [data as unknown as Order]))[0];
   },
 });
+
+/**
+ * Orders changed through a customer service ticket keep, for the customer, the items and amounts
+ * they placed (order_customer_copies); the ticket shows what changed.
+ */
+const asPlaced = async (client: Client, orders: Order[]): Promise<Order[]> => {
+  if (!orders.length) return orders;
+  const { data, error } = await client.from("order_customer_copies").select("order_id, snapshot").in("order_id", orders.map((o) => o.id));
+  if (error || !data?.length) return orders;
+  const copies = new Map(data.map((c) => [c.order_id, c.snapshot as unknown as { order: Partial<Order>; items: Order["order_items"] }]));
+  return orders.map((o) => {
+    const c = copies.get(o.id);
+    if (!c) return o;
+    const money = { subtotal: c.order.subtotal, discount: c.order.discount, delivery_fee: c.order.delivery_fee, handling_fee: c.order.handling_fee, tip: c.order.tip, total: c.order.total };
+    return { ...o, ...Object.fromEntries(Object.entries(money).filter(([, v]) => v !== undefined)), order_items: c.items ?? o.order_items };
+  });
+};
 
 /** The server's total when an order was refused because prices or fees changed, else null. */
 export const priceChangedTotal = (e: unknown): number | null =>

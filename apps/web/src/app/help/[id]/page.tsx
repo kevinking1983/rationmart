@@ -124,7 +124,7 @@ export default function HelpRequestPage() {
   if (data.isLoading || !userId) return <div className="py-20 text-center"><Spinner /></div>;
   if (!data.data) return <Empty title="Help request not found" action="Your help requests" href="/help" />;
 
-  const { ticket, messages, refunds } = data.data;
+  const { ticket, messages, refunds, orderChanges } = data.data;
   const issue = playbooks.data?.find((p) => p.category === ticket.category)?.customer_label ?? "Help request";
 
   return (
@@ -185,6 +185,15 @@ export default function HelpRequestPage() {
                 </li>
               ))}
             </ul>
+          </Card>
+        ) : null}
+        {orderChanges.length ? (
+          <Card>
+            <h2 className="font-semibold">Changes to your order from this request</h2>
+            <ul className="mt-2 space-y-1 text-sm">
+              {orderChanges.map((c) => <li key={c.item_id}>{c.name} <span className="text-muted">· {c.unit_label}</span>: {c.from} → {c.to === 0 ? "removed" : c.to}</li>)}
+            </ul>
+            <p className="mt-2 text-xs text-muted">Your order still shows what you placed; any refund for these appears under Refunds.</p>
           </Card>
         ) : null}
         {ticket.status === "resolved" || ticket.status === "closed" ? <Rating ticket={ticket} /> : null}

@@ -443,6 +443,80 @@ function CancelOrder({ data, onDone }: { data: TicketData; onDone: () => void })
   );
 }
 
+const EDIT_STATUS: Record<string, string> = { pending: "Waiting for an admin", approved: "Approved and made", rejected: "Rejected", withdrawn: "Withdrawn" };
+const EDIT_TONE: Record<string, string> = { pending: "pending", approved: "resolved", rejected: "rejected", withdrawn: "closed" };
+
+/**
+ * Support prepares a change to the ticket's order (fewer units, 0 removes a line). It waits for an
+ * admin in Approvals; only then does the order change, on the company side only: the customer keeps
+ * seeing the order as placed, and this ticket shows them what changed.
+ */
+function OrderChangeCard({ data, refs, me, admin, onDone }: { data: TicketData; refs: Refs; me: string | null; admin: boolean; onDone: () => void }) {
+  const o = data.order;
+  const [qty, setQty] = useState<Record<string, string>>({});
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const pending = data.orderEdits.find((e) => e.status === "pending");
+  const closed = ["resolved", "closed"].includes(data.ticket.status);
+  const lines = (o?.order_items ?? []).filter((i) => i.quantity > 0);
+  const changes = lines.filter((i) => qty[i.id] !== undefined && qty[i.id] !== "" && Number(qty[i.id]) !== i.quantity).map((i) => ({ item_id: i.id, quantity: Number(qty[i.id]) }));
+  const propose = useMutation({
+    mutationFn: () => {
+      if (!changes.length) throw new Error("Change at least one quantity");
+      if (changes.some((c) => !Number.isInteger(c.quantity) || c.quantity < 0)) throw new Error("Quantities are whole numbers, 0 or more");
+      return desk.proposeOrderEdit(data.ticket.id, changes, note.trim());
+    },
+    onSuccess: () => { setQty({}); setNote(""); setError(null); onDone(); },
+    onError: (e) => setError(describeDeskError(e)),
+  });
+  const withdraw = useMutation({ mutationFn: desk.withdrawOrderEdit, onSuccess: onDone, onError: (e) => setError(describeDeskError(e)) });
+  if (!o) return null;
+  return (
+    <Card title="Order change" actions={admin && pending ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
+      <div className="space-y-3 text-sm">
+        <p className="text-xs text-muted">Prepare what the ticket needs (e.g. a missing item: one fewer). An admin checks the ticket and approves it; only then does the order change. The customer keeps seeing the order as they placed it, and this ticket shows them what changed.</p>
+        {data.orderEdits.length ? (
+          <ul className="space-y-2">
+            {data.orderEdits.map((e) => (
+              <li key={e.id} className="rounded-lg border border-border p-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge value={EDIT_TONE[e.status]} label={EDIT_STATUS[e.status]} />
+                  <span className="text-xs text-muted">by {refs.agentName(e.requested_by) ?? "an agent"} · {fmtDate(e.created_at)}</span>
+                  {e.status === "pending" && (e.requested_by === me || admin) ? (
+                    <Button size="sm" variant="ghost" className="ml-auto" loading={withdraw.isPending} onClick={() => withdraw.mutate(e.id)}>Withdraw</Button>
+                  ) : null}
+                </div>
+                <ul className="mt-1 text-xs">{e.lines.map((l) => <li key={l.item_id}>{l.name} <span className="text-muted">· {l.unit_label}</span>: {l.from} → {l.to === 0 ? "removed" : l.to}</li>)}</ul>
+                {e.note ? <p className="mt-1 text-xs">Note: {e.note}</p> : null}
+                {e.decided_note ? <p className="mt-1 text-xs text-muted">Admin: {e.decided_note}</p> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {!pending && !closed && lines.length ? (
+          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); propose.mutate(); }}>
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item</th><th>Now</th><th>Should be</th></tr></thead>
+              <tbody className="divide-y divide-divider">
+                {lines.map((i) => (
+                  <tr key={i.id}>
+                    <td className="py-1.5">{i.name} <span className="text-muted">· {i.unit_label}</span></td>
+                    <td>{i.quantity}</td>
+                    <td><input type="number" min={0} max={i.quantity - 1} placeholder={String(i.quantity)} value={qty[i.id] ?? ""} onChange={(e) => setQty({ ...qty, [i.id]: e.target.value })} className="h-8 w-16 rounded border border-border px-2" aria-label={`New quantity of ${i.name}`} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Field label="Note for the admin" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Photo shows one packet missing" />
+            <Button type="submit" size="sm" loading={propose.isPending} disabled={!changes.length}>Send for approval</Button>
+          </form>
+        ) : null}
+        {error ? <p className="text-xs text-danger">{error}</p> : null}
+      </div>
+    </Card>
+  );
+}
+
 function ControlsCard({ data, refs, me, onDone }: { data: TicketData; refs: Refs; me: string | null; onDone: () => void }) {
   const t = data.ticket;
   const [error, setError] = useState<string | null>(null);
@@ -644,6 +718,9 @@ const ACTION_LABEL: Record<string, string> = {
   approval_requested: "Refund sent for approval",
   approval_decided: "Approval decided",
   cancelled_order: "Order cancelled",
+  order_edit_requested: "Order change prepared",
+  order_edit_withdrawn: "Order change withdrawn",
+  order_edit_decided: "Order change decided",
 };
 
 /** One line per action, in words, from the action's details. */
@@ -674,7 +751,13 @@ function actionDetails(a: TicketAction, refs: Refs): string {
     case "requeued":
       return "the agent was away";
     case "stock_change":
-      return `${String(d.kind).replace("_", " ")} ${d.quantity} × ${d.product}, stock now ${d.stock_after}${d.forced ? " (below open orders, confirmed)" : ""}`;
+      return d.order_number
+        ? `order #${String(d.order_number)}: ${(d.lines as { kind: string; quantity: number }[] | undefined)?.map((l) => `${l.kind} ${Math.abs(l.quantity)}`).join(", ") ?? ""}`
+        : `${String(d.kind).replace("_", " ")} ${d.quantity} × ${d.product}, stock now ${d.stock_after}${d.forced ? " (below open orders, confirmed)" : ""}`;
+    case "order_edit_requested":
+      return ((d.lines as { name: string; from: number; to: number }[] | undefined) ?? []).map((l) => `${l.name} ${l.from} → ${l.to}`).join(", ");
+    case "order_edit_decided":
+      return `${d.approved ? "Approved and made" : "Rejected"}${d.note ? ` · ${d.note}` : ""}`;
     default:
       return Object.keys(d).length ? JSON.stringify(d) : "";
   }
@@ -744,6 +827,7 @@ export default function SupportTicketPage() {
             <>
               <RefundForm key={`${t.id}:${t.category}`} data={data} suggested={suggested} settings={settings.data} admin={admin} onDone={refresh} />
               <RefundsCard data={data} refs={refs} admin={admin} />
+              <OrderChangeCard data={data} refs={refs} me={me} admin={admin} onDone={refresh} />
             </>
           ) : null}
           <ControlsCard data={data} refs={refs} me={me} onDone={refresh} />

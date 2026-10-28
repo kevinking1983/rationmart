@@ -881,6 +881,34 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"order_customer_copies": {
+                  Row: {
+                    "created_at": string,"edits": Json,"order_id": string,"snapshot": Json,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"edits"?: Json,"order_id": string,"snapshot": Json,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"edits"?: Json,"order_id"?: string,"snapshot"?: Json,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"support_order_edits": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"decided_note": string | null,"id": string,"lines": Json,"note": string | null,"order_id": string,"order_number": string,"requested_by": string,"status": string,"ticket_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decided_note"?: string | null,"id"?: string,"lines": Json,"note"?: string | null,"order_id": string,"order_number": string,"requested_by": string,"status"?: string,"ticket_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decided_note"?: string | null,"id"?: string,"lines"?: Json,"note"?: string | null,"order_id"?: string,"order_number"?: string,"requested_by"?: string,"status"?: string,"ticket_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"order_mode": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -941,6 +969,15 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"admin_decide_order_edit":
+{ Args: { "p_edit_id": string; "p_approve": boolean; "p_note"?: string }; Returns: undefined
+                           },
+"support_withdraw_order_edit":
+{ Args: { "p_edit_id": string }; Returns: undefined
+                           },
+"support_propose_order_edit":
+{ Args: { "p_ticket_id": string; "p_lines": Json; "p_note"?: string }; Returns: string
+                           },
 "admin_pick_products":
 { Args: { "p_store_id": string; "p_query"?: string; "p_limit"?: number }; Returns: { product_id: string; item_code: string; name: string; unit_label: string; mrp: number; price: number; available: number; listed: boolean }[]
                            },

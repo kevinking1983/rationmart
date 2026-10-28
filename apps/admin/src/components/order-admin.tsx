@@ -59,6 +59,8 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
   const simulated = useQuery({ queryKey: ["is-simulated", order.id], queryFn: () => tools.orders.isSimulated(order.id) });
   // Edits to a delivered or cancelled order are corrections: they never alert anyone.
   const finished = ["delivered", "cancelled", "refunded"].includes(order.status);
+  // Alerts only for real orders still in progress.
+  const canNotify = !finished && simulated.data === false;
   const tickets = useQuery({ queryKey: ["order-tickets", order.id], queryFn: () => tools.orders.tickets(order.id) });
   const [fromTicket, setFromTicket] = useState(false);
   const [ticketId, setTicketId] = useState("");
@@ -123,7 +125,7 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
         items: draft !== original ? items.map((i) => ({ ...(i.id ? { id: i.id } : {}), product_id: i.product_id, quantity: i.quantity, unit_price: i.unitPrice ? toPaise(i.unitPrice) : null })) : null,
         events: changedEvents.length ? changedEvents : null,
         ticketId: fromTicket && !simulated.data ? ticketId || null : null,
-        notify: !finished && (notify ?? settings.data?.edit_notify ?? false),
+        notify: canNotify && (notify ?? settings.data?.edit_notify ?? false),
         note: note || null,
       });
     },
@@ -235,18 +237,18 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
         </section>
 
         <section className="space-y-2 border-t border-divider pt-3">
-          <OptionList>
-            {finished ? null : (
-              <OptionRow n={1} label="Tell the customer and rider when I change the status or rider" scope="Orders in progress"
-                hint="Ticked: they get the usual phone alert (e.g. a new rider is told the order is theirs). Unticked: the change is silent."
-                checked={notify ?? settings.data?.edit_notify ?? false} onChange={setNotify} />
-            )}
-            {simulated.data ? null : (
-              <OptionRow n={finished ? 1 : 2} label="This change comes from a customer service ticket"
-                hint="Ticked: item changes go into the stock register, naming the ticket (e.g. a missing item: one fewer on the order, one back in stock). Unticked: the stock register stays the same."
+          {simulated.data === false ? (
+            <OptionList>
+              {canNotify ? (
+                <OptionRow n={1} label="Tell the customer and rider when I change the status or rider" scope="Orders in progress"
+                  hint="Ticked: they get the usual phone alert (e.g. a new rider is told the order is theirs). Unticked: the change is silent."
+                  checked={notify ?? settings.data?.edit_notify ?? false} onChange={setNotify} />
+              ) : null}
+              <OptionRow n={canNotify ? 2 : 1} label="This change comes from a customer service ticket"
+                hint="Ticked: item changes go into the stock register naming the ticket (e.g. a missing item: one fewer on the order, one back in stock), and the customer keeps seeing the order as they placed it while the ticket shows them the change. Unticked: the stock register stays the same."
                 checked={fromTicket} onChange={setFromTicket} />
-            )}
-          </OptionList>
+            </OptionList>
+          ) : null}
           {fromTicket && !simulated.data ? (
             tickets.data?.length ? (
               <Select label="Ticket" value={ticketId} onChange={(e) => setTicketId(e.target.value)}>
@@ -255,7 +257,8 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
               </Select>
             ) : <p className="text-xs text-danger">This order has no customer service ticket. Open one on the Support desk first.</p>
           ) : null}
-          {finished ? <p className="text-xs text-muted">This order is {order.status === "delivered" ? "delivered" : "closed"}: edits are corrections, and nobody is alerted.</p> : null}
+          {finished || simulated.data ? <p className="text-xs text-muted">{simulated.data ? "Simulated order: edits never alert anyone." : `This order is ${order.status === "delivered" ? "delivered" : "closed"}: edits are corrections, and nobody is alerted.`}</p> : null}
+          <p className="text-xs text-muted">Support agents prepare ticket changes on the Support desk; they wait in Approvals for an admin.</p>
           {simulated.data ? <p className="text-xs text-muted">Simulated order: its stock lines follow the change and stay balanced on the latest stock-in line, so the count does not move.</p> : null}
           <Field label="Admin note (admin log only)" value={note} onChange={(e) => setNote(e.target.value)} />
           <p className="text-xs text-muted">No money moves: refunds stay a separate action. Reservations of open orders always follow the items.</p>

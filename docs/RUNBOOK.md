@@ -298,6 +298,17 @@ runs are alike.
   customer tickets about an order), and it is kept in the stock history with the ticket number.
   Agents must write what happened; going below what open orders hold shows those orders first and
   needs a confirmation. Admins changing stock from a ticket need neither.
+- **Order changes from a ticket.** Agents never edit orders. On a customer ticket about an order
+  they prepare the change in **Order change** (fewer units of a line, 0 removes it, e.g. a missing
+  item) and send it for approval. An admin checks the ticket and decides it in **Approvals**
+  (whoever prepared it cannot approve it). Approved, the order changes on the company side only:
+  the lines are marked (reduced or removed, with the quantity before and the ticket number), the
+  total follows (fees stay as they were), a delivered order's items go back into the stock
+  register in a return line naming the ticket, and nobody is alerted. The customer's app and
+  website keep showing the order (and its amounts) as placed; the ticket shows them what changed,
+  and any refund is paid from the ticket as usual. The order page in the console shows the
+  **Original order** next to the current one. An admin editing an order with **This change comes
+  from a customer service ticket** gets the same treatment.
 - **Automatic assignment** (Support > **Agents**, admins): each agent works the customer queue,
   the store queue or both, with a limit of open tickets per queue and a preferred queue. Agents are
   online while their console is open; new tickets go to the online agent with the fewest open

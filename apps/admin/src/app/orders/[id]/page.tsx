@@ -31,6 +31,15 @@ export default function AdminOrderPage() {
     },
   });
   const riders = useQuery({ queryKey: qk.riders, queryFn: admin.people.riders, enabled: canAct });
+  // Ticket changes: the order as the customer placed it (what they still see) and what each ticket changed.
+  const copy = useQuery({
+    queryKey: ["order-customer-copy", id],
+    queryFn: async () => {
+      const { data } = await supabase.from("order_customer_copies").select("snapshot, edits").eq("order_id", id).maybeSingle();
+      return data as { snapshot: { order: { subtotal: number; total: number }; items: { id: string; name: string; unit_label: string; quantity: number; line_total: number }[] }; edits: { ticket_number: string; at: string; lines: { item_id: string; from: number; to: number }[] }[] } | null;
+    },
+  });
+  const [showOriginal, setShowOriginal] = useState(false);
   // A ride simulation playing (or played) this order.
   const simulation = useQuery({
     queryKey: ["order-simulation", id],
@@ -62,10 +71,32 @@ export default function AdminOrderPage() {
         <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">Order #{o.order_number}</h1><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus]} /><span className="text-sm text-muted">{fmtDate(o.created_at)}</span></div>
         <Card title="Items">
           <ul className="divide-y divide-divider text-sm">
-            {(o.order_items as { id: string; name: string; unit_label: string; quantity: number; line_total: number }[]).map((i) => (
-              <li key={i.id} className="flex justify-between py-2"><span>{i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span></span><span>{formatInr(i.line_total)}</span></li>
-            ))}
+            {(o.order_items as { id: string; name: string; unit_label: string; quantity: number; line_total: number }[]).map((i) => {
+              // Pointers to ticket changes: which ticket changed this line, from what.
+              const changes = (copy.data?.edits ?? []).flatMap((e) => e.lines.filter((l) => l.item_id === i.id).map((l) => ({ ...l, ticket: e.ticket_number })));
+              return (
+                <li key={i.id} className="flex justify-between gap-3 py-2">
+                  <span className={i.quantity === 0 ? "text-muted line-through" : ""}>{i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span></span>
+                  {changes.length ? <span className="ml-auto rounded-full bg-accent-tint px-2 py-0.5 text-xs text-gold-text">{changes.map((c) => `${c.from} → ${c.to} · ticket ${c.ticket}`).join("; ")}</span> : null}
+                  <span>{formatInr(i.line_total)}</span>
+                </li>
+              );
+            })}
           </ul>
+          {copy.data ? (
+            <div className="mt-2 rounded-lg border border-border p-2 text-sm">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted">Changed through a customer service ticket. The customer still sees the order as they placed it ({formatInr(copy.data.snapshot.order.total)}).</span>
+                <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? "Hide" : "Original order"}</Button>
+              </div>
+              {showOriginal ? (
+                <ul className="mt-1 divide-y divide-divider">
+                  {copy.data.snapshot.items.map((i) => <li key={i.id} className="flex justify-between py-1.5"><span>{i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span></span><span>{formatInr(i.line_total)}</span></li>)}
+                  <li className="flex justify-between py-1.5 font-semibold"><span>Total as placed</span><span>{formatInr(copy.data.snapshot.order.total)}</span></li>
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
           <div className="mt-2 space-y-1 border-t border-divider pt-2 text-sm">
             <p className="flex justify-between text-muted"><span>Subtotal</span><span>{formatInr(o.subtotal)}</span></p>
             {o.discount > 0 ? <p className="flex justify-between text-muted"><span>Discount {o.coupon_code ?? ""}</span><span>-{formatInr(o.discount)}</span></p> : null}

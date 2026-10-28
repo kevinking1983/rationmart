@@ -208,7 +208,7 @@ export const createSupportApi = (client: Client) => ({
     return (data ?? []) as Ticket[];
   },
 
-  get: async (id: string): Promise<{ ticket: Ticket; messages: TicketMessage[]; refunds: SupportRefund[] } | null> => {
+  get: async (id: string): Promise<{ ticket: Ticket; messages: TicketMessage[]; refunds: SupportRefund[]; orderChanges: OrderChangeLine[] } | null> => {
     const [t, m, r] = await Promise.all([
       client.from("support_tickets").select(TICKET_COLUMNS).eq("id", id).maybeSingle(),
       client.from("support_messages").select("id, ticket_id, author_id, author_kind, body, internal, attachments, created_at").eq("ticket_id", id).order("created_at"),
@@ -218,7 +218,8 @@ export const createSupportApi = (client: Client) => ({
     if (m.error) throw m.error;
     if (r.error) throw r.error;
     if (!t.data) return null;
-    return { ticket: t.data as Ticket, messages: (m.data ?? []) as TicketMessage[], refunds: (r.data ?? []) as unknown as SupportRefund[] };
+    const ticket = t.data as Ticket;
+    return { ticket, messages: (m.data ?? []) as TicketMessage[], refunds: (r.data ?? []) as unknown as SupportRefund[], orderChanges: await ticketOrderChanges(client, ticket) };
   },
 
   reply: async (userId: string, ticketId: string, body: string, photos: { body: Blob | ArrayBuffer; contentType: string }[] = []): Promise<void> => {
@@ -269,15 +270,16 @@ export const createSupportDeskApi = (client: Client) => ({
 
   /** Everything for the ticket screen: conversation, items, refunds, approvals, actions, order, customer. */
   ticket: async (id: string) => {
-    const [t, m, items, refunds, approvals, actions] = await Promise.all([
+    const [t, m, items, refunds, approvals, actions, orderEdits] = await Promise.all([
       client.from("support_tickets").select(`${TICKET_COLUMNS}, profiles!support_tickets_user_id_fkey(full_name, phone, wallet_balance)`).eq("id", id).maybeSingle(),
       client.from("support_messages").select("id, ticket_id, author_id, author_kind, body, internal, attachments, created_at").eq("ticket_id", id).order("created_at"),
       client.from("support_ticket_items").select("order_item_id, quantity").eq("ticket_id", id),
       client.from("support_refunds").select("id, ticket_id, amount, destination, items, reference, approved_by, created_at").eq("ticket_id", id).order("created_at"),
       client.from("support_approvals").select("*").eq("ticket_id", id).order("created_at"),
       client.from("support_actions").select("id, actor_id, kind, details, created_at").eq("ticket_id", id).order("created_at"),
+      client.from("support_order_edits").select("*").eq("ticket_id", id).order("created_at"),
     ]);
-    for (const r of [t, m, items, refunds, approvals, actions]) if (r.error) throw r.error;
+    for (const r of [t, m, items, refunds, approvals, actions, orderEdits]) if (r.error) throw r.error;
     if (!t.data) return null;
     const ticket = t.data as unknown as Ticket & { profiles: { full_name: string | null; phone: string | null; wallet_balance: number } | null };
     let order: TicketOrder | null = null;
@@ -299,6 +301,7 @@ export const createSupportDeskApi = (client: Client) => ({
       items: (items.data ?? []) as TicketItem[],
       refunds: (refunds.data ?? []) as unknown as SupportRefund[],
       approvals: (approvals.data ?? []) as unknown as Approval[],
+      orderEdits: (orderEdits.data ?? []) as unknown as OrderEdit[],
       actions: (actions.data ?? []) as unknown as TicketAction[],
       order,
       payments,
@@ -375,6 +378,33 @@ export const createSupportDeskApi = (client: Client) => ({
     return (data ?? []) as unknown as (Approval & { support_tickets: { ticket_number: string; category: string } | null })[];
   },
 
+  /**
+   * Prepare a change to the ticket's order (fewer units of its lines; 0 removes a line). Nothing
+   * changes until an admin approves it in Approvals.
+   */
+  proposeOrderEdit: async (ticketId: string, lines: { item_id: string; quantity: number }[], note?: string): Promise<string> => {
+    const { data, error } = await client.rpc("support_propose_order_edit", { p_ticket_id: ticketId, p_lines: lines as unknown as Json, p_note: note || undefined });
+    if (error) throw error;
+    return data as string;
+  },
+
+  withdrawOrderEdit: async (editId: string): Promise<void> => {
+    const { error } = await client.rpc("support_withdraw_order_edit", { p_edit_id: editId });
+    if (error) throw error;
+  },
+
+  orderEdits: async (status: OrderEdit["status"] = "pending"): Promise<(OrderEdit & { support_tickets: { ticket_number: string; category: string } | null })[]> => {
+    const { data, error } = await client.from("support_order_edits").select("*, support_tickets(ticket_number, category)").eq("status", status).order("created_at").limit(200);
+    if (error) throw error;
+    return (data ?? []) as unknown as (OrderEdit & { support_tickets: { ticket_number: string; category: string } | null })[];
+  },
+
+  /** Admins: approve (the order changes now, silently) or reject a prepared order change. */
+  decideOrderEdit: async (editId: string, approve: boolean, note?: string): Promise<void> => {
+    const { error } = await client.rpc("admin_decide_order_edit", { p_edit_id: editId, p_approve: approve, p_note: note || undefined });
+    if (error) throw error;
+  },
+
   /** Admins: approve (optionally a lower amount, paise) or reject. */
   decide: async (approvalId: string, approve: boolean, amount?: number, note?: string): Promise<void> => {
     const { error } = await client.rpc("support_decide_approval", { p_approval_id: approvalId, p_approve: approve, p_amount: amount, p_note: note || undefined });
@@ -438,6 +468,40 @@ export const createSupportDeskApi = (client: Client) => ({
     if (error) throw error;
   },
 });
+
+/** One line of an order change: quantity before and after (0 = removed). */
+export interface OrderChangeLine {
+  item_id: string;
+  name: string;
+  unit_label: string;
+  from: number;
+  to: number;
+}
+
+/** An order change prepared by support from a ticket, waiting for (or decided by) an admin. */
+export interface OrderEdit {
+  id: string;
+  ticket_id: string;
+  order_id: string;
+  order_number: string;
+  lines: OrderChangeLine[];
+  note: string | null;
+  status: "pending" | "approved" | "rejected" | "withdrawn";
+  requested_by: string;
+  decided_by: string | null;
+  decided_note: string | null;
+  decided_at: string | null;
+  created_at: string;
+}
+
+/** What this ticket changed in its order (the customer's preview; their order keeps showing the original). */
+const ticketOrderChanges = async (client: Client, ticket: Ticket): Promise<OrderChangeLine[]> => {
+  if (!ticket.order_id) return [];
+  const { data, error } = await client.from("order_customer_copies").select("edits").eq("order_id", ticket.order_id).maybeSingle();
+  if (error) throw error;
+  const edits = ((data?.edits ?? []) as unknown as { ticket_id: string; lines: OrderChangeLine[] }[]).filter((e) => e.ticket_id === ticket.id);
+  return edits.flatMap((e) => e.lines);
+};
 
 export interface StockChangeInput {
   product_id: string;
@@ -525,6 +589,10 @@ export const describeSupportError = (e: unknown): string => {
     STOCK_BELOW_RESERVED: `Open orders hold ${m.split(":")[1] ?? "some"} of this product, more than the stock would be.`,
     INVALID_QUANTITY: "Stock cannot go below 0.",
     BAD_REQUEST: "Check the details: product, quantity and a note are needed.",
+    EDIT_PENDING: "An order change for this ticket is already waiting for approval.",
+    INVALID_CHANGE: "Only lower quantities of the order's items (0 removes an item).",
+    ORDER_WOULD_BE_EMPTY: "That would remove every item. Cancel or refund the order instead.",
+    STALE_EDIT: "The order has changed since this was prepared. Reject it and prepare it again.",
   };
   return map[code] ?? m;
 };

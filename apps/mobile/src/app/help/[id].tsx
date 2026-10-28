@@ -108,6 +108,7 @@ export default function HelpRequestScreen() {
   const firstResponse = useSupportSettings().data?.first_response_minutes;
   const t = ticket.data?.ticket;
   const refunds = ticket.data?.refunds ?? [];
+  const orderChanges = ticket.data?.orderChanges ?? [];
   const orderId = t?.order_id ?? null;
   const order = useQuery({ queryKey: queryKeys.order(orderId ?? ""), queryFn: () => ordersApi.get(orderId!), enabled: !!orderId });
 
@@ -225,6 +226,17 @@ export default function HelpRequestScreen() {
                       </Typography>
                     </View>
                   ))}
+                </View>
+              ) : null}
+              {orderChanges.length ? (
+                <View style={styles.refunds}>
+                  <Typography variant="label" weight="semibold">Changes to your order from this request</Typography>
+                  {orderChanges.map((c) => (
+                    <Typography key={c.item_id} variant="label">
+                      {c.name} <Typography variant="label" tone="muted">· {c.unit_label}</Typography>: {c.from} → {c.to === 0 ? "removed" : c.to}
+                    </Typography>
+                  ))}
+                  <Typography variant="caption" tone="muted">Your order still shows what you placed; any refund for these appears above.</Typography>
                 </View>
               ) : null}
             </View>
