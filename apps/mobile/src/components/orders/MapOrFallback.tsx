@@ -18,8 +18,9 @@ interface Props {
  */
 const loadMap = (): ComponentType<Props> | null => {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require("@maplibre/maplibre-react-native");
+    // Only the map file loads MapLibre (through its `import`). Requiring the package here as well
+    // resolved to its CommonJS build next to the ES build, registering every native view twice
+    // ("Tried to register two views with the same name MLRNCamera"), so the map never showed.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return (require("./LiveMap") as { LiveMap: ComponentType<Props> }).LiveMap;
   } catch (e) {
