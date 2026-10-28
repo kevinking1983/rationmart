@@ -27,6 +27,7 @@ declare
   v_in_before integer;
   v_shop2 uuid;
   v_buyer uuid;
+  v_ticket uuid;
 begin
   -- Only admins
   perform set_config('request.jwt.claim.sub', v_user::text, true);
@@ -46,14 +47,14 @@ begin
 
   -- Settings: defaults, unknown keys and wrong types dropped
   v_s := public.admin_settings_get();
-  if (v_s->>'void_update_stock')::boolean or not (v_s->>'sim_notify')::boolean or (v_s->>'simulator_online')::boolean then
+  if (v_s->>'edit_notify')::boolean or not (v_s->>'sim_notify')::boolean or (v_s->>'simulator_online')::boolean then
     raise exception 'unexpected default settings %', v_s;
   end if;
-  v_s := public.admin_settings_set('{"void_update_stock": true, "bogus": 1, "sim_factor": "fast", "edit_update_stock": true}'::jsonb);
-  if not (v_s->>'void_update_stock')::boolean or v_s ? 'bogus' or v_s ? 'edit_update_stock' or (v_s->>'sim_factor')::int <> 10 then
+  v_s := public.admin_settings_set('{"edit_notify": true, "bogus": 1, "sim_factor": "fast", "edit_update_stock": true, "void_update_stock": true}'::jsonb);
+  if not (v_s->>'edit_notify')::boolean or v_s ? 'bogus' or v_s ? 'edit_update_stock' or v_s ? 'void_update_stock' or (v_s->>'sim_factor')::int <> 10 then
     raise exception 'settings not cleaned %', v_s;
   end if;
-  perform public.admin_settings_set('{"void_update_stock": false}'::jsonb);
+  perform public.admin_settings_set('{"edit_notify": false}'::jsonb);
   if v_s ? 'sim_skip_stock' or (v_s->>'create_skip_confirmation')::boolean or v_s->>'sim_speed_scheduled' <> 'adjustable' then
     raise exception 'settings keys wrong %', v_s;
   end if;
@@ -136,7 +137,7 @@ begin
   perform public.admin_update_order(v_order,
     jsonb_build_object('status', 'delivered', 'tip', 1500, 'created_at', (v_t0 - interval '3 hours')::text),
     jsonb_build_array(jsonb_build_object('id', v_line, 'product_id', v_milk, 'quantity', 3), jsonb_build_object('product_id', v_dal, 'quantity', 1)),
-    null, false, false, 'customer asked');
+    null, null, false, 'customer asked');
   if (select status from public.orders where id = v_order) <> 'delivered' or (select delivered_at from public.orders where id = v_order) is null then raise exception 'not delivered'; end if;
   if (select created_at from public.orders where id = v_order) <> v_t0 - interval '3 hours' then raise exception 'date not changed'; end if;
   if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 then raise exception 'register moved without the tick'; end if;
@@ -148,27 +149,50 @@ begin
   end if;
   if (select changes->'status'->>'to' from public.admin_order_log where action = 'edit' and order_id = v_order) <> 'delivered' then raise exception 'edit not logged'; end if;
 
-  -- An edit never moves the register, even if asked (support records corrections on the ticket): milk 3 -> 1
+  -- Without a ticket an edit leaves the register alone: milk 3 -> 2
+  perform public.admin_update_order(v_order, '{}'::jsonb,
+    jsonb_build_array(jsonb_build_object('id', v_line, 'product_id', v_milk, 'quantity', 2),
+                      jsonb_build_object('id', (select id from public.order_items where order_id = v_order and product_id = v_dal), 'product_id', v_dal, 'quantity', 1)));
+  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0
+     or exists (select 1 from public.stock_movements where reference = v_number) then
+    raise exception 'an edit without a ticket moved the stock register';
+  end if;
+  -- From a customer service ticket on this order (a missing milk): 2 -> 1 puts one back, naming the ticket
+  insert into public.support_tickets (ticket_number, user_id, order_id, category, first_response_due)
+  values ('TEST-0000001', v_user, v_order, 'missing_item', now() + interval '1 hour') returning id into v_ticket;
+  begin
+    perform public.admin_update_order((select id from public.orders where id <> v_order limit 1), '{}'::jsonb, null, null, v_ticket);
+    raise exception 'expected TICKET_NOT_FOR_ORDER';
+  exception when others then
+    if sqlerrm <> 'TICKET_NOT_FOR_ORDER' then raise; end if;
+  end;
   perform public.admin_update_order(v_order, '{}'::jsonb,
     jsonb_build_array(jsonb_build_object('id', v_line, 'product_id', v_milk, 'quantity', 1),
                       jsonb_build_object('id', (select id from public.order_items where order_id = v_order and product_id = v_dal), 'product_id', v_dal, 'quantity', 1)),
-    null, true);
-  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0
-     or exists (select 1 from public.stock_movements where reference = v_number) then
-    raise exception 'an edit moved the stock register';
+    null, v_ticket, false, 'missing milk');
+  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 1 then raise exception 'ticket edit did not put the milk back'; end if;
+  if not exists (select 1 from public.stock_movements where reference = v_number and kind = 'return' and quantity = 1 and note = 'Support ticket TEST-0000001') then
+    raise exception 'return line should name the ticket';
+  end if;
+  if not exists (select 1 from public.support_actions where ticket_id = v_ticket and kind = 'stock_change')
+     or (select changes->>'support_ticket' from public.admin_order_log where order_id = v_order and action = 'edit' order by id desc limit 1) <> 'TEST-0000001' then
+    raise exception 'ticket edit not logged on the ticket and in the admin log';
   end if;
 
-  -- Void with the items back in stock, then unvoid
-  v_void := public.admin_void_order(v_order, 'test order', true);
+  -- Void a delivered real order: the register stays the same; then unvoid
+  v_void := public.admin_void_order(v_order, 'test order');
   if exists (select 1 from public.orders where id = v_order) or exists (select 1 from public.order_items where order_id = v_order) then raise exception 'void left rows'; end if;
-  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 1 then raise exception 'void did not return stock'; end if;
-  if not (select stock_returned from public.voided_orders where id = v_void) then raise exception 'stock_returned not recorded'; end if;
+  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 1
+     or (select count(*) from public.stock_movements where reference = v_number) <> 1 then
+    raise exception 'void of a real order moved the stock register';
+  end if;
+  if (select stock_returned or simulated from public.voided_orders where id = v_void) then raise exception 'real void flags wrong'; end if;
   perform public.admin_unvoid_order(v_void);
   if (select status from public.orders where id = v_order) <> 'delivered' or (select count(*) from public.order_items where order_id = v_order) <> 2
      or (select count(*) from public.order_events where order_id = v_order) < 2 or not exists (select 1 from public.payments where order_id = v_order) then
     raise exception 'unvoid did not restore the order';
   end if;
-  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 then raise exception 'unvoid did not take stock again'; end if;
+  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 1 then raise exception 'unvoid moved the stock register'; end if;
   if exists (select 1 from public.voided_orders where id = v_void) then raise exception 'voided row left behind'; end if;
   if (select count(*) from public.admin_order_log where order_id = v_order and action in ('void', 'unvoid')) <> 2 then raise exception 'void/unvoid not logged'; end if;
 
@@ -295,7 +319,7 @@ begin
   -- Editing a delivered simulated order: dal 1 -> 0 (removed), the lines follow; the count never moves
   perform public.admin_update_order(v_order, '{}'::jsonb,
     jsonb_build_array(jsonb_build_object('id', (select id from public.order_items where order_id = v_order and product_id = v_milk), 'product_id', v_milk, 'quantity', 2)),
-    null, true);
+    null);
   if (select quantity from public.inventory where store_id = v_shop and product_id = v_dal) <> v_dal_q0 then raise exception 'simulated edit changed the count'; end if;
   if (select coalesce(sum(quantity), 0) from public.stock_movements where reference = (select order_number from public.orders where id = v_order) and product_id = v_dal) <> 0 then
     raise exception 'simulated edit did not return the dal line';

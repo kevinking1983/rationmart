@@ -25,17 +25,15 @@ const GROUPS: { title: string; hint: string; options: Option[] }[] = [
   },
   {
     title: "Editing orders",
-    hint: "Changes you make to an existing order (Edit on the order's page). An edit never changes the stock register; a missing or damaged item is put right by support on the customer's ticket, where the stock change is recorded.",
+    hint: "Changes you make to an existing order (Edit on the order's page). The stock register changes only when you say the change comes from a customer service ticket on that order (e.g. a missing item goes back into stock); the form asks each time.",
     options: [
       { key: "edit_notify", label: "Tell the customer and rider when I change the status or rider", scope: "Every section", hint: "Ticked: they get the usual push alert. Unticked: the change is silent." },
     ],
   },
   {
     title: "Voiding orders",
-    hint: "Voiding removes an order from every screen and report; it can be brought back from Voided orders.",
-    options: [
-      { key: "void_update_stock", label: "The items of a delivered order came back to the store", scope: "Real orders", hint: "Ticked: a return line puts them back in stock. Unticked: the sale stays in the stock register. Voiding a simulated order always removes its stock lines, as if it never happened." },
-    ],
+    hint: "Voiding removes an order from every screen and report; it can be brought back from Voided orders. Nothing to set: a real delivered order's stock register stays the same (its items were really delivered), and a simulated order's stock lines are removed with it, as if it never happened.",
+    options: [],
   },
   {
     title: "Simulations",
@@ -78,7 +76,7 @@ export default function SettingsPage() {
       {GROUPS.map((g) => (
         <Card key={g.title} title={g.title}>
           <p className="mb-4 text-xs text-muted">{g.hint}</p>
-          <div className="space-y-4">
+          <div className={g.options.length ? "space-y-4" : "hidden"}>
             {g.options.map((o, i) => (
               <OptionRow key={o.key} n={i + 1} label={o.label} scope={o.scope} hint={o.hint} checked={!!s[o.key]} disabled={save.isPending} onChange={(v) => save.mutate({ [o.key]: v })} />
             ))}

@@ -249,13 +249,15 @@ staff see.
 - **Order page > Edit anything on this order**: status, location, rider, address, items and prices,
   fees, total, payment method and status, every date (placed, promised, delivered, cancelled, slot)
   and each timeline entry's time and note. No money moves; refunds stay a separate action. Open
-  orders' stock reservations follow the items; an edit never changes the stock register (a missing
-  or damaged item is put right by support on the customer's ticket, which records the stock change).
+  orders' stock reservations follow the items. The stock register changes only when **This change
+  comes from a customer service ticket** is ticked and that order's ticket chosen (a missing item:
+  one fewer on the order, a return line back into stock naming the ticket, logged on the ticket);
+  otherwise it stays the same.
 - **Order page > Void order**: the order and everything attached to it (items, timeline, payments,
   refunds, coupon use) move to **Voided orders**, so it disappears from every screen, list and
-  report. Its stock reservations are released; a delivered real order's sale stays in the stock
-  register unless **The items came back to the store** is ticked (a return line). **Voided orders**
-  lists real and simulated orders separately. **Bring back** restores it exactly as it was.
+  report. Its stock reservations are released; a delivered real order's stock register stays the
+  same (its items were really delivered). **Voided orders** lists real and simulated orders
+  separately. **Bring back** restores it exactly as it was.
 
 ### Ride simulations (test environment only)
 

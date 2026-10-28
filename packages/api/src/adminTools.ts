@@ -9,8 +9,6 @@ export interface AdminSettings {
   /** B2B: new admin orders skip the shop's stock check. */
   create_skip_confirmation: boolean;
   edit_notify: boolean;
-  /** Real orders only. */
-  void_update_stock: boolean;
   sim_notify: boolean;
   /** 10-minute orders. */
   sim_speed: SimSpeedMode;
@@ -171,22 +169,28 @@ export const createAdminToolsApi = (client: Client) => ({
         }),
       )) as unknown as { order_id: string; order_number: string; status: string; total: number },
     /**
-     * fields: see public.admin_update_order. items replaces the whole list when given. An edit never
-     * moves a real order's stock register (support records corrections on the customer's ticket).
+     * fields: see public.admin_update_order. items replaces the whole list when given. A real order's
+     * stock register changes only when ticketId names the customer service ticket on this order the
+     * change comes from (e.g. a missing item goes back into stock).
      */
-    update: (orderId: string, input: { fields?: Record<string, unknown>; items?: AdminOrderItemInput[] | null; events?: { id: string; created_at?: string; note?: string | null }[] | null; notify?: boolean; note?: string | null }) =>
+    update: (orderId: string, input: { fields?: Record<string, unknown>; items?: AdminOrderItemInput[] | null; events?: { id: string; created_at?: string; note?: string | null }[] | null; ticketId?: string | null; notify?: boolean; note?: string | null }) =>
       ok(
         client.rpc("admin_update_order", {
           p_order_id: orderId,
           p_fields: (input.fields ?? {}) as Json,
           p_items: (input.items ?? undefined) as Json | undefined,
           p_events: (input.events ?? undefined) as Json | undefined,
+          p_ticket_id: input.ticketId ?? undefined,
           p_notify: input.notify ?? false,
           p_note: input.note ?? undefined,
         }),
       ),
-    void: (orderId: string, reason: string | null, updateStock: boolean) =>
-      ok(client.rpc("admin_void_order", { p_order_id: orderId, p_reason: reason ?? undefined, p_update_stock: updateStock })) as Promise<string>,
+    /** A real order's stock register stays the same; a simulated order's stock lines go with it. */
+    void: (orderId: string, reason: string | null) =>
+      ok(client.rpc("admin_void_order", { p_order_id: orderId, p_reason: reason ?? undefined })) as Promise<string>,
+    /** Customer service tickets on this order, for "this change comes from a ticket". */
+    tickets: async (orderId: string): Promise<{ id: string; ticket_number: string; category: string; status: string; created_at: string }[]> =>
+      (await ok(client.from("support_tickets").select("id, ticket_number, category, status, created_at").eq("order_id", orderId).order("created_at", { ascending: false }))) as unknown as { id: string; ticket_number: string; category: string; status: string; created_at: string }[],
     unvoid: (voidId: string) => ok(client.rpc("admin_unvoid_order", { p_void_id: voidId })) as Promise<string>,
     voided: (): Promise<VoidedOrderRow[]> =>
       ok(client.from("voided_orders").select("id, order_id, order_number, status, total, order_created_at, stock_returned, simulated, reason, voided_at, profiles!voided_orders_voided_by_fkey(full_name, phone)").order("voided_at", { ascending: false }).limit(500)) as unknown as Promise<VoidedOrderRow[]>,
@@ -277,6 +281,7 @@ export const describeAdminToolsError = (e: unknown): string => {
     BUYER_GSTIN_REQUIRED: "This customer has no GSTIN. B2B orders need the buyer's GSTIN: they add it at checkout (Your business).",
     SHOP_GSTIN_REQUIRED: "This shop has no GSTIN yet. Add it under Stores (Edit) before it takes B2B orders.",
     GSTIN_REQUIRED: "A GSTIN is required.",
+    TICKET_NOT_FOR_ORDER: "That ticket is not about this order.",
   };
   if (m.startsWith("ABOVE_MRP:")) return `${m.slice(10)}: the price cannot be above MRP.`;
   if (m.startsWith("PRODUCT_UNAVAILABLE")) return "One of the products no longer exists.";

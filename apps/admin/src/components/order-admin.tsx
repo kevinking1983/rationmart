@@ -57,6 +57,9 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
   const shopPeople = useQuery({ queryKey: ["pick-shop-people", order.store_id], queryFn: () => tools.pick.shopPeople(order.store_id) });
   const addresses = useQuery({ queryKey: ["pick-addresses", order.user_id], queryFn: () => tools.pick.addresses(order.user_id) });
   const simulated = useQuery({ queryKey: ["is-simulated", order.id], queryFn: () => tools.orders.isSimulated(order.id) });
+  const tickets = useQuery({ queryKey: ["order-tickets", order.id], queryFn: () => tools.orders.tickets(order.id) });
+  const [fromTicket, setFromTicket] = useState(false);
+  const [ticketId, setTicketId] = useState("");
 
   const [f, setF] = useState(() => ({
     status: order.status,
@@ -117,6 +120,7 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
         fields,
         items: draft !== original ? items.map((i) => ({ ...(i.id ? { id: i.id } : {}), product_id: i.product_id, quantity: i.quantity, unit_price: i.unitPrice ? toPaise(i.unitPrice) : null })) : null,
         events: changedEvents.length ? changedEvents : null,
+        ticketId: fromTicket && !simulated.data ? ticketId || null : null,
         notify: notify ?? settings.data?.edit_notify ?? false,
         note: note || null,
       });
@@ -231,16 +235,25 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
         <section className="space-y-2 border-t border-divider pt-3">
           <OptionList>
             <OptionRow n={1} label="Tell the customer and rider when I change the status or rider" checked={notify ?? settings.data?.edit_notify ?? false} onChange={setNotify} />
+            {simulated.data ? null : (
+              <OptionRow n={2} label="This change comes from a customer service ticket"
+                hint="Ticked: item changes go into the stock register, naming the ticket (e.g. a missing item: one fewer on the order, one back in stock). Unticked: the stock register stays the same."
+                checked={fromTicket} onChange={setFromTicket} />
+            )}
           </OptionList>
-          <p className="text-xs text-muted">
-            {simulated.data
-              ? "Simulated order: its stock lines follow the change and stay balanced on the latest stock-in line, so the count does not move."
-              : "The stock register does not change. For a missing or damaged item, support records the stock change on the customer's ticket."}
-          </p>
+          {fromTicket && !simulated.data ? (
+            tickets.data?.length ? (
+              <Select label="Ticket" value={ticketId} onChange={(e) => setTicketId(e.target.value)}>
+                <option value="">Choose the ticket…</option>
+                {tickets.data.map((t) => <option key={t.id} value={t.id}>{t.ticket_number} · {t.category.replace(/_/g, " ")} · {t.status.replace(/_/g, " ")}</option>)}
+              </Select>
+            ) : <p className="text-xs text-danger">This order has no customer service ticket. Open one on the Support desk first.</p>
+          ) : null}
+          {simulated.data ? <p className="text-xs text-muted">Simulated order: its stock lines follow the change and stay balanced on the latest stock-in line, so the count does not move.</p> : null}
           <Field label="Admin note (admin log only)" value={note} onChange={(e) => setNote(e.target.value)} />
           <p className="text-xs text-muted">No money moves: refunds stay a separate action. Reservations of open orders always follow the items.</p>
           {error ? <p className="text-danger">{error}</p> : null}
-          <Button loading={save.isPending} onClick={() => { setError(null); save.mutate(); }}>Save changes</Button>
+          <Button loading={save.isPending} disabled={fromTicket && !simulated.data && !ticketId} onClick={() => { setError(null); save.mutate(); }}>Save changes</Button>
         </section>
       </div>
     </Card>
@@ -250,14 +263,12 @@ export function EditOrderPanel({ order, onDone }: { order: OrderDoc; onDone: () 
 /** Admin: move the order out of every screen and report (it can be brought back). */
 export function VoidOrderButton({ orderId, orderNumber, delivered }: { orderId: string; orderNumber: string; delivered: boolean }) {
   const router = useRouter();
-  const settings = useQuery({ queryKey: qk.adminSettings, queryFn: tools.settings.get });
   const simulated = useQuery({ queryKey: ["is-simulated", orderId], queryFn: () => tools.orders.isSimulated(orderId) });
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [stock, setStock] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = useMutation({
-    mutationFn: () => tools.orders.void(orderId, reason || null, !simulated.data && (stock ?? settings.data?.void_update_stock ?? false)),
+    mutationFn: () => tools.orders.void(orderId, reason || null),
     onSuccess: () => router.push("/orders/voided"),
     onError: (e) => setError(describeAdminToolsError(e)),
   });
@@ -269,11 +280,10 @@ export function VoidOrderButton({ orderId, orderNumber, delivered }: { orderId: 
       {simulated.data ? (
         <p className="text-xs text-muted">Simulated order: its stock lines are removed too, as if it never happened. The count does not move.</p>
       ) : delivered ? (
-        <OptionList>
-          <OptionRow n={1} label="The items came back to the store" scope="Real orders" hint="Ticked: a return line puts them back in stock. Unticked: the sale stays in the stock register."
-            checked={stock ?? settings.data?.void_update_stock ?? false} onChange={setStock} />
-        </OptionList>
-      ) : null}
+        <p className="text-xs text-muted">The stock register stays the same: the items were really delivered.</p>
+      ) : (
+        <p className="text-xs text-muted">What the order holds in stock is released.</p>
+      )}
       {error ? <p className="text-xs text-danger">{error}</p> : null}
       <div className="flex gap-2">
         <Button variant="danger" loading={run.isPending} onClick={() => run.mutate()}>Void</Button>

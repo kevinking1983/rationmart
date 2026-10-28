@@ -969,10 +969,10 @@ isOneToOne: false
 { Args: { "p_void_id": string }; Returns: string
                            },
 "admin_void_order":
-{ Args: { "p_order_id": string; "p_reason"?: string; "p_update_stock"?: boolean }; Returns: string
+{ Args: { "p_order_id": string; "p_reason"?: string }; Returns: string
                            },
 "admin_update_order":
-{ Args: { "p_order_id": string; "p_fields"?: Json; "p_items"?: Json; "p_events"?: Json; "p_update_stock"?: boolean; "p_notify"?: boolean; "p_note"?: string }; Returns: Json
+{ Args: { "p_order_id": string; "p_fields"?: Json; "p_items"?: Json; "p_events"?: Json; "p_ticket_id"?: string; "p_notify"?: boolean; "p_note"?: string }; Returns: Json
                            },
 "admin_create_order":
 { Args: { "p_user_id": string; "p_store_id": string; "p_address_id": string; "p_items": Json; "p_payment_method": Database["public"]["Enums"]["payment_method"]; "p_paid"?: boolean; "p_slot_start"?: string; "p_slot_end"?: string; "p_customer_note"?: string; "p_tip"?: number; "p_skip_confirmation"?: boolean; "p_notify"?: boolean; "p_note"?: string }; Returns: Json

@@ -44,7 +44,7 @@ export default function VoidedOrdersPage() {
       </div>
       <p className="text-xs text-muted">
         {list === "real"
-          ? "Orders that went through a real delivery. Their sale lines stay in the stock register unless the items came back."
+          ? "Orders that went through a real delivery. Their stock register stayed the same when they were voided."
           : "Simulated orders. Their stock lines were removed with them; bringing one back puts them back."}
       </p>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
