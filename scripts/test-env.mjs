@@ -1,7 +1,8 @@
 // RATION test environment: the real platform on your computer, reachable by your testers'
 // phones and laptops over the internet through Tailscale Funnel (free, no domain or card needed;
-// a Cloudflare Tunnel also works, see TUNNEL in test-env.env). Nothing is simulated:
-// no mock gateway, no rider simulator, no virtual stores. See infra/test-env/README.md.
+// a Cloudflare Tunnel also works, see TUNNEL in test-env.env). Nothing is simulated (no mock
+// gateway, no virtual stores) except the ride simulations an admin starts from the Business
+// Console, played by scripts/simulator/worker.mjs. See infra/test-env/README.md.
 //
 //   npm run test-env -- start        start (or restart) everything; builds the website and console when needed
 //   npm run test-env -- start --build   rebuild the website and console first
@@ -372,7 +373,7 @@ const buildApps = (st, force) => {
 // ---------------------------------------------------------------------------
 // Long-running processes (edge functions, website, console, tunnel)
 // ---------------------------------------------------------------------------
-const TITLES = { functions: "RATION test - edge functions", web: "RATION test - website", console: "RATION test - console", tunnel: "RATION test - tunnel" };
+const TITLES = { functions: "RATION test - edge functions", web: "RATION test - website", console: "RATION test - console", simulator: "RATION test - ride simulator", tunnel: "RATION test - tunnel" };
 const pidFile = (name) => path.join(LOGS, `${name}.pid`);
 
 const startProcess = (name, cmd, args, env = {}) => {
@@ -466,6 +467,8 @@ const start = async () => {
   freePort(CONSOLE_PORT);
   startProcess("web", "node", [nextBin, "start", path.join("apps", "web"), "--port", String(WEB_PORT)], appEnv(st));
   startProcess("console", "node", [nextBin, "start", path.join("apps", "admin"), "--port", String(CONSOLE_PORT)], appEnv(st));
+  // Ride simulations for admins (Business Console > Orders > Create order > Simulate). Test only.
+  startProcess("simulator", "node", [path.join("scripts", "simulator", "worker.mjs")], { SIM_SUPABASE_URL: `http://127.0.0.1:${API_PORT}`, SIM_SERVICE_ROLE_KEY: st.SERVICE_ROLE_KEY });
 
   openTunnel();
 
@@ -559,7 +562,7 @@ const reset = async () => {
 const stop = () => {
   syncConsoleTesters();
   closeTunnel();
-  for (const name of ["console", "web", "functions"]) stopProcess(name);
+  for (const name of ["simulator", "console", "web", "functions"]) stopProcess(name);
   freePort(WEB_PORT);
   freePort(CONSOLE_PORT);
   say("Stopping the test stack (data is kept)");

@@ -226,6 +226,48 @@ Admins can also order in the customer website and app, and use the RATION Delive
 deliver any location's orders). Everything is recorded under the
 admin's own account, not as another person.
 
+### Admin powers over orders
+
+Business Console, **Admin** menu (admins only). Every action below is written to the **Admin log**
+(who, when, what changed, before and after), kept apart from the order timeline that customers and
+staff see.
+
+- **Settings**: the defaults for every tick box on these forms (alerts, stock register, simulation
+  speed and options). Each form can still change them for that one action.
+- **Create or simulate > Create**: an order for any customer and saved address, at any location
+  (no opening-hours, delivery-area or slot-capacity checks), with any items and prices up to MRP,
+  pay on delivery or online. "Already paid" records an online payment taken outside the app; it is
+  never charged and never refunded through Razorpay.
+- **Order page > Edit anything on this order**: status, location, rider, address, items and prices,
+  fees, total, payment method and status, every date (placed, promised, delivered, cancelled, slot)
+  and each timeline entry's time and note. No money moves; refunds stay a separate action. Open
+  orders' stock reservations always follow the items; **Update the stock register** also moves the
+  stock of a delivered order's changed items.
+- **Order page > Void order**: the order and everything attached to it (items, timeline, payments,
+  refunds, coupon use) move to **Voided orders**, so it disappears from every screen, list and
+  report. Its stock reservations are released; a delivered order's items go back to the stock
+  register only if ticked. **Bring back** restores it exactly as it was.
+
+### Ride simulations (test environment only)
+
+**Create or simulate > Simulate** plays a whole order as if it happened: the chosen customer orders
+to the chosen address, the store or shop accepts and packs it (B2B: the shop confirms, sometimes
+reduces an item and the customer answers), the chosen rider (or the shop's own person) drives it
+along real roads, and it is delivered, or ends as chosen (store cancels, shop declines, customer
+declines a change). Online payments are recorded like real gateway payments, and a paid order that
+is cancelled gets its refund recorded as processed. Speeds: **Instant**, **Adjustable** (times
+faster), **Realistic** (real time, 10-minute orders). At every speed each step records a realistic
+time (a 2-day order is placed a day or two before its slot and delivered inside it), and no two
+runs are alike.
+
+- Simulated orders are ordinary orders everywhere. A copy of each goes to **Simulations**, where
+  **Void all simulated orders** removes them together (they can be brought back from Voided
+  orders), so reports stay clean.
+- While a simulation drives a rider, that rider's phone does not overwrite the position.
+- The simulator runs only with the test environment (`npm run test-env -- start` starts it in the
+  "RATION test - ride simulator" window); the console offers simulations only while it reports in.
+  Road routes come from the public OSRM router (testing only; `SIM_ROUTER_URL` changes it).
+
 ## 12. Customer support
 
 - Agents have the role **support** (testers.csv, or Business Console > People). They see the

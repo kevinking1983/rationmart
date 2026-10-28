@@ -499,14 +499,14 @@ isOneToOne: false
                   ]
                 },"rider_locations": {
                   Row: {
-                    "heading": number | null,"is_online": boolean,"lat": number,"lng": number,"location": unknown,"rider_id": string,"updated_at": string
+                    "heading": number | null,"is_online": boolean,"lat": number,"lng": number,"location": unknown | null,"rider_id": string,"sim_until": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "heading"?: number | null,"is_online"?: boolean,"lat": number,"lng": number,"location"?: unknown,"rider_id": string,"updated_at"?: string
+                    "heading"?: number | null,"is_online"?: boolean,"lat": number,"lng": number,"location"?: unknown | null,"rider_id": string,"sim_until"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "heading"?: number | null,"is_online"?: boolean,"lat"?: number,"lng"?: number,"location"?: unknown,"rider_id"?: string,"updated_at"?: string
+                    "heading"?: number | null,"is_online"?: boolean,"lat"?: number,"lng"?: number,"location"?: unknown | null,"rider_id"?: string,"sim_until"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -797,6 +797,76 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"admin_settings": {
+                  Row: {
+                    "id": boolean,"settings": Json,"sim_worker_seen_at": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"settings"?: Json,"sim_worker_seen_at"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "id"?: boolean,"settings"?: Json,"sim_worker_seen_at"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"admin_order_log": {
+                  Row: {
+                    "action": string,"admin_id": string | null,"after": Json | null,"before": Json | null,"changes": Json | null,"created_at": string,"id": number,"note": string | null,"order_id": string | null,"order_number": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"admin_id"?: string | null,"after"?: Json | null,"before"?: Json | null,"changes"?: Json | null,"created_at"?: string,"id"?: number,"note"?: string | null,"order_id"?: string | null,"order_number"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"admin_id"?: string | null,"after"?: Json | null,"before"?: Json | null,"changes"?: Json | null,"created_at"?: string,"id"?: number,"note"?: string | null,"order_id"?: string | null,"order_number"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"voided_orders": {
+                  Row: {
+                    "id": string,"order_created_at": string | null,"order_id": string,"order_number": string,"reason": string | null,"snapshot": Json,"status": string | null,"stock_returned": boolean,"store_id": string | null,"total": number | null,"user_id": string | null,"voided_at": string,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"order_created_at"?: string | null,"order_id": string,"order_number": string,"reason"?: string | null,"snapshot": Json,"status"?: string | null,"stock_returned"?: boolean,"store_id"?: string | null,"total"?: number | null,"user_id"?: string | null,"voided_at"?: string,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "id"?: string,"order_created_at"?: string | null,"order_id"?: string,"order_number"?: string,"reason"?: string | null,"snapshot"?: Json,"status"?: string | null,"stock_returned"?: boolean,"store_id"?: string | null,"total"?: number | null,"user_id"?: string | null,"voided_at"?: string,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"admin_simulations": {
+                  Row: {
+                    "config": Json,"created_at": string,"created_by": string | null,"error": string | null,"finished_at": string | null,"id": string,"order_id": string | null,"order_number": string | null,"plan": Json | null,"progress": string | null,"started_at": string | null,"status": string,"step": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "config": Json,"created_at"?: string,"created_by"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"order_id"?: string | null,"order_number"?: string | null,"plan"?: Json | null,"progress"?: string | null,"started_at"?: string | null,"status"?: string,"step"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "config"?: Json,"created_at"?: string,"created_by"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"order_id"?: string | null,"order_number"?: string | null,"plan"?: Json | null,"progress"?: string | null,"started_at"?: string | null,"status"?: string,"step"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"simulated_orders": {
+                  Row: {
+                    "created_at": string,"order_id": string,"order_number": string,"simulation_id": string | null,"snapshot": Json | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"order_id": string,"order_number": string,"simulation_id"?: string | null,"snapshot"?: Json | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"order_id"?: string,"order_number"?: string,"simulation_id"?: string | null,"snapshot"?: Json | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"order_mode": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -857,6 +927,45 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"sim_run_step":
+{ Args: { "p_id": string; "p_step": Json }; Returns: Json
+                           },
+"sim_fail":
+{ Args: { "p_id": string; "p_error": string }; Returns: undefined
+                           },
+"sim_set_plan":
+{ Args: { "p_id": string; "p_plan": Json }; Returns: undefined
+                           },
+"sim_worker_heartbeat":
+{ Args: never; Returns: undefined
+                           },
+"admin_stop_simulation":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"admin_start_simulation":
+{ Args: { "p_config": Json }; Returns: string
+                           },
+"admin_void_simulated":
+{ Args: { "p_update_stock"?: boolean }; Returns: number
+                           },
+"admin_unvoid_order":
+{ Args: { "p_void_id": string }; Returns: string
+                           },
+"admin_void_order":
+{ Args: { "p_order_id": string; "p_reason"?: string; "p_update_stock"?: boolean }; Returns: string
+                           },
+"admin_update_order":
+{ Args: { "p_order_id": string; "p_fields"?: Json; "p_items"?: Json; "p_events"?: Json; "p_update_stock"?: boolean; "p_notify"?: boolean; "p_note"?: string }; Returns: Json
+                           },
+"admin_create_order":
+{ Args: { "p_user_id": string; "p_store_id": string; "p_address_id": string; "p_items": Json; "p_payment_method": Database["public"]["Enums"]["payment_method"]; "p_paid"?: boolean; "p_slot_start"?: string; "p_slot_end"?: string; "p_customer_note"?: string; "p_tip"?: number; "p_skip_confirmation"?: boolean; "p_notify"?: boolean; "p_note"?: string }; Returns: Json
+                           },
+"admin_settings_set":
+{ Args: { "p_settings": Json }; Returns: Json
+                           },
+"admin_settings_get":
+{ Args: never; Returns: Json
+                           },
 "partner_move_item":
 { Args: { "p_category_id": string,"p_product_id": string }; Returns: undefined
                            },

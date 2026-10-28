@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createPartnerApi, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createAdminToolsApi, createPartnerApi, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 
 import { supabase } from "./supabase";
@@ -12,6 +12,8 @@ export const partner = createPartnerApi(supabase);
 /** The Support desk (support agents and admins), and the playbooks and settings it reads. */
 export const desk = createSupportDeskApi(supabase);
 export const supportApi = createSupportApi(supabase);
+/** Admin-only: create, edit and void orders, the admin log, settings and ride simulations. */
+export const tools = createAdminToolsApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,
@@ -56,6 +58,13 @@ export const qk = {
   storeTickets: (storeId: string | null) => ["store-tickets", storeId ?? "all"] as const,
   storeTicket: (id: string) => ["store-ticket", id] as const,
   stockAt: (storeId: string, productId: string) => ["stock-at", storeId, productId] as const,
+  adminSettings: ["admin-settings"] as const,
+  /** Without an order this is a prefix of every log list. */
+  adminLog: (orderId?: string) => (orderId ? ["admin-log", orderId] : ["admin-log"]) as readonly string[],
+  voidedOrders: ["voided-orders"] as const,
+  simulatedOrders: ["simulated-orders"] as const,
+  simulations: ["simulations"] as const,
+  simulation: (id: string) => ["simulation", id] as const,
 };
 
 export const KIND_LABEL: Record<StoreRow["kind"], string> = {

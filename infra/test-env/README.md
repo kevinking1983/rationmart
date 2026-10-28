@@ -197,6 +197,11 @@ Push notifications need Firebase, which builds made on this computer leave out (
 push). To include it, set the path to your google-services.json before building:
 `$env:GOOGLE_SERVICES_JSON = "C:\path\to\google-services.json"`, then `npx expo run:android`.
 
+**Ride simulations.** `start` also opens a "RATION test - ride simulator" window. In the Business
+Console (as admin), **Admin > Create or simulate > Simulate** plays a whole order (store, shop,
+rider on real roads) with realistic times; see docs/RUNBOOK.md, section 11. Simulated orders are
+real orders; remove them together from **Admin > Simulations**.
+
 ## Step 6. Push notifications (once, before building the apps)
 
 Riders get "new delivery" alerts, customers get order updates, "please review your order" and
