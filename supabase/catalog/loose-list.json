@@ -1,0 +1,1819 @@
+{
+ "about": "The owner's loose / unbranded list (document rows -> catalogue product slugs): the active default list of the 2-day and B2B sections, set by migration 0045.",
+ "products": 441,
+ "rows": [
+  {
+   "row": 3,
+   "family": "Potato — regular, baby, red",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "potato-1kg",
+    "baby-potato-500g",
+    "red-potato-1kg"
+   ]
+  },
+  {
+   "row": 4,
+   "family": "Onion — red, white, small/sambar",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "onion-1kg",
+    "white-onion-500g",
+    "sambar-onion-500g"
+   ]
+  },
+  {
+   "row": 5,
+   "family": "Tomato — local/desi, hybrid, cherry",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "tomato-1kg",
+    "hybrid-tomato-1kg",
+    "cherry-tomato-200g"
+   ]
+  },
+  {
+   "row": 6,
+   "family": "Brinjal/eggplant — long purple, round purple, green",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "long-brinjal-500g",
+    "round-brinjal-500g",
+    "green-brinjal-500g"
+   ]
+  },
+  {
+   "row": 7,
+   "family": "Lady finger/okra — tender green, local",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "tender-lady-finger-250g",
+    "lady-finger-500g"
+   ]
+  },
+  {
+   "row": 8,
+   "family": "Carrot — orange, red, baby",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "carrot-500g",
+    "red-carrot-500g",
+    "baby-carrot-200g"
+   ]
+  },
+  {
+   "row": 9,
+   "family": "Cucumber — local, English, mini",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "cucumber-500g",
+    "english-cucumber-500g",
+    "mini-cucumber-250g"
+   ]
+  },
+  {
+   "row": 10,
+   "family": "Capsicum — green, red, yellow",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "green-capsicum-500g",
+    "red-capsicum-250g",
+    "yellow-capsicum-250g"
+   ]
+  },
+  {
+   "row": 11,
+   "family": "Beans — French, cluster, broad",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "french-beans-500g",
+    "cluster-beans-500g",
+    "broad-beans-500g"
+   ]
+  },
+  {
+   "row": 12,
+   "family": "Cabbage — green, purple",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "cabbage-1-pc",
+    "purple-cabbage-1-pc"
+   ]
+  },
+  {
+   "row": 13,
+   "family": "Cauliflower — regular, compact",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "cauliflower-1-pc",
+    "compact-cauliflower-1-pc"
+   ]
+  },
+  {
+   "row": 14,
+   "family": "Bottle gourd/lauki — long, round",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "bottle-gourd-1-pc",
+    "round-bottle-gourd-1-pc"
+   ]
+  },
+  {
+   "row": 15,
+   "family": "Bitter gourd/karela — regular, small",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "bitter-gourd-500g",
+    "small-bitter-gourd-250g"
+   ]
+  },
+  {
+   "row": 16,
+   "family": "Ridge gourd/turai — ridge, sponge gourd",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "ridge-gourd-500g",
+    "sponge-gourd-500g"
+   ]
+  },
+  {
+   "row": 17,
+   "family": "Pumpkin — yellow, green",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "yellow-pumpkin-500g",
+    "green-pumpkin-500g"
+   ]
+  },
+  {
+   "row": 18,
+   "family": "Beetroot — regular, baby",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "beetroot-500g",
+    "baby-beetroot-250g"
+   ]
+  },
+  {
+   "row": 19,
+   "family": "Radish — white, red",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "radish-500g",
+    "red-radish-250g"
+   ]
+  },
+  {
+   "row": 20,
+   "family": "Sweet potato — orange flesh, white flesh",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "orange-sweet-potato-500g",
+    "sweet-potato-500g"
+   ]
+  },
+  {
+   "row": 21,
+   "family": "Peas — green in-pod, shelled",
+   "unbranded_option": "Loose fresh; shelled packs",
+   "slugs": [
+    "green-peas-500g",
+    "shelled-green-peas-200g"
+   ]
+  },
+  {
+   "row": 22,
+   "family": "Leafy vegetables — spinach, amaranth, fenugreek",
+   "unbranded_option": "Loose bunches",
+   "slugs": [
+    "spinach-1-bunch",
+    "amaranth-leaves-1-bunch",
+    "fenugreek-leaves-1-bunch"
+   ]
+  },
+  {
+   "row": 23,
+   "family": "Other vegetables — drumstick, raw banana, raw papaya, yam, colocasia, tindora, knol-khol",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "drumstick-250g",
+    "raw-banana-500g",
+    "raw-papaya-1-pc",
+    "colocasia-500g",
+    "yam-loose-500g",
+    "tindora-loose-500g",
+    "knol-khol-loose-500g"
+   ]
+  },
+  {
+   "row": 24,
+   "family": "Apple — Kashmiri, Fuji, Granny Smith",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "kashmiri-apple-1kg",
+    "fuji-apple-1kg",
+    "granny-smith-apple-1kg"
+   ]
+  },
+  {
+   "row": 25,
+   "family": "Banana — Robusta, Yelakki, Nendran",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "robusta-banana-1-dozen",
+    "yelakki-banana-500g",
+    "nendran-banana-1kg"
+   ]
+  },
+  {
+   "row": 26,
+   "family": "Grapes — green seedless, black seedless, red globe",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "green-seedless-grapes-500g",
+    "black-seedless-grapes-500g",
+    "red-globe-grapes-500g"
+   ]
+  },
+  {
+   "row": 27,
+   "family": "Mango — Banganapalli, Alphonso, Kesar",
+   "unbranded_option": "Loose fresh, seasonal",
+   "slugs": [
+    "banganapalli-mango-1kg",
+    "alphonso-mango-6-pcs",
+    "kesar-mango-1kg"
+   ]
+  },
+  {
+   "row": 28,
+   "family": "Orange/mandarin — Nagpur, Kinnow, imported navel",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "nagpur-orange-1kg",
+    "kinnow-1kg",
+    "navel-orange-1kg"
+   ]
+  },
+  {
+   "row": 29,
+   "family": "Sweet lime/mosambi — regular, premium grade",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "mosambi-1kg",
+    "premium-mosambi-1kg"
+   ]
+  },
+  {
+   "row": 30,
+   "family": "Pomegranate — Bhagwa, Ganesh",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "bhagwa-pomegranate-500g",
+    "ganesh-pomegranate-500g"
+   ]
+  },
+  {
+   "row": 31,
+   "family": "Guava — white, pink",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "guava-500g",
+    "pink-guava-500g"
+   ]
+  },
+  {
+   "row": 32,
+   "family": "Papaya — red lady, local",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "red-lady-papaya-1-pc",
+    "papaya-1kg"
+   ]
+  },
+  {
+   "row": 33,
+   "family": "Watermelon — striped, dark/seedless",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "watermelon-1-pc",
+    "seedless-watermelon-1-pc"
+   ]
+  },
+  {
+   "row": 34,
+   "family": "Muskmelon — kharbuja, cantaloupe",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "muskmelon-1-pc",
+    "cantaloupe-1-pc"
+   ]
+  },
+  {
+   "row": 35,
+   "family": "Pineapple — Queen, Kew",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "queen-pineapple-1-pc",
+    "kew-pineapple-1-pc"
+   ]
+  },
+  {
+   "row": 36,
+   "family": "Sapota/chikoo — cricket ball, kalipatti",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "cricket-ball-chikoo-500g",
+    "kalipatti-chikoo-500g"
+   ]
+  },
+  {
+   "row": 37,
+   "family": "Pear — Indian, Chinese, imported",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "indian-pear-500g",
+    "chinese-pear-500g",
+    "imported-pear-500g"
+   ]
+  },
+  {
+   "row": 38,
+   "family": "Lemon/lime — Indian lime, yellow lemon",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "lime-250g",
+    "yellow-lemon-250g"
+   ]
+  },
+  {
+   "row": 39,
+   "family": "Coconut — tender, mature",
+   "unbranded_option": "Loose fresh",
+   "slugs": [
+    "fresh-tender-coconut-1pc",
+    "coconut-1-pc"
+   ]
+  },
+  {
+   "row": 40,
+   "family": "Other fruits — custard apple, jamun, fig, amla, jackfruit",
+   "unbranded_option": "Loose fresh, seasonal",
+   "slugs": [
+    "custard-apple-500g",
+    "jamun-250g",
+    "fig-200g",
+    "amla-loose-500g",
+    "jackfruit-loose-1kg"
+   ]
+  },
+  {
+   "row": 41,
+   "family": "Avocado — Hass, green-skinned",
+   "unbranded_option": "Fresh by piece",
+   "slugs": [
+    "hass-avocado-1-pc",
+    "green-avocado-1-pc"
+   ]
+  },
+  {
+   "row": 42,
+   "family": "Kiwi — green, golden",
+   "unbranded_option": "Fresh by piece",
+   "slugs": [
+    "green-kiwi-pack-of-3",
+    "golden-kiwi-pack-of-3"
+   ]
+  },
+  {
+   "row": 43,
+   "family": "Dragon fruit — white flesh, red flesh",
+   "unbranded_option": "Fresh by piece",
+   "slugs": [
+    "white-dragon-fruit-1-pc",
+    "red-dragon-fruit-1-pc"
+   ]
+  },
+  {
+   "row": 44,
+   "family": "Berries — strawberry, blueberry, blackberry",
+   "unbranded_option": "Fresh punnets",
+   "slugs": [
+    "strawberry-200g",
+    "blueberry-125g",
+    "blackberry-125g"
+   ]
+  },
+  {
+   "row": 45,
+   "family": "Imported grapes — green seedless, red seedless",
+   "unbranded_option": "Fresh punnets",
+   "slugs": [
+    "imported-green-seedless-grapes-500g",
+    "imported-red-seedless-grapes-500g"
+   ]
+  },
+  {
+   "row": 46,
+   "family": "Stone fruits — peach, plum, nectarine",
+   "unbranded_option": "Fresh by weight",
+   "slugs": [
+    "peach-500g",
+    "plum-500g",
+    "nectarine-500g"
+   ]
+  },
+  {
+   "row": 47,
+   "family": "Imported fruit — cherries, passion fruit, persimmon",
+   "unbranded_option": "Fresh packs",
+   "slugs": [
+    "cherries-250g",
+    "passion-fruit-4-pcs",
+    "persimmon-2-pcs"
+   ]
+  },
+  {
+   "row": 48,
+   "family": "Exotic vegetables — broccoli, zucchini, asparagus",
+   "unbranded_option": "Fresh by weight",
+   "slugs": [
+    "broccoli-1-pc",
+    "zucchini-500g",
+    "asparagus-250g"
+   ]
+  },
+  {
+   "row": 49,
+   "family": "Exotic mushrooms — button, oyster, shiitake",
+   "unbranded_option": "Fresh packs",
+   "slugs": [
+    "button-mushroom-200g",
+    "oyster-mushroom-200g",
+    "shiitake-mushroom-100g"
+   ]
+  },
+  {
+   "row": 50,
+   "family": "Salad vegetables — iceberg lettuce, romaine, celery",
+   "unbranded_option": "Fresh by bunch/pack",
+   "slugs": [
+    "iceberg-lettuce-1-pc",
+    "romaine-lettuce-200g",
+    "celery-250g"
+   ]
+  },
+  {
+   "row": 51,
+   "family": "Coriander leaves — regular, cleaned bunch",
+   "unbranded_option": "Fresh bunch",
+   "slugs": [
+    "coriander-leaves-100g",
+    "cleaned-coriander-leaves-100g"
+   ]
+  },
+  {
+   "row": 52,
+   "family": "Mint/pudina — regular, cleaned bunch",
+   "unbranded_option": "Fresh bunch",
+   "slugs": [
+    "mint-leaves-1-bunch",
+    "cleaned-mint-leaves-100g"
+   ]
+  },
+  {
+   "row": 53,
+   "family": "Curry leaves — regular",
+   "unbranded_option": "Fresh bunch",
+   "slugs": [
+    "curry-leaves-1-bunch"
+   ]
+  },
+  {
+   "row": 54,
+   "family": "Green chillies — small hot, long mild",
+   "unbranded_option": "Fresh loose",
+   "slugs": [
+    "green-chilli-100g",
+    "long-green-chilli-250g"
+   ]
+  },
+  {
+   "row": 55,
+   "family": "Ginger — regular, young",
+   "unbranded_option": "Fresh loose",
+   "slugs": [
+    "ginger-250g",
+    "tender-ginger-250g"
+   ]
+  },
+  {
+   "row": 56,
+   "family": "Garlic — Indian, large-clove",
+   "unbranded_option": "Fresh loose",
+   "slugs": [
+    "garlic-250g",
+    "large-clove-garlic-250g"
+   ]
+  },
+  {
+   "row": 57,
+   "family": "Lemongrass — fresh stalks",
+   "unbranded_option": "Fresh bunch",
+   "slugs": [
+    "lemongrass-1-bunch"
+   ]
+  },
+  {
+   "row": 58,
+   "family": "Leaf herbs — basil, parsley, dill",
+   "unbranded_option": "Fresh bunch",
+   "slugs": [
+    "basil-50g",
+    "parsley-50g",
+    "dill-leaves-1-bunch"
+   ]
+  },
+  {
+   "row": 59,
+   "family": "Spring onion — regular",
+   "unbranded_option": "Fresh bunch",
+   "slugs": [
+    "spring-onion-1-bunch"
+   ]
+  },
+  {
+   "row": 60,
+   "family": "Cut vegetables — mixed curry, stir-fry, sambar",
+   "unbranded_option": "Unbranded hygienically packed",
+   "slugs": [
+    "curry-cut-vegetable-mix-250g",
+    "stir-fry-vegetable-mix-250g",
+    "sambar-vegetable-mix-250g"
+   ]
+  },
+  {
+   "row": 61,
+   "family": "Cut fruits — watermelon, papaya, pineapple",
+   "unbranded_option": "Unbranded hygienically packed",
+   "slugs": [
+    "cut-watermelon-250g",
+    "cut-papaya-250g",
+    "cut-pineapple-250g"
+   ]
+  },
+  {
+   "row": 62,
+   "family": "Fruit bowls — mixed seasonal, tropical",
+   "unbranded_option": "Unbranded hygienically packed",
+   "slugs": [
+    "mixed-seasonal-fruit-bowl-250g",
+    "tropical-fruit-bowl-250g"
+   ]
+  },
+  {
+   "row": 63,
+   "family": "Sprouts — green gram/moong, matki/moth, mixed",
+   "unbranded_option": "Unbranded packed",
+   "slugs": [
+    "moong-sprouts-200g",
+    "matki-sprouts-200g",
+    "mixed-sprouts-200g"
+   ]
+  },
+  {
+   "row": 64,
+   "family": "Sprout-ready pulses — moong, black chana",
+   "unbranded_option": "Loose/sorted raw grains",
+   "slugs": [
+    "whole-moong-for-sprouting-loose-1kg",
+    "black-chana-for-sprouting-loose-1kg"
+   ]
+  },
+  {
+   "row": 65,
+   "family": "Peeled ingredients — garlic, shallots, grated coconut",
+   "unbranded_option": "Unbranded hygienically packed",
+   "slugs": [
+    "peeled-garlic-100g",
+    "peeled-shallots-200g",
+    "grated-coconut-200g"
+   ]
+  },
+  {
+   "row": 66,
+   "family": "Organic vegetables — tomato, potato, leafy greens",
+   "unbranded_option": "Certified organic fresh produce, supplier-identified",
+   "slugs": [
+    "organic-tomato-500g",
+    "organic-potato-1kg",
+    "organic-spinach-1-bunch"
+   ]
+  },
+  {
+   "row": 67,
+   "family": "Organic fruits — banana, apple, papaya",
+   "unbranded_option": "Certified organic fresh produce, supplier-identified",
+   "slugs": [
+    "organic-banana-6-pcs",
+    "organic-apple-1kg",
+    "organic-papaya-1-pc"
+   ]
+  },
+  {
+   "row": 68,
+   "family": "Organic herbs — coriander, mint, curry leaves",
+   "unbranded_option": "Certified organic bunches",
+   "slugs": [
+    "organic-coriander-100g",
+    "organic-mint-100g",
+    "organic-curry-leaves-1-bunch"
+   ]
+  },
+  {
+   "row": 69,
+   "family": "Organic staples nearby — rice, dal, atta",
+   "unbranded_option": "Certified organic loose/repacked if permitted",
+   "slugs": [
+    "organic-sona-masoori-rice-loose-1kg",
+    "organic-toor-dal-loose-1kg",
+    "organic-whole-wheat-atta-loose-1kg"
+   ]
+  },
+  {
+   "row": 70,
+   "family": "Loose flowers — marigold, jasmine, rose",
+   "unbranded_option": "Fresh by weight",
+   "slugs": [
+    "marigold-flowers-250g",
+    "jasmine-flowers-100g",
+    "rose-flowers-100g"
+   ]
+  },
+  {
+   "row": 71,
+   "family": "Garlands — marigold, jasmine, mixed",
+   "unbranded_option": "Local florist-made",
+   "slugs": [
+    "marigold-garland-1-pc",
+    "jasmine-garland-1-pc",
+    "mixed-flower-garland-1-pc"
+   ]
+  },
+  {
+   "row": 72,
+   "family": "Pooja leaves — mango leaves, betel leaves, tulsi",
+   "unbranded_option": "Fresh bunch",
+   "slugs": [
+    "mango-leaves-1-bunch",
+    "betel-leaves-10-pcs",
+    "tulsi-leaves-1-bunch"
+   ]
+  },
+  {
+   "row": 73,
+   "family": "Banana leaves — whole, cut",
+   "unbranded_option": "Fresh pieces",
+   "slugs": [
+    "banana-leaf-5-pcs",
+    "cut-banana-leaves-10-pcs"
+   ]
+  },
+  {
+   "row": 74,
+   "family": "Coconut for pooja — whole mature coconut",
+   "unbranded_option": "Fresh loose",
+   "slugs": [
+    "pooja-coconut-1-pc"
+   ]
+  },
+  {
+   "row": 75,
+   "family": "Floral bunches — roses, chrysanthemums, tuberose",
+   "unbranded_option": "Fresh bunches",
+   "slugs": [
+    "rose-bunch-1-bunch",
+    "chrysanthemum-bunch-1-bunch",
+    "tuberose-bunch-1-bunch"
+   ]
+  },
+  {
+   "row": 76,
+   "family": "Summer fruits — mango, watermelon, muskmelon",
+   "unbranded_option": "Loose seasonal",
+   "slugs": [
+    "banganapalli-mango-1kg",
+    "alphonso-mango-6-pcs",
+    "kesar-mango-1kg",
+    "watermelon-1-pc",
+    "seedless-watermelon-1-pc",
+    "muskmelon-1-pc",
+    "cantaloupe-1-pc"
+   ]
+  },
+  {
+   "row": 77,
+   "family": "Monsoon produce — jamun, custard apple, colocasia",
+   "unbranded_option": "Loose seasonal",
+   "slugs": [
+    "jamun-250g",
+    "custard-apple-500g",
+    "colocasia-500g"
+   ]
+  },
+  {
+   "row": 78,
+   "family": "Winter produce — strawberry, green peas, red carrot",
+   "unbranded_option": "Loose seasonal",
+   "slugs": [
+    "strawberry-200g",
+    "green-peas-500g",
+    "red-carrot-500g"
+   ]
+  },
+  {
+   "row": 79,
+   "family": "Festival produce — sugarcane, fresh corn, special greens",
+   "unbranded_option": "Loose seasonal",
+   "slugs": [
+    "sugarcane-1-pc",
+    "sweet-corn-2-pcs"
+   ]
+  },
+  {
+   "row": 80,
+   "family": "Seasonal regional fruits — litchi, ber, wood apple",
+   "unbranded_option": "Loose seasonal",
+   "slugs": [
+    "litchi-500g",
+    "ber-250g",
+    "wood-apple-2-pcs"
+   ]
+  },
+  {
+   "row": 81,
+   "family": "Frozen peas — plain, tender",
+   "unbranded_option": "Unbranded food-grade frozen packs if verified",
+   "slugs": [
+    "frozen-green-peas-unbranded-500g",
+    "frozen-green-peas-unbranded-1kg"
+   ]
+  },
+  {
+   "row": 82,
+   "family": "Frozen sweet corn — kernels, on cob",
+   "unbranded_option": "Unbranded frozen packs if verified",
+   "slugs": [
+    "frozen-sweet-corn-kernels-unbranded-500g",
+    "frozen-sweet-corn-kernels-unbranded-1kg",
+    "frozen-corn-on-the-cob-unbranded-500g"
+   ]
+  },
+  {
+   "row": 83,
+   "family": "Frozen mixed vegetables — classic mix, stir-fry mix",
+   "unbranded_option": "Unbranded frozen packs if verified",
+   "slugs": [
+    "frozen-mixed-vegetables-unbranded-500g",
+    "frozen-mixed-vegetables-unbranded-1kg",
+    "frozen-stir-fry-vegetable-mix-unbranded-500g"
+   ]
+  },
+  {
+   "row": 84,
+   "family": "Frozen beans/carrot — cut beans, diced carrot",
+   "unbranded_option": "Unbranded frozen packs if verified",
+   "slugs": [
+    "frozen-cut-beans-unbranded-500g",
+    "frozen-diced-carrot-unbranded-500g"
+   ]
+  },
+  {
+   "row": 85,
+   "family": "Frozen spinach/broccoli — leaf spinach, florets",
+   "unbranded_option": "Unbranded frozen packs if verified",
+   "slugs": [
+    "frozen-spinach-unbranded-500g",
+    "frozen-broccoli-florets-unbranded-500g"
+   ]
+  },
+  {
+   "row": 86,
+   "family": "Whole wheat atta — regular, chakki, multigrain",
+   "unbranded_option": "Loose chakki-milled whole wheat",
+   "slugs": [
+    "chakki-atta-loose-1kg",
+    "local-multigrain-atta-1kg"
+   ]
+  },
+  {
+   "row": 87,
+   "family": "Specialty wheat flour — sharbati, high-fibre",
+   "unbranded_option": "Loose specialty wheat flour",
+   "slugs": [
+    "sharbati-atta-loose-1kg"
+   ]
+  },
+  {
+   "row": 88,
+   "family": "Multigrain atta — wheat + millet mix",
+   "unbranded_option": "Local fresh-milled multigrain flour",
+   "slugs": [
+    "local-multigrain-atta-1kg"
+   ]
+  },
+  {
+   "row": 89,
+   "family": "Sona Masoori — raw, steam, aged",
+   "unbranded_option": "Loose Telangana/Andhra Sona Masoori",
+   "slugs": [
+    "sona-masoori-raw-rice-loose-1kg",
+    "sona-masoori-steam-rice-loose-1kg",
+    "aged-sona-masoori-rice-loose-1kg"
+   ]
+  },
+  {
+   "row": 90,
+   "family": "HMT rice — raw, steam",
+   "unbranded_option": "Loose HMT",
+   "slugs": [
+    "hmt-rice-1kg",
+    "hmt-steam-rice-1kg"
+   ]
+  },
+  {
+   "row": 91,
+   "family": "Kolam/surti kolam — regular, aged",
+   "unbranded_option": "Loose kolam",
+   "slugs": [
+    "kolam-rice-loose-1kg",
+    "aged-kolam-rice-loose-1kg"
+   ]
+  },
+  {
+   "row": 92,
+   "family": "Pon ni/Ponni — raw, boiled",
+   "unbranded_option": "Loose Ponni",
+   "slugs": [
+    "ponni-raw-rice-loose-1kg",
+    "ponni-boiled-rice-loose-1kg"
+   ]
+  },
+  {
+   "row": 93,
+   "family": "Local premium rice — Telangana fine rice, daily-use white rice",
+   "unbranded_option": "Loose graded local rice",
+   "slugs": [
+    "telangana-fine-rice-1kg",
+    "white-rice-1kg"
+   ]
+  },
+  {
+   "row": 94,
+   "family": "Basmati — classic, everyday, 1121",
+   "unbranded_option": "Loose graded basmati",
+   "slugs": [
+    "basmati-rice-loose-1kg",
+    "everyday-basmati-rice-loose-1kg",
+    "1121-basmati-rice-loose-1kg"
+   ]
+  },
+  {
+   "row": 95,
+   "family": "Brown rice — basmati, non-basmati",
+   "unbranded_option": "Loose brown rice",
+   "slugs": [
+    "brown-basmati-rice-loose-1kg",
+    "brown-rice-loose-1kg"
+   ]
+  },
+  {
+   "row": 96,
+   "family": "Rice for idli/dosa — idli rice, parboiled",
+   "unbranded_option": "Loose idli rice",
+   "slugs": [
+    "idli-rice-loose-1kg",
+    "parboiled-rice-loose-1kg"
+   ]
+  },
+  {
+   "row": 97,
+   "family": "Red/black rice — red matta, black rice",
+   "unbranded_option": "Loose specialty rice",
+   "slugs": [
+    "red-matta-rice-loose-1kg",
+    "black-rice-loose-1kg"
+   ]
+  },
+  {
+   "row": 98,
+   "family": "Toor/arhar dal — regular, premium",
+   "unbranded_option": "Loose toor dal by grade",
+   "slugs": [
+    "toor-dal",
+    "premium-toor-dal-loose-1kg"
+   ]
+  },
+  {
+   "row": 99,
+   "family": "Moong dal — split yellow, split green, whole green",
+   "unbranded_option": "Loose moong",
+   "slugs": [
+    "moong-dal-loose-1kg",
+    "split-green-moong-dal-loose-1kg",
+    "whole-moong-for-sprouting-loose-1kg"
+   ]
+  },
+  {
+   "row": 100,
+   "family": "Masoor dal — split red, whole",
+   "unbranded_option": "Loose masoor",
+   "slugs": [
+    "masoor-dal-loose-1kg",
+    "whole-masoor-loose-1kg"
+   ]
+  },
+  {
+   "row": 101,
+   "family": "Urad dal — split white, whole black, split black",
+   "unbranded_option": "Loose urad",
+   "slugs": [
+    "urad-dal-loose-1kg",
+    "whole-black-urad-loose-1kg",
+    "split-black-urad-dal-loose-1kg"
+   ]
+  },
+  {
+   "row": 102,
+   "family": "Chana dal — split Bengal gram",
+   "unbranded_option": "Loose chana dal",
+   "slugs": [
+    "chana-dal-loose-1kg"
+   ]
+  },
+  {
+   "row": 103,
+   "family": "Other pulses — horse gram, cowpea, moth beans",
+   "unbranded_option": "Loose pulses",
+   "slugs": [
+    "horse-gram-500g",
+    "cowpea-500g",
+    "moth-beans-500g"
+   ]
+  },
+  {
+   "row": 104,
+   "family": "Besan — regular, coarse",
+   "unbranded_option": "Loose gram flour",
+   "slugs": [
+    "besan-loose-1kg",
+    "coarse-besan-loose-1kg"
+   ]
+  },
+  {
+   "row": 105,
+   "family": "Sooji/rava — fine, coarse, roasted",
+   "unbranded_option": "Loose semolina",
+   "slugs": [
+    "fine-sooji-loose-1kg",
+    "coarse-sooji-loose-1kg",
+    "roasted-rava-loose-1kg"
+   ]
+  },
+  {
+   "row": 106,
+   "family": "Maida — all-purpose, bakery grade",
+   "unbranded_option": "Loose refined wheat flour",
+   "slugs": [
+    "maida-loose-1kg",
+    "bakery-maida-loose-1kg"
+   ]
+  },
+  {
+   "row": 107,
+   "family": "Rice flour — regular, fine",
+   "unbranded_option": "Loose rice flour",
+   "slugs": [
+    "rice-flour-loose-1kg",
+    "fine-rice-flour-loose-1kg"
+   ]
+  },
+  {
+   "row": 108,
+   "family": "Corn flour/corn starch — regular",
+   "unbranded_option": "Loose food-grade starch",
+   "slugs": [
+    "corn-starch-loose-1kg"
+   ]
+  },
+  {
+   "row": 109,
+   "family": "Rajma — chitra, red, Jammu",
+   "unbranded_option": "Loose rajma",
+   "slugs": [
+    "chitra-rajma-loose-1kg",
+    "red-rajma-loose-1kg",
+    "jammu-rajma-loose-1kg"
+   ]
+  },
+  {
+   "row": 110,
+   "family": "Kabuli chana — small, bold/large",
+   "unbranded_option": "Loose kabuli chana",
+   "slugs": [
+    "kabuli-chana-loose-1kg",
+    "bold-kabuli-chana-loose-1kg"
+   ]
+  },
+  {
+   "row": 111,
+   "family": "Kala chana — regular, bold",
+   "unbranded_option": "Loose brown chickpea",
+   "slugs": [
+    "black-chana-for-sprouting-loose-1kg"
+   ]
+  },
+  {
+   "row": 112,
+   "family": "Lobia/black-eyed peas — regular",
+   "unbranded_option": "Loose cowpea",
+   "slugs": [
+    "cowpea-500g"
+   ]
+  },
+  {
+   "row": 113,
+   "family": "White peas — whole, split",
+   "unbranded_option": "Loose dried peas",
+   "slugs": [
+    "white-peas-loose-1kg",
+    "split-white-peas-loose-1kg"
+   ]
+  },
+  {
+   "row": 114,
+   "family": "Soya chunks — mini, regular, granules",
+   "unbranded_option": "Loose food-grade soya chunks where traceable",
+   "slugs": [
+    "soya-chunks-loose-1kg",
+    "mini-soya-chunks-loose-1kg",
+    "soya-granules-loose-1kg"
+   ]
+  },
+  {
+   "row": 115,
+   "family": "Millets — ragi, jowar, bajra",
+   "unbranded_option": "Loose millet grain",
+   "slugs": [
+    "ragi-loose-1kg",
+    "jowar-loose-1kg",
+    "bajra-loose-1kg"
+   ]
+  },
+  {
+   "row": 116,
+   "family": "Millet flours — ragi, jowar, bajra",
+   "unbranded_option": "Fresh-milled loose flour",
+   "slugs": [
+    "ragi-flour-loose-1kg",
+    "jowar-flour-loose-1kg",
+    "bajra-flour-loose-1kg"
+   ]
+  },
+  {
+   "row": 117,
+   "family": "Other flour — makki, kuttu, singhara",
+   "unbranded_option": "Loose specialty flour",
+   "slugs": [
+    "makki-atta-500g",
+    "kuttu-atta-500g",
+    "singhara-atta-500g"
+   ]
+  },
+  {
+   "row": 118,
+   "family": "Multimillet mix — mixed grain, dosa/idli mix",
+   "unbranded_option": "Fresh-milled millet blends",
+   "slugs": [
+    "local-multimillet-atta-1kg",
+    "local-millet-idli-dosa-mix-1kg"
+   ]
+  },
+  {
+   "row": 119,
+   "family": "Organic wheat flour — whole wheat, multigrain",
+   "unbranded_option": "Certified organic loose/repacked only",
+   "slugs": [
+    "organic-whole-wheat-atta-loose-1kg",
+    "organic-multigrain-atta-loose-1kg"
+   ]
+  },
+  {
+   "row": 120,
+   "family": "Organic rice — sona masoori, brown, basmati",
+   "unbranded_option": "Certified organic bulk rice",
+   "slugs": [
+    "organic-sona-masoori-rice-loose-1kg",
+    "organic-brown-rice-loose-1kg",
+    "organic-basmati-rice-loose-1kg"
+   ]
+  },
+  {
+   "row": 121,
+   "family": "Organic pulses — toor, moong, chana",
+   "unbranded_option": "Certified organic bulk pulses",
+   "slugs": [
+    "organic-toor-dal-loose-1kg",
+    "organic-moong-dal-loose-1kg",
+    "organic-chana-dal-loose-1kg"
+   ]
+  },
+  {
+   "row": 122,
+   "family": "Organic grains/millets — ragi, jowar, quinoa",
+   "unbranded_option": "Certified organic bulk grain",
+   "slugs": [
+    "organic-ragi-loose-1kg",
+    "organic-jowar-loose-1kg",
+    "organic-quinoa-loose-1kg"
+   ]
+  },
+  {
+   "row": 123,
+   "family": "Poha/flattened rice — thin, medium, thick",
+   "unbranded_option": "Loose graded poha",
+   "slugs": [
+    "thin-poha-loose-1kg",
+    "medium-poha-loose-1kg",
+    "thick-poha-loose-1kg"
+   ]
+  },
+  {
+   "row": 124,
+   "family": "Daliya/broken wheat — fine, coarse",
+   "unbranded_option": "Loose daliya",
+   "slugs": [
+    "fine-daliya-loose-1kg",
+    "coarse-daliya-loose-1kg"
+   ]
+  },
+  {
+   "row": 125,
+   "family": "Sabudana — small, medium/large",
+   "unbranded_option": "Loose tapioca pearls",
+   "slugs": [
+    "small-sabudana-loose-1kg",
+    "large-sabudana-loose-1kg"
+   ]
+  },
+  {
+   "row": 126,
+   "family": "Puffed rice/murmura — plain, premium",
+   "unbranded_option": "Loose murmura",
+   "slugs": [
+    "murmura-loose-1kg"
+   ]
+  },
+  {
+   "row": 127,
+   "family": "Rice flakes/millet flakes — red poha, ragi flakes",
+   "unbranded_option": "Loose graded flakes",
+   "slugs": [
+    "red-poha-loose-1kg",
+    "ragi-flakes-loose-1kg"
+   ]
+  },
+  {
+   "row": 128,
+   "family": "Sabja/basil seeds — regular",
+   "unbranded_option": "Loose cleaned sabja",
+   "slugs": [
+    "sabja-seeds-loose-250g"
+   ]
+  },
+  {
+   "row": 129,
+   "family": "Sattu — roasted gram, multigrain",
+   "unbranded_option": "Loose roasted-gram flour",
+   "slugs": [
+    "sattu-loose-1kg",
+    "multigrain-sattu-loose-1kg"
+   ]
+  },
+  {
+   "row": 130,
+   "family": "Ragi/jowar drinks base — malted mix, plain flour",
+   "unbranded_option": "Loose flour",
+   "slugs": [
+    "sprouted-ragi-flour-loose-1kg",
+    "ragi-flour-loose-1kg",
+    "jowar-flour-loose-1kg"
+   ]
+  },
+  {
+   "row": 131,
+   "family": "Roasted chana — whole, split",
+   "unbranded_option": "Loose roasted gram",
+   "slugs": [
+    "roasted-chana-loose-250g",
+    "roasted-chana-dal-loose-1kg"
+   ]
+  },
+  {
+   "row": 132,
+   "family": "Jaggery for summer drinks — powder, block",
+   "unbranded_option": "Loose jaggery",
+   "slugs": [
+    "jaggery-loose-1kg",
+    "jaggery-powder-loose-1kg"
+   ]
+  },
+  {
+   "row": 133,
+   "family": "Salt — iodised, low-sodium, rock/pink",
+   "unbranded_option": "Loose food-grade salt where compliant; specialty rock salt",
+   "slugs": [
+    "iodised-salt-loose-1kg",
+    "rock-salt-loose-1kg"
+   ]
+  },
+  {
+   "row": 134,
+   "family": "Sugar — white, brown, caster",
+   "unbranded_option": "Loose graded sugar",
+   "slugs": [
+    "sugar-loose-1kg",
+    "brown-sugar-loose-1kg",
+    "caster-sugar-loose-1kg"
+   ]
+  },
+  {
+   "row": 135,
+   "family": "Jaggery — block, powder, liquid",
+   "unbranded_option": "Loose jaggery blocks/powder",
+   "slugs": [
+    "jaggery-loose-1kg",
+    "jaggery-powder-loose-1kg"
+   ]
+  },
+  {
+   "row": 137,
+   "family": "Whole basics — cumin, mustard, coriander, fennel, fenugreek",
+   "unbranded_option": "Loose cleaned whole spices",
+   "slugs": [
+    "cumin-seeds-loose-100g",
+    "mustard-seeds-loose-100g",
+    "coriander-seeds-loose-100g",
+    "fenugreek-seeds-loose-100g"
+   ]
+  },
+  {
+   "row": 138,
+   "family": "Aromatic spices — cloves, cinnamon, cardamom, pepper",
+   "unbranded_option": "Loose whole spices",
+   "slugs": [
+    "cloves-loose-100g",
+    "cinnamon-loose-100g",
+    "green-cardamom-loose-50g",
+    "black-pepper-loose-100g"
+   ]
+  },
+  {
+   "row": 139,
+   "family": "Other whole spices — star anise, nutmeg, mace, bay leaf, kalonji",
+   "unbranded_option": "Loose whole spices",
+   "slugs": [
+    "star-anise-50g",
+    "bay-leaf-50g",
+    "kalonji-100g",
+    "nutmeg-loose-100g",
+    "mace-loose-50g"
+   ]
+  },
+  {
+   "row": 140,
+   "family": "Whole chilli/turmeric — dry red chilli, dry turmeric",
+   "unbranded_option": "Loose dried chilli and turmeric",
+   "slugs": [
+    "dry-red-chilli-loose-100g",
+    "turmeric-fingers-loose-100g"
+   ]
+  },
+  {
+   "row": 141,
+   "family": "Organic ground spices — turmeric, chilli, coriander",
+   "unbranded_option": "Certified organic bulk ground spices",
+   "slugs": [
+    "organic-turmeric-powder-loose-100g",
+    "organic-chilli-powder-loose-100g",
+    "organic-coriander-powder-loose-100g"
+   ]
+  },
+  {
+   "row": 142,
+   "family": "Organic whole spices — pepper, cumin, cardamom",
+   "unbranded_option": "Certified organic whole spices",
+   "slugs": [
+    "organic-black-pepper-loose-100g",
+    "organic-cumin-seeds-loose-100g",
+    "organic-green-cardamom-loose-50g"
+   ]
+  },
+  {
+   "row": 144,
+   "family": "Sandwich bread — white, whole wheat, multigrain",
+   "unbranded_option": "Local bakery loaves, labelled",
+   "slugs": [
+    "brown-bread",
+    "local-bakery-white-bread-400g",
+    "local-bakery-multigrain-bread-400g"
+   ]
+  },
+  {
+   "row": 145,
+   "family": "Specialty bread — brown, sourdough, rye, gluten-free",
+   "unbranded_option": "Fresh local bakery breads",
+   "slugs": [
+    "brown-bread",
+    "local-bakery-sourdough-bread-400g",
+    "local-bakery-rye-bread-400g"
+   ]
+  },
+  {
+   "row": 146,
+   "family": "Pav/buns — ladi pav, burger bun, hot-dog bun",
+   "unbranded_option": "Local bakery pav/buns",
+   "slugs": [
+    "local-bakery-ladi-pav-6pcs",
+    "local-bakery-burger-buns-4pcs",
+    "local-bakery-hot-dog-buns-4pcs"
+   ]
+  },
+  {
+   "row": 147,
+   "family": "Flatbreads — pita, tortilla wraps, garlic bread",
+   "unbranded_option": "Local bakery flatbreads",
+   "slugs": [
+    "local-bakery-pita-bread-4pcs",
+    "local-bakery-tortilla-wraps-6pcs",
+    "local-bakery-garlic-bread-1pc"
+   ]
+  },
+  {
+   "row": 148,
+   "family": "Chicken eggs — regular white, brown, free-range",
+   "unbranded_option": "Local poultry-farm eggs, graded",
+   "slugs": [
+    "farm-eggs-white-12pcs",
+    "farm-eggs-brown-12pcs",
+    "farm-eggs-free-range-12pcs"
+   ]
+  },
+  {
+   "row": 149,
+   "family": "Specialty eggs — omega-3-positioned, country/desi",
+   "unbranded_option": "Local desi eggs from traceable farm",
+   "slugs": [
+    "farm-eggs-country-12pcs"
+   ]
+  },
+  {
+   "row": 150,
+   "family": "Quail eggs — regular",
+   "unbranded_option": "Local farm eggs",
+   "slugs": [
+    "quail-eggs-12pcs"
+   ]
+  },
+  {
+   "row": 151,
+   "family": "Idli-dosa batter — regular, multi-grain",
+   "unbranded_option": "Fresh local batter from compliant producers",
+   "slugs": [
+    "local-idli-dosa-batter-1kg",
+    "local-multigrain-dosa-batter-1kg"
+   ]
+  },
+  {
+   "row": 152,
+   "family": "Ragi/millet batter — ragi, millet blend",
+   "unbranded_option": "Local compliant millet batter",
+   "slugs": [
+    "local-ragi-dosa-batter-1kg",
+    "local-millet-dosa-batter-1kg"
+   ]
+  },
+  {
+   "row": 153,
+   "family": "Almonds — California, Mamra, Gurbandi",
+   "unbranded_option": "Loose graded almonds",
+   "slugs": [
+    "california-almonds-loose-250g",
+    "mamra-almonds-loose-250g",
+    "gurbandi-almonds-loose-250g"
+   ]
+  },
+  {
+   "row": 154,
+   "family": "Cashews — W240, W320, split",
+   "unbranded_option": "Loose graded cashews",
+   "slugs": [
+    "w240-cashews-loose-250g",
+    "w320-cashews-loose-250g",
+    "split-cashews-loose-250g"
+   ]
+  },
+  {
+   "row": 155,
+   "family": "Raisins — green, golden, black",
+   "unbranded_option": "Loose sorted raisins",
+   "slugs": [
+    "green-raisins-loose-250g",
+    "golden-raisins-loose-250g",
+    "black-raisins-loose-250g"
+   ]
+  },
+  {
+   "row": 156,
+   "family": "Pistachios — salted, plain",
+   "unbranded_option": "Loose graded pistachios",
+   "slugs": [
+    "roasted-salted-pistachios-loose-250g",
+    "pistachio-kernels-loose-250g"
+   ]
+  },
+  {
+   "row": 157,
+   "family": "Walnuts — kernels, in-shell",
+   "unbranded_option": "Loose graded walnuts",
+   "slugs": [
+    "walnut-kernels-loose-250g",
+    "in-shell-walnuts-loose-250g"
+   ]
+  },
+  {
+   "row": 158,
+   "family": "Figs/apricots — dried fig, dried apricot",
+   "unbranded_option": "Loose dried fruits",
+   "slugs": [
+    "dried-figs-loose-250g",
+    "dried-apricots-loose-250g"
+   ]
+  },
+  {
+   "row": 159,
+   "family": "Other nuts — macadamia, pecan, hazelnut",
+   "unbranded_option": "Loose selected nuts",
+   "slugs": [
+    "macadamia-nuts-loose-250g",
+    "pecan-nuts-loose-250g",
+    "hazelnuts-loose-250g"
+   ]
+  },
+  {
+   "row": 160,
+   "family": "Corn flakes — original, honey",
+   "unbranded_option": "Bulk breakfast flakes from compliant packer",
+   "slugs": [
+    "corn-flakes-loose-500g",
+    "honey-corn-flakes-loose-500g"
+   ]
+  },
+  {
+   "row": 163,
+   "family": "Organic nuts — almonds, cashews, raisins",
+   "unbranded_option": "Certified organic bulk dry fruits",
+   "slugs": [
+    "organic-almonds-loose-250g",
+    "organic-cashews-loose-250g",
+    "organic-raisins-loose-250g"
+   ]
+  },
+  {
+   "row": 164,
+   "family": "Premium cereal — steel-cut oats, imported granola",
+   "unbranded_option": "Traceable premium cereals",
+   "slugs": [
+    "steel-cut-oats-loose-500g",
+    "granola-loose-500g"
+   ]
+  },
+  {
+   "row": 165,
+   "family": "Premium seeds — chia, hemp, pumpkin",
+   "unbranded_option": "Graded bulk seeds",
+   "slugs": [
+    "chia-seeds-loose-250g",
+    "hemp-seeds-loose-250g",
+    "pumpkin-seeds-loose-250g"
+   ]
+  },
+  {
+   "row": 166,
+   "family": "Mixed dry fruit gift boxes — almonds, cashews, pista, raisins",
+   "unbranded_option": "Local mixed dry-fruit boxes with disclosed contents",
+   "slugs": [
+    "local-mixed-dry-fruit-gift-box-500g"
+   ]
+  },
+  {
+   "row": 167,
+   "family": "Premium nut hampers — roasted assortments, luxury tins",
+   "unbranded_option": "Local processor gift hampers",
+   "slugs": [
+    "local-roasted-nut-gift-hamper-500g",
+    "local-dry-fruit-gift-tin-400g"
+   ]
+  },
+  {
+   "row": 170,
+   "family": "Potato chips — salted, masala, cream/onion",
+   "unbranded_option": "Local fried potato wafers, hygienically packed",
+   "slugs": [
+    "local-salted-potato-wafers-250g",
+    "local-masala-potato-wafers-250g",
+    "local-cream-and-onion-potato-wafers-250g"
+   ]
+  },
+  {
+   "row": 171,
+   "family": "Banana/tapioca chips — salted, chilli, Kerala-style",
+   "unbranded_option": "Local banana/tapioca chips",
+   "slugs": [
+    "kerala-style-banana-chips-loose-250g",
+    "chilli-banana-chips-loose-250g",
+    "tapioca-chips-loose-250g"
+   ]
+  },
+  {
+   "row": 172,
+   "family": "Corn/rice snacks — puffed, extruded",
+   "unbranded_option": "Locally made packaged extruded snacks",
+   "slugs": [
+    "local-puffed-rice-snack-250g",
+    "local-masala-corn-puffs-250g"
+   ]
+  },
+  {
+   "row": 173,
+   "family": "Bhujia — aloo, bikaneri, sev",
+   "unbranded_option": "Loose namkeen from labelled local processors",
+   "slugs": [
+    "aloo-bhujia-loose-250g",
+    "bikaneri-bhujia-loose-250g",
+    "plain-sev-loose-250g"
+   ]
+  },
+  {
+   "row": 174,
+   "family": "Mixture — Bombay, South Indian, Navratan",
+   "unbranded_option": "Local namkeen mixture, packaged",
+   "slugs": [
+    "bombay-mixture-loose-250g",
+    "south-indian-mixture-loose-250g",
+    "navratan-mixture-loose-250g"
+   ]
+  },
+  {
+   "row": 175,
+   "family": "Sev — plain, ratlami, masala",
+   "unbranded_option": "Locally processed sev",
+   "slugs": [
+    "plain-sev-loose-250g",
+    "ratlami-sev-loose-250g",
+    "masala-sev-loose-250g"
+   ]
+  },
+  {
+   "row": 176,
+   "family": "Savoury snacks — moong dal, chana dal, peanuts",
+   "unbranded_option": "Loose roasted/fried namkeen, compliant packs",
+   "slugs": [
+    "fried-moong-dal-loose-250g",
+    "fried-chana-dal-loose-250g",
+    "masala-peanuts-loose-250g"
+   ]
+  },
+  {
+   "row": 177,
+   "family": "Regional savouries — murukku, chakli, khakhra",
+   "unbranded_option": "Local packed traditional savouries",
+   "slugs": [
+    "murukku-loose-250g",
+    "local-plain-khakhra-250g"
+   ]
+  },
+  {
+   "row": 178,
+   "family": "Tortilla chips — salted, cheese, chilli",
+   "unbranded_option": "Local labelled tortilla chips",
+   "slugs": [
+    "local-salted-tortilla-chips-250g",
+    "local-cheese-tortilla-chips-250g",
+    "local-chilli-tortilla-chips-250g"
+   ]
+  },
+  {
+   "row": 180,
+   "family": "Roasted snack — makhana, chana, peanuts",
+   "unbranded_option": "Loose roasted makhana/chana from verified processor",
+   "slugs": [
+    "roasted-makhana-loose-100g",
+    "roasted-chana-loose-250g",
+    "roasted-peanuts-loose-250g"
+   ]
+  },
+  {
+   "row": 181,
+   "family": "Protein/millet snack — protein chips, millet puffs",
+   "unbranded_option": "Local packaged millet snacks",
+   "slugs": [
+    "local-jowar-puffs-100g",
+    "local-ragi-chips-250g"
+   ]
+  },
+  {
+   "row": 182,
+   "family": "Seed/nut snacks — trail mix, seed mix",
+   "unbranded_option": "Locally blended traceable mixes",
+   "slugs": [
+    "trail-mix-loose-250g",
+    "roasted-seed-mix-loose-250g"
+   ]
+  },
+  {
+   "row": 183,
+   "family": "Ready-to-eat popcorn — salted, cheese, caramel",
+   "unbranded_option": "Local fresh popcorn in sealed packs",
+   "slugs": [
+    "local-salted-popcorn-100g",
+    "local-cheese-popcorn-100g",
+    "local-caramel-popcorn-100g"
+   ]
+  },
+  {
+   "row": 185,
+   "family": "Popcorn kernels — regular, mushroom kernels",
+   "unbranded_option": "Loose food-grade popcorn maize",
+   "slugs": [
+    "popcorn-kernels-loose-1kg",
+    "mushroom-popcorn-kernels-loose-1kg"
+   ]
+  },
+  {
+   "row": 186,
+   "family": "Papad — urad, moong, rice",
+   "unbranded_option": "Local handmade papad, properly labelled",
+   "slugs": [
+    "local-urad-papad-250g",
+    "local-moong-papad-250g",
+    "local-rice-papad-250g"
+   ]
+  },
+  {
+   "row": 187,
+   "family": "Fryums — wheel, tube, alphabet",
+   "unbranded_option": "Loose food-grade fryums",
+   "slugs": [
+    "wheel-fryums-loose-250g",
+    "tube-fryums-loose-250g",
+    "alphabet-fryums-loose-250g"
+   ]
+  },
+  {
+   "row": 188,
+   "family": "Premium chips — kettle, baked, imported",
+   "unbranded_option": "Premium local handmade chips, labelled",
+   "slugs": [
+    "local-kettle-cooked-potato-chips-250g",
+    "local-baked-potato-chips-250g"
+   ]
+  },
+  {
+   "row": 189,
+   "family": "Premium nut snacks — truffle, chilli, rosemary",
+   "unbranded_option": "Local flavoured premium nuts",
+   "slugs": [
+    "chilli-roasted-cashews-loose-250g",
+    "rosemary-roasted-almonds-loose-250g"
+   ]
+  },
+  {
+   "row": 190,
+   "family": "Namkeen hampers — savoury assortments",
+   "unbranded_option": "Local maker gift packs with contents labelled",
+   "slugs": [
+    "local-namkeen-gift-box-4x250g"
+   ]
+  },
+  {
+   "row": 191,
+   "family": "Snack combos — chips, nuts, trail mix",
+   "unbranded_option": "Locally assembled sealed combo packs",
+   "slugs": [
+    "local-snack-combo-pack-pack-of-3"
+   ]
+  },
+  {
+   "row": 192,
+   "family": "Fresh tender coconut — regular, large",
+   "unbranded_option": "Fresh tender coconut by piece",
+   "slugs": [
+    "fresh-tender-coconut-1pc",
+    "large-fresh-tender-coconut-1pc"
+   ]
+  },
+  {
+   "row": 195,
+   "family": "Gourmet meal kits — ramen, risotto, sauces",
+   "unbranded_option": "Local speciality meal kits from processor",
+   "slugs": [
+    "local-veg-ramen-meal-kit-250g",
+    "local-mushroom-risotto-kit-250g",
+    "local-pasta-sauce-500g"
+   ]
+  },
+  {
+   "row": 196,
+   "family": "Detergent powder — regular, machine-specific",
+   "unbranded_option": "Labelled local detergent powder from identifiable manufacturer",
+   "slugs": [
+    "detergent-powder-unbranded-1kg",
+    "machine-wash-detergent-powder-unbranded-1kg"
+   ]
+  },
+  {
+   "row": 197,
+   "family": "Detergent bars — laundry, multipurpose",
+   "unbranded_option": "Compliant local laundry bars",
+   "slugs": [
+    "laundry-bar-unbranded-1pc",
+    "multipurpose-washing-bar-unbranded-1pc"
+   ]
+  },
+  {
+   "row": 198,
+   "family": "Liquid laundry — front-load, top-load",
+   "unbranded_option": "Identified local compliant detergent manufacturer",
+   "slugs": [
+    "front-load-liquid-detergent-unbranded-1l",
+    "top-load-liquid-detergent-unbranded-1l"
+   ]
+  },
+  {
+   "row": 199,
+   "family": "Gentle/fabric wash — delicate, baby garment, wool",
+   "unbranded_option": "Identified local gentle wash manufacturer",
+   "slugs": [
+    "delicate-wash-liquid-unbranded-500ml",
+    "baby-garment-wash-unbranded-500ml",
+    "wool-wash-liquid-unbranded-500ml"
+   ]
+  },
+  {
+   "row": 200,
+   "family": "Fabric conditioner — floral, gentle",
+   "unbranded_option": "Local labelled softener",
+   "slugs": [
+    "floral-fabric-softener-unbranded-1l",
+    "light-scent-fabric-softener-unbranded-1l"
+   ]
+  },
+  {
+   "row": 202,
+   "family": "Fabric blue/starch — liquid blue, starch",
+   "unbranded_option": "Local manufacturer-labelled laundry starch",
+   "slugs": [
+    "liquid-laundry-blue-unbranded-250ml",
+    "laundry-starch-unbranded-500g"
+   ]
+  },
+  {
+   "row": 203,
+   "family": "Scrub pads/sponges — regular, non-scratch",
+   "unbranded_option": "Generic scrubbing pads, material disclosed",
+   "slugs": [
+    "scrub-pad-unbranded-pack-of-3",
+    "sponge-scrubber-unbranded-pack-of-3"
+   ]
+  },
+  {
+   "row": 204,
+   "family": "Bottle brushes — regular, baby-bottle",
+   "unbranded_option": "Generic bottle brushes",
+   "slugs": [
+    "bottle-brush-unbranded-1pc",
+    "baby-bottle-brush-unbranded-1pc"
+   ]
+  },
+  {
+   "row": 205,
+   "family": "Dishcloths — microfiber, cotton",
+   "unbranded_option": "Generic kitchen cloths",
+   "slugs": [
+    "microfibre-dishcloth-unbranded-pack-of-3",
+    "cotton-dishcloth-unbranded-pack-of-3"
+   ]
+  }
+ ]
+}
