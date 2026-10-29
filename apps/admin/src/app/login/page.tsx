@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -60,6 +61,7 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen place-items-center bg-primary-dark p-4">
       <form onSubmit={(e) => { e.preventDefault(); void (sent ? verify() : send()); }} className="w-full max-w-sm space-y-4 rounded-card bg-ivory p-6">
+        <Image src="/logo.png" alt="RATION" width={96} height={96} priority className="mx-auto h-24 w-24" />
         <div><p className="text-xs font-semibold uppercase tracking-widest text-gold-text">RATION Business Console</p><h1 className="text-xl font-bold">{sent ? "Enter the code" : "Staff, support and partner login"}</h1></div>
         {!sent ? <Field label="Mobile number" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={error} autoFocus /> : <Field label="6-digit OTP" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} error={error} autoFocus />}
         <Button type="submit" variant="accent" className="w-full" loading={loading}>{sent ? "Verify" : "Send OTP"}</Button>

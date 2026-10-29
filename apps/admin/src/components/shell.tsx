@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -292,7 +293,7 @@ function Gate({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-56 shrink-0 flex-col bg-primary-dark text-ivory md:flex">
-        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><span className="mr-2 inline-grid h-7 w-7 place-items-center rounded bg-accent text-sm text-ink">R</span>RATION {area === "partner" ? "Partner" : area === "support" ? "Support" : "Admin"}</div>
+        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><Image src="/logo-mark.png" alt="" width={32} height={32} className="mr-2 inline-block h-8 w-8 align-middle" />RATION {area === "partner" ? "Partner" : area === "support" ? "Support" : "Admin"}</div>
         <nav className="flex-1 space-y-0.5 px-3">
           {nav.map((g) => (
             <div key={g.title ?? "main"} className={g.title ? "pt-4" : ""}>

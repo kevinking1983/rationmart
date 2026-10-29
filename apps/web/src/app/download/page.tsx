@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
 
@@ -30,7 +31,7 @@ export default async function DownloadPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         {apps.map((a) => (
           <section key={a.file} className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5">
-            <p className="text-3xl" aria-hidden>{a.icon}</p>
+            {"logo" in a ? <Image src={a.logo} alt="" width={56} height={56} className="h-14 w-14" /> : <p className="text-3xl" aria-hidden>{a.icon}</p>}
             <h2 className="text-xl font-bold">{a.name}</h2>
             <p className="text-sm text-muted">{a.who}</p>
             {a.found ? (

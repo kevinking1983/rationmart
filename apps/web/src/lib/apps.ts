@@ -7,7 +7,7 @@ import path from "node:path";
  * `npm run test-env -- publish-app`); the website serves them, so no other hosting is needed.
  */
 export const APPS = [
-  { file: "ration-test.apk", name: "RATION", who: "For customers: order groceries in all three sections.", icon: "🛒" },
+  { file: "ration-test.apk", name: "RATION", who: "For customers: order groceries in all three sections.", icon: "🛒", logo: "/logo-mark.png" },
   { file: "ration-delivery-test.apk", name: "RATION Delivery", who: "For delivery partners and store staff who deliver.", icon: "🛵" },
 ] as const;
 

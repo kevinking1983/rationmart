@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -28,7 +29,7 @@ export function Header() {
     <header className="sticky top-0 z-30 bg-primary-dark text-ivory shadow-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2" aria-label="RATION home">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-accent text-lg font-black text-ink">R</span>
+          <Image src="/logo-mark.png" alt="" width={40} height={40} priority className="h-10 w-10" />
           <span className="hidden text-xl font-extrabold tracking-wide sm:inline">RATION</span>
         </Link>
 

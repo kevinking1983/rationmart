@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { companyLineOf } from "@ration/shared";
@@ -10,7 +11,7 @@ export async function Footer() {
     <footer className="mt-12 border-t border-border bg-surface">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3 sm:px-6">
         <div>
-          <p className="text-lg font-extrabold text-primary">RATION</p>
+          <Image src="/logo.png" alt="RATION" width={88} height={88} className="h-22 w-22" />
           <p className="mt-2 text-sm text-muted">Fresh groceries and daily essentials, delivered in minutes from your nearest store.</p>
         </div>
         <div className="text-sm">
