@@ -8,7 +8,9 @@
 //   npm run test-env -- start --build   rebuild the website and console first
 //   npm run test-env -- testers      create or update tester accounts from infra/test-env/testers.csv
 //   npm run test-env -- status       check every service, locally and through the tunnel
-//   npm run test-env -- backup       save the database to infra/test-env/backups/
+//   npm run test-env -- backup       save the database and uploaded photos to infra/test-env/backups/ (and BACKUP_COPY_DIR)
+//   npm run test-env -- restore NAME put a backup back (asks first; saves the current data before)
+//   npm run test-env -- watch        restart what is down unless stopped on purpose (for the server's scheduled check)
 //   npm run test-env -- reset        wipe all test data and start fresh (asks first)
 //   npm run test-env -- stop         stop everything (data is kept)
 //   npm run test-env -- app-keys     print the settings for building the Android test apps
@@ -440,6 +442,7 @@ Android test apps (built against ${API_URL}): npm run test-env -- app-keys, and 
 
 const start = async () => {
   requireDocker();
+  fs.rmSync(STOPPED_FLAG, { force: true });
   fs.mkdirSync(LOGS, { recursive: true });
   syncConsoleTesters();
   const testers = readTesters();
@@ -538,15 +541,142 @@ const statusCmd = async () => {
   await check("Business Console", `${CONSOLE_URL}/login`, [200], 15_000);
 };
 
+const BACKUPS = path.join(ROOT, DIR, "backups");
+const STORAGE_CONTAINER = `supabase_storage_${PROJECT}`;
+const STOPPED_FLAG = path.join(ROOT, WORK, "stopped-on-purpose");
+const KEEP_BACKUPS = 14;
+
+/** Newest first: backup names (without .dump) in a folder. */
+const listBackups = (dir) =>
+  fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^ration-test-.*\.dump$/.test(f)).map((f) => f.replace(/\.dump$/, "")).sort().reverse() : [];
+
+/** Keeps the newest `keep` backups in a folder (the database file and its photos folder). */
+const pruneBackups = (dir, keep) => {
+  for (const name of listBackups(dir).slice(keep)) {
+    fs.rmSync(path.join(dir, `${name}.dump`), { force: true });
+    fs.rmSync(path.join(dir, `${name}-files`), { recursive: true, force: true });
+  }
+};
+
+// The database (orders, stock, accounts, everything) and the uploaded files (support and photo
+// order photos, supplier bills), which live in the storage container, not in the database.
+// BACKUP_COPY_DIR (e.g. a Google Drive folder) gets a copy, so a dead computer loses nothing.
 const backup = () => {
   requireDocker();
-  const dir = path.join(ROOT, DIR, "backups");
-  fs.mkdirSync(dir, { recursive: true });
-  const name = `ration-test-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.dump`;
-  run("docker", ["exec", DB_CONTAINER, "pg_dump", "-U", "postgres", "-Fc", "-f", `/tmp/${name}`, "postgres"]);
-  run("docker", ["cp", `${DB_CONTAINER}:/tmp/${name}`, path.join(dir, name)]);
-  run("docker", ["exec", DB_CONTAINER, "rm", "-f", `/tmp/${name}`], { check: false });
-  console.log(`Saved ${DIR}/backups/${name}`);
+  fs.mkdirSync(BACKUPS, { recursive: true });
+  const name = `ration-test-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}`;
+  run("docker", ["exec", DB_CONTAINER, "pg_dump", "-U", "postgres", "-Fc", "-f", `/tmp/${name}.dump`, "postgres"]);
+  run("docker", ["cp", `${DB_CONTAINER}:/tmp/${name}.dump`, path.join(BACKUPS, `${name}.dump`)]);
+  run("docker", ["exec", DB_CONTAINER, "rm", "-f", `/tmp/${name}.dump`], { check: false });
+  try {
+    run("docker", ["cp", `${STORAGE_CONTAINER}:/mnt`, path.join(BACKUPS, `${name}-files`)], { quiet: true });
+  } catch {
+    console.log("  (Uploaded photos were not copied: the storage service is not running.)");
+  }
+  console.log(`Saved ${DIR}/backups/${name}.dump${fs.existsSync(path.join(BACKUPS, `${name}-files`)) ? " and the uploaded photos" : ""}`);
+  pruneBackups(BACKUPS, KEEP_BACKUPS);
+  const copyDir = S.BACKUP_COPY_DIR;
+  if (copyDir) {
+    try {
+      fs.mkdirSync(copyDir, { recursive: true });
+      fs.copyFileSync(path.join(BACKUPS, `${name}.dump`), path.join(copyDir, `${name}.dump`));
+      if (fs.existsSync(path.join(BACKUPS, `${name}-files`))) fs.cpSync(path.join(BACKUPS, `${name}-files`), path.join(copyDir, `${name}-files`), { recursive: true });
+      pruneBackups(copyDir, 30);
+      console.log(`Copied to ${copyDir}`);
+    } catch (e) {
+      console.error(`Could not copy the backup to BACKUP_COPY_DIR (${copyDir}): ${e instanceof Error ? e.message : e}`);
+    }
+  }
+  return name;
+};
+
+// Puts a backup back: the database, and the uploaded photos if the backup has them. The current
+// data is saved first. Logins keep working only with the same .workdir/secrets.json as when the
+// backup was made (copy it too when moving to another computer).
+const restore = async (name) => {
+  requireDocker();
+  const known = listBackups(BACKUPS);
+  if (!name) {
+    console.log(known.length ? `Backups in ${DIR}/backups (newest first):\n  ${known.slice(0, 10).join("\n  ")}` : `No backups in ${DIR}/backups.`);
+    die("Say which one: npm run test-env -- restore <name>");
+  }
+  const base = name.replace(/\.dump$/, "");
+  const file = path.join(BACKUPS, `${base}.dump`);
+  if (!fs.existsSync(file)) die(`No backup ${base} in ${DIR}/backups. Copy the .dump file (and its -files folder) there first.`);
+  if (!status()) die("The test environment is not running. Start it first: npm run test-env -- start");
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await rl.question(`This replaces all current data with ${base}. The current data is saved first. Type RESTORE to continue: `);
+  rl.close();
+  if (answer.trim() !== "RESTORE") die("Nothing was changed.");
+  say("Saving the current data first");
+  const safety = backup();
+  say(`Restoring ${base}`);
+  run("docker", ["cp", file, `${DB_CONTAINER}:/tmp/restore.dump`]);
+  // Data only, into the tables this version's migrations made: empty them, then load the backup's
+  // rows (everything in public, auth and storage except the services' own migration lists). Run as
+  // supabase_admin, the database's superuser, so triggers can be held while rows load.
+  const admin = (sql) => run("docker", ["exec", "-i", DB_CONTAINER, "psql", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q"], { quiet: true, input: sql });
+  admin(`do $$ declare t text; begin
+    select string_agg(format('%I.%I', schemaname, tablename), ', ') into t from pg_tables
+     where schemaname in ('public', 'auth', 'storage') and (schemaname, tablename) not in (('auth', 'schema_migrations'), ('storage', 'migrations'));
+    if t is not null then execute 'truncate ' || t || ' cascade'; end if;
+  end $$;\n`);
+  // The list of what to load, without the services' own migration lists (no shell pipes: Windows).
+  const list = run("docker", ["exec", DB_CONTAINER, "pg_restore", "-l", "/tmp/restore.dump"], { quiet: true })
+    .split(/\r?\n/).filter((l) => !/TABLE DATA (auth schema_migrations|storage migrations) /.test(l)).join("\n");
+  const listFile = path.join(ROOT, WORK, "restore.list");
+  fs.writeFileSync(listFile, list);
+  run("docker", ["cp", listFile, `${DB_CONTAINER}:/tmp/restore.list`]);
+  fs.rmSync(listFile, { force: true });
+  const ok = spawnRestore();
+  run("docker", ["exec", DB_CONTAINER, "rm", "-f", "/tmp/restore.dump", "/tmp/restore.list"], { check: false });
+  if (!ok) {
+    die(`The restore reported errors (above). Your data from just before is in backup ${safety}: restore that one with npm run test-env -- restore ${safety}`);
+  }
+  const files = path.join(BACKUPS, `${base}-files`);
+  if (fs.existsSync(files)) {
+    run("docker", ["cp", `${files}${path.sep}.`, `${STORAGE_CONTAINER}:/mnt`], { check: false });
+    console.log("Uploaded photos restored.");
+  }
+  say("Restarting so everything picks up the restored data");
+  await start();
+  console.log(`\nRestored ${base}. If anything looks wrong, the data from just before is in backup ${safety}.`);
+};
+
+/** Loads the backup's rows (data only), holding triggers so stock and notification triggers do not run again. */
+const spawnRestore = () => {
+  try {
+    run("docker", ["exec", DB_CONTAINER, "pg_restore", "-U", "supabase_admin", "-d", "postgres", "--data-only", "--disable-triggers",
+      "-n", "public", "-n", "auth", "-n", "storage", "-L", "/tmp/restore.list", "/tmp/restore.dump"], { quiet: true });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// For the server's scheduled check (server-setup.ps1): if a part is down and nobody stopped the
+// environment on purpose, start it again. Every check is written to .logs/watch.log.
+const watch = async () => {
+  const log = (line) => {
+    fs.mkdirSync(LOGS, { recursive: true });
+    fs.appendFileSync(path.join(LOGS, "watch.log"), `${new Date().toISOString()} ${line}\n`);
+  };
+  if (fs.existsSync(STOPPED_FLAG)) return log("stopped on purpose; not starting");
+  const ok = [
+    await check("API", `${LOCAL_API}/rest/v1/`, [200, 401]),
+    await check("Edge functions", `${LOCAL_API}/functions/v1/place-order`, [200, 401, 405], 30_000),
+    await check("Website", `http://127.0.0.1:${WEB_PORT}/terms`),
+    await check("Business Console", `http://127.0.0.1:${CONSOLE_PORT}/login`),
+  ];
+  if (ok.every(Boolean)) return log("all up");
+  log(`down: ${["API", "functions", "website", "console"].filter((_, i) => !ok[i]).join(", ")}; starting`);
+  try {
+    await start();
+    log("started");
+  } catch (e) {
+    log(`start failed: ${e instanceof Error ? e.message : e}`);
+    process.exit(1);
+  }
 };
 
 const reset = async () => {
@@ -568,6 +698,9 @@ const reset = async () => {
 };
 
 const stop = () => {
+  // The server's scheduled check leaves a stopped environment alone until the next start.
+  fs.mkdirSync(path.dirname(STOPPED_FLAG), { recursive: true });
+  fs.writeFileSync(STOPPED_FLAG, new Date().toISOString());
   syncConsoleTesters();
   closeTunnel();
   for (const name of ["simulator", "console", "web", "functions"]) stopProcess(name);
@@ -637,6 +770,12 @@ Run an app in the Android emulator: cd apps/mobile (or apps/rider), then npx exp
   case "backup":
     backup();
     break;
+  case "restore":
+    await restore(flags[0]);
+    break;
+  case "watch":
+    await watch();
+    break;
   case "reset":
     await reset();
     break;
@@ -644,5 +783,5 @@ Run an app in the Android emulator: cd apps/mobile (or apps/rider), then npx exp
     stop();
     break;
   default:
-    die(`Unknown command "${command}". Use start, testers, status, app-keys, app-env, backup, reset or stop.`);
+    die(`Unknown command "${command}". Use start, testers, status, app-keys, app-env, backup, restore, watch, reset or stop.`);
 }

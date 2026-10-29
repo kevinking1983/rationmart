@@ -231,13 +231,19 @@ while it is open on their phone or laptop.
 
 Never commit or share google-services.json or the service account key.
 
+## Running it as the soft-launch server
+
+To make this computer the always-on server for the soft launch (back by itself after restarts, nightly
+backups outside the PC, alerts on your phone), follow [SERVER.md](SERVER.md).
+
 ## Every day
 
 | Do | Command |
 |---|---|
 | Start testing | `npm run test-env -- start` |
 | Is everything up? | `npm run test-env -- status` |
-| Save the test data | `npm run test-env -- backup` (also done automatically before a reset) |
+| Save the test data | `npm run test-env -- backup` (database and photos; also done automatically before a reset) |
+| Put a backup back | `npm run test-env -- restore <name>` (lists them without a name; saves the current data first) |
 | Stop for the day | `npm run test-env -- stop` (all data is kept) |
 | Start over with empty data | `npm run test-env -- reset` (asks you to type RESET) |
 | Add or change testers | edit `testers.csv`, then `npm run test-env -- start` |
