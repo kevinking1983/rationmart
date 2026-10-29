@@ -28,6 +28,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { requireUser } from "../_shared/supabase.ts";
+import { demandSummary, marginSummary, stockSummary } from "./digests.ts";
 import { uncheckedFigures } from "./figures.ts";
 import {
   ask,
@@ -243,12 +244,19 @@ const fetchReport = async (db: SupabaseClient, r: Plan["reports"][number]): Prom
     case "margin_report": {
       const to = isDay(r.to) ? r.to! : today();
       const from = isDay(r.from) ? r.from! : new Date(Date.parse(to) - 29 * 86400_000).toISOString().slice(0, 10);
-      return { from, to, data: await rpc(db, "admin_margin_report", { p_from: from, p_to: to }) };
+      const data = await rpc<Json>(db, "admin_margin_report", { p_from: from, p_to: to });
+      return { meaning: marginSummary(data, from, to), from, to, data };
     }
-    case "stock_health":
-      return { days: clampDays(r.days), data: await rpc(db, "admin_stock_health", { p_days: clampDays(r.days) }) };
-    case "unmet_demand":
-      return { days: clampDays(r.days), data: await rpc(db, "admin_unmet_demand", { p_days: clampDays(r.days) }) };
+    case "stock_health": {
+      const days = clampDays(r.days);
+      const data = await rpc<Json>(db, "admin_stock_health", { p_days: days });
+      return { meaning: stockSummary(data, days), days, data };
+    }
+    case "unmet_demand": {
+      const days = clampDays(r.days);
+      const data = await rpc<Json>(db, "admin_unmet_demand", { p_days: days });
+      return { meaning: demandSummary(data, days), days, data };
+    }
     case "control_room": {
       // Said in words, so small models do not read an empty list as "no information".
       const data = await rpc<{ items?: { title: string; count: number }[] }>(db, "admin_control_room");
@@ -298,6 +306,9 @@ const askData = async ({ db, providers, skipped, body }: Ctx): Promise<Outcome> 
   const unchecked = r.problem ? uncheckedFigures(r.value.answer.figures, r.value.reports) : [];
   const output: Json = {
     ...r.value.answer,
+    // Only real numbers in the figures table; the reports actually read, for the "Open report" links.
+    figures: r.value.answer.figures.filter((f) => /\d/.test(f.value)),
+    reports_used: Object.keys(r.value.reports),
     checked: unchecked.length === 0,
     unchecked_figures: unchecked,
     caveats: unchecked.length

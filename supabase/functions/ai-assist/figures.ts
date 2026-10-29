@@ -7,7 +7,7 @@
 /** All numbers in a report: numeric values and numbers written inside text. */
 export const numbersIn = (data: unknown, out: number[] = []): number[] => {
   if (typeof data === "number" && Number.isFinite(data)) out.push(data);
-  else if (typeof data === "string") for (const m of data.matchAll(/-?\d+(?:\.\d+)?/g)) out.push(Number(m[0]));
+  else if (typeof data === "string") for (const m of data.replace(/(\d),(?=\d)/g, "$1").matchAll(/-?\d+(?:\.\d+)?/g)) out.push(Number(m[0]));
   else if (Array.isArray(data)) data.forEach((d) => numbersIn(d, out));
   else if (data && typeof data === "object") Object.values(data).forEach((d) => numbersIn(d, out));
   return out;
