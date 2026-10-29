@@ -2,7 +2,7 @@ name: Photo finder
 
 # Looks for openly licensed candidate photos (Wikimedia Commons, Openverse, and Pexels / Unsplash
 # when their free API keys are added as repository secrets PEXELS_API_KEY / UNSPLASH_ACCESS_KEY)
-# for the products in supabase/catalog/photo-wanted.txt, and publishes contact sheets of up to six
+# for the products in supabase/catalog/photo-wanted.txt, and publishes contact sheets of up to eight
 # candidates per product to the photo-candidates branch for a person to choose from.
 # A run that runs out of time still publishes what it found; the next run continues from there
 # (tick "start over" to search every product again).
@@ -24,7 +24,7 @@ concurrency:
 jobs:
   find:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,7 +36,7 @@ jobs:
           mkdir -p photo-finder
           if git fetch -q origin photo-candidates 2>/dev/null; then git show origin/photo-candidates:candidates.json > photo-finder/candidates.json || rm -f photo-finder/candidates.json; fi
       - name: Find candidates
-        timeout-minutes: 90
+        timeout-minutes: 320
         continue-on-error: true
         env:
           FRESH: ${{ inputs.fresh && '1' || '' }}

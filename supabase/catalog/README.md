@@ -89,11 +89,11 @@ pack shots brands and distributors supply, using the admin CSV import (`image_ur
 
 ### Photo finder and your own photos
 
-- **Photo finder** (GitHub Actions, "Photo finder", run from the Actions tab): looks for up to six
+- **Photo finder** (GitHub Actions, "Photo finder", run from the Actions tab): looks for up to eight
   openly licensed candidates for every product listed in `photo-wanted.txt`, from Wikimedia
   Commons and Openverse (Flickr and other Creative Commons collections), plus Pexels and Unsplash
   when their free API keys are saved as repository secrets `PEXELS_API_KEY` and
-  `UNSPLASH_ACCESS_KEY`. Contact sheets (one product per row, candidates A to F, with source and
+  `UNSPLASH_ACCESS_KEY`. Contact sheets (one product per row, candidates A to H, with source and
   licence) go to the `photo-candidates` branch. Chosen ones are recorded in `image-overrides.json`
   with their credit. It never takes photos from shops' or brands' websites: those are not licensed.
 - **Your own photos**: `own-photos.json` names a file for each product

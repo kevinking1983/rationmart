@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Photo finder: up to 6 openly licensed candidate photos for each product named in
+ * Photo finder: up to 8 openly licensed candidate photos for each product named in
  * supabase/catalog/photo-wanted.txt (one slug per line), from several sources, for a person to
  * choose from on contact sheets. Only photos licensed for commercial use are taken, each with the
  * credit its licence asks for. Never retailer or brand websites: a public photo is not a licensed one.
@@ -21,17 +21,33 @@ import path from "node:path";
 import * as lib from "./lib.mjs";
 
 const OUT = path.join(lib.ROOT, "photo-finder");
-const PER_PRODUCT = 6;
+const PER_PRODUCT = 8;
+const MAX_FROM_ONE_SOURCE = 6;
+const MIN_WIDTH = 500;
 const wanted = fs.readFileSync(process.env.PHOTO_WANTED ?? path.join(lib.CAT, "photo-wanted.txt"), "utf8").split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("#"));
 const catalog = new Map(lib.loadCatalog().map((p) => [p.slug, p]));
 const rejects = lib.readIf(lib.REJECTS, {});
 
 // "Toor Dal (Loose)" -> "toor dal"; "Local Bakery Ladi Pav" -> "ladi pav"; "Scrub Pad (Unbranded)" -> "scrub pad".
 const plain = (name) => name.replace(/\((loose|unbranded|white|brown|country|free-range)\)/gi, (m) => (/loose|unbranded/i.test(m) ? "" : m.slice(1, -1))).replace(/\b(local bakery|local|organic)\b/gi, "").replace(/\s+/g, " ").trim().toLowerCase();
+const englishOf = (p) => (p.image?.wiki ?? "").replace(/\s*\(.*\)$/, "").toLowerCase();
+// Dry staples are photographed raw and loose ("toor dal raw"), which keeps cooked dishes out.
+const isStaple = (p) => /^(atta-rice-dal|oil-ghee-masala|dry-fruits-cereals)-/.test(p.subcategories[0] ?? "");
 const queriesFor = (p) => {
   const base = plain(p.name);
-  const english = (p.image?.wiki ?? "").replace(/\s*\(.*\)$/, "").toLowerCase();
-  return [...new Set([base, english && english !== base ? english : null, ...p.tags.filter((t) => t !== "loose" && t.split(" ").length <= 3).slice(0, 2)].filter(Boolean))];
+  const english = englishOf(p);
+  return [...new Set([base, english && english !== base ? english : null, isStaple(p) ? `${base} raw` : null, ...p.tags.filter((t) => t !== "loose" && t.split(" ").length <= 3).slice(0, 2)].filter(Boolean))];
+};
+// How well a candidate's title and description words match the product: its own name counts most.
+const scoreOf = (p, c) => {
+  const title = new Set(lib.words(c.title));
+  const has = (w) => title.has(w) || title.has(w.replace(/s$/, "")) || title.has(`${w}s`);
+  const nameWords = lib.words(plain(p.name));
+  const englishWords = lib.words(englishOf(p));
+  let score = 3 * nameWords.filter(has).length + 2 * englishWords.filter(has).length;
+  if (nameWords.length && nameWords.every(has)) score += 3;
+  if ((c.width ?? 0) >= 1000) score += 1;
+  return score;
 };
 
 // Titles that show something other than the product as sold.
@@ -49,16 +65,16 @@ const throttle = (ms) => {
 const commonsPace = throttle(1_000);
 const openversePace = throttle(3_500); // anonymous: 20 requests a minute
 
-// Commons answers slowly when busy: give each search 25 s, then move on.
+// Commons answers slowly when busy: give each search a minute, then move on.
 const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error("timed out")), ms))]);
 async function commons(q) {
-  return (await commonsPace(() => withTimeout(lib.commonsSearch(q, 20), 25_000))).map((c) => ({ ...c, thumb: c.url }));
+  return (await commonsPace(() => withTimeout(lib.commonsSearch(q, 30), 60_000))).map((c) => ({ ...c, thumb: c.url }));
 }
 
 async function openverse(q) {
-  const data = await openversePace(() => withTimeout(lib.getJson(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license_type=commercial&page_size=20&mature=false`), 25_000));
+  const data = await openversePace(() => withTimeout(lib.getJson(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license_type=commercial&page_size=20&mature=false`), 60_000));
   return (data?.results ?? [])
-    .filter((r) => r.url && r.width >= 400 && r.source !== "wikimedia")
+    .filter((r) => r.url && r.width >= MIN_WIDTH && r.source !== "wikimedia")
     .map((r) => {
       const lic = r.license === "cc0" ? "CC0" : r.license === "pdm" ? "Public domain" : `CC ${r.license.toUpperCase()} ${r.license_version ?? ""}`.trim();
       const where = r.provider ?? r.source ?? "Openverse";
@@ -81,8 +97,9 @@ async function unsplash(q) {
 }
 
 const SOURCES = [["commons", commons], ["openverse", openverse], ["pexels", pexels], ["unsplash", unsplash]];
-// Searches per product: Commons is slow, so its first two queries; Openverse one (anonymous limit).
-const LIMIT = { commons: 2, openverse: 1, pexels: 3, unsplash: 3 };
+// Searches per product: every query on Commons, Pexels and Unsplash; Openverse's anonymous limit
+// (200 a day) allows one, with the item's standard English name when it has one.
+const LIMIT = { commons: 5, openverse: 1, pexels: 3, unsplash: 3 };
 fs.mkdirSync(OUT, { recursive: true });
 const saved = path.join(OUT, "candidates.json");
 const out = !process.env.FRESH && fs.existsSync(saved) ? JSON.parse(fs.readFileSync(saved, "utf8")) : {};
@@ -100,19 +117,28 @@ for (const slug of wanted) {
   const lists = [];
   const queries = queriesFor(p);
   for (const [name, fn] of SOURCES) {
-    for (const q of queries.slice(0, LIMIT[name])) {
+    const qs = name === "openverse" ? [englishOf(p) || queries[0]] : queries.slice(0, LIMIT[name]);
+    for (const q of qs) {
       try {
-        lists.push((await fn(q)).filter((c) => !rejected.has(c.url) && !NOT_IT.test(c.title)));
+        lists.push((await fn(q)).filter((c) => !rejected.has(c.url) && !NOT_IT.test(c.title) && (c.width ?? MIN_WIDTH) >= MIN_WIDTH));
       } catch (e) {
         console.log(`${slug}: ${name} "${q}" failed (${e.message})`);
       }
     }
   }
-  // Take turns between sources and queries so one source cannot fill every slot.
+  // Best matches first (each source's own ranking breaks ties), no more than six from one source.
   const seen = new Set();
+  const all = [];
+  for (const l of lists) l.forEach((c, rank) => !seen.has(c.url) && seen.add(c.url) && all.push({ c, rank, score: scoreOf(p, c) }));
+  all.sort((a, b) => b.score - a.score || a.rank - b.rank);
+  const perSource = {};
   const picked = [];
-  for (let k = 0; picked.length < PER_PRODUCT && lists.some((l) => l.length > k); k++)
-    for (const l of lists) if (l[k] && !seen.has(l[k].url) && picked.length < PER_PRODUCT) seen.add(l[k].url) && picked.push(l[k]);
+  for (const { c } of all) {
+    const src = c.source.split(":")[0];
+    if (picked.length >= PER_PRODUCT || (perSource[src] ?? 0) >= MAX_FROM_ONE_SOURCE) continue;
+    perSource[src] = (perSource[src] ?? 0) + 1;
+    picked.push(c);
+  }
   out[slug] = picked;
   save();
   console.log(`[${i}/${wanted.length}] ${p.name}: ${picked.length} candidate(s) (${queries.join(" | ")})`);

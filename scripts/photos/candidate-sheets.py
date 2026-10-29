@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Contact sheets of the photo finder's candidates: one row per product, its candidates A to F
+Contact sheets of the photo finder's candidates: one row per product, its candidates A to H
 side by side, four products per sheet. index.json maps sheet, row and letter to the product and
 the candidate's url, credit and licence, so the chosen ones can be recorded.
 
@@ -16,8 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 CANDIDATES, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 UA = "RATION-catalog/1.0 (https://github.com/kevinking1983/sunproj; photo finder contact sheets)"
-COLS, ROWS, CELL, LABEL = 6, 4, 250, 40
-LETTERS = "ABCDEF"
+COLS, ROWS, CELL, LABEL = 8, 4, 240, 40
+LETTERS = "ABCDEFGH"
 
 
 def font(size):
