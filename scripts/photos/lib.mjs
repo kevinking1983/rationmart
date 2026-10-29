@@ -264,7 +264,7 @@ export function specReason(p) {
 }
 
 // Words that change the name but not what the product looks like.
-const LOOKS_SAME = new Set("hybrid local desi nati country tender large big small medium fine farm loose imported indian pooja".split(" "));
+const LOOKS_SAME = new Set("hybrid local desi nati country tender large big small medium fine farm loose unbranded imported indian pooja".split(" "));
 const NAME_ONLY = new Set([...GENERIC, ...LOOKS_SAME]);
 const nameWords = (s) => new Set(words(s).filter((w) => !NAME_ONLY.has(w) && !/^\d/.test(w)));
 
