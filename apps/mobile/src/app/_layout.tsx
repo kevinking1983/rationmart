@@ -49,6 +49,7 @@ export default function RootLayout() {
             <Stack.Screen name="help/[id]" />
             <Stack.Screen name="account" />
             <Stack.Screen name="photo-order" />
+            <Stack.Screen name="list" />
           </Stack.Protected>
           <Stack.Protected guard={status === "signed_out"}>
             <Stack.Screen name="(auth)" />

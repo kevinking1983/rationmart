@@ -97,6 +97,11 @@ person. AI services get no write access to business tables (only their own recom
 record), and every AI suggestion is labelled as such on screen. Fixed rules the team configures
 (e.g. auto-assigning the nearest rider) are not AI and stay allowed. See CLAUDE.md.
 
+How it is built: the AI features run in the `ai-assist` edge function as the database role
+`ai_service` (read functions plus `ai_record_recommendation`, nothing else), every output is a row
+in `ai_recommendations` with the person's decision, and each feature is listed in the AI feature
+register (Business Console > AI features), off until an admin turns it on. See RUNBOOK section 18.
+
 ## Money
 
 All amounts are integer paise. Use `formatInr()` from `@ration/shared` for display. The

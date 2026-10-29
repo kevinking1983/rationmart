@@ -37,7 +37,7 @@ jobs:
         with:
           deno-version: v2.x
       - working-directory: supabase/functions
-        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts
+        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts
 
   database:
     name: Migrations
@@ -65,6 +65,9 @@ jobs:
           create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
           create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
           grant usage on schema public, extensions to anon, authenticated, service_role;
+          alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+          alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+          alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
           create publication supabase_realtime;
           SQL
       - name: Catalog data is valid and the seed is up to date
@@ -92,6 +95,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/substitutions.sql
       - name: Reports and control room
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/reports.sql
+      - name: AI recommendations and the AI database role
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ai.sql
 
   e2e:
     name: End-to-end on the open-source stack
@@ -116,6 +121,11 @@ jobs:
           echo "== functions runtime =="
           curl -s -o /dev/null -w 'place-order HTTP %{http_code}\n' -X POST "$SUPABASE_URL/functions/v1/place-order" -H "apikey: $SUPABASE_ANON_KEY" -d '{}'
           docker ps --format '{{.Names}}'
+          echo "== AI requests run as their own database role =="
+          plain=$(curl -s -X POST "$SUPABASE_URL/rest/v1/rpc/ai_service_role" -H "apikey: $SUPABASE_ANON_KEY" -H "Content-Type: application/json" -d '{}')
+          ai=$(curl -s -X POST "$SUPABASE_URL/rest/v1/rpc/ai_service_role" -H "apikey: $SUPABASE_ANON_KEY" -H "x-ration-service: ai" -H "Content-Type: application/json" -d '{}')
+          echo "plain=$plain ai=$ai"
+          test "$plain" = '"anon"' && test "$ai" = '"ai_service"'
       - name: Build and start the website
         run: |
           npm run build -w @ration/web

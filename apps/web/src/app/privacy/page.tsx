@@ -9,6 +9,7 @@ export default function Page() {
       <p className="text-sm text-muted">Last updated 16 October 2026. Draft for review by the RATION legal advisor before launch.</p>
       <p>We collect your phone number to log you in, your addresses and location to deliver, and your order history to serve you better.</p>
       <p>To improve what we stock and how the app works, we record what you search for, the products you view and what you add to or remove from your cart. We use this only for RATION&apos;s own service and keep it for up to 13 months.</p>
+      <p>If you choose to use &quot;Shopping list to cart&quot;, the list you type or photograph is sent to our AI provider, Anthropic, only to read it and suggest matching items; your name, phone number and address are not sent, and you decide what goes in your cart. RATION&apos;s AI only suggests; people make every decision.</p>
       <p>Payments are processed by Razorpay. We never see or store your card number, UPI PIN or bank credentials.</p>
       <p>We do not sell your personal data. We share it only with delivery partners, payment and SMS providers as needed to fulfil your order.</p>
       <p>You can ask us to delete your account and data from the contact page. We retain invoices as required by Indian tax law.</p>

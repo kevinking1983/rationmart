@@ -9,11 +9,12 @@
 | `payments-worker` | service role key | Sends queued refunds to Razorpay with retries, and settles online orders left unpaid for 30 minutes; called by the database |
 | `send-sms` | hook secret | Supabase Auth Send-SMS hook delivering OTPs through MSG91 |
 | `notify-order` | service role key | Order status pushes to customers and assignment alerts to riders, called by the database |
+| `ai-assist` | user JWT | The AI features (support reply drafts, shopping list to cart, supplier bill reader, ask your data). Suggestions only; runs as the database role `ai_service`, never with the service key |
 
 Secrets (set with `supabase secrets set`): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
-`MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`.
+`MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`, and `ANTHROPIC_API_KEY` for `ai-assist`.
 
-Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order add-person remove-person` and
+Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order add-person remove-person ai-assist` and
 `supabase functions deploy razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
 
 Order notifications: run this once in the SQL editor of each project. It stores both values in

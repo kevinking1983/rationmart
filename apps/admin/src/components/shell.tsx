@@ -77,6 +77,7 @@ const ADMIN_NAV: NavGroup[] = [
       ["/reports/margin", "Profit by location"],
       ["/reports/stock-health", "Stock health"],
       ["/reports/unmet-demand", "Unmet customer demand"],
+      ["/reports/ask", "Ask your data (AI)"],
     ],
   },
   {
@@ -86,6 +87,7 @@ const ADMIN_NAV: NavGroup[] = [
       ["/orders/simulated", "Simulations"],
       ["/orders/voided", "Voided orders"],
       ["/admin-log", "Admin log"],
+      ["/ai", "AI features"],
       ["/settings", "Settings"],
     ],
   },

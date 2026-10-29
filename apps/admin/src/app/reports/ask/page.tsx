@@ -1,0 +1,94 @@
+"use client";
+
+import { describeAiError, type DataAnswer } from "@ration/api";
+import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState } from "react";
+
+import { AiSuggestion, useAiFeature } from "@/components/ai";
+import { Button, Card } from "@/components/ui";
+import { ai } from "@/lib/api";
+import { isAdmin, useAuth } from "@/stores/auth";
+
+const REPORT_LINK: Record<string, [string, string]> = {
+  margin_report: ["/reports/margin", "Profit by location"],
+  stock_health: ["/reports/stock-health", "Stock health"],
+  unmet_demand: ["/reports/unmet-demand", "Unmet customer demand"],
+  control_room: ["/control-room", "Control room"],
+};
+
+const EXAMPLES = ["Which location made the least margin last week?", "What did customers look for that we did not have this month?", "What needs attention right now?"];
+
+/** Plain-language questions answered from the fixed reports. The answer is a suggestion: open the report to act on it. */
+export default function AskDataPage() {
+  const adminUser = isAdmin(useAuth((s) => s.profile));
+  const aiOn = useAiFeature("ask_data");
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState<{ id: string; q: string; output: DataAnswer; decided?: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const ask = useMutation({
+    mutationFn: (q: string) => ai.askData(q),
+    onSuccess: (r, q) => setAnswer({ id: r.recommendation_id, q, output: r.output }),
+    onError: (e) => setError(describeAiError(e)),
+  });
+  const decide = (status: "accepted" | "rejected") => {
+    if (!answer) return;
+    void ai.decide(answer.id, status).catch(() => {});
+    setAnswer({ ...answer, decided: status });
+  };
+  if (!adminUser) return <p className="text-muted">Only admins can ask the reports.</p>;
+  return (
+    <div className="max-w-3xl space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold">Ask your data (AI)</h1>
+        <p className="text-sm text-muted">
+          The AI reads the fixed reports and answers in plain words, listing the figures it used. It cannot change anything. Check important figures in the report itself.
+        </p>
+      </div>
+      {!aiOn ? (
+        <Card>
+          <p className="text-sm">This AI feature is off. Turn it on in <Link href="/ai" className="text-primary hover:underline">AI features</Link> (admins only while testing).</p>
+        </Card>
+      ) : (
+        <Card>
+          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (question.trim()) { setError(null); ask.mutate(question.trim()); } }}>
+            <label className="block text-sm font-medium" htmlFor="ask">Your question</label>
+            <textarea id="ask" value={question} onChange={(e) => setQuestion(e.target.value)} rows={2} maxLength={1000} className="w-full rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary" />
+            <div className="flex flex-wrap gap-2">
+              {EXAMPLES.map((x) => <button key={x} type="button" className="rounded-full border border-border px-3 py-1 text-xs hover:border-primary" onClick={() => setQuestion(x)}>{x}</button>)}
+            </div>
+            <Button type="submit" loading={ask.isPending}>Ask</Button>
+          </form>
+          {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+        </Card>
+      )}
+      {answer ? (
+        <AiSuggestion
+          title={`AI answer to: ${answer.q}`}
+          actions={answer.decided ? <span className="text-xs text-muted">Marked {answer.decided === "accepted" ? "right" : "wrong"}. Thank you.</span> : (
+            <>
+              <Button size="sm" onClick={() => decide("accepted")}>This is right</Button>
+              <Button size="sm" variant="ghost" onClick={() => decide("rejected")}>This is wrong</Button>
+            </>
+          )}
+        >
+          <p className="whitespace-pre-wrap text-base">{answer.output.answer}</p>
+          {answer.output.figures.length ? (
+            <table className="w-full text-left">
+              <thead className="text-xs text-muted"><tr><th className="py-1">Figure</th><th>Value</th><th>From</th></tr></thead>
+              <tbody className="divide-y divide-divider">
+                {answer.output.figures.map((f, i) => (
+                  <tr key={i}><td className="py-1">{f.label}</td><td className="font-semibold">{f.value}</td><td>{REPORT_LINK[f.report]?.[1] ?? f.report}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+          {answer.output.caveats ? <p className="text-gold-text">{answer.output.caveats}</p> : null}
+          <p className="flex flex-wrap gap-3 text-xs">
+            {answer.output.reports_used.map((r) => REPORT_LINK[r] ? <Link key={r} href={REPORT_LINK[r][0]} className="text-primary hover:underline">Open {REPORT_LINK[r][1]}</Link> : null)}
+          </p>
+        </AiSuggestion>
+      ) : null}
+    </div>
+  );
+}

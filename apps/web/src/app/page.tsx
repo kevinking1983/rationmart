@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo } from "react";
 
+import { useAiFeature } from "@/components/ai";
 import { CategoryTile } from "@/components/catalog/CategoryTile";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
@@ -87,6 +88,7 @@ function Storefront({ storeId }: { storeId: string }) {
           <span className="block text-sm text-muted">Snap your list; we build the bill and you approve it before anything is final.</span>
         </span>
       </Link>
+      <ListToCartLink />
 
       <section className="space-y-8">
         <div className="flex items-center justify-between">
@@ -115,4 +117,19 @@ function Storefront({ storeId }: { storeId: string }) {
 
 export default function HomePage() {
   return <StoreGate>{(storeId) => <Storefront storeId={storeId} />}</StoreGate>;
+}
+
+/** Shown only while the AI shopping-list feature is open to this customer. */
+function ListToCartLink() {
+  const on = useAiFeature("list_to_cart");
+  if (!on) return null;
+  return (
+    <Link href="/list" className="flex items-center gap-3 rounded-card border border-dashed border-accent bg-accent-tint p-4 hover:brightness-95">
+      <span aria-hidden className="text-2xl">🧾</span>
+      <span>
+        <span className="block font-semibold text-ink">Type or snap your list, we fill the cart <span className="ml-1 rounded bg-accent px-1.5 py-0.5 text-xs font-bold">AI</span></span>
+        <span className="block text-sm text-muted">Telugu, Hindi or English. You check every item before it goes in your cart.</span>
+      </span>
+    </Link>
+  );
 }

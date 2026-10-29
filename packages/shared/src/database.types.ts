@@ -1175,6 +1175,34 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"ai_features": {
+                  Row: {
+                    "fallback": string,"key": string,"last_reviewed": string | null,"mode": string,"model": string,"monthly_budget_usd": number,"name": string,"notes": string | null,"owner": string | null,"purpose": string,"success_measure": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fallback": string,"key": string,"last_reviewed"?: string | null,"mode"?: string,"model"?: string,"monthly_budget_usd"?: number,"name": string,"notes"?: string | null,"owner"?: string | null,"purpose": string,"success_measure": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "fallback"?: string,"key"?: string,"last_reviewed"?: string | null,"mode"?: string,"model"?: string,"monthly_budget_usd"?: number,"name"?: string,"notes"?: string | null,"owner"?: string | null,"purpose"?: string,"success_measure"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ai_recommendations": {
+                  Row: {
+                    "cost_usd": number | null,"created_at": string,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"error": string | null,"feature": string,"id": string,"input_summary": Json | null,"input_tokens": number | null,"latency_ms": number | null,"model": string | null,"output": Json | null,"output_tokens": number | null,"requested_by": string,"service_version": string | null,"status": string,"subject_id": string | null,"subject_type": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cost_usd"?: number | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"error"?: string | null,"feature": string,"id"?: string,"input_summary"?: Json | null,"input_tokens"?: number | null,"latency_ms"?: number | null,"model"?: string | null,"output"?: Json | null,"output_tokens"?: number | null,"requested_by": string,"service_version"?: string | null,"status"?: string,"subject_id"?: string | null,"subject_type"?: string | null
+                  }
+                  Update: {
+                    "cost_usd"?: number | null,"created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_note"?: string | null,"error"?: string | null,"feature"?: string,"id"?: string,"input_summary"?: Json | null,"input_tokens"?: number | null,"latency_ms"?: number | null,"model"?: string | null,"output"?: Json | null,"output_tokens"?: number | null,"requested_by"?: string,"service_version"?: string | null,"status"?: string,"subject_id"?: string | null,"subject_type"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"order_mode": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -1235,6 +1263,18 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"admin_ai_feature_stats":
+{ Args: { "p_days"?: number }; Returns: { feature: string; suggestions: number; accepted: number; edited: number; rejected: number; failed: number; pending: number; cost_usd: number; avg_latency_ms: number | null }[]
+                           },
+"admin_update_ai_feature":
+{ Args: { "p_key": string; "p_patch": Json }; Returns: undefined
+                           },
+"ai_decide":
+{ Args: { "p_id": string; "p_status": string; "p_note"?: string }; Returns: undefined
+                           },
+"ai_feature_modes":
+{ Args: never; Returns: Json
+                           },
 "admin_control_room":
 { Args: never; Returns: Json
                            },

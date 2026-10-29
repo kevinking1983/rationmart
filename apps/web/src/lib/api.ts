@@ -1,6 +1,6 @@
 "use client";
 
-import { createAddressesApi, createB2bApi, createCatalogApi, createCouponsApi, createPreferencesApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi } from "@ration/api";
+import { createAddressesApi, createAiApi, createB2bApi, createCatalogApi, createCouponsApi, createPreferencesApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -14,6 +14,8 @@ export const sectionsApi = createSectionsApi(supabase);
 export const b2bApi = createB2bApi(supabase);
 export const supportApi = createSupportApi(supabase);
 export const preferencesApi = createPreferencesApi(supabase);
+/** AI suggestions: shown labelled as AI; the customer decides what goes in the cart. */
+export const aiApi = createAiApi(supabase);
 
 export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,

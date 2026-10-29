@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from "react-native";
 
@@ -20,8 +20,10 @@ const SUGGESTIONS = ["Milk", "Bread", "Atta", "Rice", "Eggs", "Chips", "Onion", 
 export default function SearchScreen() {
   const storeId = useLocation((s) => s.store?.id ?? "");
   const section = useLocation((s) => s.section);
-  const [text, setText] = useState("");
-  const [debounced, setDebounced] = useState("");
+  // Opened with ?q= (e.g. from a shopping-list line with no match), it starts with that search.
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [text, setText] = useState(q ?? "");
+  const [debounced, setDebounced] = useState((q ?? "").trim());
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(text.trim()), 250);

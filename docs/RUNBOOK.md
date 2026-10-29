@@ -67,7 +67,7 @@ A registration that changes (new GSTIN after a move, renewed FSSAI licence) gets
    ```sql
    select public.set_notify_config('https://<project-ref>.supabase.co/functions/v1', '<service role key>');
    ```
-3. Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order add-person remove-person` and
+3. Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order add-person remove-person ai-assist` and
    `supabase functions deploy razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
 4. Check the jobs: `select jobname, schedule, active from cron.job;` (expect `ration-payments-worker`,
    `ration-expire-unpaid`, `ration-housekeeping`).
@@ -426,3 +426,57 @@ Fixed definitions (`metric_definitions`, shown under each report); simulated ord
   update public.support_playbooks set remedy = '{"kind":"credit","tiers":[{"from":15,"amount":2000},{"from":30,"amount":4000},{"from":60,"amount":7500}],"two_day_missed_slot":5000}'
    where category = 'late_delivery';
   ```
+
+## 18. AI features (recommend only)
+
+Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people decide.**
+
+- **The features** (Business Console > Admin > **AI features**, the register):
+  - **Support reply drafts**: "Draft a reply (AI)" on a ticket. The agent uses, edits or rejects
+    the draft and sends it themselves. A suggested remedy is only a hint; refunds and credits go
+    through the ticket's normal steps and approvals.
+  - **Shopping list to cart**: customers type, paste or photograph a list (Telugu, Hindi,
+    English) on the website (`/list`) or in the app (home screen card). They pick an item per line
+    and press Add to cart; nothing is added before that.
+  - **Supplier bill reader**: "Read the supplier's bill (AI)" when receiving a purchase order. It
+    only fills the form; the admin checks every line and presses Record goods received.
+  - **Ask your data**: Reports > **Ask your data (AI)**. Answers from the fixed reports only, with
+    the figures and the report each came from. It cannot change anything.
+- **Every feature starts Off.** Modes: Off, **Admins only (testing)**, On. Each has an owner, a
+  monthly budget in US$ (it stops when the month's spend reaches it), a success measure, what
+  people do when it is off, and a last-reviewed date. Each person may use a feature 30 times a day
+  (support agents and admins 200).
+- **Every suggestion is recorded** in `ai_recommendations`: what it was for, the model and
+  service version, tokens, cost, time taken, and the person's decision (accepted, edited,
+  rejected) with who decided and when. The register shows how often each feature's suggestions
+  are used and what it costs.
+- **The AI has no write access.** The `ai-assist` function holds no service key. It calls the
+  database with the asking person's token and the header `x-ration-service: ai`; the pre-request
+  hook (`public.ration_pre_request`, migration 0040) then switches the request to the database
+  role `ai_service`, which can run only its read functions (the ticket's context without phone
+  numbers, addresses or internal notes; catalogue matches; a purchase order's lines; the fixed
+  reports) and `ai_record_recommendation`. If the hook is missing, every AI call fails with
+  "database role" (`AI_ROLE_MISSING`) instead of running with more rights. If that happens on a
+  hosted project, run once in the SQL editor:
+
+  ```sql
+  alter role authenticator set pgrst.db_pre_request = 'public.ration_pre_request';
+  notify pgrst, 'reload config';
+  ```
+- **Personal details** (phone numbers, e-mail addresses, PIN codes) are removed from text before it
+  reaches the model; customer names and addresses are never sent.
+- **Turning it on.**
+  1. Create an Anthropic API key in your own Anthropic account. Never paste it in a chat.
+  2. Test environment: put it in `test-env.env` as `ANTHROPIC_API_KEY=...`, then
+     `npm run test-env -- stop` and `start`. Hosted: `supabase secrets set ANTHROPIC_API_KEY=...`
+     and `supabase functions deploy ai-assist`.
+  3. Run the checks with your key (costs a few cents): `cd supabase/functions &&
+     ANTHROPIC_API_KEY=... deno run --allow-env --allow-net --allow-read ai-assist/eval.ts`.
+     Add a case to `ai-assist/evals/cases.json` whenever a real suggestion was wrong.
+  4. In **AI features**, set an owner and budget, switch the feature to **Admins only**, try it,
+     then **On**. Switch it Off any time; people carry on by hand.
+- **Model.** `claude-opus-5-5`, with the API's server-side fallbacks turned on (if the model
+  declines a request, the API retries it on another Claude model; the register shows which model
+  answered). Prices used for the cost column: US$4 per million input tokens, US$20 per million
+  output tokens.
+

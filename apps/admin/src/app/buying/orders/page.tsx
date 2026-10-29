@@ -1,12 +1,13 @@
 "use client";
 
-import type { PurchaseOrderRow, PurchaseOrderStatus } from "@ration/api";
+import { describeAiError, type BillReading, type PurchaseOrderRow, type PurchaseOrderStatus } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { AiSuggestion, fileToAiImage, useAiFeature } from "@/components/ai";
 import { ProductPicker } from "@/components/product-picker";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
-import { admin, describeBuyingError, purchasing, qk } from "@/lib/api";
+import { admin, ai, describeBuyingError, purchasing, qk } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
@@ -112,9 +113,43 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
   const [bill, setBill] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // AI bill reader: a suggestion that fills the form; the admin checks every line and records it.
+  const aiOn = useAiFeature("bill_reader");
+  const [reading, setReading] = useState<{ id: string; output: BillReading } | null>(null);
+  const [aiFilled, setAiFilled] = useState<{ id: string; snapshot: string } | null>(null);
+  const readBill = useMutation({
+    mutationFn: async (file: File) => ai.readBill(po.id, await fileToAiImage(file)),
+    onSuccess: (r) => setReading({ id: r.recommendation_id, output: r.output }),
+    onError: (e) => setError(describeAiError(e)),
+  });
+  const nameOf = (lineId: string | null) => rows.find((r) => r.line_id === lineId)?.name ?? null;
+  const fillFromBill = () => {
+    if (!reading) return;
+    const next = rows.map((r) => {
+      const l = reading.output.lines.find((x) => x.line_id === r.line_id);
+      if (!l) return r;
+      return {
+        ...r,
+        received: l.quantity !== null ? String(l.quantity) : r.received,
+        price: l.unit_price_paise !== null ? rupees(l.unit_price_paise) : r.price,
+        batch: l.batch_code ?? r.batch,
+        expiry: l.expiry ?? r.expiry,
+      };
+    });
+    setRows(next);
+    if (reading.output.bill_number && !bill.trim()) setBill(reading.output.bill_number);
+    setAiFilled({ id: reading.id, snapshot: JSON.stringify(next) });
+    setReading(null);
+  };
+  const rejectReading = () => {
+    if (reading) void ai.decide(reading.id, "rejected").catch(() => {});
+    setReading(null);
+  };
   const receive = useMutation({
     mutationFn: () => purchasing.orders.receive(po.id, rows.map((r) => ({ line_id: r.line_id, received: Number(r.received) || 0, rejected: Number(r.rejected) || 0, unit_price: r.price.trim() ? toPaise(r.price) : null, batch_code: r.batch.trim() || null, expiry: r.expiry || null })), bill),
     onSuccess: (res) => {
+      if (aiFilled) void ai.decide(aiFilled.id, JSON.stringify(rows) === aiFilled.snapshot ? "accepted" : "edited").catch(() => {});
+      setAiFilled(null);
       setError(null);
       setMessage(`Recorded in the stock register.${res.claims ? ` ${res.claims} claim(s) opened for rejected goods.` : ""}${res.price_alerts.length ? ` ${res.price_alerts.length} price(s) moved more than 5 %: see the supplier scorecard.` : ""}`);
       void qc.invalidateQueries({ queryKey: ["purchase-orders"] });
@@ -127,6 +162,46 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
     <Card title={`Receive ${po.po_number}`} actions={<Button size="sm" variant="ghost" onClick={onDone}>Close</Button>}>
       <div className="space-y-3 text-sm">
         <Field label="Supplier's bill / invoice no." value={bill} onChange={(e) => setBill(e.target.value)} />
+        {aiOn && !message ? (
+          <label className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">Read the supplier&apos;s bill (AI)</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              disabled={readBill.isPending}
+              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setError(null); readBill.mutate(f); } }}
+              className="text-sm file:mr-3 file:rounded-lg file:border file:border-primary file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary"
+            />
+            {readBill.isPending ? <Spinner /> : null}
+          </label>
+        ) : null}
+        {reading ? (
+          <AiSuggestion
+            title="AI reading of the bill"
+            actions={
+              <>
+                <Button size="sm" onClick={fillFromBill}>Fill the form with this</Button>
+                <Button size="sm" variant="ghost" onClick={rejectReading}>Reject</Button>
+              </>
+            }
+          >
+            <p>Bill {reading.output.bill_number ?? "number not read"}{reading.output.bill_date ? ` · ${reading.output.bill_date}` : ""}</p>
+            <ul className="space-y-1">
+              {reading.output.lines.map((l, i) => (
+                <li key={i} className={l.line_id ? "" : "text-gold-text"}>
+                  <span className="font-medium">{nameOf(l.line_id) ?? `Not on this order: ${l.as_printed}`}</span>
+                  {" · "}qty {l.quantity ?? "?"} · {l.unit_price_paise !== null ? `₹${rupees(l.unit_price_paise)}` : "price ?"}
+                  {l.batch_code ? ` · batch ${l.batch_code}` : ""}{l.expiry ? ` · exp ${l.expiry}` : ""}
+                  {l.notes ? <span className="text-muted"> — {l.notes}</span> : null}
+                </li>
+              ))}
+            </ul>
+            {reading.output.notes ? <p className="text-muted">{reading.output.notes}</p> : null}
+            <p className="text-xs text-muted">Filling only changes the form. Check each line against the goods before you record them.</p>
+          </AiSuggestion>
+        ) : null}
+        {aiFilled ? <p className="text-xs text-gold-text">Filled from the AI reading of the bill. Check every line before recording.</p> : null}
         <table className="w-full">
           <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item</th><th>Due</th><th>Received</th><th>Rejected</th><th>Price (₹)</th><th>Batch / lot</th><th>Expiry</th></tr></thead>
           <tbody className="divide-y divide-divider">

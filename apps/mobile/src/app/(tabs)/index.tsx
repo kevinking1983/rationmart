@@ -18,6 +18,7 @@ import { InviteOnlyNotice, SectionClosed, SectionSwitcher } from "@/components/s
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
+import { useAiFeature } from "@/lib/api/ai";
 import { useSectionStatus } from "@/lib/api/sections";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
@@ -42,6 +43,7 @@ export default function HomeScreen() {
   useLightStatusBar();
   const { status, store, location, refreshStore, section, chooseRetailer, error } = useLocation();
   const sectionStatus = useSectionStatus(section);
+  const listToCart = useAiFeature("list_to_cart");
   const { width } = useWindowDimensions();
   const storeId = store?.id ?? "";
 
@@ -149,6 +151,21 @@ export default function HomeScreen() {
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.primary} />
             </Pressable>
+            {listToCart ? (
+              <Pressable
+                onPress={() => router.push("/list")}
+                style={({ pressed }) => [styles.photo, styles.aiCard, pressed && { opacity: 0.8 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Type or snap your list and we fill the cart, using AI. You check every item."
+              >
+                <Ionicons name="sparkles-outline" size={28} color={colors.goldText} />
+                <View style={{ flex: 1 }}>
+                  <Typography variant="label" weight="semibold">Type or snap your list, we fill the cart (AI)</Typography>
+                  <Typography variant="caption" tone="muted">Telugu, Hindi or English. You check every item first.</Typography>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.goldText} />
+              </Pressable>
+            ) : null}
 
             <SectionHeader title="Shop by category" onSeeAll={() => router.navigate("/(tabs)/categories")} />
             {tree.map((dept) => (
@@ -181,6 +198,7 @@ const styles = StyleSheet.create({
   dept: { paddingHorizontal: spacing.lg, marginTop: spacing.md },
   notice: { marginTop: spacing.xxxl, alignItems: "center", gap: spacing.md, padding: spacing.lg },
   shop: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md },
+  aiCard: { borderColor: colors.accent, backgroundColor: colors.accentTint },
   photo: {
     flexDirection: "row", alignItems: "center", gap: spacing.md,
     marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md,

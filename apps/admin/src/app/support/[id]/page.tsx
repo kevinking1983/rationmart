@@ -13,15 +13,18 @@ import {
   type Ticket,
   type TicketAction,
   type TicketStatus,
+  describeAiError,
+  type SupportReplyDraft,
 } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
+import { AiSuggestion, useAiFeature } from "@/components/ai";
 import { DESTINATION_LABEL, MAX_PHOTO_BYTES, PHOTO_TYPES, PRIORITY_LABEL, SOURCE_LABEL, TicketPhoto, textarea, useDeskRefs } from "@/components/support";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
-import { CHANNEL_LABEL, KIND_LABEL, PAYMENT_LABEL, admin as adminApi, describeDeskError, desk, qk, supportApi } from "@/lib/api";
+import { CHANNEL_LABEL, KIND_LABEL, PAYMENT_LABEL, admin as adminApi, ai, describeDeskError, desk, qk, supportApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared";
@@ -75,6 +78,15 @@ function Conversation({ data, refs }: { data: TicketData; refs: Refs }) {
   );
 }
 
+const REMEDY_LABEL: Record<SupportReplyDraft["suggested_remedy"], string> = {
+  none: "No remedy",
+  refund: "Refund",
+  credit: "Wallet credit",
+  replacement: "Replacement",
+  redelivery: "Redelivery",
+  escalate: "Escalate",
+};
+
 /** Reply to the customer (the first reply stops the response clock) or leave an internal note. */
 function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }) {
   const [internal, setInternal] = useState(false);
@@ -82,6 +94,19 @@ function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }
   const [files, setFiles] = useState<File[]>([]);
   const [inputKey, setInputKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // AI draft: shown as a suggestion; the agent uses, edits or rejects it, and sends it themselves.
+  const aiOn = useAiFeature("support_reply_draft");
+  const [draft, setDraft] = useState<{ id: string; output: SupportReplyDraft } | null>(null);
+  const [usedDraft, setUsedDraft] = useState<{ id: string; text: string } | null>(null);
+  const askDraft = useMutation({
+    mutationFn: () => ai.supportReplyDraft(ticketId),
+    onSuccess: (r) => setDraft({ id: r.recommendation_id, output: r.output }),
+    onError: (e) => setError(describeAiError(e)),
+  });
+  const rejectDraft = () => {
+    if (draft) void ai.decide(draft.id, "rejected").catch(() => {});
+    setDraft(null);
+  };
   const send = useMutation({
     mutationFn: () => {
       if (!body.trim()) throw new Error(internal ? "Write the note" : "Write the reply");
@@ -93,6 +118,9 @@ function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }
       return desk.reply(ticketId, body.trim(), internal, files.map((f) => ({ body: f, contentType: f.type })));
     },
     onSuccess: () => {
+      // The agent sent it: record whether the AI draft went out as written or edited.
+      if (usedDraft && !internal) void ai.decide(usedDraft.id, body.trim() === usedDraft.text.trim() ? "accepted" : "edited").catch(() => {});
+      setUsedDraft(null);
       setBody("");
       setFiles([]);
       setInputKey((k) => k + 1);
@@ -105,7 +133,36 @@ function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }
       <div className="flex gap-1">
         <Button type="button" size="sm" variant={!internal ? "primary" : "ghost"} onClick={() => setInternal(false)}>Reply to customer</Button>
         <Button type="button" size="sm" variant={internal ? "accent" : "ghost"} onClick={() => setInternal(true)}>Internal note</Button>
+        {aiOn && !internal ? (
+          <Button type="button" size="sm" variant="ghost" className="ml-auto" loading={askDraft.isPending} onClick={() => { setError(null); askDraft.mutate(); }}>
+            Draft a reply (AI)
+          </Button>
+        ) : null}
       </div>
+      {draft ? (
+        <AiSuggestion
+          title="AI draft reply"
+          actions={
+            <>
+              <Button type="button" size="sm" onClick={() => { setBody(draft.output.reply); setUsedDraft({ id: draft.id, text: draft.output.reply }); setDraft(null); }}>
+                Use this draft
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={rejectDraft}>Reject</Button>
+            </>
+          }
+        >
+          <p className="whitespace-pre-wrap rounded-lg bg-surface p-2">{draft.output.reply}</p>
+          <p><span className="font-semibold">Suggested remedy:</span> {REMEDY_LABEL[draft.output.suggested_remedy]}{draft.output.remedy_reason ? ` — ${draft.output.remedy_reason}` : ""}</p>
+          {draft.output.check_before_sending.length ? (
+            <div>
+              <p className="font-semibold">Check before sending</p>
+              <ul className="list-disc pl-5">{draft.output.check_before_sending.map((c, i) => <li key={i}>{c}</li>)}</ul>
+            </div>
+          ) : null}
+          <p className="text-xs text-muted">A remedy is only a suggestion: offer it through the normal refund or credit steps on this ticket.</p>
+        </AiSuggestion>
+      ) : null}
+      {usedDraft && !internal ? <p className="text-xs text-gold-text">Using the AI draft. Edit it as needed; it is sent only when you press Send reply.</p> : null}
       <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} className={`${textarea} ${internal ? "bg-accent-tint" : ""}`} placeholder={internal ? "Only agents and admins see internal notes" : "The customer sees this in the app and gets a notification"} />
       <div className="flex flex-wrap items-center gap-3">
         <input
