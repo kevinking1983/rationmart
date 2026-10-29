@@ -16,6 +16,7 @@ import { uspApi } from "@/lib/api/usp";
 import { goBack } from "@/lib/nav";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { usePendingPhoto } from "@/stores/pendingPhoto";
 
 type Choice = { productId: string | null; packs: number };
 type Photo = { uri: string; media_type: "image/jpeg" | "image/png" | "image/webp"; data: string };
@@ -59,6 +60,16 @@ export default function ListToCartScreen() {
     setPhoto({ uri: a.uri, media_type: type, data: a.base64! });
   };
 
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const setPending = usePendingPhoto((s) => s.set);
+  // A photo the AI could not read well can go to the store as a photo order; otherwise it is not kept.
+  const sendToStore = (recommendationId?: string | null) => {
+    if (!photo) return;
+    if (recommendationId) void aiApi.decide(recommendationId, "rejected", "Sent the photo to the store instead").catch(() => {});
+    setPending({ uri: photo.uri, mimeType: photo.media_type });
+    router.replace("/photo-order");
+  };
+
   const read = useMutation({
     mutationFn: async (): Promise<{ id: string | null; output: ListToCart }> => {
       if (!store) throw new Error("Choose your delivery location first.");
@@ -67,14 +78,17 @@ export default function ListToCartScreen() {
         return { id: null, output: await uspApi.matchList(store.id, text) };
       }
       if (!text.trim() && !photo) throw new Error("Type your list or add a photo of it.");
-      const r = await aiApi.listToCart(store.id, { text: text.trim() || undefined, image: photo ? { media_type: photo.media_type, data: photo.data } : undefined });
+      const r = await aiApi.listToCart(store.id, photo ? { image: { media_type: photo.media_type, data: photo.data } } : { text: text.trim() });
       return { id: r.recommendation_id, output: r.output };
     },
     onSuccess: (r) => {
       setResult(r);
       setChoices(r.output.lines.map((l) => ({ productId: firstAvailable(l), packs: l.packs })));
     },
-    onError: (e) => setError(describeAiError(e)),
+    onError: (e) => {
+      setError(describeAiError(e));
+      if (photo) setPhotoFailed(true);
+    },
   });
 
   const addToCart = useMutation({
@@ -128,7 +142,7 @@ export default function ListToCartScreen() {
             {photo ? (
               <View style={styles.row}>
                 <Ionicons name="image-outline" size={20} color={colors.primary} />
-                <Typography variant="caption" style={{ flex: 1 }}>Photo added</Typography>
+                <Typography variant="caption" style={{ flex: 1 }}>Photo added. Read by AI and not kept, unless you send it to the store.</Typography>
                 <Pressable onPress={() => setPhoto(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Remove the photo">
                   <Typography variant="caption" style={{ color: colors.danger }}>Remove</Typography>
                 </Pressable>
@@ -138,14 +152,17 @@ export default function ListToCartScreen() {
             ) : null}
             <Typography variant="caption" tone="muted">Leave out phone numbers and addresses; only the list is read.</Typography>
             {error ? <Typography tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
+            {photoFailed && photo ? (
+              <Button title="Send the photo to the store instead" variant="secondary" onPress={() => sendToStore()} accessibilityHint="The store builds the bill from your photo and you approve it" />
+            ) : null}
             <Button title="Read my list" loading={read.isPending} onPress={() => { setError(null); read.mutate(); }} />
           </>
         ) : (
           <>
-            {result.id ? (
+            {result.output.lines.some((l) => l.ai) ? (
               <View style={styles.aiLabel}>
                 <Typography variant="caption" weight="bold" style={styles.aiChip}>AI</Typography>
-                <Typography variant="caption" tone="muted" style={{ flex: 1 }}>Suggested by AI. Check each item; nothing is added until you press Add to cart.</Typography>
+                <Typography variant="caption" tone="muted" style={{ flex: 1 }}>Lines marked AI were read by AI; the rest were matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</Typography>
               </View>
             ) : (
               <Typography variant="caption" tone="muted">Matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</Typography>
@@ -153,6 +170,7 @@ export default function ListToCartScreen() {
             {result.output.lines.map((l, i) => (
               <View key={i} style={styles.line}>
                 <Typography weight="semibold">
+                  {l.ai ? <Typography variant="caption" weight="bold" style={styles.aiChip}>AI </Typography> : null}
                   {l.as_written}
                   {l.quantity !== null ? <Typography tone="muted"> · {l.quantity}{l.unit ? ` ${l.unit}` : ""}</Typography> : null}
                 </Typography>
@@ -200,6 +218,8 @@ export default function ListToCartScreen() {
             {error ? <Typography tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
             <Button title={`Add ${chosen} item${chosen === 1 ? "" : "s"} to cart`} disabled={!chosen} loading={addToCart.isPending} onPress={() => { setError(null); addToCart.mutate(); }} />
             <Button title="Discard" variant="ghost" onPress={discard} />
+            {result.output.ai_unavailable ? <Typography variant="caption" tone="accent">Some lines could not be matched right now. Search for those.</Typography> : null}
+            {photo ? <Button title="Not right? Send the photo to the store instead" variant="ghost" onPress={() => sendToStore(result.id)} /> : null}
           </>
         )}
       </ScrollView>

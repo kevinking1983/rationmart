@@ -9,10 +9,11 @@
 | `payments-worker` | service role key | Sends queued refunds to Razorpay with retries, and settles online orders left unpaid for 30 minutes; called by the database |
 | `send-sms` | hook secret | Supabase Auth Send-SMS hook delivering OTPs through MSG91 |
 | `notify-order` | service role key | Order status pushes to customers and assignment alerts to riders, called by the database |
-| `ai-assist` | user JWT | The AI features (support reply drafts, shopping list to cart, supplier bill reader, ask your data). Suggestions only; runs as the database role `ai_service`, never with the service key |
+| `ai-assist` | user JWT | The AI features (support reply drafts, shopping list to cart, supplier bill reader, ask your data). Suggestions only; tries the local model (Ollama), Gemini and Claude in each feature's order; runs as the database role `ai_service`, never with the service key |
 
 Secrets (set with `supabase secrets set`): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
-`MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`, and `ANTHROPIC_API_KEY` for `ai-assist`.
+`MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`, and for `ai-assist` (all optional):
+`OLLAMA_URL`, `OLLAMA_IMAGES`, `GEMINI_API_KEY`, `GEMINI_PRICES`, `ANTHROPIC_API_KEY`.
 
 Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order add-person remove-person ai-assist` and
 `supabase functions deploy razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
@@ -32,4 +33,5 @@ runs it every 5 minutes (jobs `ration-payments-worker`, `ration-expire-unpaid`,
 `ration-housekeeping`, created by migration 0011 when pg_cron is enabled). Refunds that fail six
 times are marked `failed` in `public.refunds` and need someone to look at them.
 
-Typecheck locally: `cd supabase/functions && deno check */index.ts`.
+Typecheck locally: `cd supabase/functions && deno check */index.ts`; AI router tests:
+`deno test --allow-net=127.0.0.1 --allow-env ai-assist/`.

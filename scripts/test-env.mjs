@@ -91,7 +91,9 @@ const API_URL = publicUrl("api", "TEST_API_URL");
 const isPublic = !API_URL.startsWith("http://localhost");
 const smsOn = !!(S.MSG91_AUTH_KEY && S.MSG91_OTP_TEMPLATE_ID);
 const onlinePayments = !!(S.RAZORPAY_KEY_ID && S.RAZORPAY_KEY_SECRET);
-const aiKey = !!S.ANTHROPIC_API_KEY;
+// AI providers (all optional): the local model through Ollama on this computer, Google Gemini, Claude.
+const ollamaUrl = S.OLLAMA_URL || (S.LOCAL_AI === "on" ? "http://host.docker.internal:11434" : "");
+const aiProviders = [ollamaUrl && "local model", S.GEMINI_API_KEY && "Gemini", S.ANTHROPIC_API_KEY && "Claude"].filter(Boolean);
 
 // Secrets generated once and kept, so keys, logins and app builds stay valid across restarts.
 const secretsFile = path.join(ROOT, WORK, "secrets.json");
@@ -251,7 +253,10 @@ inspector_port = 8183
     MSG91_OTP_TEMPLATE_ID: S.MSG91_OTP_TEMPLATE_ID ?? "",
     PUSH_PROVIDER: "expo",
     EXPO_ACCESS_TOKEN: S.EXPO_ACCESS_TOKEN ?? "",
-    ...(aiKey ? { ANTHROPIC_API_KEY: S.ANTHROPIC_API_KEY } : {}),
+    ...(ollamaUrl ? { OLLAMA_URL: ollamaUrl, OLLAMA_IMAGES: S.OLLAMA_IMAGES === "on" ? "on" : "off" } : {}),
+    ...(S.GEMINI_API_KEY ? { GEMINI_API_KEY: S.GEMINI_API_KEY } : {}),
+    ...(S.GEMINI_PRICES ? { GEMINI_PRICES: S.GEMINI_PRICES } : {}),
+    ...(S.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: S.ANTHROPIC_API_KEY } : {}),
     ...(onlinePayments ? { RAZORPAY_KEY_ID: S.RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET: S.RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET: S.RAZORPAY_WEBHOOK_SECRET ?? "" } : {}),
   };
   fs.writeFileSync(path.join(ROOT, WORK, "functions.env"), Object.entries(fnEnv).map(([k, v]) => `${k}=${v}`).join("\n") + "\n");
@@ -424,7 +429,7 @@ The RATION test environment is running.
   Testers           ${testers.length} (${DIR}/testers.csv; log in with their phone number and fixed code)
   Online payments   ${onlinePayments ? "on (Razorpay test keys)" : "off: pay on delivery only"}
   SMS               ${smsOn ? "on (MSG91)" : "off: only testers' fixed codes work"}
-  AI features       ${aiKey ? "key set; switch features on in Business Console > AI features" : "no key: AI features stay off"}
+  AI features       ${aiProviders.length ? `${aiProviders.join(", ")}; switch features on in Business Console > AI features` : "no provider set up: AI features stay off"}
 
   Logs              ${DIR}/.logs/
   Check             npm run test-env -- status

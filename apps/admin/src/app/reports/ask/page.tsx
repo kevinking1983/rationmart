@@ -1,6 +1,6 @@
 "use client";
 
-import { describeAiError, type DataAnswer } from "@ration/api";
+import { AI_PROVIDER_LABEL, describeAiError, type AiResult, type DataAnswer } from "@ration/api";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -24,15 +24,15 @@ export default function AskDataPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const aiOn = useAiFeature("ask_data");
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<{ id: string; q: string; output: DataAnswer; decided?: string } | null>(null);
+  const [answer, setAnswer] = useState<{ id: string; q: string; output: DataAnswer; provider: AiResult<DataAnswer>["provider"]; decided?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const ask = useMutation({
     mutationFn: (q: string) => ai.askData(q),
-    onSuccess: (r, q) => setAnswer({ id: r.recommendation_id, q, output: r.output }),
+    onSuccess: (r, q) => setAnswer({ id: r.recommendation_id ?? "", q, output: r.output, provider: r.provider }),
     onError: (e) => setError(describeAiError(e)),
   });
   const decide = (status: "accepted" | "rejected") => {
-    if (!answer) return;
+    if (!answer?.id) return;
     void ai.decide(answer.id, status).catch(() => {});
     setAnswer({ ...answer, decided: status });
   };
@@ -64,7 +64,7 @@ export default function AskDataPage() {
       )}
       {answer ? (
         <AiSuggestion
-          title={`AI answer to: ${answer.q}`}
+          title={`AI answer to: ${answer.q} · ${AI_PROVIDER_LABEL[answer.provider]}`}
           actions={answer.decided ? <span className="text-xs text-muted">Marked {answer.decided === "accepted" ? "right" : "wrong"}. Thank you.</span> : (
             <>
               <Button size="sm" onClick={() => decide("accepted")}>This is right</Button>
@@ -83,6 +83,9 @@ export default function AskDataPage() {
               </tbody>
             </table>
           ) : null}
+          {answer.output.checked === false ? (
+            <p className="rounded-lg bg-danger-tint p-2 text-danger">Not matched to the reports: {(answer.output.unchecked_figures ?? []).join("; ")}. Check these in the report before using them.</p>
+          ) : answer.output.checked ? <p className="text-xs text-success">Every figure was found in the reports.</p> : null}
           {answer.output.caveats ? <p className="text-gold-text">{answer.output.caveats}</p> : null}
           <p className="flex flex-wrap gap-3 text-xs">
             {answer.output.reports_used.map((r) => REPORT_LINK[r] ? <Link key={r} href={REPORT_LINK[r][0]} className="text-primary hover:underline">Open {REPORT_LINK[r][1]}</Link> : null)}

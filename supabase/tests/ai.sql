@@ -186,6 +186,56 @@ begin
   execute 'reset role';
   if v_po is not null and jsonb_array_length(v->'lines') < 1 then raise exception 'purchase order context wrong: %', v; end if;
 
+  -- Routes: each feature tries providers in order; the register edits them and refuses nonsense.
+  if (select route from public.ai_features where key = 'bill_reader') <> '{gemini}' or (select route from public.ai_features where key = 'ask_data') <> '{local,gemini}' then
+    raise exception 'default routes wrong';
+  end if;
+  perform public.admin_update_ai_feature('ask_data', '{"route": ["gemini", "local"], "local_model": "qwen3:4b", "monthly_budget_usd": 10}');
+  if (select route::text || local_model from public.ai_features where key = 'ask_data') <> '{gemini,local}qwen3:4b' then raise exception 'route not saved'; end if;
+  begin
+    perform public.admin_update_ai_feature('ask_data', '{"route": ["gemini", "gemini"]}');
+    raise exception 'expected BAD_REQUEST for a repeated provider';
+  exception when others then
+    if sqlerrm <> 'BAD_REQUEST' then raise; end if;
+  end;
+  begin
+    perform public.admin_update_ai_feature('ask_data', '{"route": ["openai"]}');
+    raise exception 'expected BAD_REQUEST for an unknown provider';
+  exception when others then
+    if sqlerrm <> 'BAD_REQUEST' then raise; end if;
+  end;
+  execute 'set local role ai_service';
+  v := public.ai_begin('ask_data');
+  if v->'route' <> '["gemini", "local"]'::jsonb or v->>'local_model' <> 'qwen3:4b' or v->>'gemini_model' is null then raise exception 'ai_begin route wrong: %', v; end if;
+  v_rec := public.ai_record_recommendation('ask_data', 'question', null, '{"question": "Stock?", "characters": 6}', '{"answer": "Fine"}',
+                                           'gemma3:4b', 'ai-assist 2', 'pending', null, 900, 500, 100, 0, 'local', '[{"provider": "gemini", "error": "not set up"}]');
+  execute 'reset role';
+  if (select provider || jsonb_array_length(attempts) from public.ai_recommendations where id = v_rec) <> 'local1' then raise exception 'provider not recorded'; end if;
+  if not ((select by_provider from public.admin_ai_feature_stats(30) where feature = 'ask_data') ? 'local') then raise exception 'stats by provider missing'; end if;
+
+  -- Readings not accepted keep their text for 30 days only; accepted ones stay.
+  update public.ai_recommendations set created_at = now() - interval '31 days' where id = v_rec;
+  perform public.purge_housekeeping();
+  if (select output is null and text_deleted_at is not null and input_summary = '{"characters": 6}'::jsonb from public.ai_recommendations where id = v_rec) is not true then
+    raise exception 'old reading not purged: %', (select to_jsonb(r) from public.ai_recommendations r where id = v_rec);
+  end if;
+  update public.ai_recommendations set created_at = now() - interval '31 days' where status = 'edited';
+  perform public.ai_purge_readings();
+  if exists (select 1 from public.ai_recommendations where status = 'edited' and output is null) then raise exception 'decided reading purged'; end if;
+
+  -- Supplier bill photos are kept with the purchase order and the goods-received entry.
+  if v_po is not null then
+    begin
+      perform public.admin_add_bill_photo(v_po, 'po/someone-else/x.jpg');
+      raise exception 'expected BAD_REQUEST for a path outside the order';
+    exception when others then
+      if sqlerrm <> 'BAD_REQUEST' then raise; end if;
+    end;
+    perform public.admin_add_bill_photo(v_po, 'po/' || v_po || '/bill-1.jpg');
+    insert into public.purchase_receipts (purchase_order_id, received_by, lines) values (v_po, v_admin, '[]');
+    if (select receipt_id from public.purchase_bill_photos where path = 'po/' || v_po || '/bill-1.jpg') is null then raise exception 'bill photo not linked to the receipt'; end if;
+  end if;
+
   -- Back to off
   update public.ai_features set mode = 'off';
   perform set_config('request.jwt.claim.sub', '', true);

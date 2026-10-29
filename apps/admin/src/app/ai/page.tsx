@@ -1,6 +1,6 @@
 "use client";
 
-import type { AiFeature, AiFeatureRow, AiMode } from "@ration/api";
+import { AI_PROVIDER_LABEL, type AiFeature, type AiFeatureRow, type AiFeatureStats, type AiMode, type AiProvider, type AiProvidersStatus } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -9,13 +9,76 @@ import { ai, describeError } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 const MODE_LABEL: Record<AiMode, string> = { off: "Off", admins_only: "Admins only (testing)", on: "On for everyone it serves" };
+const PROVIDERS: AiProvider[] = ["local", "gemini", "anthropic"];
+// What each feature is good for on each provider (shown next to the route).
+const ROUTE_HINT: Record<AiFeature, string> = {
+  support_reply_draft: "The local model drafts English tickets; Telugu and Hindi tickets skip it.",
+  list_to_cart: "Typed lists: fixed rules first, AI only for lines they could not match. Photos need a provider that reads images (Gemini or Claude).",
+  bill_reader: "Photos: needs a provider that reads images (Gemini or Claude).",
+  ask_data: "Every figure is checked against the reports; if one is not found, the next provider is tried.",
+};
+
+/** Which providers the server has, from the AI service itself. */
+function ProviderStatus({ status }: { status: AiProvidersStatus | undefined }) {
+  if (!status) return null;
+  const row = (ok: boolean, label: string, detail: string) => (
+    <li className="flex items-start gap-2"><span className={ok ? "text-success" : "text-muted"}>{ok ? "●" : "○"}</span><span><b>{label}</b> · {detail}</span></li>
+  );
+  return (
+    <Card title="Providers on the server">
+      <ul className="space-y-1 text-sm">
+        {row(status.local.configured && status.local.reachable, AI_PROVIDER_LABEL.local,
+          !status.local.configured ? "not set up (OLLAMA_URL in test-env.env)" : status.local.reachable ? `running; models: ${status.local.models.join(", ") || "none pulled yet"}${status.local.reads_photos ? "; reads photos" : ""}` : "set up but not reachable: is Ollama running on the server computer?")}
+        {row(status.gemini.configured, AI_PROVIDER_LABEL.gemini,
+          !status.gemini.configured ? "not set up (GEMINI_API_KEY)" : `${status.gemini.paid_prices ? "paid key" : "free tier: for testing only, Google may use what is sent"}${status.gemini.models.length ? `; models: ${status.gemini.models.slice(0, 8).join(", ")}` : ""}`)}
+        {row(status.anthropic.configured, AI_PROVIDER_LABEL.anthropic, status.anthropic.configured ? "set up" : "not set up (ANTHROPIC_API_KEY)")}
+      </ul>
+      <p className="mt-2 text-xs text-muted">Before real customers: features that see customer data (support tickets, shopping lists) must use the local model or a paid key, not the free Gemini tier.</p>
+    </Card>
+  );
+}
+
+/** The providers a feature tries, in order. */
+function RouteEditor({ route, onChange, disabled }: { route: AiProvider[]; onChange: (r: AiProvider[]) => void; disabled: boolean }) {
+  const off = PROVIDERS.filter((p) => !route.includes(p));
+  const move = (i: number, d: -1 | 1) => {
+    const next = [...route];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    onChange(next);
+  };
+  return (
+    <div className="space-y-1">
+      <p className="text-sm font-medium">Tries, in this order</p>
+      <ol className="space-y-1">
+        {route.map((p, i) => (
+          <li key={p} className="flex items-center gap-2 rounded-lg border border-border px-2 py-1 text-sm">
+            <span className="w-4 text-muted">{i + 1}.</span>
+            <span className="flex-1">{AI_PROVIDER_LABEL[p]}</span>
+            <button type="button" disabled={disabled || i === 0} onClick={() => move(i, -1)} className="px-1 text-primary disabled:text-muted" aria-label={`Move ${AI_PROVIDER_LABEL[p]} up`}>↑</button>
+            <button type="button" disabled={disabled || i === route.length - 1} onClick={() => move(i, 1)} className="px-1 text-primary disabled:text-muted" aria-label={`Move ${AI_PROVIDER_LABEL[p]} down`}>↓</button>
+            <button type="button" disabled={disabled || route.length === 1} onClick={() => onChange(route.filter((x) => x !== p))} className="px-1 text-xs text-danger disabled:text-muted">Remove</button>
+          </li>
+        ))}
+        <li className="text-sm text-muted">then: people do it by hand</li>
+      </ol>
+      {off.length ? (
+        <div className="flex flex-wrap gap-2">
+          {off.map((p) => <Button key={p} type="button" size="sm" variant="ghost" disabled={disabled} onClick={() => onChange([...route, p])}>+ {AI_PROVIDER_LABEL[p]}</Button>)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 const STATUS_TONE: Record<string, string> = { pending: "open", accepted: "resolved", edited: "waiting_customer", rejected: "closed", failed: "cancelled" };
 
-function FeatureCard({ f, stats }: { f: AiFeatureRow; stats?: { suggestions: number; accepted: number; edited: number; rejected: number; failed: number; cost_usd: number; avg_latency_ms: number | null } }) {
+function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureStats; status?: AiProvidersStatus }) {
   const qc = useQueryClient();
   const [owner, setOwner] = useState(f.owner ?? "");
   const [budget, setBudget] = useState(String(f.monthly_budget_usd));
   const [notes, setNotes] = useState(f.notes ?? "");
+  const [localModel, setLocalModel] = useState(f.local_model);
+  const [geminiModel, setGeminiModel] = useState(f.gemini_model);
   const [error, setError] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: (patch: Parameters<typeof ai.updateFeature>[1]) => ai.updateFeature(f.key, patch),
@@ -34,7 +97,12 @@ function FeatureCard({ f, stats }: { f: AiFeatureRow; stats?: { suggestions: num
         <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted">Success measure</dt><dd>{f.success_measure}</dd>
           <dt className="text-muted">When off or failing</dt><dd>{f.fallback}</dd>
-          <dt className="text-muted">Model</dt><dd>{f.model}</dd>
+          <dt className="text-muted">By provider</dt>
+          <dd>
+            {stats && Object.keys(stats.by_provider ?? {}).length
+              ? Object.entries(stats.by_provider).map(([p, v]) => `${AI_PROVIDER_LABEL[p as AiProvider] ?? p}: ${v!.suggestions} (${v!.decided ? Math.round((v!.used / v!.decided) * 100) : 0}% used)`).join(" · ")
+              : "No suggestions yet"}
+          </dd>
           <dt className="text-muted">Last 30 days</dt>
           <dd>
             {stats ? (
@@ -53,9 +121,19 @@ function FeatureCard({ f, stats }: { f: AiFeatureRow; stats?: { suggestions: num
           <Field label="Owner (answerable for it)" value={owner} onChange={(e) => setOwner(e.target.value)} />
           <Field label="Monthly budget (US$)" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" />
         </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <RouteEditor route={f.route} disabled={save.isPending} onChange={(route) => save.mutate({ route })} />
+          <div className="space-y-2">
+            <Field label="Local model (Ollama name)" value={localModel} onChange={(e) => setLocalModel(e.target.value)} list={`local-models-${f.key}`} />
+            <datalist id={`local-models-${f.key}`}>{(status?.local.models ?? []).map((m) => <option key={m} value={m} />)}</datalist>
+            <Field label="Gemini model" value={geminiModel} onChange={(e) => setGeminiModel(e.target.value)} list={`gemini-models-${f.key}`} />
+            <datalist id={`gemini-models-${f.key}`}>{(status?.gemini.models ?? []).map((m) => <option key={m} value={m} />)}</datalist>
+          </div>
+        </div>
+        <p className="text-xs text-muted">{ROUTE_HINT[f.key]}</p>
         <Field label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ owner, monthly_budget_usd: Number(budget) || 0, notes })}>Save</Button>
+          <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ owner, monthly_budget_usd: Number(budget) || 0, notes, local_model: localModel.trim(), gemini_model: geminiModel.trim() })}>Save</Button>
           <Button size="sm" variant="ghost" onClick={() => save.mutate({ last_reviewed: new Date().toISOString().slice(0, 10) })}>Mark reviewed today</Button>
         </div>
         {error ? <p className="text-danger">{error}</p> : null}
@@ -71,6 +149,7 @@ export default function AiFeaturesPage() {
   const features = useQuery({ queryKey: ["ai-features"], queryFn: ai.features, enabled: adminUser });
   const stats = useQuery({ queryKey: ["ai-stats"], queryFn: () => ai.stats(30), enabled: adminUser });
   const recent = useQuery({ queryKey: ["ai-recent", filter], queryFn: () => ai.recent(filter || undefined, 50), enabled: adminUser });
+  const status = useQuery({ queryKey: ["ai-status"], queryFn: ai.status, enabled: adminUser, staleTime: 60_000 });
   if (!adminUser) return <p className="text-muted">Only admins manage AI features.</p>;
   return (
     <div className="space-y-4">
@@ -81,10 +160,12 @@ export default function AiFeaturesPage() {
           The AI service has its own database role that can only read what it needs and record its suggestions. Every feature starts off. Use Admins only to test it first.
         </p>
       </div>
+      <ProviderStatus status={status.data} />
+      {status.error ? <p className="text-sm text-muted">The AI service did not answer the status check; it may not be deployed yet.</p> : null}
       {features.error ? <p className="text-sm text-danger">{describeError(features.error)}</p> : null}
       {features.isLoading ? <Spinner /> : (
         <div className="grid gap-4 xl:grid-cols-2">
-          {(features.data ?? []).map((f) => <FeatureCard key={f.key} f={f} stats={stats.data?.find((s) => s.feature === f.key)} />)}
+          {(features.data ?? []).map((f) => <FeatureCard key={f.key} f={f} stats={stats.data?.find((s) => s.feature === f.key)} status={status.data} />)}
         </div>
       )}
       <Card title="Recent suggestions" actions={
@@ -94,14 +175,17 @@ export default function AiFeaturesPage() {
         </Select>
       }>
         {recent.isLoading ? <Spinner /> : !recent.data?.length ? <p className="text-sm text-muted">No suggestions yet.</p> : (
-          <Table head={["When", "Feature", "For", "Decision", "Model", "Cost", "Time"]}>
+          <Table head={["When", "Feature", "For", "Decision", "Answered by", "Cost", "Time"]}>
             {recent.data.map((r) => (
               <tr key={r.id}>
                 <td className="px-3 py-2 text-xs">{fmtDate(r.created_at)}</td>
                 <td className="px-3 py-2">{features.data?.find((f) => f.key === r.feature)?.name ?? r.feature}</td>
                 <td className="px-3 py-2 text-xs">{r.subject_type ?? ""}</td>
                 <td className="px-3 py-2"><Badge value={STATUS_TONE[r.status] ?? r.status} label={r.status} />{r.error ? <span className="ml-1 text-xs text-danger" title={r.error}>{r.error.slice(0, 60)}</span> : null}</td>
-                <td className="px-3 py-2 text-xs">{r.model ?? ""}</td>
+                <td className="px-3 py-2 text-xs" title={r.attempts.map((a) => `${a.provider}: ${a.error}`).join("\n")}>
+                  {r.provider ? AI_PROVIDER_LABEL[r.provider] : ""}{r.model ? ` · ${r.model}` : ""}{r.attempts.length ? ` (after ${r.attempts.length} other${r.attempts.length > 1 ? "s" : ""})` : ""}
+                  {r.text_deleted_at ? <span className="block text-muted">text deleted after 30 days</span> : null}
+                </td>
                 <td className="px-3 py-2 text-xs">{r.cost_usd !== null ? `$${Number(r.cost_usd).toFixed(4)}` : ""}</td>
                 <td className="px-3 py-2 text-xs">{r.latency_ms !== null ? `${(r.latency_ms / 1000).toFixed(1)} s` : ""}</td>
               </tr>

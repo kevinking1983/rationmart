@@ -13,6 +13,7 @@ import {
   type Ticket,
   type TicketAction,
   type TicketStatus,
+  AI_PROVIDER_LABEL,
   describeAiError,
   type SupportReplyDraft,
 } from "@ration/api";
@@ -96,15 +97,15 @@ function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }
   const [error, setError] = useState<string | null>(null);
   // AI draft: shown as a suggestion; the agent uses, edits or rejects it, and sends it themselves.
   const aiOn = useAiFeature("support_reply_draft");
-  const [draft, setDraft] = useState<{ id: string; output: SupportReplyDraft } | null>(null);
+  const [draft, setDraft] = useState<{ id: string; output: SupportReplyDraft; provider: string } | null>(null);
   const [usedDraft, setUsedDraft] = useState<{ id: string; text: string } | null>(null);
   const askDraft = useMutation({
     mutationFn: () => ai.supportReplyDraft(ticketId),
-    onSuccess: (r) => setDraft({ id: r.recommendation_id, output: r.output }),
+    onSuccess: (r) => setDraft({ id: r.recommendation_id ?? "", output: r.output, provider: AI_PROVIDER_LABEL[r.provider] }),
     onError: (e) => setError(describeAiError(e)),
   });
   const rejectDraft = () => {
-    if (draft) void ai.decide(draft.id, "rejected").catch(() => {});
+    if (draft?.id) void ai.decide(draft.id, "rejected").catch(() => {});
     setDraft(null);
   };
   const send = useMutation({
@@ -119,7 +120,7 @@ function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }
     },
     onSuccess: () => {
       // The agent sent it: record whether the AI draft went out as written or edited.
-      if (usedDraft && !internal) void ai.decide(usedDraft.id, body.trim() === usedDraft.text.trim() ? "accepted" : "edited").catch(() => {});
+      if (usedDraft?.id && !internal) void ai.decide(usedDraft.id, body.trim() === usedDraft.text.trim() ? "accepted" : "edited").catch(() => {});
       setUsedDraft(null);
       setBody("");
       setFiles([]);
@@ -141,7 +142,7 @@ function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }
       </div>
       {draft ? (
         <AiSuggestion
-          title="AI draft reply"
+          title={`AI draft reply · ${draft.provider}`}
           actions={
             <>
               <Button type="button" size="sm" onClick={() => { setBody(draft.output.reply); setUsedDraft({ id: draft.id, text: draft.output.reply }); setDraft(null); }}>

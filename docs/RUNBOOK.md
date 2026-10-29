@@ -435,50 +435,82 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   - **Support reply drafts**: "Draft a reply (AI)" on a ticket. The agent uses, edits or rejects
     the draft and sends it themselves. A suggested remedy is only a hint; refunds and credits go
     through the ticket's normal steps and approvals.
-  - **Shopping list to cart**: customers type, paste or photograph a list (Telugu, Hindi,
-    English) on the website (`/list`) or in the app (home screen card). They pick an item per line
-    and press Add to cart; nothing is added before that.
-  - **Supplier bill reader**: "Read the supplier's bill (AI)" when receiving a purchase order. It
-    only fills the form; the admin checks every line and presses Record goods received.
-  - **Ask your data**: Reports > **Ask your data (AI)**. Answers from the fixed reports only, with
-    the figures and the report each came from. It cannot change anything.
+  - **Shopping list to cart**: website `/list`, app home screen card. Typed lists are matched by
+    fixed rules first (section 19); AI reads only the lines they could not match (marked AI), and
+    photos. The customer picks an item per line and presses Add to cart.
+  - **Supplier bill reader**: when receiving a purchase order, the bill photo is saved with the
+    order; "Read it with AI" fills the form. The admin checks every line and records it.
+  - **Ask your data**: Reports > **Ask your data (AI)**. Answers from the fixed reports only; every
+    figure is checked against the reports, and figures not found are shown in red.
+- **Providers and routes.** Each feature tries providers in the order on its card, then people do
+  it by hand:
+
+  | Provider | Cost | Reads photos | Notes |
+  |---|---|---|---|
+  | RATION's computer (local model, Ollama) | free | no (unless `OLLAMA_IMAGES=on`) | nothing leaves the computer; small model, weak at Telugu writing and handwriting |
+  | Google Gemini | free tier, paid later | yes | free tier: Google may use what is sent, so testers only |
+  | Anthropic Claude | paid | yes | for later |
+
+  Starting routes: support drafts local → Gemini (Telugu and Hindi tickets skip the local model);
+  list to cart local → Gemini (photos skip the local model); bill reader Gemini; ask your data
+  local → Gemini (an answer whose figures are not all in the reports goes to the next provider).
+  A provider that is not set up, not running or gives a misshapen answer is skipped. The register
+  shows, per suggestion, which provider answered and which were tried first; per feature, how
+  often each provider's suggestions are used. Models are set per feature (local: an Ollama model
+  name, `gemma3:4b` to start; Gemini: `gemini-flash-latest`, which follows Google's current Flash
+  model). The card lists the models the server actually has.
 - **Every feature starts Off.** Modes: Off, **Admins only (testing)**, On. Each has an owner, a
-  monthly budget in US$ (it stops when the month's spend reaches it), a success measure, what
-  people do when it is off, and a last-reviewed date. Each person may use a feature 30 times a day
-  (support agents and admins 200).
-- **Every suggestion is recorded** in `ai_recommendations`: what it was for, the model and
-  service version, tokens, cost, time taken, and the person's decision (accepted, edited,
-  rejected) with who decided and when. The register shows how often each feature's suggestions
-  are used and what it costs.
+  monthly budget in US$ (free providers cost 0), a success measure, what people do when it is off,
+  and a last-reviewed date. Each person may use a feature 30 times a day (agents and admins 200).
+- **What is kept.**
+  - Every suggestion is recorded in `ai_recommendations` with the provider, model, tokens, cost,
+    time and the person's decision (accepted, edited, rejected).
+  - Readings that were not accepted (rejected, failed or never decided) keep their text for 30
+    days to check how well the AI reads, then the text is deleted by the nightly housekeeping
+    (the row stays, marked "text deleted").
+  - **Supplier bill photos** are always kept with the purchase order (bucket `supplier-bills`,
+    admins only) and linked to the goods-received entry they came with.
+  - **Customers' list photos are not kept.** If the AI cannot read one, or the customer is not
+    happy with the reading, they can "Send the photo to the store instead": it becomes a photo
+    order (section 9), and only then is the photo stored.
 - **The AI has no write access.** The `ai-assist` function holds no service key. It calls the
   database with the asking person's token and the header `x-ration-service: ai`; the pre-request
-  hook (`public.ration_pre_request`, migration 0040) then switches the request to the database
-  role `ai_service`, which can run only its read functions (the ticket's context without phone
-  numbers, addresses or internal notes; catalogue matches; a purchase order's lines; the fixed
-  reports) and `ai_record_recommendation`. If the hook is missing, every AI call fails with
-  "database role" (`AI_ROLE_MISSING`) instead of running with more rights. If that happens on a
-  hosted project, run once in the SQL editor:
+  hook (`public.ration_pre_request`, migration 0040) switches the request to the database role
+  `ai_service`, which can run only its read functions and `ai_record_recommendation`. If the hook
+  is missing, every AI call fails with "database role" (`AI_ROLE_MISSING`). On a hosted project,
+  run once in the SQL editor:
 
   ```sql
   alter role authenticator set pgrst.db_pre_request = 'public.ration_pre_request';
   notify pgrst, 'reload config';
   ```
 - **Personal details** (phone numbers, e-mail addresses, PIN codes) are removed from text before it
-  reaches the model; customer names and addresses are never sent.
-- **Turning it on.**
-  1. Create an Anthropic API key in your own Anthropic account. Never paste it in a chat.
-  2. Test environment: put it in `test-env.env` as `ANTHROPIC_API_KEY=...`, then
-     `npm run test-env -- stop` and `start`. Hosted: `supabase secrets set ANTHROPIC_API_KEY=...`
-     and `supabase functions deploy ai-assist`.
-  3. Run the checks with your key (costs a few cents): `cd supabase/functions &&
-     ANTHROPIC_API_KEY=... deno run --allow-env --allow-net --allow-read ai-assist/eval.ts`.
-     Add a case to `ai-assist/evals/cases.json` whenever a real suggestion was wrong.
-  4. In **AI features**, set an owner and budget, switch the feature to **Admins only**, try it,
-     then **On**. Switch it Off any time; people carry on by hand.
-- **Model.** `claude-opus-5-5`, with the API's server-side fallbacks turned on (if the model
-  declines a request, the API retries it on another Claude model; the register shows which model
-  answered). Prices used for the cost column: US$4 per million input tokens, US$20 per million
-  output tokens.
+  reaches any model; customer names and addresses are never sent.
+- **Setting up the local model on the server PC** (RTX 3060 6 GB, 16 GB RAM; 32 GB recommended
+  before real customers):
+  1. Install Ollama for Windows from ollama.com (or `winget install Ollama.Ollama`).
+  2. So the test environment's containers can reach it: Windows Settings > System > About >
+     Advanced system settings > Environment Variables > New user variable `OLLAMA_HOST` =
+     `0.0.0.0:11434`. Quit Ollama from the tray and start it again. If Windows Firewall asks, allow
+     it on **Private** networks only, never Public.
+  3. In a terminal: `ollama pull gemma3:4b` (about 3.3 GB), then `ollama run gemma3:4b "Say OK"`.
+  4. In `test-env.env`: `LOCAL_AI=on`. Then `npm run test-env -- stop` and `start`.
+  5. Business Console > AI features: "Providers on the server" shows the local model as running.
+  Keep the PC for server work only (no browsing or development on it) while it runs the stack and
+  the model.
+- **Gemini key**: create one at aistudio.google.com (your Google account), put it in
+  `test-env.env` as `GEMINI_API_KEY=...`, then stop and start the test environment. Never paste it
+  in a chat. Hosted: `supabase secrets set GEMINI_API_KEY=...` and deploy `ai-assist`.
+- **Checking the models** before switching a feature on (free on the local model; a few cents on
+  paid keys): `cd supabase/functions && OLLAMA_URL=http://localhost:11434 GEMINI_API_KEY=... deno run
+  --allow-env --allow-net --allow-read ai-assist/eval.ts`. It runs the same cases on every provider
+  set up and prints a table of passes per provider. Add a case to `ai-assist/evals/cases.json`
+  whenever a real suggestion was wrong.
+- **Turning a feature on**: set an owner and budget, check the route, switch it to **Admins only**,
+  try it, then **On**. Switch it Off any time; people carry on by hand.
+- **Before real customers**: features that see customer data (support tickets, customers' shopping
+  lists) must use the local model or a paid key, not the free Gemini tier. Move them on their cards
+  (remove Gemini from the route, or set a paid key and `GEMINI_PRICES`).
 
 ## 19. Customer features: Telugu and Hindi, basket, monthly plan, freshness promise
 

@@ -13,6 +13,7 @@ import { Button, Card } from "@/components/ui";
 import { aiApi, catalogApi, uspApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
+import { usePendingPhoto } from "@/stores/pendingPhoto";
 
 type Choice = { productId: string | null; packs: number };
 
@@ -28,7 +29,11 @@ const readImage = (file: File) =>
     reader.readAsDataURL(file);
   });
 
-/** With the AI feature on, RATION's AI reads the list (also photos); otherwise fixed rules match it line by line. */
+/**
+ * Typed lists are matched by fixed rules first; with the AI feature on, AI reads only the lines they
+ * could not match, and photos. A photo the AI cannot read well can go to the store as a photo order;
+ * otherwise it is not kept.
+ */
 function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean }) {
   const router = useRouter();
   const add = useCart((s) => s.add);
@@ -37,6 +42,13 @@ function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean })
   const [result, setResult] = useState<{ id: string | null; output: ListToCart } | null>(null);
   const [choices, setChoices] = useState<Choice[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const setPending = usePendingPhoto((s) => s.set);
+  const sendToStore = (photo: File, recommendationId?: string | null) => {
+    if (recommendationId) void aiApi.decide(recommendationId, "rejected", "Sent the photo to the store instead").catch(() => {});
+    setPending(photo);
+    router.push("/photo-order");
+  };
 
   const read = useMutation({
     mutationFn: async (): Promise<{ id: string | null; output: ListToCart }> => {
@@ -45,14 +57,17 @@ function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean })
         return { id: null, output: await uspApi.matchList(storeId, text) };
       }
       if (!text.trim() && !file) throw new Error("Type your list or add a photo of it.");
-      const r = await aiApi.listToCart(storeId, { text: text.trim() || undefined, image: file ? await readImage(file) : undefined });
+      const r = await aiApi.listToCart(storeId, file ? { image: await readImage(file) } : { text: text.trim() });
       return { id: r.recommendation_id, output: r.output };
     },
     onSuccess: (r) => {
       setResult(r);
       setChoices(r.output.lines.map((l) => ({ productId: firstAvailable(l), packs: l.packs })));
     },
-    onError: (e) => setError(describeAiError(e)),
+    onError: (e) => {
+      setError(describeAiError(e));
+      if (file) setPhotoFailed(true);
+    },
   });
 
   const addToCart = useMutation({
@@ -98,23 +113,32 @@ function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean })
             <>
               <label className="block text-sm font-semibold" htmlFor="list-photo">Or a photo of your list</label>
               <input id="list-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="block w-full text-sm"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPhotoFailed(false); }} />
+              {file ? <p className="text-xs text-muted">The photo is read by AI and not kept, unless you send it to the store.</p> : null}
             </>
           ) : (
             <p className="text-xs text-muted">Have a handwritten list? <Link className="text-primary underline" href="/photo-order">Order with a photo</Link> and the store builds the bill.</p>
           )}
           <p className="text-xs text-muted">Leave out phone numbers and addresses; only the list is read.</p>
           {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
+          {photoFailed && file ? (
+            <p className="text-sm">The AI could not read this photo. <button type="button" className="font-semibold text-primary underline" onClick={() => sendToStore(file)}>Send the photo to the store instead</button>: they build the bill and you approve it.</p>
+          ) : null}
           <Button loading={read.isPending} onClick={() => { setError(null); read.mutate(); }}>Read my list</Button>
         </Card>
       ) : (
         <Card className="space-y-3">
-          {result.id ? <AiLabel>Suggested by AI. Check each item; nothing is added until you press Add to cart.</AiLabel>
+          {result.output.lines.some((l) => l.ai)
+            ? <AiLabel>Lines marked AI were read by AI; the rest were matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</AiLabel>
             : <p className="text-xs text-muted">Matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</p>}
+          {result.output.ai_unavailable ? <p className="text-xs text-gold-text">Some lines could not be matched right now. Search for those.</p> : null}
           <ul className="divide-y divide-border">
             {result.output.lines.map((l, i) => (
               <li key={i} className="space-y-2 py-3">
-                <p className="text-sm"><span className="font-semibold">{l.as_written}</span>{l.quantity !== null ? <span className="text-muted"> · {l.quantity}{l.unit ? ` ${l.unit}` : ""}</span> : null}</p>
+                <p className="text-sm">
+                  {l.ai ? <span className="mr-1 rounded bg-accent px-1 text-[10px] font-bold text-ink">AI</span> : null}
+                  <span className="font-semibold">{l.as_written}</span>{l.quantity !== null ? <span className="text-muted"> · {l.quantity}{l.unit ? ` ${l.unit}` : ""}</span> : null}
+                </p>
                 {l.candidates.length === 0 ? (
                   <p className="text-sm text-muted">No match at this store. <Link className="text-primary underline" href={`/search?q=${encodeURIComponent(l.search_terms[0] ?? l.as_written)}`}>Search for it</Link></p>
                 ) : (
@@ -150,6 +174,9 @@ function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean })
             <Button disabled={!chosen} loading={addToCart.isPending} onClick={() => { setError(null); addToCart.mutate(); }}>Add {chosen} item{chosen === 1 ? "" : "s"} to cart</Button>
             <Button variant="ghost" onClick={discard}>Discard</Button>
           </div>
+          {file ? (
+            <p className="text-sm text-muted">Not right? <button type="button" className="font-semibold text-primary underline" onClick={() => sendToStore(file, result.id)}>Send the photo to the store instead</button>: they build the bill and you approve it.</p>
+          ) : null}
         </Card>
       )}
     </div>

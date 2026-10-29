@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -19,6 +19,7 @@ import { queryKeys } from "@/lib/query";
 import { env } from "@/lib/env";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { usePendingPhoto } from "@/stores/pendingPhoto";
 import { formatSlot } from "@ration/api";
 import { goBack } from "@/lib/nav";
 
@@ -42,7 +43,12 @@ export default function PhotoOrderScreen() {
   const b2b = section === "b2b";
   const business = useBusinessProfile(b2b);
 
-  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  // A list photo handed over from Shopping list to cart (the AI could not read it well).
+  const [photos, setPhotos] = useState<PickedPhoto[]>(() => {
+    const pending = usePendingPhoto.getState().photo;
+    return pending ? [pending] : [];
+  });
+  useEffect(() => () => usePendingPhoto.getState().set(null), []);
   const [note, setNote] = useState("");
   const [pay, setPay] = useState<"cod" | "upi">("cod");
   const [slot, setSlot] = useState<string | null>(null);

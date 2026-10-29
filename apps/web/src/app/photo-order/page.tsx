@@ -12,6 +12,7 @@ import { b2bApi, queryKeys, sectionsApi } from "@/lib/api";
 import { env } from "@/lib/env";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
+import { usePendingPhoto } from "@/stores/pendingPhoto";
 
 const MAX_PHOTOS = 5;
 
@@ -19,7 +20,12 @@ function PhotoOrder({ storeId }: { storeId: string }) {
   const router = useRouter();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const { location, section, store } = useLocation();
-  const [files, setFiles] = useState<File[]>([]);
+  // A list photo handed over from Shopping list to cart (the AI could not read it well).
+  const [files, setFiles] = useState<File[]>(() => {
+    const pending = usePendingPhoto.getState().file;
+    return pending ? [pending] : [];
+  });
+  useEffect(() => () => usePendingPhoto.getState().set(null), []);
   const [note, setNote] = useState("");
   const [pay, setPay] = useState<"cod" | "upi">("cod");
   const [slot, setSlot] = useState<string | null>(null);

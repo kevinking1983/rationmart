@@ -1,6 +1,6 @@
 "use client";
 
-import { describeAiError, type BillReading, type PurchaseOrderRow, type PurchaseOrderStatus } from "@ration/api";
+import { AI_PROVIDER_LABEL, describeAiError, type AiResult, type BillReading, type PurchaseOrderRow, type PurchaseOrderStatus } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -106,6 +106,23 @@ function OrderEditor({ po, onDone }: { po: PurchaseOrderRow | null; onDone: (id?
 }
 
 /** Goods arrived: what came, what was rejected, the batch and expiry. */
+/** The supplier bill photos kept with this order. */
+function BillPhotos({ poId }: { poId: string }) {
+  const photos = useQuery({ queryKey: ["bill-photos", poId], queryFn: () => purchasing.billPhotos.list(poId) });
+  if (!photos.data?.length) return null;
+  const open = async (path: string) => window.open(await purchasing.billPhotos.url(path), "_blank", "noopener");
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="font-medium">Bill photos:</span>
+      {photos.data.map((p, i) => (
+        <button key={p.id} type="button" className="text-primary hover:underline" onClick={() => void open(p.path)}>
+          {i + 1}. {fmtDate(p.created_at)}{p.receipt_id ? " (received)" : ""}
+        </button>
+      ))}
+    </p>
+  );
+}
+
 function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
   const qc = useQueryClient();
   const open = (po.purchase_order_lines ?? []).filter((l) => l.quantity_received + l.quantity_rejected < l.quantity_ordered);
@@ -115,11 +132,18 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
   const [message, setMessage] = useState<string | null>(null);
   // AI bill reader: a suggestion that fills the form; the admin checks every line and records it.
   const aiOn = useAiFeature("bill_reader");
-  const [reading, setReading] = useState<{ id: string; output: BillReading } | null>(null);
+  const [reading, setReading] = useState<{ id: string; output: BillReading; provider: AiResult<BillReading>["provider"] } | null>(null);
   const [aiFilled, setAiFilled] = useState<{ id: string; snapshot: string } | null>(null);
+  // The bill photo is always kept with the order; the AI may read it, but only the admin records it.
+  const [photo, setPhoto] = useState<File | null>(null);
+  const savePhoto = useMutation({
+    mutationFn: (file: File) => purchasing.billPhotos.add(po.id, file, file.type || "image/jpeg"),
+    onSuccess: (_path, file) => { setPhoto(file); void qc.invalidateQueries({ queryKey: ["bill-photos", po.id] }); },
+    onError: (e) => setError(describeBuyingError(e)),
+  });
   const readBill = useMutation({
     mutationFn: async (file: File) => ai.readBill(po.id, await fileToAiImage(file)),
-    onSuccess: (r) => setReading({ id: r.recommendation_id, output: r.output }),
+    onSuccess: (r) => setReading({ id: r.recommendation_id ?? "", output: r.output, provider: r.provider }),
     onError: (e) => setError(describeAiError(e)),
   });
   const nameOf = (lineId: string | null) => rows.find((r) => r.line_id === lineId)?.name ?? null;
@@ -142,13 +166,13 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
     setReading(null);
   };
   const rejectReading = () => {
-    if (reading) void ai.decide(reading.id, "rejected").catch(() => {});
+    if (reading?.id) void ai.decide(reading.id, "rejected").catch(() => {});
     setReading(null);
   };
   const receive = useMutation({
     mutationFn: () => purchasing.orders.receive(po.id, rows.map((r) => ({ line_id: r.line_id, received: Number(r.received) || 0, rejected: Number(r.rejected) || 0, unit_price: r.price.trim() ? toPaise(r.price) : null, batch_code: r.batch.trim() || null, expiry: r.expiry || null })), bill),
     onSuccess: (res) => {
-      if (aiFilled) void ai.decide(aiFilled.id, JSON.stringify(rows) === aiFilled.snapshot ? "accepted" : "edited").catch(() => {});
+      if (aiFilled?.id) void ai.decide(aiFilled.id, JSON.stringify(rows) === aiFilled.snapshot ? "accepted" : "edited").catch(() => {});
       setAiFilled(null);
       setError(null);
       setMessage(`Recorded in the stock register.${res.claims ? ` ${res.claims} claim(s) opened for rejected goods.` : ""}${res.price_alerts.length ? ` ${res.price_alerts.length} price(s) moved more than 5 %: see the supplier scorecard.` : ""}`);
@@ -162,23 +186,28 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
     <Card title={`Receive ${po.po_number}`} actions={<Button size="sm" variant="ghost" onClick={onDone}>Close</Button>}>
       <div className="space-y-3 text-sm">
         <Field label="Supplier's bill / invoice no." value={bill} onChange={(e) => setBill(e.target.value)} />
-        {aiOn && !message ? (
-          <label className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">Read the supplier&apos;s bill (AI)</span>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              capture="environment"
-              disabled={readBill.isPending}
-              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setError(null); readBill.mutate(f); } }}
-              className="text-sm file:mr-3 file:rounded-lg file:border file:border-primary file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary"
-            />
-            {readBill.isPending ? <Spinner /> : null}
-          </label>
+        {!message ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">Photo of the supplier&apos;s bill</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                capture="environment"
+                disabled={savePhoto.isPending}
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setError(null); savePhoto.mutate(f); } }}
+                className="text-sm file:mr-3 file:rounded-lg file:border file:border-primary file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary"
+              />
+            </label>
+            {savePhoto.isPending ? <Spinner /> : photo ? <span className="text-xs text-success">Saved with this order</span> : null}
+            {aiOn && photo && photo.type.startsWith("image/") ? (
+              <Button size="sm" variant="secondary" loading={readBill.isPending} onClick={() => { setError(null); readBill.mutate(photo); }}>Read it with AI</Button>
+            ) : null}
+          </div>
         ) : null}
         {reading ? (
           <AiSuggestion
-            title="AI reading of the bill"
+            title={`AI reading of the bill · ${AI_PROVIDER_LABEL[reading.provider]}`}
             actions={
               <>
                 <Button size="sm" onClick={fillFromBill}>Fill the form with this</Button>
@@ -278,6 +307,7 @@ export default function PurchaseOrdersPage() {
                 </tr>
               ))}
             </Table>
+            <BillPhotos poId={po.data.id} />
             <div className="flex flex-wrap gap-2">
               {po.data.status === "draft" ? <><Button onClick={() => setMode("edit")}>Edit draft</Button><Button variant="accent" loading={status.isPending} onClick={() => status.mutate({ id: po.data!.id, s: "sent" })}>Mark sent</Button></> : null}
               {po.data.status === "sent" || po.data.status === "partly_received" ? <Button onClick={() => setMode("receive")}>Receive goods</Button> : null}

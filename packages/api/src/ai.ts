@@ -9,6 +9,14 @@ import { OrderError } from "./orders";
 export type AiFeature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
+/** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */
+export type AiProvider = "local" | "gemini" | "anthropic";
+export const AI_PROVIDER_LABEL: Record<AiProvider | "rules", string> = {
+  local: "RATION's computer (local model)",
+  gemini: "Google Gemini",
+  anthropic: "Anthropic Claude",
+  rules: "Fixed rules (no AI)",
+};
 
 export interface AiFeatureRow {
   key: AiFeature;
@@ -19,6 +27,11 @@ export interface AiFeatureRow {
   success_measure: string;
   fallback: string;
   mode: AiMode;
+  /** The providers tried in order. */
+  route: AiProvider[];
+  local_model: string;
+  gemini_model: string;
+  /** Anthropic model. */
   model: string;
   last_reviewed: string | null;
   notes: string | null;
@@ -35,6 +48,7 @@ export interface AiFeatureStats {
   pending: number;
   cost_usd: number;
   avg_latency_ms: number | null;
+  by_provider: Partial<Record<AiProvider | "unknown", { suggestions: number; used: number; decided: number }>>;
 }
 
 export interface AiRecommendationRow {
@@ -46,6 +60,11 @@ export interface AiRecommendationRow {
   input_summary: Record<string, unknown> | null;
   output: Record<string, unknown> | null;
   model: string | null;
+  provider: AiProvider | null;
+  /** Providers tried before the one that answered, and why they did not. */
+  attempts: { provider: AiProvider; error: string }[];
+  /** Text of readings not accepted is deleted after 30 days. */
+  text_deleted_at: string | null;
   service_version: string | null;
   status: "pending" | AiDecision | "failed";
   error: string | null;
@@ -76,8 +95,11 @@ export interface ListCandidate {
 }
 
 export interface ListToCart {
-  lines: { as_written: string; quantity: number | null; unit: string | null; search_terms: string[]; packs: number; candidates: ListCandidate[] }[];
+  /** ai: the AI read this line (labelled AI); otherwise fixed rules matched it. */
+  lines: { as_written: string; quantity: number | null; unit: string | null; search_terms: string[]; packs: number; candidates: ListCandidate[]; ai?: boolean }[];
   unreadable: string[];
+  /** Some lines were not matched and no AI could answer; the customer searches for those. */
+  ai_unavailable?: boolean;
 }
 
 export interface BillReading {
@@ -100,13 +122,24 @@ export interface DataAnswer {
   figures: { label: string; value: string; report: string }[];
   reports_used: string[];
   caveats: string | null;
+  /** Every figure was found in the reports. */
+  checked?: boolean;
+  unchecked_figures?: string[];
 }
 
 export interface AiResult<T> {
-  recommendation_id: string;
+  /** null when fixed rules answered on their own (nothing from AI to decide on). */
+  recommendation_id: string | null;
   feature: AiFeature;
-  model: string;
+  provider: AiProvider | "rules";
+  model: string | null;
   output: T;
+}
+
+export interface AiProvidersStatus {
+  local: { configured: boolean; reachable: boolean; models: string[]; reads_photos: boolean };
+  gemini: { configured: boolean; paid_prices: boolean; models: string[] };
+  anthropic: { configured: boolean };
 }
 
 export interface AiImage {
@@ -123,7 +156,7 @@ const AI_MESSAGES: Record<string, string> = {
   AI_LIMIT_REACHED: "You have used this AI feature a lot today. Try again tomorrow.",
   AI_REFUSED: "The AI could not help with this. Please do it by hand.",
   AI_INCOMPLETE: "The AI could not finish. Try again with a shorter request.",
-  AI_UNAVAILABLE: "The AI service is not answering. Please do it by hand.",
+  AI_UNAVAILABLE: "No AI could answer right now. Please do it by hand.",
   BAD_IMAGE: "Send a JPEG, PNG or WebP photo.",
   IMAGE_TOO_LARGE: "The photo is too large. Try a smaller one.",
 };
@@ -167,7 +200,16 @@ export const createAiApi = (client: Client) => ({
 
   // Admins: the AI feature register
   features: async (): Promise<AiFeatureRow[]> => (await ok(client.from("ai_features").select("*").order("name"))) as unknown as AiFeatureRow[],
-  updateFeature: async (key: AiFeature, patch: Partial<Pick<AiFeatureRow, "mode" | "owner" | "monthly_budget_usd" | "success_measure" | "fallback" | "last_reviewed" | "notes">>) => {
+  /** Which providers are set up on the server, and the models they offer. */
+  status: async (): Promise<AiProvidersStatus> => {
+    const { data, error } = await client.functions.invoke<AiProvidersStatus>("ai-assist", { body: { action: "status" } });
+    if (error) throw new OrderError("AI_UNAVAILABLE", error.message);
+    return data as AiProvidersStatus;
+  },
+  updateFeature: async (
+    key: AiFeature,
+    patch: Partial<Pick<AiFeatureRow, "mode" | "owner" | "monthly_budget_usd" | "success_measure" | "fallback" | "last_reviewed" | "notes" | "route" | "local_model" | "gemini_model" | "model">>,
+  ) => {
     await ok(client.rpc("admin_update_ai_feature", { p_key: key, p_patch: patch }));
   },
   stats: async (days = 30): Promise<AiFeatureStats[]> => (await ok(client.rpc("admin_ai_feature_stats", { p_days: days }))) as unknown as AiFeatureStats[],

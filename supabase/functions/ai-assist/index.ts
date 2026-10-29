@@ -1,8 +1,8 @@
 /**
- * POST /ai-assist  Body: { feature, ... }
+ * POST /ai-assist  Body: { feature, ... } or { action: "status" }
  *
- * The first AI features, under the company rule (CLAUDE.md): AI recommends and serves; people decide.
- * Every answer here is a suggestion, stored in ai_recommendations and shown labelled as AI with
+ * The AI features, under the company rule (CLAUDE.md): AI recommends and serves; people decide.
+ * Every AI answer here is a suggestion, stored in ai_recommendations and shown labelled as AI with
  * Accept / Edit / Reject. Nothing here changes an order, stock, a price, a payment or a person:
  * accepting goes through the normal action a person takes (the agent sends the reply, the customer
  * adds to their cart, the admin records the goods received).
@@ -16,25 +16,60 @@
  *   { feature: "bill_reader", purchase_order_id, image: { media_type, data } }
  *   { feature: "ask_data", question }
  *
- * Each feature has a mode in the AI feature register (off / admins only / on), a monthly budget and
- * a daily allowance per person; all start off. Needs the function secret ANTHROPIC_API_KEY.
+ * Each feature has a mode in the AI feature register (off / admins only / on), a monthly budget, a
+ * daily allowance per person, and a route: the providers it tries in order (providers.ts). Photos
+ * themselves are not stored here: supplier bill photos are kept by the console with the purchase
+ * order, and customers' list photos only if they send them to the store as a photo order.
+ *
+ * Secrets: GEMINI_API_KEY, OLLAMA_URL (and OLLAMA_IMAGES=on to let the local model read photos),
+ * ANTHROPIC_API_KEY; GEMINI_PRICES="in,out" (US$ per million tokens) once on a paid Gemini key.
  */
-import Anthropic from "npm:@anthropic-ai/sdk@0.133.0";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { requireUser } from "../_shared/supabase.ts";
-import { Claude } from "./claude.ts";
-import { ASK_SYSTEM, BILL_SCHEMA, BILL_SYSTEM, LIST_SCHEMA, LIST_SYSTEM, nullable, object, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
+import { uncheckedFigures } from "./figures.ts";
+import {
+  ask,
+  type Attempt,
+  buildProviders,
+  GeminiProvider,
+  LocalProvider,
+  NoProviderAnswered,
+  type Provider,
+  route,
+  type RouteConfig,
+} from "./providers.ts";
+import {
+  ASK_ANSWER_SCHEMA,
+  ASK_ANSWER_SYSTEM,
+  ASK_PLAN_SCHEMA,
+  ASK_PLAN_SYSTEM,
+  BILL_SCHEMA,
+  BILL_SYSTEM,
+  LIST_SCHEMA,
+  LIST_SYSTEM,
+  SUPPORT_SCHEMA,
+  SUPPORT_SYSTEM,
+} from "./prompts.ts";
+import { hasIndicScript, type Json, redact } from "./util.ts";
 
-const SERVICE_VERSION = "ai-assist 1";
+const SERVICE_VERSION = "ai-assist 2";
 const MAX_IMAGE_BASE64 = 6_000_000; // about 4.5 MB
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 type ImageType = (typeof IMAGE_TYPES)[number];
 
 type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data";
-type Json = Record<string, unknown>;
-type Outcome = { subjectType: string; subjectId: string | null; inputSummary: Json; output: Json };
+type Ctx = { db: SupabaseClient; providers: Provider[]; skipped: Attempt[]; body: Json };
+type Outcome = {
+  subjectType: string;
+  subjectId: string | null;
+  inputSummary: Json;
+  output: Json;
+  /** The provider that answered; null when fixed rules answered on their own (nothing is recorded). */
+  provider: Provider | null;
+  attempts: Attempt[];
+};
 
 /** Database client acting as the asking person, switched to the ai_service role. */
 const aiDatabase = (token: string): SupabaseClient =>
@@ -49,13 +84,6 @@ const rpc = async <T>(db: SupabaseClient, fn: string, args: Json = {}): Promise<
   return data as T;
 };
 
-/** Phone numbers, e-mail addresses and PIN codes never go to the model. */
-const redact = (text: string): string =>
-  text
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]")
-    .replace(/\+?\d[\d\s-]{8,}\d/g, "[number]")
-    .replace(/\b\d{6}\b/g, "[pin]");
-
 const readImage = (value: unknown): { media_type: ImageType; data: string } | null => {
   if (!value) return null;
   const img = value as { media_type?: string; data?: string };
@@ -66,91 +94,119 @@ const readImage = (value: unknown): { media_type: ImageType; data: string } | nu
   return { media_type: img.media_type as ImageType, data: img.data.replace(/^data:[^,]*,/, "") };
 };
 
+const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+
 // ---------------------------------------------------------------------------------------------
-// Support reply drafts
+// Support reply drafts: the local model for English tickets, Gemini (or Claude) for Telugu and Hindi
 // ---------------------------------------------------------------------------------------------
 
-const supportReplyDraft = async (db: SupabaseClient, claude: Claude, body: Json): Promise<Outcome> => {
+const supportReplyDraft = async ({ db, providers, skipped, body }: Ctx): Promise<Outcome> => {
   const ticketId = String(body.ticket_id ?? "");
   if (!ticketId) throw new HttpError(400, "BAD_REQUEST");
-  const ctx = await rpc<Json & { ticket_number: string; messages: unknown[] }>(db, "ai_ticket_context", { p_ticket_id: ticketId });
-  const output = await claude.extract<Json>(
-    SUPPORT_SYSTEM,
-    [{ type: "text", text: `<ticket>\n${JSON.stringify(ctx)}\n</ticket>\n\nDraft the agent's next reply to the customer.` }],
-    SUPPORT_SCHEMA,
-  );
+  const ctx = await rpc<Json & { ticket_number: string; messages: { text: string }[] }>(db, "ai_ticket_context", { p_ticket_id: ticketId });
+  const indic = ctx.messages.some((m) => hasIndicScript(m.text ?? ""));
+  const input = { system: SUPPORT_SYSTEM, text: `<ticket>\n${JSON.stringify(ctx)}\n</ticket>\n\nDraft the agent's next reply to the customer.` };
+  const r = await route(providers, skipped, (p) => ask<Json>(p, input, SUPPORT_SCHEMA), {
+    skip: (p) => (indic && p.name === "local" ? "Telugu or Hindi ticket" : null),
+  });
   return {
     subjectType: "ticket",
     subjectId: ticketId,
     inputSummary: { ticket_number: ctx.ticket_number, messages: ctx.messages.length },
-    output,
+    output: r.value,
+    provider: r.provider,
+    attempts: r.attempts,
   };
 };
 
 // ---------------------------------------------------------------------------------------------
-// Shopping list to cart
+// Shopping list to cart: fixed rules first, AI only for lines they could not match; photos need a
+// provider that reads images
 // ---------------------------------------------------------------------------------------------
 
 type ListLine = { as_written: string; quantity: number | null; unit: string | null; search_terms: string[] };
+type MatchedLine = ListLine & { packs: number; candidates: Json[]; ai?: boolean };
 type Candidates = { term: string; candidates: Json[] }[];
 
-const listToCart = async (db: SupabaseClient, claude: Claude, body: Json): Promise<Outcome> => {
-  const storeId = String(body.store_id ?? "");
-  const text = redact(String(body.text ?? "").slice(0, 3000)).trim();
-  const image = readImage(body.image);
-  if (!storeId || (!text && !image)) throw new HttpError(400, "BAD_REQUEST");
+const packsFor = (l: ListLine) => (l.unit === null && l.quantity !== null && Number.isInteger(l.quantity) && l.quantity > 0 ? Math.min(l.quantity, 20) : 1);
 
-  const content: Anthropic.Beta.BetaContentBlockParam[] = [];
-  if (image) content.push({ type: "image", source: { type: "base64", media_type: image.media_type, data: image.data } });
-  content.push({ type: "text", text: text ? `<list>\n${text}\n</list>` : "The shopping list is in the photo." });
-  const read = await claude.extract<{ lines: ListLine[]; unreadable: string[] }>(LIST_SYSTEM, content, LIST_SCHEMA);
-  const lines = read.lines.slice(0, 60);
-
-  // Catalogue search (not AI): the first search term, then the second for lines with no match.
-  const first = await rpc<Candidates>(db, "ai_catalog_candidates", {
-    p_store_id: storeId,
-    p_terms: lines.map((l) => l.search_terms[0] ?? l.as_written),
-  });
+/** Catalogue search (not AI) for lines the AI read: the first search term, then the second for lines with no match. */
+const findCandidates = async (db: SupabaseClient, storeId: string, lines: ListLine[]): Promise<MatchedLine[]> => {
+  if (!lines.length) return [];
+  const first = await rpc<Candidates>(db, "ai_catalog_candidates", { p_store_id: storeId, p_terms: lines.map((l) => l.search_terms[0] ?? l.as_written) });
   const retry = lines.map((l, i) => (first[i]?.candidates.length === 0 && l.search_terms[1] ? i : -1)).filter((i) => i >= 0);
   if (retry.length) {
     const second = await rpc<Candidates>(db, "ai_catalog_candidates", { p_store_id: storeId, p_terms: retry.map((i) => lines[i].search_terms[1]) });
     retry.forEach((lineIndex, k) => (first[lineIndex] = second[k]));
   }
+  return lines.map((l, i) => ({ ...l, packs: packsFor(l), candidates: first[i]?.candidates ?? [], ai: true }));
+};
+
+const listToCart = async ({ db, providers, skipped, body }: Ctx): Promise<Outcome> => {
+  const storeId = String(body.store_id ?? "");
+  const text = redact(String(body.text ?? "").slice(0, 3000)).trim();
+  const image = readImage(body.image);
+  if (!storeId || (!text && !image)) throw new HttpError(400, "BAD_REQUEST");
+
+  if (image) {
+    const input = { system: LIST_SYSTEM, text: "The shopping list is in the photo.", image };
+    const r = await route(providers, skipped, (p) => ask<{ lines: ListLine[]; unreadable: string[] }>(p, input, LIST_SCHEMA), { needsImage: true });
+    const lines = await findCandidates(db, storeId, r.value.lines.slice(0, 60));
+    return {
+      subjectType: "cart",
+      subjectId: storeId,
+      inputSummary: { photo: true, lines: lines.length },
+      output: { lines, unreadable: r.value.unreadable },
+      provider: r.provider,
+      attempts: r.attempts,
+    };
+  }
+
+  // Typed: the fixed-rule matcher (search with Telugu/Hindi words) first.
+  const rules = await rpc<{ lines: MatchedLine[]; unreadable: string[] }>(db, "match_shopping_list", { p_store_id: storeId, p_text: text });
+  const unmatched = rules.lines.filter((l) => l.candidates.length === 0);
+  if (!unmatched.length) {
+    return { subjectType: "cart", subjectId: storeId, inputSummary: {}, output: rules, provider: null, attempts: [] };
+  }
+  const input = { system: LIST_SYSTEM, text: `<list>\n${unmatched.map((l) => l.as_written).join("\n")}\n</list>` };
+  let r;
+  try {
+    r = await route(providers, skipped, (p) => ask<{ lines: ListLine[]; unreadable: string[] }>(p, input, LIST_SCHEMA));
+  } catch (e) {
+    if (!(e instanceof NoProviderAnswered)) throw e;
+    // No AI: the customer still gets what the rules matched, and searches for the rest.
+    return { subjectType: "cart", subjectId: storeId, inputSummary: {}, output: { ...rules, ai_unavailable: true }, provider: null, attempts: e.attempts };
+  }
+  const aiLines = await findCandidates(db, storeId, r.value.lines.slice(0, 60));
+  const firstUnmatched = rules.lines.findIndex((l) => l.candidates.length === 0);
+  const kept = rules.lines.filter((l) => l.candidates.length > 0);
+  const lines = [...kept.slice(0, firstUnmatched), ...aiLines, ...kept.slice(firstUnmatched)];
   return {
     subjectType: "cart",
     subjectId: storeId,
-    inputSummary: { characters: text.length, photo: Boolean(image), lines: lines.length },
-    output: {
-      lines: lines.map((l, i) => ({
-        ...l,
-        packs: l.unit === null && l.quantity !== null && Number.isInteger(l.quantity) && l.quantity > 0 ? Math.min(l.quantity, 20) : 1,
-        candidates: first[i]?.candidates ?? [],
-      })),
-      unreadable: read.unreadable,
-    },
+    inputSummary: { characters: text.length, lines: lines.length, ai_lines: aiLines.length },
+    output: { lines, unreadable: r.value.unreadable },
+    provider: r.provider,
+    attempts: r.attempts,
   };
 };
 
 // ---------------------------------------------------------------------------------------------
-// Supplier bill reader
+// Supplier bill reader (photos)
 // ---------------------------------------------------------------------------------------------
 
 type BillLine = { line_id: string | null; quantity: number | null; unit_price_paise: number | null; expiry: string | null } & Json;
+type Bill = { bill_number: string | null; bill_date: string | null; lines: BillLine[]; notes: string | null };
 
-const billReader = async (db: SupabaseClient, claude: Claude, body: Json): Promise<Outcome> => {
+const billReader = async ({ db, providers, skipped, body }: Ctx): Promise<Outcome> => {
   const poId = String(body.purchase_order_id ?? "");
   const image = readImage(body.image);
   if (!poId || !image) throw new HttpError(400, "BAD_REQUEST");
   const po = await rpc<{ po_number: string; lines: { line_id: string }[] } | null>(db, "ai_po_context", { p_id: poId });
   if (!po) throw new HttpError(404, "NOT_FOUND");
-  const read = await claude.extract<{ bill_number: string | null; bill_date: string | null; lines: BillLine[]; notes: string | null }>(
-    BILL_SYSTEM,
-    [
-      { type: "image", source: { type: "base64", media_type: image.media_type, data: image.data } },
-      { type: "text", text: `<purchase_order>\n${JSON.stringify(po)}\n</purchase_order>\n\nRead the bill in the photo.` },
-    ],
-    BILL_SCHEMA,
-  );
+  const input = { system: BILL_SYSTEM, text: `<purchase_order>\n${JSON.stringify(po)}\n</purchase_order>\n\nRead the bill in the photo.`, image };
+  const r = await route(providers, skipped, (p) => ask<Bill>(p, input, BILL_SCHEMA), { needsImage: true });
+  const read = r.value;
   const known = new Set(po.lines.map((l) => l.line_id));
   const isDate = (s: string | null) => s !== null && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
   return {
@@ -167,115 +223,105 @@ const billReader = async (db: SupabaseClient, claude: Claude, body: Json): Promi
         expiry: isDate(l.expiry) ? l.expiry : null,
       })),
     },
+    provider: r.provider,
+    attempts: r.attempts,
   };
 };
 
 // ---------------------------------------------------------------------------------------------
-// Ask your data
+// Ask your data: choose reports, fetch them (read-only), answer; every figure is checked
 // ---------------------------------------------------------------------------------------------
 
-const dateField = { type: "string", description: "YYYY-MM-DD" };
-const daysField = { type: "integer", description: "How many days back, 1 to 365" };
-const ASK_TOOLS: Anthropic.Beta.BetaToolUnion[] = [
-  {
-    name: "margin_report",
-    description: "Sales, cost of goods, gross margin and waste per location and the top items, for a date range. Simulated orders are excluded.",
-    input_schema: object({ from: dateField, to: dateField }) as Anthropic.Beta.BetaTool.InputSchema,
-    strict: true,
-  },
-  {
-    name: "stock_health",
-    description: "Availability per location (items listed, in stock, out of stock), stock-outs and lost sales, slow movers and expiring batches.",
-    input_schema: object({ days: daysField }) as Anthropic.Beta.BetaTool.InputSchema,
-    strict: true,
-  },
-  {
-    name: "unmet_demand",
-    description: "What customers searched for or wanted and could not buy: searches with no results, out-of-stock views and items missing from orders.",
-    input_schema: object({ days: daysField }) as Anthropic.Beta.BetaTool.InputSchema,
-    strict: true,
-  },
-  {
-    name: "control_room",
-    description: "What needs attention right now: late orders, unassigned orders, stock-outs, waiting approvals, open tickets and so on.",
-    input_schema: object({}) as Anthropic.Beta.BetaTool.InputSchema,
-    strict: true,
-  },
-  {
-    name: "give_answer",
-    description: "Give the final answer to the manager.",
-    input_schema: object({
-      answer: { type: "string" },
-      figures: { type: "array", items: object({ label: { type: "string" }, value: { type: "string" }, report: { type: "string" } }) },
-      reports_used: { type: "array", items: { type: "string" } },
-      caveats: nullable({ type: "string" }),
-    }) as Anthropic.Beta.BetaTool.InputSchema,
-    strict: true,
-  },
-];
+type Plan = { reports: { name: string; from: string | null; to: string | null; days: number | null }[] };
+type Answer = { answer: string; figures: { label: string; value: string; report: string }[]; reports_used: string[]; caveats: string | null };
 
 const clampDays = (v: unknown) => Math.max(1, Math.min(365, Math.round(Number(v) || 30)));
+const isDay = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
-const runReport = async (db: SupabaseClient, name: string, input: Json): Promise<unknown> => {
-  switch (name) {
-    case "margin_report":
-      return await rpc(db, "admin_margin_report", { p_from: String(input.from), p_to: String(input.to) });
+const fetchReport = async (db: SupabaseClient, r: Plan["reports"][number]): Promise<unknown> => {
+  switch (r.name) {
+    case "margin_report": {
+      const to = isDay(r.to) ? r.to! : today();
+      const from = isDay(r.from) ? r.from! : new Date(Date.parse(to) - 29 * 86400_000).toISOString().slice(0, 10);
+      return { from, to, data: await rpc(db, "admin_margin_report", { p_from: from, p_to: to }) };
+    }
     case "stock_health":
-      return await rpc(db, "admin_stock_health", { p_days: clampDays(input.days) });
+      return { days: clampDays(r.days), data: await rpc(db, "admin_stock_health", { p_days: clampDays(r.days) }) };
     case "unmet_demand":
-      return await rpc(db, "admin_unmet_demand", { p_days: clampDays(input.days) });
+      return { days: clampDays(r.days), data: await rpc(db, "admin_unmet_demand", { p_days: clampDays(r.days) }) };
     case "control_room":
-      return await rpc(db, "admin_control_room");
+      return { data: await rpc(db, "admin_control_room") };
     default:
-      throw new Error(`Unknown report ${name}`);
+      return null;
   }
 };
 
-const askData = async (db: SupabaseClient, claude: Claude, body: Json): Promise<Outcome> => {
+const askData = async ({ db, providers, skipped, body }: Ctx): Promise<Outcome> => {
   const question = redact(String(body.question ?? "").slice(0, 1000)).trim();
   if (!question) throw new HttpError(400, "BAD_REQUEST");
-  const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: question }];
-  const used = new Set<string>();
+  const fetched = new Map<string, unknown>();
 
-  for (let turn = 0; turn < 6; turn++) {
-    const response = await claude.create({ max_tokens: 12000, system: ASK_SYSTEM(today), tools: ASK_TOOLS, tool_choice: { type: "auto" }, messages });
-    const calls = response.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
-    const answer = calls.find((c) => c.name === "give_answer");
-    if (answer) {
-      return { subjectType: "question", subjectId: null, inputSummary: { question, reports_fetched: [...used] }, output: answer.input as Json };
-    }
-    if (calls.length === 0) {
-      // Answered in plain text without the tool: show it, with no figures claimed.
-      const text = response.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text").map((b) => b.text).join("\n").trim();
-      return {
-        subjectType: "question",
-        subjectId: null,
-        inputSummary: { question, reports_fetched: [...used] },
-        output: { answer: text || "No answer.", figures: [], reports_used: [...used], caveats: "Not checked against the reports." },
-      };
-    }
-    messages.push({ role: "assistant", content: response.content });
-    const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
-    for (const call of calls) {
-      try {
-        const data = await runReport(db, call.name, call.input as Json);
-        used.add(call.name);
-        results.push({ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(data).slice(0, 40000) });
-      } catch (e) {
-        results.push({ type: "tool_result", tool_use_id: call.id, is_error: true, content: e instanceof Error ? e.message : String(e) });
+  const r = await route(
+    providers,
+    skipped,
+    async (p) => {
+      const plan = await ask<Plan>(p, { system: ASK_PLAN_SYSTEM(today()), text: question }, ASK_PLAN_SCHEMA, 1500);
+      const wanted = plan.reports.slice(0, 3).length ? plan.reports.slice(0, 3) : [{ name: "control_room", from: null, to: null, days: null }];
+      const reports: Record<string, unknown> = {};
+      for (const w of wanted) {
+        const key = JSON.stringify(w);
+        if (!fetched.has(key)) fetched.set(key, await fetchReport(db, w));
+        reports[w.name] = fetched.get(key);
       }
-    }
-    messages.push({ role: "user", content: results });
-  }
-  throw new HttpError(422, "AI_INCOMPLETE", "The AI took too many steps. Try a simpler question.");
+      // Small models get a shorter extract of each report.
+      const share = Math.floor(p.contextChars / Math.max(1, Object.keys(reports).length));
+      const text = Object.entries(reports).map(([name, data]) => `<report name="${name}">\n${JSON.stringify(data).slice(0, share)}\n</report>`).join("\n")
+        + `\n\n<question>\n${question}\n</question>`;
+      const answer = await ask<Answer>(p, { system: ASK_ANSWER_SYSTEM(today()), text }, ASK_ANSWER_SCHEMA, 3000);
+      return { answer, reports };
+    },
+    {
+      check: ({ answer, reports }) => {
+        const unchecked = uncheckedFigures(answer.figures, reports);
+        return unchecked.length ? `figures not found in the reports: ${unchecked.join("; ")}` : null;
+      },
+    },
+  );
+  const unchecked = r.problem ? uncheckedFigures(r.value.answer.figures, r.value.reports) : [];
+  const output: Json = {
+    ...r.value.answer,
+    checked: unchecked.length === 0,
+    unchecked_figures: unchecked,
+    caveats: unchecked.length
+      ? [r.value.answer.caveats, "Some figures could not be matched to the reports. Check them in the report before using them."].filter(Boolean).join(" ")
+      : r.value.answer.caveats,
+  };
+  return {
+    subjectType: "question",
+    subjectId: null,
+    inputSummary: { question, reports_fetched: Object.keys(r.value.reports) },
+    output,
+    provider: r.provider,
+    attempts: r.attempts,
+  };
 };
 
-const FEATURES: Record<Feature, (db: SupabaseClient, claude: Claude, body: Json) => Promise<Outcome>> = {
+const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome>> = {
   support_reply_draft: supportReplyDraft,
   list_to_cart: listToCart,
   bill_reader: billReader,
   ask_data: askData,
+};
+
+/** Which providers are set up here (for the AI features page). */
+const status = async () => {
+  const ollama = Deno.env.get("OLLAMA_URL");
+  const gemini = Deno.env.get("GEMINI_API_KEY");
+  return {
+    local: { configured: !!ollama, reads_photos: Deno.env.get("OLLAMA_IMAGES") === "on", ...(ollama ? await LocalProvider.status(ollama) : { reachable: false, models: [] }) },
+    gemini: { configured: !!gemini, paid_prices: !!Deno.env.get("GEMINI_PRICES"), models: gemini ? await GeminiProvider.models(gemini) : [] },
+    anthropic: { configured: !!Deno.env.get("ANTHROPIC_API_KEY") },
+  };
 };
 
 Deno.serve(async (req) => {
@@ -286,47 +332,57 @@ Deno.serve(async (req) => {
     await requireUser(req);
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const body = (await req.json()) as Json;
+    if (body.action === "status") return json(await status());
     const feature = String(body.feature ?? "") as Feature;
     if (!(feature in FEATURES)) throw new HttpError(400, "BAD_REQUEST");
 
     const db = aiDatabase(token);
-    // Mode, budget, allowance, and that this request really runs as the AI role.
-    const { model } = await rpc<{ model: string }>(db, "ai_begin", { p_feature: feature });
-    const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!apiKey) throw new HttpError(503, "AI_NOT_CONFIGURED", "The AI service is not set up yet.");
-
-    const claude = new Claude(apiKey, model);
+    // Mode, budget, allowance and route, and that this request really runs as the AI role.
+    const cfg = await rpc<RouteConfig>(db, "ai_begin", { p_feature: feature });
+    const { providers, skipped } = buildProviders(cfg, Deno.env);
     const started = Date.now();
-    const record = (status: "pending" | "failed", outcome: Partial<Outcome>, error: string | null) =>
-      rpc<string>(db, "ai_record_recommendation", {
+    const used = () => ({
+      input: providers.reduce((n, p) => n + p.usage.input, 0),
+      output: providers.reduce((n, p) => n + p.usage.output, 0),
+      cost: Math.round(providers.reduce((n, p) => n + p.costUsd(), 0) * 1_000_000) / 1_000_000,
+    });
+    const record = (status: "pending" | "failed", outcome: Partial<Outcome>, error: string | null, attempts: Attempt[]) => {
+      const u = used();
+      return rpc<string>(db, "ai_record_recommendation", {
         p_feature: feature,
         p_subject_type: outcome.subjectType ?? null,
         p_subject_id: outcome.subjectId ?? null,
         p_input_summary: outcome.inputSummary ?? null,
         p_output: outcome.output ?? null,
-        p_model: claude.servedModel || model,
+        p_model: outcome.provider?.model ?? null,
         p_service_version: SERVICE_VERSION,
         p_status: status,
         p_error: error,
         p_latency_ms: Date.now() - started,
-        p_input_tokens: claude.usage.input,
-        p_output_tokens: claude.usage.output,
-        p_cost_usd: claude.costUsd(),
+        p_input_tokens: u.input,
+        p_output_tokens: u.output,
+        p_cost_usd: u.cost,
+        p_provider: outcome.provider?.name ?? null,
+        p_attempts: attempts,
       });
+    };
 
     let outcome: Outcome;
     try {
-      outcome = await FEATURES[feature](db, claude, body);
+      outcome = await FEATURES[feature]({ db, providers, skipped, body });
     } catch (e) {
-      // Spend is recorded even when the answer is unusable, so budgets stay true.
-      if (claude.usage.input > 0 || !(e instanceof HttpError)) {
-        await record("failed", {}, e instanceof Error ? e.message : String(e)).catch(() => {});
+      if (e instanceof NoProviderAnswered) {
+        // Spend is recorded even when nothing usable came back, so budgets stay true.
+        await record("failed", {}, e.message, e.attempts).catch(() => {});
+        throw new HttpError(503, "AI_UNAVAILABLE", "No AI could answer right now. Please do it by hand.");
       }
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, "AI_UNAVAILABLE", "The AI service is not answering. Please do it by hand.");
+      if (!(e instanceof HttpError)) await record("failed", {}, e instanceof Error ? e.message : String(e), []).catch(() => {});
       throw e;
     }
-    const id = await record("pending", outcome, null);
-    return json({ recommendation_id: id, feature, model: claude.servedModel || model, output: outcome.output });
+    // Fixed rules answered on their own: nothing from AI to record.
+    if (!outcome.provider) return json({ recommendation_id: null, feature, provider: "rules", model: null, output: outcome.output });
+    const id = await record("pending", outcome, null, outcome.attempts);
+    return json({ recommendation_id: id, feature, provider: outcome.provider.name, model: outcome.provider.model, output: outcome.output });
   } catch (e) {
     return errorResponse(e);
   }

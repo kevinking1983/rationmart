@@ -130,7 +130,33 @@ const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promis
 const PRODUCT = "products(name, unit_label, item_code)";
 
 /** Buying stock (admins): suppliers, purchase orders, receiving, claims, suggestions, scorecard. */
+export interface BillPhotoRow {
+  id: string;
+  purchase_order_id: string;
+  receipt_id: string | null;
+  path: string;
+  created_at: string;
+}
+
 export const createPurchasingApi = (client: Client) => ({
+  /** Supplier bill photos: always kept with the purchase order (and the goods-received entry). */
+  billPhotos: {
+    list: async (purchaseOrderId: string): Promise<BillPhotoRow[]> =>
+      (await ok(client.from("purchase_bill_photos").select("id, purchase_order_id, receipt_id, path, created_at").eq("purchase_order_id", purchaseOrderId).order("created_at"))) as unknown as BillPhotoRow[],
+    add: async (purchaseOrderId: string, file: Blob, contentType: string): Promise<string> => {
+      const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : contentType === "application/pdf" ? "pdf" : "jpg";
+      const path = `po/${purchaseOrderId}/bill-${Date.now()}.${ext}`;
+      const { error } = await client.storage.from("supplier-bills").upload(path, file, { contentType });
+      if (error) throw error;
+      await ok(client.rpc("admin_add_bill_photo", { p_po_id: purchaseOrderId, p_path: path }));
+      return path;
+    },
+    url: async (path: string): Promise<string> => {
+      const { data, error } = await client.storage.from("supplier-bills").createSignedUrl(path, 600);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  },
   suppliers: {
     list: async (): Promise<SupplierRow[]> => (await ok(client.from("suppliers").select("*").order("name"))) as unknown as SupplierRow[],
     save: async (row: Partial<SupplierRow> & Pick<SupplierRow, "name">): Promise<SupplierRow> =>

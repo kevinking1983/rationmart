@@ -1,0 +1,70 @@
+import { assertEquals, assertRejects } from "jsr:@std/assert@1.0.14";
+
+import { ask, buildProviders, LocalProvider, NoProviderAnswered, route } from "./providers.ts";
+import { LIST_SCHEMA } from "./prompts.ts";
+
+/** A stand-in for Ollama on this computer that answers with the given message content. */
+const fakeOllama = (content: (body: Record<string, unknown>) => string) => {
+  const seen: Record<string, unknown>[] = [];
+  const server = Deno.serve({ port: 0, hostname: "127.0.0.1", onListen: () => {} }, async (req) => {
+    const url = new URL(req.url);
+    if (url.pathname === "/api/tags") return Response.json({ models: [{ name: "gemma3:4b" }] });
+    const body = await req.json();
+    seen.push(body);
+    return Response.json({ message: { content: content(body) }, prompt_eval_count: 120, eval_count: 30, done_reason: "stop" });
+  });
+  return { url: `http://127.0.0.1:${server.addr.port}`, seen, close: () => server.shutdown() };
+};
+
+const goodList = JSON.stringify({ lines: [{ as_written: "kandi pappu 1kg", quantity: 1, unit: "kg", search_terms: ["toor dal"] }], unreadable: [] });
+
+Deno.test("the local model is asked for JSON in the schema, and its answer is checked", async () => {
+  const ollama = fakeOllama(() => goodList);
+  try {
+    const p = new LocalProvider(ollama.url, "gemma3:4b", false);
+    const out = await ask<{ lines: unknown[] }>(p, { system: "s", text: "kandi pappu 1kg" }, LIST_SCHEMA);
+    assertEquals(out.lines.length, 1);
+    assertEquals(ollama.seen[0].model, "gemma3:4b");
+    assertEquals(ollama.seen[0].format, LIST_SCHEMA);
+    assertEquals(ollama.seen[0].stream, false);
+    assertEquals(p.usage, { input: 120, output: 30 });
+    assertEquals((await LocalProvider.status(ollama.url)).models, ["gemma3:4b"]);
+  } finally {
+    await ollama.close();
+  }
+});
+
+Deno.test("a wrong-shaped answer moves on to the next provider; nothing left means do it by hand", async () => {
+  const bad = fakeOllama(() => JSON.stringify({ lines: "nope" }));
+  const good = fakeOllama(() => goodList);
+  try {
+    const providers = [new LocalProvider(bad.url, "a", false), new LocalProvider(good.url, "b", false)];
+    const r = await route(providers, [], (p) => ask(p, { system: "s", text: "t" }, LIST_SCHEMA));
+    assertEquals(r.provider.model, "b");
+    assertEquals(r.attempts.length, 1);
+    await assertRejects(() => route([providers[0]], [], (p) => ask(p, { system: "s", text: "t" }, LIST_SCHEMA)), NoProviderAnswered);
+  } finally {
+    await bad.close();
+    await good.close();
+  }
+});
+
+Deno.test("photos skip providers that cannot read them; providers not set up are noted", async () => {
+  const env = new Map([["OLLAMA_URL", "http://127.0.0.1:9"]]);
+  const { providers, skipped } = buildProviders({ route: ["local", "gemini"], local_model: "gemma3:4b", gemini_model: "x", model: "y" }, { get: (k) => env.get(k) });
+  assertEquals(providers.map((p) => p.name), ["local"]);
+  assertEquals(skipped, [{ provider: "gemini", error: "not set up (GEMINI_API_KEY)" }]);
+  const err = await assertRejects(() => route(providers, skipped, () => Promise.resolve(1), { needsImage: true }), NoProviderAnswered);
+  assertEquals((err as NoProviderAnswered).attempts.map((a) => a.error), ["not set up (GEMINI_API_KEY)", "does not read photos"]);
+});
+
+Deno.test("an answer that fails the check is tried elsewhere, and kept with its problem if nothing passes", async () => {
+  const one = fakeOllama(() => goodList);
+  try {
+    const providers = [new LocalProvider(one.url, "a", false)];
+    const r = await route(providers, [], () => Promise.resolve({ n: 5 }), { check: (v) => (v.n === 5 ? "figure not in the reports" : null) });
+    assertEquals(r.problem, "figure not in the reports");
+  } finally {
+    await one.close();
+  }
+});
