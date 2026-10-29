@@ -4626,5 +4626,548 @@
       }
     },
     "orderable": true
+  },
+  {
+    "slug": "yam-loose-500g",
+    "name": "Yam (Loose)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-fresh-vegetables"
+    ],
+    "unit_label": "500 g",
+    "mrp": 4000,
+    "price": 3200,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Elephant foot yam sold loose by weight, cut from whole tubers. Use it in fry, kootu and curries; keep the uncut piece in a cool, dry place and wrap cut faces.",
+    "tags": [
+      "yam",
+      "suran",
+      "elephant foot yam",
+      "kanda gadda",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Amorphophallus paeoniifolius"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "tindora-loose-500g",
+    "name": "Tindora (Loose)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-fresh-vegetables"
+    ],
+    "unit_label": "500 g",
+    "mrp": 4000,
+    "price": 3100,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Fresh tindora sold loose by weight from the crate. Slice lengthwise for stir-fry or fry with spices; refrigerate in a paper bag and use within a few days.",
+    "tags": [
+      "tindora",
+      "ivy gourd",
+      "dondakaya",
+      "kundru",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Coccinia grandis"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "knol-khol-loose-500g",
+    "name": "Knol-Khol (Loose)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-fresh-vegetables"
+    ],
+    "unit_label": "500 g",
+    "mrp": 5000,
+    "price": 3900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Fresh knol-khol bulbs sold loose by weight. Peel and dice for curries, sambar or salads; remove the leaves and refrigerate the bulbs for up to a week.",
+    "tags": [
+      "knol khol",
+      "kohlrabi",
+      "ganth gobhi",
+      "noolkol",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Kohlrabi"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "amla-loose-500g",
+    "name": "Amla (Loose)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-fresh-fruits"
+    ],
+    "unit_label": "500 g",
+    "mrp": 6000,
+    "price": 4700,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Fresh amla sold loose by weight in season. Use for pickles, chutney, murabba or juice; refrigerate in an open bag and use within a week.",
+    "tags": [
+      "amla",
+      "indian gooseberry",
+      "usirikaya",
+      "nellikai",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Phyllanthus emblica"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "jackfruit-loose-1kg",
+    "name": "Jackfruit (Loose)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-fresh-fruits"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 12000,
+    "price": 9500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Ripe jackfruit sold loose by weight, cut from a whole fruit. Eat the bulbs fresh or use in payasam and halwa; refrigerate cut bulbs in a covered box.",
+    "tags": [
+      "jackfruit",
+      "kathal",
+      "panasa pandu",
+      "chakka",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Jackfruit"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "whole-moong-for-sprouting-loose-1kg",
+    "name": "Whole Moong for Sprouting (Loose)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-freshly-cut-sprouts"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 14000,
+    "price": 12500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Sorted whole green moong sold loose by weight, ready to soak and sprout at home. Also good for usal and dal; store in an airtight jar away from moisture.",
+    "tags": [
+      "whole moong",
+      "green gram",
+      "sabut moong",
+      "pesalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Mung bean"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "black-chana-for-sprouting-loose-1kg",
+    "name": "Black Chana for Sprouting (Loose)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-freshly-cut-sprouts"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 10000,
+    "price": 8900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Sorted whole black chana sold loose by weight for soaking and sprouting. Use in salads, sundal and chana curry; store in an airtight jar in a dry place.",
+    "tags": [
+      "black chana",
+      "kala chana",
+      "brown chickpeas",
+      "senagalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chickpea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-sona-masoori-rice-loose-1kg",
+    "name": "Organic Sona Masoori Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-trusted-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 11000,
+    "price": 9900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Sona Masoori rice from a certified organic supplier, sold loose by weight. A light everyday rice for meals and pongal; store in a closed bin in a cool, dry place.",
+    "tags": [
+      "organic rice",
+      "sona masoori",
+      "chawal",
+      "biyyam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sona Masuri"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-toor-dal-loose-1kg",
+    "name": "Organic Toor Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-trusted-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 22000,
+    "price": 19900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Split toor dal from a certified organic supplier, sold loose by weight. Use for sambar, pappu and everyday dal; keep in an airtight container away from moisture.",
+    "tags": [
+      "organic dal",
+      "toor dal",
+      "arhar dal",
+      "kandi pappu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pigeon pea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-whole-wheat-atta-loose-1kg",
+    "name": "Organic Whole Wheat Atta (Loose)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-trusted-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 8000,
+    "price": 7200,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Whole wheat flour from a certified organic supplier, sold loose by weight. For rotis, phulkas and parathas; store airtight and use within a few weeks.",
+    "tags": [
+      "organic atta",
+      "wheat flour",
+      "gehu atta",
+      "godhuma pindi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Atta flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-green-peas-unbranded-500g",
+    "name": "Frozen Green Peas (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "500 g",
+    "mrp": 9000,
+    "price": 7900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Shelled green peas, blanched and frozen in a plain food-grade pack. Add straight to pulao, matar paneer or upma; keep frozen at -18 °C and reseal after use.",
+    "tags": [
+      "frozen peas",
+      "green peas",
+      "matar",
+      "batani",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Pea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-green-peas-unbranded-1kg",
+    "name": "Frozen Green Peas (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 17000,
+    "price": 14900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Shelled green peas, blanched and frozen in a plain food-grade 1 kg pack for kitchens. Cook from frozen in pulao and curries; keep at -18 °C and reseal after use.",
+    "tags": [
+      "frozen peas",
+      "green peas",
+      "matar",
+      "batani",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Pea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-sweet-corn-kernels-unbranded-500g",
+    "name": "Frozen Sweet Corn Kernels (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "500 g",
+    "mrp": 11000,
+    "price": 9500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Sweet corn kernels, blanched and frozen in a plain food-grade pack. Use in soups, sandwiches and corn chaat; keep frozen and reseal the pack after use.",
+    "tags": [
+      "frozen corn",
+      "sweet corn",
+      "makka",
+      "corn kernels",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Sweet corn"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-sweet-corn-kernels-unbranded-1kg",
+    "name": "Frozen Sweet Corn Kernels (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 20000,
+    "price": 17500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Sweet corn kernels, blanched and frozen in a plain food-grade 1 kg pack for kitchens. Cook from frozen in soups and snacks; keep at -18 °C and reseal after use.",
+    "tags": [
+      "frozen corn",
+      "sweet corn",
+      "makka",
+      "corn kernels",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Sweet corn"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-corn-on-the-cob-unbranded-500g",
+    "name": "Frozen Corn on the Cob (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "500 g",
+    "mrp": 12000,
+    "price": 10500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Sweet corn cobs cut into pieces, blanched and frozen in a plain food-grade pack. Boil or grill from frozen and butter them; keep at -18 °C.",
+    "tags": [
+      "frozen corn cob",
+      "sweet corn",
+      "bhutta",
+      "mokkajonna",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Corn on the cob"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-mixed-vegetables-unbranded-500g",
+    "name": "Frozen Mixed Vegetables (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "500 g",
+    "mrp": 10000,
+    "price": 8700,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "A classic mix of peas, carrot, beans and corn, blanched and frozen in a plain food-grade pack. Use in pulao, fried rice and veg curry; keep frozen.",
+    "tags": [
+      "frozen mixed veg",
+      "mixed vegetables",
+      "mix veg",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Frozen vegetables"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-mixed-vegetables-unbranded-1kg",
+    "name": "Frozen Mixed Vegetables (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 19000,
+    "price": 16500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Classic mix of peas, carrot, beans and corn, frozen in a plain food-grade 1 kg pack for kitchens. Cook from frozen in pulao and curries; reseal and keep at -18 °C.",
+    "tags": [
+      "frozen mixed veg",
+      "mixed vegetables",
+      "mix veg",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Frozen vegetables"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-stir-fry-vegetable-mix-unbranded-500g",
+    "name": "Frozen Stir-Fry Vegetable Mix (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "500 g",
+    "mrp": 13000,
+    "price": 11500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Cut vegetables for stir-fry, blanched and frozen in a plain food-grade pack. Toss straight into a hot wok for noodles or fried rice; keep frozen.",
+    "tags": [
+      "frozen stir fry",
+      "stir fry vegetables",
+      "chinese veg mix",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Stir frying"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-cut-beans-unbranded-500g",
+    "name": "Frozen Cut Beans (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "500 g",
+    "mrp": 9500,
+    "price": 8300,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "French beans cut into short pieces, blanched and frozen in a plain food-grade pack. Use in poriyal, pulao and mixed veg; keep frozen and reseal after use.",
+    "tags": [
+      "frozen beans",
+      "french beans",
+      "cut beans",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Green bean"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-diced-carrot-unbranded-500g",
+    "name": "Frozen Diced Carrot (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "500 g",
+    "mrp": 9000,
+    "price": 7900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Diced carrot, blanched and frozen in a plain food-grade pack. Add to upma, fried rice and soups without peeling or chopping; keep frozen at -18 °C.",
+    "tags": [
+      "frozen carrot",
+      "diced carrot",
+      "gajar",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Carrot"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-spinach-unbranded-500g",
+    "name": "Frozen Spinach (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "500 g",
+    "mrp": 9000,
+    "price": 7900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Cleaned leaf spinach, blanched and frozen in a plain food-grade pack. Use for palak paneer, dal and soups; thaw only what you need and keep the rest frozen.",
+    "tags": [
+      "frozen spinach",
+      "palak",
+      "palakura",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Spinach"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "frozen-broccoli-florets-unbranded-500g",
+    "name": "Frozen Broccoli Florets (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "vegetables-fruits-frozen-veg"
+    ],
+    "unit_label": "500 g",
+    "mrp": 16000,
+    "price": 13900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Broccoli florets, blanched and frozen in a plain food-grade pack. Steam, stir-fry or add to pasta straight from frozen; keep at -18 °C.",
+    "tags": [
+      "frozen broccoli",
+      "broccoli florets",
+      "hari gobhi",
+      "unbranded"
+    ],
+    "image": {
+      "wiki": "Broccoli"
+    },
+    "orderable": true
   }
 ]
