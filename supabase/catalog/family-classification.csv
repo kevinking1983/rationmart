@@ -85,52 +85,52 @@ Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen sweet corn,kernels; on c
 Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen mixed vegetables,classic mix; stir-fry mix,Branded + unbranded,2,Safal; Sumeru,Unbranded frozen packs if verified,,5,3,2
 Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen beans/carrot,cut beans; diced carrot,Branded + unbranded,2,Safal; Sumeru,Unbranded frozen packs if verified,,4,0,4
 Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen spinach/broccoli,leaf spinach; florets,Branded + unbranded,2,Sumeru; Safal,Unbranded frozen packs if verified,,4,0,4
-Grocery & Kitchen,"Atta, Rice & Dal",Atta,Whole wheat atta,regular; chakki; multigrain,Branded + unbranded,7,Aashirvaad; Pillsbury; Fortune; Patanjali; Annapurna; Nature Fresh; Organic Tattva,Loose chakki-milled whole wheat,,5,4,1
+Grocery & Kitchen,"Atta, Rice & Dal",Atta,Whole wheat atta,regular; chakki; multigrain,Branded + unbranded,7,Aashirvaad; Pillsbury; Fortune; Patanjali; Annapurna; Nature Fresh; Organic Tattva,Loose chakki-milled whole wheat,,8,4,4
 Grocery & Kitchen,"Atta, Rice & Dal",Atta,Specialty wheat flour,sharbati; high-fibre,Branded + unbranded,4,Aashirvaad; Pillsbury; Fortune; 24 Mantra Organic,Loose specialty wheat flour,,1,0,1
 Grocery & Kitchen,"Atta, Rice & Dal",Atta,Multigrain atta,wheat + millet mix,Branded + unbranded,4,Aashirvaad; Pillsbury; Fortune; Patanjali,Local fresh-milled multigrain flour,,0,0,0
-Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Sona Masoori,raw; steam; aged,Branded + unbranded,5,Daawat; Fortune; India Gate; bb Royal; Lal Qilla,Loose Telangana/Andhra Sona Masoori,,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,HMT rice,raw; steam,Unbranded only,0,,Loose HMT,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Kolam/surti kolam,regular; aged,Branded + unbranded,1,bb Royal,Loose kolam,,1,0,1
-Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Pon ni/Ponni,raw; boiled,Branded + unbranded,1,Double Horse,Loose Ponni,,1,1,0
+Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Sona Masoori,raw; steam; aged,Branded + unbranded,5,Daawat; Fortune; India Gate; bb Royal; Lal Qilla,Loose Telangana/Andhra Sona Masoori,,5,1,4
+Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,HMT rice,raw; steam,Unbranded only,0,,Loose HMT,,4,0,4
+Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Kolam/surti kolam,regular; aged,Branded + unbranded,1,bb Royal,Loose kolam,,2,0,2
+Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Pon ni/Ponni,raw; boiled,Branded + unbranded,1,Double Horse,Loose Ponni,,2,1,1
 Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Local premium rice,Telangana fine rice; daily-use white rice,Unbranded only,0,,Loose graded local rice,,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal",Rice,Basmati,classic; everyday; 1121,Branded + unbranded,7,India Gate; Daawat; Lal Qilla; Kohinoor; Fortune; Tilda; Patanjali,Loose graded basmati,,0,0,0
-Grocery & Kitchen,"Atta, Rice & Dal",Rice,Brown rice,basmati; non-basmati,Branded + unbranded,4,India Gate; Daawat; 24 Mantra Organic; bb Royal,Loose brown rice,,4,3,1
-Grocery & Kitchen,"Atta, Rice & Dal",Rice,Rice for idli/dosa,idli rice; parboiled,Branded + unbranded,2,Double Horse; bb Royal,Loose idli rice,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal",Rice,Red/black rice,red matta; black rice,Branded + unbranded,2,24 Mantra Organic; Organic Tattva,Loose specialty rice,Yes,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal",Dal,Toor/arhar dal,regular; premium,Branded + unbranded,5,Tata Sampann; Fortune; 24 Mantra Organic; Organic Tattva; bb Royal,Loose toor dal by grade,,3,2,1
-Grocery & Kitchen,"Atta, Rice & Dal",Dal,Moong dal,split yellow; split green; whole green,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose moong,,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal",Dal,Masoor dal,split red; whole,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose masoor,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal",Dal,Urad dal,split white; whole black; split black,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose urad,,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal",Dal,Chana dal,split Bengal gram,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose chana dal,,2,1,1
+Grocery & Kitchen,"Atta, Rice & Dal",Rice,Basmati,classic; everyday; 1121,Branded + unbranded,7,India Gate; Daawat; Lal Qilla; Kohinoor; Fortune; Tilda; Patanjali,Loose graded basmati,,2,0,2
+Grocery & Kitchen,"Atta, Rice & Dal",Rice,Brown rice,basmati; non-basmati,Branded + unbranded,4,India Gate; Daawat; 24 Mantra Organic; bb Royal,Loose brown rice,,7,3,4
+Grocery & Kitchen,"Atta, Rice & Dal",Rice,Rice for idli/dosa,idli rice; parboiled,Branded + unbranded,2,Double Horse; bb Royal,Loose idli rice,,4,0,4
+Grocery & Kitchen,"Atta, Rice & Dal",Rice,Red/black rice,red matta; black rice,Branded + unbranded,2,24 Mantra Organic; Organic Tattva,Loose specialty rice,Yes,4,0,4
+Grocery & Kitchen,"Atta, Rice & Dal",Dal,Toor/arhar dal,regular; premium,Branded + unbranded,5,Tata Sampann; Fortune; 24 Mantra Organic; Organic Tattva; bb Royal,Loose toor dal by grade,,4,3,1
+Grocery & Kitchen,"Atta, Rice & Dal",Dal,Moong dal,split yellow; split green; whole green,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose moong,,4,1,3
+Grocery & Kitchen,"Atta, Rice & Dal",Dal,Masoor dal,split red; whole,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose masoor,,4,0,4
+Grocery & Kitchen,"Atta, Rice & Dal",Dal,Urad dal,split white; whole black; split black,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose urad,,5,1,4
+Grocery & Kitchen,"Atta, Rice & Dal",Dal,Chana dal,split Bengal gram,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose chana dal,,3,1,2
 Grocery & Kitchen,"Atta, Rice & Dal",Dal,Other pulses,horse gram; cowpea; moth beans,Branded + unbranded,1,24 Mantra Organic,Loose pulses,,3,0,3
-Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Besan,regular; coarse,Branded + unbranded,5,Fortune; Aashirvaad; Rajdhani; 24 Mantra Organic; Patanjali,Loose gram flour,,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Sooji/rava,fine; coarse; roasted,Branded + unbranded,5,Aashirvaad; Fortune; Bambino; MTR; Double Horse,Loose semolina,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Maida,all-purpose; bakery grade,Branded + unbranded,3,Aashirvaad; Fortune; Pillsbury,Loose refined wheat flour,,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Rice flour,regular; fine,Branded + unbranded,3,Double Horse; MTR; 24 Mantra Organic,Loose rice flour,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Corn flour/corn starch,regular,Branded + unbranded,3,Weikfield; Brown & Polson; Blue Bird,Loose food-grade starch,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Rajma,chitra; red; Jammu,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose rajma,,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Kabuli chana,small; bold/large,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose kabuli chana,,2,1,1
+Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Besan,regular; coarse,Branded + unbranded,5,Fortune; Aashirvaad; Rajdhani; 24 Mantra Organic; Patanjali,Loose gram flour,,4,1,3
+Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Sooji/rava,fine; coarse; roasted,Branded + unbranded,5,Aashirvaad; Fortune; Bambino; MTR; Double Horse,Loose semolina,,5,0,5
+Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Maida,all-purpose; bakery grade,Branded + unbranded,3,Aashirvaad; Fortune; Pillsbury,Loose refined wheat flour,,4,1,3
+Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Rice flour,regular; fine,Branded + unbranded,3,Double Horse; MTR; 24 Mantra Organic,Loose rice flour,,4,0,4
+Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Corn flour/corn starch,regular,Branded + unbranded,3,Weikfield; Brown & Polson; Blue Bird,Loose food-grade starch,,3,0,3
+Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Rajma,chitra; red; Jammu,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose rajma,,5,1,4
+Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Kabuli chana,small; bold/large,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose kabuli chana,,4,1,3
 Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Kala chana,regular; bold,Branded + unbranded,3,Tata Sampann; Fortune; Organic Tattva,Loose brown chickpea,,2,1,1
 Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Lobia/black-eyed peas,regular,Branded + unbranded,2,24 Mantra Organic; bb Royal,Loose cowpea,Yes,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",White peas,whole; split,Branded + unbranded,1,bb Royal,Loose dried peas,,1,0,1
-Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Soya chunks,mini; regular; granules,Branded + unbranded,3,Nutrela; Fortune; Patanjali,Loose food-grade soya chunks where traceable,,2,2,0
-Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Millets,ragi; jowar; bajra,Branded + unbranded,4,Manna; 24 Mantra Organic; Tata Soulfull; Organic Tattva,Loose millet grain,Yes,4,1,3
+Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",White peas,whole; split,Branded + unbranded,1,bb Royal,Loose dried peas,,3,0,3
+Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Soya chunks,mini; regular; granules,Branded + unbranded,3,Nutrela; Fortune; Patanjali,Loose food-grade soya chunks where traceable,,5,2,3
+Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Millets,ragi; jowar; bajra,Branded + unbranded,4,Manna; 24 Mantra Organic; Tata Soulfull; Organic Tattva,Loose millet grain,Yes,10,1,9
 Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Millet flours,ragi; jowar; bajra,Branded + unbranded,3,Manna; 24 Mantra Organic; Organic Tattva,Fresh-milled loose flour,,0,0,0
 Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Other flour,makki; kuttu; singhara,Branded + unbranded,3,Rajdhani; 24 Mantra Organic; Patanjali,Loose specialty flour,,3,2,1
-Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Multimillet mix,mixed grain; dosa/idli mix,Branded + unbranded,3,Manna; Tata Soulfull; Slurrp Farm,Fresh-milled millet blends,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic wheat flour,whole wheat; multigrain,Branded + unbranded,4,24 Mantra Organic; Organic Tattva; Natureland Organics; Phalada Pure & Sure,Certified organic loose/repacked only,Yes,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic rice,sona masoori; brown; basmati,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk rice,Yes,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic pulses,toor; moong; chana,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk pulses,Yes,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic grains/millets,ragi; jowar; quinoa,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk grain,Yes,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Poha/flattened rice,thin; medium; thick,Branded + unbranded,4,Tata Sampann; 24 Mantra Organic; bb Royal; Double Horse,Loose graded poha,Yes,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Daliya/broken wheat,fine; coarse,Branded + unbranded,4,Tata Sampann; Rajdhani; Manna; 24 Mantra Organic,Loose daliya,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Sabudana,small; medium/large,Branded + unbranded,3,Rajdhani; Tata Sampann; 24 Mantra Organic,Loose tapioca pearls,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Puffed rice/murmura,plain; premium,Branded + unbranded,1,Haldiram's,Loose murmura,,1,0,1
-Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Rice flakes/millet flakes,red poha; ragi flakes,Branded + unbranded,3,Manna; 24 Mantra Organic; Double Horse,Loose graded flakes,Yes,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sabja/basil seeds,regular,Branded + unbranded,2,Organic Tattva; 24 Mantra Organic,Loose cleaned sabja,Yes,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sattu,roasted gram; multigrain,Branded + unbranded,3,Rajdhani; Patanjali; 24 Mantra Organic,Loose roasted-gram flour,,2,1,1
-Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Ragi/jowar drinks base,malted mix; plain flour,Branded + unbranded,3,Manna; Slurrp Farm; Tata Soulfull,Loose flour,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Roasted chana,whole; split,Branded + unbranded,1,Haldiram's,Loose roasted gram,,1,0,1
+Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Multimillet mix,mixed grain; dosa/idli mix,Branded + unbranded,3,Manna; Tata Soulfull; Slurrp Farm,Fresh-milled millet blends,,4,0,4
+Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic wheat flour,whole wheat; multigrain,Branded + unbranded,4,24 Mantra Organic; Organic Tattva; Natureland Organics; Phalada Pure & Sure,Certified organic loose/repacked only,Yes,3,0,3
+Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic rice,sona masoori; brown; basmati,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk rice,Yes,4,1,3
+Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic pulses,toor; moong; chana,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk pulses,Yes,4,1,3
+Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic grains/millets,ragi; jowar; quinoa,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk grain,Yes,5,0,5
+Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Poha/flattened rice,thin; medium; thick,Branded + unbranded,4,Tata Sampann; 24 Mantra Organic; bb Royal; Double Horse,Loose graded poha,Yes,5,1,4
+Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Daliya/broken wheat,fine; coarse,Branded + unbranded,4,Tata Sampann; Rajdhani; Manna; 24 Mantra Organic,Loose daliya,,4,0,4
+Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Sabudana,small; medium/large,Branded + unbranded,3,Rajdhani; Tata Sampann; 24 Mantra Organic,Loose tapioca pearls,,4,0,4
+Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Puffed rice/murmura,plain; premium,Branded + unbranded,1,Haldiram's,Loose murmura,,2,0,2
+Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Rice flakes/millet flakes,red poha; ragi flakes,Branded + unbranded,3,Manna; 24 Mantra Organic; Double Horse,Loose graded flakes,Yes,4,0,4
+Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sabja/basil seeds,regular,Branded + unbranded,2,Organic Tattva; 24 Mantra Organic,Loose cleaned sabja,Yes,3,0,3
+Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sattu,roasted gram; multigrain,Branded + unbranded,3,Rajdhani; Patanjali; 24 Mantra Organic,Loose roasted-gram flour,,4,1,3
+Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Ragi/jowar drinks base,malted mix; plain flour,Branded + unbranded,3,Manna; Slurrp Farm; Tata Soulfull,Loose flour,,3,0,3
+Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Roasted chana,whole; split,Branded + unbranded,1,Haldiram's,Loose roasted gram,,2,0,2
 Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Jaggery for summer drinks,powder; block,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Dhampur Green,Loose jaggery,Yes,2,0,2
 Grocery & Kitchen,"Oil, Ghee & Masala",Oil,Sunflower oil,refined; high-oleic,Branded + unbranded,6,Fortune; Freedom; Gold Winner; Gemini; Saffola; Sundrop,"Unbranded edible oil only if legitimately packaged, tested and traceable",,2,2,0
 Grocery & Kitchen,"Oil, Ghee & Masala",Oil,Groundnut oil,refined; filtered; cold-pressed,Branded + unbranded,5,Fortune; Dhara; Gemini; Idhayam; Anveshan,Filtered/cold-pressed mill oil with compliant supply,,2,1,1

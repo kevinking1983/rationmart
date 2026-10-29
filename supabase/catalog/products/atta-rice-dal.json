@@ -2425,5 +2425,1964 @@
       }
     },
     "orderable": true
+  },
+  {
+    "slug": "chakki-atta-loose-1kg",
+    "name": "Chakki Atta (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-atta"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 5200,
+    "price": 4700,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Whole wheat flour stone-ground at the chakki and sold loose by weight. Use it for rotis, phulkas and parathas; transfer to an airtight tin and use within a few weeks.",
+    "tags": [
+      "chakki atta",
+      "whole wheat flour",
+      "gehu atta",
+      "godhuma pindi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Atta flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "sharbati-atta-loose-1kg",
+    "name": "Sharbati Atta (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-atta"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6500,
+    "price": 5900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Flour milled from sharbati wheat, sold loose by weight. Makes soft rotis and parathas; keep it in a sealed container in a cool, dry place.",
+    "tags": [
+      "sharbati atta",
+      "wheat flour",
+      "gehu atta",
+      "godhuma pindi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Atta flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-multigrain-atta-1kg",
+    "name": "Local Multigrain Atta",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-atta"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 8000,
+    "price": 7200,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Wheat flour fresh-milled with millets by a local chakki and sold unbranded by weight. Use for rotis and thepla; store airtight and finish within a month.",
+    "tags": [
+      "multigrain atta",
+      "mixed flour",
+      "wheat millet atta",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Atta flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "sona-masoori-raw-rice-loose-1kg",
+    "name": "Sona Masoori Raw Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-local-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 7000,
+    "price": 6300,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Light medium-grain raw Sona Masoori rice from Telangana and Andhra mills, sold loose. Ideal for daily meals with pappu and sambar; store in a closed bin.",
+    "tags": [
+      "sona masoori",
+      "raw rice",
+      "chawal",
+      "biyyam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sona Masuri"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "sona-masoori-steam-rice-loose-1kg",
+    "name": "Sona Masoori Steam Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-local-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 7200,
+    "price": 6500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Steam-processed Sona Masoori rice sold loose by weight; the grains stay separate after cooking. Good for plain rice and pulihora; keep in a dry, sealed container.",
+    "tags": [
+      "sona masoori",
+      "steam rice",
+      "chawal",
+      "biyyam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sona Masuri"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "aged-sona-masoori-rice-loose-1kg",
+    "name": "Aged Sona Masoori Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-local-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 8000,
+    "price": 7200,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Sona Masoori rice stored for a season before sale, sold loose. Aged grain cooks fluffier and less sticky; rinse well and store in a sealed bin away from damp.",
+    "tags": [
+      "old rice",
+      "aged sona masoori",
+      "purana chawal",
+      "biyyam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sona Masuri"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "kolam-rice-loose-1kg",
+    "name": "Kolam Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-local-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6800,
+    "price": 6100,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Small, slender kolam rice sold loose by weight for everyday rice, khichdi and curd rice. Rinse until the water runs clear and store in a closed bin.",
+    "tags": [
+      "kolam rice",
+      "surti kolam",
+      "chawal",
+      "biyyam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "aged-kolam-rice-loose-1kg",
+    "name": "Aged Kolam Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-local-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 7800,
+    "price": 7000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Kolam rice aged before milling and sold loose; the grains cook up separate and fluffy. Use for daily meals and pulao; keep it dry in an airtight container.",
+    "tags": [
+      "aged kolam",
+      "old rice",
+      "chawal",
+      "biyyam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "ponni-raw-rice-loose-1kg",
+    "name": "Ponni Raw Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-local-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6800,
+    "price": 6100,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Ponni raw rice, a South Indian medium-grain variety, sold loose by weight. Use for daily rice, pongal and lemon rice; store in a closed bin in a dry place.",
+    "tags": [
+      "ponni rice",
+      "raw rice",
+      "chawal",
+      "biyyam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "ponni-boiled-rice-loose-1kg",
+    "name": "Ponni Boiled Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-local-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6200,
+    "price": 5600,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Parboiled Ponni rice sold loose; the grains stay firm and separate with sambar and rasam. Soak for 20 minutes before cooking and store away from moisture.",
+    "tags": [
+      "ponni boiled rice",
+      "parboiled rice",
+      "ukda chawal",
+      "uppudu biyyam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Parboiled rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "basmati-rice-loose-1kg",
+    "name": "Basmati Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 13000,
+    "price": 11800,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Graded long-grain basmati rice sold loose by weight, for biryani, pulao and jeera rice. Soak for 30 minutes before cooking and keep in an airtight bin.",
+    "tags": [
+      "basmati",
+      "basmati chawal",
+      "biryani rice",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Basmati"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "everyday-basmati-rice-loose-1kg",
+    "name": "Everyday Basmati Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 9500,
+    "price": 8500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "A shorter, partly broken basmati grade sold loose for daily pulao, fried rice and khichdi. Rinse gently before cooking and store in a sealed container.",
+    "tags": [
+      "everyday basmati",
+      "tibar basmati",
+      "dubar basmati",
+      "chawal",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Basmati"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "1121-basmati-rice-loose-1kg",
+    "name": "1121 Basmati Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 16000,
+    "price": 14500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Extra-long 1121 basmati grains sold loose by weight; they lengthen well on cooking, which suits dum biryani. Soak 30 minutes first and store airtight.",
+    "tags": [
+      "1121 basmati",
+      "long grain basmati",
+      "biryani rice",
+      "basmati chawal",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Basmati"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "brown-basmati-rice-loose-1kg",
+    "name": "Brown Basmati Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Basmati rice with the bran layer left on, sold loose by weight. Soak for an hour and cook with more water than white rice; keep in a cool, airtight jar.",
+    "tags": [
+      "brown basmati",
+      "brown rice",
+      "chawal",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Brown rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "brown-rice-loose-1kg",
+    "name": "Brown Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 9500,
+    "price": 8500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Non-basmati brown rice with its bran intact, sold loose by weight. Soak before cooking for softer grains; the bran makes it best stored cool and used within a few months.",
+    "tags": [
+      "brown rice",
+      "unpolished rice",
+      "chawal",
+      "biyyam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Brown rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "idli-rice-loose-1kg",
+    "name": "Idli Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 5800,
+    "price": 5200,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Short-grain parboiled rice sold loose for grinding idli and dosa batter with urad dal. Soak for four to six hours before grinding; store dry in a closed bin.",
+    "tags": [
+      "idli rice",
+      "dosa rice",
+      "idli biyyam",
+      "parboiled rice",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Parboiled rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "parboiled-rice-loose-1kg",
+    "name": "Parboiled Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 5500,
+    "price": 4900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Parboiled boiled rice sold loose by weight; the grains stay firm and separate for everyday meals. Soak briefly before cooking and keep away from moisture.",
+    "tags": [
+      "boiled rice",
+      "parboiled rice",
+      "ukda chawal",
+      "uppudu biyyam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Parboiled rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "red-matta-rice-loose-1kg",
+    "name": "Red Matta Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 8500,
+    "price": 7600,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Kerala-style red matta rice with bold, reddish grains, sold loose. Soak for an hour and cook in plenty of water, draining the excess; store in a closed bin.",
+    "tags": [
+      "matta rice",
+      "red rice",
+      "rosematta",
+      "kerala rice",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Red rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "black-rice-loose-1kg",
+    "name": "Black Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rice"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 22000,
+    "price": 19500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Deep purple-black rice sold loose by weight, used for kheer, salads and pongal. Soak for a few hours before cooking and store in an airtight jar.",
+    "tags": [
+      "black rice",
+      "kavuni rice",
+      "chak hao",
+      "chawal",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Black rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "premium-toor-dal-loose-1kg",
+    "name": "Premium Toor Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-dal"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 21000,
+    "price": 18900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Top-grade split toor dal with even, well-sorted grains, sold loose by weight. For sambar, pappu and dal tadka; rinse well and store in an airtight jar.",
+    "tags": [
+      "toor dal",
+      "arhar dal",
+      "kandi pappu",
+      "tuvar dal",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pigeon pea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "moong-dal-loose-1kg",
+    "name": "Moong Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-dal"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 14000,
+    "price": 12500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Split and skinned yellow moong dal sold loose. Cooks quickly without soaking, for dal, khichdi, pesarattu and halwa; keep in a dry, airtight container.",
+    "tags": [
+      "moong dal",
+      "yellow moong",
+      "pesara pappu",
+      "mung dal",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Mung bean"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "split-green-moong-dal-loose-1kg",
+    "name": "Split Green Moong Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-dal"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 13500,
+    "price": 12000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Split green moong with the skin on (chilka), sold loose by weight. Use in dal, khichdi and pesarattu batter; soak for 30 minutes and store airtight.",
+    "tags": [
+      "moong chilka",
+      "green moong dal",
+      "pesara pappu",
+      "split green gram",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Mung bean"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "masoor-dal-loose-1kg",
+    "name": "Masoor Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-dal"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 11000,
+    "price": 9900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Split red lentils sold loose by weight; they cook soft in minutes for dal, soups and khichdi. Rinse before cooking and keep in an airtight jar.",
+    "tags": [
+      "masoor dal",
+      "red lentil",
+      "lal masoor",
+      "masoor pappu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Lentil"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "whole-masoor-loose-1kg",
+    "name": "Whole Masoor (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-dal"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 10500,
+    "price": 9400,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Whole brown lentils with the skin on, sold loose. Soak for a few hours, then pressure-cook for masoor curry or sprout them; store in a dry container.",
+    "tags": [
+      "sabut masoor",
+      "whole lentil",
+      "brown masoor",
+      "kali masoor",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Lentil"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "urad-dal-loose-1kg",
+    "name": "Urad Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-dal"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Split, skinned white urad dal sold loose by weight. Grind with rice for idli and dosa batter or use for vada and tadka; store airtight in a cool place.",
+    "tags": [
+      "urad dal",
+      "white urad",
+      "minapa pappu",
+      "dhuli urad",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Vigna mungo"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "whole-black-urad-loose-1kg",
+    "name": "Whole Black Urad (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-dal"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 13500,
+    "price": 12000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Whole black urad sold loose, the main pulse for dal makhani. Soak overnight and simmer slowly until creamy; keep in a dry, closed jar.",
+    "tags": [
+      "sabut urad",
+      "black gram",
+      "kali dal",
+      "minumulu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Vigna mungo"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "split-black-urad-dal-loose-1kg",
+    "name": "Split Black Urad Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-dal"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 14000,
+    "price": 12500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Split black urad with the skin on (chilka), sold loose by weight. Use in dal, vada and idli batter; soak for a few hours and store airtight.",
+    "tags": [
+      "urad chilka",
+      "black urad dal",
+      "minapa pappu",
+      "split black gram",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Vigna mungo"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "chana-dal-loose-1kg",
+    "name": "Chana Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-dal"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 10000,
+    "price": 8900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Split Bengal gram sold loose by weight for dal, tadka, vada and sweet fillings. Soak for an hour before cooking and store in an airtight container.",
+    "tags": [
+      "chana dal",
+      "bengal gram",
+      "senaga pappu",
+      "split chickpea",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chickpea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "besan-loose-1kg",
+    "name": "Besan (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-besan-sooji-maida"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 10000,
+    "price": 8900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Fine gram flour milled from chana dal, sold loose by weight. Use for pakoras, kadhi, cheela and sweets; sift before use and keep airtight to avoid lumps.",
+    "tags": [
+      "besan",
+      "gram flour",
+      "senaga pindi",
+      "chickpea flour",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Gram flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "coarse-besan-loose-1kg",
+    "name": "Coarse Besan (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-besan-sooji-maida"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 10500,
+    "price": 9400,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Coarsely ground gram flour sold loose, used for besan ladoo, mysore pak and crisp coatings. Roast slowly in ghee for sweets; store in a sealed jar.",
+    "tags": [
+      "coarse besan",
+      "ladoo besan",
+      "mota besan",
+      "senaga pindi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Gram flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "fine-sooji-loose-1kg",
+    "name": "Fine Sooji (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-besan-sooji-maida"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 5500,
+    "price": 4900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Fine wheat semolina sold loose by weight for halwa, rava dosa and kesari. Dry-roast before use for better flavour and store airtight in a cool place.",
+    "tags": [
+      "sooji",
+      "fine rava",
+      "bombay rava",
+      "semolina",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Semolina"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "coarse-sooji-loose-1kg",
+    "name": "Coarse Sooji (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-besan-sooji-maida"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 5500,
+    "price": 4900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Coarse wheat semolina sold loose, the usual choice for upma and rava idli. Roast lightly before cooking; keep in a sealed container away from moisture.",
+    "tags": [
+      "upma rava",
+      "coarse sooji",
+      "mota rava",
+      "semolina",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Semolina"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "roasted-rava-loose-1kg",
+    "name": "Roasted Rava (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-besan-sooji-maida"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6500,
+    "price": 5800,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Pre-roasted wheat semolina sold loose by weight, ready for quick upma, kesari and rava idli. Store in an airtight jar and use within a few weeks.",
+    "tags": [
+      "roasted rava",
+      "roasted sooji",
+      "upma rava",
+      "semolina",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Semolina"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "maida-loose-1kg",
+    "name": "Maida (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-besan-sooji-maida"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 5000,
+    "price": 4500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Refined wheat flour sold loose by weight for parottas, puris, samosas and home baking. Sift before use and store in a dry, airtight container.",
+    "tags": [
+      "maida",
+      "all purpose flour",
+      "refined flour",
+      "maida pindi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Maida flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "bakery-maida-loose-1kg",
+    "name": "Bakery Maida (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-besan-sooji-maida"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 4800,
+    "price": 4300,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Bakery-grade refined wheat flour sold loose, as used by local bakers for bread, buns and puffs. Sift before use and keep sealed in a cool, dry place.",
+    "tags": [
+      "bakery maida",
+      "baking flour",
+      "refined flour",
+      "maida",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Maida flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "rice-flour-loose-1kg",
+    "name": "Rice Flour (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-besan-sooji-maida"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 5500,
+    "price": 4900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Rice flour sold loose by weight for murukku, chakli, rice rotis and crisp batters. Store in an airtight container and use within a couple of months.",
+    "tags": [
+      "rice flour",
+      "chawal ka atta",
+      "biyyam pindi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Rice flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "fine-rice-flour-loose-1kg",
+    "name": "Fine Rice Flour (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-besan-sooji-maida"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6000,
+    "price": 5400,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Finely milled rice flour sold loose, for idiyappam, kozhukattai, appam and smooth batters. Sift before use and keep it dry in a sealed jar.",
+    "tags": [
+      "fine rice flour",
+      "idiyappam flour",
+      "biyyam pindi",
+      "chawal atta",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Rice flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "corn-starch-loose-1kg",
+    "name": "Corn Starch (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-besan-sooji-maida"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 9000,
+    "price": 8000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Food-grade maize starch sold loose by weight for thickening soups and gravies and for crisp coatings. Mix with cold water before adding to hot liquid; store airtight.",
+    "tags": [
+      "corn starch",
+      "corn flour",
+      "makai starch",
+      "thickener",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Corn starch"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "chitra-rajma-loose-1kg",
+    "name": "Chitra Rajma (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rajma-chole-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Speckled chitra rajma sold loose; the beans cook soft and creamy for rajma chawal. Soak overnight and pressure-cook well; store in an airtight jar.",
+    "tags": [
+      "chitra rajma",
+      "speckled kidney beans",
+      "rajma",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pinto bean"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "red-rajma-loose-1kg",
+    "name": "Red Rajma (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rajma-chole-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 15500,
+    "price": 13900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Dark red kidney beans sold loose by weight for rajma masala and salads. Soak overnight, discard the water and pressure-cook thoroughly; keep in a dry jar.",
+    "tags": [
+      "red rajma",
+      "kidney beans",
+      "rajma",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Kidney bean"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "jammu-rajma-loose-1kg",
+    "name": "Jammu Rajma (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rajma-chole-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 20000,
+    "price": 18000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Small, dark Jammu-type rajma sold loose; it cooks quickly into a thick gravy. Soak overnight and pressure-cook until soft; store in an airtight container.",
+    "tags": [
+      "jammu rajma",
+      "small rajma",
+      "kidney beans",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Kidney bean"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "kabuli-chana-loose-1kg",
+    "name": "Kabuli Chana (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rajma-chole-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 13000,
+    "price": 11500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Cream-coloured kabuli chana sold loose by weight for chole, salads and sundal. Soak overnight and pressure-cook until tender; store in a dry jar.",
+    "tags": [
+      "kabuli chana",
+      "chole",
+      "white chickpeas",
+      "kabuli senagalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chickpea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "bold-kabuli-chana-loose-1kg",
+    "name": "Bold Kabuli Chana (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rajma-chole-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 16000,
+    "price": 14500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Large, bold kabuli chana sold loose, chosen for chole and hummus where big grains matter. Soak overnight before cooking and keep in an airtight container.",
+    "tags": [
+      "bold kabuli chana",
+      "large chickpeas",
+      "chole",
+      "kabuli senagalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chickpea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "white-peas-loose-1kg",
+    "name": "White Peas (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rajma-chole-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 8500,
+    "price": 7600,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Whole dried white peas (safed matar) sold loose for ragda, chaat and curries. Soak overnight and pressure-cook until soft; store in a dry jar.",
+    "tags": [
+      "white peas",
+      "safed matar",
+      "dried peas",
+      "ragda peas",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "split-white-peas-loose-1kg",
+    "name": "Split White Peas (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rajma-chole-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 9000,
+    "price": 8000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Split dried white peas sold loose by weight for dal, soups and ghugni. Soak for an hour to cut cooking time and store in an airtight container.",
+    "tags": [
+      "split peas",
+      "matar dal",
+      "safed matar dal",
+      "dried peas",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Split pea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "soya-chunks-loose-1kg",
+    "name": "Soya Chunks (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rajma-chole-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 14000,
+    "price": 12500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Food-grade soya chunks sold loose from batch-traceable sacks. Soak in hot water, squeeze and add to curries, pulao and biryani; keep in an airtight jar.",
+    "tags": [
+      "soya chunks",
+      "soya badi",
+      "meal maker",
+      "soy nuggets",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Textured vegetable protein"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "mini-soya-chunks-loose-1kg",
+    "name": "Mini Soya Chunks (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rajma-chole-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 14500,
+    "price": 12900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Small food-grade soya chunks sold loose from batch-traceable sacks; they soften fast for curries, upma and fried rice. Store sealed in a dry place.",
+    "tags": [
+      "mini soya chunks",
+      "soya badi",
+      "meal maker",
+      "soy nuggets",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Textured vegetable protein"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "soya-granules-loose-1kg",
+    "name": "Soya Granules (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-rajma-chole-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 14500,
+    "price": 12900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Food-grade soya granules sold loose from batch-traceable sacks, used like mince in keema, bhurji and parathas. Soak briefly and keep the rest airtight.",
+    "tags": [
+      "soya granules",
+      "soya keema",
+      "meal maker granules",
+      "soy mince",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Textured vegetable protein"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "ragi-loose-1kg",
+    "name": "Ragi (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-millet-other-flours"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6500,
+    "price": 5800,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Cleaned whole finger millet sold loose by weight. Wash and dry, then mill for ragi flour or sprout it for malt; store in a closed bin away from damp.",
+    "tags": [
+      "ragi",
+      "finger millet",
+      "ragulu",
+      "nachni",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Finger millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "jowar-loose-1kg",
+    "name": "Jowar (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-millet-other-flours"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6000,
+    "price": 5400,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Cleaned whole jowar grain sold loose by weight. Mill it for rotis or cook it whole like rice in salads and khichdi; store in a cool, dry bin.",
+    "tags": [
+      "jowar",
+      "sorghum",
+      "jonnalu",
+      "jola",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sorghum"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "bajra-loose-1kg",
+    "name": "Bajra (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-millet-other-flours"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 5500,
+    "price": 4900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Cleaned whole pearl millet sold loose by weight, milled for bajra rotis or cooked into khichdi. Keep in a cool place and use within a few months.",
+    "tags": [
+      "bajra",
+      "pearl millet",
+      "sajjalu",
+      "kambu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pearl millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "ragi-flour-loose-1kg",
+    "name": "Ragi Flour (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-millet-other-flours"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 7500,
+    "price": 6700,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Fresh-milled finger millet flour sold loose by weight for ragi mudde, rotis, dosa and porridge. Store airtight in a cool place and use within a month.",
+    "tags": [
+      "ragi flour",
+      "ragi pindi",
+      "nachni atta",
+      "finger millet flour",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Finger millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "jowar-flour-loose-1kg",
+    "name": "Jowar Flour (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-millet-other-flours"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 7000,
+    "price": 6300,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Fresh-milled jowar flour sold loose for jonna rotte, bhakri and thalipeeth. Knead with hot water for easier rolling; store airtight and use within a month.",
+    "tags": [
+      "jowar flour",
+      "jonna pindi",
+      "jowar atta",
+      "sorghum flour",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sorghum"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "bajra-flour-loose-1kg",
+    "name": "Bajra Flour (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-millet-other-flours"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6500,
+    "price": 5800,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Fresh-milled pearl millet flour sold loose by weight for bajra rotis and bhakri. It turns stale faster than wheat flour, so buy small and keep it airtight.",
+    "tags": [
+      "bajra flour",
+      "bajra atta",
+      "sajja pindi",
+      "pearl millet flour",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pearl millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-multimillet-atta-1kg",
+    "name": "Local Multimillet Atta",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-millet-other-flours"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 11000,
+    "price": 9900,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "A blend of millet flours fresh-milled by a local chakki and sold unbranded by weight. Use for rotis, dosa and porridge; store airtight and use within a month.",
+    "tags": [
+      "multimillet atta",
+      "millet flour mix",
+      "siridhanya pindi",
+      "mixed millet flour",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-millet-idli-dosa-mix-1kg",
+    "name": "Local Millet Idli Dosa Mix",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-millet-other-flours"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 13000,
+    "price": 11500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Millets and urad dal milled together by a local chakki and sold unbranded. Mix with water, rest and make idli or dosa; keep the dry mix airtight.",
+    "tags": [
+      "millet dosa mix",
+      "millet idli mix",
+      "siridhanya dosa",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-multigrain-atta-loose-1kg",
+    "name": "Organic Multigrain Atta (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 12000,
+    "price": 10800,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Multigrain flour from a certified organic supplier, repacked loose by weight. Use for rotis and parathas; store airtight in a cool place and use within a month.",
+    "tags": [
+      "organic multigrain atta",
+      "organic atta",
+      "mixed flour",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Atta flour"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-brown-rice-loose-1kg",
+    "name": "Organic Brown Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Brown rice from a certified organic supplier, sold loose by weight. Soak before cooking for softer grains and store cool in an airtight bin.",
+    "tags": [
+      "organic brown rice",
+      "brown rice",
+      "unpolished rice",
+      "chawal",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Brown rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-basmati-rice-loose-1kg",
+    "name": "Organic Basmati Rice (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 20000,
+    "price": 18000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Basmati rice from a certified organic supplier, sold loose by weight. Soak for 30 minutes before cooking pulao or biryani; keep in a sealed container.",
+    "tags": [
+      "organic basmati",
+      "basmati",
+      "chawal",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Basmati"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-moong-dal-loose-1kg",
+    "name": "Organic Moong Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 19000,
+    "price": 17000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Split yellow moong dal from a certified organic supplier, sold loose. Cooks quickly for dal and khichdi; store in an airtight jar away from moisture.",
+    "tags": [
+      "organic moong dal",
+      "moong dal",
+      "pesara pappu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Mung bean"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-chana-dal-loose-1kg",
+    "name": "Organic Chana Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Split Bengal gram from a certified organic supplier, sold loose by weight. Soak for an hour before cooking dal or vada; keep in an airtight container.",
+    "tags": [
+      "organic chana dal",
+      "chana dal",
+      "senaga pappu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chickpea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-ragi-loose-1kg",
+    "name": "Organic Ragi (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 10000,
+    "price": 9000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Whole finger millet from a certified organic supplier, sold loose. Mill it for flour or sprout it for malt; store in a closed bin in a dry place.",
+    "tags": [
+      "organic ragi",
+      "finger millet",
+      "ragulu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Finger millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-jowar-loose-1kg",
+    "name": "Organic Jowar (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 9500,
+    "price": 8500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Whole jowar from a certified organic supplier, sold loose by weight. Mill for rotis or cook whole like rice; keep in a cool, dry container.",
+    "tags": [
+      "organic jowar",
+      "sorghum",
+      "jonnalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sorghum"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-quinoa-loose-1kg",
+    "name": "Organic Quinoa (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-organics"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 60000,
+    "price": 54000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Quinoa from a certified organic supplier, sold loose by weight. Rinse well to remove bitterness, then cook like rice for salads and upma; store airtight.",
+    "tags": [
+      "organic quinoa",
+      "quinoa",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Quinoa"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "thin-poha-loose-1kg",
+    "name": "Thin Poha (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-poha-daliya-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6500,
+    "price": 5800,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Thin flattened rice sold loose by weight for chivda and quick no-cook snacks. Rinse only lightly as it softens fast; store in an airtight tin.",
+    "tags": [
+      "thin poha",
+      "patla poha",
+      "atukulu",
+      "aval",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Flattened rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "medium-poha-loose-1kg",
+    "name": "Medium Poha (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-poha-daliya-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6000,
+    "price": 5400,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Medium-thick flattened rice sold loose, the everyday choice for kanda poha and upma. Rinse, drain for a few minutes and cook; keep in a dry, closed jar.",
+    "tags": [
+      "poha",
+      "medium poha",
+      "atukulu",
+      "chivda",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Flattened rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "thick-poha-loose-1kg",
+    "name": "Thick Poha (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-poha-daliya-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6000,
+    "price": 5400,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Thick flattened rice sold loose by weight; it holds its shape for poha, atukula upma and fried snacks. Soak briefly before cooking and store airtight.",
+    "tags": [
+      "thick poha",
+      "jada poha",
+      "atukulu",
+      "aval",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Flattened rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "fine-daliya-loose-1kg",
+    "name": "Fine Daliya (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-poha-daliya-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6000,
+    "price": 5400,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Finely broken wheat sold loose by weight for porridge, upma and khichdi. Dry-roast before cooking for a nutty taste and store in a sealed jar.",
+    "tags": [
+      "daliya",
+      "broken wheat",
+      "godhuma rava",
+      "lapsi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bulgur"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "coarse-daliya-loose-1kg",
+    "name": "Coarse Daliya (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-poha-daliya-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 6000,
+    "price": 5400,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Coarsely broken wheat sold loose for pulao-style daliya, lapsi and pongal. Roast lightly and pressure-cook; keep it in an airtight container.",
+    "tags": [
+      "coarse daliya",
+      "broken wheat",
+      "godhuma rava",
+      "dalia",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bulgur"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "small-sabudana-loose-1kg",
+    "name": "Small Sabudana (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-poha-daliya-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 9000,
+    "price": 8000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Small tapioca pearls sold loose by weight for kheer, payasam and vrat recipes. Rinse and soak for a few hours before cooking; store dry in a closed jar.",
+    "tags": [
+      "sabudana",
+      "sago",
+      "saggubiyyam",
+      "javvarisi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Tapioca pearl"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "large-sabudana-loose-1kg",
+    "name": "Large Sabudana (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-poha-daliya-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 9500,
+    "price": 8500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Medium-large tapioca pearls sold loose, used for sabudana khichdi and vada. Soak overnight in just enough water to cover; keep the rest airtight.",
+    "tags": [
+      "large sabudana",
+      "sago",
+      "saggubiyyam",
+      "khichdi sabudana",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Tapioca pearl"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "murmura-loose-1kg",
+    "name": "Murmura (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-poha-daliya-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 8000,
+    "price": 7200,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Puffed rice sold loose by weight for bhel, jhal muri and laddoos. Keep it in an airtight tin so it stays crisp; warm in a dry pan if it softens.",
+    "tags": [
+      "murmura",
+      "puffed rice",
+      "borugulu",
+      "kurmura",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Puffed rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "red-poha-loose-1kg",
+    "name": "Red Poha (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-poha-daliya-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 10000,
+    "price": 9000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Flattened red rice sold loose by weight for poha, upma and sweet aval. Rinse briefly and drain before cooking; store in an airtight jar.",
+    "tags": [
+      "red poha",
+      "red aval",
+      "red atukulu",
+      "flattened red rice",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Flattened rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "ragi-flakes-loose-1kg",
+    "name": "Ragi Flakes (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-poha-daliya-others"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 16000,
+    "price": 14500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Flattened finger millet flakes sold loose for porridge, upma and chivda. Soak in warm milk or water for a few minutes; keep sealed so they stay crisp.",
+    "tags": [
+      "ragi flakes",
+      "finger millet flakes",
+      "ragi atukulu",
+      "nachni flakes",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Finger millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "sabja-seeds-loose-250g",
+    "name": "Sabja Seeds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-summer-specials"
+    ],
+    "unit_label": "250 g",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Cleaned sweet basil seeds sold loose by weight. Soak a teaspoon in water for 15 minutes until they swell, then add to falooda, sherbet or nimbu pani.",
+    "tags": [
+      "sabja",
+      "basil seeds",
+      "tukmaria",
+      "falooda seeds",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Ocimum basilicum"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "sattu-loose-1kg",
+    "name": "Sattu (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-summer-specials"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 12000,
+    "price": 10800,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Flour of roasted Bengal gram sold loose by weight. Whisk into cold water with salt and lemon for a summer drink, or use for litti and parathas; store airtight.",
+    "tags": [
+      "sattu",
+      "chana sattu",
+      "roasted gram flour",
+      "putnala pindi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sattu"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "multigrain-sattu-loose-1kg",
+    "name": "Multigrain Sattu (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-summer-specials"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 13000,
+    "price": 11500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Roasted gram milled with roasted barley and other grains, sold loose. Mix with water or buttermilk for a cooling drink; keep in a sealed jar.",
+    "tags": [
+      "multigrain sattu",
+      "jau chana sattu",
+      "sattu",
+      "roasted flour",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sattu"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "sprouted-ragi-flour-loose-1kg",
+    "name": "Sprouted Ragi Flour (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-summer-specials"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 16000,
+    "price": 14500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Ragi that is sprouted, dried and milled, sold loose as a base for ragi malt drinks. Cook with water or milk and sweeten with jaggery; store airtight.",
+    "tags": [
+      "ragi malt",
+      "sprouted ragi",
+      "ragi java",
+      "molakettina ragi pindi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Finger millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "roasted-chana-dal-loose-1kg",
+    "name": "Roasted Chana Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "atta-rice-dal-summer-specials"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 13000,
+    "price": 11500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Split, skinned roasted gram sold loose; grind into coconut chutney or sattu, or add to chivda. Store in an airtight container to keep it crisp.",
+    "tags": [
+      "putnalu",
+      "pottukadalai",
+      "roasted gram dal",
+      "dalia chana",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chickpea"
+    },
+    "orderable": true
   }
 ]
