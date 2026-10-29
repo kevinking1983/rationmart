@@ -1,3 +1,4 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -45,7 +46,7 @@ export default function PhoneScreen() {
   return (
     <Screen background={colors.primaryDark} keyboard padded={false}>
       <View style={styles.hero}>
-        <Typography variant="display" tone="onDark">RATION</Typography>
+        <Image source={require("../../../assets/images/logo.png")} style={styles.logo} contentFit="contain" accessibilityLabel="RATION" />
         <Typography variant="body" tone="onDark" style={styles.tagline}>
           Groceries and daily essentials, delivered in minutes.
         </Typography>
@@ -82,6 +83,7 @@ export default function PhoneScreen() {
 
 const styles = StyleSheet.create({
   hero: { flex: 1, justifyContent: "flex-end", padding: spacing.xxl, gap: spacing.sm },
+  logo: { width: 132, height: 132, marginBottom: spacing.sm },
   tagline: { opacity: 0.85 },
   sheet: {
     backgroundColor: colors.background,

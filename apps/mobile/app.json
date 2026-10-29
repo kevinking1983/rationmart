@@ -17,7 +17,7 @@
     "android": {
       "package": "com.zrainbowpride.ration",
       "adaptiveIcon": {
-        "backgroundColor": "#20543B",
+        "backgroundColor": "#00582F",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -36,9 +36,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#123C2D",
+          "backgroundColor": "#FFFCF6",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120
+          "imageWidth": 200
         }
       ],
       "@maplibre/maplibre-react-native",
