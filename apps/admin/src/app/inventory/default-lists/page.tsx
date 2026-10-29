@@ -206,8 +206,8 @@ export default function DefaultListsPage() {
           <h1 className="text-2xl font-bold">Default lists</h1>
           <p className="text-sm text-muted">
             The starting listing for each section. A new location starts from its section&apos;s <strong>active</strong> list (the whole RATION catalogue while that list is empty),
-            and a location can add what it is missing from the list on its Inventory page. Each location then changes its own listing; changing a list here never changes a
-            location. The <strong>backup</strong> list is a safety copy you can restore from.
+            and on a location&apos;s Inventory page, <strong>Use the default list</strong> adds what it is missing, fits it to the list or replaces its inventory with the list.
+            Each location then changes its own listing; changing a list here never changes a location by itself. The <strong>backup</strong> list is a safety copy you can restore from.
           </p>
         </div>
         <Select label="List" value={picked} onChange={(e) => { setPicked(e.target.value); setSelected(new Set()); setPage(0); setMessage(null); }}>

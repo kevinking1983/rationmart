@@ -4,9 +4,10 @@ import type { BulkAction, ListingImportRow, ListingRow, ProductRow, ShopCategory
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 
+import { DefaultListPanel } from "@/components/default-list-panel";
 import { useListing } from "@/components/listing";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
-import { admin, defaultLists, describeWorkError, partner, qk } from "@/lib/api";
+import { admin, describeWorkError, partner, qk } from "@/lib/api";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -333,7 +334,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [adding, setAdding] = useState<"" | "catalogue" | "own">("");
+  const [adding, setAdding] = useState<"" | "catalogue" | "own" | "list">("");
   const [message, setMessage] = useState<{ text: string; errors?: string[]; tone: "success" | "danger" } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const refresh = () => {
@@ -400,12 +401,6 @@ export function ListingManager({ store }: { store: ListingStore }) {
   const fill = useMutation({
     mutationFn: () => partner.fillCatalogue(storeId),
     onSuccess: (n) => { setMessage({ text: `${n} RATION product${n === 1 ? "" : "s"} added at RATION's price, with no stock.`, tone: "success" }); refresh(); },
-    onError: (e) => setMessage({ text: describeWorkError(e), tone: "danger" }),
-  });
-  const fromList = useQuery({ queryKey: ["location-default-list", storeId], queryFn: () => defaultLists.forLocation(storeId) });
-  const fillList = useMutation({
-    mutationFn: () => defaultLists.fillLocation(storeId),
-    onSuccess: (n) => { setMessage({ text: `${n} product${n === 1 ? "" : "s"} added from the default list, with its prices and no stock.`, tone: "success" }); refresh(); },
     onError: (e) => setMessage({ text: describeWorkError(e), tone: "danger" }),
   });
   const clear = useMutation({
@@ -515,11 +510,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
             + Add all {missing} RATION products not here
           </Button>
         ) : null}
-        {fromList.data?.missing ? (
-          <Button size="sm" variant="secondary" loading={fillList.isPending} onClick={() => confirm(`Add the ${fromList.data.missing} product${fromList.data.missing === 1 ? "" : "s"} on the ${shop ? "B2B" : store.kind === "godown" ? "2-day" : "10-minute"} default list that this inventory does not have? They come with the list's price and offered setting, and no stock. Products already here stay as they are.`) && fillList.mutate()}>
-            + Add {fromList.data.missing} from the default list
-          </Button>
-        ) : null}
+        <Button size="sm" variant={adding === "list" ? "primary" : "secondary"} onClick={() => setAdding(adding === "list" ? "" : "list")}>Use the default list</Button>
         <Button size="sm" variant="danger" loading={clear.isPending} disabled={!all.length} onClick={askClear}>Clear all</Button>
         <span className="ml-auto" />
         <Button size="sm" variant="secondary" onClick={downloadSample}>Sample CSV</Button>
@@ -533,6 +524,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
       </p>
 
       {adding === "catalogue" ? <AddProduct storeId={storeId} listed={listed} onSaved={refresh} /> : null}
+      {adding === "list" ? <DefaultListPanel storeId={storeId} storeName={store.name} adminUser={adminUser} onDone={(text, tone) => { setMessage({ text, tone }); setSelected(new Set()); refresh(); }} /> : null}
       {adding === "own" && shop ? <AddOwnItem storeId={storeId} keepsStock={keepsStock} shelves={shelves} onSaved={refresh} /> : null}
 
       {message ? (

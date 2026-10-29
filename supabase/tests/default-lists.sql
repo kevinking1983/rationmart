@@ -1,5 +1,6 @@
 -- Runs after the other tests. Default lists: the six lists, copying from listings, editing, new
--- locations starting from the active list, and a location adding what it is missing.
+-- locations starting from the active list, a location adding what it is missing, and fitting a
+-- location to the list (fit and replace).
 \set ON_ERROR_STOP on
 do $$
 declare
@@ -10,6 +11,8 @@ declare
   v_dal uuid := (select id from public.products where slug = 'toor-dal');
   v_milk uuid := (select id from public.products where slug = 'toned-milk');
   v_new uuid;
+  v_other uuid;
+  v_held uuid;
   v jsonb;
   n integer;
 begin
@@ -99,6 +102,41 @@ begin
   update public.stores set kind = 'retailer' where id = v_new;
   if (select count(*) from public.inventory where store_id = v_new) <= 2 then raise exception 'a shop with an empty list should get the catalogue'; end if;
   if public.partner_fill_default_list(v_shop) <> 0 then raise exception 'empty list should add nothing'; end if;
+
+  -- Fit and replace: the shop now has the whole catalogue; its list is dal (₹9) and milk (not offered,
+  -- as the shop has it already).
+  begin
+    perform public.partner_apply_default_list(v_new, 'fit');
+    raise exception 'applied an empty list';
+  exception when others then
+    if sqlerrm <> 'LIST_EMPTY' then raise; end if;
+  end;
+  perform public.admin_replace_default_list('retailer', 'active', 'list', null, 'dark_store', 'active');
+  v_other := (select product_id from public.inventory where store_id = v_new and product_id not in (v_dal, v_milk) order by product_id limit 1);
+  v_held := (select product_id from public.inventory where store_id = v_new and product_id not in (v_dal, v_milk, v_other) order by product_id limit 1);
+  update public.inventory set quantity = 5 where store_id = v_new and product_id = v_dal;
+  update public.inventory set quantity = 3 where store_id = v_new and product_id = v_other;
+  update public.inventory set quantity = 2, reserved = 1 where store_id = v_new and product_id = v_held;
+  n := (select count(*) from public.inventory where store_id = v_new);
+  v := public.location_default_list(v_new);
+  if (v->>'missing')::int <> 0 or (v->>'to_update')::int <> 1 or (v->>'not_on_list')::int <> n - 2 or (v->>'not_on_list_held')::int <> 1 or (v->>'not_on_list_stock')::int <> 1 then
+    raise exception 'preview wrong: %', v;
+  end if;
+  v := public.partner_apply_default_list(v_new, 'fit');
+  if (v->>'added')::int <> 0 or (v->>'updated')::int <> 1 or (v->>'stopped')::int <> n - 2 or (v->>'removed')::int <> 0 then raise exception 'fit wrong: %', v; end if;
+  if (select price_override from public.inventory where store_id = v_new and product_id = v_dal) <> 900
+     or (select listed from public.inventory where store_id = v_new and product_id = v_milk)
+     or (select listed or quantity <> 3 from public.inventory where store_id = v_new and product_id = v_other) then
+    raise exception 'fit did not set the list''s prices and stop the rest';
+  end if;
+  v := public.partner_apply_default_list(v_new, 'replace');
+  if (v->>'removed')::int <> n - 3 or (v->>'kept_for_orders')::int <> 1 then raise exception 'replace wrong: %', v; end if;
+  if (select count(*) from public.inventory where store_id = v_new) <> 3
+     or (select quantity from public.inventory where store_id = v_new and product_id = v_dal) <> 5
+     or (select listed from public.inventory where store_id = v_new and product_id = v_held) then
+    raise exception 'replace should keep the list''s stock and what orders hold (not offered)';
+  end if;
+  update public.inventory set reserved = 0 where store_id = v_new;
   delete from public.stores where id = v_new;
   raise notice 'default lists OK';
 end $$;

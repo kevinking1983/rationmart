@@ -43,6 +43,40 @@ export type DefaultListSource =
 
 export type DefaultListAction = "add" | "remove" | "offer" | "stop" | "price";
 
+/** A location next to its section's active list: what fitting it would change. */
+export interface LocationDefaultList {
+  section: DefaultListSection;
+  /** Products on the active list (active in the catalogue). */
+  products: number;
+  /** On the list, not at the location. */
+  missing: number;
+  /** At the location with another price or offered setting than the list's. */
+  to_update: number;
+  /** RATION products at the location that are not on the list. */
+  not_on_list: number;
+  not_on_list_offered: number;
+  /** Of those, held by open orders (a replace keeps them, not offered). */
+  not_on_list_held: number;
+  /** Of those, with stock a replace writes off. */
+  not_on_list_stock: number;
+  /** A shop's own items: never changed by the list. */
+  own_items: number;
+}
+
+/**
+ * fit: add what is missing, take the list's price and offered setting, stop offering RATION
+ * products not on the list. replace: the same, but RATION products not on the list are removed
+ * (stock written off) except what open orders hold. Stock of list products stays either way.
+ */
+export type ApplyDefaultListMode = "fit" | "replace";
+export interface ApplyDefaultListResult {
+  added: number;
+  updated: number;
+  stopped: number;
+  removed: number;
+  kept_for_orders: number;
+}
+
 const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> => {
   const { data, error } = await p;
   if (error) throw error;
@@ -85,9 +119,12 @@ export const createDefaultListsApi = (client: Client) => ({
     return out;
   },
 
-  /** A location's console: its section's active list size and how many of those products it does not have. */
-  forLocation: async (storeId: string): Promise<{ section: DefaultListSection; products: number; missing: number }> =>
-    (await ok(client.rpc("location_default_list", { p_store_id: storeId }))) as unknown as { section: DefaultListSection; products: number; missing: number },
+  /** A location's console: its section's active list, and what fitting the location to it would change. */
+  forLocation: async (storeId: string): Promise<LocationDefaultList> => (await ok(client.rpc("location_default_list", { p_store_id: storeId }))) as unknown as LocationDefaultList,
+
+  /** Fits the location to its section's active list (see ApplyDefaultListMode). */
+  applyToLocation: async (storeId: string, mode: ApplyDefaultListMode): Promise<ApplyDefaultListResult> =>
+    (await ok(client.rpc("partner_apply_default_list", { p_store_id: storeId, p_mode: mode }))) as unknown as ApplyDefaultListResult,
 
   /** Adds the active list's products the location does not have (the list's price and offered state, no stock). */
   fillLocation: async (storeId: string): Promise<number> => ok(client.rpc("partner_fill_default_list", { p_store_id: storeId })),
