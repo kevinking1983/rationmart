@@ -9,6 +9,7 @@ import { BillSummary } from "@/components/checkout/BillSummary";
 import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
 import { CartLineRow } from "@/components/checkout/CartLineRow";
 import { OptionCard } from "@/components/checkout/OptionCard";
+import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { useBusinessProfile } from "@/lib/api/b2b";
@@ -319,6 +320,8 @@ export default function CartScreen() {
         {!addressId ? (
           <Button title="Add house / flat details" variant="ghost" fullWidth onPress={() => router.push("/location/form")} style={{ marginTop: spacing.xs }} />
         ) : null}
+
+        {b2b ? null : <View style={styles.section}><SubstitutionChoice /></View>}
 
         <Typography variant="heading" style={styles.section}>Payment</Typography>
         {b2b ? (

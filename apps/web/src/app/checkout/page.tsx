@@ -11,6 +11,7 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { Button, Card, TextField } from "@/components/ui";
 import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
+import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { analytics } from "@/lib/analytics";
 import { b2bApi, catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
 import { env } from "@/lib/env";
@@ -198,6 +199,7 @@ export default function CheckoutPage() {
         ) : null}
 
         {b2b ? null : <>
+        <Card><SubstitutionChoice /></Card>
         <Card>
           <h2 className="font-semibold">Coupon</h2>
           <div className="mt-2 flex gap-2">

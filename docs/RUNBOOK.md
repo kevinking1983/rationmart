@@ -347,7 +347,25 @@ Business Console > **Buying** (admins; RATION dark stores and godowns):
 - **Supplier scorecard**: on-time deliveries, average days late, fill rate, rejected units, open
   claims, credits, big price moves, and categories whose items all come from one supplier.
 
-## 15. Customer support
+## 15. Substitutions and what RATION remembers
+
+- **Product links** (Products > Product links, admins): the same item in another pack size, an
+  equivalent from another brand, or an item that goes with it. Candidates come from fixed rules
+  (same category, similar name or same brand); a person links them.
+- **Customers choose what happens if an item runs out** (at checkout and in What RATION remembers):
+  call me first, replace it with a similar item (up to a price limit, optionally same brand only),
+  or remove it. Items can be marked "never replace". Every order keeps the choice made when it was
+  placed.
+- **Store staff** packing an order press **Out of stock?** on a line: linked pack sizes and
+  equivalents in stock are listed, each saying whether the customer's choice allows it. Outside it
+  (or with "call me"), staff call the customer and tick that they agreed. Prepaid orders are never
+  charged more than the original line. The customer sees the replacement in their order timeline;
+  `substitution_events` records it.
+- **What RATION remembers** (app: Account; website: Account): the customer's choices, items never
+  to replace, and counts of their searches, views and cart changes, with **Clear my shopping
+  history** and **Forget all my preferences**.
+
+## 16. Customer support
 
 - Agents have the role **support** (testers.csv, or Business Console > People). They see the
   Support area only: inbox, tickets, and logging a ticket for someone who phoned or messaged.

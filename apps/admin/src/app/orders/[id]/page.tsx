@@ -3,10 +3,11 @@
 import { NEXT_STATUS, STATUS_LABEL } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { EditOrderPanel, OrderAdminLog, VoidOrderButton } from "@/components/order-admin";
 import { SimulationProgress } from "@/components/simulation";
+import { SubstitutePanel, prefText } from "@/components/substitute";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -52,6 +53,7 @@ export default function AdminOrderPage() {
     enabled: canAct && packing,
   });
   const [reported, setReported] = useState<Record<string, boolean>>({});
+  const [replacing, setReplacing] = useState<string | null>(null);
   const cantFind = useMutation({
     mutationFn: (itemId: string) => admin.stockChecks.reportCantFind(itemId),
     onSuccess: (_, itemId) => setReported((r) => ({ ...r, [itemId]: true })),
@@ -94,18 +96,24 @@ export default function AdminOrderPage() {
               // Pointers to ticket changes: which ticket changed this line, from what.
               const changes = (copy.data?.edits ?? []).flatMap((e) => e.lines.filter((l) => l.item_id === i.id).map((l) => ({ ...l, ticket: e.ticket_number })));
               return (
-                <li key={i.id} className="flex justify-between gap-3 py-2">
+                <Fragment key={i.id}>
+                <li className="flex justify-between gap-3 py-2">
                   <span className={i.quantity === 0 ? "text-muted line-through" : ""}>
                     {packing && bins.data?.get(i.product_id) ? <span className="mr-2 rounded bg-surface-muted px-1.5 font-mono text-xs">{bins.data.get(i.product_id)}</span> : null}
                     {i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span>
                   </span>
                   {packing && canAct && i.quantity > 0 ? (
-                    reported[i.id] ? <span className="text-xs text-muted">Reported</span>
-                      : <button className="text-xs text-danger underline" onClick={() => confirm(`Report that ${i.name} cannot be found on the rack? Stock does not change; it goes to Stock checks to be counted.`) && cantFind.mutate(i.id)}>Can&apos;t find</button>
+                    <span className="flex gap-2">
+                      {reported[i.id] ? <span className="text-xs text-muted">Reported</span>
+                        : <button className="text-xs text-danger underline" onClick={() => confirm(`Report that ${i.name} cannot be found on the rack? Stock does not change; it goes to Stock checks to be counted.`) && cantFind.mutate(i.id)}>Can&apos;t find</button>}
+                      {(i as { change?: string | null }).change !== "substitute" ? <button className="text-xs text-primary underline" onClick={() => setReplacing(replacing === i.id ? null : i.id)}>Out of stock?</button> : null}
+                    </span>
                   ) : null}
                   {changes.length ? <span className="ml-auto rounded-full bg-accent-tint px-2 py-0.5 text-xs text-gold-text">{changes.map((c) => `${c.from} → ${c.to} · ticket ${c.ticket}`).join("; ")}</span> : null}
                   <span>{formatInr(i.line_total)}</span>
                 </li>
+                {replacing === i.id ? <li><SubstitutePanel orderId={id} itemId={i.id} name={i.name} pref={o.substitution_pref as never} onClose={() => setReplacing(null)} /></li> : null}
+                </Fragment>
               );
             })}
           </ul>
@@ -123,6 +131,7 @@ export default function AdminOrderPage() {
               ) : null}
             </div>
           ) : null}
+          {packing ? <p className="mt-2 text-xs text-muted">If an item is out of stock, the customer chose: <b>{prefText(o.substitution_pref as never)}</b>.</p> : null}
           <div className="mt-2 space-y-1 border-t border-divider pt-2 text-sm">
             <p className="flex justify-between text-muted"><span>Subtotal</span><span>{formatInr(o.subtotal)}</span></p>
             {o.discount > 0 ? <p className="flex justify-between text-muted"><span>Discount {o.coupon_code ?? ""}</span><span>-{formatInr(o.discount)}</span></p> : null}

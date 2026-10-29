@@ -1,0 +1,70 @@
+"use client";
+
+import { DEFAULT_PREFERENCES } from "@ration/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+
+import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
+import { Button, Card, Spinner } from "@/components/ui";
+import { preferencesApi, queryKeys } from "@/lib/api";
+import { useAuth } from "@/stores/auth";
+
+/** What RATION remembers about your shopping: see it, change it, delete it. */
+export default function MemoryPage() {
+  const qc = useQueryClient();
+  const { status } = useAuth();
+  const userId = useAuth((s) => s.session?.user.id ?? "");
+  const memory = useQuery({ queryKey: queryKeys.memory(userId), queryFn: preferencesApi.memory, enabled: !!userId });
+  const prefs = useQuery({ queryKey: queryKeys.preferences(userId), queryFn: preferencesApi.get, enabled: !!userId });
+  const current = prefs.data ?? DEFAULT_PREFERENCES;
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: queryKeys.memory(userId) });
+    void qc.invalidateQueries({ queryKey: queryKeys.preferences(userId) });
+    void qc.invalidateQueries({ queryKey: ["never-substitute"] });
+  };
+  const save = useMutation({ mutationFn: preferencesApi.save, onSuccess: refresh });
+  const unpin = useMutation({ mutationFn: (productId: string) => preferencesApi.setNeverSubstitute(productId, false), onSuccess: refresh });
+  const clear = useMutation({ mutationFn: preferencesApi.clearHistory, onSuccess: refresh });
+  const forget = useMutation({ mutationFn: preferencesApi.forget, onSuccess: refresh });
+  if (status !== "signed_in") return <div className="py-10"><Card><p>Log in to see what RATION remembers. <Link href="/login" className="text-primary underline">Log in</Link></p></Card></div>;
+  const m = memory.data;
+
+  return (
+    <div className="max-w-2xl space-y-4 py-8">
+      <div>
+        <h1 className="text-2xl font-bold">What RATION remembers</h1>
+        <p className="text-sm text-muted">These are the only things RATION keeps about how you shop. Change or delete them any time.</p>
+      </div>
+      <Card>
+        <SubstitutionChoice title="If an item in your order runs out" />
+        <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+          <label htmlFor="limit" className="font-semibold">Price limit for a replacement</label>
+          <select id="limit" value={current.max_price_increase_pct} onChange={(e) => save.mutate({ ...current, max_price_increase_pct: Number(e.target.value) })} className="h-9 rounded-lg border border-border bg-surface px-2">
+            {[0, 5, 10, 15, 20, 30, 50].map((n) => <option key={n} value={n}>{n === 0 ? "Not more than the item" : `Up to ${n} % more`}</option>)}
+          </select>
+          <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-primary" checked={current.same_brand_only} onChange={(e) => save.mutate({ ...current, same_brand_only: e.target.checked })} />Same brand only</label>
+        </div>
+      </Card>
+      <Card>
+        <h2 className="font-semibold">Items never to replace</h2>
+        {m?.never_substitute.length ? (
+          <ul className="mt-2 divide-y divide-border text-sm">
+            {m.never_substitute.map((p) => <li key={p.product_id} className="flex items-center justify-between py-2"><span>{p.name} <span className="text-muted">· {p.unit_label}</span></span><button className="text-xs text-danger" onClick={() => unpin.mutate(p.product_id)}>Remove</button></li>)}
+          </ul>
+        ) : <p className="mt-1 text-sm text-muted">None. On a product page, tick &quot;Never replace this item&quot;.</p>}
+      </Card>
+      <Card>
+        <h2 className="font-semibold">Your shopping history</h2>
+        {memory.isLoading ? <Spinner /> : m ? (
+          <div className="mt-1 space-y-2 text-sm">
+            <p>{m.history.searches} searches, {m.history.views} product views and {m.history.cart_changes} cart changes, used only to improve what we stock and how RATION works.</p>
+            {m.history.recent_searches.length ? <p className="text-muted">Recent searches: {m.history.recent_searches.join(", ")}</p> : null}
+            <Button variant="secondary" loading={clear.isPending} onClick={() => confirm("Clear your shopping history? Searches, views and cart changes are deleted; orders are kept.") && clear.mutate()}>Clear my shopping history</Button>
+          </div>
+        ) : null}
+      </Card>
+      <Button variant="ghost" loading={forget.isPending} onClick={() => confirm("Forget your preferences? They go back to the defaults.") && forget.mutate()}>Forget all my preferences</Button>
+      <p className="text-xs text-muted">Your orders, addresses and payments are kept as the law requires; ask Help and support to delete your account.</p>
+    </div>
+  );
+}

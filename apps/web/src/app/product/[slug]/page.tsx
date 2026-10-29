@@ -9,6 +9,7 @@ import { useEffect, useMemo } from "react";
 import { AddButton, ProductImage, discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Empty, Spinner } from "@/components/ui";
+import { NeverReplace } from "@/components/preferences/SubstitutionChoice";
 import { analytics } from "@/lib/analytics";
 import { catalogApi, queryKeys } from "@/lib/api";
 import { useLocation } from "@/stores/location";
@@ -57,6 +58,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
         <p className="text-xs text-muted">Inclusive of all taxes</p>
         {isOutOfStock(p) ? <p className="mt-3 text-sm font-semibold text-danger">Out of stock at this store right now. Check back soon.</p> : null}
         <div className="mt-5"><AddButton product={p} /></div>
+        {section !== "b2b" ? <NeverReplace productId={p.id} /> : null}
         {p.orderable === false ? <p className="mt-3 text-sm text-muted">We are getting this ready for delivery. It will be available to order soon.</p> : null}
         {p.is_veg !== null ? <p className="mt-4 text-sm text-muted">{p.is_veg ? "🟢 Vegetarian" : "🔴 Non-vegetarian"}</p> : null}
         {p.description ? <section className="mt-6"><h2 className="font-semibold">About this product</h2><p className="mt-1 text-muted">{p.description}</p></section> : null}

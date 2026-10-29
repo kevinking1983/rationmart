@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDi
 
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { AddButton } from "@/components/catalog/AddButton";
+import { NeverReplace } from "@/components/preferences/NeverReplace";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
 import { Button, Screen, Typography } from "@/components/ui";
@@ -74,6 +75,7 @@ export default function ProductScreen() {
             </View>
             {p.orderable === false ? <Typography variant="caption" tone="muted">We are getting this ready for delivery. It will be available to order soon.</Typography> : null}
             {isOutOfStock(p) ? <Typography variant="label" tone="danger">Out of stock at this store right now. Check back soon.</Typography> : null}
+            {section !== "b2b" ? <NeverReplace productId={p.id} /> : null}
             {p.is_veg !== null ? (
               <View style={styles.row}>
                 <View style={[styles.vegMark, { borderColor: p.is_veg ? colors.success : colors.danger }]}>

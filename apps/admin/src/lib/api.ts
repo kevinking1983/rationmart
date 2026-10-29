@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 
 import { supabase } from "./supabase";
@@ -15,6 +15,7 @@ export const supportApi = createSupportApi(supabase);
 /** Admin-only: create, edit and void orders, the admin log, settings and ride simulations. */
 export const tools = createAdminToolsApi(supabase);
 export const purchasing = createPurchasingApi(supabase);
+export const subs = createSubstitutionsApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,
@@ -115,10 +116,13 @@ export const describeError = (e: unknown): string => {
     CANNOT_REMOVE_SELF: "You cannot remove yourself.",
     GSTIN_REQUIRED: "A B2B shop needs its GSTIN; it cannot be removed.",
     REASON_REQUIRED: "Enter the reason.",
+    NOT_AN_OPTION: "That item is not a linked option in stock here.",
     SHOP_ITEM: "That item belongs to another shop.",
   };
   const hasRole = /^ALREADY_HAS_ROLE:(\w+)$/.exec(m);
   if (hasRole) return `That number already has the ${ROLE_LABEL[hasRole[1]] ?? hasRole[1]} role. Change it in the list below instead.`;
+  const choice = /^CUSTOMER_CHOICE:(.+)$/.exec(m);
+  if (choice) return `${choice[1]}. Call the customer, and tick "the customer agreed on the phone" if they say yes.`;
   const reserved = /^STOCK_BELOW_RESERVED:(\d+)$/.exec(m);
   if (reserved) return `Stock cannot go below ${reserved[1]}, the quantity held for open orders.`;
   if (/delivery_slot_windows_store_id_start_time_key/.test(m)) return "This godown already has a slot starting at that time.";

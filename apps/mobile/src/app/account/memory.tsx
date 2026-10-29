@@ -1,0 +1,87 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack } from "expo-router";
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, View } from "react-native";
+
+import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
+import { Button, Screen, Typography } from "@/components/ui";
+import { colors, radius, spacing } from "@/constants/theme";
+import { preferencesApi } from "@/lib/api/preferences";
+import { queryKeys } from "@/lib/query";
+import { useAuth } from "@/stores/auth";
+import { DEFAULT_PREFERENCES } from "@ration/api";
+
+/** What RATION remembers about your shopping: see it, change it, delete it. */
+export default function MemoryScreen() {
+  const qc = useQueryClient();
+  const userId = useAuth((s) => s.session?.user.id ?? "");
+  const memory = useQuery({ queryKey: queryKeys.memory(userId), queryFn: preferencesApi.memory, enabled: !!userId });
+  const prefs = useQuery({ queryKey: queryKeys.preferences(userId), queryFn: preferencesApi.get, enabled: !!userId });
+  const current = prefs.data ?? DEFAULT_PREFERENCES;
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: queryKeys.memory(userId) });
+    void qc.invalidateQueries({ queryKey: queryKeys.preferences(userId) });
+    void qc.invalidateQueries({ queryKey: ["never-substitute"] });
+  };
+  const save = useMutation({ mutationFn: preferencesApi.save, onSuccess: refresh });
+  const unpin = useMutation({ mutationFn: (productId: string) => preferencesApi.setNeverSubstitute(productId, false), onSuccess: refresh });
+  const clear = useMutation({ mutationFn: preferencesApi.clearHistory, onSuccess: refresh });
+  const forget = useMutation({ mutationFn: preferencesApi.forget, onSuccess: refresh });
+  const m = memory.data;
+
+  return (
+    <Screen padded={false} edges={["bottom"]}>
+      <Stack.Screen options={{ title: "What RATION remembers" }} />
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Typography tone="muted">These are the only things RATION keeps about how you shop. Change or delete them any time.</Typography>
+
+        <View style={styles.card}>
+          <SubstitutionChoice title="If an item in your order runs out" />
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <Typography variant="label" weight="semibold">Price limit for a replacement</Typography>
+              <Typography variant="caption" tone="muted">Up to {current.max_price_increase_pct} % more than the item it replaces</Typography>
+            </View>
+            <Button title="−" size="sm" variant="secondary" onPress={() => save.mutate({ ...current, max_price_increase_pct: Math.max(0, current.max_price_increase_pct - 5) })} accessibilityLabel="Lower the price limit" />
+            <Button title="+" size="sm" variant="secondary" onPress={() => save.mutate({ ...current, max_price_increase_pct: Math.min(50, current.max_price_increase_pct + 5) })} accessibilityLabel="Raise the price limit" />
+          </View>
+          <View style={styles.row}>
+            <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Same brand only</Typography>
+            <Switch value={current.same_brand_only} onValueChange={(v) => save.mutate({ ...current, same_brand_only: v })} accessibilityLabel="Replace only with the same brand" />
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <Typography variant="heading">Items never to replace</Typography>
+          {m?.never_substitute.length ? m.never_substitute.map((p) => (
+            <View key={p.product_id} style={styles.row}>
+              <Typography variant="label" style={{ flex: 1 }}>{p.name} <Typography variant="caption" tone="muted">· {p.unit_label}</Typography></Typography>
+              <Button title="Remove" size="sm" variant="ghost" onPress={() => unpin.mutate(p.product_id)} />
+            </View>
+          )) : <Typography variant="caption" tone="muted">None. On a product page, choose &quot;Never replace this item&quot;.</Typography>}
+        </View>
+
+        <View style={styles.card}>
+          <Typography variant="heading">Your shopping history</Typography>
+          {memory.isLoading ? <ActivityIndicator color={colors.primary} /> : m ? (
+            <>
+              <Typography variant="label">{m.history.searches} searches, {m.history.views} product views and {m.history.cart_changes} cart changes, used only to improve what we stock and how the app works.</Typography>
+              {m.history.recent_searches.length ? <Typography variant="caption" tone="muted">Recent searches: {m.history.recent_searches.join(", ")}</Typography> : null}
+              <Button title="Clear my shopping history" variant="secondary" fullWidth loading={clear.isPending}
+                onPress={() => Alert.alert("Clear your shopping history?", "Your searches, views and cart changes are deleted. Orders are kept.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: () => clear.mutate() }])} />
+            </>
+          ) : null}
+        </View>
+
+        <Button title="Forget all my preferences" variant="ghost" fullWidth loading={forget.isPending}
+          onPress={() => Alert.alert("Forget your preferences?", "Your choice for out-of-stock items, price limit and items never to replace go back to the defaults.", [{ text: "Cancel", style: "cancel" }, { text: "Forget", style: "destructive", onPress: () => forget.mutate() }])} />
+        <Typography variant="caption" tone="muted" center>Your orders, addresses and payments are kept as the law requires; ask Help and support to delete your account.</Typography>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { padding: spacing.lg, gap: spacing.lg },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+});

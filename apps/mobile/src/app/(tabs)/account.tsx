@@ -106,6 +106,7 @@ export default function AccountScreen() {
           <Row icon="receipt-outline" title="Your orders" onPress={() => router.navigate("/(tabs)/orders")} />
           <Row icon="location-outline" title="Saved addresses" onPress={() => router.push("/location")} />
           <Row icon="wallet-outline" title="Wallet and refunds" onPress={() => router.push("/account/wallet")} />
+          <Row icon="bookmark-outline" title="What RATION remembers" subtitle="Out-of-stock choices and shopping history" onPress={() => router.push("/account/memory")} />
           <Row icon="help-circle-outline" title="Help and support" subtitle="Chat with us about an order" onPress={() => router.push("/account/support")} />
         </View>
 

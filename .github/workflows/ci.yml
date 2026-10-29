@@ -88,6 +88,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/store-accuracy.sql
       - name: Buying stock
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/buying.sql
+      - name: Substitutions and customer memory
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/substitutions.sql
 
   e2e:
     name: End-to-end on the open-source stack

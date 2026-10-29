@@ -1,0 +1,100 @@
+import type { Client } from "./client";
+import { sessionUserId } from "./client";
+
+export type SubstitutionMode = "call_me" | "replace_similar" | "remove";
+
+export interface CustomerPreferences {
+  substitution_mode: SubstitutionMode;
+  /** How much more a replacement may cost, in percent. */
+  max_price_increase_pct: number;
+  same_brand_only: boolean;
+}
+
+export const DEFAULT_PREFERENCES: CustomerPreferences = { substitution_mode: "call_me", max_price_increase_pct: 10, same_brand_only: false };
+
+export const SUBSTITUTION_LABEL: Record<SubstitutionMode, string> = {
+  call_me: "Call me first",
+  replace_similar: "Replace it with a similar item",
+  remove: "Remove it from my order",
+};
+
+/** What RATION keeps about a customer's shopping, as they see it. */
+export interface CustomerMemory {
+  preferences: (CustomerPreferences & { updated_at: string }) | null;
+  never_substitute: { product_id: string; name: string; unit_label: string }[];
+  history: { searches: number; views: number; cart_changes: number; recent_searches: string[]; since: string | null };
+}
+
+export interface ProductLinkCandidate {
+  product_id: string;
+  item_code: string | null;
+  name: string;
+  unit_label: string;
+  price: number;
+  same_brand: boolean;
+  similarity: number;
+  /** Kinds already linked. */
+  linked: ("pack_size" | "equivalent" | "complement")[];
+}
+
+export interface SubstitutionOption {
+  product_id: string;
+  item_code: string | null;
+  name: string;
+  unit_label: string;
+  unit_price: number;
+  available: number;
+  kind: "pack_size" | "equivalent";
+  /** Within the customer's choice; otherwise why not. */
+  allowed: boolean;
+  why: string | null;
+}
+
+const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> => {
+  const { data, error } = await p;
+  if (error) throw error;
+  return data as T;
+};
+
+/** Customers: their substitution choice, items never to replace, and what RATION remembers. */
+export const createPreferencesApi = (client: Client) => ({
+  get: async (): Promise<CustomerPreferences> => {
+    const uid = await sessionUserId(client);
+    if (!uid) return DEFAULT_PREFERENCES;
+    const data = await ok(client.from("customer_preferences").select("substitution_mode, max_price_increase_pct, same_brand_only").eq("user_id", uid).maybeSingle());
+    return (data as unknown as CustomerPreferences | null) ?? DEFAULT_PREFERENCES;
+  },
+  save: async (prefs: CustomerPreferences): Promise<void> => {
+    const uid = await sessionUserId(client);
+    if (!uid) throw new Error("Log in first");
+    await ok(client.from("customer_preferences").upsert({ user_id: uid, ...prefs }));
+  },
+  neverSubstitute: async (productId: string): Promise<boolean> => {
+    const uid = await sessionUserId(client);
+    if (!uid) return false;
+    return !!(await ok(client.from("customer_product_prefs").select("product_id").eq("user_id", uid).eq("product_id", productId).maybeSingle()));
+  },
+  setNeverSubstitute: async (productId: string, on: boolean): Promise<void> => {
+    const uid = await sessionUserId(client);
+    if (!uid) throw new Error("Log in first");
+    if (on) await ok(client.from("customer_product_prefs").upsert({ user_id: uid, product_id: productId, never_substitute: true }));
+    else await ok(client.from("customer_product_prefs").delete().eq("user_id", uid).eq("product_id", productId));
+  },
+  memory: async (): Promise<CustomerMemory> => (await ok(client.rpc("customer_memory"))) as unknown as CustomerMemory,
+  clearHistory: async (): Promise<number> => (await ok(client.rpc("customer_clear_shopping_history"))) as number,
+  forget: async (): Promise<void> => {
+    await ok(client.rpc("customer_forget_preferences"));
+  },
+});
+
+/** Staff and admins: product links and substitutions within the customer's choice. */
+export const createSubstitutionsApi = (client: Client) => ({
+  links: async (productId: string): Promise<{ related_id: string; kind: "pack_size" | "equivalent" | "complement"; products: { name: string; unit_label: string; item_code: string | null } | null }[]> =>
+    (await ok(client.from("product_links").select("related_id, kind, products!product_links_related_id_fkey(name, unit_label, item_code)").eq("product_id", productId))) as unknown as { related_id: string; kind: "pack_size" | "equivalent" | "complement"; products: { name: string; unit_label: string; item_code: string | null } | null }[],
+  candidates: async (productId: string): Promise<ProductLinkCandidate[]> => ((await ok(client.rpc("admin_link_candidates", { p_product_id: productId }))) ?? []) as unknown as ProductLinkCandidate[],
+  link: (productId: string, relatedId: string, kind: "pack_size" | "equivalent" | "complement", remove = false) =>
+    ok(client.rpc("admin_link_products", { p_product_id: productId, p_related_id: relatedId, p_kind: kind, p_remove: remove })),
+  options: async (orderItemId: string): Promise<SubstitutionOption[]> => ((await ok(client.rpc("substitution_options", { p_order_item_id: orderItemId }))) ?? []) as unknown as SubstitutionOption[],
+  substitute: (orderItemId: string, productId: string, agreedByCall = false) =>
+    ok(client.rpc("staff_substitute_item", { p_order_item_id: orderItemId, p_substitute_product_id: productId, p_agreed_by_call: agreedByCall })),
+});

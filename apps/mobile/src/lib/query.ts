@@ -34,4 +34,7 @@ export const queryKeys = {
   supportTickets: (userId: string) => ["support-tickets", userId] as const,
   supportTicket: (ticketId: string) => ["support-ticket", ticketId] as const,
   supportPhoto: (path: string) => ["support-photo", path] as const,
+  preferences: (userId: string) => ["preferences", userId] as const,
+  memory: (userId: string) => ["memory", userId] as const,
+  neverSubstitute: (userId: string, productId: string) => ["never-substitute", userId, productId] as const,
 };
