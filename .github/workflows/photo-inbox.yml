@@ -1,0 +1,65 @@
+name: Photo inbox
+
+# Downloads a shared Google Drive file or folder of product photos (zip, rar, 7z or loose images),
+# makes numbered contact sheets of every photo, and publishes them ENCRYPTED to the photo-inbox
+# branch: the sheets are readable only with the private key whose public half is passed in. The
+# repository is public, so nothing readable (photos, file names) is published or printed.
+# The photos chosen from the sheets are later applied on the server computer from the owner's own
+# copy (npm run test-env -- own-photos <folder>), so they never need to be public either.
+on:
+  workflow_dispatch:
+    inputs:
+      link:
+        description: "Google Drive share link (file or folder, 'anyone with the link')"
+        required: true
+      public_key:
+        description: "Base64 of the PEM public key to encrypt the contact sheets with"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  inbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get install -y -qq p7zip-full unrar >/dev/null
+          pip install -q gdown pillow pillow-heif
+      - name: Download
+        env:
+          LINK: ${{ inputs.link }}
+        run: |
+          mkdir -p /tmp/inbox/raw
+          cd /tmp/inbox/raw
+          if echo "$LINK" | grep -q "/folders/"; then gdown -q --folder "$LINK" -O . ; else gdown -q --fuzzy "$LINK" ; fi
+          # Unpack archives (also nested ones) until none are left.
+          for round in 1 2 3; do
+            found=0
+            while IFS= read -r -d '' a; do
+              found=1; d="${a}.d"; mkdir -p "$d"; 7z x -y -o"$d" "$a" >/dev/null || true; rm -f "$a"
+            done < <(find . -type f \( -iname '*.zip' -o -iname '*.rar' -o -iname '*.7z' -o -iname '*.tar' -o -iname '*.gz' \) -print0)
+            [ "$found" = 1 ] || break
+          done
+          echo "Files: $(find . -type f | wc -l)"
+      - name: Contact sheets (encrypted)
+        env:
+          PUBLIC_KEY: ${{ inputs.public_key }}
+        run: |
+          python3 scripts/photos/inbox-sheets.py /tmp/inbox/raw /tmp/inbox/out
+          cd /tmp/inbox
+          echo "$PUBLIC_KEY" | base64 -d > pub.pem
+          tar -cf sheets.tar -C out .
+          openssl rand -out key.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in sheets.tar -out sheets.tar.enc -pass file:key.bin
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in key.bin -out key.enc
+          rm -f key.bin sheets.tar
+          mkdir pub && mv sheets.tar.enc key.enc pub/
+          cd pub
+          git init -q -b photo-inbox
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Photo inbox: encrypted contact sheets"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" photo-inbox
