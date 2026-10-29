@@ -442,14 +442,14 @@
   "search": 4
  },
  "bajra-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/2013.02-402-294a_Pearl_millet%2Cbreeding%2Cselfing_ICRISAT%2CPatancheru%28Hyderabad%2CAndhra_Pradesh%29%2CIN_wed20feb2013.jpg/960px-2013.02-402-294a_Pearl_millet%2Cbreeding%2Cselfing_ICRISAT%2CPatancheru%28Hyderabad%2CAndhra_Pradesh%29%2CIN_wed20feb2013.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Rik Schuiling / TropCrop - TCS, CC BY-SA 3.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:2013.02-402-294a_Pearl_millet,breeding,selfing_ICRISAT,Patancheru(Hyderabad,Andhra_Pradesh),IN_wed20feb2013.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Pearl_millet_-_Pennisetum_glaucum.jpg/960px-Pearl_millet_-_Pennisetum_glaucum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Shanmugamp7, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Pearl_millet_-_Pennisetum_glaucum.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 3.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "2013.02-402-294a Pearl millet,breeding,selfing ICRISAT,Patancheru(Hyderabad,Andhra Pradesh),IN wed20feb2013.jpg"
+  "title": "Pearl millet - Pennisetum glaucum.jpg"
  },
  "bakery-maida-loose-1kg": {
   "miss": true,
@@ -597,14 +597,14 @@
   "search": 4
  },
  "black-pepper-loose-100g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Black_Pepper_-_Piper_nigrum_-_Le_Jardin_du_Roi_-_01.jpg/960px-Black_Pepper_-_Piper_nigrum_-_Le_Jardin_du_Roi_-_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: NorbertNagel, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Black_Pepper_-_Piper_nigrum_-_Le_Jardin_du_Roi_-_01.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/An_Indian_Black_Pepper_fruit_with_spider_webs_around_them.jpg/960px-An_Indian_Black_Pepper_fruit_with_spider_webs_around_them.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: TheRanchKeeper, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:An_Indian_Black_Pepper_fruit_with_spider_webs_around_them.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Black Pepper - Piper nigrum - Le Jardin du Roi - 01.jpg"
+  "title": "An Indian Black Pepper fruit with spider webs around them.jpg"
  },
  "black-raisins-loose-250g": {
   "miss": true,
@@ -697,14 +697,14 @@
   "miss": true
  },
  "bottle-brush-unbranded-1pc": {
-  "url": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Brush_%28PSF%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-  "credit": "Representative photo: Pearson Scott Foresman, Public domain, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Brush_(PSF).jpg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Ox_Fibre_Brush_Company_Ad_1905.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Representative photo: Ox Fibre Bush Company, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Ox_Fibre_Brush_Company_Ad_1905.jpg",
   "source": "wikimedia",
   "license": "Public domain",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Brush (PSF).jpg"
+  "title": "Ox Fibre Brush Company Ad 1905.jpg"
  },
  "bottle-gourd-1-pc": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Lagenaria_siceraria_ornamental_Snake_Gourd_cultivar.jpg/960px-Lagenaria_siceraria_ornamental_Snake_Gourd_cultivar.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -1017,24 +1017,18 @@
   "miss": true
  },
  "chakki-atta-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Flour_Mill%2C_Atta_Chakki_in_Red_Color.jpg/960px-Flour_Mill%2C_Atta_Chakki_in_Red_Color.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Katharva, CC BY-SA 3.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Flour_Mill,_Atta_Chakki_in_Red_Color.jpg",
-  "source": "wikimedia",
-  "license": "CC BY-SA 3.0",
-  "match": "variety",
-  "confidence": "Medium",
-  "title": "Flour Mill, Atta Chakki in Red Color.jpg"
+  "miss": true,
+  "search": 4
  },
  "chana-dal-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Ordinary_chickpeas_in_a_ceramic_bowl.jpg/960px-Ordinary_chickpeas_in_a_ceramic_bowl.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: AlixSaz, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Ordinary_chickpeas_in_a_ceramic_bowl.jpg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/78/Chickpea%2C_Horsham%2C_Australia_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Representative photo: Dag Endresen, CC BY 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Chickpea,_Horsham,_Australia_-_panoramio.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
+  "license": "CC BY 3.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Ordinary chickpeas in a ceramic bowl.jpg"
+  "title": "Chickpea, Horsham, Australia - panoramio.jpg"
  },
  "chandan-mukhwas-200g": {
   "miss": true
@@ -1721,14 +1715,14 @@
   "miss": true
  },
  "floral-fabric-softener-unbranded-1l": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Globus_Saarbr%C3%BCcken%2C_fabric_softener_pic3.JPG/960px-Globus_Saarbr%C3%BCcken%2C_fabric_softener_pic3.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Globus_Saarbr%C3%BCcken%2C_fabric_softener_pic1.JPG/960px-Globus_Saarbr%C3%BCcken%2C_fabric_softener_pic1.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Representative photo: Alf van Beem, Public domain, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Globus_Saarbr%C3%BCcken,_fabric_softener_pic3.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Globus_Saarbr%C3%BCcken,_fabric_softener_pic1.JPG",
   "source": "wikimedia",
   "license": "Public domain",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Globus Saarbrücken, fabric softener pic3.JPG"
+  "title": "Globus Saarbrücken, fabric softener pic1.JPG"
  },
  "fortune-blended-oil-1l": {
   "miss": true
@@ -1841,14 +1835,14 @@
   "search": 4
  },
  "frozen-corn-on-the-cob-unbranded-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Pyrrhura_molinae_-pet_with_corn_cob-8a.jpg/960px-Pyrrhura_molinae_-pet_with_corn_cob-8a.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: J-a-x at English Wikipedia - Jackson Myers, CC BY-SA 3.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Pyrrhura_molinae_-pet_with_corn_cob-8a.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Corn_on_the_cob_-_Massachusetts.jpg/960px-Corn_on_the_cob_-_Massachusetts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Daderot, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Corn_on_the_cob_-_Massachusetts.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 3.0",
+  "license": "CC0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Pyrrhura molinae -pet with corn cob-8a.jpg"
+  "title": "Corn on the cob - Massachusetts.jpg"
  },
  "frozen-cut-beans-unbranded-500g": {
   "miss": true,
@@ -1879,24 +1873,24 @@
   "title": "Frozen peas.JPG"
  },
  "frozen-mixed-vegetables-unbranded-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Frozen_Vegetables.jpg/960px-Frozen_Vegetables.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Flixtey, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Frozen_Vegetables.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Sunfrost_frozen_vegetables.jpg/960px-Sunfrost_frozen_vegetables.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Shlomo Katzav, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sunfrost_frozen_vegetables.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Frozen Vegetables.jpg"
+  "title": "Sunfrost frozen vegetables.jpg"
  },
  "frozen-mixed-vegetables-unbranded-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Frozen_Vegetables.jpg/960px-Frozen_Vegetables.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Flixtey, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Frozen_Vegetables.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Sunfrost_frozen_vegetables.jpg/960px-Sunfrost_frozen_vegetables.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Shlomo Katzav, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sunfrost_frozen_vegetables.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Frozen Vegetables.jpg"
+  "title": "Sunfrost frozen vegetables.jpg"
  },
  "frozen-spinach-unbranded-500g": {
   "miss": true,
@@ -2101,14 +2095,14 @@
   "title": "Granny Smith Apples.jpg"
  },
  "granola-loose-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Granola_b.JPG/960px-Granola_b.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: W.Stegmann, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Granola_b.JPG",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Granola_Blueberry_Top.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Representative photo: Bajinra, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Granola_Blueberry_Top.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
+  "license": "CC0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Granola b.JPG"
+  "title": "Granola Blueberry Top.jpg"
  },
  "grated-coconut-200g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Grated_Coconut_-_Howrah_2013-10-18_3541.JPG/960px-Grated_Coconut_-_Howrah_2013-10-18_3541.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -2348,14 +2342,14 @@
   "miss": true
  },
  "hemp-seeds-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Hemp_milk_with_hemp_seeds_2.jpg/960px-Hemp_milk_with_hemp_seeds_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Hemp_milk_with_hemp_seeds_1.jpg/960px-Hemp_milk_with_hemp_seeds_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Representative photo: Mx. Granger, CC0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Hemp_milk_with_hemp_seeds_2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hemp_milk_with_hemp_seeds_1.jpg",
   "source": "wikimedia",
   "license": "CC0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Hemp milk with hemp seeds 2.jpg"
+  "title": "Hemp milk with hemp seeds 1.jpg"
  },
  "heritage-buttermilk-200ml": {
   "miss": true
@@ -2589,24 +2583,24 @@
   "miss": true
  },
  "jowar-flour-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Sorghum_flour.jpg/960px-Sorghum_flour.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Martin Hipangwa, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Sorghum_flour.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Mingling_food_%28Sorghum_flour%29.jpg/960px-Mingling_food_%28Sorghum_flour%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Adige malona, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Mingling_food_(Sorghum_flour).jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
+  "license": "CC0",
   "match": "variety",
   "confidence": "Medium",
-  "title": "Sorghum flour.jpg"
+  "title": "Mingling food (Sorghum flour).jpg"
  },
  "jowar-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Jowar_Sorghum.JPG/960px-Jowar_Sorghum.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Azhar feder, CC BY-SA 3.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Jowar_Sorghum.JPG",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Sorghum_bicolor_Moderne_MHNT.BOT.2015.34.152.jpg/960px-Sorghum_bicolor_Moderne_MHNT.BOT.2015.34.152.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Roger Culos, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sorghum_bicolor_Moderne_MHNT.BOT.2015.34.152.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 3.0",
+  "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Jowar Sorghum.JPG"
+  "title": "Sorghum bicolor Moderne MHNT.BOT.2015.34.152.jpg"
  },
  "kabuli-chana-loose-1kg": {
   "miss": true,
@@ -2739,14 +2733,8 @@
   "miss": true
  },
  "kolam-rice-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Traditional_rice_flour_kolam.jpg/960px-Traditional_rice_flour_kolam.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: SKsiddhartthan, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Traditional_rice_flour_kolam.jpg",
-  "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
-  "match": "variety",
-  "confidence": "Medium",
-  "title": "Traditional rice flour kolam.jpg"
+  "miss": true,
+  "search": 4
  },
  "kurkure-masala-corn-snack-90g": {
   "miss": true
@@ -2843,24 +2831,24 @@
   "title": "Tender coconut image.jpg"
  },
  "large-sabudana-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Cooking_tapioca_pearls_at_a_culinary_class_in_Baozhong_Junior_High_School_20130503.jpg/960px-Cooking_tapioca_pearls_at_a_culinary_class_in_Baozhong_Junior_High_School_20130503.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: 褒忠國中 雲端網, CC BY 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Cooking_tapioca_pearls_at_a_culinary_class_in_Baozhong_Junior_High_School_20130503.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Green_tapioca_pearls-13.02.08.jpg/960px-Green_tapioca_pearls-13.02.08.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Coralie Ferreira, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Green_tapioca_pearls-13.02.08.jpg",
   "source": "wikimedia",
   "license": "CC BY 2.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Cooking tapioca pearls at a culinary class in Baozhong Junior High School 20130503.jpg"
+  "title": "Green tapioca pearls-13.02.08.jpg"
  },
  "laundry-starch-unbranded-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Potato_starch_microscope-20240525.jpg/960px-Potato_starch_microscope-20240525.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Makergreen, CC BY 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Potato_starch_microscope-20240525.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Wheat_starch_granules.JPG/960px-Wheat_starch_granules.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Kiselov Yuri, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Wheat_starch_granules.JPG",
   "source": "wikimedia",
-  "license": "CC BY 4.0",
+  "license": "Public domain",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Potato starch microscope-20240525.jpg"
+  "title": "Wheat starch granules.JPG"
  },
  "lays-salted-potato-chips-52g": {
   "miss": true
@@ -2974,14 +2962,14 @@
   "quantity": "500ml"
  },
  "liquid-laundry-blue-unbranded-250ml": {
-  "url": "https://upload.wikimedia.org/wikipedia/commons/2/23/Mrs._Stewart%27s_Bluing_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-  "credit": "Representative photo: Joe Mabel, CC BY-SA 3.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Mrs._Stewart%27s_Bluing_02.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Blue_laundry_on_rack.jpg/960px-Blue_laundry_on_rack.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Kotivalo, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Blue_laundry_on_rack.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 3.0",
+  "license": "CC0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Mrs. Stewart's Bluing 02.jpg"
+  "title": "Blue laundry on rack.jpg"
  },
  "livon-hair-serum-100ml": {
   "miss": true
@@ -2991,24 +2979,24 @@
   "search": 4
  },
  "local-bakery-hot-dog-buns-4pcs": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Yamazaki-hot-dog-buns.jpg/960px-Yamazaki-hot-dog-buns.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: 些細な日常, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Yamazaki-hot-dog-buns.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Hot_dog_with_homemade_hot_dog_bun.jpg/960px-Hot_dog_with_homemade_hot_dog_bun.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: jeffreyw, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Hot_dog_with_homemade_hot_dog_bun.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
+  "license": "CC BY 2.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Yamazaki-hot-dog-buns.jpg"
+  "title": "Hot dog with homemade hot dog bun.jpg"
  },
  "local-bakery-ladi-pav-6pcs": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/PAV-maquette2015-cropped.jpg/960px-PAV-maquette2015-cropped.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Artanikmanesh, cropped 2021 by MHM55, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:PAV-maquette2015-cropped.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Pav_Bun.jpg/960px-Pav_Bun.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Ganesh Mohan T, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Pav_Bun.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "PAV-maquette2015-cropped.jpg"
+  "title": "Pav Bun.jpg"
  },
  "local-cheese-popcorn-100g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Smartfood_White_Cheddar_Cheese_Popcorn_textures_3_February_2025_Philippines3.jpg/960px-Smartfood_White_Cheddar_Cheese_Popcorn_textures_3_February_2025_Philippines3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3021,14 +3009,8 @@
   "title": "Smartfood White Cheddar Cheese Popcorn textures 3 February 2025 Philippines3.jpg"
  },
  "local-cheese-tortilla-chips-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/2020-09-22_23_51_23_A_sample_of_Utz_Party_Mix_%28tortilla_chips%2C_bbq_corn_chips%2C_cheese_crunchies%2C_nachos%2C_pretzel_wheels%29_in_the_Dulles_section_of_Sterling%2C_Loudoun_County%2C_Virginia.jpg/960px-thumbnail.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Famartin, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:2020-09-22_23_51_23_A_sample_of_Utz_Party_Mix_(tortilla_chips,_bbq_corn_chips,_cheese_crunchies,_nachos,_pretzel_wheels)_in_the_Dulles_section_of_Sterling,_Loudoun_County,_Virginia.jpg",
-  "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
-  "match": "variety",
-  "confidence": "Medium",
-  "title": "2020-09-22 23 51 23 A sample of Utz Party Mix (tortilla chips, bbq corn chips, cheese crunchies, nachos, pretzel wheels) in the Dulles section of Sterling, Loudoun County, Virginia.jpg"
+  "miss": true,
+  "search": 4
  },
  "local-chilli-tortilla-chips-250g": {
   "miss": true,
@@ -3049,14 +3031,14 @@
   "search": 4
  },
  "local-idli-dosa-batter-1kg": {
-  "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/Idli_Sambar.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-  "credit": "Representative photo: Soumya dey at English Wikipedia, CC BY-SA 3.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Idli_Sambar.JPG",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Idli_batter_%28cooking%29_2026.jpg/960px-Idli_batter_%28cooking%29_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Gpkp, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Idli_batter_(cooking)_2026.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 3.0",
+  "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Idli Sambar.JPG"
+  "title": "Idli batter (cooking) 2026.jpg"
  },
  "local-jowar-puffs-100g": {
   "miss": true,
@@ -3091,24 +3073,24 @@
   "search": 4
  },
  "local-multimillet-atta-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Jean-Fran%C3%A7ois_Millet_%28II%29_001.jpg/960px-Jean-Fran%C3%A7ois_Millet_%28II%29_001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Jean-Fran%C3%A7ois_Millet_Angelus.jpg/960px-Jean-Fran%C3%A7ois_Millet_Angelus.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Representative photo: Jean-François Millet, Public domain, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Jean-Fran%C3%A7ois_Millet_(II)_001.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Jean-Fran%C3%A7ois_Millet_Angelus.jpg",
   "source": "wikimedia",
   "license": "Public domain",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Jean-François Millet (II) 001.jpg"
+  "title": "Jean-François Millet Angelus.jpg"
  },
  "local-mushroom-risotto-kit-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Risotto_de_gambas%2C_restaurant_Danieli_%28Vienne%2C_Autriche%29.jpg/960px-Risotto_de_gambas%2C_restaurant_Danieli_%28Vienne%2C_Autriche%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Benoît Prieur, CC0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Risotto_de_gambas,_restaurant_Danieli_(Vienne,_Autriche).jpg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Risotto_carottes_et_thym.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Representative photo: Guillaume Capron, CC BY-SA 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Risotto_carottes_et_thym.jpg",
   "source": "wikimedia",
-  "license": "CC0",
+  "license": "CC BY-SA 2.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Risotto de gambas, restaurant Danieli (Vienne, Autriche).jpg"
+  "title": "Risotto carottes et thym.jpg"
  },
  "local-namkeen-gift-box-4x250g": {
   "miss": true,
@@ -3127,44 +3109,44 @@
   "search": 4
  },
  "local-rice-papad-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Lamb%2C_Lentils%2C_Pumpkin%2C_Mix_Veg_Curries_on_Turmeric_Rice%2C_Chilli%2C_Chutney_and_Papadum_-_Sheni%27s_Curries_%281267178418%29.jpg/960px-Lamb%2C_Lentils%2C_Pumpkin%2C_Mix_Veg_Curries_on_Turmeric_Rice%2C_Chilli%2C_Chutney_and_Papadum_-_Sheni%27s_Curries_%281267178418%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Alpha from Melbourne, Australia, CC BY-SA 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Lamb,_Lentils,_Pumpkin,_Mix_Veg_Curries_on_Turmeric_Rice,_Chilli,_Chutney_and_Papadum_-_Sheni%27s_Curries_(1267178418).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Buttery_black_lentils%2C_papadum_with_mango-chili_chutney%2C_fake_Tandoori_chicken%2C_rice_%283224552135%29.jpg/960px-Buttery_black_lentils%2C_papadum_with_mango-chili_chutney%2C_fake_Tandoori_chicken%2C_rice_%283224552135%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Jens Ohlig from Bonn, Germany, CC BY-SA 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Buttery_black_lentils,_papadum_with_mango-chili_chutney,_fake_Tandoori_chicken,_rice_(3224552135).jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 2.0",
   "match": "variety",
   "confidence": "Medium",
-  "title": "Lamb, Lentils, Pumpkin, Mix Veg Curries on Turmeric Rice, Chilli, Chutney and Papadum - Sheni's Curries (1267178418).jpg"
+  "title": "Buttery black lentils, papadum with mango-chili chutney, fake Tandoori chicken, rice (3224552135).jpg"
  },
  "local-salted-popcorn-100g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Popcorn_Christian_Church.jpg/960px-Popcorn_Christian_Church.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Nyttend, Public domain, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Popcorn_Christian_Church.jpg",
-  "source": "wikimedia",
-  "license": "Public domain",
-  "match": "representative",
-  "confidence": "Medium",
-  "title": "Popcorn Christian Church.jpg"
- },
- "local-snack-combo-pack-pack-of-3": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Trail_Mix_The_Elvis_peanuts_banana_chips_beef_jerky_peanut_butter_chips_snack_treat_%2828356695581%29.jpg/960px-Trail_Mix_The_Elvis_peanuts_banana_chips_beef_jerky_peanut_butter_chips_snack_treat_%2828356695581%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Personal Creations, CC BY 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Trail_Mix_The_Elvis_peanuts_banana_chips_beef_jerky_peanut_butter_chips_snack_treat_(28356695581).jpg",
-  "source": "wikimedia",
-  "license": "CC BY 2.0",
-  "match": "variety",
-  "confidence": "Medium",
-  "title": "Trail Mix The Elvis peanuts banana chips beef jerky peanut butter chips snack treat (28356695581).jpg"
- },
- "local-veg-ramen-meal-kit-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Ramen_Jump_002.jpg/960px-Ramen_Jump_002.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Ocdp, CC0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Ramen_Jump_002.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Popcorn_9.jpg/960px-Popcorn_9.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: ViajeroExtraviado, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Popcorn_9.jpg",
   "source": "wikimedia",
   "license": "CC0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Ramen Jump 002.jpg"
+  "title": "Popcorn 9.jpg"
+ },
+ "local-snack-combo-pack-pack-of-3": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Trail_Mix_Coffee_Buzz_almonds_raisins_chocolate_espresso_beans_white_chocolate_chips_snack_treats_%2827818932154%29.jpg/960px-Trail_Mix_Coffee_Buzz_almonds_raisins_chocolate_espresso_beans_white_chocolate_chips_snack_treats_%2827818932154%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Personal Creations, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Trail_Mix_Coffee_Buzz_almonds_raisins_chocolate_espresso_beans_white_chocolate_chips_snack_treats_(27818932154).jpg",
+  "source": "wikimedia",
+  "license": "CC BY 2.0",
+  "match": "variety",
+  "confidence": "Medium",
+  "title": "Trail Mix Coffee Buzz almonds raisins chocolate espresso beans white chocolate chips snack treats (27818932154).jpg"
+ },
+ "local-veg-ramen-meal-kit-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Soy_Milk_Ramen_and_Tonkotsu_Miso_Ramen_by_Goemon_Ramen_Bar.jpg/960px-Soy_Milk_Ramen_and_Tonkotsu_Miso_Ramen_by_Goemon_Ramen_Bar.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Andy Li, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Soy_Milk_Ramen_and_Tonkotsu_Miso_Ramen_by_Goemon_Ramen_Bar.jpg",
+  "source": "wikimedia",
+  "license": "CC0",
+  "match": "representative",
+  "confidence": "Medium",
+  "title": "Soy Milk Ramen and Tonkotsu Miso Ramen by Goemon Ramen Bar.jpg"
  },
  "long-brinjal-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Eggplant_3.jpg/960px-Eggplant_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3222,14 +3204,14 @@
   "title": "Macadamia nuts.jpg"
  },
  "mace-loose-50g": {
-  "url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/EB1911_-_Mace_-_Fig._1.%E2%80%94Group_of_War_Maces_of_the_15th_and_16th_centuries.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-  "credit": "Representative photo: AnonymousUnknown author, Public domain, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:EB1911_-_Mace_-_Fig._1.%E2%80%94Group_of_War_Maces_of_the_15th_and_16th_centuries.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Mace-Sb_2745-IMG_8894-gradient.jpg/960px-Mace-Sb_2745-IMG_8894-gradient.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Rama, CC BY-SA 3.0 fr, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Mace-Sb_2745-IMG_8894-gradient.jpg",
   "source": "wikimedia",
-  "license": "Public domain",
+  "license": "CC BY-SA 3.0 fr",
   "match": "representative",
   "confidence": "Medium",
-  "title": "EB1911 - Mace - Fig. 1.—Group of War Maces of the 15th and 16th centuries.jpg"
+  "title": "Mace-Sb 2745-IMG 8894-gradient.jpg"
  },
  "machine-wash-detergent-powder-unbranded-1kg": {
   "miss": true,
@@ -3361,28 +3343,22 @@
   "title": "Marigold Flowers as garland in India.jpg"
  },
  "masala-peanuts-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Peanuts_%28Arachis_hypogaea%29_-_in_shell%2C_shell_cracked_open%2C_shelled%2C_peeled.jpg/960px-Peanuts_%28Arachis_hypogaea%29_-_in_shell%2C_shell_cracked_open%2C_shelled%2C_peeled.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Ivar Leidus, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Peanuts_(Arachis_hypogaea)_-_in_shell,_shell_cracked_open,_shelled,_peeled.jpg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/57/Peanut_at_MSI_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Representative photo: E레기, CC BY 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Peanut_at_MSI_2023.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
+  "license": "CC BY 3.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Peanuts (Arachis hypogaea) - in shell, shell cracked open, shelled, peeled.jpg"
+  "title": "Peanut at MSI 2023.jpg"
  },
  "masala-sev-loose-250g": {
   "miss": true,
   "search": 4
  },
  "masoor-dal-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/A_mix_of_split_lentils%2C_masoor_dal_India.jpg/960px-A_mix_of_split_lentils%2C_masoor_dal_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: jasleen_kaur from USA, CC BY-SA 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:A_mix_of_split_lentils,_masoor_dal_India.jpg",
-  "source": "wikimedia",
-  "license": "CC BY-SA 2.0",
-  "match": "variety",
-  "confidence": "Medium",
-  "title": "A mix of split lentils, masoor dal India.jpg"
+  "miss": true,
+  "search": 4
  },
  "masterchow-stir-fry-sauce-230g": {
   "miss": true
@@ -3987,14 +3963,14 @@
   "title": "Cavendish banana from Maracaibo.jpg"
  },
  "organic-black-pepper-loose-100g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Black_Pepper_-_Piper_nigrum_-_Le_Jardin_du_Roi_-_01.jpg/960px-Black_Pepper_-_Piper_nigrum_-_Le_Jardin_du_Roi_-_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: NorbertNagel, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Black_Pepper_-_Piper_nigrum_-_Le_Jardin_du_Roi_-_01.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/An_Indian_Black_Pepper_fruit_with_spider_webs_around_them.jpg/960px-An_Indian_Black_Pepper_fruit_with_spider_webs_around_them.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: TheRanchKeeper, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:An_Indian_Black_Pepper_fruit_with_spider_webs_around_them.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Black Pepper - Piper nigrum - Le Jardin du Roi - 01.jpg"
+  "title": "An Indian Black Pepper fruit with spider webs around them.jpg"
  },
  "organic-brown-rice-loose-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Brown_Rice.jpg/960px-Brown_Rice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4007,34 +3983,34 @@
   "title": "Brown Rice.jpg"
  },
  "organic-cashews-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Anacardium_occidentale%2C_the_Cashew_%2817005726289%29.jpg/960px-Anacardium_occidentale%2C_the_Cashew_%2817005726289%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Dick Culbert from Gibsons, B.C., Canada, CC BY 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Anacardium_occidentale,_the_Cashew_(17005726289).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Cashew_apples.jpg/960px-Cashew_apples.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Abhishek Jacob, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Cashew_apples.jpg",
   "source": "wikimedia",
-  "license": "CC BY 2.0",
+  "license": "CC BY-SA 3.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Anacardium occidentale, the Cashew (17005726289).jpg"
+  "title": "Cashew apples.jpg"
  },
  "organic-chana-dal-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Ordinary_chickpeas_in_a_ceramic_bowl.jpg/960px-Ordinary_chickpeas_in_a_ceramic_bowl.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: AlixSaz, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Ordinary_chickpeas_in_a_ceramic_bowl.jpg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/7/78/Chickpea%2C_Horsham%2C_Australia_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Representative photo: Dag Endresen, CC BY 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Chickpea,_Horsham,_Australia_-_panoramio.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
+  "license": "CC BY 3.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Ordinary chickpeas in a ceramic bowl.jpg"
+  "title": "Chickpea, Horsham, Australia - panoramio.jpg"
  },
  "organic-chilli-powder-loose-100g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Salt%2C_Sugar%2C_Chili_Powder_and_Tumeric.jpg/960px-Salt%2C_Sugar%2C_Chili_Powder_and_Tumeric.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Doug Beckers from Macmasters Beach, Australia, CC BY-SA 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Salt,_Sugar,_Chili_Powder_and_Tumeric.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Chili_powder_at_Valencia_Market.jpg/960px-Chili_powder_at_Valencia_Market.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: No machine-readable author provided. Panormo~commonswiki assumed (based on copyr, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Chili_powder_at_Valencia_Market.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 2.0",
+  "license": "Public domain",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Salt, Sugar, Chili Powder and Tumeric.jpg"
+  "title": "Chili powder at Valencia Market.jpg"
  },
  "organic-coriander-100g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/A_scene_of_Coriander_leaves.JPG/960px-A_scene_of_Coriander_leaves.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4077,14 +4053,14 @@
   "miss": true
  },
  "organic-jowar-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Sorghum_bicolor_Moderne_MHNT.BOT.2015.34.152.jpg/960px-Sorghum_bicolor_Moderne_MHNT.BOT.2015.34.152.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Sorghum_bicolor_noir_MHNT.BOT.2016.12.2.jpg/960px-Sorghum_bicolor_noir_MHNT.BOT.2016.12.2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Representative photo: Roger Culos, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Sorghum_bicolor_Moderne_MHNT.BOT.2015.34.152.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sorghum_bicolor_noir_MHNT.BOT.2016.12.2.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Sorghum bicolor Moderne MHNT.BOT.2015.34.152.jpg"
+  "title": "Sorghum bicolor noir MHNT.BOT.2016.12.2.jpg"
  },
  "organic-mint-100g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Mint_leaves_%28Mentha_spicata%29.jpg/960px-Mint_leaves_%28Mentha_spicata%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4125,14 +4101,14 @@
   "title": "Russet potato cultivar with sprouts.jpg"
  },
  "organic-quinoa-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Chenopodium_quinoa_-red_faro-_MHNT.BOT.2007.43.66.jpg/960px-Chenopodium_quinoa_-red_faro-_MHNT.BOT.2007.43.66.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Roger Culos, CC BY-SA 3.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Chenopodium_quinoa_-red_faro-_MHNT.BOT.2007.43.66.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Chenopodium_quinoa_143908949.jpg/960px-Chenopodium_quinoa_143908949.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Philipp, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Chenopodium_quinoa_143908949.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 3.0",
+  "license": "CC0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Chenopodium quinoa -red faro- MHNT.BOT.2007.43.66.jpg"
+  "title": "Chenopodium quinoa 143908949.jpg"
  },
  "organic-ragi-loose-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Finger_Millet_Seed.jpg/960px-Finger_Millet_Seed.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4215,14 +4191,14 @@
   "miss": true
  },
  "organic-toor-dal-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Cajanus_cajan_%28Pigeon_pea%29_in_Punjab%2C_India.jpg/960px-Cajanus_cajan_%28Pigeon_pea%29_in_Punjab%2C_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Sarbjit Bahga, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Cajanus_cajan_(Pigeon_pea)_in_Punjab,_India.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Split_pigeon_peas.jpg/960px-Split_pigeon_peas.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: BaluBFA12, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Split_pigeon_peas.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
+  "license": "CC0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Cajanus cajan (Pigeon pea) in Punjab, India.jpg"
+  "title": "Split pigeon peas.jpg"
  },
  "organic-turmeric-powder-loose-100g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Turmeric_Powder_on_a_Spoon_-_Black_Background.jpg/960px-Turmeric_Powder_on_a_Spoon_-_Black_Background.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4329,14 +4305,14 @@
   "title": "Parachute Aloe Vera Coconut oil 2yrs prod"
  },
  "parboiled-rice-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Parboiled_rice_drying.jpg/960px-Parboiled_rice_drying.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Oklo2020, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Parboiled_rice_drying.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/A_woman_prepares_parboiled_rice.jpg/960px-A_woman_prepares_parboiled_rice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Nduati.githae, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:A_woman_prepares_parboiled_rice.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "variety",
   "confidence": "Medium",
-  "title": "Parboiled rice drying.jpg"
+  "title": "A woman prepares parboiled rice.jpg"
  },
  "park-avenue-shaving-foam-225ml": {
   "miss": true
@@ -4418,14 +4394,14 @@
   "miss": true
  },
  "pecan-nuts-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Carya_illinoinensis_%28Pecan%29_%2833236696601%29.jpg/960px-Carya_illinoinensis_%28Pecan%29_%2833236696601%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Carya_illinoinensis_%28Pecan%29_%2833236696521%29.jpg/960px-Carya_illinoinensis_%28Pecan%29_%2833236696521%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Representative photo: Plant Image Library from Boston, USA, CC BY-SA 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Carya_illinoinensis_(Pecan)_(33236696601).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Carya_illinoinensis_(Pecan)_(33236696521).jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 2.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Carya illinoinensis (Pecan) (33236696601).jpg"
+  "title": "Carya illinoinensis (Pecan) (33236696521).jpg"
  },
  "pediasure-nutrition-drink-powder-400g": {
   "miss": true
@@ -4564,14 +4540,14 @@
   "miss": true
  },
  "pistachio-kernels-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Pistachio.jpg/960px-Pistachio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Kobi Schutz, CC BY-SA 3.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Pistachio.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Karyotype_of_Pistachio_%28Pistacia_vera%29.png/960px-Karyotype_of_Pistachio_%28Pistacia_vera%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Pedro J. Sola-Campoy, Francisca Robles, Trude Schwarzacher, Carmelo Ruiz Rejón, , CC BY 2.5, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Karyotype_of_Pistachio_(Pistacia_vera).png",
   "source": "wikimedia",
-  "license": "CC BY-SA 3.0",
+  "license": "CC BY 2.5",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Pistachio.jpg"
+  "title": "Karyotype of Pistachio (Pistacia vera).png"
  },
  "pitambari-shining-powder-200g": {
   "miss": true
@@ -4622,14 +4598,14 @@
   "title": "Coconuts - single and cracked open.jpg"
  },
  "popcorn-kernels-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Kernels_Popcorn%2C_Scarborough_Town_Centre_%2854580911146%29.jpg/960px-Kernels_Popcorn%2C_Scarborough_Town_Centre_%2854580911146%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Glenn Samonte - Own Work, CC BY 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Kernels_Popcorn,_Scarborough_Town_Centre_(54580911146).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Red_Popcorn_Kernels.jpg/960px-Red_Popcorn_Kernels.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Bunchofgrapes, CC BY 2.5, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Red_Popcorn_Kernels.jpg",
   "source": "wikimedia",
-  "license": "CC BY 2.0",
+  "license": "CC BY 2.5",
   "match": "variety",
   "confidence": "Medium",
-  "title": "Kernels Popcorn, Scarborough Town Centre (54580911146).jpg"
+  "title": "Red Popcorn Kernels.jpg"
  },
  "post-it-sticky-notes-100sheets": {
   "miss": true
@@ -4673,14 +4649,14 @@
   "title": "(Citrus limetta) Mosambi at a market in Seethammadhara.jpg"
  },
  "premium-toor-dal-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Cajanus_cajan_%28Pigeon_pea%29_in_Punjab%2C_India.jpg/960px-Cajanus_cajan_%28Pigeon_pea%29_in_Punjab%2C_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Sarbjit Bahga, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Cajanus_cajan_(Pigeon_pea)_in_Punjab,_India.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Split_pigeon_peas.jpg/960px-Split_pigeon_peas.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: BaluBFA12, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Split_pigeon_peas.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
+  "license": "CC0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Cajanus cajan (Pigeon pea) in Punjab, India.jpg"
+  "title": "Split pigeon peas.jpg"
  },
  "prestige-cookware-set-1set": {
   "miss": true
@@ -4940,14 +4916,14 @@
   "miss": true
  },
  "roasted-chana-dal-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Roasted_chickpeas.jpg/960px-Roasted_chickpeas.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Fumikas Sagisavas, CC0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Roasted_chickpeas.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Roasted_Chickpea.jpg/960px-Roasted_Chickpea.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Thamizhpparithi Maari, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Roasted_Chickpea.jpg",
   "source": "wikimedia",
-  "license": "CC0",
+  "license": "CC BY-SA 4.0",
   "match": "variety",
   "confidence": "Medium",
-  "title": "Roasted chickpeas.jpg"
+  "title": "Roasted Chickpea.jpg"
  },
  "roasted-chana-loose-250g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Roasted_Chickpea_Chana_with_Salt_and_Turmeric.jpg/960px-Roasted_Chickpea_Chana_with_Salt_and_Turmeric.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4970,14 +4946,14 @@
   "title": "Foxnut Makhana - Nawada District - Bihar - 1.jpg"
  },
  "roasted-peanuts-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Roasted_Peanut_Salesman_near_the_Gateway_of_India%2C_Mumbai_on_Republic_Day_2007.jpg/960px-Roasted_Peanut_Salesman_near_the_Gateway_of_India%2C_Mumbai_on_Republic_Day_2007.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: David Brossard, CC BY-SA 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Roasted_Peanut_Salesman_near_the_Gateway_of_India,_Mumbai_on_Republic_Day_2007.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/A_photo_of_roasted_peanut.JPG/960px-A_photo_of_roasted_peanut.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Thamizhpparithi Maari, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:A_photo_of_roasted_peanut.JPG",
   "source": "wikimedia",
-  "license": "CC BY-SA 2.0",
+  "license": "CC BY-SA 3.0",
   "match": "variety",
   "confidence": "Medium",
-  "title": "Roasted Peanut Salesman near the Gateway of India, Mumbai on Republic Day 2007.jpg"
+  "title": "A photo of roasted peanut.JPG"
  },
  "roasted-rava-loose-1kg": {
   "miss": true,
@@ -5040,14 +5016,14 @@
   "title": "Round eggplant (1).jpg"
  },
  "sabja-seeds-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Ocimum_Basilicum_leaf_lighted_by_the_left.jpg/960px-Ocimum_Basilicum_leaf_lighted_by_the_left.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: BernaBotto, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Ocimum_Basilicum_leaf_lighted_by_the_left.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Ocimum_basilicum_CG_NBG_LR.jpg/960px-Ocimum_basilicum_CG_NBG_LR.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: PumpkinSky, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Ocimum_basilicum_CG_NBG_LR.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Ocimum Basilicum leaf lighted by the left.jpg"
+  "title": "Ocimum basilicum CG NBG LR.jpg"
  },
  "safal-frozen-cut-beans-500g": {
   "miss": true
@@ -5083,14 +5059,14 @@
   "miss": true
  },
  "sattu-loose-1kg": {
-  "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Sattu_Ghol.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-  "credit": "Representative photo: Magadhkingdom, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Sattu_Ghol.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/A_Sattu_%28Chatu%29_seller_in_Bally%2C_Howrah%2C_West_Bengal.jpg/960px-A_Sattu_%28Chatu%29_seller_in_Bally%2C_Howrah%2C_West_Bengal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Billjones94, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:A_Sattu_(Chatu)_seller_in_Bally,_Howrah,_West_Bengal.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Sattu Ghol.jpg"
+  "title": "A Sattu (Chatu) seller in Bally, Howrah, West Bengal.jpg"
  },
  "savlon-disinfectant-spray-200ml": {
   "miss": true
@@ -5142,14 +5118,14 @@
   "miss": true
  },
  "scrub-pad-unbranded-pack-of-3": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Doorzichtige_verpakking_waarop_%E2%80%9CStainless_steel_Scouring_Pad_%E2%80%A6%E2%80%9D%2C_objectnr_66272.JPG/960px-Doorzichtige_verpakking_waarop_%E2%80%9CStainless_steel_Scouring_Pad_%E2%80%A6%E2%80%9D%2C_objectnr_66272.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: handelaar: Staalmet bv, CC BY-SA 3.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Doorzichtige_verpakking_waarop_%E2%80%9CStainless_steel_Scouring_Pad_%E2%80%A6%E2%80%9D,_objectnr_66272.JPG",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Endeavour_on_pad_-_SCRUB%21_%284337007184%29.jpg/960px-Endeavour_on_pad_-_SCRUB%21_%284337007184%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Matthew Simantov from Seattle, WA, USA, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Endeavour_on_pad_-_SCRUB!_(4337007184).jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 3.0",
+  "license": "CC BY 2.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Doorzichtige verpakking waarop “Stainless steel Scouring Pad …”, objectnr 66272.JPG"
+  "title": "Endeavour on pad - SCRUB! (4337007184).jpg"
  },
  "seedless-watermelon-1-pc": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Watermelon_seedless.jpg/960px-Watermelon_seedless.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -5262,14 +5238,14 @@
   "title": "Momordica charantia 22052014.jpg"
  },
  "small-sabudana-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Cooking_tapioca_pearls_at_a_culinary_class_in_Baozhong_Junior_High_School_20130503.jpg/960px-Cooking_tapioca_pearls_at_a_culinary_class_in_Baozhong_Junior_High_School_20130503.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: 褒忠國中 雲端網, CC BY 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Cooking_tapioca_pearls_at_a_culinary_class_in_Baozhong_Junior_High_School_20130503.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Green_tapioca_pearls-13.02.08.jpg/960px-Green_tapioca_pearls-13.02.08.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Coralie Ferreira, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Green_tapioca_pearls-13.02.08.jpg",
   "source": "wikimedia",
   "license": "CC BY 2.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Cooking tapioca pearls at a culinary class in Baozhong Junior High School 20130503.jpg"
+  "title": "Green tapioca pearls-13.02.08.jpg"
  },
  "smoor-gourmet-confectionery-box-1pack": {
   "miss": true
@@ -5289,24 +5265,24 @@
   "search": 4
  },
  "south-indian-mixture-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Bombay_Bridge_over_the_Shoalhaven%2C_Bombay%2C_New_South_Wales.jpg/960px-Bombay_Bridge_over_the_Shoalhaven%2C_Bombay%2C_New_South_Wales.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/House_in_Bombay%2C_New_South_Wales.jpg/960px-House_in_Bombay%2C_New_South_Wales.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Representative photo: Grahamec, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Bombay_Bridge_over_the_Shoalhaven,_Bombay,_New_South_Wales.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:House_in_Bombay,_New_South_Wales.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "variety",
   "confidence": "Medium",
-  "title": "Bombay Bridge over the Shoalhaven, Bombay, New South Wales.jpg"
+  "title": "House in Bombay, New South Wales.jpg"
  },
  "soya-chunks-loose-1kg": {
-  "url": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Textured_vegetable_protein.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-  "credit": "Representative photo: No machine-readable author provided. Polyparadigm~commonswiki assumed (based on , Public domain, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Textured_vegetable_protein.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Rotini_with_vegetable_tikka_masala%2C_textured_vegetable_protein%2C_peanuts%2C_and_black_pepper_-_Massachusetts.jpg/960px-Rotini_with_vegetable_tikka_masala%2C_textured_vegetable_protein%2C_peanuts%2C_and_black_pepper_-_Massachusetts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Daderot, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Rotini_with_vegetable_tikka_masala,_textured_vegetable_protein,_peanuts,_and_black_pepper_-_Massachusetts.jpg",
   "source": "wikimedia",
-  "license": "Public domain",
+  "license": "CC0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Textured vegetable protein.jpg"
+  "title": "Rotini with vegetable tikka masala, textured vegetable protein, peanuts, and black pepper - Massachusetts.jpg"
  },
  "soya-granules-loose-1kg": {
   "miss": true,
@@ -5396,14 +5372,14 @@
   "miss": true
  },
  "sugar-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Granulated_White_Sugar_with_Large_Crystals%2C_Light_Through_the_Crystals.jpg/960px-Granulated_White_Sugar_with_Large_Crystals%2C_Light_Through_the_Crystals.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Tobias Erbsland, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Granulated_White_Sugar_with_Large_Crystals,_Light_Through_the_Crystals.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/The_Sugar_Land_Refinery.jpg/960px-The_Sugar_Land_Refinery.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Jim Evans, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Sugar_Land_Refinery.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Granulated White Sugar with Large Crystals, Light Through the Crystals.jpg"
+  "title": "The Sugar Land Refinery.jpg"
  },
  "sugarcane-1-pc": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Cut_sugarcane.jpg/960px-Cut_sugarcane.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -5486,14 +5462,14 @@
   "miss": true
  },
  "tapioca-chips-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Manihot_esculenta_-_Tapioca_-_Cassava_at_Periya_%282%29.jpg/960px-Manihot_esculenta_-_Tapioca_-_Cassava_at_Periya_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Manihot_esculenta_-_Tapioca_-_Cassava_at_Periya_%2810%29.jpg/960px-Manihot_esculenta_-_Tapioca_-_Cassava_at_Periya_%2810%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Representative photo: Vinayaraj, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Manihot_esculenta_-_Tapioca_-_Cassava_at_Periya_(2).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Manihot_esculenta_-_Tapioca_-_Cassava_at_Periya_(10).jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Manihot esculenta - Tapioca - Cassava at Periya (2).jpg"
+  "title": "Manihot esculenta - Tapioca - Cassava at Periya (10).jpg"
  },
  "tata-salt-1kg": {
   "url": "https://images.openfoodfacts.org/images/products/890/404/390/1015/front_en.10.400.jpg",
@@ -5672,14 +5648,14 @@
   "miss": true
  },
  "tindora-loose-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Coccinia_grandis_03616.jpg/960px-Coccinia_grandis_03616.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Vengolis, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Coccinia_grandis_03616.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Coccinia_grandis_%28Cucurbitaceae%29.jpg/960px-Coccinia_grandis_%28Cucurbitaceae%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Abdullah AL Shohag, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Coccinia_grandis_(Cucurbitaceae).jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 4.0",
+  "license": "CC BY 2.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Coccinia grandis 03616.jpg"
+  "title": "Coccinia grandis (Cucurbitaceae).jpg"
  },
  "toor-dal": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Split_pigeon_peas.jpg/960px-Split_pigeon_peas.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -5749,14 +5725,14 @@
   "title": "Turkey meat production, 2022.png"
  },
  "turmeric-fingers-loose-100g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Curcuma_longa_%E0%B4%AE%E0%B4%9E%E0%B5%8D%E0%B4%9E%E0%B5%BE_Turmeric.jpg/960px-Curcuma_longa_%E0%B4%AE%E0%B4%9E%E0%B5%8D%E0%B4%9E%E0%B5%BE_Turmeric.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Manojk, CC BY-SA 3.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Curcuma_longa_%E0%B4%AE%E0%B4%9E%E0%B5%8D%E0%B4%9E%E0%B5%BE_Turmeric.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Turmeric_rhizome.jpg/960px-Turmeric_rhizome.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Schlawensko, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Turmeric_rhizome.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 3.0",
+  "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Curcuma longa മഞ്ഞൾ Turmeric.jpg"
+  "title": "Turmeric rhizome.jpg"
  },
  "twinings-chamomile-herbal-tea-25pcs": {
   "miss": true
@@ -5780,14 +5756,14 @@
   "miss": true
  },
  "urad-dal-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Vigna_mungo_var._mungo_%284663940080%29.jpg/960px-Vigna_mungo_var._mungo_%284663940080%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Dinesh Valke from Thane, India, CC BY-SA 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Vigna_mungo_var._mungo_(4663940080).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Vigna_mungo_without_skin.jpg/960px-Vigna_mungo_without_skin.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Thamizhpparithi Maari, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Vigna_mungo_without_skin.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 2.0",
+  "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Vigna mungo var. mungo (4663940080).jpg"
+  "title": "Vigna mungo without skin.jpg"
  },
  "urban-platter-hemp-seeds-200g": {
   "miss": true
@@ -5927,14 +5903,14 @@
   "title": "White onions drying.jpg"
  },
  "white-peas-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Wild_white_pea_-_geograph.org.uk_-_1955357.jpg/960px-Wild_white_pea_-_geograph.org.uk_-_1955357.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Bob Harvey, CC BY-SA 2.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Wild_white_pea_-_geograph.org.uk_-_1955357.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/White_pelicans_-_Pea_Island_National_Wildlife_Refuge_-_Dare_County_-_Outer_Banks_-_NC.jpg/960px-White_pelicans_-_Pea_Island_National_Wildlife_Refuge_-_Dare_County_-_Outer_Banks_-_NC.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Watts, CC BY 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:White_pelicans_-_Pea_Island_National_Wildlife_Refuge_-_Dare_County_-_Outer_Banks_-_NC.jpg",
   "source": "wikimedia",
-  "license": "CC BY-SA 2.0",
+  "license": "CC BY 4.0",
   "match": "variety",
   "confidence": "Medium",
-  "title": "Wild white pea - geograph.org.uk - 1955357.jpg"
+  "title": "White pelicans - Pea Island National Wildlife Refuge - Dare County - Outer Banks - NC.jpg"
  },
  "white-rice-1kg": {
   "url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/White_rice_on_a_brown_table.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
@@ -5951,14 +5927,14 @@
   "search": 4
  },
  "whole-masoor-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Red_lentils_%281%29.jpg/960px-Red_lentils_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Fumikas Sagisavas, CC0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Red_lentils_(1).jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/3_types_of_lentil.jpg/960px-3_types_of_lentil.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: User:Justinc, CC BY-SA 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:3_types_of_lentil.jpg",
   "source": "wikimedia",
-  "license": "CC0",
+  "license": "CC BY-SA 2.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Red lentils (1).jpg"
+  "title": "3 types of lentil.jpg"
  },
  "wingreens-farms-hummus-150g": {
   "miss": true
@@ -5984,14 +5960,14 @@
   "search": 4
  },
  "yam-loose-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Amorphophallus-paeoniifolius-SF24309-01.jpg/960px-Amorphophallus-paeoniifolius-SF24309-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "credit": "Representative photo: Steve Fitzgerald, CC BY-SA 4.0, via Wikimedia Commons",
-  "page": "https://commons.wikimedia.org/wiki/File:Amorphophallus-paeoniifolius-SF24309-01.jpg",
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Roast_yam.jpg/960px-Roast_yam.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Representative photo: Ibn Dagara, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Roast_yam.jpg",
   "source": "wikimedia",
   "license": "CC BY-SA 4.0",
   "match": "representative",
   "confidence": "Medium",
-  "title": "Amorphophallus-paeoniifolius-SF24309-01.jpg"
+  "title": "Roast yam.jpg"
  },
  "yelakki-banana-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Front_Yelakki_banana%2C_bangalore%2C_karnataka_top.jpg/960px-Front_Yelakki_banana%2C_bangalore%2C_karnataka_top.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
