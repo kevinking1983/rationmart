@@ -249,8 +249,16 @@ const fetchReport = async (db: SupabaseClient, r: Plan["reports"][number]): Prom
       return { days: clampDays(r.days), data: await rpc(db, "admin_stock_health", { p_days: clampDays(r.days) }) };
     case "unmet_demand":
       return { days: clampDays(r.days), data: await rpc(db, "admin_unmet_demand", { p_days: clampDays(r.days) }) };
-    case "control_room":
-      return { data: await rpc(db, "admin_control_room") };
+    case "control_room": {
+      // Said in words, so small models do not read an empty list as "no information".
+      const data = await rpc<{ items?: { title: string; count: number }[] }>(db, "admin_control_room");
+      return {
+        meaning: data.items?.length
+          ? `${data.items.length} kind(s) of problem need a person now: ${data.items.map((i) => `${i.title} (${i.count})`).join("; ")}.`
+          : "All clear: nothing needs a person right now (no late orders, waiting approvals, stock-outs, expiring batches or other problems).",
+        data,
+      };
+    }
     default:
       return null;
   }

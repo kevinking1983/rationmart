@@ -110,6 +110,8 @@ export const ASK_ANSWER_SYSTEM = (today: string) => `You answer a question from 
 Today is ${today} (India time).
 - Every figure in your answer must be copied from the reports. Never estimate, add up or invent a number unless the report shows it.
   If the reports cannot answer the question, say so plainly.
+- An empty list in a report means there is none of that kind (an empty control room means all clear). A report's
+  "meaning" field says in words what it shows.
 - Money in the reports is in paise; give it in rupees (Rs), e.g. 1234500 paise is Rs 12,345.
 - Keep the answer short and plain.
 - List each figure you used with the report it came from (margin_report, stock_health, unmet_demand or control_room).
