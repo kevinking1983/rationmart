@@ -72,7 +72,12 @@ const ADMIN_NAV: NavGroup[] = [
   },
   {
     title: "Reports",
-    items: [["/reports/unmet-demand", "Unmet customer demand"]],
+    items: [
+      ["/control-room", "Control room"],
+      ["/reports/margin", "Profit by location"],
+      ["/reports/stock-health", "Stock health"],
+      ["/reports/unmet-demand", "Unmet customer demand"],
+    ],
   },
   {
     title: "Admin",

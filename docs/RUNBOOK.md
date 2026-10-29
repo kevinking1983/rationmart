@@ -365,7 +365,22 @@ Business Console > **Buying** (admins; RATION dark stores and godowns):
   to replace, and counts of their searches, views and cart changes, with **Clear my shopping
   history** and **Forget all my preferences**.
 
-## 16. Customer support
+## 16. Reports and the control room
+
+Fixed definitions (`metric_definitions`, shown under each report); simulated orders are left out.
+
+- **Control room** (Reports > Control room): only what needs a person now, refreshed every 30 s:
+  late 10-minute orders, B2B orders waiting for the shop, open orders with no rider online, items
+  out of stock that customers looked at today, batches expiring within 2 days, items pickers could
+  not find, overdue purchase orders, approvals waiting, support tickets past their first-response
+  time, orders waiting for online payment.
+- **Profit by location**: delivered orders, average order, item sales, cost of items sold, gross
+  margin and margin %, how much of the sales had a known cost, fees, discounts, refunds and credits,
+  stock written off; the items with the most and least margin.
+- **Stock health**: share of listed items available now, longest out-of-stock items that sell at
+  the location, waste by reason and the most-wasted items at cost.
+
+## 17. Customer support
 
 - Agents have the role **support** (testers.csv, or Business Console > People). They see the
   Support area only: inbox, tickets, and logging a ticket for someone who phoned or messaged.

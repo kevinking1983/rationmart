@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 
 import { supabase } from "./supabase";
@@ -16,6 +16,7 @@ export const supportApi = createSupportApi(supabase);
 export const tools = createAdminToolsApi(supabase);
 export const purchasing = createPurchasingApi(supabase);
 export const subs = createSubstitutionsApi(supabase);
+export const reports = createReportsApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

@@ -1161,6 +1161,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"metric_definitions": {
+                  Row: {
+                    "definition": string,"key": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "definition": string,"key": string,"name": string
+                  }
+                  Update: {
+                    "definition"?: string,"key"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"order_mode": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -1221,6 +1235,15 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"admin_control_room":
+{ Args: never; Returns: Json
+                           },
+"admin_stock_health":
+{ Args: { "p_days"?: number; "p_store_id"?: string }; Returns: Json
+                           },
+"admin_margin_report":
+{ Args: { "p_from": string; "p_to": string; "p_store_id"?: string }; Returns: Json
+                           },
 "customer_forget_preferences":
 { Args: never; Returns: undefined
                            },
