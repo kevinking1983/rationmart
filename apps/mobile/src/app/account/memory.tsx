@@ -51,6 +51,14 @@ export default function MemoryScreen() {
         </View>
 
         <View style={styles.card}>
+          <Typography variant="heading">Suggestions from your orders</Typography>
+          <View style={styles.row}>
+            <Typography variant="caption" style={{ flex: 1 }}>Suggest my usual items in the cart and in my monthly plan, from what I ordered before. Off: only general suggestions.</Typography>
+            <Switch value={current.personal_suggestions !== false} onValueChange={(v) => save.mutate({ ...current, personal_suggestions: v })} accessibilityLabel="Suggestions from my orders" />
+          </View>
+        </View>
+
+        <View style={styles.card}>
           <Typography variant="heading">Items never to replace</Typography>
           {m?.never_substitute.length ? m.never_substitute.map((p) => (
             <View key={p.product_id} style={styles.row}>

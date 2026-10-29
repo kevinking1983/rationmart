@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { AiLabel, useAiFeature } from "@/components/ai";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Button, Card } from "@/components/ui";
-import { aiApi, catalogApi } from "@/lib/api";
+import { aiApi, catalogApi, uspApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
 
@@ -28,22 +28,28 @@ const readImage = (file: File) =>
     reader.readAsDataURL(file);
   });
 
-function ListToCartForm({ storeId }: { storeId: string }) {
+/** With the AI feature on, RATION's AI reads the list (also photos); otherwise fixed rules match it line by line. */
+function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean }) {
   const router = useRouter();
   const add = useCart((s) => s.add);
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [result, setResult] = useState<{ id: string; output: ListToCart } | null>(null);
+  const [result, setResult] = useState<{ id: string | null; output: ListToCart } | null>(null);
   const [choices, setChoices] = useState<Choice[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const read = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (): Promise<{ id: string | null; output: ListToCart }> => {
+      if (!useAi) {
+        if (!text.trim()) throw new Error("Type or paste your list.");
+        return { id: null, output: await uspApi.matchList(storeId, text) };
+      }
       if (!text.trim() && !file) throw new Error("Type your list or add a photo of it.");
-      return aiApi.listToCart(storeId, { text: text.trim() || undefined, image: file ? await readImage(file) : undefined });
+      const r = await aiApi.listToCart(storeId, { text: text.trim() || undefined, image: file ? await readImage(file) : undefined });
+      return { id: r.recommendation_id, output: r.output };
     },
     onSuccess: (r) => {
-      setResult({ id: r.recommendation_id, output: r.output });
+      setResult(r);
       setChoices(r.output.lines.map((l) => ({ productId: firstAvailable(l), packs: l.packs })));
     },
     onError: (e) => setError(describeAiError(e)),
@@ -61,14 +67,14 @@ function ListToCartForm({ storeId }: { storeId: string }) {
       }
       // The customer chose: record whether they kept the suggestions as they were.
       const unchanged = result.output.lines.every((l, i) => choices[i].productId === firstAvailable(l) && choices[i].packs === l.packs);
-      await aiApi.decide(result.id, unchanged ? "accepted" : "edited").catch(() => {});
+      if (result.id) await aiApi.decide(result.id, unchanged ? "accepted" : "edited").catch(() => {});
     },
     onSuccess: () => router.push("/checkout"),
     onError: (e) => setError(describeAiError(e)),
   });
 
   const discard = () => {
-    if (result) void aiApi.decide(result.id, "rejected").catch(() => {});
+    if (result?.id) void aiApi.decide(result.id, "rejected").catch(() => {});
     setResult(null);
   };
   const setChoice = (i: number, patch: Partial<Choice>) => setChoices((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
@@ -78,7 +84,9 @@ function ListToCartForm({ storeId }: { storeId: string }) {
     <div className="max-w-2xl space-y-4 py-6">
       <h1 className="text-2xl font-bold">Shopping list to cart</h1>
       <p className="text-sm text-muted">
-        Type or paste your list, or add a photo of it, in Telugu, Hindi or English. RATION&apos;s AI suggests a matching item for each line; you choose what goes in your cart.
+        {useAi
+          ? <>Type or paste your list, or add a photo of it, in Telugu, Hindi or English. RATION&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
+          : <>Type or paste your list, one item per line, in English, Telugu or Hindi words (కందిపప్పు, चावल, kandi pappu). We match each line; you choose what goes in your cart.</>}
       </p>
       {!result ? (
         <Card className="space-y-3">
@@ -86,16 +94,23 @@ function ListToCartForm({ storeId }: { storeId: string }) {
           <textarea id="list" value={text} onChange={(e) => setText(e.target.value)} rows={6} maxLength={3000}
             placeholder={"Toor dal 1 kg\nAtta 5 kg\nPaalu 2\nTomatoes"}
             className="w-full rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary" />
-          <label className="block text-sm font-semibold" htmlFor="list-photo">Or a photo of your list</label>
-          <input id="list-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="block w-full text-sm"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          {useAi ? (
+            <>
+              <label className="block text-sm font-semibold" htmlFor="list-photo">Or a photo of your list</label>
+              <input id="list-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="block w-full text-sm"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            </>
+          ) : (
+            <p className="text-xs text-muted">Have a handwritten list? <Link className="text-primary underline" href="/photo-order">Order with a photo</Link> and the store builds the bill.</p>
+          )}
           <p className="text-xs text-muted">Leave out phone numbers and addresses; only the list is read.</p>
           {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
           <Button loading={read.isPending} onClick={() => { setError(null); read.mutate(); }}>Read my list</Button>
         </Card>
       ) : (
         <Card className="space-y-3">
-          <AiLabel>Suggested by AI. Check each item; nothing is added until you press Add to cart.</AiLabel>
+          {result.id ? <AiLabel>Suggested by AI. Check each item; nothing is added until you press Add to cart.</AiLabel>
+            : <p className="text-xs text-muted">Matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</p>}
           <ul className="divide-y divide-border">
             {result.output.lines.map((l, i) => (
               <li key={i} className="space-y-2 py-3">
@@ -142,9 +157,8 @@ function ListToCartForm({ storeId }: { storeId: string }) {
 }
 
 function Gate() {
-  const on = useAiFeature("list_to_cart");
-  if (!on) return <Card className="mt-6"><p>This feature is not available yet. Search for items, or <Link className="text-primary underline" href="/photo-order">order with a photo of your list</Link>.</p></Card>;
-  return <StoreGate>{(storeId) => <ListToCartForm storeId={storeId} />}</StoreGate>;
+  const ai = useAiFeature("list_to_cart");
+  return <StoreGate>{(storeId) => <ListToCartForm key={String(ai)} storeId={storeId} useAi={ai} />}</StoreGate>;
 }
 
 export default function ListPage() {

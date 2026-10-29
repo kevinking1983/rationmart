@@ -6,7 +6,7 @@ declare
   v_admin uuid := (select id from public.profiles where phone = '919999900099');
   v_support uuid := (select id from public.profiles where phone = '919999900096');
   v_user uuid := (select id from public.profiles where phone = '919999900001');
-  v_other uuid := (select id from public.profiles where phone = '919999900002');
+  v_other uuid := (select id from public.profiles where phone = '919999900071');
   v_store uuid := (select id from public.stores where code = 'RC01');
   v_order uuid := (select id from public.orders where user_id = (select id from public.profiles where phone = '919999900001') order by created_at desc limit 1);
   v_po uuid := (select id from public.purchase_orders order by created_at desc limit 1);

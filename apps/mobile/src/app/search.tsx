@@ -11,6 +11,7 @@ import { Button, Screen, Typography } from "@/components/ui";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
 import { analytics } from "@/lib/analytics";
 import { catalogApi } from "@/lib/api/catalog";
+import { useLocalNames } from "@/lib/api/usp";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { goBack } from "@/lib/nav";
@@ -36,6 +37,7 @@ export default function SearchScreen() {
     queryFn: () => catalogApi.search(storeId, debounced),
     enabled: !!storeId && debounced.length >= 2,
   });
+  const names = useLocalNames((results.data ?? []).map((p) => p.id));
   // The search the shopper settles on (with how many results were in stock) goes to the demand report.
   useEffect(() => {
     if (results.data) analytics.search(debounced, results.data, { section, store_id: storeId });
@@ -97,7 +99,7 @@ export default function SearchScreen() {
         <FlashList
           data={results.data ?? []}
           keyExtractor={(p) => p.id}
-          renderItem={({ item }) => <ProductRow product={item} />}
+          renderItem={({ item }) => <ProductRow product={item} localName={names[item.id]} />}
           ItemSeparatorComponent={() => <View style={styles.sep} />}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: bottomSpace }}

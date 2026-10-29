@@ -151,21 +151,19 @@ export default function HomeScreen() {
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.primary} />
             </Pressable>
-            {listToCart ? (
-              <Pressable
-                onPress={() => router.push("/list")}
-                style={({ pressed }) => [styles.photo, styles.aiCard, pressed && { opacity: 0.8 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Type or snap your list and we fill the cart, using AI. You check every item."
-              >
-                <Ionicons name="sparkles-outline" size={28} color={colors.goldText} />
-                <View style={{ flex: 1 }}>
-                  <Typography variant="label" weight="semibold">Type or snap your list, we fill the cart (AI)</Typography>
-                  <Typography variant="caption" tone="muted">Telugu, Hindi or English. You check every item first.</Typography>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.goldText} />
-              </Pressable>
-            ) : null}
+            <Pressable
+              onPress={() => router.push("/list")}
+              style={({ pressed }) => [styles.photo, styles.aiCard, pressed && { opacity: 0.8 }]}
+              accessibilityRole="button"
+              accessibilityLabel={listToCart ? "Type or snap your list and we fill the cart, using AI. You check every item." : "Paste your shopping list and we fill the cart. You check every item."}
+            >
+              <Ionicons name={listToCart ? "sparkles-outline" : "list-outline"} size={28} color={colors.goldText} />
+              <View style={{ flex: 1 }}>
+                <Typography variant="label" weight="semibold">{listToCart ? "Type or snap your list, we fill the cart (AI)" : "Paste your shopping list, we fill the cart"}</Typography>
+                <Typography variant="caption" tone="muted">Telugu, Hindi or English words. You check every item first.</Typography>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.goldText} />
+            </Pressable>
 
             <SectionHeader title="Shop by category" onSeeAll={() => router.navigate("/(tabs)/categories")} />
             {tree.map((dept) => (

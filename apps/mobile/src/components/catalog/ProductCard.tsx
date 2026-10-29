@@ -19,7 +19,7 @@ export const isOutOfStock = (p: Pick<Product, "available" | "orderable">) => p.o
 
 export const discountPercent = (p: Pick<Product, "mrp" | "price">) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
 
-export function ProductCard({ product, width = 150 }: Props) {
+export function ProductCard({ product, width = 150, localName }: Props & { localName?: string }) {
   const off = discountPercent(product);
   const out = isOutOfStock(product);
   return (
@@ -27,7 +27,7 @@ export function ProductCard({ product, width = 150 }: Props) {
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
       style={({ pressed }) => [styles.card, { width }, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${product.name}, ${product.unit_label}, ${formatInr(product.price)}${out ? ", out of stock" : ""}`}
+      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${formatInr(product.price)}${out ? ", out of stock" : ""}`}
       accessibilityHint="Opens the product"
     >
       <View>
@@ -39,6 +39,7 @@ export function ProductCard({ product, width = 150 }: Props) {
         ) : null}
       </View>
       <Typography variant="label" numberOfLines={2} tone={out ? "muted" : "default"} style={styles.name}>{product.name}</Typography>
+      {localName ? <Typography variant="caption" weight="semibold" numberOfLines={1} style={{ color: colors.primary }}>{localName}</Typography> : null}
       <Typography variant="caption" tone="muted">{product.unit_label}</Typography>
       <View style={styles.footer}>
         <View>

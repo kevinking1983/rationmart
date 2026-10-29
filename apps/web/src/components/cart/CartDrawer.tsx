@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { BasketSuggestions } from "@/components/cart/BasketSuggestions";
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { Button } from "@/components/ui";
 import { selectSubtotal, useCart, useCartLines } from "@/stores/cart";
@@ -48,6 +49,7 @@ export function CartDrawer() {
                   </span>
                 </li>
               ))}
+              {store ? <li className="list-none"><BasketSuggestions storeId={store.id} cartIds={lines.map((l) => l.productId)} /></li> : null}
             </ul>
             <div className="border-t border-border bg-surface p-4">
               <div className="mb-3 flex items-center justify-between">

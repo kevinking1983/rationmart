@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BasketSuggestions } from "@/components/cart/BasketSuggestions";
 import { BillSummary } from "@/components/checkout/BillSummary";
 import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
 import { CartLineRow } from "@/components/checkout/CartLineRow";
@@ -235,6 +236,7 @@ export default function CartScreen() {
             </View>
           ))}
         </View>
+        {store ? <BasketSuggestions storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
 
         {belowMinimum && store ? (
           <View style={styles.notice}>

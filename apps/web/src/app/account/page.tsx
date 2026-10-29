@@ -9,7 +9,30 @@ import { Button, Card, Spinner, TextField, formatDate } from "@/components/ui";
 import { profileApi, queryKeys } from "@/lib/api";
 import { formatIndianMobile } from "@/lib/phone";
 import { useAuth } from "@/stores/auth";
+import { useNameLang, type NameLang } from "@/stores/language";
 import { formatInr } from "@ration/shared";
+
+const NAME_LANGS: [NameLang, string][] = [["en", "English only"], ["te", "తెలుగు (Telugu)"], ["hi", "हिन्दी (Hindi)"]];
+
+/** Item names also in Telugu or Hindi; search understands both either way. */
+function NameLanguage() {
+  const { lang, setLang } = useNameLang();
+  return (
+    <Card>
+      <h2 className="font-semibold">Item names</h2>
+      <p className="mt-1 text-sm text-muted">Also show item names in your language. Search understands Telugu and Hindi words either way (పాలు, दूध, kandi pappu).</p>
+      <fieldset className="mt-3 flex flex-wrap gap-2">
+        <legend className="sr-only">Language for item names</legend>
+        {NAME_LANGS.map(([value, label]) => (
+          <label key={value} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${lang === value ? "border-primary bg-primary-tint font-semibold text-primary" : "border-border"}`}>
+            <input type="radio" name="name-lang" value={value} checked={lang === value} onChange={() => setLang(value)} className="sr-only" />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+    </Card>
+  );
+}
 
 const KIND: Record<string, string> = { refund: "Refund", referral: "Referral reward", cashback: "Cashback", order_debit: "Order payment", adjustment: "Adjustment" };
 
@@ -66,9 +89,11 @@ export default function AccountPage() {
             <Button type="submit" variant="secondary" loading={apply.isPending}>Apply</Button>
           </form>
         </Card>
+        <NameLanguage />
         {msg ? <p className="text-sm text-primary">{msg}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Link href="/account/orders" className="rounded-xl bg-primary px-4 py-2 font-semibold text-white">Your orders</Link>
+          <Link href="/account/plan" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Monthly ration plan</Link>
           <Link href="/help" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Your help requests</Link>
           <Link href="/account/memory" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">What RATION remembers</Link>
           <Link href="/contact" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Help and support</Link>

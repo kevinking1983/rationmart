@@ -97,6 +97,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/reports.sql
       - name: AI recommendations and the AI database role
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ai.sql
+      - name: Telugu and Hindi, basket, ration plan, freshness promise
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/usp.sql
 
   e2e:
     name: End-to-end on the open-source stack

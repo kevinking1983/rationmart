@@ -36,6 +36,13 @@ const GROUPS: { title: string; hint: string; options: Option[] }[] = [
     options: [],
   },
   {
+    title: "Freshness promise",
+    hint: "Items in categories with a freshness promise (Admin > Words, plan and freshness) reach customers with at least that many days before expiry, or they get a full refund through support (issue: Close to its expiry date or not fresh). Picking skips batches that would break the promise; if nothing else is left the order still goes and shows in the control room.",
+    options: [
+      { key: "freshness_promise", label: "Keep the freshness promise", scope: "10 min, 2 day (B2C)", hint: "Ticked: product pages show the promise and picking keeps it. Unticked: the promise is hidden and picking takes the first to expire as usual." },
+    ],
+  },
+  {
     title: "Simulations",
     hint: "Test environment only. Simulated orders look like real orders everywhere. Stock: the sale shows in the stock register and the same quantity is added to the item's latest stock-in line, so the count never changes.",
     options: [

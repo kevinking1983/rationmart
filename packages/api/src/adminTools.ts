@@ -16,6 +16,8 @@ export interface AdminSettings {
   sim_speed_scheduled: Exclude<SimSpeedMode, "realistic">;
   sim_factor: number;
   sim_hiccups: boolean;
+  /** 10-minute and 2-day: the freshness promise is shown and picking keeps it. */
+  freshness_promise: boolean;
   /** Read-only: the ride simulator on the test computer has reported in during the last 90 s. */
   simulator_online: boolean;
 }

@@ -8,6 +8,7 @@ import { Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { formatIndianMobile } from "@/lib/phone";
 import { useAuth } from "@/stores/auth";
+import { NAME_LANG_LABEL, useNameLang, type NameLang } from "@/stores/language";
 import { formatInr } from "@ration/shared";
 
 interface RowProps {
@@ -38,6 +39,13 @@ function Row({ icon, title, subtitle, onPress, danger }: RowProps) {
 }
 
 export default function AccountScreen() {
+  const { lang: nameLang, setLang: setNameLang } = useNameLang();
+  // Item names also in Telugu or Hindi; search understands both either way.
+  const chooseNameLang = () =>
+    Alert.alert("Item names", "Also show item names in your language. Search understands Telugu and Hindi words either way.", [
+      ...(Object.keys(NAME_LANG_LABEL) as NameLang[]).map((l) => ({ text: NAME_LANG_LABEL[l], onPress: () => setNameLang(l) })),
+      { text: "Cancel", style: "cancel" as const },
+    ]);
   const profile = useAuth((s) => s.profile);
   const signOut = useAuth((s) => s.signOut);
   const code = profile?.referral_code ?? "";
@@ -106,6 +114,8 @@ export default function AccountScreen() {
           <Row icon="receipt-outline" title="Your orders" onPress={() => router.navigate("/(tabs)/orders")} />
           <Row icon="location-outline" title="Saved addresses" onPress={() => router.push("/location")} />
           <Row icon="wallet-outline" title="Wallet and refunds" onPress={() => router.push("/account/wallet")} />
+          <Row icon="calendar-outline" title="Monthly ration plan" subtitle="A month of staples within your budget" onPress={() => router.push("/account/plan")} />
+          <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} />
           <Row icon="bookmark-outline" title="What RATION remembers" subtitle="Out-of-stock choices and shopping history" onPress={() => router.push("/account/memory")} />
           <Row icon="help-circle-outline" title="Help and support" subtitle="Chat with us about an order" onPress={() => router.push("/account/support")} />
         </View>

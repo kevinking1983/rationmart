@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
-import { admin, describeError, qk } from "@/lib/api";
+import { admin, describeError, qk, usp } from "@/lib/api";
 
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
@@ -79,6 +79,29 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
   );
 }
 
+/** The item's own Telugu and Hindi names (otherwise customers see the everyday word for what it is). */
+function LocalNames({ productId }: { productId: string }) {
+  const names = useQuery({ queryKey: ["product-names", productId], queryFn: () => usp.admin.productNames(productId) });
+  const [te, setTe] = useState<string | null>(null);
+  const [hi, setHi] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const save = useMutation({
+    mutationFn: async () => {
+      if (te !== null) await usp.admin.setProductName(productId, "te", te);
+      if (hi !== null) await usp.admin.setProductName(productId, "hi", hi);
+    },
+    onSuccess: () => setSaved(true),
+  });
+  return (
+    <div className="mt-4 grid gap-3 border-t border-divider pt-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+      <Field label="Telugu name (optional)" lang="te" value={te ?? names.data?.te ?? ""} onChange={(e) => { setTe(e.target.value); setSaved(false); }} placeholder="e.g. కందిపప్పు" />
+      <Field label="Hindi name (optional)" lang="hi" value={hi ?? names.data?.hi ?? ""} onChange={(e) => { setHi(e.target.value); setSaved(false); }} placeholder="e.g. अरहर दाल" />
+      <Button type="button" variant="secondary" loading={save.isPending} onClick={() => save.mutate()}>{saved ? "Saved" : "Save names"}</Button>
+      <p className="text-xs text-muted md:col-span-3">Shown to customers who chose Telugu or Hindi item names, and found by search. Left empty, they see the everyday word for the item (Admin &gt; Words, plan and freshness).</p>
+    </div>
+  );
+}
+
 export default function ProductsPage() {
   const products = useQuery({ queryKey: qk.products, queryFn: admin.products.list });
   const categories = useQuery({ queryKey: qk.categories, queryFn: admin.categories.list });
@@ -93,7 +116,12 @@ export default function ProductsPage() {
         <Link href="/products/import" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Import CSV</Link>
         <Button onClick={() => setEditing(empty(categories.data?.[0]?.id ?? ""))}>+ New product</Button>
       </div>
-      {editing ? <Card title={editing.id ? "Edit product" : "New product"}><ProductForm initial={editing} onDone={() => setEditing(null)} /></Card> : null}
+      {editing ? (
+        <Card title={editing.id ? "Edit product" : "New product"}>
+          <ProductForm initial={editing} onDone={() => setEditing(null)} />
+          {editing.id ? <LocalNames key={editing.id} productId={editing.id} /> : null}
+        </Card>
+      ) : null}
       {products.isLoading ? <Spinner /> : (
         <Table head={["Item ID", "Product", "Category", "MRP", "Price", "Active", ""]}>
           {(products.data ?? []).filter((p) => `${p.name} ${p.item_code ?? ""}`.toLowerCase().includes(filter.toLowerCase())).map((p) => (

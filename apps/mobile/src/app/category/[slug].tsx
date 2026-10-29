@@ -13,6 +13,7 @@ import { ProductRow } from "@/components/catalog/ProductRow";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
+import { useLocalNames } from "@/lib/api/usp";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { useCategories } from "@/lib/categories";
@@ -45,6 +46,7 @@ export default function CategoryScreen() {
     queryFn: () => catalogApi.products(storeId, ids, selected ? 200 : 120),
     enabled: !!storeId && ids.length > 0,
   });
+  const names = useLocalNames((products.data ?? []).map((p) => p.id));
 
   const header = (
     <View style={styles.header}>
@@ -120,7 +122,7 @@ export default function CategoryScreen() {
             <FlashList
               data={products.data ?? []}
               keyExtractor={(p) => p.id}
-              renderItem={({ item }) => <ProductRow product={item} />}
+              renderItem={({ item }) => <ProductRow product={item} localName={names[item.id]} />}
               ItemSeparatorComponent={() => <View style={styles.sep} />}
               contentContainerStyle={{ paddingBottom: bottomSpace }}
               ListHeaderComponent={<Typography variant="label" weight="bold" style={styles.listTitle}>{selected ? selected.name : `All ${category.name}`}</Typography>}

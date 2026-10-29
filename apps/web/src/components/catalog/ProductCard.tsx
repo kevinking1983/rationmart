@@ -1,8 +1,12 @@
 "use client";
 
-import type { Product } from "@ration/api";
+import type { LocalLang, Product } from "@ration/api";
+import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
+
+import { uspApi } from "@/lib/api";
+import { useNameLang } from "@/stores/language";
 
 import { selectQuantity, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
@@ -55,7 +59,20 @@ export function AddButton({ product, compact }: { product: Product; compact?: bo
   );
 }
 
-export function ProductCard({ product }: { product: Product }) {
+/** Telugu or Hindi names for a list of products, when the customer chose to see them. */
+export function useLocalNames(ids: string[]): Record<string, string> {
+  const lang = useNameLang((s) => s.lang);
+  const key = [...ids].sort().join(",");
+  const names = useQuery({
+    queryKey: ["local-names", lang, key],
+    queryFn: () => uspApi.localNames(lang as LocalLang, ids),
+    enabled: lang !== "en" && ids.length > 0,
+    staleTime: 10 * 60_000,
+  });
+  return lang === "en" ? {} : (names.data ?? {});
+}
+
+export function ProductCard({ product, localName }: { product: Product; localName?: string }) {
   const off = discountPercent(product);
   const out = isOutOfStock(product);
   return (
@@ -65,6 +82,7 @@ export function ProductCard({ product }: { product: Product }) {
         {off > 0 && !out ? <span className="absolute left-0 top-0 rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-ink">{off}% OFF</span> : null}
       </Link>
       <Link href={`/product/${product.slug}`} className="line-clamp-2 min-h-[2.5rem] text-sm font-medium hover:text-primary">{product.name}</Link>
+      {localName ? <span className="text-xs font-medium text-primary" lang={/[\u0C00-\u0C7F]/.test(localName) ? "te" : "hi"}>{localName}</span> : null}
       <span className="text-xs text-muted">{product.unit_label}</span>
       <div className="mt-1 flex items-end justify-between gap-2">
         <span>
@@ -78,10 +96,11 @@ export function ProductCard({ product }: { product: Product }) {
 }
 
 export function ProductGrid({ products }: { products: Product[] }) {
+  const names = useLocalNames(products.map((p) => p.id));
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {products.map((p) => (
-        <ProductCard key={p.id} product={p} />
+        <ProductCard key={p.id} product={p} localName={names[p.id]} />
       ))}
     </div>
   );

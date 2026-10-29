@@ -1121,14 +1121,14 @@ isOneToOne: true
                   ]
                 },"customer_preferences": {
                   Row: {
-                    "max_price_increase_pct": number,"same_brand_only": boolean,"substitution_mode": string,"updated_at": string,"user_id": string
+                    "max_price_increase_pct": number,"personal_suggestions": boolean,"same_brand_only": boolean,"substitution_mode": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "max_price_increase_pct"?: number,"same_brand_only"?: boolean,"substitution_mode"?: string,"updated_at"?: string,"user_id": string
+                    "max_price_increase_pct"?: number,"personal_suggestions"?: boolean,"same_brand_only"?: boolean,"substitution_mode"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "max_price_increase_pct"?: number,"same_brand_only"?: boolean,"substitution_mode"?: string,"updated_at"?: string,"user_id"?: string
+                    "max_price_increase_pct"?: number,"personal_suggestions"?: boolean,"same_brand_only"?: boolean,"substitution_mode"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -1203,6 +1203,90 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"search_words": {
+                  Row: {
+                    "created_at": string,"id": string,"lang": string,"means": string,"show_as_name": boolean,"term": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"lang": string,"means": string,"show_as_name"?: boolean,"term": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"lang"?: string,"means"?: string,"show_as_name"?: boolean,"term"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"product_names": {
+                  Row: {
+                    "lang": string,"name": string,"product_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "lang": string,"name": string,"product_id": string
+                  }
+                  Update: {
+                    "lang"?: string,"name"?: string,"product_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ration_staples": {
+                  Row: {
+                    "active": boolean,"base": string,"category_slug": string,"id": string,"label": string,"name_like": string | null,"per_person_month": number,"priority": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"base": string,"category_slug": string,"id"?: string,"label": string,"name_like"?: string | null,"per_person_month": number,"priority"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"base"?: string,"category_slug"?: string,"id"?: string,"label"?: string,"name_like"?: string | null,"per_person_month"?: number,"priority"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ration_plans": {
+                  Row: {
+                    "items": Json,"monthly_budget": number,"people": number,"section": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "items"?: Json,"monthly_budget": number,"people": number,"section": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "items"?: Json,"monthly_budget"?: number,"people"?: number,"section"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"freshness_rules": {
+                  Row: {
+                    "category_slug": string,"days": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_slug": string,"days": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "category_slug"?: string,"days"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"freshness_breaches": {
+                  Row: {
+                    "batch_id": string | null,"created_at": string,"expiry_date": string | null,"id": number,"movement_id": string,"product_id": string,"promised_days": number,"quantity": number,"reference": string | null,"store_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "batch_id"?: string | null,"created_at"?: string,"expiry_date"?: string | null,"id"?: number,"movement_id": string,"product_id": string,"promised_days": number,"quantity": number,"reference"?: string | null,"store_id": string
+                  }
+                  Update: {
+                    "batch_id"?: string | null,"created_at"?: string,"expiry_date"?: string | null,"id"?: number,"movement_id"?: string,"product_id"?: string,"promised_days"?: number,"quantity"?: number,"reference"?: string | null,"store_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"order_mode": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -1263,6 +1347,27 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"product_freshness":
+{ Args: { "p_store_id": string; "p_product_id": string }; Returns: Json
+                           },
+"ration_plan_delete":
+{ Args: { "p_section": string }; Returns: undefined
+                           },
+"ration_plan_save":
+{ Args: { "p_section": string; "p_budget": number; "p_people": number; "p_items": Json }; Returns: undefined
+                           },
+"ration_plan_suggest":
+{ Args: { "p_store_id": string; "p_budget": number; "p_people": number }; Returns: Json
+                           },
+"basket_suggestions":
+{ Args: { "p_store_id": string; "p_product_ids": string[]; "p_limit"?: number }; Returns: { product_id: string; kind: string; reason: string }[]
+                           },
+"match_shopping_list":
+{ Args: { "p_store_id": string; "p_text": string }; Returns: Json
+                           },
+"local_names":
+{ Args: { "p_lang": string; "p_ids": string[] }; Returns: { product_id: string; name: string | null }[]
+                           },
 "admin_ai_feature_stats":
 { Args: { "p_days"?: number }; Returns: { feature: string; suggestions: number; accepted: number; edited: number; rejected: number; failed: number; pending: number; cost_usd: number; avg_latency_ms: number | null }[]
                            },

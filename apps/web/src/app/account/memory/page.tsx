@@ -54,6 +54,13 @@ export default function MemoryPage() {
         ) : <p className="mt-1 text-sm text-muted">None. On a product page, tick &quot;Never replace this item&quot;.</p>}
       </Card>
       <Card>
+        <h2 className="font-semibold">Suggestions from your orders</h2>
+        <label className="mt-2 flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={current.personal_suggestions !== false} onChange={(e) => save.mutate({ ...current, personal_suggestions: e.target.checked })} />
+          <span>Suggest my usual items in the cart and in my monthly plan, from what I ordered before. Off: only general suggestions (items often bought together).</span>
+        </label>
+      </Card>
+      <Card>
         <h2 className="font-semibold">Your shopping history</h2>
         {memory.isLoading ? <Spinner /> : m ? (
           <div className="mt-1 space-y-2 text-sm">

@@ -480,3 +480,34 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   answered). Prices used for the cost column: US$4 per million input tokens, US$20 per million
   output tokens.
 
+## 19. Customer features: Telugu and Hindi, basket, monthly plan, freshness promise
+
+All fixed rules the team controls (not AI): each suggestion shows its reason, and the customer
+decides. Admin > **Words, plan and freshness** holds the rules; changes apply straight away.
+
+- **Telugu and Hindi.** *Customer words* map what people type or write to catalogue words
+  ("kandi pappu", "కందిపప్పు" and "तूर दाल" mean toor dal), so search and pasted shopping lists
+  understand them. A word ticked *Show as name* appears under every item with that word in its
+  name for customers who chose Telugu or Hindi item names (website: Account > Item names; app:
+  Account > Item names). An item's own Telugu or Hindi name (Products > Edit, under the form) wins.
+- **Shopping list to cart** (`/list` on the website, home screen card in the app) works without
+  AI: each typed line is matched by search, with the quantity read from the line ("Atta 5kg"
+  puts the 5 kg pack first). With the AI feature on (section 18) the AI reads the list instead,
+  photos too, and its suggestions are labelled AI.
+- **Complete your basket** (cart): the customer's usual items that are due (bought in 2 or more
+  orders in 120 days, and it has been about their usual gap since the last time) and items often
+  bought with what is in the cart (at least 3 orders in 90 days). Simulated orders never count.
+  Customers can turn suggestions from their own orders off (What RATION remembers).
+- **Monthly ration plan** (Account > Monthly ration plan): from a budget and the number of people,
+  the *staples* (rice, atta, dal, oil, sugar, salt, tea, detergent, with an amount per person per
+  month) are filled in order, each with the brand the customer usually buys or the best value per
+  kg or litre in stock, then the customer's other monthly items while money is left. The customer
+  edits and saves it, and adds it all to the cart in one go.
+- **Freshness promise** (10-minute and 2-day): categories with a number of days (milk 1, curd 2,
+  bread 2, paneer 3, eggs 7, cheese and butter 15 to start) promise at least that many days before
+  expiry at delivery. The product page shows it and the earliest expiry on offer. Picking for
+  orders skips batches that would break it; if nothing else is left the order still goes and
+  **Control room** shows "Sent with less freshness than promised". Customers claim through Get help
+  > *Close to its expiry date or not fresh* (photo, full refund of the item, playbook
+  "freshness"). Pause it all in **Settings > Freshness promise**.
+

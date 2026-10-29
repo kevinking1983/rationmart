@@ -11,19 +11,20 @@ import { ProductCard, discountPercent, isOutOfStock } from "./ProductCard";
 import { ProductImage } from "./ProductImage";
 
 /** Horizontal list row used in search results and category listings. */
-export function ProductRow({ product }: { product: Product }) {
+export function ProductRow({ product, localName }: { product: Product; localName?: string }) {
   const off = discountPercent(product);
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${product.name}, ${product.unit_label}, ${formatInr(product.price)}${isOutOfStock(product) ? ", out of stock" : ""}`}
+      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${formatInr(product.price)}${isOutOfStock(product) ? ", out of stock" : ""}`}
       accessibilityHint="Opens the product"
     >
       <ProductImage uri={product.images[0]} size={72} outOfStock={isOutOfStock(product)} />
       <View style={styles.body}>
         <Typography variant="label" numberOfLines={2}>{product.name}</Typography>
+        {localName ? <Typography variant="caption" weight="semibold" numberOfLines={1} style={{ color: colors.primary }}>{localName}</Typography> : null}
         <Typography variant="caption" tone="muted">{product.unit_label}</Typography>
         <View style={styles.price}>
           <Typography variant="label" weight="bold">{formatInr(product.price)}</Typography>

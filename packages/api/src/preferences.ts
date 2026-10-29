@@ -8,9 +8,11 @@ export interface CustomerPreferences {
   /** How much more a replacement may cost, in percent. */
   max_price_increase_pct: number;
   same_brand_only: boolean;
+  /** Suggestions from the customer's own orders (usual items, monthly plan). Off: only general ones. */
+  personal_suggestions?: boolean;
 }
 
-export const DEFAULT_PREFERENCES: CustomerPreferences = { substitution_mode: "call_me", max_price_increase_pct: 10, same_brand_only: false };
+export const DEFAULT_PREFERENCES: CustomerPreferences = { substitution_mode: "call_me", max_price_increase_pct: 10, same_brand_only: false, personal_suggestions: true };
 
 export const SUBSTITUTION_LABEL: Record<SubstitutionMode, string> = {
   call_me: "Call me first",
@@ -61,7 +63,7 @@ export const createPreferencesApi = (client: Client) => ({
   get: async (): Promise<CustomerPreferences> => {
     const uid = await sessionUserId(client);
     if (!uid) return DEFAULT_PREFERENCES;
-    const data = await ok(client.from("customer_preferences").select("substitution_mode, max_price_increase_pct, same_brand_only").eq("user_id", uid).maybeSingle());
+    const data = await ok(client.from("customer_preferences").select("substitution_mode, max_price_increase_pct, same_brand_only, personal_suggestions").eq("user_id", uid).maybeSingle());
     return (data as unknown as CustomerPreferences | null) ?? DEFAULT_PREFERENCES;
   },
   save: async (prefs: CustomerPreferences): Promise<void> => {

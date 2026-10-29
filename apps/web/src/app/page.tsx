@@ -8,7 +8,7 @@ import { useMemo } from "react";
 
 import { useAiFeature } from "@/components/ai";
 import { CategoryTile } from "@/components/catalog/CategoryTile";
-import { ProductCard } from "@/components/catalog/ProductCard";
+import { ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Spinner } from "@/components/ui";
 import { catalogApi, queryKeys } from "@/lib/api";
@@ -31,6 +31,7 @@ const FEATURED_SHELVES = [
 
 function ShelfRail({ storeId, shelf, parent }: { storeId: string; shelf: CategoryNode; parent?: CategoryNode }) {
   const products = useQuery({ queryKey: queryKeys.products(storeId, `shelf:${shelf.id}`), queryFn: () => catalogApi.products(storeId, [shelf.id], RAIL_SIZE) });
+  const names = useLocalNames((products.data ?? []).map((p) => p.id));
   if (!products.data?.length) return null;
   return (
     <section>
@@ -41,7 +42,7 @@ function ShelfRail({ storeId, shelf, parent }: { storeId: string; shelf: Categor
       <div className="no-scrollbar flex gap-3 overflow-x-auto">
         {products.data.map((p) => (
           <div key={p.id} className="w-[160px] shrink-0">
-            <ProductCard product={p} />
+            <ProductCard product={p} localName={names[p.id]} />
           </div>
         ))}
       </div>
@@ -119,16 +120,18 @@ export default function HomePage() {
   return <StoreGate>{(storeId) => <Storefront storeId={storeId} />}</StoreGate>;
 }
 
-/** Shown only while the AI shopping-list feature is open to this customer. */
+/** Shopping list to cart: matched by fixed rules, or read by AI (also photos) when that feature is on. */
 function ListToCartLink() {
-  const on = useAiFeature("list_to_cart");
-  if (!on) return null;
+  const ai = useAiFeature("list_to_cart");
   return (
     <Link href="/list" className="flex items-center gap-3 rounded-card border border-dashed border-accent bg-accent-tint p-4 hover:brightness-95">
       <span aria-hidden className="text-2xl">🧾</span>
       <span>
-        <span className="block font-semibold text-ink">Type or snap your list, we fill the cart <span className="ml-1 rounded bg-accent px-1.5 py-0.5 text-xs font-bold">AI</span></span>
-        <span className="block text-sm text-muted">Telugu, Hindi or English. You check every item before it goes in your cart.</span>
+        <span className="block font-semibold text-ink">
+          {ai ? "Type or snap your list, we fill the cart" : "Paste your shopping list, we fill the cart"}
+          {ai ? <span className="ml-1 rounded bg-accent px-1.5 py-0.5 text-xs font-bold">AI</span> : null}
+        </span>
+        <span className="block text-sm text-muted">Telugu, Hindi or English words. You check every item before it goes in your cart.</span>
       </span>
     </Link>
   );

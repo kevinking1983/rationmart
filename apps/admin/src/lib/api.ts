@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createAiApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createAiApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 
 import { supabase } from "./supabase";
@@ -19,6 +19,8 @@ export const subs = createSubstitutionsApi(supabase);
 export const reports = createReportsApi(supabase);
 /** AI suggestions: recommend only; a person accepts, edits or rejects (CLAUDE.md). */
 export const ai = createAiApi(supabase);
+/** Customer words (Telugu/Hindi), item names, ration plan staples and freshness rules. */
+export const usp = createUspApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

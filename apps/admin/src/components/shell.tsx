@@ -88,6 +88,7 @@ const ADMIN_NAV: NavGroup[] = [
       ["/orders/voided", "Voided orders"],
       ["/admin-log", "Admin log"],
       ["/ai", "AI features"],
+      ["/rules", "Words, plan and freshness"],
       ["/settings", "Settings"],
     ],
   },

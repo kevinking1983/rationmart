@@ -12,6 +12,7 @@ import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { aiApi, useAiFeature } from "@/lib/api/ai";
 import { catalogApi } from "@/lib/api/catalog";
+import { uspApi } from "@/lib/api/usp";
 import { goBack } from "@/lib/nav";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
@@ -22,17 +23,18 @@ type Photo = { uri: string; media_type: "image/jpeg" | "image/png" | "image/webp
 const firstAvailable = (line: ListToCart["lines"][number]) => line.candidates.find((c) => c.available)?.product_id ?? null;
 
 /**
- * Shopping list to cart (AI). The customer types or photographs a list; the AI suggests a matching
- * item per line, labelled as AI. The customer chooses; nothing goes in the cart until they say so.
+ * Shopping list to cart. With the AI feature on, the AI reads a typed or photographed list and
+ * suggests an item per line, labelled as AI; otherwise fixed rules match a typed list line by line.
+ * The customer chooses; nothing goes in the cart until they say so.
  */
 export default function ListToCartScreen() {
   const insets = useSafeAreaInsets();
-  const on = useAiFeature("list_to_cart");
+  const useAi = useAiFeature("list_to_cart");
   const store = useLocation((s) => s.store);
   const add = useCart((s) => s.add);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<Photo | null>(null);
-  const [result, setResult] = useState<{ id: string; output: ListToCart } | null>(null);
+  const [result, setResult] = useState<{ id: string | null; output: ListToCart } | null>(null);
   const [choices, setChoices] = useState<Choice[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,13 +60,18 @@ export default function ListToCartScreen() {
   };
 
   const read = useMutation({
-    mutationFn: () => {
+    mutationFn: async (): Promise<{ id: string | null; output: ListToCart }> => {
       if (!store) throw new Error("Choose your delivery location first.");
+      if (!useAi) {
+        if (!text.trim()) throw new Error("Type or paste your list.");
+        return { id: null, output: await uspApi.matchList(store.id, text) };
+      }
       if (!text.trim() && !photo) throw new Error("Type your list or add a photo of it.");
-      return aiApi.listToCart(store.id, { text: text.trim() || undefined, image: photo ? { media_type: photo.media_type, data: photo.data } : undefined });
+      const r = await aiApi.listToCart(store.id, { text: text.trim() || undefined, image: photo ? { media_type: photo.media_type, data: photo.data } : undefined });
+      return { id: r.recommendation_id, output: r.output };
     },
     onSuccess: (r) => {
-      setResult({ id: r.recommendation_id, output: r.output });
+      setResult(r);
       setChoices(r.output.lines.map((l) => ({ productId: firstAvailable(l), packs: l.packs })));
     },
     onError: (e) => setError(describeAiError(e)),
@@ -81,14 +88,14 @@ export default function ListToCartScreen() {
         for (let i = 0; i < Math.min(c.packs, MAX_PER_LINE); i++) add(p, store.id);
       }
       const unchanged = result.output.lines.every((l, i) => choices[i].productId === firstAvailable(l) && choices[i].packs === l.packs);
-      await aiApi.decide(result.id, unchanged ? "accepted" : "edited").catch(() => {});
+      if (result.id) await aiApi.decide(result.id, unchanged ? "accepted" : "edited").catch(() => {});
     },
     onSuccess: () => router.replace("/cart"),
     onError: (e) => setError(describeAiError(e)),
   });
 
   const discard = () => {
-    if (result) void aiApi.decide(result.id, "rejected").catch(() => {});
+    if (result?.id) void aiApi.decide(result.id, "rejected").catch(() => {});
     setResult(null);
   };
   const setChoice = (i: number, patch: Partial<Choice>) => setChoices((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
@@ -103,96 +110,99 @@ export default function ListToCartScreen() {
         <Typography variant="heading" accessibilityRole="header">Shopping list to cart</Typography>
         <View style={styles.iconButton} />
       </View>
-      {!on ? (
-        <View style={styles.gate}>
-          <Typography tone="muted" center>This feature is not available yet. You can search for items, or order with a photo of your list.</Typography>
-          <Button title="Order with a photo" onPress={() => router.replace("/photo-order")} />
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]} keyboardShouldPersistTaps="handled">
-          {!result ? (
-            <>
-              <Typography tone="muted">
-                Type or paste your list, or add a photo of it, in Telugu, Hindi or English. RATION&apos;s AI suggests a matching item for each line; you choose what goes in your cart.
-              </Typography>
-              <TextField label="Your list" value={text} onChangeText={setText} multiline numberOfLines={6} maxLength={3000} placeholder={"Toor dal 1 kg\nAtta 5 kg\nPaalu 2"} style={styles.textarea} />
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]} keyboardShouldPersistTaps="handled">
+        {!result ? (
+          <>
+            <Typography tone="muted">
+              {useAi
+                ? "Type or paste your list, or add a photo of it, in Telugu, Hindi or English. RATION's AI suggests a matching item for each line; you choose what goes in your cart."
+                : "Type or paste your list, one item per line, in English, Telugu or Hindi words (కందిపప్పు, चावल, kandi pappu). We match each line; you choose what goes in your cart."}
+            </Typography>
+            <TextField label="Your list" value={text} onChangeText={setText} multiline numberOfLines={6} maxLength={3000} placeholder={"Toor dal 1 kg\nAtta 5 kg\nPaalu 2"} style={styles.textarea} />
+            {useAi ? (
+              <>
+            <View style={styles.row}>
+              <Button title="Take a photo" variant="secondary" size="sm" onPress={() => void pick("camera")} />
+              <Button title="Choose a photo" variant="ghost" size="sm" onPress={() => void pick("library")} />
+            </View>
+            {photo ? (
               <View style={styles.row}>
-                <Button title="Take a photo" variant="secondary" size="sm" onPress={() => void pick("camera")} />
-                <Button title="Choose a photo" variant="ghost" size="sm" onPress={() => void pick("library")} />
+                <Ionicons name="image-outline" size={20} color={colors.primary} />
+                <Typography variant="caption" style={{ flex: 1 }}>Photo added</Typography>
+                <Pressable onPress={() => setPhoto(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Remove the photo">
+                  <Typography variant="caption" style={{ color: colors.danger }}>Remove</Typography>
+                </Pressable>
               </View>
-              {photo ? (
-                <View style={styles.row}>
-                  <Ionicons name="image-outline" size={20} color={colors.primary} />
-                  <Typography variant="caption" style={{ flex: 1 }}>Photo added</Typography>
-                  <Pressable onPress={() => setPhoto(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Remove the photo">
-                    <Typography variant="caption" style={{ color: colors.danger }}>Remove</Typography>
-                  </Pressable>
-                </View>
-              ) : null}
-              <Typography variant="caption" tone="muted">Leave out phone numbers and addresses; only the list is read.</Typography>
-              {error ? <Typography tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
-              <Button title="Read my list" loading={read.isPending} onPress={() => { setError(null); read.mutate(); }} />
-            </>
-          ) : (
-            <>
+            ) : null}
+              </>
+            ) : null}
+            <Typography variant="caption" tone="muted">Leave out phone numbers and addresses; only the list is read.</Typography>
+            {error ? <Typography tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
+            <Button title="Read my list" loading={read.isPending} onPress={() => { setError(null); read.mutate(); }} />
+          </>
+        ) : (
+          <>
+            {result.id ? (
               <View style={styles.aiLabel}>
                 <Typography variant="caption" weight="bold" style={styles.aiChip}>AI</Typography>
                 <Typography variant="caption" tone="muted" style={{ flex: 1 }}>Suggested by AI. Check each item; nothing is added until you press Add to cart.</Typography>
               </View>
-              {result.output.lines.map((l, i) => (
-                <View key={i} style={styles.line}>
-                  <Typography weight="semibold">
-                    {l.as_written}
-                    {l.quantity !== null ? <Typography tone="muted"> · {l.quantity}{l.unit ? ` ${l.unit}` : ""}</Typography> : null}
-                  </Typography>
-                  {l.candidates.length === 0 ? (
-                    <Pressable onPress={() => router.push({ pathname: "/search", params: { q: l.search_terms[0] ?? l.as_written } })} accessibilityRole="link">
-                      <Typography variant="caption" style={{ color: colors.primary }}>No match at this store. Search for it</Typography>
+            ) : (
+              <Typography variant="caption" tone="muted">Matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</Typography>
+            )}
+            {result.output.lines.map((l, i) => (
+              <View key={i} style={styles.line}>
+                <Typography weight="semibold">
+                  {l.as_written}
+                  {l.quantity !== null ? <Typography tone="muted"> · {l.quantity}{l.unit ? ` ${l.unit}` : ""}</Typography> : null}
+                </Typography>
+                {l.candidates.length === 0 ? (
+                  <Pressable onPress={() => router.push({ pathname: "/search", params: { q: l.search_terms[0] ?? l.as_written } })} accessibilityRole="link">
+                    <Typography variant="caption" style={{ color: colors.primary }}>No match at this store. Search for it</Typography>
+                  </Pressable>
+                ) : (
+                  <View accessibilityRole="radiogroup">
+                    {l.candidates.map((c) => {
+                      const selected = choices[i]?.productId === c.product_id;
+                      return (
+                        <Pressable
+                          key={c.product_id}
+                          disabled={!c.available}
+                          onPress={() => setChoice(i, { productId: c.product_id })}
+                          style={[styles.option, selected && styles.optionOn, !c.available && { opacity: 0.5 }]}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: selected, disabled: !c.available }}
+                          accessibilityLabel={`${c.name}, ${c.unit}, ${c.available ? formatInr(c.price) : "out of stock"}`}
+                        >
+                          <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={20} color={colors.primary} />
+                          <Typography variant="caption" style={{ flex: 1 }}>{c.name}{c.brand ? ` · ${c.brand}` : ""} · {c.unit}</Typography>
+                          <Typography variant="caption" weight="semibold">{c.available ? formatInr(c.price) : "Out of stock"}</Typography>
+                        </Pressable>
+                      );
+                    })}
+                    <Pressable onPress={() => setChoice(i, { productId: null })} style={styles.option} accessibilityRole="radio" accessibilityState={{ checked: choices[i]?.productId === null }}>
+                      <Ionicons name={choices[i]?.productId === null ? "radio-button-on" : "radio-button-off"} size={20} color={colors.textMuted} />
+                      <Typography variant="caption" tone="muted">Skip this line</Typography>
                     </Pressable>
-                  ) : (
-                    <View accessibilityRole="radiogroup">
-                      {l.candidates.map((c) => {
-                        const selected = choices[i]?.productId === c.product_id;
-                        return (
-                          <Pressable
-                            key={c.product_id}
-                            disabled={!c.available}
-                            onPress={() => setChoice(i, { productId: c.product_id })}
-                            style={[styles.option, selected && styles.optionOn, !c.available && { opacity: 0.5 }]}
-                            accessibilityRole="radio"
-                            accessibilityState={{ checked: selected, disabled: !c.available }}
-                            accessibilityLabel={`${c.name}, ${c.unit}, ${c.available ? formatInr(c.price) : "out of stock"}`}
-                          >
-                            <Ionicons name={selected ? "radio-button-on" : "radio-button-off"} size={20} color={colors.primary} />
-                            <Typography variant="caption" style={{ flex: 1 }}>{c.name}{c.brand ? ` · ${c.brand}` : ""} · {c.unit}</Typography>
-                            <Typography variant="caption" weight="semibold">{c.available ? formatInr(c.price) : "Out of stock"}</Typography>
-                          </Pressable>
-                        );
-                      })}
-                      <Pressable onPress={() => setChoice(i, { productId: null })} style={styles.option} accessibilityRole="radio" accessibilityState={{ checked: choices[i]?.productId === null }}>
-                        <Ionicons name={choices[i]?.productId === null ? "radio-button-on" : "radio-button-off"} size={20} color={colors.textMuted} />
-                        <Typography variant="caption" tone="muted">Skip this line</Typography>
-                      </Pressable>
-                    </View>
-                  )}
-                  {choices[i]?.productId ? (
-                    <View style={styles.row}>
-                      <Typography variant="caption" tone="muted">Packs</Typography>
-                      <Button title="−" size="sm" variant="secondary" accessibilityLabel={`Fewer packs of ${l.as_written}`} onPress={() => setChoice(i, { packs: Math.max(1, choices[i].packs - 1) })} />
-                      <Typography accessibilityLiveRegion="polite">{choices[i].packs}</Typography>
-                      <Button title="+" size="sm" variant="secondary" accessibilityLabel={`More packs of ${l.as_written}`} onPress={() => setChoice(i, { packs: Math.min(MAX_PER_LINE, choices[i].packs + 1) })} />
-                    </View>
-                  ) : null}
-                </View>
-              ))}
-              {result.output.unreadable.length ? <Typography variant="caption" tone="muted">Could not read: {result.output.unreadable.join(", ")}</Typography> : null}
-              {error ? <Typography tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
-              <Button title={`Add ${chosen} item${chosen === 1 ? "" : "s"} to cart`} disabled={!chosen} loading={addToCart.isPending} onPress={() => { setError(null); addToCart.mutate(); }} />
-              <Button title="Discard" variant="ghost" onPress={discard} />
-            </>
-          )}
-        </ScrollView>
-      )}
+                  </View>
+                )}
+                {choices[i]?.productId ? (
+                  <View style={styles.row}>
+                    <Typography variant="caption" tone="muted">Packs</Typography>
+                    <Button title="−" size="sm" variant="secondary" accessibilityLabel={`Fewer packs of ${l.as_written}`} onPress={() => setChoice(i, { packs: Math.max(1, choices[i].packs - 1) })} />
+                    <Typography accessibilityLiveRegion="polite">{choices[i].packs}</Typography>
+                    <Button title="+" size="sm" variant="secondary" accessibilityLabel={`More packs of ${l.as_written}`} onPress={() => setChoice(i, { packs: Math.min(MAX_PER_LINE, choices[i].packs + 1) })} />
+                  </View>
+                ) : null}
+              </View>
+            ))}
+            {result.output.unreadable.length ? <Typography variant="caption" tone="muted">Could not read: {result.output.unreadable.join(", ")}</Typography> : null}
+            {error ? <Typography tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
+            <Button title={`Add ${chosen} item${chosen === 1 ? "" : "s"} to cart`} disabled={!chosen} loading={addToCart.isPending} onPress={() => { setError(null); addToCart.mutate(); }} />
+            <Button title="Discard" variant="ghost" onPress={discard} />
+          </>
+        )}
+      </ScrollView>
     </Screen>
   );
 }
@@ -200,7 +210,6 @@ export default function ListToCartScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  gate: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.lg, padding: spacing.xl },
   scroll: { padding: spacing.lg, gap: spacing.md },
   textarea: { minHeight: 120, textAlignVertical: "top" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },

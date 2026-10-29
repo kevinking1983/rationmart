@@ -13,6 +13,7 @@ import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { analytics } from "@/lib/analytics";
 import { catalogApi } from "@/lib/api/catalog";
+import { uspApi, useLocalNames } from "@/lib/api/usp";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { formatInr } from "@ration/shared";
@@ -26,6 +27,8 @@ export default function ProductScreen() {
   const p = product.data;
   const bottomSpace = useCartBarSpace();
   const section = useLocation((s) => s.section);
+  const localName = useLocalNames(p ? [p.id] : [])[p?.id ?? ""];
+  const fresh = useQuery({ queryKey: ["freshness", storeId, p?.id ?? ""], queryFn: () => uspApi.freshness(storeId, p!.id), enabled: !!p && !!storeId, staleTime: 5 * 60_000 });
   // Views (and whether the item was in stock) go to the demand report.
   useEffect(() => {
     if (p) analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: storeId });
@@ -62,6 +65,7 @@ export default function ProductScreen() {
           <View style={styles.body}>
             {p.brand_name ? <Typography variant="label" tone="muted">{p.brand_name}</Typography> : null}
             <Typography variant="title">{p.name}</Typography>
+            {localName ? <Typography variant="heading" style={{ color: colors.primary }}>{localName}</Typography> : null}
             <Typography tone="muted">{p.unit_label}</Typography>
             <View style={styles.priceRow}>
               <View style={{ flex: 1, gap: 2 }}>
@@ -75,6 +79,17 @@ export default function ProductScreen() {
             </View>
             {p.orderable === false ? <Typography variant="caption" tone="muted">We are getting this ready for delivery. It will be available to order soon.</Typography> : null}
             {isOutOfStock(p) ? <Typography variant="label" tone="danger">Out of stock at this store right now. Check back soon.</Typography> : null}
+            {fresh.data ? (
+              <View style={styles.fresh} accessibilityRole="text">
+                <Ionicons name="leaf-outline" size={20} color={colors.success} />
+                <Typography variant="caption" style={{ flex: 1 }}>
+                  <Typography variant="caption" weight="bold" tone="success">Freshness promise: </Typography>
+                  at least {fresh.data.days} day{fresh.data.days === 1 ? "" : "s"} before its expiry date when it reaches you
+                  {fresh.data.fresh_until ? `, today best before ${new Date(fresh.data.fresh_until).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} or later` : ""}.
+                  If not, get help on the order for a full refund.
+                </Typography>
+              </View>
+            ) : null}
             {section !== "b2b" ? <NeverReplace productId={p.id} /> : null}
             {p.is_veg !== null ? (
               <View style={styles.row}>
@@ -103,6 +118,7 @@ export default function ProductScreen() {
 }
 
 const styles = StyleSheet.create({
+  fresh: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.success, backgroundColor: colors.successTint },
   notice: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md, alignItems: "center" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   image: { alignSelf: "center", borderRadius: radius.xl },
