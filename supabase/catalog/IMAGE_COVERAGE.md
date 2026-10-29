@@ -35,15 +35,15 @@ every pending photo, so a broken link shows up there as a failed tile.
 | Unique representative images required (generic and unbranded image groups) | 430 |
 | — of which variety-specific | 175 |
 | Unique branded images required (one per branded listing) | 1040 |
-| Representative image groups already covered | 233 |
-| Representative images in use (distinct photos) | 230 |
+| Representative image groups already covered | 274 |
+| Representative images in use (distinct photos) | 272 |
 | Branded listings with a linked pack shot | 295 |
 | — of which pack size also matched (high confidence) | 34 |
 | — sharing one photo with another listing (other size of the same pack; check) | 16 |
-| Additional representative images still needed | 197 |
+| Additional representative images still needed | 156 |
 | Missing branded images (no authentic pack shot yet) | 745 |
-| Distinct photos in use, all listings | 517 |
-| Image reuse (listings covered per distinct photo) | 546 listings on 517 photos, 5.3% reuse |
+| Distinct photos in use, all listings | 559 |
+| Image reuse (listings covered per distinct photo) | 592 listings on 559 photos, 5.6% reuse |
 
 ## C. Complete image mapping
 
@@ -54,28 +54,28 @@ plus licence/credit, image kind, specification-dependent reason and priority.
 
 | Collection status | Listings | Meaning |
 |---|---|---|
-| LINKED | 546 | Licensed photo recorded (520 approved, 26 awaiting a person, 0 not yet reviewed) |
-| NEEDS_NEW_SOURCE | 81 | Generic or unbranded; no free representative photo found yet |
-| VARIANT_MISMATCH | 126 | A variety that looks different from the listing whose photo it would share; needs its own |
+| LINKED | 592 | Licensed photo recorded (520 approved, 26 awaiting a person, 46 not yet reviewed) |
+| NEEDS_NEW_SOURCE | 41 | Generic or unbranded; no free representative photo found yet |
+| VARIANT_MISMATCH | 120 | A variety that looks different from the listing whose photo it would share; needs its own |
 | MANUAL_VERIFICATION_REQUIRED | 745 | Branded; no authentic pack shot in open sources. Needs a brand or distributor asset or an own photo |
 
-Sources in use: Wikimedia Commons (251), Open Food Facts (224), Open Products Facts (11), Open Beauty Facts (60).
+Sources in use: Wikimedia Commons (297), Open Food Facts (224), Open Products Facts (11), Open Beauty Facts (60).
 
 | Department › Category | Listings | With photo | Coverage | Branded still missing |
 |---|---|---|---|---|
-| Grocery & Kitchen › Atta, Rice & Dal | 171 | 54 | 31.6% | 56 |
-| Grocery & Kitchen › Dairy, Bread & Eggs | 80 | 37 | 46.3% | 34 |
-| Grocery & Kitchen › Vegetables & Fruits | 214 | 142 | 66.4% | 9 |
-| Grocery & Kitchen › Oil, Ghee & Masala | 102 | 48 | 47.1% | 45 |
+| Grocery & Kitchen › Atta, Rice & Dal | 171 | 70 | 40.9% | 56 |
+| Grocery & Kitchen › Dairy, Bread & Eggs | 80 | 40 | 50% | 34 |
+| Grocery & Kitchen › Vegetables & Fruits | 214 | 147 | 68.7% | 9 |
+| Grocery & Kitchen › Oil, Ghee & Masala | 102 | 54 | 52.9% | 45 |
 | Grocery & Kitchen › Bakery & Biscuits | 48 | 12 | 25% | 36 |
-| Grocery & Kitchen › Dry Fruits & Cereals | 93 | 37 | 39.8% | 41 |
+| Grocery & Kitchen › Dry Fruits & Cereals | 93 | 41 | 44.1% | 41 |
 | Grocery & Kitchen › Chicken, Meat & Fish | 32 | 1 | 3.1% | 26 |
 | Grocery & Kitchen › Kitchenware & Appliances | 58 | 1 | 1.7% | 57 |
-| Snacks & Drinks › Chips & Namkeen | 91 | 31 | 34.1% | 33 |
+| Snacks & Drinks › Chips & Namkeen | 91 | 36 | 39.6% | 33 |
 | Snacks & Drinks › Sweets & Chocolates | 40 | 19 | 47.5% | 21 |
 | Snacks & Drinks › Drinks & Juices | 56 | 29 | 51.8% | 27 |
 | Snacks & Drinks › Tea, Coffee & Milk Drinks | 37 | 6 | 16.2% | 31 |
-| Snacks & Drinks › Instant Food | 43 | 18 | 41.9% | 23 |
+| Snacks & Drinks › Instant Food | 43 | 20 | 46.5% | 23 |
 | Snacks & Drinks › Sauces & Spreads | 46 | 24 | 52.2% | 22 |
 | Snacks & Drinks › Paan Corner | 10 | 2 | 20% | 7 |
 | Snacks & Drinks › Ice Creams & More | 25 | 6 | 24% | 19 |
@@ -84,14 +84,14 @@ Sources in use: Wikimedia Commons (251), Open Food Facts (224), Open Products Fa
 | Beauty & Personal Care › Skin & Face | 48 | 16 | 33.3% | 32 |
 | Beauty & Personal Care › Beauty & Cosmetics | 42 | 10 | 23.8% | 30 |
 | Beauty & Personal Care › Feminine Hygiene | 30 | 6 | 20% | 24 |
-| Household Essentials › Cleaners & Repellents | 88 | 14 | 15.9% | 61 |
+| Household Essentials › Cleaners & Repellents | 88 | 19 | 21.6% | 61 |
 | Household Essentials › Stationery & Games | 62 | 2 | 3.2% | 60 |
 
 ## E. Collection priority
 
-1. **Generic images that can cover listings** (81): Tender Lady Finger, Lady Finger, Green Capsicum, French Beans, Broad Beans, Cabbage, Bottle Gourd, Bitter Gourd, Sponge Gourd, Spinach, Amaranth Leaves, Papaya, …
-2. **Varieties needing their own photo** (126): Baby Potato, Red Potato, Red Carrot, Compact Cauliflower, Round Bottle Gourd, Baby Beetroot, Orange Sweet Potato, Nendran Banana, Black Seedless Grapes, Ganesh Pomegranate, Red Lady Papaya, Kew Pineapple, …
-3. **Linked photos awaiting a visual audit or a person's decision** (26): Robusta Banana, Alphonso Mango, Indian Pear, Custard Apple, Red Dragon Fruit, Sambar Vegetable Mix, Rose Bunch, Tuberose Bunch, Litchi, 24 Mantra Organic Jowar (24 Mantra Organic), Figaro Olive Oil (Figaro), Borges Olive Oil (Borges), …
+1. **Generic images that can cover listings** (41): Tender Lady Finger, Lady Finger, Green Capsicum, French Beans, Broad Beans, Cabbage, Bottle Gourd, Bitter Gourd, Sponge Gourd, Spinach, Amaranth Leaves, Papaya, …
+2. **Varieties needing their own photo** (120): Baby Potato, Red Potato, Red Carrot, Compact Cauliflower, Round Bottle Gourd, Baby Beetroot, Orange Sweet Potato, Nendran Banana, Black Seedless Grapes, Ganesh Pomegranate, Red Lady Papaya, Kew Pineapple, …
+3. **Linked photos awaiting a visual audit or a person's decision** (72): Robusta Banana, Alphonso Mango, Indian Pear, Custard Apple, Red Dragon Fruit, Sambar Vegetable Mix, Rose Bunch, Tuberose Bunch, Litchi, Yam (Loose), Tindora (Loose), Frozen Corn on the Cob (Unbranded), …
 4. **Remaining branded listings without a pack shot** (458), staples first: Pillsbury Whole Wheat Atta (Pillsbury), Pillsbury Specialty Wheat Flour (Pillsbury), Fortune Sona Masoori Rice (Fortune), bb Royal Kolam Rice (bb Royal), India Gate Brown Rice (India Gate), Double Horse Idli Rice (Double Horse), bb Royal Idli Rice (bb Royal), Fortune Toor Dal (Fortune), Fortune Moong Dal (Fortune), Tata Sampann Masoor Dal (Tata Sampann), Fortune Masoor Dal (Fortune), Fortune Urad Dal (Fortune), …
 5. **Specification-dependent branded listings without a pack shot** (287): cosmetics, cleaners and repellents, appliances, hygiene and organic products, where only the exact product image will do.
 
@@ -100,14 +100,14 @@ Sources in use: Wikimedia Commons (251), Open Food Facts (224), Open Products Fa
 | | Count |
 |---|---|
 | Total listings | 1498 |
-| Covered by a linked photo | 546 (36.4%) |
-| — representative photography (generic and unbranded) | 251 |
+| Covered by a linked photo | 592 (39.5%) |
+| — representative photography (generic and unbranded) | 297 |
 | — branded pack shots | 295 |
-| Missing photos | 952 |
+| Missing photos | 906 |
 | Brand mismatches (generic or other-brand photo on a branded listing) | 0 |
-| Visual audit pending | 0 |
+| Visual audit pending | 46 |
 | Visually approved | 520 |
 | Needs a person to decide | 26 |
 | Photos rejected on review so far (never shown again for that listing) | 640 |
 
-Not complete: 952 listings have no photo, and 0 linked photos still await a visual audit.
+Not complete: 906 listings have no photo, and 46 linked photos still await a visual audit.
