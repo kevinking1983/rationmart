@@ -35,15 +35,15 @@ every pending photo, so a broken link shows up there as a failed tile.
 | Unique representative images required (generic and unbranded image groups) | 430 |
 | — of which variety-specific | 175 |
 | Unique branded images required (one per branded listing) | 1040 |
-| Representative image groups already covered | 148 |
-| Representative images in use (distinct photos) | 147 |
+| Representative image groups already covered | 242 |
+| Representative images in use (distinct photos) | 237 |
 | Branded listings with a linked pack shot | 295 |
 | — of which pack size also matched (high confidence) | 34 |
 | — sharing one photo with another listing (other size of the same pack; check) | 16 |
-| Additional representative images still needed | 282 |
+| Additional representative images still needed | 188 |
 | Missing branded images (no authentic pack shot yet) | 745 |
-| Distinct photos in use, all listings | 434 |
-| Image reuse (listings covered per distinct photo) | 455 listings on 434 photos, 4.6% reuse |
+| Distinct photos in use, all listings | 524 |
+| Image reuse (listings covered per distinct photo) | 559 listings on 524 photos, 6.3% reuse |
 
 ## C. Complete image mapping
 
@@ -54,28 +54,28 @@ plus licence/credit, image kind, specification-dependent reason and priority.
 
 | Collection status | Listings | Meaning |
 |---|---|---|
-| LINKED | 455 | Licensed photo recorded (416 approved, 26 awaiting a person, 13 not yet reviewed) |
-| NEEDS_NEW_SOURCE | 155 | Generic or unbranded; no free representative photo found yet |
+| LINKED | 559 | Licensed photo recorded (416 approved, 26 awaiting a person, 117 not yet reviewed) |
+| NEEDS_NEW_SOURCE | 51 | Generic or unbranded; no free representative photo found yet |
 | VARIANT_MISMATCH | 143 | A variety that looks different from the listing whose photo it would share; needs its own |
 | MANUAL_VERIFICATION_REQUIRED | 745 | Branded; no authentic pack shot in open sources. Needs a brand or distributor asset or an own photo |
 
-Sources in use: Wikimedia Commons (160), Open Food Facts (224), Open Products Facts (11), Open Beauty Facts (60).
+Sources in use: Wikimedia Commons (264), Open Food Facts (224), Open Products Facts (11), Open Beauty Facts (60).
 
 | Department › Category | Listings | With photo | Coverage | Branded still missing |
 |---|---|---|---|---|
-| Grocery & Kitchen › Atta, Rice & Dal | 171 | 30 | 17.5% | 56 |
-| Grocery & Kitchen › Dairy, Bread & Eggs | 80 | 28 | 35% | 34 |
+| Grocery & Kitchen › Atta, Rice & Dal | 171 | 61 | 35.7% | 56 |
+| Grocery & Kitchen › Dairy, Bread & Eggs | 80 | 39 | 48.8% | 34 |
 | Grocery & Kitchen › Vegetables & Fruits | 214 | 145 | 67.8% | 9 |
-| Grocery & Kitchen › Oil, Ghee & Masala | 102 | 31 | 30.4% | 45 |
+| Grocery & Kitchen › Oil, Ghee & Masala | 102 | 49 | 48% | 45 |
 | Grocery & Kitchen › Bakery & Biscuits | 48 | 12 | 25% | 36 |
-| Grocery & Kitchen › Dry Fruits & Cereals | 93 | 21 | 22.6% | 41 |
+| Grocery & Kitchen › Dry Fruits & Cereals | 93 | 38 | 40.9% | 41 |
 | Grocery & Kitchen › Chicken, Meat & Fish | 32 | 1 | 3.1% | 26 |
 | Grocery & Kitchen › Kitchenware & Appliances | 58 | 1 | 1.7% | 57 |
-| Snacks & Drinks › Chips & Namkeen | 91 | 10 | 11% | 33 |
+| Snacks & Drinks › Chips & Namkeen | 91 | 27 | 29.7% | 33 |
 | Snacks & Drinks › Sweets & Chocolates | 40 | 19 | 47.5% | 21 |
 | Snacks & Drinks › Drinks & Juices | 56 | 29 | 51.8% | 27 |
 | Snacks & Drinks › Tea, Coffee & Milk Drinks | 37 | 6 | 16.2% | 31 |
-| Snacks & Drinks › Instant Food | 43 | 17 | 39.5% | 23 |
+| Snacks & Drinks › Instant Food | 43 | 20 | 46.5% | 23 |
 | Snacks & Drinks › Sauces & Spreads | 46 | 24 | 52.2% | 22 |
 | Snacks & Drinks › Paan Corner | 10 | 2 | 20% | 7 |
 | Snacks & Drinks › Ice Creams & More | 25 | 6 | 24% | 19 |
@@ -84,14 +84,14 @@ Sources in use: Wikimedia Commons (160), Open Food Facts (224), Open Products Fa
 | Beauty & Personal Care › Skin & Face | 48 | 16 | 33.3% | 32 |
 | Beauty & Personal Care › Beauty & Cosmetics | 42 | 10 | 23.8% | 30 |
 | Beauty & Personal Care › Feminine Hygiene | 30 | 6 | 20% | 24 |
-| Household Essentials › Cleaners & Repellents | 88 | 8 | 9.1% | 61 |
+| Household Essentials › Cleaners & Repellents | 88 | 15 | 17% | 61 |
 | Household Essentials › Stationery & Games | 62 | 2 | 3.2% | 60 |
 
 ## E. Collection priority
 
-1. **Generic images that can cover listings** (155): Tender Lady Finger, Lady Finger, Green Capsicum, French Beans, Broad Beans, Cabbage, Bottle Gourd, Bitter Gourd, Sponge Gourd, Spinach, Amaranth Leaves, Papaya, …
+1. **Generic images that can cover listings** (51): Tender Lady Finger, Lady Finger, Green Capsicum, French Beans, Broad Beans, Cabbage, Bottle Gourd, Bitter Gourd, Sponge Gourd, Spinach, Amaranth Leaves, Papaya, …
 2. **Varieties needing their own photo** (143): Baby Potato, Red Potato, Red Carrot, Compact Cauliflower, Round Bottle Gourd, Baby Beetroot, Orange Sweet Potato, Nendran Banana, Black Seedless Grapes, Ganesh Pomegranate, Red Lady Papaya, Kew Pineapple, …
-3. **Linked photos awaiting a visual audit or a person's decision** (39): Robusta Banana, Alphonso Mango, Indian Pear, Custard Apple, Red Dragon Fruit, Sambar Vegetable Mix, Rose Bunch, Tuberose Bunch, Litchi, Yam (Loose), Tindora (Loose), Knol-Khol (Loose), …
+3. **Linked photos awaiting a visual audit or a person's decision** (143): Robusta Banana, Alphonso Mango, Indian Pear, Custard Apple, Red Dragon Fruit, Sambar Vegetable Mix, Rose Bunch, Tuberose Bunch, Litchi, Yam (Loose), Tindora (Loose), Knol-Khol (Loose), …
 4. **Remaining branded listings without a pack shot** (458), staples first: Pillsbury Whole Wheat Atta (Pillsbury), Pillsbury Specialty Wheat Flour (Pillsbury), Fortune Sona Masoori Rice (Fortune), bb Royal Kolam Rice (bb Royal), India Gate Brown Rice (India Gate), Double Horse Idli Rice (Double Horse), bb Royal Idli Rice (bb Royal), Fortune Toor Dal (Fortune), Fortune Moong Dal (Fortune), Tata Sampann Masoor Dal (Tata Sampann), Fortune Masoor Dal (Fortune), Fortune Urad Dal (Fortune), …
 5. **Specification-dependent branded listings without a pack shot** (287): cosmetics, cleaners and repellents, appliances, hygiene and organic products, where only the exact product image will do.
 
@@ -100,14 +100,14 @@ Sources in use: Wikimedia Commons (160), Open Food Facts (224), Open Products Fa
 | | Count |
 |---|---|
 | Total listings | 1498 |
-| Covered by a linked photo | 455 (30.4%) |
-| — representative photography (generic and unbranded) | 160 |
+| Covered by a linked photo | 559 (37.3%) |
+| — representative photography (generic and unbranded) | 264 |
 | — branded pack shots | 295 |
-| Missing photos | 1043 |
+| Missing photos | 939 |
 | Brand mismatches (generic or other-brand photo on a branded listing) | 0 |
-| Visual audit pending | 13 |
+| Visual audit pending | 117 |
 | Visually approved | 416 |
 | Needs a person to decide | 26 |
 | Photos rejected on review so far (never shown again for that listing) | 454 |
 
-Not complete: 1043 listings have no photo, and 13 linked photos still await a visual audit.
+Not complete: 939 listings have no photo, and 117 linked photos still await a visual audit.

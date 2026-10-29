@@ -3974,6 +3974,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:ChampignonMushroom.jpg",
   "source": "wikimedia"
  },
+ "wiki:Almond": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Almonds_-_in_shell%2C_shell_cracked_open%2C_shelled%2C_blanched.jpg/500px-Almonds_-_in_shell%2C_shell_cracked_open%2C_shelled%2C_blanched.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Ivar Leidus, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Almonds_-_in_shell,_shell_cracked_open,_shelled,_blanched.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Alphonso mango": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Mangoes_in_Bangalore_%282025%29_19.jpg/500px-Mangoes_in_Bangalore_%282025%29_19.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Gpkp, CC BY-SA 4.0, via Wikimedia Commons",
@@ -4022,6 +4028,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:Bananavarieties.jpg",
   "source": "wikimedia"
  },
+ "wiki:Banana chips": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Chips_de_bananes_de_S%C3%A3o_Tom%C3%A9-et-Pr%C3%ADncipe.jpg/500px-Chips_de_bananes_de_S%C3%A3o_Tom%C3%A9-et-Pr%C3%ADncipe.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Ji-Elle, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Chips_de_bananes_de_S%C3%A3o_Tom%C3%A9-et-Pr%C3%ADncipe.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Banana leaf": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Banana-leaf-1.JPG/500px-Banana-leaf-1.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Ted Garvin, CC BY-SA 2.5, via Wikimedia Commons",
@@ -4034,10 +4046,22 @@
   "page": "https://commons.wikimedia.org/wiki/File:Women_wearing_bangles_in_Chittagong_(02).jpg",
   "source": "wikimedia"
  },
+ "wiki:Bar soap": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Handmade_soap_cropped_and_simplified.jpg/500px-Handmade_soap_cropped_and_simplified.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Malene Thyssen, simplified by HLHJ, CC BY 2.5, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Handmade_soap_cropped_and_simplified.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Basil": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Ocimum_basilicum_8zz.jpg/500px-Ocimum_basilicum_8zz.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Photo by David J. Stang, CC BY-SA 4.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Ocimum_basilicum_8zz.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Basmati": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Khyma_and_Basmati_rice.jpg/500px-Khyma_and_Basmati_rice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: nagualdesign, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Khyma_and_Basmati_rice.jpg",
   "source": "wikimedia"
  },
  "wiki:Bay leaf": {
@@ -4070,10 +4094,28 @@
   "page": "https://commons.wikimedia.org/wiki/File:Piper_betle_plant.jpg",
   "source": "wikimedia"
  },
+ "wiki:Bhujia": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Shop_selling_Bikaneri_bhujia_in_Jaipur.jpg/500px-Shop_selling_Bikaneri_bhujia_in_Jaipur.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Nagarjun Kandukuru from Bangalore, India, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Shop_selling_Bikaneri_bhujia_in_Jaipur.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Bindi": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Kullu_Himachal_Pradesh_India_Woman.jpg/500px-Kullu_Himachal_Pradesh_India_Woman.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: ellen reitman, CC BY-SA 2.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Kullu_Himachal_Pradesh_India_Woman.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Black pepper": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Piper_nigrum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-107.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Photo: Franz Eugen Köhler, Köhler's Medizinal-Pflanzen, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Piper_nigrum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-107.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Black rice": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Black_Rice.jpg/500px-Black_Rice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Sanjay Acharya, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Black_Rice.jpg",
   "source": "wikimedia"
  },
  "wiki:Blackberry": {
@@ -4087,6 +4129,18 @@
   "credit": "Photo: The original Uploader was Oven Fresh at English Wikipedia, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Blueberries.jpg",
   "source": "wikimedia"
+ },
+ "wiki:Bluing (fabric)": {
+  "miss": true
+ },
+ "wiki:Bombay mix": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Bombaymix.jpg/500px-Bombaymix.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: No machine-readable author provided. J.P.Lon~commonswiki assumed (based on copyr, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Bombaymix.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Bottle brush": {
+  "miss": true
  },
  "wiki:Bottle gourd": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Courge_encore_verte.jpg/500px-Courge_encore_verte.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4103,10 +4157,34 @@
   "page": "https://commons.wikimedia.org/wiki/File:Kommissbrot.jpg",
   "source": "wikimedia"
  },
+ "wiki:Brown rice": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Reis_-_Sorte_C_voll.jpg/500px-Reis_-_Sorte_C_voll.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Unknown author, CC BY-SA 2.0 de, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Reis_-_Sorte_C_voll.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Brown sugar": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Sucre_blanc_cassonade_complet_rapadura.jpg/500px-Sucre_blanc_cassonade_complet_rapadura.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Romain Behar, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sucre_blanc_cassonade_complet_rapadura.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Buckwheat": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Japanese_Buckwheat_Flower.JPG/500px-Japanese_Buckwheat_Flower.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: STRONGlk7, CC BY-SA 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Japanese_Buckwheat_Flower.JPG",
+  "source": "wikimedia"
+ },
+ "wiki:Bulgur": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Bulgur.jpg/500px-Bulgur.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Myself, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Bulgur.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Bun": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Sesame_seed_hamburger_buns.jpg/500px-Sesame_seed_hamburger_buns.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: jeffreyw, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sesame_seed_hamburger_buns.jpg",
   "source": "wikimedia"
  },
  "wiki:Cabbage": {
@@ -4124,10 +4202,34 @@
   "page": "https://commons.wikimedia.org/wiki/File:Meloen_vrucht_met_bloem.jpg",
   "source": "wikimedia"
  },
+ "wiki:Caramel corn": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/G-H-Cretors-Caramel-Corn.jpg/500px-G-H-Cretors-Caramel-Corn.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Evan-Amos, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:G-H-Cretors-Caramel-Corn.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Cardamom": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/02017_0119_Kardamom%2C_Winter_in_den_Beskiden.jpg/500px-02017_0119_Kardamom%2C_Winter_in_den_Beskiden.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Silar, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:02017_0119_Kardamom,_Winter_in_den_Beskiden.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Carrot": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Vegetable-Carrot-Bundle-wStalks.jpg/500px-Vegetable-Carrot-Bundle-wStalks.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Evan-Amos, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Vegetable-Carrot-Bundle-wStalks.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Cashew": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Cashew_apples.jpg/500px-Cashew_apples.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Abhishek Jacob, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Cashew_apples.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Cassava": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Manihot_esculenta_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-090.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Photo: Franz Eugen Köhler, Köhlers Medizinal-Pflanzen, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Manihot_esculenta_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-090.jpg",
   "source": "wikimedia"
  },
  "wiki:Catechu": {
@@ -4148,6 +4250,15 @@
   "page": "https://commons.wikimedia.org/wiki/File:Celery_1.jpg",
   "source": "wikimedia"
  },
+ "wiki:Chana dal": {
+  "miss": true
+ },
+ "wiki:Cheese puffs": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/No_Name_cheese_flavour_twists%2C_Canada%2C_detail_02.jpg/500px-No_Name_cheese_flavour_twists%2C_Canada%2C_detail_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Chris Woodrich, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:No_Name_cheese_flavour_twists,_Canada,_detail_02.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Cherry": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Cherry_season_%2848216568227%29.jpg/500px-Cherry_season_%2848216568227%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: spurekar, CC BY 2.0, via Wikimedia Commons",
@@ -4160,6 +4271,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:Tomates_cerises_Luc_Viatour.jpg",
   "source": "wikimedia"
  },
+ "wiki:Chia seed": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Seed_of_chia_%28Salvia_hispanica%29Salvia_hispanica_group.jpg/500px-Seed_of_chia_%28Salvia_hispanica%29Salvia_hispanica_group.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Keegan Fields, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Seed_of_chia_(Salvia_hispanica)Salvia_hispanica_group.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Chickpea": {
   "miss": true
  },
@@ -4169,16 +4286,34 @@
   "page": "https://commons.wikimedia.org/wiki/File:Madame_Jeanette_and_other_chillies.jpg",
   "source": "wikimedia"
  },
+ "wiki:Chili powder": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/BolivianChilePowder2.JPG/500px-BolivianChilePowder2.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: User JoeCarrasco on en.wikipedia, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:BolivianChilePowder2.JPG",
+  "source": "wikimedia"
+ },
  "wiki:Chrysanthemum": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Chrysanthemum_%28Chinese_characters%29.svg/500px-Chrysanthemum_%28Chinese_characters%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: White whirlwind, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Chrysanthemum_(Chinese_characters).svg",
   "source": "wikimedia"
  },
+ "wiki:Cinnamon": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Cinnamomum_verum_spices.jpg/500px-Cinnamomum_verum_spices.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Simon A. Eugster, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Cinnamomum_verum_spices.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Citrus limetta": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Citrus_limetta.jpeg/500px-Citrus_limetta.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Unknown author, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Citrus_limetta.jpeg",
+  "source": "wikimedia"
+ },
+ "wiki:Clove": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/4b/Syzygium_aromaticum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-030.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Photo: Franz Eugen Köhler, Köhler's Medizinal-Pflanzen, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Syzygium_aromaticum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-030.jpg",
   "source": "wikimedia"
  },
  "wiki:Coccinia grandis": {
@@ -4217,10 +4352,22 @@
   "page": "https://commons.wikimedia.org/wiki/File:Coriandrum_sativum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-193.jpg",
   "source": "wikimedia"
  },
+ "wiki:Corn flakes": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Kellogg%27s_Corn_Flakes%2C_with_milk.jpg/500px-Kellogg%27s_Corn_Flakes%2C_with_milk.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Th78blue, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Kellogg%27s_Corn_Flakes,_with_milk.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Corn on the cob": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/CookedCornOnTheCob.JPG/500px-CookedCornOnTheCob.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Jonathunder, CC BY-SA 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:CookedCornOnTheCob.JPG",
+  "source": "wikimedia"
+ },
+ "wiki:Corn starch": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Cornstarch_mixed_with_water.jpg/500px-Cornstarch_mixed_with_water.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Picasa author kalaya, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Cornstarch_mixed_with_water.jpg",
   "source": "wikimedia"
  },
  "wiki:Cornmeal": {
@@ -4239,6 +4386,12 @@
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/ARS_cucumber.jpg/500px-ARS_cucumber.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Stephen Ausmus, USDA ARS, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:ARS_cucumber.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Cumin": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/58/Cuminum_cyminum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-198.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Photo: Franz Eugen Köhler, Köhler's Medizinal-Pflanzen, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Cuminum_cyminum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-198.jpg",
   "source": "wikimedia"
  },
  "wiki:Curry tree": {
@@ -4265,10 +4418,34 @@
   "page": "https://commons.wikimedia.org/wiki/File:Illustration_Anethum_graveolens_clean.jpg",
   "source": "wikimedia"
  },
+ "wiki:Dishcloth": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Dishcloths.jpg/500px-Dishcloths.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: anna saccheri from Palo Alto, United States, CC BY-SA 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Dishcloths.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Dried apricot": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Ab_food_04.jpg/500px-Ab_food_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Andrey Butko, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Ab_food_04.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Dried fruit": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/DriedfruitS.jpg/500px-DriedfruitS.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Gilabrand (talk), CC BY 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:DriedfruitS.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Duck as food": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/And_%2824559569447%29.jpg/500px-And_%2824559569447%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: cyclonebill from Copenhagen, Denmark, CC BY-SA 2.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:And_(24559569447).jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Egg as food": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Huevo_frito.jpg/500px-Huevo_frito.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Horacio Cambeiro, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Huevo_frito.jpg",
   "source": "wikimedia"
  },
  "wiki:Eggplant": {
@@ -4277,10 +4454,31 @@
   "page": "https://commons.wikimedia.org/wiki/File:Solanum_melongena_24_08_2012_(1).JPG",
   "source": "wikimedia"
  },
+ "wiki:Fabric softener": {
+  "miss": true
+ },
  "wiki:Fenugreek": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Illustration_Trigonella_foenum-graecum0_clean.jpg/500px-Illustration_Trigonella_foenum-graecum0_clean.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Prof. Dr. Otto Wilhelm Thomé derivative work: Ninjatacoshell (talk), Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Illustration_Trigonella_foenum-graecum0_clean.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Finger millet": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Finger_millet_3_11-21-02.jpg/500px-Finger_millet_3_11-21-02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: mage taken by J. Wilson, USDA-ARS while in Ethiopia in 2002., Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Finger_millet_3_11-21-02.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Flattened rice": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Poha.jpg/500px-Poha.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Sanjay Acharya, aka Sanjay ach at en.wikipedia, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Poha.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Flour tortilla": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/NCI_flour_tortillas.jpg/500px-NCI_flour_tortillas.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Unknown author, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:NCI_flour_tortillas.jpg",
   "source": "wikimedia"
  },
  "wiki:Frozen vegetables": {
@@ -4293,6 +4491,12 @@
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Fruktsallad_%28Fruit_salad%29.jpg/500px-Fruktsallad_%28Fruit_salad%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: dnm, CC BY-SA 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Fruktsallad_(Fruit_salad).jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Fryums": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Fryums_-_03.jpg/500px-Fryums_-_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Dharmadhyaksha, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Fryums_-_03.jpg",
   "source": "wikimedia"
  },
  "wiki:Fuji (apple)": {
@@ -4319,6 +4523,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:Allium_sativum_Woodwill_1793.jpg",
   "source": "wikimedia"
  },
+ "wiki:Garlic bread": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Garlicbread.jpg/500px-Garlicbread.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Popo le Chien, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Garlicbread.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Gelato": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Delicious_Gelato_on_display.jpg/500px-Delicious_Gelato_on_display.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: EquipmentAndConcepts, CC BY-SA 4.0, via Wikimedia Commons",
@@ -4331,8 +4541,20 @@
   "page": "https://commons.wikimedia.org/wiki/File:Koeh-146-no_text.jpg",
   "source": "wikimedia"
  },
+ "wiki:Gram flour": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Gram_flour_AvL.jpg/500px-Gram_flour_AvL.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: AlexanderVanLoon, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Gram_flour_AvL.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Granny Smith": {
   "miss": true
+ },
+ "wiki:Granola": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Granola%2C_yogurt%2C_fruit._%2816696981528%29.jpg/500px-Granola%2C_yogurt%2C_fruit._%2816696981528%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Arnold Gatilao from Oakland, CA, USA, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Granola,_yogurt,_fruit._(16696981528).jpg",
+  "source": "wikimedia"
  },
  "wiki:Grape": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Grapes%2C_Rostov-on-Don%2C_Russia.jpg/500px-Grapes%2C_Rostov-on-Don%2C_Russia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4361,6 +4583,30 @@
   "page": "https://commons.wikimedia.org/wiki/File:Avocado_Hass_-_single_and_halved.jpg",
   "source": "wikimedia"
  },
+ "wiki:Hazelnut": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Hazelnuts_%28Corylus_avellana%29_-_whole_with_kernels.jpg/500px-Hazelnuts_%28Corylus_avellana%29_-_whole_with_kernels.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Ivar Leidus, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Hazelnuts_(Corylus_avellana)_-_whole_with_kernels.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Hemp seed": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/La_Roche_Jagu_chanvre_1.JPG/500px-La_Roche_Jagu_chanvre_1.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Barbetorte, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:La_Roche_Jagu_chanvre_1.JPG",
+  "source": "wikimedia"
+ },
+ "wiki:Himalayan salt": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Himalayan_salt_%28coarse%29.jpg/500px-Himalayan_salt_%28coarse%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Ivar Leidus, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Himalayan_salt_(coarse).jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Hot dog bun": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Hotdog_-_Evan_Swigart.jpg/500px-Hotdog_-_Evan_Swigart.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Evan Swigart from Chicago, USA, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Hotdog_-_Evan_Swigart.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Ice cube": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Ice_cubes_openphoto.jpg/500px-Ice_cubes_openphoto.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Darren Hester, CC BY-SA 2.5, via Wikimedia Commons",
@@ -4373,16 +4619,34 @@
   "page": "https://commons.wikimedia.org/wiki/File:Iceberg_lettuce_(IJssla_krop).jpg",
   "source": "wikimedia"
  },
+ "wiki:Idli": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Idli_Sambar.JPG/500px-Idli_Sambar.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Soumya dey at English Wikipedia, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Idli_Sambar.JPG",
+  "source": "wikimedia"
+ },
  "wiki:Illicium verum": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Illicium_verum_1zz.jpg/500px-Illicium_verum_1zz.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Photo by David J. Stang, CC BY-SA 4.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Illicium_verum_1zz.jpg",
   "source": "wikimedia"
  },
+ "wiki:Iodised salt": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Iodized_salt_packet.jpg/500px-Iodized_salt_packet.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Ethantrott, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Iodized_salt_packet.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Jackfruit": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/The_jackfruit_is_holding_on_to_the_tree.jpg/500px-The_jackfruit_is_holding_on_to_the_tree.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: This work was made by Tushar Hossain and released under the license(s) stated be, CC BY-SA 4.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:The_jackfruit_is_holding_on_to_the_tree.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Jaggery": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Sa-indian-gud.jpg/500px-Sa-indian-gud.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Sanjay ach, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sa-indian-gud.jpg",
   "source": "wikimedia"
  },
  "wiki:Jasminum sambac": {
@@ -4396,6 +4660,15 @@
   "credit": "Photo: Dinesh Valke from Thane, India, CC BY-SA 2.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Citrus_%C3%97_aurantiifolia_(Christm.)_Swingle_(51906868474).jpg",
   "source": "wikimedia"
+ },
+ "wiki:Khakhra": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Khakhra_br%C3%B6d.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "credit": "Photo: Jayajasodani, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Khakhra_br%C3%B6d.png",
+  "source": "wikimedia"
+ },
+ "wiki:Kidney bean": {
+  "miss": true
  },
  "wiki:Kinnow": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Harvest_Kinnow.jpg/500px-Harvest_Kinnow.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4427,10 +4700,22 @@
   "page": "https://commons.wikimedia.org/wiki/File:Lamb_meat_(1).jpg",
   "source": "wikimedia"
  },
+ "wiki:Laundry detergent": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Pralni_pra%C5%A1ek.JPG/500px-Pralni_pra%C5%A1ek.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Uncy at Slovenian Wikipedia, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Pralni_pra%C5%A1ek.JPG",
+  "source": "wikimedia"
+ },
  "wiki:Lemon": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/P1030323.JPG/500px-P1030323.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Elena Chochkova, CC BY-SA 4.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:P1030323.JPG",
+  "source": "wikimedia"
+ },
+ "wiki:Lentil": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/3_types_of_lentil.png/500px-3_types_of_lentil.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: User:Justinc, CC BY-SA 2.5, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:3_types_of_lentil.png",
   "source": "wikimedia"
  },
  "wiki:Limonia acidissima": {
@@ -4463,8 +4748,29 @@
   "page": "https://commons.wikimedia.org/wiki/File:Litchi_chinensis_fruits.JPG",
   "source": "wikimedia"
  },
+ "wiki:Macadamia": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Macadamia_nuts_on_tree.JPG/500px-Macadamia_nuts_on_tree.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: MorePix, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Macadamia_nuts_on_tree.JPG",
+  "source": "wikimedia"
+ },
+ "wiki:Mace (spice)": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Biji_Pala_Bubuk.jpg/500px-Biji_Pala_Bubuk.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Herusutimbul, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Biji_Pala_Bubuk.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Macrotyloma uniflorum": {
   "miss": true
+ },
+ "wiki:Maida flour": {
+  "miss": true
+ },
+ "wiki:Makhana": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Junicho-Gata_lagoon_Euryale_feroxe_habitat_07.jpg/500px-Junicho-Gata_lagoon_Euryale_feroxe_habitat_07.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: さかおり, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Junicho-Gata_lagoon_Euryale_feroxe_habitat_07.jpg",
+  "source": "wikimedia"
  },
  "wiki:Mango": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Mangos_-_single_and_halved.jpg/500px-Mangos_-_single_and_halved.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4484,10 +4790,28 @@
   "page": "https://commons.wikimedia.org/wiki/File:Mentha_spicata-IMG_6186.jpg",
   "source": "wikimedia"
  },
+ "wiki:Microfiber": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Microfibre_cloth.jpg/500px-Microfibre_cloth.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Polyesterchen, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Microfibre_cloth.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Milk": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Glass_of_Milk_%2833657535532%29.jpg/500px-Glass_of_Milk_%2833657535532%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: NIAID, CC BY 2.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Glass_of_Milk_(33657535532).jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Millet": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Grain_millet%2C_early_grain_fill%2C_Tifton%2C_7-3-02.jpg/500px-Grain_millet%2C_early_grain_fill%2C_Tifton%2C_7-3-02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Unknown author, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Grain_millet,_early_grain_fill,_Tifton,_7-3-02.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Mixed nuts": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Mixed_nuts_small_white1.jpg/500px-Mixed_nuts_small_white1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: User:Melchoir, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Mixed_nuts_small_white1.jpg",
   "source": "wikimedia"
  },
  "wiki:Momordica charantia": {
@@ -4502,14 +4826,32 @@
   "page": "https://commons.wikimedia.org/wiki/File:DrumstickFlower.jpg",
   "source": "wikimedia"
  },
+ "wiki:Multigrain bread": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Multigrain.jpg/500px-Multigrain.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Jongleur100, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Multigrain.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Mung bean": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Mung_beans_%28Vigna_radiata%29.jpg/500px-Mung_beans_%28Vigna_radiata%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Ivar Leidus, CC BY-SA 4.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Mung_beans_(Vigna_radiata).jpg",
   "source": "wikimedia"
  },
+ "wiki:Murukku": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/A_Traditional_Tamil_Snack_Murukku.jpg/500px-A_Traditional_Tamil_Snack_Murukku.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Thamizhpparithi Maari, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:A_Traditional_Tamil_Snack_Murukku.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Muskmelon": {
   "miss": true
+ },
+ "wiki:Mustard seed": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Mustard.png/500px-Mustard.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Novalis at en.wikipedia, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Mustard.png",
+  "source": "wikimedia"
  },
  "wiki:Nagpur orange": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Nagpur_orange_article.JPG/500px-Nagpur_orange_article.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4527,6 +4869,18 @@
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Nsativa001Wien.jpg/500px-Nsativa001Wien.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: AndreHolz at English Wikipedia, CC BY-SA 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Nsativa001Wien.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Nutmeg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Biji_Pala_Bubuk.jpg/500px-Biji_Pala_Bubuk.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Herusutimbul, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Biji_Pala_Bubuk.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Ocimum basilicum": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Ocimum_basilicum_8zz.jpg/500px-Ocimum_basilicum_8zz.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Photo by David J. Stang, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Ocimum_basilicum_8zz.jpg",
   "source": "wikimedia"
  },
  "wiki:Ocimum tenuiflorum": {
@@ -4553,10 +4907,22 @@
   "page": "https://commons.wikimedia.org/wiki/File:Oranges_-_whole-halved-segment.jpg",
   "source": "wikimedia"
  },
+ "wiki:Papadum": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Roasted_Papad_-_Howrah_2013-11-02_4068.jpg/500px-Roasted_Papad_-_Howrah_2013-11-02_4068.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Biswarup Ganguly, CC BY 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Roasted_Papad_-_Howrah_2013-11-02_4068.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Papaya": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Carica_papaya_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-029.jpg/500px-Carica_papaya_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-029.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Franz Eugen Köhler, Köhler's Medizinal-Pflanzen, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Carica_papaya_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-029.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Parboiled rice": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Riso_parboiled.jpg/500px-Riso_parboiled.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Luigi Chiesa, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Riso_parboiled.jpg",
   "source": "wikimedia"
  },
  "wiki:Parsley": {
@@ -4567,6 +4933,9 @@
   "credit": "Photo: Unknown authorUnknown author, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Passiflora_edulis_forma_flavicarpa.jpg",
   "source": "wikimedia"
+ },
+ "wiki:Pav": {
+  "miss": true
  },
  "wiki:Pea": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Doperwt_rijserwt_peulen_Pisum_sativum.jpg/500px-Doperwt_rijserwt_peulen_Pisum_sativum.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4580,10 +4949,28 @@
   "page": "https://commons.wikimedia.org/wiki/File:Illustration_Prunus_persica_clean_no_descr.jpg",
   "source": "wikimedia"
  },
+ "wiki:Peanut": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Arachis_hypogaea_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-163.jpg/500px-Arachis_hypogaea_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-163.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Franz Eugen Köhler, Köhler's Medizinal-Pflanzen, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Arachis_hypogaea_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-163.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Pear": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Pears.jpg/500px-Pears.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Keith Weller, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Pears.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Pearl millet": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Grain_millet%2C_early_grain_fill%2C_Tifton%2C_7-3-02.jpg/500px-Grain_millet%2C_early_grain_fill%2C_Tifton%2C_7-3-02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Unknown author, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Grain_millet,_early_grain_fill,_Tifton,_7-3-02.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Pecan": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Carya_illinoinensis.jpg/500px-Carya_illinoinensis.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Bruce Marlin, CC BY 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Carya_illinoinensis.jpg",
   "source": "wikimedia"
  },
  "wiki:Persimmon": {
@@ -4610,6 +4997,24 @@
   "page": "https://commons.wikimedia.org/wiki/File:%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg",
   "source": "wikimedia"
  },
+ "wiki:Pinto bean": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Pinto_Beans_Seeds.jpg/500px-Pinto_Beans_Seeds.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Sanjay Acharya, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Pinto_Beans_Seeds.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Pistachio": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Pistachio_vera.jpg/500px-Pistachio_vera.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: THOR, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Pistachio_vera.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Pita": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Pita_Bread.jpg/500px-Pita_Bread.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Azure Dragon of the East, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Pita_Bread.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Pitaya": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Pitaya_cross_section_ed2.jpg/500px-Pitaya_cross_section_ed2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: SMasters, CC BY-SA 3.0, via Wikimedia Commons",
@@ -4634,16 +5039,40 @@
   "page": "https://commons.wikimedia.org/wiki/File:Pomegranate_Juice_(2019).jpg",
   "source": "wikimedia"
  },
+ "wiki:Popcorn": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Popcorn_-_Studio_-_2011.jpg/500px-Popcorn_-_Studio_-_2011.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Bill Ebbesen, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Popcorn_-_Studio_-_2011.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Potato": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Patates.jpg/500px-Patates.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Scott Bauer, USDA ARS, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Patates.jpg",
   "source": "wikimedia"
  },
+ "wiki:Potato chip": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Potato-Chips.jpg/500px-Potato-Chips.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Evan-Amos, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Potato-Chips.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Puffed rice": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/PuffedRice.jpg/500px-PuffedRice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: ＋－ at Japanese Wikipedia, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:PuffedRice.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Pumpkin": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/FrenchMarketPumpkinsB.jpg/500px-FrenchMarketPumpkinsB.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Infrogmation of New Orleans, CC BY-SA 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:FrenchMarketPumpkinsB.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Pumpkin seed": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Pepita_de_calabaza.jpg/500px-Pepita_de_calabaza.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Dmitry Makeev, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Pepita_de_calabaza.jpg",
   "source": "wikimedia"
  },
  "wiki:Pyrus pyrifolia": {
@@ -4658,10 +5087,28 @@
   "page": "https://commons.wikimedia.org/wiki/File:Potato_galettes_with_quail_eggs.jpg",
   "source": "wikimedia"
  },
+ "wiki:Quinoa": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Reismelde.jpg/500px-Reismelde.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: User:MarkusHagenlocher, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Reismelde.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Radish": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Radish_3371103037_4ab07db0bf_o.jpg/500px-Radish_3371103037_4ab07db0bf_o.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Self, en:User:Jengod, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Radish_3371103037_4ab07db0bf_o.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Raisin": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Raisins_01.jpg/500px-Raisins_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Paweł Kuźniar (Jojo_1, Jojo), CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Raisins_01.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Ramen": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Shoyu_Ramen%EF%BC%88Tokyo_Ramen%EF%BC%89_-_01.jpg/500px-Shoyu_Ramen%EF%BC%88Tokyo_Ramen%EF%BC%89_-_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Quercus acuta, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Shoyu_Ramen%EF%BC%88Tokyo_Ramen%EF%BC%89_-_01.jpg",
   "source": "wikimedia"
  },
  "wiki:Red cabbage": {
@@ -4670,10 +5117,28 @@
   "page": "https://commons.wikimedia.org/wiki/File:Brassica_oleracea_var_capitata_Rubyball.jpg",
   "source": "wikimedia"
  },
+ "wiki:Red rice": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Rice%2C_red-rice%2C_AIVANAM-like.JPG/500px-Rice%2C_red-rice%2C_AIVANAM-like.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Sengai Podhuvan, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Rice,_red-rice,_AIVANAM-like.JPG",
+  "source": "wikimedia"
+ },
  "wiki:Rice": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg/500px-20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: China News Service, CC BY 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Rice flour": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Two_kinds_of_rice_flour.jpg/500px-Two_kinds_of_rice_flour.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: FotoosVanRobin, CC BY-SA 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Two_kinds_of_rice_flour.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Risotto": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Risotto_with_speck_and_goat_cheese_%286101067436%29.jpg/500px-Risotto_with_speck_and_goat_cheese_%286101067436%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Luca Nebuloni from Milan, Italy, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Risotto_with_speck_and_goat_cheese_(6101067436).jpg",
   "source": "wikimedia"
  },
  "wiki:Romaine lettuce": {
@@ -4688,16 +5153,43 @@
   "page": "https://commons.wikimedia.org/wiki/File:Rosa_rubiginosa_1.jpg",
   "source": "wikimedia"
  },
+ "wiki:Rye bread": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Market_Bread%2C_Riga%2C_Latvia.jpg/500px-Market_Bread%2C_Riga%2C_Latvia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Ken Eckert, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Market_Bread,_Riga,_Latvia.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Sambar (dish)": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Pumpkin_sambar.JPG/500px-Pumpkin_sambar.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Kalaiselvi Murugesan, CC BY-SA 4.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Pumpkin_sambar.JPG",
   "source": "wikimedia"
  },
+ "wiki:Sattu": {
+  "miss": true
+ },
  "wiki:Scallion": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/CSA-Red-Spring-Onions.jpg/500px-CSA-Red-Spring-Onions.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Evan-Amos, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:CSA-Red-Spring-Onions.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Scouring pad": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/US_Navy_090502-A-3007S-082_Army_Cpl._Edmund_Hollub_of_the_807th_Medical_Command_volunteers_in_the_kitchen_on_board_the_hospital_ship_USNS_Comfort_%28T-AH_20%29.jpg/500px-US_Navy_090502-A-3007S-082_Army_Cpl._Edmund_Hollub_of_the_807th_Medical_Command_volunteers_in_the_kitchen_on_board_the_hospital_ship_USNS_Comfort_%28T-AH_20%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: U.S. Navy photo, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:US_Navy_090502-A-3007S-082_Army_Cpl._Edmund_Hollub_of_the_807th_Medical_Command_volunteers_in_the_kitchen_on_board_the_hospital_ship_USNS_Comfort_(T-AH_20).jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Semolina": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Sa_semolina_far.jpg/500px-Sa_semolina_far.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Sanjay ach, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sa_semolina_far.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Sev (food)": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Sev_2013-12-01_16-57.jpg/500px-Sev_2013-12-01_16-57.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: User:Randhirreddy, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sev_2013-12-01_16-57.jpg",
   "source": "wikimedia"
  },
  "wiki:Shallot": {
@@ -4724,16 +5216,52 @@
   "page": "https://commons.wikimedia.org/wiki/File:Strawberry_sorbet_zoomed.jpg",
   "source": "wikimedia"
  },
+ "wiki:Sorghum": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Sorghum_bicolor03.jpg/500px-Sorghum_bicolor03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: No machine-readable author provided. Pethan assumed (based on copyright claims)., CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sorghum_bicolor03.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Sourdough": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Sourdough_bread_loaf.jpg/500px-Sourdough_bread_loaf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Nhall0901, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sourdough_bread_loaf.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Spinach": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Spinacia_oleracea_Spinazie_bloeiend.jpg/500px-Spinacia_oleracea_Spinazie_bloeiend.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Rasbak, CC BY-SA 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Spinacia_oleracea_Spinazie_bloeiend.jpg",
   "source": "wikimedia"
  },
+ "wiki:Split pea": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Split_pea.jpg/500px-Split_pea.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Sanjay Acharya, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Split_pea.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Sponge (tool)": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/%C3%89ponge_type_3_%281%29.jpg/500px-%C3%89ponge_type_3_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Lionel Allorge, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:%C3%89ponge_type_3_(1).jpg",
+  "source": "wikimedia"
+ },
  "wiki:Sprouting": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Organic_mixed_beans_shoots.jpg/500px-Organic_mixed_beans_shoots.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Unknown author, CC BY-SA 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Organic_mixed_beans_shoots.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Starch": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Cornstarch_mixed_with_water.jpg/500px-Cornstarch_mixed_with_water.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Picasa author kalaya, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Cornstarch_mixed_with_water.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Steel-cut oats": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Bowl_of_dry_steel-cut_oats_with_full_spoon.jpeg/500px-Bowl_of_dry_steel-cut_oats_with_full_spoon.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: User:Ragesoss, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Bowl_of_dry_steel-cut_oats_with_full_spoon.jpeg",
   "source": "wikimedia"
  },
  "wiki:Stir frying": {
@@ -4778,16 +5306,46 @@
   "page": "https://commons.wikimedia.org/wiki/File:Tagetes_erecta_chendumalli_chedi.jpg",
   "source": "wikimedia"
  },
+ "wiki:Tapioca pearl": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Tapioca_balls_%284507369304%29.jpg/500px-Tapioca_balls_%284507369304%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Sophie, CC BY 2.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Tapioca_balls_(4507369304).jpg",
+  "source": "wikimedia"
+ },
  "wiki:Taro": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Songe-R%C3%A9union.JPG/500px-Songe-R%C3%A9union.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: No machine-readable author provided. Thierry Caro assumed (based on copyright cl, CC BY-SA 2.5, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Songe-R%C3%A9union.JPG",
   "source": "wikimedia"
  },
+ "wiki:Textured vegetable protein": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Textured_vegetable_protein.jpg/500px-Textured_vegetable_protein.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: No machine-readable author provided. Polyparadigm~commonswiki assumed (based on , Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Textured_vegetable_protein.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Tomato": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Tomato_je.jpg/500px-Tomato_je.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Softeis, CC BY-SA 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Tomato_je.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Tomato sauce": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Fresh_Tomato_Sauce_%28Unsplash%29.jpg/500px-Fresh_Tomato_Sauce_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Dennis Klein klein2, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Fresh_Tomato_Sauce_(Unsplash).jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Tortilla chip": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/4003_-_Zermatt_-_Restaurant_Weisshorn.JPG/500px-4003_-_Zermatt_-_Restaurant_Weisshorn.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Andrew Bossi, CC BY-SA 2.5, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:4003_-_Zermatt_-_Restaurant_Weisshorn.JPG",
+  "source": "wikimedia"
+ },
+ "wiki:Trail mix": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/2021-05-15_04_45_03_A_sample_of_Kirkland_Trail_Mix_in_the_Dulles_section_of_Sterling%2C_Loudoun_County%2C_Virginia.jpg/500px-2021-05-15_04_45_03_A_sample_of_Kirkland_Trail_Mix_in_the_Dulles_section_of_Sterling%2C_Loudoun_County%2C_Virginia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Famartin, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:2021-05-15_04_45_03_A_sample_of_Kirkland_Trail_Mix_in_the_Dulles_section_of_Sterling,_Loudoun_County,_Virginia.jpg",
   "source": "wikimedia"
  },
  "wiki:Trotters": {
@@ -4805,6 +5363,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:Thanksgiving_Turkey.jpg",
   "source": "wikimedia"
  },
+ "wiki:Turmeric": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Turmeric_inflorescence.jpg/500px-Turmeric_inflorescence.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: SKsiddhartthan, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Turmeric_inflorescence.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Vegetable": {
   "miss": true
  },
@@ -4812,6 +5376,18 @@
   "url": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Matki.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
   "credit": "Photo: Lalitstar at English Wikipedia, CC BY-SA 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Matki.JPG",
+  "source": "wikimedia"
+ },
+ "wiki:Vigna mungo": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Black_gram.jpg/500px-Black_gram.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Sanjay Acharya, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Black_gram.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Walnut": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Walnuts_-_whole_and_open_with_halved_kernel.jpg/500px-Walnuts_-_whole_and_open_with_halved_kernel.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Ivar Leidus, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Walnuts_-_whole_and_open_with_halved_kernel.jpg",
   "source": "wikimedia"
  },
  "wiki:Water caltrop": {
@@ -4826,10 +5402,22 @@
   "page": "https://commons.wikimedia.org/wiki/File:Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg",
   "source": "wikimedia"
  },
+ "wiki:White bread": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Wei%C3%9Fbrot-1.jpg/500px-Wei%C3%9Fbrot-1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Rainer Zenz, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Wei%C3%9Fbrot-1.jpg",
+  "source": "wikimedia"
+ },
  "wiki:White rice": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Half_a_cup_of_rice._Brown_rice_is_the_best_choice.JPG/500px-Half_a_cup_of_rice._Brown_rice_is_the_best_choice.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Hannahdownes, CC BY-SA 4.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Half_a_cup_of_rice._Brown_rice_is_the_best_choice.JPG",
+  "source": "wikimedia"
+ },
+ "wiki:White sugar": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Saccharose2.svg/500px-Saccharose2.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: NEUROtiker, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Saccharose2.svg",
   "source": "wikimedia"
  },
  "wiki:Ziziphus mauritiana": {
