@@ -1,0 +1,57 @@
+name: Android test apps
+
+# Builds the RATION Test and RATION Delivery Test APKs on Expo's servers (EAS), started from here
+# so nothing has to be uploaded from the owner's computer. Uses the same settings as a build from
+# the computer: the eas.json "test" profile and the EAS environment variables (API address, app
+# key, google-services.json) already stored in each Expo project.
+#
+# Needs the repository secret EXPO_TOKEN: expo.dev > account zrainbowpride.tech > Settings >
+# Access tokens > Create, then GitHub > Settings > Secrets and variables > Actions > New secret.
+# When a build finishes, Expo shows its page and .apk link at expo.dev (Builds); then
+# npm run test-env -- publish-app customer|delivery <link> puts it on the website's /download page.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Which app"
+        type: choice
+        options: [both, customer, delivery]
+        default: both
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: customer
+            dir: apps/mobile
+          - name: delivery
+            dir: apps/rider
+    steps:
+      - name: Skip unless chosen
+        id: chosen
+        run: echo "run=${{ inputs.app == 'both' || inputs.app == matrix.name }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.chosen.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.chosen.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        if: steps.chosen.outputs.run == 'true'
+        run: npm ci
+      - name: Start the build on Expo
+        if: steps.chosen.outputs.run == 'true'
+        working-directory: ${{ matrix.dir }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first (see the top of this workflow file)."
+            exit 1
+          fi
+          npx --yes eas-cli@25.0.0 build --profile test --platform android --non-interactive --no-wait
