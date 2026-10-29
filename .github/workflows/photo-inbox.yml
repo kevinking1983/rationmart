@@ -35,7 +35,7 @@ jobs:
         run: |
           mkdir -p /tmp/inbox/raw
           cd /tmp/inbox/raw
-          if echo "$LINK" | grep -q "/folders/"; then gdown -q --folder "$LINK" -O . ; else gdown -q --fuzzy "$LINK" ; fi
+          if echo "$LINK" | grep -q "/folders/"; then gdown -q --folder "$LINK" -O . ; else gdown -q "$LINK" ; fi
           # Unpack archives (also nested ones) until none are left.
           for round in 1 2 3; do
             found=0
