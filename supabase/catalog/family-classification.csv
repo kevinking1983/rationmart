@@ -151,14 +151,14 @@ Grocery & Kitchen,"Oil, Ghee & Masala",Non-Veg Spices,Chicken masala,curry; roas
 Grocery & Kitchen,"Oil, Ghee & Masala",Non-Veg Spices,Mutton masala,curry; fry; biryani,Branded + unbranded,5,Everest; Aachi; Eastern; Shan; Banne Nawab's,Local mixed mutton masala,,2,0,2
 Grocery & Kitchen,"Oil, Ghee & Masala",Non-Veg Spices,Fish/prawn masala,fish curry; fish fry,Branded + unbranded,5,Aachi; Eastern; Everest; Shan; Sakthi,Local seafood spice mixes,,2,1,1
 Grocery & Kitchen,"Oil, Ghee & Masala",Non-Veg Spices,Biryani masala,Hyderabadi; standard,Branded + unbranded,5,Everest; Shan; Priya; Banne Nawab's; Aachi,Local biryani masala blends,,0,0,0
-Grocery & Kitchen,"Oil, Ghee & Masala","Salt, Sugar & Jaggery",Salt,iodised; low-sodium; rock/pink,Branded + unbranded,5,Tata Salt; Aashirvaad Salt; Catch; Saffola; Patanjali,Loose food-grade salt where compliant; specialty rock salt,,2,2,0
-Grocery & Kitchen,"Oil, Ghee & Masala","Salt, Sugar & Jaggery",Sugar,white; brown; caster,Branded + unbranded,3,Madhur; Dhampur; Trust,Loose graded sugar,,2,1,1
-Grocery & Kitchen,"Oil, Ghee & Masala","Salt, Sugar & Jaggery",Jaggery,block; powder; liquid,Branded + unbranded,4,24 Mantra Organic; Organic Tattva; Dhampur Green; Patanjali,Loose jaggery blocks/powder,Yes,2,0,2
+Grocery & Kitchen,"Oil, Ghee & Masala","Salt, Sugar & Jaggery",Salt,iodised; low-sodium; rock/pink,Branded + unbranded,5,Tata Salt; Aashirvaad Salt; Catch; Saffola; Patanjali,Loose food-grade salt where compliant; specialty rock salt,,4,2,2
+Grocery & Kitchen,"Oil, Ghee & Masala","Salt, Sugar & Jaggery",Sugar,white; brown; caster,Branded + unbranded,3,Madhur; Dhampur; Trust,Loose graded sugar,,5,1,4
+Grocery & Kitchen,"Oil, Ghee & Masala","Salt, Sugar & Jaggery",Jaggery,block; powder; liquid,Branded + unbranded,4,24 Mantra Organic; Organic Tattva; Dhampur Green; Patanjali,Loose jaggery blocks/powder,Yes,4,0,4
 Grocery & Kitchen,"Oil, Ghee & Masala","Salt, Sugar & Jaggery",Sugar substitutes,stevia; sucralose-based,Branded only,2,Sugar Free; Equal,,,2,1,1
-Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Whole basics,cumin; mustard; coriander; fennel; fenugreek,Branded + unbranded,4,Tata Sampann; Catch; Everest; 24 Mantra Organic,Loose cleaned whole spices,,2,0,2
-Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Aromatic spices,cloves; cinnamon; cardamom; pepper,Branded + unbranded,4,Catch; Everest; Tata Sampann; Keya,Loose whole spices,,2,0,2
-Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Other whole spices,star anise; nutmeg; mace; bay leaf; kalonji,Branded + unbranded,3,Catch; Keya; 24 Mantra Organic,Loose whole spices,,3,2,1
-Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Whole chilli/turmeric,dry red chilli; dry turmeric,Branded + unbranded,4,Aachi; Eastern; Tata Sampann; 24 Mantra Organic,Loose dried chilli and turmeric,,2,0,2
+Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Whole basics,cumin; mustard; coriander; fennel; fenugreek,Branded + unbranded,4,Tata Sampann; Catch; Everest; 24 Mantra Organic,Loose cleaned whole spices,,6,0,6
+Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Aromatic spices,cloves; cinnamon; cardamom; pepper,Branded + unbranded,4,Catch; Everest; Tata Sampann; Keya,Loose whole spices,,6,0,6
+Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Other whole spices,star anise; nutmeg; mace; bay leaf; kalonji,Branded + unbranded,3,Catch; Keya; 24 Mantra Organic,Loose whole spices,,5,2,3
+Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Whole chilli/turmeric,dry red chilli; dry turmeric,Branded + unbranded,4,Aachi; Eastern; Tata Sampann; 24 Mantra Organic,Loose dried chilli and turmeric,,4,0,4
 Grocery & Kitchen,"Oil, Ghee & Masala",Gravy Mixes & Pastes,Ginger-garlic paste,regular; garlic-only,Branded + unbranded,5,Dabur Hommade; Mother's Recipe; Priya; Aachi; Smith & Jones,"Fresh/packed local paste, food-safety compliant",,3,1,2
 Grocery & Kitchen,"Oil, Ghee & Masala",Gravy Mixes & Pastes,Tomato puree/paste,puree; concentrate,Branded + unbranded,3,Kissan; Del Monte; Dabur Hommade,Local food-grade puree,,2,0,2
 Grocery & Kitchen,"Oil, Ghee & Masala",Gravy Mixes & Pastes,Cooking pastes,onion-tomato; green chilli; tamarind,Branded + unbranded,4,Dabur Hommade; Mother's Recipe; Priya; Aachi,"Local ready-to-cook pastes, traceable",,1,0,1
@@ -166,18 +166,18 @@ Grocery & Kitchen,"Oil, Ghee & Masala",Gravy Mixes & Pastes,Gravy mixes,paneer; 
 Grocery & Kitchen,"Oil, Ghee & Masala",Herbs & Seasoning,Dried herbs,oregano; basil; parsley; thyme,Branded + unbranded,4,Keya; Catch; Urban Platter; Snapin,Loose dried herbs from traceable supplier,,2,0,2
 Grocery & Kitchen,"Oil, Ghee & Masala",Herbs & Seasoning,Seasoning blends,mixed herbs; Italian; peri-peri,Branded + unbranded,4,Keya; Catch; Snapin; Veeba,Local labelled seasoning blends,,2,0,2
 Grocery & Kitchen,"Oil, Ghee & Masala",Herbs & Seasoning,Table seasonings,pepper; chilli flakes; garlic powder,Branded + unbranded,4,Keya; Catch; Snapin; Urban Platter,"Loose dry seasonings, compliant packs",,2,2,0
-Grocery & Kitchen,"Oil, Ghee & Masala",Organic,Organic ground spices,turmeric; chilli; coriander,Branded + unbranded,4,24 Mantra Organic; Organic Tattva; Natureland Organics; Phalada Pure & Sure,Certified organic bulk ground spices,Yes,2,1,1
-Grocery & Kitchen,"Oil, Ghee & Masala",Organic,Organic whole spices,pepper; cumin; cardamom,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic whole spices,Yes,2,0,2
+Grocery & Kitchen,"Oil, Ghee & Masala",Organic,Organic ground spices,turmeric; chilli; coriander,Branded + unbranded,4,24 Mantra Organic; Organic Tattva; Natureland Organics; Phalada Pure & Sure,Certified organic bulk ground spices,Yes,5,1,4
+Grocery & Kitchen,"Oil, Ghee & Masala",Organic,Organic whole spices,pepper; cumin; cardamom,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic whole spices,Yes,5,0,5
 Grocery & Kitchen,"Oil, Ghee & Masala",Organic,Organic oils/ghee,coconut; sesame; cow ghee,Branded + unbranded,3,Anveshan; Akshayakalpa; 24 Mantra Organic,Organic claim only where verified,,2,0,2
 Grocery & Kitchen,"Dairy, Bread & Eggs",Milk,Fresh milk,toned; double-toned; full cream,Branded + unbranded,7,Amul; Heritage; Dodla; Nandini; Mother Dairy; Godrej Jersey; Vijaya,"Verified local dairy milk, properly labelled",,3,3,0
 Grocery & Kitchen,"Dairy, Bread & Eggs",Milk,Premium milk,A2-positioned; organic,Branded + unbranded,4,Akshayakalpa; Country Delight; Sid's Farm; Pride of Cows,Local farm milk from compliant processors,Yes,2,2,0
 Grocery & Kitchen,"Dairy, Bread & Eggs",Milk,UHT milk,whole; toned; skimmed,Branded only,3,Amul; Mother Dairy; Nestle a+,,,2,2,0
-Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Sandwich bread,white; whole wheat; multigrain,Branded + unbranded,5,Britannia; Harvest Gold; Modern; English Oven; The Baker's Dozen,"Local bakery loaves, labelled",,2,0,2
-Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Specialty bread,brown; sourdough; rye; gluten-free,Branded + unbranded,2,The Baker's Dozen; English Oven,Fresh local bakery breads,,3,1,2
-Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Pav/buns,ladi pav; burger bun; hot-dog bun,Branded + unbranded,3,Britannia; English Oven; Modern,Local bakery pav/buns,,2,0,2
-Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Flatbreads,pita; tortilla wraps; garlic bread,Branded + unbranded,3,English Oven; The Baker's Dozen; Wingreens Farms,Local bakery flatbreads,,2,0,2
-Grocery & Kitchen,"Dairy, Bread & Eggs",Eggs,Chicken eggs,regular white; brown; free-range,Branded + unbranded,4,Eggoz; Keggs; Nandu's; Suguna,"Local poultry-farm eggs, graded",,2,0,2
-Grocery & Kitchen,"Dairy, Bread & Eggs",Eggs,Specialty eggs,omega-3-positioned; country/desi,Branded + unbranded,3,Eggoz; Keggs; Happy Hens,Local desi eggs from traceable farm,,2,0,2
+Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Sandwich bread,white; whole wheat; multigrain,Branded + unbranded,5,Britannia; Harvest Gold; Modern; English Oven; The Baker's Dozen,"Local bakery loaves, labelled",,4,0,4
+Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Specialty bread,brown; sourdough; rye; gluten-free,Branded + unbranded,2,The Baker's Dozen; English Oven,Fresh local bakery breads,,5,1,4
+Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Pav/buns,ladi pav; burger bun; hot-dog bun,Branded + unbranded,3,Britannia; English Oven; Modern,Local bakery pav/buns,,5,0,5
+Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Flatbreads,pita; tortilla wraps; garlic bread,Branded + unbranded,3,English Oven; The Baker's Dozen; Wingreens Farms,Local bakery flatbreads,,5,0,5
+Grocery & Kitchen,"Dairy, Bread & Eggs",Eggs,Chicken eggs,regular white; brown; free-range,Branded + unbranded,4,Eggoz; Keggs; Nandu's; Suguna,"Local poultry-farm eggs, graded",,5,0,5
+Grocery & Kitchen,"Dairy, Bread & Eggs",Eggs,Specialty eggs,omega-3-positioned; country/desi,Branded + unbranded,3,Eggoz; Keggs; Happy Hens,Local desi eggs from traceable farm,,3,0,3
 Grocery & Kitchen,"Dairy, Bread & Eggs",Eggs,Quail eggs,regular,Unbranded only,0,,Local farm eggs,,1,1,0
 Grocery & Kitchen,"Dairy, Bread & Eggs",Curd & Yogurt,Curd/dahi,regular; thick; low-fat,Branded + unbranded,7,Amul; Heritage; Dodla; Milky Mist; Mother Dairy; Nandini; Godrej Jersey,"Local dairy curd, properly labelled",,2,1,1
 Grocery & Kitchen,"Dairy, Bread & Eggs",Curd & Yogurt,Yogurt,plain; Greek; flavoured,Branded + unbranded,5,Epigamia; Milky Mist; Amul; Nestle a+; Akshayakalpa,Local plain cultured yogurt if compliant,,2,2,0
@@ -186,7 +186,7 @@ Grocery & Kitchen,"Dairy, Bread & Eggs",Cheese & Butter,Processed cheese,slices;
 Grocery & Kitchen,"Dairy, Bread & Eggs",Cheese & Butter,Natural cheese,mozzarella; cheddar; feta,Branded + unbranded,4,Amul; Milky Mist; Dlecta; Go Cheese,"Artisan/local dairy cheese, properly labelled",,2,0,2
 Grocery & Kitchen,"Dairy, Bread & Eggs",Cheese & Butter,Butter,salted; unsalted; white butter,Branded + unbranded,5,Amul; Britannia; Mother Dairy; Milky Mist; Nandini,"Local makkhan/white butter, compliant cold chain",,2,1,1
 Grocery & Kitchen,"Dairy, Bread & Eggs",Cheese & Butter,Margarine/spreads,regular; low-fat spreads,Branded only,3,Nutralite; Amul; Delite,,,1,0,1
-Grocery & Kitchen,"Dairy, Bread & Eggs",Batter,Idli-dosa batter,regular; multi-grain,Branded + unbranded,3,iD Fresh; MTR; Anil,Fresh local batter from compliant producers,,3,1,2
+Grocery & Kitchen,"Dairy, Bread & Eggs",Batter,Idli-dosa batter,regular; multi-grain,Branded + unbranded,3,iD Fresh; MTR; Anil,Fresh local batter from compliant producers,,7,1,6
 Grocery & Kitchen,"Dairy, Bread & Eggs",Batter,Ragi/millet batter,ragi; millet blend,Branded + unbranded,1,iD Fresh,Local compliant millet batter,,0,0,0
 Grocery & Kitchen,"Dairy, Bread & Eggs",Paneer & Tofu,Paneer,regular; low-fat; high-protein,Branded + unbranded,8,Amul; Milky Mist; Heritage; Dodla; Mother Dairy; Nandini; Akshayakalpa; iD Fresh,"Local dairy paneer, cold-chain compliant",,2,1,1
 Grocery & Kitchen,"Dairy, Bread & Eggs",Paneer & Tofu,Tofu,firm; silken; smoked,Branded + unbranded,4,Soyfit; Health On Plants; Milky Mist Briyas; Urban Platter,Local tofu from verified food producers,,2,0,2
@@ -225,17 +225,17 @@ Grocery & Kitchen,Bakery & Biscuits,Gourmet Bakery,Gourmet pastry,croissant; Dan
 Grocery & Kitchen,Bakery & Biscuits,Gourmet Bakery,Premium cookies,almond; butter; chocolate chunk,Branded + unbranded,2,Unibic; Theobroma,Fresh artisanal cookies,,2,0,2
 Grocery & Kitchen,Bakery & Biscuits,Biscuit Gift Pack,Assorted biscuit boxes,cookie assortment; family packs,Branded + unbranded,4,Britannia; Parle; Unibic; Sunfeast,Local sealed bakery assortments,,3,0,3
 Grocery & Kitchen,Bakery & Biscuits,Biscuit Gift Pack,Premium cookie hampers,butter cookie; gourmet assortments,Branded + unbranded,2,Unibic; Theobroma,Local gift hampers with declared contents,,1,0,1
-Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Almonds,California; Mamra; Gurbandi,Branded + unbranded,5,Happilo; Farmley; Nutraj; Rostaa; Vedaka,Loose graded almonds,,2,1,1
-Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Cashews,W240; W320; split,Branded + unbranded,5,Happilo; Farmley; Nutraj; Rostaa; Tulsi,Loose graded cashews,,2,1,1
-Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Raisins,green; golden; black,Branded + unbranded,4,Happilo; Farmley; Nutraj; Tulsi,Loose sorted raisins,,2,1,1
-Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Pistachios,salted; plain,Branded + unbranded,4,Happilo; Farmley; Nutraj; Rostaa,Loose graded pistachios,,2,1,1
-Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Walnuts,kernels; in-shell,Branded + unbranded,4,Happilo; Nutraj; Farmley; Rostaa,Loose graded walnuts,,2,1,1
-Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Figs/apricots,dried fig; dried apricot,Branded + unbranded,4,Happilo; Farmley; Nutraj; Rostaa,Loose dried fruits,,2,0,2
-Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Other nuts,macadamia; pecan; hazelnut,Branded + unbranded,3,Happilo; Farmley; Urban Platter,Loose selected nuts,,3,0,3
+Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Almonds,California; Mamra; Gurbandi,Branded + unbranded,5,Happilo; Farmley; Nutraj; Rostaa; Vedaka,Loose graded almonds,,5,1,4
+Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Cashews,W240; W320; split,Branded + unbranded,5,Happilo; Farmley; Nutraj; Rostaa; Tulsi,Loose graded cashews,,5,1,4
+Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Raisins,green; golden; black,Branded + unbranded,4,Happilo; Farmley; Nutraj; Tulsi,Loose sorted raisins,,5,1,4
+Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Pistachios,salted; plain,Branded + unbranded,4,Happilo; Farmley; Nutraj; Rostaa,Loose graded pistachios,,3,1,2
+Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Walnuts,kernels; in-shell,Branded + unbranded,4,Happilo; Nutraj; Farmley; Rostaa,Loose graded walnuts,,5,1,4
+Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Figs/apricots,dried fig; dried apricot,Branded + unbranded,4,Happilo; Farmley; Nutraj; Rostaa,Loose dried fruits,,4,0,4
+Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits,Other nuts,macadamia; pecan; hazelnut,Branded + unbranded,3,Happilo; Farmley; Urban Platter,Loose selected nuts,,6,0,6
 Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits Snacks,Roasted nuts,almonds; cashews; pistachios,Branded + unbranded,5,Happilo; Farmley; Nutraj; Rostaa; Open Secret,Loose roasted nuts from compliant processor,,2,0,2
 Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits Snacks,Trail mix,fruit-nut; berry; seed mix,Branded + unbranded,4,Happilo; Farmley; RiteBite; Eat Better,Loose custom mix with traceable ingredients,,1,0,1
 Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruits Snacks,Coated nuts,chocolate; masala; honey,Branded + unbranded,4,Happilo; Farmley; Tong Garden; Nutraj,Local coated-nut packs if compliant,,2,0,2
-Grocery & Kitchen,Dry Fruits & Cereals,Corn Flakes & Kids Cereals,Corn flakes,original; honey,Branded + unbranded,4,Kellogg's; Bagrry's; Nestle; Tata Soulfull,Bulk breakfast flakes from compliant packer,,2,2,0
+Grocery & Kitchen,Dry Fruits & Cereals,Corn Flakes & Kids Cereals,Corn flakes,original; honey,Branded + unbranded,4,Kellogg's; Bagrry's; Nestle; Tata Soulfull,Bulk breakfast flakes from compliant packer,,4,2,2
 Grocery & Kitchen,Dry Fruits & Cereals,Corn Flakes & Kids Cereals,Kids cereals,chocolate; fruit; multigrain,Branded only,4,Kellogg's; Nestle Koko Krunch; Tata Soulfull; Slurrp Farm,,,2,0,2
 Grocery & Kitchen,Dry Fruits & Cereals,Corn Flakes & Kids Cereals,Chocos/cereal pillows,chocolate; filled,Branded only,3,Kellogg's Chocos; Tata Soulfull; Nestle,,,2,0,2
 Grocery & Kitchen,Dry Fruits & Cereals,Muesli & Granola,Muesli,fruit & nut; no added sugar; multigrain,Branded + unbranded,5,Bagrry's; Kellogg's; Yoga Bar; True Elements; Saffola,"Locally blended muesli, labelled",,2,2,0
@@ -251,11 +251,11 @@ Grocery & Kitchen,Dry Fruits & Cereals,Seeds,Seed blends,five-seed; roasted seed
 Grocery & Kitchen,Dry Fruits & Cereals,Vermicelli & Poha,Vermicelli,plain; roasted; rice,Branded + unbranded,5,Bambino; MTR; Anil; Double Horse; Aachi,Loose food-grade vermicelli,,2,2,0
 Grocery & Kitchen,Dry Fruits & Cereals,Vermicelli & Poha,Poha,thick; thin; red,Branded + unbranded,4,Tata Sampann; 24 Mantra Organic; bb Royal; Double Horse,Loose poha,Yes,2,1,1
 Grocery & Kitchen,Dry Fruits & Cereals,Vermicelli & Poha,Semiya dessert mix,kheer; payasam,Branded + unbranded,4,MTR; Bambino; Gits; Double Horse,Local labelled dry semiya,,2,0,2
-Grocery & Kitchen,Dry Fruits & Cereals,Organic & Premium,Organic nuts,almonds; cashews; raisins,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk dry fruits,Yes,2,0,2
-Grocery & Kitchen,Dry Fruits & Cereals,Organic & Premium,Premium cereal,steel-cut oats; imported granola,Branded + unbranded,4,Bagrry's; True Elements; Yoga Bar; Kellogg's,Traceable premium cereals,,2,1,1
-Grocery & Kitchen,Dry Fruits & Cereals,Organic & Premium,Premium seeds,chia; hemp; pumpkin,Branded + unbranded,3,True Elements; Urban Platter; Organic Tattva,Graded bulk seeds,,2,0,2
-Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruit Gift Packs,Mixed dry fruit gift boxes,almonds; cashews; pista; raisins,Branded + unbranded,5,Happilo; Farmley; Nutraj; Rostaa; Tulsi,Local mixed dry-fruit boxes with disclosed contents,,2,0,2
-Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruit Gift Packs,Premium nut hampers,roasted assortments; luxury tins,Branded + unbranded,3,Happilo; Farmley; Nutraj,Local processor gift hampers,,2,0,2
+Grocery & Kitchen,Dry Fruits & Cereals,Organic & Premium,Organic nuts,almonds; cashews; raisins,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk dry fruits,Yes,5,0,5
+Grocery & Kitchen,Dry Fruits & Cereals,Organic & Premium,Premium cereal,steel-cut oats; imported granola,Branded + unbranded,4,Bagrry's; True Elements; Yoga Bar; Kellogg's,Traceable premium cereals,,4,1,3
+Grocery & Kitchen,Dry Fruits & Cereals,Organic & Premium,Premium seeds,chia; hemp; pumpkin,Branded + unbranded,3,True Elements; Urban Platter; Organic Tattva,Graded bulk seeds,,5,0,5
+Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruit Gift Packs,Mixed dry fruit gift boxes,almonds; cashews; pista; raisins,Branded + unbranded,5,Happilo; Farmley; Nutraj; Rostaa; Tulsi,Local mixed dry-fruit boxes with disclosed contents,,4,0,4
+Grocery & Kitchen,Dry Fruits & Cereals,Dry Fruit Gift Packs,Premium nut hampers,roasted assortments; luxury tins,Branded + unbranded,3,Happilo; Farmley; Nutraj,Local processor gift hampers,,3,0,3
 Grocery & Kitchen,"Chicken, Meat & Fish",Fresh Meat,Chicken,whole; curry cut; boneless; breast; drumsticks,Branded + unbranded,5,Licious; FreshToHome; Nandu's; Suguna; TenderCuts,Local licensed poultry processor/butcher,,2,0,2
 Grocery & Kitchen,"Chicken, Meat & Fish",Fresh Meat,Chicken offal,liver; gizzard,Branded + unbranded,2,Licious; FreshToHome,Local licensed meat supplier,,2,0,2
 Grocery & Kitchen,"Chicken, Meat & Fish",Fresh Meat,Other poultry,duck; turkey (specialty),Generic,0,,Licensed local poultry supplier,,2,0,2

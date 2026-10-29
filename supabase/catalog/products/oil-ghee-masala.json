@@ -2078,5 +2078,619 @@
       }
     },
     "orderable": true
+  },
+  {
+    "slug": "iodised-salt-loose-1kg",
+    "name": "Iodised Salt (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-salt-sugar-jaggery"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 2500,
+    "price": 2200,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Food-grade iodised salt weighed out loose from a sealed sack for daily cooking. Keep it in a dry, closed container so it does not cake.",
+    "tags": [
+      "salt",
+      "namak",
+      "uppu",
+      "iodised salt",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Iodised salt"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "rock-salt-loose-1kg",
+    "name": "Rock Salt (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-salt-sugar-jaggery"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 9000,
+    "price": 8000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Pink rock salt (sendha namak) sold loose by weight, used in fasting recipes, chaats and raitas. Store in a dry jar away from steam.",
+    "tags": [
+      "rock salt",
+      "sendha namak",
+      "pink salt",
+      "saindhava lavanam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Himalayan salt"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "sugar-loose-1kg",
+    "name": "Sugar (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-salt-sugar-jaggery"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 4800,
+    "price": 4400,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Graded white crystal sugar weighed out loose for tea, coffee and sweets. Keep it in an airtight container to keep out moisture and ants.",
+    "tags": [
+      "sugar",
+      "cheeni",
+      "chakkera",
+      "shakkar",
+      "white sugar",
+      "loose"
+    ],
+    "image": {
+      "wiki": "White sugar"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "brown-sugar-loose-1kg",
+    "name": "Brown Sugar (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-salt-sugar-jaggery"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 11000,
+    "price": 9900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Soft brown sugar sold loose by weight for baking, cakes and coffee. Store in an airtight jar so it stays moist and does not harden.",
+    "tags": [
+      "brown sugar",
+      "bhura cheeni",
+      "baking sugar",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Brown sugar"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "caster-sugar-loose-1kg",
+    "name": "Caster Sugar (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-salt-sugar-jaggery"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 8000,
+    "price": 7200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Fine-grained white sugar sold loose that dissolves quickly in cake batters, meringues and cold drinks. Keep it dry in a closed container.",
+    "tags": [
+      "caster sugar",
+      "fine sugar",
+      "baking sugar",
+      "loose"
+    ],
+    "image": {
+      "wiki": "White sugar"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "jaggery-loose-1kg",
+    "name": "Jaggery (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-salt-sugar-jaggery"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 7000,
+    "price": 6200,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Cane jaggery blocks sold loose by weight for payasam, chikki and sweetening dal. Store wrapped in a dry, airtight container.",
+    "tags": [
+      "jaggery",
+      "gud",
+      "bellam",
+      "gur",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Jaggery"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "jaggery-powder-loose-1kg",
+    "name": "Jaggery Powder (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-salt-sugar-jaggery"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 9000,
+    "price": 8000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Powdered cane jaggery sold loose that mixes easily into tea, laddoos and porridge. Keep it in an airtight jar so it does not form lumps.",
+    "tags": [
+      "jaggery powder",
+      "gud powder",
+      "bellam podi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Jaggery"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "cumin-seeds-loose-100g",
+    "name": "Cumin Seeds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "100 g",
+    "mrp": 4500,
+    "price": 4000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Cleaned whole cumin seeds sold loose for tadka, jeera rice and spice blends. Store in an airtight jar away from heat and light.",
+    "tags": [
+      "cumin",
+      "jeera",
+      "jeelakarra",
+      "zeera",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cumin"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "mustard-seeds-loose-100g",
+    "name": "Mustard Seeds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "100 g",
+    "mrp": 2000,
+    "price": 1800,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Cleaned small mustard seeds sold loose for tempering dal, chutneys and pickles. Keep in a closed jar in a cool, dry place.",
+    "tags": [
+      "mustard seeds",
+      "rai",
+      "avalu",
+      "sarson",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Mustard seed"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "coriander-seeds-loose-100g",
+    "name": "Coriander Seeds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "100 g",
+    "mrp": 2500,
+    "price": 2200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Cleaned whole coriander seeds sold loose for roasting and grinding into masala powders and rasam. Store in an airtight jar.",
+    "tags": [
+      "coriander seeds",
+      "dhania",
+      "dhaniyalu",
+      "sabut dhania",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Coriander"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "fenugreek-seeds-loose-100g",
+    "name": "Fenugreek Seeds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "100 g",
+    "mrp": 2000,
+    "price": 1800,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Cleaned fenugreek seeds sold loose for idli batter, pickles and tempering. Use a few at a time and keep them in a dry, closed jar.",
+    "tags": [
+      "fenugreek seeds",
+      "methi dana",
+      "menthulu",
+      "methi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Fenugreek"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "cloves-loose-100g",
+    "name": "Cloves (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "100 g",
+    "mrp": 12000,
+    "price": 10800,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Whole dried cloves sold loose for biryani, garam masala and chai. Store in an airtight jar to keep their aroma.",
+    "tags": [
+      "cloves",
+      "laung",
+      "lavangalu",
+      "lavang",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Clove"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "cinnamon-loose-100g",
+    "name": "Cinnamon (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "100 g",
+    "mrp": 6000,
+    "price": 5400,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Cinnamon bark sticks sold loose for pulao, biryani and spice blends. Keep them in a closed jar away from moisture.",
+    "tags": [
+      "cinnamon",
+      "dalchini",
+      "dalchina chekka",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cinnamon"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "green-cardamom-loose-50g",
+    "name": "Green Cardamom (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "50 g",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Whole green cardamom pods sold loose for chai, kheer and biryani. Crush just before use and store in an airtight container.",
+    "tags": [
+      "cardamom",
+      "elaichi",
+      "yalakulu",
+      "choti elaichi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cardamom"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "black-pepper-loose-100g",
+    "name": "Black Pepper (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "100 g",
+    "mrp": 8500,
+    "price": 7600,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Whole black peppercorns sold loose for rasam, pepper chicken and grinding fresh at the table. Store in a dry, airtight jar.",
+    "tags": [
+      "black pepper",
+      "kali mirch",
+      "miriyalu",
+      "peppercorns",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Black pepper"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "nutmeg-loose-100g",
+    "name": "Nutmeg (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "100 g",
+    "mrp": 10000,
+    "price": 9000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Whole nutmegs sold loose for grating into sweets, garam masala and biryani. Keep whole in a closed jar and grate only as needed.",
+    "tags": [
+      "nutmeg",
+      "jaiphal",
+      "jajikaya",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Nutmeg"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "mace-loose-50g",
+    "name": "Mace (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "50 g",
+    "mrp": 16000,
+    "price": 14500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Dried mace blades sold loose for biryani, kormas and spice blends. Store in an airtight jar away from light.",
+    "tags": [
+      "mace",
+      "javitri",
+      "japatri",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Mace (spice)"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "dry-red-chilli-loose-100g",
+    "name": "Dry Red Chilli (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "100 g",
+    "mrp": 3500,
+    "price": 3200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Whole dried red chillies sold loose for tadka, chutneys and grinding into chilli powder. Keep in a dry, closed container.",
+    "tags": [
+      "dry red chilli",
+      "lal mirch",
+      "endu mirapakayalu",
+      "sukhi mirch",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chili pepper"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "turmeric-fingers-loose-100g",
+    "name": "Turmeric Fingers (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-whole-spices"
+    ],
+    "unit_label": "100 g",
+    "mrp": 3000,
+    "price": 2700,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Dried whole turmeric fingers sold loose for grinding fresh haldi at home and for pooja. Store in a dry, airtight jar.",
+    "tags": [
+      "turmeric",
+      "haldi gaanth",
+      "pasupu kommulu",
+      "whole haldi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Turmeric"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-turmeric-powder-loose-100g",
+    "name": "Organic Turmeric Powder (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-organic"
+    ],
+    "unit_label": "100 g",
+    "mrp": 6000,
+    "price": 5400,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Ground turmeric from a certified organic supplier, sold loose by weight for curries and dals. Store in an airtight jar away from light.",
+    "tags": [
+      "organic turmeric",
+      "haldi powder",
+      "pasupu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Turmeric"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-chilli-powder-loose-100g",
+    "name": "Organic Chilli Powder (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-organic"
+    ],
+    "unit_label": "100 g",
+    "mrp": 7000,
+    "price": 6300,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Ground red chilli from a certified organic supplier, sold loose by weight for curries and pickles. Keep in a closed jar away from moisture.",
+    "tags": [
+      "organic chilli powder",
+      "lal mirch powder",
+      "karam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chili powder"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-coriander-powder-loose-100g",
+    "name": "Organic Coriander Powder (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-organic"
+    ],
+    "unit_label": "100 g",
+    "mrp": 5000,
+    "price": 4500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Ground coriander seed from a certified organic supplier, sold loose by weight for curries, sambar and marinades. Store in an airtight jar.",
+    "tags": [
+      "organic coriander powder",
+      "dhania powder",
+      "dhaniyala podi",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Coriander"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-black-pepper-loose-100g",
+    "name": "Organic Black Pepper (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-organic"
+    ],
+    "unit_label": "100 g",
+    "mrp": 11000,
+    "price": 9900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Whole black peppercorns from a certified organic supplier, sold loose by weight. Grind fresh for rasam and stir-fries; keep in a dry jar.",
+    "tags": [
+      "organic black pepper",
+      "kali mirch",
+      "miriyalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Black pepper"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-cumin-seeds-loose-100g",
+    "name": "Organic Cumin Seeds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-organic"
+    ],
+    "unit_label": "100 g",
+    "mrp": 7500,
+    "price": 6800,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Whole cumin seeds from a certified organic supplier, sold loose by weight for tadka and jeera rice. Store in an airtight jar.",
+    "tags": [
+      "organic cumin",
+      "jeera",
+      "jeelakarra",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cumin"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-green-cardamom-loose-50g",
+    "name": "Organic Green Cardamom (Loose)",
+    "brand": null,
+    "subcategories": [
+      "oil-ghee-masala-organic"
+    ],
+    "unit_label": "50 g",
+    "mrp": 19000,
+    "price": 17200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Green cardamom pods from a certified organic supplier, sold loose by weight for chai and sweets. Keep the pods whole in a closed jar.",
+    "tags": [
+      "organic cardamom",
+      "elaichi",
+      "yalakulu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cardamom"
+    },
+    "orderable": true
   }
 ]

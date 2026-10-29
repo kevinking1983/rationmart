@@ -1626,5 +1626,451 @@
       }
     },
     "orderable": true
+  },
+  {
+    "slug": "local-bakery-white-bread-400g",
+    "name": "Local Bakery White Bread",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-bread-pav"
+    ],
+    "unit_label": "400 g",
+    "mrp": 4000,
+    "price": 3800,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Sliced white sandwich loaf from a local bakery, labelled with its baking date. Good for toast and sandwiches; keep in a cool, dry place and use within three days.",
+    "tags": [
+      "white bread",
+      "sandwich bread",
+      "double roti",
+      "pav roti",
+      "loose"
+    ],
+    "image": {
+      "wiki": "White bread"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-bakery-multigrain-bread-400g",
+    "name": "Local Bakery Multigrain Bread",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-bread-pav"
+    ],
+    "unit_label": "400 g",
+    "mrp": 6000,
+    "price": 5500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Sliced multigrain loaf from a local bakery, labelled with its baking date. Use for sandwiches and toast; store in a cool, dry place.",
+    "tags": [
+      "multigrain bread",
+      "sandwich bread",
+      "grain bread",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Multigrain bread"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-bakery-sourdough-bread-400g",
+    "name": "Local Bakery Sourdough Bread",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-bread-pav"
+    ],
+    "unit_label": "400 g",
+    "mrp": 18000,
+    "price": 16500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Crusty sourdough loaf baked fresh by a local bakery. Cut into slices for toast or sandwiches; keep in a paper bag and eat within two to three days.",
+    "tags": [
+      "sourdough",
+      "artisan bread",
+      "fresh bread",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sourdough"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-bakery-rye-bread-400g",
+    "name": "Local Bakery Rye Bread",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-bread-pav"
+    ],
+    "unit_label": "400 g",
+    "mrp": 15000,
+    "price": 13800,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Dense rye loaf baked fresh by a local bakery, good for open sandwiches and toast. Store wrapped in a cool, dry place.",
+    "tags": [
+      "rye bread",
+      "fresh bread",
+      "artisan bread",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Rye bread"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-bakery-ladi-pav-6pcs",
+    "name": "Local Bakery Ladi Pav",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-bread-pav"
+    ],
+    "unit_label": "6 pcs",
+    "mrp": 3000,
+    "price": 2800,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Soft joined pav rolls from a local bakery for pav bhaji, vada pav and misal. Warm on a buttered tawa; use within two days.",
+    "tags": [
+      "pav",
+      "ladi pav",
+      "bun",
+      "pav bread",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pav"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-bakery-burger-buns-4pcs",
+    "name": "Local Bakery Burger Buns",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-bread-pav"
+    ],
+    "unit_label": "4 pcs",
+    "mrp": 4000,
+    "price": 3600,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Round soft burger buns from a local bakery. Cut open and toast lightly before filling; keep in a cool, dry place and use within two days.",
+    "tags": [
+      "burger buns",
+      "bun",
+      "burger bread",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bun"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-bakery-hot-dog-buns-4pcs",
+    "name": "Local Bakery Hot Dog Buns",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-bread-pav"
+    ],
+    "unit_label": "4 pcs",
+    "mrp": 4000,
+    "price": 3600,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Long soft buns from a local bakery for hot dogs, sausages and kathi-style fillings. Keep in a cool, dry place and use within two days.",
+    "tags": [
+      "hot dog buns",
+      "long buns",
+      "sub roll",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Hot dog bun"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-bakery-pita-bread-4pcs",
+    "name": "Local Bakery Pita Bread",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-bread-pav"
+    ],
+    "unit_label": "4 pcs",
+    "mrp": 6000,
+    "price": 5500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Soft round pita breads from a local bakery for falafel, shawarma and dips. Warm briefly before use; keep sealed in a cool place.",
+    "tags": [
+      "pita",
+      "pita bread",
+      "pocket bread",
+      "khubz",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pita"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-bakery-tortilla-wraps-6pcs",
+    "name": "Local Bakery Tortilla Wraps",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-bread-pav"
+    ],
+    "unit_label": "6 pcs",
+    "mrp": 9000,
+    "price": 8200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Thin wheat-flour tortilla wraps from a local bakery for rolls, wraps and quesadillas. Warm on a tawa before filling; keep sealed.",
+    "tags": [
+      "tortilla",
+      "wraps",
+      "flour tortilla",
+      "roll wrap",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Flour tortilla"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-bakery-garlic-bread-1pc",
+    "name": "Local Bakery Garlic Bread",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-bread-pav"
+    ],
+    "unit_label": "1 pc",
+    "mrp": 7000,
+    "price": 6500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "A garlic butter loaf from a local bakery, ready to bake until crisp and serve with pasta or soup. Keep refrigerated and use within two days.",
+    "tags": [
+      "garlic bread",
+      "garlic loaf",
+      "baked bread",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Garlic bread"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "farm-eggs-white-12pcs",
+    "name": "Farm Eggs (White)",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-eggs",
+      "chicken-meat-fish-eggs"
+    ],
+    "unit_label": "12 pcs",
+    "mrp": 8400,
+    "price": 7800,
+    "tax_rate": 0,
+    "is_veg": false,
+    "description": "Graded white chicken eggs from a local poultry farm, sold loose by the dozen. Good for boiling, omelettes and baking; keep refrigerated.",
+    "tags": [
+      "eggs",
+      "anda",
+      "guddu",
+      "white eggs",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Egg as food"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "farm-eggs-brown-12pcs",
+    "name": "Farm Eggs (Brown)",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-eggs",
+      "chicken-meat-fish-eggs"
+    ],
+    "unit_label": "12 pcs",
+    "mrp": 12000,
+    "price": 10800,
+    "tax_rate": 0,
+    "is_veg": false,
+    "description": "Graded brown-shelled chicken eggs from a local poultry farm, sold loose by the dozen. Use for omelettes and curries; keep refrigerated.",
+    "tags": [
+      "brown eggs",
+      "anda",
+      "guddu",
+      "eggs",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Egg as food"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "farm-eggs-free-range-12pcs",
+    "name": "Farm Eggs (Free-Range)",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-eggs",
+      "chicken-meat-fish-eggs"
+    ],
+    "unit_label": "12 pcs",
+    "mrp": 18000,
+    "price": 16000,
+    "tax_rate": 0,
+    "is_veg": false,
+    "description": "Chicken eggs from a local free-range farm, graded and sold loose by the dozen. Use for boiling and baking; store refrigerated, pointed end down.",
+    "tags": [
+      "free range eggs",
+      "anda",
+      "guddu",
+      "farm eggs",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Egg as food"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "farm-eggs-country-12pcs",
+    "name": "Farm Eggs (Country)",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-eggs",
+      "chicken-meat-fish-eggs"
+    ],
+    "unit_label": "12 pcs",
+    "mrp": 20000,
+    "price": 18000,
+    "tax_rate": 0,
+    "is_veg": false,
+    "description": "Country (desi) chicken eggs from a traceable local farm, smaller with light brown shells, sold loose by the dozen. Keep refrigerated.",
+    "tags": [
+      "desi eggs",
+      "country eggs",
+      "natu kodi guddu",
+      "desi anda",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Egg as food"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-idli-dosa-batter-1kg",
+    "name": "Local Idli Dosa Batter",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-batter"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 8000,
+    "price": 7500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Fresh rice and urad dal batter from a licensed local producer for idli, dosa and uttapam. Keep refrigerated and use within three days.",
+    "tags": [
+      "idli batter",
+      "dosa batter",
+      "dosa pindi",
+      "maavu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Idli"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-multigrain-dosa-batter-1kg",
+    "name": "Local Multigrain Dosa Batter",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-batter"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 11000,
+    "price": 10000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Fresh batter of mixed grains and lentils from a licensed local producer for dosa and uttapam. Keep refrigerated and use within three days.",
+    "tags": [
+      "multigrain batter",
+      "dosa batter",
+      "adai batter",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Idli"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-ragi-dosa-batter-1kg",
+    "name": "Local Ragi Dosa Batter",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-batter"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 11000,
+    "price": 10000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Fresh ragi (finger millet) batter from a licensed local producer for ragi dosa and idli. Stir before use; keep refrigerated and use within three days.",
+    "tags": [
+      "ragi batter",
+      "ragi dosa",
+      "finger millet",
+      "nachni",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Finger millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-millet-dosa-batter-1kg",
+    "name": "Local Millet Dosa Batter",
+    "brand": null,
+    "subcategories": [
+      "dairy-bread-eggs-batter"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 12000,
+    "price": 11000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Fresh batter of mixed millets and urad dal from a licensed local producer for dosa and idli. Keep refrigerated and use within three days.",
+    "tags": [
+      "millet batter",
+      "siridhanya",
+      "dosa batter",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Millet"
+    },
+    "orderable": true
   }
 ]

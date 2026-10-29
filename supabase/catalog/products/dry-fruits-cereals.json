@@ -1625,5 +1625,761 @@
       }
     },
     "orderable": true
+  },
+  {
+    "slug": "california-almonds-loose-250g",
+    "name": "California Almonds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 28000,
+    "price": 25500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Graded California almonds sold loose by weight for snacking, soaking and sweets. Store in an airtight jar in a cool place.",
+    "tags": [
+      "almonds",
+      "badam",
+      "badam pappu",
+      "california almonds",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Almond"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "mamra-almonds-loose-250g",
+    "name": "Mamra Almonds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 75000,
+    "price": 69000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Mamra almonds, small concave kernels with a rich taste, sold loose by weight for soaking and festive sweets. Keep in an airtight jar.",
+    "tags": [
+      "mamra badam",
+      "almonds",
+      "badam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Almond"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "gurbandi-almonds-loose-250g",
+    "name": "Gurbandi Almonds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 45000,
+    "price": 41000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Small Gurbandi almonds sold loose by weight, popular for soaking and making badam milk. Store airtight in a cool, dry place.",
+    "tags": [
+      "gurbandi badam",
+      "almonds",
+      "badam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Almond"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "w240-cashews-loose-250g",
+    "name": "W240 Cashews (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 30000,
+    "price": 27500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Large whole W240-grade cashews sold loose by weight for snacking and gravies. Store in an airtight jar away from moisture.",
+    "tags": [
+      "cashews",
+      "kaju",
+      "jeedipappu",
+      "w240",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cashew"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "w320-cashews-loose-250g",
+    "name": "W320 Cashews (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 25000,
+    "price": 23000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Whole W320-grade cashews sold loose by weight, the common size for snacking, kaju curry and sweets. Keep airtight in a cool place.",
+    "tags": [
+      "cashews",
+      "kaju",
+      "jeedipappu",
+      "w320",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cashew"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "split-cashews-loose-250g",
+    "name": "Split Cashews (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 20000,
+    "price": 18200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Split cashew halves and pieces sold loose by weight for upma, payasam, biryani and gravies. Store in an airtight jar.",
+    "tags": [
+      "split cashews",
+      "kaju tukda",
+      "jeedipappu",
+      "cashew pieces",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cashew"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "green-raisins-loose-250g",
+    "name": "Green Raisins (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 9000,
+    "price": 8200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Sorted green raisins (kishmish) sold loose by weight for kheer, pulao and snacking. Store in an airtight jar in a cool place.",
+    "tags": [
+      "raisins",
+      "kishmish",
+      "kismis",
+      "green raisins",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Raisin"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "golden-raisins-loose-250g",
+    "name": "Golden Raisins (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 11000,
+    "price": 10000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Sorted golden raisins sold loose by weight for cakes, sweets and trail mixes. Keep in an airtight jar away from heat.",
+    "tags": [
+      "golden raisins",
+      "kishmish",
+      "sultanas",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Raisin"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "black-raisins-loose-250g",
+    "name": "Black Raisins (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 12000,
+    "price": 10800,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Sorted seedless black raisins sold loose by weight for soaking, snacking and desserts. Store airtight in a cool, dry place.",
+    "tags": [
+      "black raisins",
+      "kali kishmish",
+      "munakka",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Raisin"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "roasted-salted-pistachios-loose-250g",
+    "name": "Roasted Salted Pistachios (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 38000,
+    "price": 34500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Graded in-shell pistachios, roasted and lightly salted, sold loose by weight for snacking. Keep in an airtight jar to stay crisp.",
+    "tags": [
+      "pistachios",
+      "pista",
+      "salted pista",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pistachio"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "pistachio-kernels-loose-250g",
+    "name": "Pistachio Kernels (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 65000,
+    "price": 59500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Plain shelled pistachio kernels sold loose by weight for sweets, kulfi and garnishing. Store in an airtight jar in a cool place.",
+    "tags": [
+      "pista",
+      "pistachio kernels",
+      "plain pista",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pistachio"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "walnut-kernels-loose-250g",
+    "name": "Walnut Kernels (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 40000,
+    "price": 36500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Graded walnut kernels sold loose by weight for snacking, baking and salads. Store in an airtight jar, refrigerated in warm weather.",
+    "tags": [
+      "walnuts",
+      "akhrot",
+      "akrot giri",
+      "walnut kernels",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Walnut"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "in-shell-walnuts-loose-250g",
+    "name": "In-Shell Walnuts (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 18000,
+    "price": 16500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Graded walnuts in their shells sold loose by weight. Crack open just before eating; store in a cool, dry place.",
+    "tags": [
+      "walnuts",
+      "akhrot",
+      "in-shell walnuts",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Walnut"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "dried-figs-loose-250g",
+    "name": "Dried Figs (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 35000,
+    "price": 32000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Dried figs (anjeer) sold loose by weight for snacking, soaking and milkshakes. Keep in an airtight jar, refrigerated in humid weather.",
+    "tags": [
+      "dried figs",
+      "anjeer",
+      "anjura",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Common fig"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "dried-apricots-loose-250g",
+    "name": "Dried Apricots (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 22000,
+    "price": 20000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Dried apricots sold loose by weight for snacking, desserts and qubani ka meetha. Store in an airtight jar in a cool place.",
+    "tags": [
+      "dried apricots",
+      "khubani",
+      "jardalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Dried apricot"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "macadamia-nuts-loose-250g",
+    "name": "Macadamia Nuts (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 70000,
+    "price": 64000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Shelled macadamia nuts sold loose by weight for snacking, baking and cookies. Keep in an airtight jar in a cool place.",
+    "tags": [
+      "macadamia",
+      "macadamia nuts",
+      "nuts",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Macadamia"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "pecan-nuts-loose-250g",
+    "name": "Pecan Nuts (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 65000,
+    "price": 59500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Shelled pecan halves sold loose by weight for snacking, pies and baking. Store airtight, refrigerated in warm weather.",
+    "tags": [
+      "pecans",
+      "pecan nuts",
+      "nuts",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pecan"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "hazelnuts-loose-250g",
+    "name": "Hazelnuts (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruits"
+    ],
+    "unit_label": "250 g",
+    "mrp": 55000,
+    "price": 49900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Shelled hazelnuts sold loose by weight for snacking, baking and roasting. Keep in an airtight jar in a cool, dry place.",
+    "tags": [
+      "hazelnuts",
+      "filberts",
+      "nuts",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Hazelnut"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "corn-flakes-loose-500g",
+    "name": "Corn Flakes (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-corn-flakes-kids-cereals"
+    ],
+    "unit_label": "500 g",
+    "mrp": 11000,
+    "price": 9900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Plain corn flakes from a licensed packer, sold loose by weight for breakfast with milk or for chivda. Keep sealed so they stay crisp.",
+    "tags": [
+      "corn flakes",
+      "cornflakes",
+      "breakfast cereal",
+      "makai poha",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Corn flakes"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "honey-corn-flakes-loose-500g",
+    "name": "Honey Corn Flakes (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-corn-flakes-kids-cereals"
+    ],
+    "unit_label": "500 g",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Corn flakes coated with honey from a licensed packer, sold loose by weight for breakfast with milk. Store sealed in an airtight container.",
+    "tags": [
+      "honey corn flakes",
+      "corn flakes",
+      "breakfast cereal",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Corn flakes"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-almonds-loose-250g",
+    "name": "Organic Almonds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-organic-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 38000,
+    "price": 34500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Almonds from a certified organic supplier, sold loose by weight for snacking and soaking. Store in an airtight jar in a cool place.",
+    "tags": [
+      "organic almonds",
+      "badam",
+      "almonds",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Almond"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-cashews-loose-250g",
+    "name": "Organic Cashews (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-organic-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 38000,
+    "price": 34500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Whole cashews from a certified organic supplier, sold loose by weight for snacking and cooking. Keep in an airtight jar.",
+    "tags": [
+      "organic cashews",
+      "kaju",
+      "jeedipappu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cashew"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "organic-raisins-loose-250g",
+    "name": "Organic Raisins (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-organic-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Raisins from a certified organic supplier, sold loose by weight for kheer, baking and snacking. Store airtight in a cool place.",
+    "tags": [
+      "organic raisins",
+      "kishmish",
+      "raisins",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Raisin"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "steel-cut-oats-loose-500g",
+    "name": "Steel-Cut Oats (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-organic-premium"
+    ],
+    "unit_label": "500 g",
+    "mrp": 18000,
+    "price": 16500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Chopped whole oat groats from a traceable supplier, sold loose by weight for slow-cooked porridge. Store in an airtight jar.",
+    "tags": [
+      "steel cut oats",
+      "oats",
+      "jai",
+      "porridge oats",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Steel-cut oats"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "granola-loose-500g",
+    "name": "Granola (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-organic-premium"
+    ],
+    "unit_label": "500 g",
+    "mrp": 30000,
+    "price": 27500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Baked oat granola with nuts from a traceable packer, sold loose by weight for breakfast with milk or yogurt. Keep sealed so it stays crunchy.",
+    "tags": [
+      "granola",
+      "muesli",
+      "breakfast cereal",
+      "oats",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Granola"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "chia-seeds-loose-250g",
+    "name": "Chia Seeds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-organic-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Graded chia seeds sold loose by weight for puddings, smoothies and drinks. Soak before use and store in a dry, airtight jar.",
+    "tags": [
+      "chia seeds",
+      "chia",
+      "chia beej",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chia seed"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "hemp-seeds-loose-250g",
+    "name": "Hemp Seeds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-organic-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 35000,
+    "price": 32000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Hulled hemp seeds sold loose by weight for sprinkling on salads, smoothies and breakfast bowls. Store in an airtight jar in a cool place.",
+    "tags": [
+      "hemp seeds",
+      "hulled hemp",
+      "hemp hearts",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Hemp seed"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "pumpkin-seeds-loose-250g",
+    "name": "Pumpkin Seeds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-organic-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 20000,
+    "price": 18200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Graded shelled pumpkin seeds sold loose by weight for snacking, salads and trail mixes. Keep in an airtight jar.",
+    "tags": [
+      "pumpkin seeds",
+      "kaddu ke beej",
+      "pepitas",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pumpkin seed"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-mixed-dry-fruit-gift-box-500g",
+    "name": "Local Mixed Dry Fruit Gift Box",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruit-gift-packs"
+    ],
+    "unit_label": "500 g",
+    "mrp": 65000,
+    "price": 59500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Gift box packed by a local dry-fruit shop with almonds, cashews, pistachios and raisins, contents listed on the box. Store in a cool, dry place.",
+    "tags": [
+      "dry fruit box",
+      "gift box",
+      "mixed dry fruits",
+      "diwali gift",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Dried fruit"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-roasted-nut-gift-hamper-500g",
+    "name": "Local Roasted Nut Gift Hamper",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruit-gift-packs"
+    ],
+    "unit_label": "500 g",
+    "mrp": 120000,
+    "price": 109900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Gift hamper from a local nut processor with an assortment of roasted almonds, cashews and pistachios in separate jars. Keep jars closed after opening.",
+    "tags": [
+      "nut hamper",
+      "gift hamper",
+      "roasted nuts",
+      "festive gift",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Mixed nuts"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-dry-fruit-gift-tin-400g",
+    "name": "Local Dry Fruit Gift Tin",
+    "brand": null,
+    "subcategories": [
+      "dry-fruits-cereals-dry-fruit-gift-packs"
+    ],
+    "unit_label": "400 g",
+    "mrp": 90000,
+    "price": 82000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Decorative gift tin from a local processor filled with premium almonds, cashews and pistachios, contents listed on the lid. Store in a cool, dry place.",
+    "tags": [
+      "dry fruit tin",
+      "gift tin",
+      "premium nuts",
+      "festive gift",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Mixed nuts"
+    },
+    "orderable": true
   }
 ]
