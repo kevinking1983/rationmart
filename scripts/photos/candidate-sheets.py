@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""
+Contact sheets of the photo finder's candidates: one row per product, its candidates A to F
+side by side, four products per sheet. index.json maps sheet, row and letter to the product and
+the candidate's url, credit and licence, so the chosen ones can be recorded.
+
+    python3 scripts/photos/candidate-sheets.py photo-finder/candidates.json <out dir>     (needs Pillow)
+"""
+import json
+import sys
+import urllib.request
+from io import BytesIO
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+CANDIDATES, OUT = Path(sys.argv[1]), Path(sys.argv[2])
+UA = "RATION-catalog/1.0 (https://github.com/kevinking1983/sunproj; photo finder contact sheets)"
+COLS, ROWS, CELL, LABEL = 6, 4, 250, 40
+LETTERS = "ABCDEF"
+
+
+def font(size):
+    for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "DejaVuSans.ttf"):
+        try:
+            return ImageFont.truetype(f, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return Image.open(BytesIO(r.read())).convert("RGB")
+
+
+OUT.mkdir(parents=True, exist_ok=True)
+data = json.loads(CANDIDATES.read_text())
+names = json.loads((CANDIDATES.parent / "names.json").read_text()) if (CANDIDATES.parent / "names.json").exists() else {}
+rows = [(slug, c) for slug, c in data.items() if c]
+small, big = font(11), font(14)
+index, sheet = [], 0
+for start in range(0, len(rows), ROWS):
+    sheet += 1
+    canvas = Image.new("RGB", (COLS * CELL, ROWS * (CELL + LABEL + 22)), "white")
+    d = ImageDraw.Draw(canvas)
+    for r, (slug, cands) in enumerate(rows[start:start + ROWS]):
+        y0 = r * (CELL + LABEL + 22)
+        d.rectangle([0, y0, COLS * CELL, y0 + 20], fill="#1f4e3d")
+        d.text((6, y0 + 3), f"Row {r + 1}: {names.get(slug, slug)}  ({slug})", fill="white", font=big)
+        for k, c in enumerate(cands[:COLS]):
+            x, y = k * CELL, y0 + 22
+            try:
+                im = fetch(c.get("thumb") or c["url"])
+                im.thumbnail((CELL - 8, CELL - 8))
+                canvas.paste(im, (x + (CELL - im.width) // 2, y + (CELL - im.height) // 2))
+            except Exception:
+                d.text((x + 10, y + CELL // 2), "could not load", fill="red", font=small)
+            d.text((x + 4, y + CELL + 2), f"{LETTERS[k]}. {c['source']}", fill="black", font=big)
+            d.text((x + 4, y + CELL + 20), (c.get("license") or "")[:38], fill="#666666", font=small)
+            d.rectangle([x, y, x + CELL - 1, y + CELL + LABEL - 1], outline="#cccccc")
+            index.append({"sheet": sheet, "row": r + 1, "letter": LETTERS[k], "slug": slug, **{f: c.get(f) for f in ("url", "credit", "license", "page", "source")}})
+    canvas.save(OUT / f"sheet-{sheet:03d}.jpg", quality=86)
+(OUT / "index.json").write_text(json.dumps(index, indent=1, ensure_ascii=False))
+print(f"{len(rows)} products on {sheet} sheets, {len(index)} photos")

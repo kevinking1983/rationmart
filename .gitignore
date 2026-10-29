@@ -75,3 +75,4 @@ infra/test-env/backups/
 infra/test-env/apps/
 infra/test-env/testers.csv
 infra/test-env/test-env.env
+photo-finder/

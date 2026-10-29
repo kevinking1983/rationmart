@@ -1,0 +1,42 @@
+name: Photo finder
+
+# Looks for openly licensed candidate photos (Wikimedia Commons, Openverse, and Pexels / Unsplash
+# when their free API keys are added as repository secrets PEXELS_API_KEY / UNSPLASH_ACCESS_KEY)
+# for the products in supabase/catalog/photo-wanted.txt, and publishes contact sheets of up to six
+# candidates per product to the photo-candidates branch for a person to choose from.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: photo-finder
+  cancel-in-progress: false
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Find candidates
+        env:
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+        run: node scripts/photos/find.mjs
+      - name: Contact sheets
+        run: |
+          pip install -q pillow
+          python3 scripts/photos/candidate-sheets.py photo-finder/candidates.json /tmp/sheets
+          cp photo-finder/candidates.json photo-finder/names.json /tmp/sheets/
+      - name: Publish to the photo-candidates branch
+        run: |
+          cd /tmp/sheets
+          git init -q -b photo-candidates
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Photo finder candidates (${GITHUB_SHA})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" photo-candidates

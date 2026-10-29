@@ -12,6 +12,8 @@
 //   npm run test-env -- restore NAME put a backup back (asks first; saves the current data before)
 //   npm run test-env -- watch        restart what is down unless stopped on purpose (for the server's scheduled check)
 //   npm run test-env -- publish-app customer|delivery URL-or-file   put a built APK on the website's /download page
+//   npm run test-env -- photos       give products without a photo their approved catalogue photo (also done by start)
+//   npm run test-env -- own-photos FOLDER   upload your own chosen photos (supabase/catalog/own-photos.json) from FOLDER
 //   npm run test-env -- reset        wipe all test data and start fresh (asks first)
 //   npm run test-env -- stop         stop everything (data is kept)
 //   npm run test-env -- app-keys     print the settings for building the Android test apps
@@ -470,6 +472,9 @@ const start = async () => {
   say("Tester accounts");
   await bootstrapTesters(st, testers);
 
+  say("Catalogue photos for products without one");
+  console.log(`  ${await syncCatalogPhotos()} product photo(s) added`);
+
   say("Starting edge functions");
   startProcess("functions", "npx", ["supabase", "functions", "serve", "--workdir", WORK, "--env-file", `${WORK}/functions.env`, "--no-verify-jwt"]);
 
@@ -661,6 +666,76 @@ const spawnRestore = () => {
 // Puts a built Android app on the website's /download page: from the build's download link
 // (EAS prints it at the end of a build) or from a file already on this computer.
 const APP_FILES = { customer: "ration-test.apk", delivery: "ration-delivery-test.apk" };
+// Catalogue photos approved on review (visual-audit.json) or chosen by hand (image-overrides.json)
+// go to products that have no photo yet in this database. A photo set in the Business Console is
+// never replaced.
+const catalogPhotoSql = (rows) => `with v(slug, url, credit) as (values ${rows.join(",\n")}),
+u as (update public.products p set images = array[v.url], image_credit = v.credit from v
+       where p.slug = v.slug and coalesce(cardinality(p.images), 0) = 0 returning 1)
+select count(*) from u;`;
+const syncCatalogPhotos = async () => {
+  const lib = await import("./photos/lib.mjs");
+  const audit = lib.readIf(path.join(lib.CAT, "visual-audit.json"), {});
+  const overrides = lib.readIf(lib.OVERRIDES, {});
+  const rows = [];
+  for (const p of lib.loadCatalog()) {
+    const img = p.photo;
+    if (!img?.url) continue;
+    if (!overrides[p.slug]?.url && !(audit[p.slug]?.status === "APPROVED" && audit[p.slug].url === img.url)) continue;
+    rows.push(`(${[p.slug, img.url, img.credit ?? null].map((v) => (v === null ? "null" : `'${String(v).replace(/'/g, "''")}'`)).join(", ")})`);
+  }
+  if (!rows.length) return 0;
+  const out = run("docker", ["exec", "-i", DB_CONTAINER, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q", "-At"], {
+    quiet: true,
+    input: `${catalogPhotoSql(rows)}\n`,
+  });
+  return Number(String(out).trim().split(/\r?\n/).pop()) || 0;
+};
+
+// Your own photos: supabase/catalog/own-photos.json names a file for each product slug
+// ({"slug": {"file": "name.jpg", "credit": optional}}). Each file is looked up by name under FOLDER
+// (for example the unzipped photo collection), uploaded to this computer's product-images storage
+// and set as the product's photo, unless the product already has one (--replace replaces it).
+const ownPhotos = async (folder, replace) => {
+  if (!folder || !fs.existsSync(folder)) die("Use: npm run test-env -- own-photos <folder with the photos> [--replace]");
+  const st = status();
+  if (!st?.SERVICE_ROLE_KEY) die("The test environment is not running. Start it first: npm run test-env -- start");
+  const list = JSON.parse(fs.readFileSync(path.join(ROOT, "supabase/catalog/own-photos.json"), "utf8"));
+  const files = new Map();
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) walk(full);
+      else files.set(e.name.toLowerCase(), full);
+    }
+  };
+  walk(folder);
+  const TYPES = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };
+  let done = 0;
+  const missing = [];
+  for (const [slug, { file, credit = null }] of Object.entries(list)) {
+    const src = files.get(String(file).toLowerCase());
+    const ext = path.extname(file).toLowerCase();
+    if (!src || !TYPES[ext]) {
+      missing.push(file);
+      continue;
+    }
+    const object = `own/${slug}${ext}`;
+    const res = await fetch(`${LOCAL_API}/storage/v1/object/product-images/${object}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${st.SERVICE_ROLE_KEY}`, apikey: st.SERVICE_ROLE_KEY, "Content-Type": TYPES[ext], "x-upsert": "true" },
+      body: fs.readFileSync(src),
+    });
+    if (!res.ok) die(`Upload of ${file} failed (${res.status}): ${await res.text()}`);
+    const url = `${API_URL}/storage/v1/object/public/product-images/${object}`;
+    const q = (v) => (v === null ? "null" : `'${String(v).replace(/'/g, "''")}'`);
+    psql(`update public.products set images = array[${q(url)}], image_credit = ${q(credit)} where slug = ${q(slug)}${replace ? "" : " and coalesce(cardinality(images), 0) = 0"};\n`);
+    done++;
+  }
+  console.log(`Uploaded ${done} photo(s)${replace ? "" : " (products that already had a photo kept it)"}.`);
+  if (missing.length) console.log(`Not found under ${folder}: ${missing.join(", ")}`);
+};
+
 const publishApp = async (which, source) => {
   const file = APP_FILES[which];
   if (!file || !source) die("Use: npm run test-env -- publish-app customer|delivery <download link or .apk file>");
@@ -817,6 +892,14 @@ Run an app in the Android emulator: cd apps/mobile (or apps/rider), then npx exp
   case "publish-app":
     await publishApp(flags[0], flags[1]);
     break;
+  case "photos": {
+    if (!status()) die("The test environment is not running. Start it first: npm run test-env -- start");
+    console.log(`${await syncCatalogPhotos()} product photo(s) added.`);
+    break;
+  }
+  case "own-photos":
+    await ownPhotos(flags.find((f) => !f.startsWith("--")), flags.includes("--replace"));
+    break;
   case "reset":
     await reset();
     break;
@@ -824,5 +907,5 @@ Run an app in the Android emulator: cd apps/mobile (or apps/rider), then npx exp
     stop();
     break;
   default:
-    die(`Unknown command "${command}". Use start, testers, status, app-keys, app-env, backup, restore, watch, publish-app, reset or stop.`);
+    die(`Unknown command "${command}". Use start, testers, status, app-keys, app-env, backup, restore, watch, publish-app, photos, own-photos, reset or stop.`);
 }

@@ -87,6 +87,25 @@ npm run photos:apply      # merges your choices into image-overrides.json and re
 `photo-picker/` is your local workspace and is not committed. For launch, replace these with your own photos or the
 pack shots brands and distributors supply, using the admin CSV import (`image_url`, `image_credit`).
 
+### Photo finder and your own photos
+
+- **Photo finder** (GitHub Actions, "Photo finder", run from the Actions tab): looks for up to six
+  openly licensed candidates for every product listed in `photo-wanted.txt`, from Wikimedia
+  Commons and Openverse (Flickr and other Creative Commons collections), plus Pexels and Unsplash
+  when their free API keys are saved as repository secrets `PEXELS_API_KEY` and
+  `UNSPLASH_ACCESS_KEY`. Contact sheets (one product per row, candidates A to F, with source and
+  licence) go to the `photo-candidates` branch. Chosen ones are recorded in `image-overrides.json`
+  with their credit. It never takes photos from shops' or brands' websites: those are not licensed.
+- **Your own photos**: `own-photos.json` names a file for each product
+  (`{"slug": {"file": "name.jpg", "credit": "optional"}}`). On the server computer,
+  `npm run test-env -- own-photos <folder>` uploads each file from that folder to the
+  product-images storage and sets it as the product's photo (products that already have one keep
+  it; add `--replace` to replace). The files stay on your computer and server, never in this
+  public repository. A shared Drive folder of photos can be reviewed privately with the "Photo
+  inbox" workflow (encrypted contact sheets).
+- `npm run test-env -- start` (or `-- photos`) gives every product without a photo its approved
+  catalogue photo; a photo set in the Business Console is never replaced.
+
 ## Production catalog
 
 The sample prices are for the test stack only. Load real products, prices and stock with
