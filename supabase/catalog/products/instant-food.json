@@ -1078,5 +1078,80 @@
       }
     },
     "orderable": true
+  },
+  {
+    "slug": "local-veg-ramen-meal-kit-250g",
+    "name": "Local Veg Ramen Meal Kit",
+    "brand": null,
+    "subcategories": [
+      "instant-food-organic-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 22000,
+    "price": 19900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Vegetarian ramen kit with noodles and a seasoning sachet from a local processor. Cook in boiling water and add vegetables; store in a cool, dry place.",
+    "tags": [
+      "ramen kit",
+      "ramen",
+      "noodle kit",
+      "meal kit",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Ramen"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-mushroom-risotto-kit-250g",
+    "name": "Local Mushroom Risotto Kit",
+    "brand": null,
+    "subcategories": [
+      "instant-food-organic-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 28000,
+    "price": 25000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Risotto kit with short-grain rice and a dried mushroom seasoning mix from a local processor. Cook slowly with stock and stir; keep sealed in a dry place.",
+    "tags": [
+      "risotto kit",
+      "mushroom risotto",
+      "meal kit",
+      "italian rice",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Risotto"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-pasta-sauce-500g",
+    "name": "Local Pasta Sauce",
+    "brand": null,
+    "subcategories": [
+      "instant-food-organic-premium"
+    ],
+    "unit_label": "500 g",
+    "mrp": 25000,
+    "price": 22500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Tomato and herb pasta sauce in a jar from a local processor. Heat and toss with pasta or use as a pizza base; refrigerate after opening and use within a few days.",
+    "tags": [
+      "pasta sauce",
+      "tomato sauce",
+      "arrabbiata",
+      "marinara",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Tomato sauce"
+    },
+    "orderable": true
   }
 ]

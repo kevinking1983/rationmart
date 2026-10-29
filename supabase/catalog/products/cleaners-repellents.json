@@ -1922,5 +1922,480 @@
       }
     },
     "orderable": true
+  },
+  {
+    "slug": "detergent-powder-unbranded-1kg",
+    "name": "Detergent Powder (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-detergent-powder-bars"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 9000,
+    "price": 8000,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Plain washing powder from a labelled local manufacturer for hand or bucket washing of clothes. Follow the label for quantity; keep the bag closed, dry and away from children.",
+    "tags": [
+      "detergent powder",
+      "washing powder",
+      "kapde dhone ka powder",
+      "bucket wash",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Laundry detergent"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "machine-wash-detergent-powder-unbranded-1kg",
+    "name": "Machine Wash Detergent Powder (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-detergent-powder-bars"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 13000,
+    "price": 11500,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Washing powder from a labelled local manufacturer, made for use in washing machines. Measure as shown on the label; store sealed in a dry place away from children.",
+    "tags": [
+      "machine detergent",
+      "washing powder",
+      "detergent powder",
+      "washing machine powder",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Laundry detergent"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "laundry-bar-unbranded-1pc",
+    "name": "Laundry Bar (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-detergent-powder-bars"
+    ],
+    "unit_label": "1 pc",
+    "mrp": 2500,
+    "price": 2200,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "A plain laundry washing bar from a local manufacturer for scrubbing clothes by hand. Keep it on a draining soap dish between uses and out of reach of children.",
+    "tags": [
+      "laundry bar",
+      "washing soap",
+      "kapde ka sabun",
+      "detergent bar",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bar soap"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "multipurpose-washing-bar-unbranded-1pc",
+    "name": "Multipurpose Washing Bar (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-detergent-powder-bars"
+    ],
+    "unit_label": "1 pc",
+    "mrp": 3000,
+    "price": 2700,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "A plain washing bar from a local manufacturer for hand washing clothes and household cloths. Let it dry on a soap dish after use; keep away from children.",
+    "tags": [
+      "washing bar",
+      "multipurpose bar",
+      "detergent bar",
+      "sabun",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bar soap"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "front-load-liquid-detergent-unbranded-1l",
+    "name": "Front Load Liquid Detergent (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-liquid-detergents"
+    ],
+    "unit_label": "1 L",
+    "mrp": 16000,
+    "price": 14000,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Liquid laundry detergent from an identified local manufacturer, labelled for front-load washing machines. Measure as on the label; store capped, away from children.",
+    "tags": [
+      "liquid detergent",
+      "front load detergent",
+      "washing liquid",
+      "laundry liquid",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Laundry detergent"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "top-load-liquid-detergent-unbranded-1l",
+    "name": "Top Load Liquid Detergent (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-liquid-detergents"
+    ],
+    "unit_label": "1 L",
+    "mrp": 15000,
+    "price": 13000,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Liquid laundry detergent from an identified local manufacturer, labelled for top-load machines and bucket washing. Use as on the label; keep capped and out of reach of children.",
+    "tags": [
+      "liquid detergent",
+      "top load detergent",
+      "washing liquid",
+      "laundry liquid",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Laundry detergent"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "delicate-wash-liquid-unbranded-500ml",
+    "name": "Delicate Wash Liquid (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-liquid-detergents"
+    ],
+    "unit_label": "500 ml",
+    "mrp": 12000,
+    "price": 10500,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Liquid wash from an identified local manufacturer for delicate fabrics such as silk and chiffon. Hand wash in cool water as on the label; store capped, away from children.",
+    "tags": [
+      "delicate wash",
+      "silk wash",
+      "gentle wash",
+      "fabric wash",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Laundry detergent"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "baby-garment-wash-unbranded-500ml",
+    "name": "Baby Garment Wash (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-liquid-detergents"
+    ],
+    "unit_label": "500 ml",
+    "mrp": 14000,
+    "price": 12500,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Liquid laundry wash from an identified local manufacturer, labelled for baby clothes and nappies. Follow the label for dilution; keep capped and out of reach of children.",
+    "tags": [
+      "baby laundry",
+      "baby clothes wash",
+      "baby detergent",
+      "gentle wash",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Laundry detergent"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "wool-wash-liquid-unbranded-500ml",
+    "name": "Wool Wash Liquid (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-liquid-detergents"
+    ],
+    "unit_label": "500 ml",
+    "mrp": 12000,
+    "price": 10500,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Liquid wash from an identified local manufacturer for woollens and knitwear. Hand wash in cool water as on the label and dry flat; store capped, away from children.",
+    "tags": [
+      "wool wash",
+      "woollen wash",
+      "sweater wash",
+      "gentle wash",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Laundry detergent"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "floral-fabric-softener-unbranded-1l",
+    "name": "Floral Fabric Softener (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-laundry-additives"
+    ],
+    "unit_label": "1 L",
+    "mrp": 14000,
+    "price": 12500,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Liquid fabric conditioner with a floral fragrance from a labelled local manufacturer. Add to the final rinse as on the label; keep capped and away from children.",
+    "tags": [
+      "fabric softener",
+      "fabric conditioner",
+      "softener",
+      "floral softener",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Fabric softener"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "light-scent-fabric-softener-unbranded-1l",
+    "name": "Light-Scent Fabric Softener (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-laundry-additives"
+    ],
+    "unit_label": "1 L",
+    "mrp": 14000,
+    "price": 12500,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Liquid fabric conditioner with a light fragrance from a labelled local manufacturer. Add to the final rinse by hand or machine as on the label; store capped, away from children.",
+    "tags": [
+      "fabric softener",
+      "fabric conditioner",
+      "mild softener",
+      "rinse conditioner",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Fabric softener"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "liquid-laundry-blue-unbranded-250ml",
+    "name": "Liquid Laundry Blue (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-laundry-additives"
+    ],
+    "unit_label": "250 ml",
+    "mrp": 3500,
+    "price": 3000,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Liquid fabric blue from a labelled local manufacturer for rinsing white clothes. Dilute a few drops in water as on the label; keep the bottle capped, away from children.",
+    "tags": [
+      "laundry blue",
+      "neel",
+      "fabric whitener",
+      "safedi neel",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bluing (fabric)"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "laundry-starch-unbranded-500g",
+    "name": "Laundry Starch (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-laundry-additives"
+    ],
+    "unit_label": "500 g",
+    "mrp": 6000,
+    "price": 5200,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Powdered laundry starch from a labelled local manufacturer for stiffening cotton saris, shirts and dhotis. Mix with water as on the label; store dry in a closed tin.",
+    "tags": [
+      "laundry starch",
+      "kalaf",
+      "clothes starch",
+      "cotton starch",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Starch"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "scrub-pad-unbranded-pack-of-3",
+    "name": "Scrub Pad (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-dishwashing-accessories"
+    ],
+    "unit_label": "Pack of 3",
+    "mrp": 4500,
+    "price": 4000,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Green synthetic fibre scouring pads for washing pots, pans and kadais. Rinse and squeeze dry after each use and replace when worn.",
+    "tags": [
+      "scrub pad",
+      "scouring pad",
+      "bartan scrubber",
+      "dish scrubber",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Scouring pad"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "sponge-scrubber-unbranded-pack-of-3",
+    "name": "Sponge Scrubber (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-dishwashing-accessories"
+    ],
+    "unit_label": "Pack of 3",
+    "mrp": 6000,
+    "price": 5300,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Polyurethane sponge with a soft fibre scrub layer, made for non-stick pans, glassware and crockery. Rinse and let it dry after use; replace when worn.",
+    "tags": [
+      "sponge scrubber",
+      "non scratch scrub",
+      "kitchen sponge",
+      "dish sponge",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sponge (tool)"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "bottle-brush-unbranded-1pc",
+    "name": "Bottle Brush (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-dishwashing-accessories"
+    ],
+    "unit_label": "1 pc",
+    "mrp": 6000,
+    "price": 5300,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Long-handled bristle brush for cleaning water bottles, flasks and jars. Rinse after use and hang it to dry.",
+    "tags": [
+      "bottle brush",
+      "bottle cleaner",
+      "flask brush",
+      "cleaning brush",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bottle brush"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "baby-bottle-brush-unbranded-1pc",
+    "name": "Baby Bottle Brush (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-dishwashing-accessories"
+    ],
+    "unit_label": "1 pc",
+    "mrp": 7000,
+    "price": 6200,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Bristle brush with a small teat brush for cleaning feeding bottles and nipples. Rinse well after use, dry in the open and replace when the bristles wear.",
+    "tags": [
+      "baby bottle brush",
+      "feeding bottle brush",
+      "nipple brush",
+      "bottle cleaner",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bottle brush"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "microfibre-dishcloth-unbranded-pack-of-3",
+    "name": "Microfibre Dishcloth (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-dishwashing-accessories"
+    ],
+    "unit_label": "Pack of 3",
+    "mrp": 15000,
+    "price": 13000,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Microfibre kitchen cloths for wiping dishes, counters and the stove. Wash in warm water with detergent and dry fully between uses.",
+    "tags": [
+      "microfibre cloth",
+      "microfiber cloth",
+      "dishcloth",
+      "kitchen cloth",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Microfiber"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "cotton-dishcloth-unbranded-pack-of-3",
+    "name": "Cotton Dishcloth (Unbranded)",
+    "brand": null,
+    "subcategories": [
+      "cleaners-repellents-dishwashing-accessories"
+    ],
+    "unit_label": "Pack of 3",
+    "mrp": 12000,
+    "price": 10500,
+    "tax_rate": 18,
+    "is_veg": null,
+    "description": "Woven cotton kitchen cloths for drying dishes and wiping counters. Wash often and dry in the sun; keep a separate cloth for raw meat.",
+    "tags": [
+      "cotton dishcloth",
+      "kitchen towel",
+      "duster",
+      "kitchen cloth",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Dishcloth"
+    },
+    "orderable": true
   }
 ]

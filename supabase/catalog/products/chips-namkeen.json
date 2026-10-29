@@ -1160,5 +1160,1205 @@
       }
     },
     "orderable": true
+  },
+  {
+    "slug": "local-salted-potato-wafers-250g",
+    "name": "Local Salted Potato Wafers",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-chips-wafers"
+    ],
+    "unit_label": "250 g",
+    "mrp": 9000,
+    "price": 8000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Thin fried potato wafers with plain salt, made by a local maker and sold in a plain sealed pack. Good with tea; close the pack tightly after opening to keep them crisp.",
+    "tags": [
+      "potato wafers",
+      "aloo chips",
+      "salted chips",
+      "local chips",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Potato chip"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-masala-potato-wafers-250g",
+    "name": "Local Masala Potato Wafers",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-chips-wafers"
+    ],
+    "unit_label": "250 g",
+    "mrp": 9500,
+    "price": 8500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Fried potato wafers tossed in a red chilli masala, made locally and sold in a plain sealed pack. A tea-time snack; store in an airtight jar once opened.",
+    "tags": [
+      "masala wafers",
+      "aloo chips",
+      "masala chips",
+      "local chips",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Potato chip"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-cream-and-onion-potato-wafers-250g",
+    "name": "Local Cream & Onion Potato Wafers",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-chips-wafers"
+    ],
+    "unit_label": "250 g",
+    "mrp": 10000,
+    "price": 9000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Potato wafers with a cream and onion seasoning from a local maker, sold in a plain sealed pack. Serve with drinks or in lunch boxes; keep the pack closed and dry.",
+    "tags": [
+      "cream onion chips",
+      "potato wafers",
+      "aloo chips",
+      "local chips",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Potato chip"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "kerala-style-banana-chips-loose-250g",
+    "name": "Kerala-Style Banana Chips (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-chips-wafers"
+    ],
+    "unit_label": "250 g",
+    "mrp": 10000,
+    "price": 8900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Thin, salted raw banana chips in the Kerala style, sold loose by weight. A crunchy snack with tea or a side with meals; store in an airtight container.",
+    "tags": [
+      "banana chips",
+      "kela chips",
+      "nendran chips",
+      "aratikaya chips",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Banana chips"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "chilli-banana-chips-loose-250g",
+    "name": "Chilli Banana Chips (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-chips-wafers"
+    ],
+    "unit_label": "250 g",
+    "mrp": 10000,
+    "price": 8900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Raw banana chips coated in red chilli powder and salt, sold loose by weight. Good as a spicy tea-time snack; keep in a closed jar away from moisture.",
+    "tags": [
+      "chilli banana chips",
+      "masala banana chips",
+      "kela chips",
+      "spicy chips",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Banana chips"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "tapioca-chips-loose-250g",
+    "name": "Tapioca Chips (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-chips-wafers"
+    ],
+    "unit_label": "250 g",
+    "mrp": 8000,
+    "price": 7000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Crisp fried tapioca chips with salt, sold loose by weight. Eat as a snack or with rice and curry; store in an airtight container to keep them crunchy.",
+    "tags": [
+      "tapioca chips",
+      "kappa chips",
+      "cassava chips",
+      "kanda chips",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cassava"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-puffed-rice-snack-250g",
+    "name": "Local Puffed Rice Snack",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-chips-wafers"
+    ],
+    "unit_label": "250 g",
+    "mrp": 6000,
+    "price": 5300,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Puffed rice tossed with a light masala, made by a local maker and sold in a plain sealed pack. Eat as is or add onion and tomato; keep it closed so it stays crisp.",
+    "tags": [
+      "masala murmura",
+      "puffed rice",
+      "mandakki",
+      "borugulu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Puffed rice"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-masala-corn-puffs-250g",
+    "name": "Local Masala Corn Puffs",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-chips-wafers"
+    ],
+    "unit_label": "250 g",
+    "mrp": 7500,
+    "price": 6600,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Extruded corn puffs with a masala seasoning, made locally and sold in a plain sealed pack. A light snack for kids' tiffin or parties; store in a dry place.",
+    "tags": [
+      "corn puffs",
+      "corn snack",
+      "masala puffs",
+      "extruded snack",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cheese puffs"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "aloo-bhujia-loose-250g",
+    "name": "Aloo Bhujia (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-bhujia-mixtures"
+    ],
+    "unit_label": "250 g",
+    "mrp": 7000,
+    "price": 6200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Thin crisp sev made from gram flour and potato with mild spices, sold loose by weight. Snack on it or sprinkle over poha and chaat; store in an airtight jar.",
+    "tags": [
+      "aloo bhujia",
+      "bhujia",
+      "namkeen",
+      "aloo sev",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bhujia"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "bikaneri-bhujia-loose-250g",
+    "name": "Bikaneri Bhujia (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-bhujia-mixtures"
+    ],
+    "unit_label": "250 g",
+    "mrp": 7500,
+    "price": 6600,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Spiced bhujia in the Bikaner style, made from moth bean and gram flour, sold loose by weight. Have it with tea or on chaat; keep in a closed container.",
+    "tags": [
+      "bikaneri bhujia",
+      "bhujia",
+      "namkeen",
+      "bhujia sev",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bhujia"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "bombay-mixture-loose-250g",
+    "name": "Bombay Mixture (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-bhujia-mixtures"
+    ],
+    "unit_label": "250 g",
+    "mrp": 6500,
+    "price": 5800,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "A savoury mix of sev, boondi, peanuts and fried lentils, sold loose by weight. A tea-time snack or chaat topping; store in an airtight jar after opening.",
+    "tags": [
+      "bombay mixture",
+      "mixture",
+      "namkeen",
+      "chivda",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bombay mix"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "south-indian-mixture-loose-250g",
+    "name": "South Indian Mixture (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-bhujia-mixtures"
+    ],
+    "unit_label": "250 g",
+    "mrp": 6500,
+    "price": 5800,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Spicy South Indian mixture with fried sev, boondi, peanuts, curry leaves and chana dal, sold loose by weight. Good with evening tea; keep in a closed tin.",
+    "tags": [
+      "south indian mixture",
+      "madras mixture",
+      "mixture",
+      "kara mixture",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bombay mix"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "navratan-mixture-loose-250g",
+    "name": "Navratan Mixture (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-bhujia-mixtures"
+    ],
+    "unit_label": "250 g",
+    "mrp": 7500,
+    "price": 6600,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "A rich namkeen mix of sev, lentils, peanuts, cashew bits and raisins, sold loose by weight. Serve to guests with tea; store in an airtight container.",
+    "tags": [
+      "navratan mixture",
+      "navratan namkeen",
+      "mixture",
+      "namkeen",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bombay mix"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "plain-sev-loose-250g",
+    "name": "Plain Sev (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-bhujia-mixtures"
+    ],
+    "unit_label": "250 g",
+    "mrp": 6000,
+    "price": 5300,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Fine gram flour sev with a little salt, sold loose by weight. Use on bhel, sev puri and poha or eat as a snack; keep in an airtight jar to stay crisp.",
+    "tags": [
+      "sev",
+      "plain sev",
+      "besan sev",
+      "karapusa",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sev (food)"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "ratlami-sev-loose-250g",
+    "name": "Ratlami Sev (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-bhujia-mixtures"
+    ],
+    "unit_label": "250 g",
+    "mrp": 7000,
+    "price": 6200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Thick, spicy gram flour sev in the Ratlam style with clove and black pepper notes, sold loose by weight. A sharp tea-time snack; store in a closed container.",
+    "tags": [
+      "ratlami sev",
+      "spicy sev",
+      "sev",
+      "namkeen",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sev (food)"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "masala-sev-loose-250g",
+    "name": "Masala Sev (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-bhujia-mixtures"
+    ],
+    "unit_label": "250 g",
+    "mrp": 6500,
+    "price": 5800,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Gram flour sev seasoned with chilli and spices, sold loose by weight. Eat as a snack or top chaat and sev tamatar; keep in an airtight jar.",
+    "tags": [
+      "masala sev",
+      "teekha sev",
+      "sev",
+      "namkeen",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sev (food)"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "fried-moong-dal-loose-250g",
+    "name": "Fried Moong Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-namkeen-snacks"
+    ],
+    "unit_label": "250 g",
+    "mrp": 6500,
+    "price": 5800,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Split moong dal fried crisp and lightly salted, sold loose by weight. Eat with tea or add to mixtures and chaat; store in an airtight container.",
+    "tags": [
+      "moong dal namkeen",
+      "fried moong dal",
+      "salted moong",
+      "pesarapappu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Mung bean"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "fried-chana-dal-loose-250g",
+    "name": "Fried Chana Dal (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-namkeen-snacks"
+    ],
+    "unit_label": "250 g",
+    "mrp": 6000,
+    "price": 5300,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Crunchy fried chana dal with salt and spices, sold loose by weight. A quick savoury snack or mixture ingredient; keep the jar closed after use.",
+    "tags": [
+      "chana dal namkeen",
+      "fried chana dal",
+      "masala dal",
+      "senaga pappu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chana dal"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "masala-peanuts-loose-250g",
+    "name": "Masala Peanuts (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-namkeen-snacks"
+    ],
+    "unit_label": "250 g",
+    "mrp": 5500,
+    "price": 4900,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Peanuts coated in a spiced gram flour batter and fried crisp, sold loose by weight. Good with tea or drinks; store in an airtight jar to keep them crunchy.",
+    "tags": [
+      "masala peanuts",
+      "masala moongphali",
+      "coated peanuts",
+      "palli",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Peanut"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "murukku-loose-250g",
+    "name": "Murukku (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-namkeen-snacks"
+    ],
+    "unit_label": "250 g",
+    "mrp": 7000,
+    "price": 6200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Spiral rice and urad flour murukku, also sold as chakli, sold loose by weight. A crunchy snack with coffee or tea; store in an airtight tin.",
+    "tags": [
+      "murukku",
+      "chakli",
+      "chakralu",
+      "janthikalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Murukku"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-plain-khakhra-250g",
+    "name": "Local Plain Khakhra",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-namkeen-snacks"
+    ],
+    "unit_label": "250 g",
+    "mrp": 8000,
+    "price": 7000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Thin roasted wheat khakhra from a local maker, sold in a plain stack pack. Eat with pickle or chutney at breakfast or tea; keep sealed so it stays crisp.",
+    "tags": [
+      "khakhra",
+      "khakra",
+      "wheat crisps",
+      "gujarati snack",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Khakhra"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-salted-tortilla-chips-250g",
+    "name": "Local Salted Tortilla Chips",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-nachos"
+    ],
+    "unit_label": "250 g",
+    "mrp": 12000,
+    "price": 10500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Corn tortilla chips with plain salt, made by a local maker and sold in a plain sealed pack. Serve with salsa or cheese dip; reseal the pack after opening.",
+    "tags": [
+      "tortilla chips",
+      "nachos",
+      "corn chips",
+      "salted nachos",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Tortilla chip"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-cheese-tortilla-chips-250g",
+    "name": "Local Cheese Tortilla Chips",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-nachos"
+    ],
+    "unit_label": "250 g",
+    "mrp": 13000,
+    "price": 11500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Corn tortilla chips with a cheese seasoning from a local maker, sold in a plain sealed pack. Good for parties and movie nights; store in a cool, dry place.",
+    "tags": [
+      "cheese nachos",
+      "tortilla chips",
+      "nachos",
+      "corn chips",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Tortilla chip"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-chilli-tortilla-chips-250g",
+    "name": "Local Chilli Tortilla Chips",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-nachos"
+    ],
+    "unit_label": "250 g",
+    "mrp": 12500,
+    "price": 11000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Corn tortilla chips with a chilli seasoning, made locally and sold in a plain sealed pack. Pair with salsa or sour cream; reseal after opening.",
+    "tags": [
+      "chilli nachos",
+      "tortilla chips",
+      "nachos",
+      "spicy corn chips",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Tortilla chip"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "roasted-makhana-loose-100g",
+    "name": "Roasted Makhana (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-healthy-snacks"
+    ],
+    "unit_label": "100 g",
+    "mrp": 18000,
+    "price": 16000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Roasted fox nuts with a little salt, sold loose by weight. Eat as a light snack or toss with ghee and spices; store in an airtight jar to keep them crisp.",
+    "tags": [
+      "makhana",
+      "fox nuts",
+      "phool makhana",
+      "lotus seeds",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Makhana"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "roasted-chana-loose-250g",
+    "name": "Roasted Chana (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-healthy-snacks"
+    ],
+    "unit_label": "250 g",
+    "mrp": 4500,
+    "price": 4000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Dry-roasted Bengal gram, sold loose by weight. Snack on it with jaggery or add to bhel and chutneys; keep in a closed container away from moisture.",
+    "tags": [
+      "roasted chana",
+      "bhuna chana",
+      "putnala pappu",
+      "chickpea snack",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Chickpea"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "roasted-peanuts-loose-250g",
+    "name": "Roasted Peanuts (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-healthy-snacks"
+    ],
+    "unit_label": "250 g",
+    "mrp": 5000,
+    "price": 4400,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Shelled peanuts dry-roasted with a little salt, sold loose by weight. A simple snack or chaat topping; store in an airtight jar in a cool place.",
+    "tags": [
+      "roasted peanuts",
+      "moongphali",
+      "salted peanuts",
+      "palli",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Peanut"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-jowar-puffs-100g",
+    "name": "Local Jowar Puffs",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-healthy-snacks"
+    ],
+    "unit_label": "100 g",
+    "mrp": 6000,
+    "price": 5300,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Puffed jowar with a light seasoning, made by a local maker and sold in a plain sealed pack. Eat as a snack or mix into bhel; keep sealed so it stays crisp.",
+    "tags": [
+      "jowar puffs",
+      "millet puffs",
+      "sorghum puffs",
+      "jonna",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Sorghum"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-ragi-chips-250g",
+    "name": "Local Ragi Chips",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-healthy-snacks"
+    ],
+    "unit_label": "250 g",
+    "mrp": 9500,
+    "price": 8500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Crisp chips made from ragi flour by a local maker, sold in a plain sealed pack. A tea-time or lunch-box snack; close the pack tightly after opening.",
+    "tags": [
+      "ragi chips",
+      "millet chips",
+      "finger millet chips",
+      "nachni",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Finger millet"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "trail-mix-loose-250g",
+    "name": "Trail Mix (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-healthy-snacks"
+    ],
+    "unit_label": "250 g",
+    "mrp": 26000,
+    "price": 23000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "A mix of almonds, cashews, raisins and seeds, blended by a local packer and sold loose by weight. Snack on it or add to oats; store in an airtight jar.",
+    "tags": [
+      "trail mix",
+      "mixed nuts",
+      "dry fruit mix",
+      "nut mix",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Trail mix"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "roasted-seed-mix-loose-250g",
+    "name": "Roasted Seed Mix (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-healthy-snacks"
+    ],
+    "unit_label": "250 g",
+    "mrp": 22000,
+    "price": 19500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Roasted pumpkin, sunflower, watermelon and flax seeds, blended locally and sold loose by weight. Sprinkle on salads or curd; keep in a closed jar.",
+    "tags": [
+      "seed mix",
+      "mixed seeds",
+      "pumpkin seeds",
+      "sunflower seeds",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Pumpkin seed"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-salted-popcorn-100g",
+    "name": "Local Salted Popcorn",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-popcorn"
+    ],
+    "unit_label": "100 g",
+    "mrp": 5000,
+    "price": 4500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Freshly popped corn with salt, made by a local maker and sold in a plain sealed pack. A movie-night snack; finish soon after opening so it stays crisp.",
+    "tags": [
+      "popcorn",
+      "salted popcorn",
+      "makai",
+      "pelalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Popcorn"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-cheese-popcorn-100g",
+    "name": "Local Cheese Popcorn",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-popcorn"
+    ],
+    "unit_label": "100 g",
+    "mrp": 6000,
+    "price": 5300,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Popcorn with a cheese seasoning from a local maker, sold in a plain sealed pack. Good for parties and movie nights; keep the pack sealed until use.",
+    "tags": [
+      "cheese popcorn",
+      "popcorn",
+      "flavoured popcorn",
+      "makai",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Popcorn"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-caramel-popcorn-100g",
+    "name": "Local Caramel Popcorn",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-popcorn"
+    ],
+    "unit_label": "100 g",
+    "mrp": 7000,
+    "price": 6200,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Popcorn coated in a sweet caramel glaze, made locally and sold in a plain sealed pack. A sweet snack to share; store in a cool, dry place away from heat.",
+    "tags": [
+      "caramel popcorn",
+      "sweet popcorn",
+      "popcorn",
+      "caramel corn",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Caramel corn"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "popcorn-kernels-loose-1kg",
+    "name": "Popcorn Kernels (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-popcorn"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 16000,
+    "price": 14000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Food-grade popcorn maize kernels sold loose by weight. Pop in a pan with a little oil and salt; store in an airtight container in a dry place.",
+    "tags": [
+      "popcorn kernels",
+      "popcorn maize",
+      "makai dana",
+      "corn kernels",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Popcorn"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "mushroom-popcorn-kernels-loose-1kg",
+    "name": "Mushroom Popcorn Kernels (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-popcorn"
+    ],
+    "unit_label": "1 kg",
+    "mrp": 26000,
+    "price": 23000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Mushroom-type popcorn kernels that pop into round balls, sold loose by weight. Good for caramel or coated popcorn; keep in an airtight jar.",
+    "tags": [
+      "mushroom popcorn",
+      "popcorn kernels",
+      "popcorn maize",
+      "makai dana",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Popcorn"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-urad-papad-250g",
+    "name": "Local Urad Papad",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-papad-fryums"
+    ],
+    "unit_label": "250 g",
+    "mrp": 8000,
+    "price": 7000,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Handmade urad dal papad from a local maker, sold in a labelled plain pack. Roast or fry and serve with meals; store in a dry, airtight container.",
+    "tags": [
+      "urad papad",
+      "papad",
+      "appadam",
+      "appalam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Papadum"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-moong-papad-250g",
+    "name": "Local Moong Papad",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-papad-fryums"
+    ],
+    "unit_label": "250 g",
+    "mrp": 8500,
+    "price": 7500,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Handmade moong dal papad from a local maker, sold in a labelled plain pack. Fry or roast to serve with dal and rice; keep in a closed tin away from moisture.",
+    "tags": [
+      "moong papad",
+      "papad",
+      "pesara appadam",
+      "appalam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Papadum"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-rice-papad-250g",
+    "name": "Local Rice Papad",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-papad-fryums"
+    ],
+    "unit_label": "250 g",
+    "mrp": 6000,
+    "price": 5300,
+    "tax_rate": 0,
+    "is_veg": true,
+    "description": "Thin handmade rice papad from a local maker, sold in a labelled plain pack. Fry and serve with meals or as a snack; store in a dry, airtight container.",
+    "tags": [
+      "rice papad",
+      "chawal papad",
+      "biyyam appadam",
+      "papad",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Papadum"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "wheel-fryums-loose-250g",
+    "name": "Wheel Fryums (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-papad-fryums"
+    ],
+    "unit_label": "250 g",
+    "mrp": 5000,
+    "price": 4400,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Ready-to-fry wheel-shaped fryums, sold loose by weight. Deep fry in hot oil for a few seconds and serve as a snack; store dry in a closed container.",
+    "tags": [
+      "fryums",
+      "wheel fryums",
+      "papad fryums",
+      "vadiyalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Fryums"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "tube-fryums-loose-250g",
+    "name": "Tube Fryums (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-papad-fryums"
+    ],
+    "unit_label": "250 g",
+    "mrp": 5000,
+    "price": 4400,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Ready-to-fry tube-shaped fryums, sold loose by weight. Fry in hot oil until they puff and serve with meals; keep in a dry, airtight jar.",
+    "tags": [
+      "fryums",
+      "tube fryums",
+      "pipe fryums",
+      "vadiyalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Fryums"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "alphabet-fryums-loose-250g",
+    "name": "Alphabet Fryums (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-papad-fryums"
+    ],
+    "unit_label": "250 g",
+    "mrp": 5500,
+    "price": 4800,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Ready-to-fry fryums in letter shapes, sold loose by weight. Fry in hot oil for a children's snack or party plate; store in a dry, closed container.",
+    "tags": [
+      "fryums",
+      "alphabet fryums",
+      "letter fryums",
+      "vadiyalu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Fryums"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-kettle-cooked-potato-chips-250g",
+    "name": "Local Kettle-Cooked Potato Chips",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 16000,
+    "price": 14500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Thick-cut potato chips cooked in small batches by a local maker, sold in a labelled plain pack. Serve with dips or sandwiches; reseal after opening.",
+    "tags": [
+      "kettle chips",
+      "potato chips",
+      "handmade chips",
+      "thick chips",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Potato chip"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-baked-potato-chips-250g",
+    "name": "Local Baked Potato Chips",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 15000,
+    "price": 13500,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Potato chips baked rather than fried, made by a local maker and sold in a labelled plain pack. A snack with tea or drinks; keep the pack sealed and dry.",
+    "tags": [
+      "baked chips",
+      "potato chips",
+      "handmade chips",
+      "aloo chips",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Potato chip"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "chilli-roasted-cashews-loose-250g",
+    "name": "Chilli Roasted Cashews (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 30000,
+    "price": 27000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Cashews roasted with chilli and salt by a local maker, sold loose by weight. Serve with drinks or to guests; store in an airtight jar in a cool place.",
+    "tags": [
+      "chilli cashews",
+      "masala kaju",
+      "roasted cashews",
+      "jeedipappu",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Cashew"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "rosemary-roasted-almonds-loose-250g",
+    "name": "Rosemary Roasted Almonds (Loose)",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-premium"
+    ],
+    "unit_label": "250 g",
+    "mrp": 28000,
+    "price": 25000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "Almonds roasted with rosemary and salt by a local maker, sold loose by weight. A snack or cheese-board addition; keep in an airtight jar away from heat.",
+    "tags": [
+      "rosemary almonds",
+      "flavoured almonds",
+      "roasted badam",
+      "badam",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Almond"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-namkeen-gift-box-4x250g",
+    "name": "Local Namkeen Gift Box",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-gift-packs"
+    ],
+    "unit_label": "4 x 250 g",
+    "mrp": 40000,
+    "price": 35000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "A gift box of four local namkeens, such as bhujia, mixture, sev and masala peanuts, with contents labelled. For festivals and visits; store in a cool, dry place.",
+    "tags": [
+      "namkeen gift box",
+      "diwali gift",
+      "namkeen hamper",
+      "snack box",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Bombay mix"
+    },
+    "orderable": true
+  },
+  {
+    "slug": "local-snack-combo-pack-pack-of-3",
+    "name": "Local Snack Combo Pack",
+    "brand": null,
+    "subcategories": [
+      "chips-namkeen-gift-packs"
+    ],
+    "unit_label": "Pack of 3",
+    "mrp": 39000,
+    "price": 35000,
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "A locally assembled sealed combo of potato wafers, masala peanuts and trail mix, 250 g each. Good for parties or gifting; store in a cool, dry place.",
+    "tags": [
+      "snack combo",
+      "chips and nuts",
+      "snack hamper",
+      "gift pack",
+      "loose"
+    ],
+    "image": {
+      "wiki": "Trail mix"
+    },
+    "orderable": true
   }
 ]

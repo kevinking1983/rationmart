@@ -304,28 +304,28 @@ Grocery & Kitchen,Kitchenware & Appliances,Kitchen Appliances,Other appliances,t
 Grocery & Kitchen,Kitchenware & Appliances,Tissues & Disposables,Tissues,facial; kitchen roll; napkins,Branded + unbranded,5,Origami; Premier; Selpak; Kleenex; Scott,Generic paper tissues,Yes,2,0,2
 Grocery & Kitchen,Kitchenware & Appliances,Tissues & Disposables,Disposables,paper plates; cups; bowls,Branded + unbranded,3,CHUK; Ecoware; Dinearth,Generic food-contact-safe disposables,Yes,2,0,2
 Grocery & Kitchen,Kitchenware & Appliances,Tissues & Disposables,Wraps,aluminium foil; cling wrap; baking paper,Branded + unbranded,2,Freshwrapp; Oddy,Food-grade nonbranded rolls,Yes,2,0,2
-Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Potato chips,salted; masala; cream/onion,Branded + unbranded,6,Lay's; Bingo!; Balaji Wafers; Uncle Chipps; Haldiram's; Too Yumm!,"Local fried potato wafers, hygienically packed",,3,1,2
-Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Banana/tapioca chips,salted; chilli; Kerala-style,Branded + unbranded,3,Haldiram's; A1 Chips; Beyond Snack,Local banana/tapioca chips,,2,0,2
-Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Corn/rice snacks,puffed; extruded,Branded + unbranded,4,Kurkure; Bingo!; Balaji; Cheetos,Locally made packaged extruded snacks,,1,0,1
-Snacks & Drinks,Chips & Namkeen,Bhujia & Mixtures,Bhujia,aloo; bikaneri; sev,Branded + unbranded,6,Haldiram's; Bikaji; Bikanervala; Balaji; Aakash; Gopal,Loose namkeen from labelled local processors,,2,2,0
-Snacks & Drinks,Chips & Namkeen,Bhujia & Mixtures,Mixture,Bombay; South Indian; Navratan,Branded + unbranded,5,Haldiram's; Bikaji; Balaji; Aakash; Haldiram's Nagpur,"Local namkeen mixture, packaged",,2,0,2
-Snacks & Drinks,Chips & Namkeen,Bhujia & Mixtures,Sev,plain; ratlami; masala,Branded + unbranded,4,Haldiram's; Bikaji; Balaji; Gopal,Locally processed sev,,2,1,1
-Snacks & Drinks,Chips & Namkeen,Namkeen Snacks,Savoury snacks,moong dal; chana dal; peanuts,Branded + unbranded,5,Haldiram's; Bikaji; Balaji; Aakash; Jabsons,"Loose roasted/fried namkeen, compliant packs",,2,2,0
-Snacks & Drinks,Chips & Namkeen,Namkeen Snacks,Regional savouries,murukku; chakli; khakhra,Branded + unbranded,3,MTR; A1 Chips; Haldiram's,Local packed traditional savouries,,2,0,2
-Snacks & Drinks,Chips & Namkeen,Nachos,Tortilla chips,salted; cheese; chilli,Branded + unbranded,4,Doritos; Cornitos; Too Yumm!; Bingo!,Local labelled tortilla chips,,2,1,1
+Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Potato chips,salted; masala; cream/onion,Branded + unbranded,6,Lay's; Bingo!; Balaji Wafers; Uncle Chipps; Haldiram's; Too Yumm!,"Local fried potato wafers, hygienically packed",,7,1,6
+Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Banana/tapioca chips,salted; chilli; Kerala-style,Branded + unbranded,3,Haldiram's; A1 Chips; Beyond Snack,Local banana/tapioca chips,,5,0,5
+Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Corn/rice snacks,puffed; extruded,Branded + unbranded,4,Kurkure; Bingo!; Balaji; Cheetos,Locally made packaged extruded snacks,,2,0,2
+Snacks & Drinks,Chips & Namkeen,Bhujia & Mixtures,Bhujia,aloo; bikaneri; sev,Branded + unbranded,6,Haldiram's; Bikaji; Bikanervala; Balaji; Aakash; Gopal,Loose namkeen from labelled local processors,,4,2,2
+Snacks & Drinks,Chips & Namkeen,Bhujia & Mixtures,Mixture,Bombay; South Indian; Navratan,Branded + unbranded,5,Haldiram's; Bikaji; Balaji; Aakash; Haldiram's Nagpur,"Local namkeen mixture, packaged",,5,0,5
+Snacks & Drinks,Chips & Namkeen,Bhujia & Mixtures,Sev,plain; ratlami; masala,Branded + unbranded,4,Haldiram's; Bikaji; Balaji; Gopal,Locally processed sev,,5,1,4
+Snacks & Drinks,Chips & Namkeen,Namkeen Snacks,Savoury snacks,moong dal; chana dal; peanuts,Branded + unbranded,5,Haldiram's; Bikaji; Balaji; Aakash; Jabsons,"Loose roasted/fried namkeen, compliant packs",,5,2,3
+Snacks & Drinks,Chips & Namkeen,Namkeen Snacks,Regional savouries,murukku; chakli; khakhra,Branded + unbranded,3,MTR; A1 Chips; Haldiram's,Local packed traditional savouries,,4,0,4
+Snacks & Drinks,Chips & Namkeen,Nachos,Tortilla chips,salted; cheese; chilli,Branded + unbranded,4,Doritos; Cornitos; Too Yumm!; Bingo!,Local labelled tortilla chips,,5,1,4
 Snacks & Drinks,Chips & Namkeen,Nachos,Nacho kits,chips with salsa/cheese dip,Branded only,3,Cornitos; Doritos; Veeba,,,2,1,1
-Snacks & Drinks,Chips & Namkeen,Healthy Snacks,Roasted snack,makhana; chana; peanuts,Branded + unbranded,6,Farmley; Happilo; Saffola; Too Yumm!; Open Secret; RiteBite,Loose roasted makhana/chana from verified processor,,2,0,2
-Snacks & Drinks,Chips & Namkeen,Healthy Snacks,Protein/millet snack,protein chips; millet puffs,Branded + unbranded,4,RiteBite Max Protein; Tata Soulfull; Slurrp Farm; The Whole Truth,Local packaged millet snacks,,2,0,2
-Snacks & Drinks,Chips & Namkeen,Healthy Snacks,Seed/nut snacks,trail mix; seed mix,Branded + unbranded,4,Farmley; Yoga Bar; True Elements; Happilo,Locally blended traceable mixes,,2,1,1
-Snacks & Drinks,Chips & Namkeen,Popcorn,Ready-to-eat popcorn,salted; cheese; caramel,Branded + unbranded,4,4700BC; ACT II; Popcorn & Company; Too Yumm!,Local fresh popcorn in sealed packs,,2,0,2
+Snacks & Drinks,Chips & Namkeen,Healthy Snacks,Roasted snack,makhana; chana; peanuts,Branded + unbranded,6,Farmley; Happilo; Saffola; Too Yumm!; Open Secret; RiteBite,Loose roasted makhana/chana from verified processor,,5,0,5
+Snacks & Drinks,Chips & Namkeen,Healthy Snacks,Protein/millet snack,protein chips; millet puffs,Branded + unbranded,4,RiteBite Max Protein; Tata Soulfull; Slurrp Farm; The Whole Truth,Local packaged millet snacks,,4,0,4
+Snacks & Drinks,Chips & Namkeen,Healthy Snacks,Seed/nut snacks,trail mix; seed mix,Branded + unbranded,4,Farmley; Yoga Bar; True Elements; Happilo,Locally blended traceable mixes,,4,1,3
+Snacks & Drinks,Chips & Namkeen,Popcorn,Ready-to-eat popcorn,salted; cheese; caramel,Branded + unbranded,4,4700BC; ACT II; Popcorn & Company; Too Yumm!,Local fresh popcorn in sealed packs,,5,0,5
 Snacks & Drinks,Chips & Namkeen,Popcorn,Microwave popcorn,butter; classic salted,Branded only,3,ACT II; 4700BC; Popcorn & Company,,,2,1,1
-Snacks & Drinks,Chips & Namkeen,Popcorn,Popcorn kernels,regular; mushroom kernels,Branded + unbranded,2,ACT II; Urban Platter,Loose food-grade popcorn maize,,2,0,2
-Snacks & Drinks,Chips & Namkeen,Papad & Fryums,Papad,urad; moong; rice,Branded + unbranded,5,Lijjat; Haldiram's; Mother's Recipe; Priya; MTR,"Local handmade papad, properly labelled",,2,0,2
-Snacks & Drinks,Chips & Namkeen,Papad & Fryums,Fryums,wheel; tube; alphabet,Branded + unbranded,1,Bambino,Loose food-grade fryums,,1,0,1
-Snacks & Drinks,Chips & Namkeen,Premium,Premium chips,kettle; baked; imported,Branded + unbranded,5,Pringles; Cornitos; BRB; Beyond Snack; TagZ,"Premium local handmade chips, labelled",Yes,2,0,2
-Snacks & Drinks,Chips & Namkeen,Premium,Premium nut snacks,truffle; chilli; rosemary,Branded + unbranded,3,Happilo; Farmley; Tong Garden,Local flavoured premium nuts,,2,0,2
-Snacks & Drinks,Chips & Namkeen,Gift Packs,Namkeen hampers,savoury assortments,Branded + unbranded,4,Haldiram's; Bikaji; Bikanervala; Balaji,Local maker gift packs with contents labelled,,2,0,2
-Snacks & Drinks,Chips & Namkeen,Gift Packs,Snack combos,chips; nuts; trail mix,Branded + unbranded,4,Farmley; Happilo; Haldiram's; Too Yumm!,Locally assembled sealed combo packs,,2,0,2
+Snacks & Drinks,Chips & Namkeen,Popcorn,Popcorn kernels,regular; mushroom kernels,Branded + unbranded,2,ACT II; Urban Platter,Loose food-grade popcorn maize,,4,0,4
+Snacks & Drinks,Chips & Namkeen,Papad & Fryums,Papad,urad; moong; rice,Branded + unbranded,5,Lijjat; Haldiram's; Mother's Recipe; Priya; MTR,"Local handmade papad, properly labelled",,5,0,5
+Snacks & Drinks,Chips & Namkeen,Papad & Fryums,Fryums,wheel; tube; alphabet,Branded + unbranded,1,Bambino,Loose food-grade fryums,,4,0,4
+Snacks & Drinks,Chips & Namkeen,Premium,Premium chips,kettle; baked; imported,Branded + unbranded,5,Pringles; Cornitos; BRB; Beyond Snack; TagZ,"Premium local handmade chips, labelled",Yes,4,0,4
+Snacks & Drinks,Chips & Namkeen,Premium,Premium nut snacks,truffle; chilli; rosemary,Branded + unbranded,3,Happilo; Farmley; Tong Garden,Local flavoured premium nuts,,4,0,4
+Snacks & Drinks,Chips & Namkeen,Gift Packs,Namkeen hampers,savoury assortments,Branded + unbranded,4,Haldiram's; Bikaji; Bikanervala; Balaji,Local maker gift packs with contents labelled,,3,0,3
+Snacks & Drinks,Chips & Namkeen,Gift Packs,Snack combos,chips; nuts; trail mix,Branded + unbranded,4,Farmley; Happilo; Haldiram's; Too Yumm!,Locally assembled sealed combo packs,,3,0,3
 Snacks & Drinks,Sweets & Chocolates,Chocolates,Milk chocolates,plain; nut; fruit & nut,Branded + unbranded,5,Cadbury Dairy Milk; Nestle; Amul; Hershey's; Galaxy,Local licensed confectionery maker (not loose unlabelled),,2,1,1
 Snacks & Drinks,Sweets & Chocolates,Chocolates,Chocolate bars,wafer; caramel; peanut,Branded only,7,KitKat; Munch; 5 Star; Perk; Snickers; Mars; Fuse,,,2,1,1
 Snacks & Drinks,Sweets & Chocolates,Chocolates,Dark chocolates,45-70%+; assorted,Branded + unbranded,5,Cadbury Bournville; Amul; Lindt; Hershey's; The Whole Truth,Local artisanal packaged dark chocolate,,2,2,0
@@ -419,8 +419,8 @@ Snacks & Drinks,Instant Food,Idli & Dosa Batter,Dry idli/dosa mix,regular; rava,
 Snacks & Drinks,Instant Food,Dessert & Cake Mixes,Dessert mixes,gulab jamun; kheer; custard,Branded + unbranded,5,Gits; MTR; Weikfield; Pillsbury; Brown & Polson,"Local dry dessert mix, compliant",,2,1,1
 Snacks & Drinks,Instant Food,Dessert & Cake Mixes,Cake/brownie mixes,vanilla; chocolate; brownie,Branded + unbranded,4,Betty Crocker; Pillsbury; Weikfield; FunFoods,Local licensed cake mix,,2,0,2
 Snacks & Drinks,Instant Food,Dessert & Cake Mixes,Jelly/pudding mixes,jelly; caramel custard,Branded + unbranded,3,Weikfield; Gits; Blue Bird,Local compliant packaged mix,,2,1,1
-Snacks & Drinks,Instant Food,Organic & Premium,Organic noodles/pasta,wholegrain; millet,Branded + unbranded,3,Slurrp Farm; 24 Mantra Organic; Tata Soulfull,Local organic claim only if certified,Yes,2,1,1
-Snacks & Drinks,Instant Food,Organic & Premium,Gourmet meal kits,ramen; risotto; sauces,Branded + unbranded,5,Koka; Samyang; Nongshim; MTR; MasterChow,Local speciality meal kits from processor,,2,1,1
+Snacks & Drinks,Instant Food,Organic & Premium,Organic noodles/pasta,wholegrain; millet,Branded + unbranded,3,Slurrp Farm; 24 Mantra Organic; Tata Soulfull,Local organic claim only if certified,Yes,3,1,2
+Snacks & Drinks,Instant Food,Organic & Premium,Gourmet meal kits,ramen; risotto; sauces,Branded + unbranded,5,Koka; Samyang; Nongshim; MTR; MasterChow,Local speciality meal kits from processor,,4,1,3
 Snacks & Drinks,Instant Food,Energy Bars,Protein bars,nut; whey; plant,Branded only,4,RiteBite Max Protein; Yoga Bar; The Whole Truth; MuscleBlaze,,,0,0,0
 Snacks & Drinks,Instant Food,Energy Bars,Nutrition bars,fruit; granola; oats,Branded + unbranded,4,Yoga Bar; Nature Valley; Kellogg's; Eat Anytime,Local labelled snack bars,,0,0,0
 Snacks & Drinks,Sauces & Spreads,Tomato Ketchup,Tomato ketchup,regular; no-onion-garlic; low-sugar variants,Branded + unbranded,7,Kissan; Maggi; Heinz; Del Monte; Veeba; Tops; Cremica,Local tomato ketchup from licensed processor,,2,2,0
@@ -587,19 +587,19 @@ Beauty & Personal Care,Feminine Hygiene,Mom Care,Maternal skin/body care,belly b
 Household Essentials,Cleaners & Repellents,Repellents & Disinfectants,Mosquito repellents,liquid vaporiser; coil; spray,Branded + unbranded,6,Goodknight; All Out; Mortein; Maxo; Hit; Odomos,No anonymous pesticide/insecticide formulations,Yes,2,0,2
 Household Essentials,Cleaners & Repellents,Repellents & Disinfectants,Disinfectants,surface liquid; sanitising spray,Branded + unbranded,6,Dettol; Savlon; Lizol; Domex; Colin; Lifebuoy,Properly registered/labelled local products,Yes,2,0,2
 Household Essentials,Cleaners & Repellents,Repellents & Disinfectants,Cockroach/ant control,spray; gel/bait,Branded + unbranded,4,Hit; Mortein; Goodknight; Maxo,No anonymous pest-control chemicals,Yes,2,0,2
-Household Essentials,Cleaners & Repellents,Detergent Powder & Bars,Detergent powder,regular; machine-specific,Branded + unbranded,9,Surf Excel; Ariel; Tide; Rin; Ghadi; Wheel; Nirma; Henko; Patanjali,Labelled local detergent powder from identifiable manufacturer,Yes,4,1,3
-Household Essentials,Cleaners & Repellents,Detergent Powder & Bars,Detergent bars,laundry; multipurpose,Branded + unbranded,6,Rin; Tide; Wheel; Ghadi; Nirma; Surf Excel,Compliant local laundry bars,,0,0,0
-Household Essentials,Cleaners & Repellents,Liquid Detergents,Liquid laundry,front-load; top-load,Branded + unbranded,5,Surf Excel Matic; Ariel Matic; Tide Matic; IFB Essentials; Bosch,Identified local compliant detergent manufacturer,Yes,2,1,1
-Household Essentials,Cleaners & Repellents,Liquid Detergents,Gentle/fabric wash,delicate; baby garment; wool,Branded + unbranded,5,Godrej Ezee; Genteel; Surf Excel; Chicco; Himalaya,Identified local gentle wash manufacturer,Yes,2,0,2
-Household Essentials,Cleaners & Repellents,Laundry Additives,Fabric conditioner,floral; gentle,Branded + unbranded,4,Comfort; Downy; Softouch; Godrej,Local labelled softener,Yes,2,1,1
+Household Essentials,Cleaners & Repellents,Detergent Powder & Bars,Detergent powder,regular; machine-specific,Branded + unbranded,9,Surf Excel; Ariel; Tide; Rin; Ghadi; Wheel; Nirma; Henko; Patanjali,Labelled local detergent powder from identifiable manufacturer,Yes,6,1,5
+Household Essentials,Cleaners & Repellents,Detergent Powder & Bars,Detergent bars,laundry; multipurpose,Branded + unbranded,6,Rin; Tide; Wheel; Ghadi; Nirma; Surf Excel,Compliant local laundry bars,Yes,2,0,2
+Household Essentials,Cleaners & Repellents,Liquid Detergents,Liquid laundry,front-load; top-load,Branded + unbranded,5,Surf Excel Matic; Ariel Matic; Tide Matic; IFB Essentials; Bosch,Identified local compliant detergent manufacturer,Yes,4,1,3
+Household Essentials,Cleaners & Repellents,Liquid Detergents,Gentle/fabric wash,delicate; baby garment; wool,Branded + unbranded,5,Godrej Ezee; Genteel; Surf Excel; Chicco; Himalaya,Identified local gentle wash manufacturer,Yes,5,0,5
+Household Essentials,Cleaners & Repellents,Laundry Additives,Fabric conditioner,floral; gentle,Branded + unbranded,4,Comfort; Downy; Softouch; Godrej,Local labelled softener,Yes,4,1,3
 Household Essentials,Cleaners & Repellents,Laundry Additives,Stain removers/whiteners,stain powder; oxygen bleach,Branded + unbranded,4,Vanish; Rin; Surf Excel; Ujala,No anonymous chemical formulations,Yes,2,1,1
-Household Essentials,Cleaners & Repellents,Laundry Additives,Fabric blue/starch,liquid blue; starch,Branded + unbranded,2,Ujala; Revive,Local manufacturer-labelled laundry starch,Yes,2,0,2
+Household Essentials,Cleaners & Repellents,Laundry Additives,Fabric blue/starch,liquid blue; starch,Branded + unbranded,2,Ujala; Revive,Local manufacturer-labelled laundry starch,Yes,4,0,4
 Household Essentials,Cleaners & Repellents,Dishwashing Gels & Bars,Dishwash bars,lemon; regular,Branded + unbranded,5,Vim; Pril; Exo; Xpert; Giffy,Labelled local dishwash bars,Yes,4,0,4
 Household Essentials,Cleaners & Repellents,Dishwashing Gels & Bars,Dishwash liquids,lemon; antibacterial-positioned; concentrated,Branded + unbranded,6,Vim; Pril; Exo; Giffy; Cif; Godrej,Labelled local dishwash gel,,0,0,0
 Household Essentials,Cleaners & Repellents,Dishwashing Gels & Bars,Dishwasher detergents,powder; tablet; rinse aid,Branded + unbranded,4,Finish; IFB Essentials; Bosch; Fortune,No anonymous machine chemicals,Yes,2,1,1
-Household Essentials,Cleaners & Repellents,Dishwashing Accessories,Scrub pads/sponges,regular; non-scratch,Branded + unbranded,5,Scotch-Brite; Gala; Cello; Vileda; Kleeno,"Generic scrubbing pads, material disclosed",Yes,2,1,1
-Household Essentials,Cleaners & Repellents,Dishwashing Accessories,Bottle brushes,regular; baby-bottle,Branded + unbranded,4,Pigeon; Chicco; LuvLap; Scotch-Brite,Generic bottle brushes,Yes,2,0,2
-Household Essentials,Cleaners & Repellents,Dishwashing Accessories,Dishcloths,microfiber; cotton,Branded + unbranded,3,Scotch-Brite; Gala; Cello,Generic kitchen cloths,Yes,2,0,2
+Household Essentials,Cleaners & Repellents,Dishwashing Accessories,Scrub pads/sponges,regular; non-scratch,Branded + unbranded,5,Scotch-Brite; Gala; Cello; Vileda; Kleeno,"Generic scrubbing pads, material disclosed",Yes,3,1,2
+Household Essentials,Cleaners & Repellents,Dishwashing Accessories,Bottle brushes,regular; baby-bottle,Branded + unbranded,4,Pigeon; Chicco; LuvLap; Scotch-Brite,Generic bottle brushes,Yes,4,0,4
+Household Essentials,Cleaners & Repellents,Dishwashing Accessories,Dishcloths,microfiber; cotton,Branded + unbranded,3,Scotch-Brite; Gala; Cello,Generic kitchen cloths,Yes,3,0,3
 Household Essentials,Cleaners & Repellents,Toilet Cleaners,Toilet cleaner liquid,regular; power; disinfectant,Branded + unbranded,4,Harpic; Domex; Lizol; Sanifresh,Manufacturer-labelled local toilet cleaner,Yes,2,0,2
 Household Essentials,Cleaners & Repellents,Toilet Cleaners,Toilet blocks/fresheners,rim block; cistern block,Branded + unbranded,3,Harpic; Domex; Air Wick,No anonymous chemical blocks,Yes,2,0,2
 Household Essentials,Cleaners & Repellents,Floor Cleaners,Floor cleaner,citrus; pine; floral,Branded + unbranded,5,Lizol; Dettol; Nimyle; Domex; Colin,Manufacturer-labelled local floor cleaning liquid,Yes,2,2,0
