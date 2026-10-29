@@ -72,5 +72,6 @@ __pycache__/
 infra/test-env/.workdir/
 infra/test-env/.logs/
 infra/test-env/backups/
+infra/test-env/apps/
 infra/test-env/testers.csv
 infra/test-env/test-env.env

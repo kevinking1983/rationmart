@@ -17,6 +17,7 @@ export async function Footer() {
           <p className="font-semibold">Company</p>
           <ul className="mt-2 space-y-1 text-muted">
             <li><Link href="/about" className="hover:text-primary">About RATION</Link></li>
+            <li><Link href="/download" className="hover:text-primary">Get the app</Link></li>
             <li><Link href="/contact" className="hover:text-primary">Contact and support</Link></li>
             <li><Link href="/account/orders" className="hover:text-primary">Track an order</Link></li>
           </ul>

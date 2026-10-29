@@ -123,8 +123,16 @@ shows for each app and send it to me (it is not secret); I add it to the reposit
 
 `app-keys` prints three commands (the API address, the public app key, the build); run them in
 `apps\mobile` and again in `apps\rider`. Each build
-takes about 15 minutes in Expo's cloud and gives a download link and QR code: share the RATION Test
-link with customers and the RATION Delivery Test link with riders. Android asks to allow installing
+takes about 15 minutes in Expo's cloud and gives a download link and QR code. Put each app on the
+website's download page with its `.apk` link (the build page's **Install** / download link):
+
+```
+npm run test-env -- publish-app customer <link to the RATION Test .apk>
+npm run test-env -- publish-app delivery <link to the RATION Delivery Test .apk>
+```
+
+Then share one address with everybody: your website address + `/download` (both apps, with QR
+codes for people on a computer). Android asks to allow installing
 from the browser the first time. Rebuild only when the apps change (I will tell you when).
 
 Do step 6 before the first build so the apps get push notifications.

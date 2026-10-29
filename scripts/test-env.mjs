@@ -11,6 +11,7 @@
 //   npm run test-env -- backup       save the database and uploaded photos to infra/test-env/backups/ (and BACKUP_COPY_DIR)
 //   npm run test-env -- restore NAME put a backup back (asks first; saves the current data before)
 //   npm run test-env -- watch        restart what is down unless stopped on purpose (for the server's scheduled check)
+//   npm run test-env -- publish-app customer|delivery URL-or-file   put a built APK on the website's /download page
 //   npm run test-env -- reset        wipe all test data and start fresh (asks first)
 //   npm run test-env -- stop         stop everything (data is kept)
 //   npm run test-env -- app-keys     print the settings for building the Android test apps
@@ -363,6 +364,8 @@ const appEnv = (st) => ({
   NEXT_PUBLIC_MAPS_PROVIDER: S.OLA_MAPS_API_KEY ? "ola" : "osm",
   NEXT_PUBLIC_OLA_MAPS_API_KEY: S.OLA_MAPS_API_KEY ?? "",
   NEXT_DIST_DIR: ".next-test",
+  // The website's /download page serves the APKs from here (publish-app puts them there).
+  RATION_APPS_DIR: path.join(ROOT, DIR, "apps"),
   NEXT_TELEMETRY_DISABLED: "1",
 });
 
@@ -425,6 +428,7 @@ const printSummary = (testers) => {
 The RATION test environment is running.
 
   Website           ${WEB_URL}            (local: http://localhost:${WEB_PORT})
+  App downloads     ${WEB_URL}/download   (publish-app puts the built apps there)
   Business Console  ${CONSOLE_URL}    (local: http://localhost:${CONSOLE_PORT})
   API               ${API_URL}        (local: ${LOCAL_API})
 
@@ -654,6 +658,40 @@ const spawnRestore = () => {
   }
 };
 
+// Puts a built Android app on the website's /download page: from the build's download link
+// (EAS prints it at the end of a build) or from a file already on this computer.
+const APP_FILES = { customer: "ration-test.apk", delivery: "ration-delivery-test.apk" };
+const publishApp = async (which, source) => {
+  const file = APP_FILES[which];
+  if (!file || !source) die("Use: npm run test-env -- publish-app customer|delivery <download link or .apk file>");
+  const dir = path.join(ROOT, DIR, "apps");
+  fs.mkdirSync(dir, { recursive: true });
+  const target = path.join(dir, file);
+  const temp = `${target}.part`;
+  if (/^https:\/\//.test(source)) {
+    say(`Downloading the ${which} app`);
+    const res = await fetch(source, { redirect: "follow" });
+    if (!res.ok || !res.body) die(`Could not download it (${res.status}). Use the .apk link from the build page ("Install" / "Download build").`);
+    const { Readable } = await import("node:stream");
+    const { pipeline } = await import("node:stream/promises");
+    await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(temp));
+  } else {
+    if (!fs.existsSync(source)) die(`No file at ${source}`);
+    fs.copyFileSync(source, temp);
+  }
+  // An APK is a zip file: it starts with "PK".
+  const head = Buffer.alloc(2);
+  const fd = fs.openSync(temp, "r");
+  fs.readSync(fd, head, 0, 2, 0);
+  fs.closeSync(fd);
+  if (head.toString() !== "PK") {
+    fs.rmSync(temp, { force: true });
+    die("That is not an .apk file. Use the build's .apk download link, not the build page's address.");
+  }
+  fs.renameSync(temp, target);
+  console.log(`Published ${file} (${(fs.statSync(target).size / 1024 / 1024).toFixed(0)} MB). Testers download it at ${WEB_URL}/download`);
+};
+
 // For the server's scheduled check (server-setup.ps1): if a part is down and nobody stopped the
 // environment on purpose, start it again. Every check is written to .logs/watch.log.
 const watch = async () => {
@@ -776,6 +814,9 @@ Run an app in the Android emulator: cd apps/mobile (or apps/rider), then npx exp
   case "watch":
     await watch();
     break;
+  case "publish-app":
+    await publishApp(flags[0], flags[1]);
+    break;
   case "reset":
     await reset();
     break;
@@ -783,5 +824,5 @@ Run an app in the Android emulator: cd apps/mobile (or apps/rider), then npx exp
     stop();
     break;
   default:
-    die(`Unknown command "${command}". Use start, testers, status, app-keys, app-env, backup, restore, watch, reset or stop.`);
+    die(`Unknown command "${command}". Use start, testers, status, app-keys, app-env, backup, restore, watch, publish-app, reset or stop.`);
 }
