@@ -10,8 +10,10 @@
  *   Pexels              when PEXELS_API_KEY is set (free key, pexels.com/api)
  *   Unsplash            when UNSPLASH_ACCESS_KEY is set (free key, unsplash.com/developers)
  *
- * Writes photo-finder/candidates.json ({ slug: [candidate] }); scripts/photos/candidate-sheets.py
- * turns it into contact sheets. Runs in GitHub Actions ("Photo finder"), which has open internet.
+ * Writes photo-finder/candidates.json ({ slug: [candidate] }) after every product, so a run that is
+ * stopped keeps what it found, and a new run skips products already there (FRESH=1 starts over);
+ * scripts/photos/candidate-sheets.py turns it into contact sheets. Runs in GitHub Actions
+ * ("Photo finder"), which has open internet.
  *   node scripts/photos/find.mjs
  */
 import fs from "node:fs";
@@ -47,12 +49,14 @@ const throttle = (ms) => {
 const commonsPace = throttle(1_000);
 const openversePace = throttle(3_500); // anonymous: 20 requests a minute
 
+// Commons answers slowly when busy: give each search 25 s, then move on.
+const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, no) => setTimeout(() => no(new Error("timed out")), ms))]);
 async function commons(q) {
-  return (await commonsPace(() => lib.commonsSearch(q, 20))).map((c) => ({ ...c, thumb: c.url }));
+  return (await commonsPace(() => withTimeout(lib.commonsSearch(q, 20), 25_000))).map((c) => ({ ...c, thumb: c.url }));
 }
 
 async function openverse(q) {
-  const data = await openversePace(() => lib.getJson(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license_type=commercial&page_size=20&mature=false`));
+  const data = await openversePace(() => withTimeout(lib.getJson(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license_type=commercial&page_size=20&mature=false`), 25_000));
   return (data?.results ?? [])
     .filter((r) => r.url && r.width >= 400 && r.source !== "wikimedia")
     .map((r) => {
@@ -77,7 +81,12 @@ async function unsplash(q) {
 }
 
 const SOURCES = [["commons", commons], ["openverse", openverse], ["pexels", pexels], ["unsplash", unsplash]];
-const out = {};
+// Searches per product: Commons is slow, so its first two queries; Openverse one (anonymous limit).
+const LIMIT = { commons: 2, openverse: 1, pexels: 3, unsplash: 3 };
+fs.mkdirSync(OUT, { recursive: true });
+const saved = path.join(OUT, "candidates.json");
+const out = !process.env.FRESH && fs.existsSync(saved) ? JSON.parse(fs.readFileSync(saved, "utf8")) : {};
+const save = () => fs.writeFileSync(saved, JSON.stringify(out, null, 1));
 let i = 0;
 for (const slug of wanted) {
   const p = catalog.get(slug);
@@ -86,12 +95,12 @@ for (const slug of wanted) {
     console.log(`${slug}: not in the catalogue, skipped`);
     continue;
   }
+  if (out[slug]?.length) continue;
   const rejected = new Set(rejects[slug] ?? []);
   const lists = [];
   const queries = queriesFor(p);
   for (const [name, fn] of SOURCES) {
-    // Openverse's anonymous limit allows one search per product; the others get all queries.
-    for (const q of name === "openverse" ? queries.slice(0, 1) : queries) {
+    for (const q of queries.slice(0, LIMIT[name])) {
       try {
         lists.push((await fn(q)).filter((c) => !rejected.has(c.url) && !NOT_IT.test(c.title)));
       } catch (e) {
@@ -105,9 +114,9 @@ for (const slug of wanted) {
   for (let k = 0; picked.length < PER_PRODUCT && lists.some((l) => l.length > k); k++)
     for (const l of lists) if (l[k] && !seen.has(l[k].url) && picked.length < PER_PRODUCT) seen.add(l[k].url) && picked.push(l[k]);
   out[slug] = picked;
+  save();
   console.log(`[${i}/${wanted.length}] ${p.name}: ${picked.length} candidate(s) (${queries.join(" | ")})`);
 }
-fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(OUT, "candidates.json"), JSON.stringify(out, null, 1));
-fs.writeFileSync(path.join(OUT, "names.json"), JSON.stringify(Object.fromEntries(Object.keys(out).map((slug) => [slug, catalog.get(slug).name])), null, 1));
+save();
+fs.writeFileSync(path.join(OUT, "names.json"), JSON.stringify(Object.fromEntries(Object.keys(out).map((slug) => [slug, catalog.get(slug)?.name ?? slug])), null, 1));
 console.log(`${Object.values(out).filter((l) => l.length).length} of ${wanted.length} products have candidates; ${Object.values(out).flat().length} photos in all.`);

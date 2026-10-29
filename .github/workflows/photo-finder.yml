@@ -4,8 +4,15 @@ name: Photo finder
 # when their free API keys are added as repository secrets PEXELS_API_KEY / UNSPLASH_ACCESS_KEY)
 # for the products in supabase/catalog/photo-wanted.txt, and publishes contact sheets of up to six
 # candidates per product to the photo-candidates branch for a person to choose from.
+# A run that runs out of time still publishes what it found; the next run continues from there
+# (tick "start over" to search every product again).
 on:
   workflow_dispatch:
+    inputs:
+      fresh:
+        description: "Start over (search every product again)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,17 +30,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Continue from the last run
+        if: ${{ !inputs.fresh }}
+        run: |
+          mkdir -p photo-finder
+          if git fetch -q origin photo-candidates 2>/dev/null; then git show origin/photo-candidates:candidates.json > photo-finder/candidates.json || rm -f photo-finder/candidates.json; fi
       - name: Find candidates
+        timeout-minutes: 90
+        continue-on-error: true
         env:
+          FRESH: ${{ inputs.fresh && '1' || '' }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: node scripts/photos/find.mjs
       - name: Contact sheets
+        if: always()
         run: |
           pip install -q pillow
           python3 scripts/photos/candidate-sheets.py photo-finder/candidates.json /tmp/sheets
           cp photo-finder/candidates.json photo-finder/names.json /tmp/sheets/
       - name: Publish to the photo-candidates branch
+        if: always()
         run: |
           cd /tmp/sheets
           git init -q -b photo-candidates
