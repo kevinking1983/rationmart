@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createAiApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createAiApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 
 import { supabase } from "./supabase";
@@ -21,6 +21,8 @@ export const reports = createReportsApi(supabase);
 export const ai = createAiApi(supabase);
 /** Customer words (Telugu/Hindi), item names, ration plan staples and freshness rules. */
 export const usp = createUspApi(supabase);
+/** The starting listings per section (active and backup), and filling a location from them. */
+export const defaultLists = createDefaultListsApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

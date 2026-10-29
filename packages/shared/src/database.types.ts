@@ -1301,6 +1301,34 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"default_lists": {
+                  Row: {
+                    "note": string | null,"section": string,"slot": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "note"?: string | null,"section": string,"slot": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "note"?: string | null,"section"?: string,"slot"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"default_list_items": {
+                  Row: {
+                    "listed": boolean,"price_override": number | null,"product_id": string,"section": string,"slot": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "listed"?: boolean,"price_override"?: number | null,"product_id": string,"section": string,"slot": string
+                  }
+                  Update: {
+                    "listed"?: boolean,"price_override"?: number | null,"product_id"?: string,"section"?: string,"slot"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stores": {
                   Row: {
                     "address": string,"assign_radius_m": number,"auto_assign_riders": boolean,"brand_id": string,"closes_at": string,"code": string,"confirm_minutes": number,"contact_phone": string | null,"created_at": string,"delivery_fee": number,"delivery_mode": string,"free_delivery_above": number,"gstin": string | null,"id": string,"is_open": boolean,"kind": string,"lat": number,"lng": number,"location": unknown | null,"min_order_amount": number,"name": string,"opens_at": string,"order_mode": string,"promised_minutes": number,"service_area": unknown | null,"service_radius_m": number,"slot_days": number,"slot_lead_days": number
@@ -1361,6 +1389,21 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"partner_fill_default_list":
+{ Args: { "p_store_id": string }; Returns: number
+                           },
+"location_default_list":
+{ Args: { "p_store_id": string }; Returns: Json
+                           },
+"admin_update_default_list":
+{ Args: { "p_section": string; "p_slot": string; "p_product_ids": string[]; "p_action": string; "p_value"?: number }; Returns: Json
+                           },
+"admin_replace_default_list":
+{ Args: { "p_section": string; "p_slot": string; "p_source": string; "p_store_id"?: string; "p_from_section"?: string; "p_from_slot"?: string }; Returns: number
+                           },
+"admin_default_lists":
+{ Args: never; Returns: Json
+                           },
 "admin_add_bill_photo":
 { Args: { "p_po_id": string; "p_path": string }; Returns: string
                            },

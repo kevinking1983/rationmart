@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { ListingManager } from "@/components/listing-manager";
@@ -9,8 +10,8 @@ import { KIND_LABEL, admin, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 
 /**
- * Admins: the inventory of any one location (dark store, godown or B2B shop). Each starts with
- * the RATION catalogue at RATION's prices; change what it offers, its prices and stock here.
+ * Admins: the inventory of any one location (dark store, godown or B2B shop). Each starts from its
+ * section's default list; change what it offers, its prices and stock here.
  */
 export default function InventoryPage() {
   const globalStore = useAuth((s) => s.storeId);
@@ -27,8 +28,8 @@ export default function InventoryPage() {
         <div className="flex-1">
           <h1 className="text-2xl font-bold">Inventory</h1>
           <p className="text-sm text-muted">
-            Each location has its own inventory: what it offers, at what price and with how much stock. Every location starts with the RATION catalogue at RATION&apos;s
-            prices; change it here. Stock changes are recorded in the stock register.
+            Each location has its own inventory: what it offers, at what price and with how much stock. Every location starts from its section&apos;s{" "}
+            <Link href="/inventory/default-lists" className="text-primary hover:underline">default list</Link> (the whole RATION catalogue while that list is empty); change it here. Stock changes are recorded in the stock register.
           </p>
         </div>
         <Select label="Location" value={store.id} onChange={(e) => setPicked(e.target.value)}>

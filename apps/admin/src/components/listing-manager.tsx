@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 import { useListing } from "@/components/listing";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
-import { admin, describeWorkError, partner, qk } from "@/lib/api";
+import { admin, defaultLists, describeWorkError, partner, qk } from "@/lib/api";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -341,6 +341,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
     void qc.invalidateQueries({ queryKey: qk.products });
     void qc.invalidateQueries({ queryKey: qk.stockMovements(storeId) });
     void qc.invalidateQueries({ queryKey: qk.inventory(storeId) });
+    void qc.invalidateQueries({ queryKey: ["location-default-list", storeId] });
   };
 
   // Department › category › sub category of every product, in this location's names.
@@ -401,9 +402,15 @@ export function ListingManager({ store }: { store: ListingStore }) {
     onSuccess: (n) => { setMessage({ text: `${n} RATION product${n === 1 ? "" : "s"} added at RATION's price, with no stock.`, tone: "success" }); refresh(); },
     onError: (e) => setMessage({ text: describeWorkError(e), tone: "danger" }),
   });
+  const fromList = useQuery({ queryKey: ["location-default-list", storeId], queryFn: () => defaultLists.forLocation(storeId) });
+  const fillList = useMutation({
+    mutationFn: () => defaultLists.fillLocation(storeId),
+    onSuccess: (n) => { setMessage({ text: `${n} product${n === 1 ? "" : "s"} added from the default list, with its prices and no stock.`, tone: "success" }); refresh(); },
+    onError: (e) => setMessage({ text: describeWorkError(e), tone: "danger" }),
+  });
   const clear = useMutation({
     mutationFn: () => partner.clearListing(storeId),
-    onSuccess: (r) => { setSelected(new Set()); setMessage({ text: `Cleared: ${r.changed} product${r.changed === 1 ? "" : "s"} removed${r.skipped ? `; ${r.skipped} kept because open orders hold them` : ""}. Add products back with Add all RATION products, or upload a spreadsheet.`, tone: "success" }); refresh(); },
+    onSuccess: (r) => { setSelected(new Set()); setMessage({ text: `Cleared: ${r.changed} product${r.changed === 1 ? "" : "s"} removed${r.skipped ? `; ${r.skipped} kept because open orders hold them` : ""}. Add products back from the default list, with Add all RATION products, or by uploading a spreadsheet.`, tone: "success" }); refresh(); },
     onError: (e) => setMessage({ text: describeWorkError(e), tone: "danger" }),
   });
   const askClear = () => {
@@ -506,6 +513,11 @@ export function ListingManager({ store }: { store: ListingStore }) {
         {missing > 0 ? (
           <Button size="sm" variant="secondary" loading={fill.isPending} onClick={() => confirm(`Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory (including any removed before)? They are offered at RATION's price with no stock.`) && fill.mutate()}>
             + Add all {missing} RATION products not here
+          </Button>
+        ) : null}
+        {fromList.data?.missing ? (
+          <Button size="sm" variant="secondary" loading={fillList.isPending} onClick={() => confirm(`Add the ${fromList.data.missing} product${fromList.data.missing === 1 ? "" : "s"} on the ${shop ? "B2B" : store.kind === "godown" ? "2-day" : "10-minute"} default list that this inventory does not have? They come with the list's price and offered setting, and no stock. Products already here stay as they are.`) && fillList.mutate()}>
+            + Add {fromList.data.missing} from the default list
           </Button>
         ) : null}
         <Button size="sm" variant="danger" loading={clear.isPending} disabled={!all.length} onClick={askClear}>Clear all</Button>

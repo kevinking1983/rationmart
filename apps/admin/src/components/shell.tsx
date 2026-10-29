@@ -20,6 +20,7 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/", "Dashboard"],
       ["/orders", "Orders"],
       ["/inventory", "Inventory"],
+      ["/inventory/default-lists", "Default lists"],
       ["/stock", "Stock register"],
       ["/stock/batches", "Batches and expiry"],
       ["/stock/checks", "Stock checks"],
