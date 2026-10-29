@@ -35,15 +35,15 @@ every pending photo, so a broken link shows up there as a failed tile.
 | Unique representative images required (generic and unbranded image groups) | 219 |
 | — of which variety-specific | 66 |
 | Unique branded images required (one per branded listing) | 1040 |
-| Representative image groups already covered | 138 |
-| Representative images in use (distinct photos) | 137 |
+| Representative image groups already covered | 148 |
+| Representative images in use (distinct photos) | 147 |
 | Branded listings with a linked pack shot | 295 |
 | — of which pack size also matched (high confidence) | 34 |
 | — sharing one photo with another listing (other size of the same pack; check) | 16 |
-| Additional representative images still needed | 81 |
+| Additional representative images still needed | 71 |
 | Missing branded images (no authentic pack shot yet) | 745 |
-| Distinct photos in use, all listings | 424 |
-| Image reuse (listings covered per distinct photo) | 443 listings on 424 photos, 4.3% reuse |
+| Distinct photos in use, all listings | 434 |
+| Image reuse (listings covered per distinct photo) | 454 listings on 434 photos, 4.4% reuse |
 
 ## C. Complete image mapping
 
@@ -54,18 +54,18 @@ plus licence/credit, image kind, specification-dependent reason and priority.
 
 | Collection status | Listings | Meaning |
 |---|---|---|
-| LINKED | 443 | Licensed photo recorded (416 approved, 26 awaiting a person, 1 not yet reviewed) |
-| NEEDS_NEW_SOURCE | 53 | Generic or unbranded; no free representative photo found yet |
+| LINKED | 454 | Licensed photo recorded (416 approved, 26 awaiting a person, 12 not yet reviewed) |
+| NEEDS_NEW_SOURCE | 42 | Generic or unbranded; no free representative photo found yet |
 | VARIANT_MISMATCH | 34 | A variety that looks different from the listing whose photo it would share; needs its own |
 | MANUAL_VERIFICATION_REQUIRED | 745 | Branded; no authentic pack shot in open sources. Needs a brand or distributor asset or an own photo |
 
-Sources in use: Wikimedia Commons (148), Open Food Facts (224), Open Products Facts (11), Open Beauty Facts (60).
+Sources in use: Wikimedia Commons (159), Open Food Facts (224), Open Products Facts (11), Open Beauty Facts (60).
 
 | Department › Category | Listings | With photo | Coverage | Branded still missing |
 |---|---|---|---|---|
 | Grocery & Kitchen › Atta, Rice & Dal | 92 | 29 | 31.5% | 56 |
 | Grocery & Kitchen › Dairy, Bread & Eggs | 62 | 28 | 45.2% | 34 |
-| Grocery & Kitchen › Vegetables & Fruits | 214 | 134 | 62.6% | 9 |
+| Grocery & Kitchen › Vegetables & Fruits | 214 | 145 | 67.8% | 9 |
 | Grocery & Kitchen › Oil, Ghee & Masala | 77 | 31 | 40.3% | 45 |
 | Grocery & Kitchen › Bakery & Biscuits | 48 | 12 | 25% | 36 |
 | Grocery & Kitchen › Dry Fruits & Cereals | 62 | 21 | 33.9% | 41 |
@@ -89,9 +89,9 @@ Sources in use: Wikimedia Commons (148), Open Food Facts (224), Open Products Fa
 
 ## E. Collection priority
 
-1. **Generic images that can cover listings** (53): Tender Lady Finger, Lady Finger, Green Capsicum, French Beans, Broad Beans, Cabbage, Bottle Gourd, Bitter Gourd, Sponge Gourd, Spinach, Amaranth Leaves, Papaya, …
+1. **Generic images that can cover listings** (42): Tender Lady Finger, Lady Finger, Green Capsicum, French Beans, Broad Beans, Cabbage, Bottle Gourd, Bitter Gourd, Sponge Gourd, Spinach, Amaranth Leaves, Papaya, …
 2. **Varieties needing their own photo** (34): Baby Potato, Red Potato, Red Carrot, Compact Cauliflower, Round Bottle Gourd, Baby Beetroot, Orange Sweet Potato, Nendran Banana, Black Seedless Grapes, Ganesh Pomegranate, Red Lady Papaya, Kew Pineapple, …
-3. **Linked photos awaiting a visual audit or a person's decision** (27): Robusta Banana, Alphonso Mango, Indian Pear, Custard Apple, Red Dragon Fruit, Sambar Vegetable Mix, Rose Bunch, Tuberose Bunch, Litchi, Organic Toor Dal (Loose), 24 Mantra Organic Jowar (24 Mantra Organic), Figaro Olive Oil (Figaro), …
+3. **Linked photos awaiting a visual audit or a person's decision** (38): Robusta Banana, Alphonso Mango, Indian Pear, Custard Apple, Red Dragon Fruit, Sambar Vegetable Mix, Rose Bunch, Tuberose Bunch, Litchi, Yam (Loose), Tindora (Loose), Knol-Khol (Loose), …
 4. **Remaining branded listings without a pack shot** (458), staples first: Pillsbury Whole Wheat Atta (Pillsbury), Pillsbury Specialty Wheat Flour (Pillsbury), Fortune Sona Masoori Rice (Fortune), bb Royal Kolam Rice (bb Royal), India Gate Brown Rice (India Gate), Double Horse Idli Rice (Double Horse), bb Royal Idli Rice (bb Royal), Fortune Toor Dal (Fortune), Fortune Moong Dal (Fortune), Tata Sampann Masoor Dal (Tata Sampann), Fortune Masoor Dal (Fortune), Fortune Urad Dal (Fortune), …
 5. **Specification-dependent branded listings without a pack shot** (287): cosmetics, cleaners and repellents, appliances, hygiene and organic products, where only the exact product image will do.
 
@@ -100,14 +100,14 @@ Sources in use: Wikimedia Commons (148), Open Food Facts (224), Open Products Fa
 | | Count |
 |---|---|
 | Total listings | 1275 |
-| Covered by a linked photo | 443 (34.7%) |
-| — representative photography (generic and unbranded) | 148 |
+| Covered by a linked photo | 454 (35.6%) |
+| — representative photography (generic and unbranded) | 159 |
 | — branded pack shots | 295 |
-| Missing photos | 832 |
+| Missing photos | 821 |
 | Brand mismatches (generic or other-brand photo on a branded listing) | 0 |
-| Visual audit pending | 1 |
+| Visual audit pending | 12 |
 | Visually approved | 416 |
 | Needs a person to decide | 26 |
 | Photos rejected on review so far (never shown again for that listing) | 454 |
 
-Not complete: 832 listings have no photo, and 1 linked photos still await a visual audit.
+Not complete: 821 listings have no photo, and 12 linked photos still await a visual audit.

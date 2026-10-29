@@ -3986,6 +3986,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:Amaranthus_tricolor0.jpg",
   "source": "wikimedia"
  },
+ "wiki:Amorphophallus paeoniifolius": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Amorphophallus_Paeoniifolius_g.jpg/500px-Amorphophallus_Paeoniifolius_g.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: J A Forbes, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Amorphophallus_Paeoniifolius_g.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Annona squamosa": {
   "miss": true
  },
@@ -3994,6 +4000,12 @@
  },
  "wiki:Asparagus": {
   "miss": true
+ },
+ "wiki:Atta flour": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Atta_flour.jpg/500px-Atta_flour.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Nga Ahorangi, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Atta_flour.jpg",
+  "source": "wikimedia"
  },
  "wiki:Avocado": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Persea_americana_fruit_2.JPG/500px-Persea_americana_fruit_2.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -4148,6 +4160,9 @@
   "page": "https://commons.wikimedia.org/wiki/File:Tomates_cerises_Luc_Viatour.jpg",
   "source": "wikimedia"
  },
+ "wiki:Chickpea": {
+  "miss": true
+ },
  "wiki:Chili pepper": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Madame_Jeanette_and_other_chillies.jpg/500px-Madame_Jeanette_and_other_chillies.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Takeaway, CC BY-SA 4.0, via Wikimedia Commons",
@@ -4164,6 +4179,12 @@
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Citrus_limetta.jpeg/500px-Citrus_limetta.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Unknown author, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Citrus_limetta.jpeg",
+  "source": "wikimedia"
+ },
+ "wiki:Coccinia grandis": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Coccinia_grandis_fruit.jpg/500px-Coccinia_grandis_fruit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Tauʻolunga, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Coccinia_grandis_fruit.jpg",
   "source": "wikimedia"
  },
  "wiki:Coconut": {
@@ -4194,6 +4215,12 @@
   "url": "https://upload.wikimedia.org/wikipedia/commons/1/13/Coriandrum_sativum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-193.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
   "credit": "Photo: Franz Eugen Köhler, Köhler's Medizinal-Pflanzen, Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Coriandrum_sativum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-193.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Corn on the cob": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/CookedCornOnTheCob.JPG/500px-CookedCornOnTheCob.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Jonathunder, CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:CookedCornOnTheCob.JPG",
   "source": "wikimedia"
  },
  "wiki:Cornmeal": {
@@ -4254,6 +4281,12 @@
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Illustration_Trigonella_foenum-graecum0_clean.jpg/500px-Illustration_Trigonella_foenum-graecum0_clean.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Prof. Dr. Otto Wilhelm Thomé derivative work: Ninjatacoshell (talk), Public domain, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Illustration_Trigonella_foenum-graecum0_clean.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Frozen vegetables": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Shelf_of_packs_of_frozen_vegetables.jpg/500px-Shelf_of_packs_of_frozen_vegetables.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Unknown author, Public domain, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Shelf_of_packs_of_frozen_vegetables.jpg",
   "source": "wikimedia"
  },
  "wiki:Fruit salad": {
@@ -4346,6 +4379,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:Illicium_verum_1zz.jpg",
   "source": "wikimedia"
  },
+ "wiki:Jackfruit": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/The_jackfruit_is_holding_on_to_the_tree.jpg/500px-The_jackfruit_is_holding_on_to_the_tree.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: This work was made by Tushar Hossain and released under the license(s) stated be, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:The_jackfruit_is_holding_on_to_the_tree.jpg",
+  "source": "wikimedia"
+ },
  "wiki:Jasminum sambac": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Arabian_jasmin%2C_Tunisia_2010.jpg/500px-Arabian_jasmin%2C_Tunisia_2010.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Habib M'henni, CC BY-SA 3.0, via Wikimedia Commons",
@@ -4368,6 +4407,12 @@
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Actinidia_fruits.jpg/500px-Actinidia_fruits.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Crowhurst et al., CC BY-SA 3.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Actinidia_fruits.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Kohlrabi": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Brassica_oleracea_var._gongylodes_%28kohlrabi%29.jpg/500px-Brassica_oleracea_var._gongylodes_%28kohlrabi%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Unknown, CC0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Brassica_oleracea_var._gongylodes_(kohlrabi).jpg",
   "source": "wikimedia"
  },
  "wiki:Lablab": {
@@ -4457,6 +4502,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:DrumstickFlower.jpg",
   "source": "wikimedia"
  },
+ "wiki:Mung bean": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Mung_beans_%28Vigna_radiata%29.jpg/500px-Mung_beans_%28Vigna_radiata%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Ivar Leidus, CC BY-SA 4.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Mung_beans_(Vigna_radiata).jpg",
+  "source": "wikimedia"
+ },
  "wiki:Muskmelon": {
   "miss": true
  },
@@ -4539,6 +4590,12 @@
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Fuyu_persimmon_fruits%2C_one_cut_open.jpg/500px-Fuyu_persimmon_fruits%2C_one_cut_open.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: Frank Schulenburg, CC BY-SA 4.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Fuyu_persimmon_fruits,_one_cut_open.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Phyllanthus emblica": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Phyllanthus_officinalis.jpg/500px-Phyllanthus_officinalis.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: L. Shyamal, CC BY 2.5, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Phyllanthus_officinalis.jpg",
   "source": "wikimedia"
  },
  "wiki:Pigeon pea": {
@@ -4653,6 +4710,12 @@
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Shiitakegrowing.jpg/500px-Shiitakegrowing.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "credit": "Photo: frankenstoen from Portland, Oregon, CC BY 2.0, via Wikimedia Commons",
   "page": "https://commons.wikimedia.org/wiki/File:Shiitakegrowing.jpg",
+  "source": "wikimedia"
+ },
+ "wiki:Sona Masuri": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Sona-masuri.jpg/500px-Sona-masuri.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "credit": "Photo: Sanjay Acharya (Sanjay ach at en.wikipedia), CC BY-SA 3.0, via Wikimedia Commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Sona-masuri.jpg",
   "source": "wikimedia"
  },
  "wiki:Sorbet": {
