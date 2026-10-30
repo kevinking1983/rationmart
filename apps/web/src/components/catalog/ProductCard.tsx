@@ -4,6 +4,7 @@ import type { LocalLang, Product } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 
 import { uspApi } from "@/lib/api";
 import { useNameLang } from "@/stores/language";
@@ -18,6 +19,8 @@ export const isOutOfStock = (p: Pick<Product, "available" | "orderable">) => p.o
 export const discountPercent = (p: Pick<Product, "mrp" | "price">) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
 
 export function ProductImage({ uri, alt, size = 160, className = "", outOfStock }: { uri?: string | null; alt: string; size?: number; className?: string; outOfStock?: boolean }) {
+  // A photo link that stops loading shows the placeholder, not a broken image.
+  const [failed, setFailed] = useState<string | null>(null);
   if (outOfStock) {
     return (
       <span className="relative inline-block" style={{ width: size, height: size }}>
@@ -26,14 +29,14 @@ export function ProductImage({ uri, alt, size = 160, className = "", outOfStock 
       </span>
     );
   }
-  if (!uri) {
+  if (!uri || failed === uri) {
     return (
       <div className={`grid place-items-center rounded-xl bg-primary-tint text-primary-light ${className}`} style={{ width: size, height: size }} aria-hidden>
         <svg width={size * 0.4} height={size * 0.4} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 9h18l-1.5 11h-15L3 9Zm4 0 3-6m7 6-3-6" /></svg>
       </div>
     );
   }
-  return <Image src={uri} alt={alt} width={size} height={size} className={`rounded-xl object-cover ${className}`} style={{ width: size, height: size }} unoptimized />;
+  return <Image src={uri} alt={alt} width={size} height={size} className={`rounded-xl object-cover ${className}`} style={{ width: size, height: size }} unoptimized onError={() => setFailed(uri)} />;
 }
 
 export function AddButton({ product, compact }: { product: Product; compact?: boolean }) {

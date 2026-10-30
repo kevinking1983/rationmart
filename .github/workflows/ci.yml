@@ -107,6 +107,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/order-rider.sql
       - name: Products on hold kept off the active default lists
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/hold-list.sql
+      - name: Category covers from the location's own products
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/category-covers.sql
 
   e2e:
     name: End-to-end on the open-source stack

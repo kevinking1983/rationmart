@@ -14,7 +14,8 @@ import * as lib from "./lib.mjs";
 const OUT = path.join(lib.ROOT, "photo-check");
 const urls = new Map(); // url -> Set of slugs (or "category:<slug>")
 const add = (url, who) => {
-  if (!/^https:\/\//.test(url ?? "")) return;
+  // Credit lines carry the author's page (flickr.com/photos/..., commons.wikimedia.org/wiki/...): not photos.
+  if (!/^https:\/\//.test(url ?? "") || /^https:\/\/(www\.flickr\.com|commons\.wikimedia\.org\/wiki)\//.test(url)) return;
   if (!urls.has(url)) urls.set(url, new Set());
   urls.get(url).add(who);
 };

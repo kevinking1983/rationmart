@@ -1,5 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
+import { useState } from "react";
 import { StyleSheet, Text, View, type ImageStyle, type StyleProp } from "react-native";
 
 import { colors, radius } from "@/constants/theme";
@@ -14,6 +15,8 @@ interface Props {
 
 /** Product photo with a brand-tinted placeholder when the catalog has no image yet. */
 export function ProductImage({ uri, size = 96, style, outOfStock }: Props) {
+  // A photo link that stops loading shows the placeholder, not an empty box.
+  const [failed, setFailed] = useState<string | null>(null);
   if (outOfStock) {
     return (
       <View style={[{ width: size, height: size }, style]}>
@@ -27,14 +30,14 @@ export function ProductImage({ uri, size = 96, style, outOfStock }: Props) {
       </View>
     );
   }
-  if (!uri) {
+  if (!uri || failed === uri) {
     return (
       <View style={[styles.placeholder, { width: size, height: size }, style]}>
         <Ionicons name="basket-outline" size={size * 0.4} color={colors.primaryLight} />
       </View>
     );
   }
-  return <Image source={{ uri }} style={[{ width: size, height: size, borderRadius: radius.md }, style]} contentFit="cover" transition={150} recyclingKey={uri} />;
+  return <Image source={{ uri }} style={[{ width: size, height: size, borderRadius: radius.md }, style]} contentFit="cover" transition={150} recyclingKey={uri} onError={() => setFailed(uri)} />;
 }
 
 const styles = StyleSheet.create({

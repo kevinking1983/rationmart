@@ -1,5 +1,6 @@
 import { Image } from "expo-image";
 import { router } from "expo-router";
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Typography } from "@/components/ui";
@@ -18,6 +19,7 @@ interface Props {
 
 export function CategoryTile({ category, width, icon, sub, label }: Props) {
   const size = width - spacing.sm * 2;
+  const [failed, setFailed] = useState<string | null>(null);
   return (
     <Pressable
       accessibilityRole="button"
@@ -26,7 +28,7 @@ export function CategoryTile({ category, width, icon, sub, label }: Props) {
       style={[styles.tile, { width }]}
     >
       <View style={[styles.image, { width: size, height: size }]}>
-        {category.image_url ? <Image source={{ uri: category.image_url }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Typography style={{ fontSize: size * 0.4 }}>{icon ?? "🛍️"}</Typography>}
+        {category.image_url && failed !== category.image_url ? <Image source={{ uri: category.image_url }} style={StyleSheet.absoluteFill} contentFit="cover" onError={() => setFailed(category.image_url)} /> : <Typography style={{ fontSize: size * 0.4 }}>{icon ?? "🛍️"}</Typography>}
       </View>
       <Typography variant="caption" weight="medium" center numberOfLines={2} style={styles.name}>{label ?? category.name}</Typography>
     </Pressable>
