@@ -171,7 +171,7 @@ function OrderDetail() {
           {isCancellableStatus(o.status) ? <Button variant="secondary" size="sm" className="mt-4" loading={cancel.isPending} onClick={() => confirm("Cancel this order? Any payment will be refunded.") && cancel.mutate()}>Cancel order</Button> : null}
         </Card>
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? (
-          <LiveMap riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
+          <LiveMap orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
         ) : null}
         <Card>
           <h2 className="font-semibold">Delivering to</h2>

@@ -1389,6 +1389,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"order_rider":
+{ Args: { "p_order_id": string }; Returns: Json
+                           },
 "partner_apply_default_list":
 { Args: { "p_store_id": string; "p_mode": string }; Returns: Json
                            },

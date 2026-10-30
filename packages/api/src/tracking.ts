@@ -8,11 +8,29 @@ export interface RiderPosition {
   updated_at: string;
 }
 
+/** The delivery partner on a customer's order (database order_rider). Phone, photo and delivery count only while the order is active. */
+export interface OrderRider {
+  first_name: string;
+  avatar_url: string | null;
+  phone: string | null;
+  deliveries: number | null;
+  /** The rider has the order (picked up, on the way or delivered). */
+  picked_up: boolean;
+  store: { name: string; lat: number; lng: number } | null;
+}
+
 /**
  * Live rider position for an order. RLS only returns a rider's row to the customer whose
  * active order (picked_up / out_for_delivery) that rider carries, to staff, or to the rider.
  */
 export const createTrackingApi = (client: Client) => ({
+  /** Who is delivering this order, from the moment a rider is assigned; null before. */
+  orderRider: async (orderId: string): Promise<OrderRider | null> => {
+    const { data, error } = await client.rpc("order_rider", { p_order_id: orderId });
+    if (error) throw error;
+    return (data as unknown as OrderRider | null) ?? null;
+  },
+
   getRiderPosition: async (riderId: string): Promise<RiderPosition | null> => {
     const { data, error } = await client.from("rider_locations").select("rider_id, lat, lng, heading, updated_at").eq("rider_id", riderId).maybeSingle();
     if (error) throw error;

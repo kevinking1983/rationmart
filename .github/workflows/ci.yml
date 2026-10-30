@@ -103,6 +103,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/usp.sql
       - name: Default lists per section
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/default-lists.sql
+      - name: Rider details on the customer's order
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/order-rider.sql
 
   e2e:
     name: End-to-end on the open-source stack

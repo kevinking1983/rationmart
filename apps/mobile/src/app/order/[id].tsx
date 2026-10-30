@@ -280,7 +280,7 @@ export default function OrderScreen() {
           </View>
 
           {isActive(o.status) && !reviewing ? (
-            <MapOrFallback riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
+            <MapOrFallback orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
           ) : null}
 
           <View style={styles.card}>
