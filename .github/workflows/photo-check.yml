@@ -1,0 +1,30 @@
+name: Photo link check
+
+# Loads every catalogue photo link the way a browser would and publishes the ones that do not load
+# (report.md, report.json) to the photo-check branch.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check links
+        run: node scripts/photos/check-links.mjs
+      - name: Publish to the photo-check branch
+        if: always()
+        run: |
+          cd photo-check
+          cat report.md >> "$GITHUB_STEP_SUMMARY" || true
+          git init -q -b photo-check
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Photo link check (${GITHUB_SHA})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" photo-check
