@@ -9,6 +9,7 @@ the candidate's url, credit and licence, so the chosen ones can be recorded.
 import json
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
 
@@ -31,14 +32,28 @@ def font(size):
 
 def fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=20) as r:
         return Image.open(BytesIO(r.read())).convert("RGB")
+
+
+def fetch_thumb(c):
+    """The candidate's thumbnail at cell size, or None when it cannot be loaded."""
+    try:
+        im = fetch(c.get("thumb") or c["url"])
+        im.thumbnail((CELL - 8, CELL - 8))
+        return im
+    except Exception:
+        return None
 
 
 OUT.mkdir(parents=True, exist_ok=True)
 data = json.loads(CANDIDATES.read_text())
 names = json.loads((CANDIDATES.parent / "names.json").read_text()) if (CANDIDATES.parent / "names.json").exists() else {}
 rows = [(slug, c) for slug, c in data.items() if c]
+# Download every thumbnail first, eight at a time (one at a time took over an hour).
+wanted = [c for _, cands in rows for c in cands[:COLS]]
+with ThreadPoolExecutor(max_workers=8) as pool:
+    thumbs = dict(zip((c["url"] for c in wanted), pool.map(fetch_thumb, wanted)))
 small, big = font(11), font(14)
 index, sheet = [], 0
 for start in range(0, len(rows), ROWS):
@@ -51,11 +66,10 @@ for start in range(0, len(rows), ROWS):
         d.text((6, y0 + 3), f"Row {r + 1}: {names.get(slug, slug)}  ({slug})", fill="white", font=big)
         for k, c in enumerate(cands[:COLS]):
             x, y = k * CELL, y0 + 22
-            try:
-                im = fetch(c.get("thumb") or c["url"])
-                im.thumbnail((CELL - 8, CELL - 8))
+            im = thumbs.get(c["url"])
+            if im is not None:
                 canvas.paste(im, (x + (CELL - im.width) // 2, y + (CELL - im.height) // 2))
-            except Exception:
+            else:
                 d.text((x + 10, y + CELL // 2), "could not load", fill="red", font=small)
             d.text((x + 4, y + CELL + 2), f"{LETTERS[k]}. {c['source']}", fill="black", font=big)
             d.text((x + 4, y + CELL + 20), (c.get("license") or "")[:38], fill="#666666", font=small)
