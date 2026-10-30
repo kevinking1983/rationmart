@@ -2,7 +2,7 @@
 Grocery & Kitchen,Vegetables & Fruits,All (Sub-Categories),Fresh vegetables,tomato; onion; potato; brinjal; okra; gourds; greens,Unbranded only,0,,Fresh loose by weight,,0,0,0
 Grocery & Kitchen,Vegetables & Fruits,All (Sub-Categories),Fresh fruits,apple; banana; grapes; orange; mango; guava; pomegranate,Unbranded only,0,,Fresh loose by weight,,0,0,0
 Grocery & Kitchen,Vegetables & Fruits,All (Sub-Categories),"Exotics, herbs, sprouts, flowers, organic, seasonal and frozen produce",,Branded + unbranded,3,Safal; Sumeru; McCain,Fresh loose; washed/cut packs; frozen packs,,0,0,0
-Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Potato,regular; baby; red,Generic,0,,Loose fresh,,3,2,1
+Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Potato,regular; baby; red,Generic,0,,Loose fresh,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Onion,red; white; small/sambar,Generic,0,,Loose fresh,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Tomato,local/desi; hybrid; cherry,Generic,0,,Loose fresh,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Brinjal/eggplant,long purple; round purple; green,Generic,0,,Loose fresh,,3,3,0
@@ -10,18 +10,18 @@ Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Lady finger/okra,tender g
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Carrot,orange; red; baby,Generic,0,,Loose fresh,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Cucumber,local; English; mini,Generic,0,,Loose fresh,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Capsicum,green; red; yellow,Generic,0,,Loose fresh,,3,3,0
-Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Beans,French; cluster; broad,Generic,0,,Loose fresh,,3,1,2
+Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Beans,French; cluster; broad,Generic,0,,Loose fresh,,3,2,1
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Cabbage,green; purple,Generic,0,,Loose fresh,,2,2,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Cauliflower,regular; compact,Generic,0,,Loose fresh,,2,1,1
-Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Bottle gourd/lauki,long; round,Generic,0,,Loose fresh,,2,1,1
+Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Bottle gourd/lauki,long; round,Generic,0,,Loose fresh,,2,2,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Bitter gourd/karela,regular; small,Generic,0,,Loose fresh,,2,1,1
-Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Ridge gourd/turai,ridge; sponge gourd,Generic,0,,Loose fresh,,2,1,1
+Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Ridge gourd/turai,ridge; sponge gourd,Generic,0,,Loose fresh,,2,2,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Pumpkin,yellow; green,Generic,0,,Loose fresh,,2,2,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Beetroot,regular; baby,Generic,0,,Loose fresh,,2,1,1
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Radish,white; red,Generic,0,,Loose fresh,,2,2,0
-Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Sweet potato,orange flesh; white flesh,Generic,0,,Loose fresh,,2,1,1
+Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Sweet potato,orange flesh; white flesh,Generic,0,,Loose fresh,,2,2,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Peas,green in-pod; shelled,Branded + unbranded,1,Safal,Loose fresh; shelled packs,,2,2,0
-Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Leafy vegetables,spinach; amaranth; fenugreek,Generic,0,,Loose bunches,,3,1,2
+Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Leafy vegetables,spinach; amaranth; fenugreek,Generic,0,,Loose bunches,,3,2,1
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Other vegetables,drumstick; raw banana; raw papaya; yam; colocasia; tindora; knol-khol,Generic,0,,Loose fresh,,6,6,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Fruits,Apple,Kashmiri; Fuji; Granny Smith,Generic,0,,Loose fresh,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Fruits,Banana,Robusta; Yelakki; Nendran,Generic,0,,Loose fresh,,3,2,1
@@ -59,18 +59,18 @@ Grocery & Kitchen,Vegetables & Fruits,Coriander & Others,Garlic,Indian; large-cl
 Grocery & Kitchen,Vegetables & Fruits,Coriander & Others,Lemongrass,fresh stalks,Generic,0,,Fresh bunch,,1,0,1
 Grocery & Kitchen,Vegetables & Fruits,Coriander & Others,Leaf herbs,basil; parsley; dill,Generic,0,,Fresh bunch,,2,2,0
 Grocery & Kitchen,Vegetables & Fruits,Coriander & Others,Spring onion,regular,Generic,0,,Fresh bunch,,1,1,0
-Grocery & Kitchen,Vegetables & Fruits,Freshly Cut & Sprouts,Cut vegetables,mixed curry; stir-fry; sambar,Generic,0,,Unbranded hygienically packed,,3,1,2
+Grocery & Kitchen,Vegetables & Fruits,Freshly Cut & Sprouts,Cut vegetables,mixed curry; stir-fry; sambar,Generic,0,,Unbranded hygienically packed,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Freshly Cut & Sprouts,Cut fruits,watermelon; papaya; pineapple,Generic,0,,Unbranded hygienically packed,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Freshly Cut & Sprouts,Fruit bowls,mixed seasonal; tropical,Generic,0,,Unbranded hygienically packed,,2,2,0
 Grocery & Kitchen,Vegetables & Fruits,Freshly Cut & Sprouts,Sprouts,green gram/moong; matki/moth; mixed,Generic,0,,Unbranded packed,,4,3,1
 Grocery & Kitchen,Vegetables & Fruits,Freshly Cut & Sprouts,Sprout-ready pulses,moong; black chana,Branded + unbranded,2,Tata Sampann; 24 Mantra Organic,Loose/sorted raw grains,Yes,3,0,3
 Grocery & Kitchen,Vegetables & Fruits,Freshly Cut & Sprouts,Peeled ingredients,garlic; shallots; grated coconut,Generic,0,,Unbranded hygienically packed,,3,2,1
-Grocery & Kitchen,Vegetables & Fruits,Trusted Organics,Organic vegetables,tomato; potato; leafy greens,Branded + unbranded,2,24 Mantra Organic; Organic Tattva,"Certified organic fresh produce, supplier-identified",Yes,3,2,1
+Grocery & Kitchen,Vegetables & Fruits,Trusted Organics,Organic vegetables,tomato; potato; leafy greens,Branded + unbranded,2,24 Mantra Organic; Organic Tattva,"Certified organic fresh produce, supplier-identified",Yes,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Trusted Organics,Organic fruits,banana; apple; papaya,Generic,0,,"Certified organic fresh produce, supplier-identified",Yes,3,2,1
 Grocery & Kitchen,Vegetables & Fruits,Trusted Organics,Organic herbs,coriander; mint; curry leaves,Generic,0,,Certified organic bunches,Yes,3,2,1
 Grocery & Kitchen,Vegetables & Fruits,Trusted Organics,Organic staples nearby,rice; dal; atta,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic loose/repacked if permitted,Yes,5,5,0
 Grocery & Kitchen,Vegetables & Fruits,Flowers & Leaves,Loose flowers,marigold; jasmine; rose,Generic,0,,Fresh by weight,,6,6,0
-Grocery & Kitchen,Vegetables & Fruits,Flowers & Leaves,Garlands,marigold; jasmine; mixed,Generic,0,,Local florist-made,,1,0,1
+Grocery & Kitchen,Vegetables & Fruits,Flowers & Leaves,Garlands,marigold; jasmine; mixed,Generic,0,,Local florist-made,,1,1,0
 Grocery & Kitchen,Vegetables & Fruits,Flowers & Leaves,Pooja leaves,mango leaves; betel leaves; tulsi,Generic,0,,Fresh bunch,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Flowers & Leaves,Banana leaves,whole; cut,Generic,0,,Fresh pieces,,2,2,0
 Grocery & Kitchen,Vegetables & Fruits,Flowers & Leaves,Coconut for pooja,whole mature coconut,Generic,0,,Fresh loose,,1,1,0
@@ -82,24 +82,24 @@ Grocery & Kitchen,Vegetables & Fruits,Seasonal,Festival produce,sugarcane; fresh
 Grocery & Kitchen,Vegetables & Fruits,Seasonal,Seasonal regional fruits,litchi; ber; wood apple,Generic,0,,Loose seasonal,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen peas,plain; tender,Branded + unbranded,3,Safal; Sumeru; McCain,Unbranded food-grade frozen packs if verified,,4,3,1
 Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen sweet corn,kernels; on cob,Branded + unbranded,2,Safal; Sumeru,Unbranded frozen packs if verified,,5,2,3
-Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen mixed vegetables,classic mix; stir-fry mix,Branded + unbranded,2,Safal; Sumeru,Unbranded frozen packs if verified,,5,3,2
+Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen mixed vegetables,classic mix; stir-fry mix,Branded + unbranded,2,Safal; Sumeru,Unbranded frozen packs if verified,,5,4,1
 Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen beans/carrot,cut beans; diced carrot,Branded + unbranded,2,Safal; Sumeru,Unbranded frozen packs if verified,,4,2,2
-Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen spinach/broccoli,leaf spinach; florets,Branded + unbranded,2,Sumeru; Safal,Unbranded frozen packs if verified,,4,1,3
+Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen spinach/broccoli,leaf spinach; florets,Branded + unbranded,2,Sumeru; Safal,Unbranded frozen packs if verified,,4,2,2
 Grocery & Kitchen,"Atta, Rice & Dal",Atta,Whole wheat atta,regular; chakki; multigrain,Branded + unbranded,7,Aashirvaad; Pillsbury; Fortune; Patanjali; Annapurna; Nature Fresh; Organic Tattva,Loose chakki-milled whole wheat,,8,5,3
 Grocery & Kitchen,"Atta, Rice & Dal",Atta,Specialty wheat flour,sharbati; high-fibre,Branded + unbranded,4,Aashirvaad; Pillsbury; Fortune; 24 Mantra Organic,Loose specialty wheat flour,,1,0,1
 Grocery & Kitchen,"Atta, Rice & Dal",Atta,Multigrain atta,wheat + millet mix,Branded + unbranded,4,Aashirvaad; Pillsbury; Fortune; Patanjali,Local fresh-milled multigrain flour,,0,0,0
 Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Sona Masoori,raw; steam; aged,Branded + unbranded,5,Daawat; Fortune; India Gate; bb Royal; Lal Qilla,Loose Telangana/Andhra Sona Masoori,,5,4,1
 Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,HMT rice,raw; steam,Unbranded only,0,,Loose HMT,,4,4,0
 Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Kolam/surti kolam,regular; aged,Branded + unbranded,1,bb Royal,Loose kolam,,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Pon ni/Ponni,raw; boiled,Branded + unbranded,1,Double Horse,Loose Ponni,,2,1,1
+Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Pon ni/Ponni,raw; boiled,Branded + unbranded,1,Double Horse,Loose Ponni,,2,2,0
 Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Local premium rice,Telangana fine rice; daily-use white rice,Unbranded only,0,,Loose graded local rice,,2,2,0
 Grocery & Kitchen,"Atta, Rice & Dal",Rice,Basmati,classic; everyday; 1121,Branded + unbranded,7,India Gate; Daawat; Lal Qilla; Kohinoor; Fortune; Tilda; Patanjali,Loose graded basmati,,2,2,0
 Grocery & Kitchen,"Atta, Rice & Dal",Rice,Brown rice,basmati; non-basmati,Branded + unbranded,4,India Gate; Daawat; 24 Mantra Organic; bb Royal,Loose brown rice,,7,6,1
 Grocery & Kitchen,"Atta, Rice & Dal",Rice,Rice for idli/dosa,idli rice; parboiled,Branded + unbranded,2,Double Horse; bb Royal,Loose idli rice,,4,2,2
 Grocery & Kitchen,"Atta, Rice & Dal",Rice,Red/black rice,red matta; black rice,Branded + unbranded,2,24 Mantra Organic; Organic Tattva,Loose specialty rice,Yes,4,2,2
 Grocery & Kitchen,"Atta, Rice & Dal",Dal,Toor/arhar dal,regular; premium,Branded + unbranded,5,Tata Sampann; Fortune; 24 Mantra Organic; Organic Tattva; bb Royal,Loose toor dal by grade,,4,3,1
-Grocery & Kitchen,"Atta, Rice & Dal",Dal,Moong dal,split yellow; split green; whole green,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose moong,,4,2,2
-Grocery & Kitchen,"Atta, Rice & Dal",Dal,Masoor dal,split red; whole,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose masoor,,4,1,3
+Grocery & Kitchen,"Atta, Rice & Dal",Dal,Moong dal,split yellow; split green; whole green,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose moong,,4,3,1
+Grocery & Kitchen,"Atta, Rice & Dal",Dal,Masoor dal,split red; whole,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose masoor,,4,2,2
 Grocery & Kitchen,"Atta, Rice & Dal",Dal,Urad dal,split white; whole black; split black,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose urad,,5,2,3
 Grocery & Kitchen,"Atta, Rice & Dal",Dal,Chana dal,split Bengal gram,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose chana dal,,3,2,1
 Grocery & Kitchen,"Atta, Rice & Dal",Dal,Other pulses,horse gram; cowpea; moth beans,Branded + unbranded,1,24 Mantra Organic,Loose pulses,,3,0,3
@@ -113,14 +113,14 @@ Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Kabuli chana,small;
 Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Kala chana,regular; bold,Branded + unbranded,3,Tata Sampann; Fortune; Organic Tattva,Loose brown chickpea,,2,1,1
 Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Lobia/black-eyed peas,regular,Branded + unbranded,2,24 Mantra Organic; bb Royal,Loose cowpea,Yes,2,0,2
 Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",White peas,whole; split,Branded + unbranded,1,bb Royal,Loose dried peas,,3,2,1
-Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Soya chunks,mini; regular; granules,Branded + unbranded,3,Nutrela; Fortune; Patanjali,Loose food-grade soya chunks where traceable,,5,3,2
+Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Soya chunks,mini; regular; granules,Branded + unbranded,3,Nutrela; Fortune; Patanjali,Loose food-grade soya chunks where traceable,,5,4,1
 Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Millets,ragi; jowar; bajra,Branded + unbranded,4,Manna; 24 Mantra Organic; Tata Soulfull; Organic Tattva,Loose millet grain,Yes,10,6,4
 Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Millet flours,ragi; jowar; bajra,Branded + unbranded,3,Manna; 24 Mantra Organic; Organic Tattva,Fresh-milled loose flour,,0,0,0
 Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Other flour,makki; kuttu; singhara,Branded + unbranded,3,Rajdhani; 24 Mantra Organic; Patanjali,Loose specialty flour,,3,2,1
 Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Multimillet mix,mixed grain; dosa/idli mix,Branded + unbranded,3,Manna; Tata Soulfull; Slurrp Farm,Fresh-milled millet blends,,4,1,3
 Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic wheat flour,whole wheat; multigrain,Branded + unbranded,4,24 Mantra Organic; Organic Tattva; Natureland Organics; Phalada Pure & Sure,Certified organic loose/repacked only,Yes,3,0,3
 Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic rice,sona masoori; brown; basmati,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk rice,Yes,4,3,1
-Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic pulses,toor; moong; chana,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk pulses,Yes,4,2,2
+Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic pulses,toor; moong; chana,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk pulses,Yes,4,3,1
 Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic grains/millets,ragi; jowar; quinoa,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk grain,Yes,5,3,2
 Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Poha/flattened rice,thin; medium; thick,Branded + unbranded,4,Tata Sampann; 24 Mantra Organic; bb Royal; Double Horse,Loose graded poha,Yes,5,2,3
 Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Daliya/broken wheat,fine; coarse,Branded + unbranded,4,Tata Sampann; Rajdhani; Manna; 24 Mantra Organic,Loose daliya,,4,1,3
@@ -128,7 +128,7 @@ Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Sabudana,small; med
 Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Puffed rice/murmura,plain; premium,Branded + unbranded,1,Haldiram's,Loose murmura,,2,1,1
 Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Rice flakes/millet flakes,red poha; ragi flakes,Branded + unbranded,3,Manna; 24 Mantra Organic; Double Horse,Loose graded flakes,Yes,4,0,4
 Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sabja/basil seeds,regular,Branded + unbranded,2,Organic Tattva; 24 Mantra Organic,Loose cleaned sabja,Yes,3,1,2
-Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sattu,roasted gram; multigrain,Branded + unbranded,3,Rajdhani; Patanjali; 24 Mantra Organic,Loose roasted-gram flour,,4,2,2
+Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sattu,roasted gram; multigrain,Branded + unbranded,3,Rajdhani; Patanjali; 24 Mantra Organic,Loose roasted-gram flour,,4,3,1
 Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Ragi/jowar drinks base,malted mix; plain flour,Branded + unbranded,3,Manna; Slurrp Farm; Tata Soulfull,Loose flour,,3,0,3
 Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Roasted chana,whole; split,Branded + unbranded,1,Haldiram's,Loose roasted gram,,2,1,1
 Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Jaggery for summer drinks,powder; block,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Dhampur Green,Loose jaggery,Yes,2,0,2
@@ -157,7 +157,7 @@ Grocery & Kitchen,"Oil, Ghee & Masala","Salt, Sugar & Jaggery",Jaggery,block; po
 Grocery & Kitchen,"Oil, Ghee & Masala","Salt, Sugar & Jaggery",Sugar substitutes,stevia; sucralose-based,Branded only,2,Sugar Free; Equal,,,2,1,1
 Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Whole basics,cumin; mustard; coriander; fennel; fenugreek,Branded + unbranded,4,Tata Sampann; Catch; Everest; 24 Mantra Organic,Loose cleaned whole spices,,6,4,2
 Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Aromatic spices,cloves; cinnamon; cardamom; pepper,Branded + unbranded,4,Catch; Everest; Tata Sampann; Keya,Loose whole spices,,6,4,2
-Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Other whole spices,star anise; nutmeg; mace; bay leaf; kalonji,Branded + unbranded,3,Catch; Keya; 24 Mantra Organic,Loose whole spices,,5,4,1
+Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Other whole spices,star anise; nutmeg; mace; bay leaf; kalonji,Branded + unbranded,3,Catch; Keya; 24 Mantra Organic,Loose whole spices,,5,5,0
 Grocery & Kitchen,"Oil, Ghee & Masala",Whole Spices,Whole chilli/turmeric,dry red chilli; dry turmeric,Branded + unbranded,4,Aachi; Eastern; Tata Sampann; 24 Mantra Organic,Loose dried chilli and turmeric,,4,1,3
 Grocery & Kitchen,"Oil, Ghee & Masala",Gravy Mixes & Pastes,Ginger-garlic paste,regular; garlic-only,Branded + unbranded,5,Dabur Hommade; Mother's Recipe; Priya; Aachi; Smith & Jones,"Fresh/packed local paste, food-safety compliant",,3,1,2
 Grocery & Kitchen,"Oil, Ghee & Masala",Gravy Mixes & Pastes,Tomato puree/paste,puree; concentrate,Branded + unbranded,3,Kissan; Del Monte; Dabur Hommade,Local food-grade puree,,2,0,2
@@ -176,7 +176,7 @@ Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Sandwich bread,white; whole 
 Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Specialty bread,brown; sourdough; rye; gluten-free,Branded + unbranded,2,The Baker's Dozen; English Oven,Fresh local bakery breads,,5,3,2
 Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Pav/buns,ladi pav; burger bun; hot-dog bun,Branded + unbranded,3,Britannia; English Oven; Modern,Local bakery pav/buns,,5,3,2
 Grocery & Kitchen,"Dairy, Bread & Eggs",Bread & Pav,Flatbreads,pita; tortilla wraps; garlic bread,Branded + unbranded,3,English Oven; The Baker's Dozen; Wingreens Farms,Local bakery flatbreads,,5,3,2
-Grocery & Kitchen,"Dairy, Bread & Eggs",Eggs,Chicken eggs,regular white; brown; free-range,Branded + unbranded,4,Eggoz; Keggs; Nandu's; Suguna,"Local poultry-farm eggs, graded",,5,0,5
+Grocery & Kitchen,"Dairy, Bread & Eggs",Eggs,Chicken eggs,regular white; brown; free-range,Branded + unbranded,4,Eggoz; Keggs; Nandu's; Suguna,"Local poultry-farm eggs, graded",,5,1,4
 Grocery & Kitchen,"Dairy, Bread & Eggs",Eggs,Specialty eggs,omega-3-positioned; country/desi,Branded + unbranded,3,Eggoz; Keggs; Happy Hens,Local desi eggs from traceable farm,,3,1,2
 Grocery & Kitchen,"Dairy, Bread & Eggs",Eggs,Quail eggs,regular,Unbranded only,0,,Local farm eggs,,1,1,0
 Grocery & Kitchen,"Dairy, Bread & Eggs",Curd & Yogurt,Curd/dahi,regular; thick; low-fat,Branded + unbranded,7,Amul; Heritage; Dodla; Milky Mist; Mother Dairy; Nandini; Godrej Jersey,"Local dairy curd, properly labelled",,2,1,1
@@ -186,7 +186,7 @@ Grocery & Kitchen,"Dairy, Bread & Eggs",Cheese & Butter,Processed cheese,slices;
 Grocery & Kitchen,"Dairy, Bread & Eggs",Cheese & Butter,Natural cheese,mozzarella; cheddar; feta,Branded + unbranded,4,Amul; Milky Mist; Dlecta; Go Cheese,"Artisan/local dairy cheese, properly labelled",,2,0,2
 Grocery & Kitchen,"Dairy, Bread & Eggs",Cheese & Butter,Butter,salted; unsalted; white butter,Branded + unbranded,5,Amul; Britannia; Mother Dairy; Milky Mist; Nandini,"Local makkhan/white butter, compliant cold chain",,2,1,1
 Grocery & Kitchen,"Dairy, Bread & Eggs",Cheese & Butter,Margarine/spreads,regular; low-fat spreads,Branded only,3,Nutralite; Amul; Delite,,,1,0,1
-Grocery & Kitchen,"Dairy, Bread & Eggs",Batter,Idli-dosa batter,regular; multi-grain,Branded + unbranded,3,iD Fresh; MTR; Anil,Fresh local batter from compliant producers,,7,3,4
+Grocery & Kitchen,"Dairy, Bread & Eggs",Batter,Idli-dosa batter,regular; multi-grain,Branded + unbranded,3,iD Fresh; MTR; Anil,Fresh local batter from compliant producers,,7,4,3
 Grocery & Kitchen,"Dairy, Bread & Eggs",Batter,Ragi/millet batter,ragi; millet blend,Branded + unbranded,1,iD Fresh,Local compliant millet batter,,0,0,0
 Grocery & Kitchen,"Dairy, Bread & Eggs",Paneer & Tofu,Paneer,regular; low-fat; high-protein,Branded + unbranded,8,Amul; Milky Mist; Heritage; Dodla; Mother Dairy; Nandini; Akshayakalpa; iD Fresh,"Local dairy paneer, cold-chain compliant",,2,1,1
 Grocery & Kitchen,"Dairy, Bread & Eggs",Paneer & Tofu,Tofu,firm; silken; smoked,Branded + unbranded,4,Soyfit; Health On Plants; Milky Mist Briyas; Urban Platter,Local tofu from verified food producers,,2,0,2

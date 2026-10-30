@@ -83,6 +83,13 @@
   "date": "2026-10-23",
   "note": "Shows: ACT II Butter Lover's microwave popcorn pack. A: ACT II branding and the butter flavour microwave popcorn match the listing. B: ACT II butter-flavour microwave popcorn, with the brand and flavour clearly visible."
  },
+ "aged-sona-masoori-rice-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Sona-masuri.jpg/960px-Sona-masuri.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "akshayakalpa-organic-milk-500ml": {
   "url": "https://images.openfoodfacts.org/images/products/890/800/324/9391/front_en.3.400.jpg",
   "status": "APPROVED",
@@ -103,6 +110,13 @@
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "alphabet-fryums-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Fryums_-_03.jpg/960px-Fryums_-_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "alphonso-mango-6-pcs": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/Mangoes_in_Bangalore_%282025%29_19.jpg/500px-Mangoes_in_Bangalore_%282025%29_19.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -244,6 +258,13 @@
   "date": "2026-10-23",
   "note": "Shows: Bowl of peeled baby-cut orange carrots. A: Baby carrots clearly shown as the main subject. B: Baby carrots in the right form are clearly the main subject."
  },
+ "baby-potato-500g": {
+  "url": "https://live.staticflickr.com/4141/4806353660_9219d04f34_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "bagrrys-corn-flakes-500g": {
   "url": "https://images.openfoodfacts.org/images/products/854/181/020/5206/front_en.3.400.jpg",
   "status": "APPROVED",
@@ -264,6 +285,20 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Baidyanath Chyawanprash Special red jar held in hand. A: Baidyanath Chyawanprash pack with brand clearly visible (size may differ). B: Baidyanath Chyawanprash pack with the brand clearly visible; size may differ."
+ },
+ "bajra-flour-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Bajra_-_pearl_millet.jpg/960px-Bajra_-_pearl_millet.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "bajra-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Food_grain_pearl_millet_1.jpg/960px-Food_grain_pearl_millet_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "bambino-vermicelli-400g": {
   "url": "https://images.openfoodfacts.org/images/products/890/428/700/1069/front_en.5.400.jpg",
@@ -398,12 +433,33 @@
   "date": "2026-10-23",
   "note": "Shows: Bisleri packaged drinking water PET bottle with handle. A: Bisleri branded drinking water bottle, the right brand and product; size may differ. B: Bisleri packaged drinking water with the brand label visible; size may differ."
  },
+ "black-pepper-loose-100g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Black_pepper_on_sale_at_the_Monday_Market_in_Kakuri%2C_Kaduna_04.jpg/960px-Black_pepper_on_sale_at_the_Monday_Market_in_Kakuri%2C_Kaduna_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: loose black peppercorns. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
+ "black-raisins-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Black_Raisin.JPG/960px-Black_Raisin.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "black-rice-loose-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Black_Rice.jpg/500px-Black_Rice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "black-seedless-grapes-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Black_seedless_grapes_4300175324717_pack_02.jpg/960px-Black_seedless_grapes_4300175324717_pack_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "blackberry-125g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Blackberry_%28Rubus_fruticosus%29.jpg/960px-Blackberry_%28Rubus_fruticosus%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -447,6 +503,13 @@
   "date": "2026-10-23",
   "note": "Shows: Borges Extra Virgin Olive Oil Original PET eco bottle, ~1 L. Brand is right, but the listing names no variant (Pure, Extra Light or Extra Virgin), so someone needs to confirm Extra Virgin is the one stocked (size may differ)."
  },
+ "bottle-gourd-1-pc": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Gourd_dsc07797.jpg/960px-Gourd_dsc07797.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: bottle gourds. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "britannia-cheese-slices-200g": {
   "url": "https://images.openfoodfacts.org/images/products/890/106/340/1136/front_en.3.400.jpg",
   "status": "APPROVED",
@@ -482,12 +545,26 @@
   "date": "2026-10-23",
   "note": "Shows: Britannia Tiger Glucose Biscuits pack. A: Correct brand and product line; the pack is small in the frame but readable, and size may differ. B: The Tiger Glucose pack is small in frame but readable (size may differ)."
  },
+ "broad-beans-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Lablab-bean_pods.jpg/960px-Lablab-bean_pods.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: lablab (sem / avarekai) pods. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "broccoli-1-pc": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Broccoli_3.jpg/960px-Broccoli_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Heap of fresh broccoli heads with leaves. A: Fresh broccoli heads are clearly the main subject. B: Fresh broccoli heads fill the frame and are clearly the product."
+ },
+ "brown-basmati-rice-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Brown_rice_%28whole_grain_rice%29_photographed_in_West_Bengal%2C_India.jpg/960px-Brown_rice_%28whole_grain_rice%29_photographed_in_West_Bengal%2C_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "brown-bread": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Kommissbrot.jpg/500px-Kommissbrot.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -524,6 +601,13 @@
   "date": "2026-10-23",
   "note": "Shows: Four white button mushrooms, one sliced in half, on a wooden surface. A: White button mushrooms are clearly the main subject, as the customer receives them. B: White button mushrooms are the clear main subject in the right form."
  },
+ "cabbage-1-pc": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Cabbage_%28Brassica_oleracea%29_Black_rot_%2835710676671%29.jpg/960px-Cabbage_%28Brassica_oleracea%29_Black_rot_%2835710676671%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "cadbury-bournville-dark-chocolate-80g": {
   "url": "https://images.openfoodfacts.org/images/products/600/106/560/1120/front_en.11.400.jpg",
   "status": "APPROVED",
@@ -545,12 +629,26 @@
   "date": "2026-10-23",
   "note": "Shows: Cadbury Hot Chocolate drinking-chocolate tub (UK pack with £2.19 price flash). A: Correct Cadbury hot chocolate product line, though it is a UK pack with a price flash and the size may differ. B: Cadbury's own Hot Chocolate pack, the right product, clearly branded; size may differ, and it is "
  },
+ "california-almonds-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Almonds_macro_3.jpg/960px-Almonds_macro_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "campbells-ready-vegetable-soup-305g": {
   "url": "https://images.openfoodfacts.org/images/products/930/064/412/3501/front_en.4.400.jpg",
   "status": "NEEDS_HUMAN_REVIEW",
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Campbell's Country Ladle Farmhouse Vegetable ready-to-eat soup can. Right brand and a ready vegetable soup, but Country Ladle is a specific Australian line (500 g cans), so a person should check that this is the line stocked as the 305 g item."
+ },
+ "cantaloupe-1-pc": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Cantaloupe_Melon_cross_section.png/960px-Cantaloupe_Melon_cross_section.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "carefree-pantyliners-20pcs": {
   "url": "https://images.openbeautyfacts.org/images/products/357/466/023/9010/front_en.5.400.jpg",
@@ -629,6 +727,13 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "chilli-banana-chips-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Homemade_4_Cut_Banana_Chips.jpg/960px-Homemade_4_Cut_Banana_Chips.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "chinese-pear-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Nashi_pear.jpg/500px-Nashi_pear.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -684,6 +789,20 @@
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "cleaned-coriander-leaves-100g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/A_scene_of_Coriander_leaves.JPG/960px-A_scene_of_Coriander_leaves.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "cleaned-mint-leaves-100g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Mint_leaves_raster.jpg/960px-Mint_leaves_raster.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "clinic-plus-shampoo-355ml": {
   "url": "https://images.openbeautyfacts.org/images/products/890/103/093/7187/front_en.7.400.jpg",
@@ -747,6 +866,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Colgate toothpaste carton with Arabic text (Triple Action) held in hand. A: It is Colgate's own branded toothpaste carton and the listing names no variant, though this is a Middle East pack. B: Colgate's own toothpaste carton with the brand clear; it is a Middle-East pack and size may differ."
+ },
+ "colocasia-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Taro_Root%2C_Eddoe_or_Colocasia_Esculenta.jpg/960px-Taro_Root%2C_Eddoe_or_Colocasia_Esculenta.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "comfort-fabric-conditioner-800ml": {
   "url": "https://images.openproductsfacts.org/images/products/890/103/093/0942/front_en.5.400.jpg",
@@ -832,12 +958,26 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "curry-cut-vegetable-mix-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Chopped_Vegetables_-_Kolkata_2011-02-17_1412.JPG/960px-Chopped_Vegetables_-_Kolkata_2011-02-17_1412.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: chopped mixed vegetables. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "custard-apple-500g": {
   "url": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Custard_apple_2017.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
   "status": "NEEDS_HUMAN_REVIEW",
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Single green custard apple hanging on a branch, surrounded by leaves. The fruit is recognisable and in the centre, but foliage fills most of the frame and the fruit is still on the tree, not harvested; borderline under the policy."
+ },
+ "cut-banana-leaves-10-pcs": {
+  "url": "https://live.staticflickr.com/65535/48418899787_564f5b05e8_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "cut-papaya-250g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Papaya_cut_at_picnic_table_with_tortillas.jpg/960px-Papaya_cut_at_picnic_table_with_tortillas.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -1056,12 +1196,26 @@
   "date": "2026-10-23",
   "note": "Shows: Everest Tandoori Chicken Masala box. A: Brand and product name match the listing exactly; size may differ. B: The brand and variant both match the listing and are clearly visible."
  },
+ "everyday-basmati-rice-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Basmati_rice_in_Bangladesh.jpg/960px-Basmati_rice_in_Bangladesh.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "fanta-orange-soft-drink-750ml": {
   "url": "https://images.openfoodfacts.org/images/products/06743406/front_fr.3.400.jpg",
   "status": "APPROVED",
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Dark photo of a Fanta bottle with orange label, orange cap and orange drink. The photo is dark, but the Fanta logo is readable and the orange label and drink show Fanta Orange; size may differ."
+ },
+ "farm-eggs-brown-12pcs": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Ten_brown_eggs.jpg/960px-Ten_brown_eggs.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: brown eggs in a tray. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "farm-eggs-country-12pcs": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Country_Eggs_in_Salem.jpg/960px-Country_Eggs_in_Salem.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -1217,6 +1371,41 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "fried-moong-dal-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Dal_Moong_Nimko_For_Frying.JPG/960px-Dal_Moong_Nimko_For_Frying.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "frozen-broccoli-florets-unbranded-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Frozen_Broccoli_%2849544079261%29.jpg/960px-Frozen_Broccoli_%2849544079261%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "frozen-corn-on-the-cob-unbranded-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Corn_on_the_cob_%28sweet_corn%29.jpg/960px-Corn_on_the_cob_%28sweet_corn%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: corn on the cob. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
+ "frozen-cut-beans-unbranded-500g": {
+  "url": "https://live.staticflickr.com/5042/5362356515_9d782e74f6_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "frozen-diced-carrot-unbranded-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Diced_Carrots_and_Green_Beans.jpg/960px-Diced_Carrots_and_Green_Beans.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "frozen-green-peas-unbranded-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Frozen_peas.JPG/960px-Frozen_peas.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -1230,6 +1419,20 @@
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "frozen-spinach-unbranded-500g": {
+  "url": "https://live.staticflickr.com/65535/54329844177_5202ecfd5e_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: a block of frozen spinach. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
+ "frozen-stir-fry-vegetable-mix-unbranded-500g": {
+  "url": "https://live.staticflickr.com/3097/3886965029_7af4ce96be_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: frozen mixed vegetables. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "fuji-apple-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Apfel-Fuji.jpg/500px-Apfel-Fuji.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -1378,6 +1581,13 @@
   "date": "2026-10-23",
   "note": "Shows: Box of green and green-white striped brinjals. A: Green brinjals clearly shown as harvested produce. B: Harvested green brinjals of the right colour are clearly the main subject."
  },
+ "green-capsicum-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Green_capsicum%2C_sweet_bell_pepper.jpg/960px-Green_capsicum%2C_sweet_bell_pepper.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "green-cardamom-loose-50g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/02017_0119_Kardamom%2C_Winter_in_den_Beskiden.jpg/500px-02017_0119_Kardamom%2C_Winter_in_den_Beskiden.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -1406,6 +1616,13 @@
   "date": "2026-10-23",
   "note": "Shows: Whole dark-green ribbed pumpkin on the vine. A: A green pumpkin of the right colour and shape is clearly the main subject, though it is still on the plant. B: Green pumpkin in the right colour and the dominant subject, even though it is still on the plant."
  },
+ "green-raisins-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Raisins_%2820240207%29.jpg/960px-Raisins_%2820240207%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "green-seedless-grapes-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Javier_shows_part_of_the_grape_harvest_in_his_Lysekil_vineyard_1_-_cropped.jpg/960px-Javier_shows_part_of_the_grape_harvest_in_his_Lysekil_vineyard_1_-_cropped.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -1419,6 +1636,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Whole green guava and a halved guava with pink flesh. A: Clear studio shot of guava as the main subject. B: A real photo with a whole guava as the clear main subject."
+ },
+ "gurbandi-almonds-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Almond_shell.jpg/960px-Almond_shell.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "haldirams-aloo-bhujia-400g": {
   "url": "https://images.openfoodfacts.org/images/products/890/400/440/0731/front_en.4.400.jpg",
@@ -1511,6 +1735,13 @@
   "date": "2026-10-23",
   "note": "Shows: Head & Shoulders Anti-Dandruff Shampoo Anti-Hairfall bottle, front. A: A Head & Shoulders anti-dandruff shampoo with the brand clearly visible (Anti-Hairfall variant; size may differ). B: This is a Head & Shoulders anti-dandruff shampoo pack with the brand clearly visible; size may differ."
  },
+ "hemp-seeds-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Hemp_seeds_protein.jpg/960px-Hemp_seeds_protein.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "heritage-curd-500g": {
   "url": "https://images.openfoodfacts.org/images/products/890/408/992/1008/front_en.3.400.jpg",
   "status": "APPROVED",
@@ -1552,6 +1783,20 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Hershey's Hot Chocolate tub (Indian pack). A: Hershey's brand and hot chocolate product are clearly shown; size may differ. B: Correct brand and hot chocolate product clearly visible."
+ },
+ "hmt-rice-1kg": {
+  "url": "https://live.staticflickr.com/6182/6121427720_bde3e8dc66_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "hmt-steam-rice-1kg": {
+  "url": "https://live.staticflickr.com/6182/6121427720_bde3e8dc66_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "hybrid-tomato-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Tomato_je.jpg/500px-Tomato_je.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -1651,12 +1896,26 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "jammu-rajma-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Kidney_beans_2.jpg/960px-Kidney_beans_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "jamun-250g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Syzygium_cumini_%28black_plum%29.jpg/960px-Syzygium_cumini_%28black_plum%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Plate of glossy dark purple jamun fruits. A: Fresh jamun fruits are clearly the main subject, in the right form. B: Real photo of loose jamun fruits as the clear main subject, in the right colour and form."
+ },
+ "jasmine-flowers-100g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Jasminum_sambac_in_China_%282%29.jpg/960px-Jasminum_sambac_in_China_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "jasmine-garland-1-pc": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Garland%2Cjasmine%2CTamil_Nadu354.JPG/960px-Garland%2Cjasmine%2CTamil_Nadu354.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -1665,12 +1924,26 @@
   "date": "2026-10-23",
   "note": "Shows: Strung white jasmine garland on a floor next to a bag of loose jasmine buds. A: A jasmine garland is clearly visible and identifiable, even though the setting is messy. B: A real jasmine garland is clearly shown in the right form; the bag of loose buds next to it does not hide it."
  },
+ "jowar-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Sorghum_rice_%282%29.jpg/960px-Sorghum_rice_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: loose sorghum grains. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "kalipatti-chikoo-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/%E0%B4%B8%E0%B4%AA%E0%B5%8D%E0%B4%AA%E0%B5%8B%E0%B4%9F%E0%B5%8D%E0%B4%9F.jpg/500px-%E0%B4%B8%E0%B4%AA%E0%B5%8D%E0%B4%AA%E0%B5%8B%E0%B4%9F%E0%B5%8D%E0%B4%9F.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Two brown sapodilla (chikoo) fruits hanging on a branch. A: The chikoo fruits are the clear dominant subject and look right, even though they are still on the branch. B: Although still on the tree, the brown oval chikoo fruits are the clear main subject."
+ },
+ "kalonji-100g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Nigella_Sativa_seed.jpg/960px-Nigella_Sativa_seed.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: nigella seeds. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "kangaro-stapler-1pc": {
   "url": "https://images.openproductsfacts.org/images/products/890/105/731/0062/front_en.3.400.jpg",
@@ -1720,6 +1993,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Display of yellow and green-yellow mangoes on a market stall. A: Ripe mangoes of a size and colour that fit Kesar are the clear main subject. B: Ripe yellow mangoes that look like Kesar are the clear main subject of a real photo."
+ },
+ "kew-pineapple-1-pc": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/The_pineapple_%28Ananas_comosus%29.JPG/960px-The_pineapple_%28Ananas_comosus%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "keya-chilli-flakes-40g": {
   "url": "https://images.openfoodfacts.org/images/products/890/606/620/0038/front_en.3.400.jpg",
@@ -1805,6 +2085,13 @@
   "date": "2026-10-23",
   "note": "Shows: Single Koka Signature Mushroom instant noodles packet. The Koka brand is clear, but one Signature instant-noodle packet may not be the 4-pack ramen meal kit in the listing, so a person needs to check."
  },
+ "kolam-rice-loose-1kg": {
+  "url": "https://live.staticflickr.com/6182/6121427720_bde3e8dc66_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "kuttu-atta-500g": {
   "url": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Buckwheat_flour_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
   "status": "APPROVED",
@@ -1818,6 +2105,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Kwality Wall's Sandwich pack, Rs 30, two-tone filling, blurry subtitle that looks like Chocolate & Vanilla. Brand and sandwich line match, but the filling looks two-tone and the blurry subtitle seems to read Chocolate & Vanilla, so a person should check it against the vanilla listing."
+ },
+ "lady-finger-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Okra_Lady%60s_Finger.jpg/960px-Okra_Lady%60s_Finger.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "lakme-foundation-30ml": {
   "url": "https://images.openbeautyfacts.org/images/products/890/103/064/0575/front_en.3.400.jpg",
@@ -1847,12 +2141,26 @@
   "date": "2026-10-23",
   "note": "Shows: Pile of green tender coconuts on the ground (same dim photo as #17). A: Green tender coconuts are clearly the main subject; it does not show size, but the item is right. B: Whole green tender coconuts are clearly the main subject, which fits a tender coconut listing."
  },
+ "large-sabudana-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Tapioca_pearls_and_cranberry_seeds.jpg/960px-Tapioca_pearls_and_cranberry_seeds.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "laundry-bar-unbranded-1pc": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Handmade_soap_cropped_and_simplified.jpg/500px-Handmade_soap_cropped_and_simplified.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "laundry-starch-unbranded-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/HK_food_%E6%9C%A8%E8%96%AF%E7%B2%89_Pondan_brand_Tapioca_Starch_November_2022_Px3_03.jpg/960px-HK_food_%E6%9C%A8%E8%96%AF%E7%B2%89_Pondan_brand_Tapioca_Starch_November_2022_Px3_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: white starch powder. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "lee-kum-kee-oyster-sauce-255g": {
   "url": "https://images.openfoodfacts.org/images/products/074/281/230/0045/front_en.3.400.jpg",
@@ -1896,6 +2204,13 @@
   "date": "2026-10-23",
   "note": "Shows: Lipton Lemon Ice Tea bottle on a counter. A: The Lipton brand and Lemon iced tea variant are clearly visible; size may differ. B: Lipton Lemon iced tea bottle with the brand and flavour visible; size may differ."
  },
+ "liquid-laundry-blue-unbranded-250ml": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Cobalt_blue_laundry_detergent._%2836498494445%29.jpg/960px-Cobalt_blue_laundry_detergent._%2836498494445%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "listerine-mouthwash-250ml": {
   "url": "https://images.openbeautyfacts.org/images/products/357/466/159/4231/front_en.5.400.jpg",
   "status": "APPROVED",
@@ -1930,6 +2245,20 @@
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "local-bakery-hot-dog-buns-4pcs": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/2021-07-11_18_18_59_Two_hot_dog_buns_in_the_Dulles_section_of_Sterling%2C_Loudoun_County%2C_Virginia.jpg/960px-2021-07-11_18_18_59_Two_hot_dog_buns_in_the_Dulles_section_of_Sterling%2C_Loudoun_County%2C_Virginia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "local-bakery-ladi-pav-6pcs": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Pav_Bread.jpg/960px-Pav_Bread.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: a tray of pav. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "local-bakery-multigrain-bread-400g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Multigrain.jpg/500px-Multigrain.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -1987,12 +2316,40 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "local-cheese-tortilla-chips-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Tortilla_Chips.jpg/960px-Tortilla_Chips.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "local-chilli-tortilla-chips-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Tortilla_Chips.jpg/960px-Tortilla_Chips.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "local-cream-and-onion-potato-wafers-250g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Lay%27s_Sour_Cream_and_Onion_Potato_Chips%2C_Canada%2C_2026-02-15.jpg/960px-Lay%27s_Sour_Cream_and_Onion_Potato_Chips%2C_Canada%2C_2026-02-15.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "local-dry-fruit-gift-tin-400g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Liat_Portal_for_Foodie_Disorder_-_Mixed_nuts_and_dried_fruit.jpg/960px-Liat_Portal_for_Foodie_Disorder_-_Mixed_nuts_and_dried_fruit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "local-idli-dosa-batter-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Idli_Batter.jpg/960px-Idli_Batter.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "local-masala-corn-puffs-250g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/No_Name_cheese_flavour_twists%2C_Canada%2C_detail_02.jpg/500px-No_Name_cheese_flavour_twists%2C_Canada%2C_detail_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -2001,12 +2358,61 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "local-masala-potato-wafers-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Potato_Chips.jpg/960px-Potato_Chips.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "local-millet-dosa-batter-1kg": {
+  "url": "https://live.staticflickr.com/65535/54464631645_fa6848d779_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: dosa batter in a bowl. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "local-mixed-dry-fruit-gift-box-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/DriedfruitS.jpg/500px-DriedfruitS.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "local-moong-papad-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Urad_papad%2C_microwaved.jpg/960px-Urad_papad%2C_microwaved.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "local-multigrain-dosa-batter-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Dosa_batter.jpg/960px-Dosa_batter.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "local-multimillet-atta-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Ragi_millet_flour.jpg/960px-Ragi_millet_flour.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: millet flour on a steel plate. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
+ "local-mushroom-risotto-kit-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/-2019-12-22_Mushroom_Risotto_with_onion_and_herbs_finished_with_Parmesan_and_Mushroom%2C_Trimingham.JPG/960px--2019-12-22_Mushroom_Risotto_with_onion_and_herbs_finished_with_Parmesan_and_Mushroom%2C_Trimingham.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: mushroom risotto (serving suggestion). Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
+ "local-namkeen-gift-box-4x250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Cofresh_Bombay_Mix.jpg/960px-Cofresh_Bombay_Mix.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "local-pasta-sauce-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Fresh_Tomato_Sauce_%28Unsplash%29.jpg/500px-Fresh_Tomato_Sauce_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -2021,6 +2427,13 @@
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "local-rice-papad-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Rice_papad.jpg/960px-Rice_papad.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "local-roasted-nut-gift-hamper-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Mixed_nuts_small_white1.jpg/500px-Mixed_nuts_small_white1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -2050,6 +2463,13 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "local-snack-combo-pack-pack-of-3": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Trail_Mix_Mountain_Man_dark_chocolate_chips_dried_cranberries_almonds_cashews_sunflower_seeds_snack_treat_%2827818930504%29.jpg/960px-Trail_Mix_Mountain_Man_dark_chocolate_chips_dried_cranberries_almonds_cashews_sunflower_seeds_snack_treat_%2827818930504%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "local-urad-papad-250g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Roasted_Papad_-_Howrah_2013-11-02_4068.jpg/500px-Roasted_Papad_-_Howrah_2013-11-02_4068.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -2057,12 +2477,26 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "local-veg-ramen-meal-kit-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Assorted_Vegetable_Ramen_%28Samyang%29_20210825_001.jpg/960px-Assorted_Vegetable_Ramen_%28Samyang%29_20210825_001.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: a dried noodle block with seasoning and vegetable flakes. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "long-brinjal-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Eggplant_3.jpg/960px-Eggplant_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Basket of long pinkish-purple brinjals. A: Long, slender brinjals are clearly shown as the main subject. B: Long brinjals, harvested and clearly the main subject, in the right shape and colour."
+ },
+ "long-green-chilli-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Green_Chili.jpg/960px-Green_Chili.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "loreal-paris-hair-spray-250ml": {
   "url": "https://images.openbeautyfacts.org/images/products/360/052/425/6074/front_nl.3.400.jpg",
@@ -2084,6 +2518,13 @@
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "mace-loose-50g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Mace_1.JPG/960px-Mace_1.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: dried mace blades. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "madhur-sugar-1kg": {
   "url": "https://images.openfoodfacts.org/images/products/890/602/690/0046/front_en.3.400.jpg",
@@ -2154,6 +2595,27 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Close-up of orange marigold flowers strung into garland strands. A: Real marigold flowers strung as a garland are clearly the main subject. B: Real orange marigold garlands fill the frame and match the listing."
+ },
+ "masala-peanuts-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Roasted_peanuts_2.jpg/960px-Roasted_peanuts_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: masala-coated peanuts. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
+ "masala-sev-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Sev_2013-12-01_16-57.jpg/960px-Sev_2013-12-01_16-57.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "masoor-dal-loose-1kg": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/38/Masoor_dal.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: loose split red lentils. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "maybelline-blush-4-5g": {
   "url": "https://images.openbeautyfacts.org/images/products/360/053/153/7289/front_en.3.400.jpg",
@@ -2288,6 +2750,13 @@
   "date": "2026-10-23",
   "note": "Shows: single short smooth glossy green cucumber cut out on a black band. A: A smooth, compact green cucumber that fits the mini cucumber type is the clear main subject, though there is nothing to show scale. B: A real photo of a whole smooth green cucumber as the clear main subject, consistent with"
  },
+ "mini-soya-chunks-loose-1kg": {
+  "url": "https://pd.w.org/2025/12/690694ac899a20459.03939787-2048x1536.jpeg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: dry soya chunks. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "mint-leaves-1-bunch": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Mint_leaves_%28Mentha_spicata%29.jpg/960px-Mint_leaves_%28Mentha_spicata%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -2302,6 +2771,20 @@
   "date": "2026-10-23",
   "note": "Shows: Hand holding a Mirinda orange PET bottle. A: The Mirinda orange-flavour bottle is clearly branded and matches the listing; size may differ. B: Mirinda orange bottle clearly matches; it has a small promo sticker on the label, and size may differ."
  },
+ "mixed-flower-garland-1-pc": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Flower_garlands_at_Chala_market_in_Thiruvananthapuram_%2897573%29.jpg/960px-Flower_garlands_at_Chala_market_in_Thiruvananthapuram_%2897573%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: mixed flower garlands at a market. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
+ "mixed-seasonal-fruit-bowl-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Mixed_Fruit_Salad_in_Dibrugarh%2CAssam%2CIndia.jpg/960px-Mixed_Fruit_Salad_in_Dibrugarh%2CAssam%2CIndia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "mixed-sprouts-200g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Organic_mixed_beans_shoots.jpg/500px-Organic_mixed_beans_shoots.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -2315,6 +2798,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Monster Energy original green can. A: This is clearly the original Monster Energy can with the brand visible. B: Monster Energy original can with the brand clearly visible; size may differ."
+ },
+ "moong-dal-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Moong_Dal.jpg/960px-Moong_Dal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: split yellow moong dal in a glass. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "moong-sprouts-200g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Mung_bean_sprouts%2C_close-up.jpg/960px-Mung_bean_sprouts%2C_close-up.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -2393,6 +2883,13 @@
   "date": "2026-10-23",
   "note": "Shows: MTR Seviyan Vermicelli pack. A: Correct brand and product with the MTR logo and Vermicelli clearly visible (size may differ). B: This is MTR's own vermicelli pack with the brand and product name clearly visible; size may differ."
  },
+ "multigrain-sattu-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Mix_Saatu.jpg/960px-Mix_Saatu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: mixed sattu flour. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "murmura-loose-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/PuffedRice.jpg/500px-PuffedRice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -2406,6 +2903,20 @@
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "mushroom-popcorn-kernels-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Popcorn_Kernels_%28353368886%29.jpg/960px-Popcorn_Kernels_%28353368886%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "muskmelon-1-pc": {
+  "url": "https://live.staticflickr.com/3519/3811640217_9d6caeb28b_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "mustard-seeds-loose-100g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Mustard.png/500px-Mustard.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -2448,6 +2959,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Whole orange, halved orange and a segment on a studio background. A: Clear studio shot of oranges consistent with the navel type. B: A real photo of a whole orange with a seedless cross-section that fits a navel orange."
+ },
+ "navratan-mixture-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Cofresh_Bombay_Mix.jpg/960px-Cofresh_Bombay_Mix.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "nectarine-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Nectarine_on_white.jpg/960px-Nectarine_on_white.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -2575,6 +3093,13 @@
   "date": "2026-10-23",
   "note": "Shows: Single Oral-B CrissCross soft toothbrush in blister pack. A: Oral-B branded manual toothbrush matches the listing; shown as a single brush, so pack size may differ. B: Oral-B toothbrush pack with the brand clearly visible; a single brush rather than a pack of 3, so size may differ."
  },
+ "orange-sweet-potato-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/A_Large_Sweet_Potato.jpg/960px-A_Large_Sweet_Potato.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: orange sweet potatoes. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "orbit-chewing-gum-pack-of-10": {
   "url": "https://images.openfoodfacts.org/images/products/400/990/043/1521/front_fr.4.400.jpg",
   "status": "APPROVED",
@@ -2617,12 +3142,26 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "organic-black-pepper-loose-100g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Black_pepper_on_sale_at_the_Monday_Market_in_Kakuri%2C_Kaduna_04.jpg/960px-Black_pepper_on_sale_at_the_Monday_Market_in_Kakuri%2C_Kaduna_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: loose black peppercorns. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "organic-brown-rice-loose-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Brown_Rice.jpg/960px-Brown_Rice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "organic-cashews-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Raw_cashew.jpg/960px-Raw_cashew.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "organic-coriander-100g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/A_scene_of_Coriander_leaves.JPG/960px-A_scene_of_Coriander_leaves.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -2652,6 +3191,13 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "organic-jowar-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Sorghum_rice_%281%29.jpg/960px-Sorghum_rice_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: loose sorghum grains. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "organic-mint-100g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Mint_leaves_%28Mentha_spicata%29.jpg/960px-Mint_leaves_%28Mentha_spicata%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -2659,12 +3205,26 @@
   "date": "2026-10-23",
   "note": "Shows: Close-up of fresh mint sprigs and leaves on the plant. A: Fresh mint leaves are clearly the main subject, even though the plant is still growing. B: Fresh mint leaves are clearly the main subject, even though the plant is still growing."
  },
+ "organic-moong-dal-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Moong_Dal.jpg/960px-Moong_Dal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: split yellow moong dal in a glass. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "organic-potato-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Russet_potato_cultivar_with_sprouts.jpg/960px-Russet_potato_cultivar_with_sprouts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: One whole potato with sprouts and one halved potato on white. A: Potatoes are clearly the main subject, though the sprouting looks unappealing. B: Whole potato is clearly the main subject; the small sprouts are a cosmetic issue only."
+ },
+ "organic-quinoa-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Quinoa_closeup.jpg/960px-Quinoa_closeup.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: raw white quinoa. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "organic-ragi-loose-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Finger_Millet_Seed.jpg/960px-Finger_Millet_Seed.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -2686,6 +3246,13 @@
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "organic-spinach-1-bunch": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Spinach_leaves.jpg/960px-Spinach_leaves.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: spinach leaves in a bowl. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "organic-tattva-basmati-rice-1kg": {
   "url": "https://images.openfoodfacts.org/images/products/02412418/front_en.3.400.jpg",
@@ -2890,12 +3457,33 @@
   "date": "2026-10-23",
   "note": "Shows: Pond's Dreamflower fragrant talcum powder bottle (Pink Lily, 100 g). A: It is Pond's own talcum powder pack, the right product type; size may differ. B: Pond's own talc bottle with the brand clear; size may differ."
  },
+ "ponni-boiled-rice-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/A_closeup_of_Ponni_Rice.JPG/960px-A_closeup_of_Ponni_Rice.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: close-up of ponni rice grains. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
+ "ponni-raw-rice-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/A_closeup_of_Ponni_Rice.JPG/960px-A_closeup_of_Ponni_Rice.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "pooja-coconut-1-pc": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Coconuts_-_single_and_cracked_open.jpg/960px-Coconuts_-_single_and_cracked_open.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Whole husked brown coconut beside a cracked-open half. A: A whole coconut is the clear main subject; the opened half is just extra context. B: A whole husked coconut, as used for pooja, is clearly shown; the halved one only adds context."
+ },
+ "popcorn-kernels-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Popcorn_Kernels_%28353368886%29.jpg/960px-Popcorn_Kernels_%28353368886%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "potato-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Russet_potato_cultivar_with_sprouts.jpg/960px-Russet_potato_cultivar_with_sprouts.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -2953,6 +3541,13 @@
   "date": "2026-10-23",
   "note": "Shows: Quaker Oats wholegrain oats pouch, 400 g. A: Quaker Oats pack is clearly shown (size may differ: 400 g shown versus 1 kg). B: Quaker Oats pack with brand clearly visible; size may differ (400 g shown vs 1 kg listed)."
  },
+ "queen-pineapple-1-pc": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/04012jfQueen_Formosa_pineapple_Philippines_Malolos_Cityfvf_05.jpg/960px-04012jfQueen_Formosa_pineapple_Philippines_Malolos_Cityfvf_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "radish-500g": {
   "url": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Daikon.Japan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
   "status": "APPROVED",
@@ -2973,6 +3568,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Rajdhani Chana Sattu pack. A: Right brand and product: the Rajdhani chana sattu pack is clearly visible. B: Right brand and right product, clearly legible."
+ },
+ "ratlami-sev-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Sev_%28399667092%29.jpg/960px-Sev_%28399667092%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "raw-banana-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Mega_racimos_de_guineos.jpg/500px-Mega_racimos_de_guineos.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3037,6 +3639,13 @@
   "date": "2026-10-23",
   "note": "Shows: A whole red bell pepper and a halved one on white. A: Red capsicum in the right colour and shape is the clear subject. B: Red capsicum in the right colour and form, clearly the main subject."
  },
+ "red-carrot-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Carrots_at_Ljubljana_Central_Market.JPG/960px-Carrots_at_Ljubljana_Central_Market.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "red-dragon-fruit-1-pc": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Red_dragon_fruit.jpg/960px-Red_dragon_fruit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "NEEDS_HUMAN_REVIEW",
@@ -3057,6 +3666,13 @@
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "red-potato-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Kabale_Irish_Potato_Market_in_Western_Uganda_04.jpg/960px-Kabale_Irish_Potato_Market_in_Western_Uganda_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: red-skinned potatoes in a bowl. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "red-radish-250g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Raphanus_sativus%2C_red_radish_variant.jpg/960px-Raphanus_sativus%2C_red_radish_variant.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3148,6 +3764,20 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Single peach-pink rose bloom on the bush. A: A rose flower is the clear main subject, though it is shown on the plant rather than picked. B: The rose flower is clearly the main subject of a real photo, even though it is still on the bush."
+ },
+ "rosemary-roasted-almonds-loose-250g": {
+  "url": "https://live.staticflickr.com/3188/3060935008_1b3a0af8ec_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "round-bottle-gourd-1-pc": {
+  "url": "https://live.staticflickr.com/4085/5194455192_2ee1aa9d16_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "round-brinjal-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Round_eggplant_%281%29.jpg/960px-Round_eggplant_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3247,6 +3877,13 @@
   "date": "2026-10-23",
   "note": "Shows: Scotch-Brite Silver Sparks scrub pad in a green pack. A: It is Scotch-Brite's own scrub pad pack; pack count may differ. B: Scotch-Brite's own scrub pad pack with the brand clear; a single pack is shown, so pack count/size may differ."
  },
+ "scrub-pad-unbranded-pack-of-3": {
+  "url": "https://live.staticflickr.com/7205/6837286386_7a0ccf17c7_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: a plain scouring pad. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "seedless-watermelon-1-pc": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Watermelon_seedless.jpg/960px-Watermelon_seedless.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -3274,6 +3911,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Set Wet Styling Gel Sport Extreme jar held in hand. A: A Set Wet styling gel pack with the brand clearly visible (size may differ). B: The Set Wet styling gel pack is clearly shown with the brand visible; size may differ."
+ },
+ "sharbati-atta-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Atta_flour.jpg/960px-Atta_flour.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "sheep-meat-boneless-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Lamb_meat_%281%29.jpg/500px-Lamb_meat_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3317,12 +3961,68 @@
   "date": "2026-10-23",
   "note": "Shows: Small, heavily warted bitter gourd hanging on the vine. Right small variety, clearly the dominant in-focus subject and looks as it would be received."
  },
+ "sona-masoori-raw-rice-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Sona-masuri.jpg/960px-Sona-masuri.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "sona-masoori-steam-rice-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Sona-masuri.jpg/960px-Sona-masuri.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "south-indian-mixture-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Cofresh_Bombay_Mix.jpg/960px-Cofresh_Bombay_Mix.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "soya-chunks-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Soya_Chunks.jpg/960px-Soya_Chunks.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "spinach-1-bunch": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Bunch_of_Spinach_%2816752368240%29.jpg/960px-Bunch_of_Spinach_%2816752368240%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: a bunch of spinach. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
+ "split-cashews-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Cashew_Invaders.png/960px-Cashew_Invaders.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
+ "split-green-moong-dal-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Green_Moong_Dal.jpg/960px-Green_Moong_Dal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "split-white-peas-loose-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Split_pea.jpg/500px-Split_pea.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (photo review)",
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
+ },
+ "sponge-gourd-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Sponge_Gourd_%28Luffa_cylindrica%29_%2829005967952%29.jpg/960px-Sponge_Gourd_%28Luffa_cylindrica%29_%2829005967952%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: smooth sponge gourd (Luffa cylindrica). Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
  },
  "sponge-scrubber-unbranded-pack-of-3": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/%C3%89ponge_type_3_%281%29.jpg/500px-%C3%89ponge_type_3_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3366,12 +4066,26 @@
   "date": "2026-10-29",
   "note": "Shows the item as sold, clearly the main subject."
  },
+ "stir-fry-vegetable-mix-250g": {
+  "url": "https://live.staticflickr.com/7158/6733249957_9fbe6bf006_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Shows: diced raw peppers, carrot and onion. Chosen from the photo finder candidates (hand-written searches): shows the item as sold."
+ },
  "strawberry-200g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg/500px-Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: One whole red strawberry with green calyx in a studio shot. A: Clearly a fresh strawberry as the main subject. B: Clear real photo of a ripe strawberry as the main subject."
+ },
+ "sugar-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Sugar_2xmacro.jpg/960px-Sugar_2xmacro.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "sugarcane-1-pc": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Cut_sugarcane.jpg/960px-Cut_sugarcane.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3527,6 +4241,13 @@
   "date": "2026-10-23",
   "note": "Shows: Tata Sampann Unpolished Urad Dal pack in hand. A: Tata Sampann branding and Urad Dal are clearly visible on the front of the pack. B: The brand's own pack of urad dal is clearly shown, and a hand holding it is fine."
  },
+ "telangana-fine-rice-1kg": {
+  "url": "https://live.staticflickr.com/6182/6121427720_bde3e8dc66_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "tender-ginger-250g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Ginger_%28Zingiber_officinale%29.jpg/960px-Ginger_%28Zingiber_officinale%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -3554,6 +4275,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Tic Tac Mint Big Pack clear box, appears empty. The Tic Tac brand and Mint variant are clearly on the real pack; the box looks empty, so a better shot would help, and pack count may differ."
+ },
+ "tindora-loose-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Ivy_Gourd_%28Coccinia_grandis%29scarlet_gourd_tindora%2C_or_kowai_fruit_KhaWiiTee.jpg/960px-Ivy_Gourd_%28Coccinia_grandis%29scarlet_gourd_tindora%2C_or_kowai_fruit_KhaWiiTee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "tomato-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Tomato_je.jpg/500px-Tomato_je.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3590,6 +4318,13 @@
   "date": "2026-10-23",
   "note": "Shows: TRESemme TRES Two hair spray aerosol can, front. A: The front of a TRESemme hair spray is clearly shown (size may differ). B: The TRESemme hair spray can is clearly shown with the brand visible; size may differ."
  },
+ "tropical-fruit-bowl-250g": {
+  "url": "https://live.staticflickr.com/3644/3471292501_2a47796c37_b.jpg",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "tropicana-orange-juice-1l": {
   "url": "https://images.openfoodfacts.org/images/products/890/208/001/3029/front_en.20.400.jpg",
   "status": "APPROVED",
@@ -3617,6 +4352,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: True Elements Steel Cut Oats jar. A: Correct brand and product line, Steel Cut Oats (size may differ). B: This is True Elements' own steel cut oats jar with the brand and product name clearly visible; size may differ."
+ },
+ "tube-fryums-loose-250g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Fryums_-_01.jpg/960px-Fryums_-_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "tuberose-bunch-1-bunch": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Tuberose_flower.jpg/500px-Tuberose_flower.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3751,6 +4493,13 @@
   "date": "2026-10-23",
   "note": "Shows: Heap of raw white rice grains on wood. A: Raw white rice grains are clearly the main subject, which is the item as sold (a few parboiled grains sit at the edge). B: Raw white rice is the clear main subject, with a few parboiled grains at the edge."
  },
+ "whole-masoor-loose-1kg": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Masoor_Dal_%2849684434892%29.jpg/960px-Masoor_Dal_%2849684434892%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
+ },
  "whole-moong-for-sprouting-loose-1kg": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Mung_beans_%28Vigna_radiata%29.jpg/960px-Mung_beans_%28Vigna_radiata%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
   "status": "APPROVED",
@@ -3771,6 +4520,13 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Yakult 5-bottle multipack (Arabic-label edition). A: Yakult-branded 5-bottle pack of the same probiotic drink; the label language is different but the product is the same. B: This is the genuine Yakult 5-bottle pack of the same product, though the label is a regional one in Arabic."
+ },
+ "yam-loose-500g": {
+  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Yam_tubes_%2820240531%29.jpg/960px-Yam_tubes_%2820240531%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "status": "APPROVED",
+  "by": "Claude (photo review)",
+  "date": "2026-10-30",
+  "note": "Chosen from the photo finder candidates: shows the item as sold."
  },
  "yelakki-banana-500g": {
   "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Front_Yelakki_banana%2C_bangalore%2C_karnataka_top.jpg/960px-Front_Yelakki_banana%2C_bangalore%2C_karnataka_top.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -3820,516 +4576,5 @@
   "by": "Claude (two independent reviewers + tiebreak, contact sheet)",
   "date": "2026-10-23",
   "note": "Shows: Single striped dark-green zucchini on white background. A: It is a zucchini shown clearly as the main subject; the striped skin is still a zucchini, though plain dark-green zucchini is more typical. B: Clear real photo of a whole green zucchini as the main subject."
- },
- "sharbati-atta-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Atta_flour.jpg/960px-Atta_flour.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "whole-masoor-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Masoor_Dal_%2849684434892%29.jpg/960px-Masoor_Dal_%2849684434892%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "split-green-moong-dal-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Green_Moong_Dal.jpg/960px-Green_Moong_Dal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "aged-sona-masoori-rice-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Sona-masuri.jpg/960px-Sona-masuri.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "hmt-steam-rice-1kg": {
-  "url": "https://live.staticflickr.com/6182/6121427720_bde3e8dc66_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "kolam-rice-loose-1kg": {
-  "url": "https://live.staticflickr.com/6182/6121427720_bde3e8dc66_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "hmt-rice-1kg": {
-  "url": "https://live.staticflickr.com/6182/6121427720_bde3e8dc66_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "ponni-raw-rice-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/A_closeup_of_Ponni_Rice.JPG/960px-A_closeup_of_Ponni_Rice.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "sona-masoori-raw-rice-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Sona-masuri.jpg/960px-Sona-masuri.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "sona-masoori-steam-rice-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Sona-masuri.jpg/960px-Sona-masuri.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "telangana-fine-rice-1kg": {
-  "url": "https://live.staticflickr.com/6182/6121427720_bde3e8dc66_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "bajra-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Food_grain_pearl_millet_1.jpg/960px-Food_grain_pearl_millet_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "bajra-flour-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Bajra_-_pearl_millet.jpg/960px-Bajra_-_pearl_millet.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "large-sabudana-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Tapioca_pearls_and_cranberry_seeds.jpg/960px-Tapioca_pearls_and_cranberry_seeds.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "jammu-rajma-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Kidney_beans_2.jpg/960px-Kidney_beans_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "soya-chunks-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Soya_Chunks.jpg/960px-Soya_Chunks.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "brown-basmati-rice-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Brown_rice_%28whole_grain_rice%29_photographed_in_West_Bengal%2C_India.jpg/960px-Brown_rice_%28whole_grain_rice%29_photographed_in_West_Bengal%2C_India.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "everyday-basmati-rice-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/Basmati_rice_in_Bangladesh.jpg/960px-Basmati_rice_in_Bangladesh.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-idli-dosa-batter-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Idli_Batter.jpg/960px-Idli_Batter.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-multigrain-dosa-batter-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Dosa_batter.jpg/960px-Dosa_batter.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-bakery-hot-dog-buns-4pcs": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/2021-07-11_18_18_59_Two_hot_dog_buns_in_the_Dulles_section_of_Sterling%2C_Loudoun_County%2C_Virginia.jpg/960px-2021-07-11_18_18_59_Two_hot_dog_buns_in_the_Dulles_section_of_Sterling%2C_Loudoun_County%2C_Virginia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "black-raisins-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Black_Raisin.JPG/960px-Black_Raisin.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-dry-fruit-gift-tin-400g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Liat_Portal_for_Foodie_Disorder_-_Mixed_nuts_and_dried_fruit.jpg/960px-Liat_Portal_for_Foodie_Disorder_-_Mixed_nuts_and_dried_fruit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "california-almonds-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Almonds_macro_3.jpg/960px-Almonds_macro_3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "green-raisins-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Raisins_%2820240207%29.jpg/960px-Raisins_%2820240207%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "gurbandi-almonds-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Almond_shell.jpg/960px-Almond_shell.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "split-cashews-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Cashew_Invaders.png/960px-Cashew_Invaders.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "hemp-seeds-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Hemp_seeds_protein.jpg/960px-Hemp_seeds_protein.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "organic-cashews-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Raw_cashew.jpg/960px-Raw_cashew.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "sugar-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Sugar_2xmacro.jpg/960px-Sugar_2xmacro.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "cleaned-coriander-leaves-100g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/A_scene_of_Coriander_leaves.JPG/960px-A_scene_of_Coriander_leaves.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "cleaned-mint-leaves-100g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Mint_leaves_raster.jpg/960px-Mint_leaves_raster.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "long-green-chilli-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Green_Chili.jpg/960px-Green_Chili.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "cut-banana-leaves-10-pcs": {
-  "url": "https://live.staticflickr.com/65535/48418899787_564f5b05e8_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "jasmine-flowers-100g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Jasminum_sambac_in_China_%282%29.jpg/960px-Jasminum_sambac_in_China_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "black-seedless-grapes-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Black_seedless_grapes_4300175324717_pack_02.jpg/960px-Black_seedless_grapes_4300175324717_pack_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "cantaloupe-1-pc": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Cantaloupe_Melon_cross_section.png/960px-Cantaloupe_Melon_cross_section.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "queen-pineapple-1-pc": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/04012jfQueen_Formosa_pineapple_Philippines_Malolos_Cityfvf_05.jpg/960px-04012jfQueen_Formosa_pineapple_Philippines_Malolos_Cityfvf_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "kew-pineapple-1-pc": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/The_pineapple_%28Ananas_comosus%29.JPG/960px-The_pineapple_%28Ananas_comosus%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "muskmelon-1-pc": {
-  "url": "https://live.staticflickr.com/3519/3811640217_9d6caeb28b_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "baby-potato-500g": {
-  "url": "https://live.staticflickr.com/4141/4806353660_9219d04f34_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "cabbage-1-pc": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Cabbage_%28Brassica_oleracea%29_Black_rot_%2835710676671%29.jpg/960px-Cabbage_%28Brassica_oleracea%29_Black_rot_%2835710676671%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "green-capsicum-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Green_capsicum%2C_sweet_bell_pepper.jpg/960px-Green_capsicum%2C_sweet_bell_pepper.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "lady-finger-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Okra_Lady%60s_Finger.jpg/960px-Okra_Lady%60s_Finger.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "red-carrot-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Carrots_at_Ljubljana_Central_Market.JPG/960px-Carrots_at_Ljubljana_Central_Market.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "round-bottle-gourd-1-pc": {
-  "url": "https://live.staticflickr.com/4085/5194455192_2ee1aa9d16_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "tindora-loose-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Ivy_Gourd_%28Coccinia_grandis%29scarlet_gourd_tindora%2C_or_kowai_fruit_KhaWiiTee.jpg/960px-Ivy_Gourd_%28Coccinia_grandis%29scarlet_gourd_tindora%2C_or_kowai_fruit_KhaWiiTee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "yam-loose-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Yam_tubes_%2820240531%29.jpg/960px-Yam_tubes_%2820240531%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "mixed-seasonal-fruit-bowl-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Mixed_Fruit_Salad_in_Dibrugarh%2CAssam%2CIndia.jpg/960px-Mixed_Fruit_Salad_in_Dibrugarh%2CAssam%2CIndia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "tropical-fruit-bowl-250g": {
-  "url": "https://live.staticflickr.com/3644/3471292501_2a47796c37_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "frozen-broccoli-florets-unbranded-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Frozen_Broccoli_%2849544079261%29.jpg/960px-Frozen_Broccoli_%2849544079261%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "frozen-cut-beans-unbranded-500g": {
-  "url": "https://live.staticflickr.com/5042/5362356515_9d782e74f6_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "frozen-diced-carrot-unbranded-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Diced_Carrots_and_Green_Beans.jpg/960px-Diced_Carrots_and_Green_Beans.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "colocasia-500g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Taro_Root%2C_Eddoe_or_Colocasia_Esculenta.jpg/960px-Taro_Root%2C_Eddoe_or_Colocasia_Esculenta.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "liquid-laundry-blue-unbranded-250ml": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Cobalt_blue_laundry_detergent._%2836498494445%29.jpg/960px-Cobalt_blue_laundry_detergent._%2836498494445%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "masala-sev-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Sev_2013-12-01_16-57.jpg/960px-Sev_2013-12-01_16-57.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "navratan-mixture-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Cofresh_Bombay_Mix.jpg/960px-Cofresh_Bombay_Mix.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "ratlami-sev-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Sev_%28399667092%29.jpg/960px-Sev_%28399667092%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "south-indian-mixture-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Cofresh_Bombay_Mix.jpg/960px-Cofresh_Bombay_Mix.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "chilli-banana-chips-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Homemade_4_Cut_Banana_Chips.jpg/960px-Homemade_4_Cut_Banana_Chips.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-masala-potato-wafers-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Potato_Chips.jpg/960px-Potato_Chips.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-namkeen-gift-box-4x250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Cofresh_Bombay_Mix.jpg/960px-Cofresh_Bombay_Mix.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-snack-combo-pack-pack-of-3": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Trail_Mix_Mountain_Man_dark_chocolate_chips_dried_cranberries_almonds_cashews_sunflower_seeds_snack_treat_%2827818930504%29.jpg/960px-Trail_Mix_Mountain_Man_dark_chocolate_chips_dried_cranberries_almonds_cashews_sunflower_seeds_snack_treat_%2827818930504%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-cheese-tortilla-chips-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Tortilla_Chips.jpg/960px-Tortilla_Chips.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-chilli-tortilla-chips-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Tortilla_Chips.jpg/960px-Tortilla_Chips.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "fried-moong-dal-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Dal_Moong_Nimko_For_Frying.JPG/960px-Dal_Moong_Nimko_For_Frying.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "alphabet-fryums-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Fryums_-_03.jpg/960px-Fryums_-_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "tube-fryums-loose-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Fryums_-_01.jpg/960px-Fryums_-_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-moong-papad-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Urad_papad%2C_microwaved.jpg/960px-Urad_papad%2C_microwaved.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "local-rice-papad-250g": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Rice_papad.jpg/960px-Rice_papad.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "mushroom-popcorn-kernels-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Popcorn_Kernels_%28353368886%29.jpg/960px-Popcorn_Kernels_%28353368886%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "popcorn-kernels-loose-1kg": {
-  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Popcorn_Kernels_%28353368886%29.jpg/960px-Popcorn_Kernels_%28353368886%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
- },
- "rosemary-roasted-almonds-loose-250g": {
-  "url": "https://live.staticflickr.com/3188/3060935008_1b3a0af8ec_b.jpg",
-  "status": "APPROVED",
-  "by": "Claude (photo review)",
-  "date": "2026-10-30",
-  "note": "Chosen from the photo finder candidates: shows the item as sold."
  }
 }
