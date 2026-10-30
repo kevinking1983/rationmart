@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Contact sheets of the photo finder's candidates: one row per product, its candidates A to H
-side by side, four products per sheet. index.json maps sheet, row and letter to the product and
+Contact sheets of the photo finder's candidates: one row per product, its candidates (A to H,
+or up to L when the finder was asked for more) side by side, four products per sheet. index.json maps sheet, row and letter to the product and
 the candidate's url, credit and licence, so the chosen ones can be recorded.
 
     python3 scripts/photos/candidate-sheets.py photo-finder/candidates.json <out dir>     (needs Pillow)
@@ -17,8 +17,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 CANDIDATES, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 UA = "RATION-catalog/1.0 (https://github.com/kevinking1983/sunproj; photo finder contact sheets)"
-COLS, ROWS, CELL, LABEL = 8, 4, 240, 40
-LETTERS = "ABCDEFGH"
+ROWS, CELL, LABEL = 4, 240, 40
+LETTERS = "ABCDEFGHIJKL"
 
 
 def font(size):
@@ -50,6 +50,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 data = json.loads(CANDIDATES.read_text())
 names = json.loads((CANDIDATES.parent / "names.json").read_text()) if (CANDIDATES.parent / "names.json").exists() else {}
 rows = [(slug, c) for slug, c in data.items() if c]
+COLS = max([8] + [min(len(c), len(LETTERS)) for _, c in rows])
 # Download every thumbnail first, eight at a time (one at a time took over an hour).
 wanted = [c for _, cands in rows for c in cands[:COLS]]
 with ThreadPoolExecutor(max_workers=8) as pool:

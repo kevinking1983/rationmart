@@ -10,8 +10,12 @@
  *   Pexels              when PEXELS_API_KEY is set (free key, pexels.com/api)
  *   Unsplash            when UNSPLASH_ACCESS_KEY is set (free key, unsplash.com/developers)
  *
+ * Searches come from supabase/catalog/photo-queries.json when a product has hand-written ones there,
+ * otherwise from the product's name and tags. PHOTO_PER_PRODUCT sets how many candidates (8).
+ *
  * Writes photo-finder/candidates.json ({ slug: [candidate] }) after every product, so a run that is
- * stopped keeps what it found, and a new run skips products already there (FRESH=1 starts over);
+ * stopped keeps what it found, and a new run skips products already there (FRESH=1 starts over;
+ * photos a product was already shown in photo-finder/previous.json are then left out);
  * scripts/photos/candidate-sheets.py turns it into contact sheets. Runs in GitHub Actions
  * ("Photo finder"), which has open internet.
  *   node scripts/photos/find.mjs
@@ -21,12 +25,13 @@ import path from "node:path";
 import * as lib from "./lib.mjs";
 
 const OUT = path.join(lib.ROOT, "photo-finder");
-const PER_PRODUCT = 8;
-const MAX_FROM_ONE_SOURCE = 6;
+const PER_PRODUCT = Number(process.env.PHOTO_PER_PRODUCT) || 8;
+const MAX_FROM_ONE_SOURCE = PER_PRODUCT - 2;
 const MIN_WIDTH = 500;
 const wanted = fs.readFileSync(process.env.PHOTO_WANTED ?? path.join(lib.CAT, "photo-wanted.txt"), "utf8").split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("#"));
 const catalog = new Map(lib.loadCatalog().map((p) => [p.slug, p]));
 const rejects = lib.readIf(lib.REJECTS, {});
+const custom = lib.readIf(path.join(lib.CAT, "photo-queries.json"), {});
 
 // "Toor Dal (Loose)" -> "toor dal"; "Local Bakery Ladi Pav" -> "ladi pav"; "Scrub Pad (Unbranded)" -> "scrub pad".
 const plain = (name) => name.replace(/\((loose|unbranded|white|brown|country|free-range)\)/gi, (m) => (/loose|unbranded/i.test(m) ? "" : m.slice(1, -1))).replace(/\b(local bakery|local|organic)\b/gi, "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -34,6 +39,7 @@ const englishOf = (p) => (p.image?.wiki ?? "").replace(/\s*\(.*\)$/, "").toLower
 // Dry staples are photographed raw and loose ("toor dal raw"), which keeps cooked dishes out.
 const isStaple = (p) => /^(atta-rice-dal|oil-ghee-masala|dry-fruits-cereals)-/.test(p.subcategories[0] ?? "");
 const queriesFor = (p) => {
+  if (custom[p.slug]?.queries?.length) return custom[p.slug].queries;
   const base = plain(p.name);
   const english = englishOf(p);
   return [...new Set([base, english && english !== base ? english : null, isStaple(p) ? `${base} raw` : null, ...p.tags.filter((t) => t !== "loose" && t.split(" ").length <= 3).slice(0, 2)].filter(Boolean))];
@@ -51,7 +57,13 @@ const scoreOf = (p, c) => {
 };
 
 // Titles that show something other than the product as sold.
-const NOT_IT = /\b(plant|plants|tree|trees|field|farm|orchard|crop|growing|flower|flowers|blossom|drawing|illustration|diagram|botanical|herbarium|painting|map|logo|label|advert|advertisement|poster|museum|recipe|dish|curry|cooked|served|plate|thali|restaurant|market stall)\b/i;
+const NOT_IT = /\b(plant|plants|tree|trees|field|farm|orchard|crop|growing|flower|flowers|blossom|drawing|illustration|diagram|botanical|herbarium|painting|map|logo|label|advert|advertisement|poster|museum|recipe|dish|curry|cooked|served|plate|thali|restaurant|market stall)\b/gi;
+// A title is skipped for one of those words unless the product's searches or its "allow" list use it
+// (a garland is flowers; lemongrass is sold as the plant).
+const notIt = (p, queries, title) => {
+  const ok = new Set([...(custom[p.slug]?.allow ?? []), ...queries.flatMap((q) => q.toLowerCase().split(/\s+/))]);
+  return [...String(title).matchAll(NOT_IT)].some((m) => !ok.has(m[0].toLowerCase()));
+};
 
 const throttle = (ms) => {
   let next = 0;
@@ -103,6 +115,8 @@ const LIMIT = { commons: 5, openverse: 1, pexels: 3, unsplash: 3 };
 fs.mkdirSync(OUT, { recursive: true });
 const saved = path.join(OUT, "candidates.json");
 const out = !process.env.FRESH && fs.existsSync(saved) ? JSON.parse(fs.readFileSync(saved, "utf8")) : {};
+// Starting over: what each product was shown last time was not chosen, so look for different photos.
+const previous = process.env.FRESH ? lib.readIf(path.join(OUT, "previous.json"), {}) : {};
 const save = () => fs.writeFileSync(saved, JSON.stringify(out, null, 1));
 let i = 0;
 for (const slug of wanted) {
@@ -113,14 +127,15 @@ for (const slug of wanted) {
     continue;
   }
   if (out[slug]?.length) continue;
-  const rejected = new Set(rejects[slug] ?? []);
+  const rejected = new Set([...(rejects[slug] ?? []), ...(previous[slug] ?? []).map((c) => c.url)]);
   const lists = [];
   const queries = queriesFor(p);
   for (const [name, fn] of SOURCES) {
-    const qs = name === "openverse" ? [englishOf(p) || queries[0]] : queries.slice(0, LIMIT[name]);
+    // Hand-written searches are few products, so Openverse can take two of them.
+    const qs = name !== "openverse" ? queries.slice(0, LIMIT[name]) : custom[slug]?.queries?.length ? queries.slice(0, 2) : [englishOf(p) || queries[0]];
     for (const q of qs) {
       try {
-        lists.push((await fn(q)).filter((c) => !rejected.has(c.url) && !NOT_IT.test(c.title) && (c.width ?? MIN_WIDTH) >= MIN_WIDTH));
+        lists.push((await fn(q)).filter((c) => !rejected.has(c.url) && !notIt(p, queries, c.title) && (c.width ?? MIN_WIDTH) >= MIN_WIDTH));
       } catch (e) {
         console.log(`${slug}: ${name} "${q}" failed (${e.message})`);
       }

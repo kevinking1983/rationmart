@@ -5,7 +5,8 @@ name: Photo finder
 # for the products in supabase/catalog/photo-wanted.txt, and publishes contact sheets of up to eight
 # candidates per product to the photo-candidates branch for a person to choose from.
 # A run that runs out of time still publishes what it found; the next run continues from there
-# (tick "start over" to search every product again).
+# (tick "start over" to search every product again; photos the last run already showed a product
+# are then left out, so it gets different ones). Hand-written searches: supabase/catalog/photo-queries.json.
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +14,10 @@ on:
         description: "Start over (search every product again)"
         type: boolean
         default: false
+      per_product:
+        description: "Candidates per product (8 to 12)"
+        type: number
+        default: 8
 
 permissions:
   contents: write
@@ -30,16 +35,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Continue from the last run
-        if: ${{ !inputs.fresh }}
+      - name: Continue from the last run (or remember what it showed, when starting over)
         run: |
           mkdir -p photo-finder
-          if git fetch -q origin photo-candidates 2>/dev/null; then git show origin/photo-candidates:candidates.json > photo-finder/candidates.json || rm -f photo-finder/candidates.json; fi
+          file=${{ inputs.fresh && 'previous.json' || 'candidates.json' }}
+          if git fetch -q origin photo-candidates 2>/dev/null; then git show origin/photo-candidates:candidates.json > "photo-finder/$file" || rm -f "photo-finder/$file"; fi
       - name: Find candidates
         timeout-minutes: 320
         continue-on-error: true
         env:
           FRESH: ${{ inputs.fresh && '1' || '' }}
+          PHOTO_PER_PRODUCT: ${{ inputs.per_product }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: node scripts/photos/find.mjs

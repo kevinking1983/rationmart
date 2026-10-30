@@ -96,6 +96,9 @@ pack shots brands and distributors supply, using the admin CSV import (`image_ur
   `UNSPLASH_ACCESS_KEY`. Contact sheets (one product per row, candidates A to H, with source and
   licence) go to the `photo-candidates` branch. Chosen ones are recorded in `image-overrides.json`
   with their credit. It never takes photos from shops' or brands' websites: those are not licensed.
+  Products the automatic searches miss get hand-written searches in `photo-queries.json`
+  (`{"slug": {"queries": [...], "allow": [...]}}`); run it with "start over" and up to 12
+  candidates per product, and it leaves out the photos the last run already showed.
 - **Your own photos**: `own-photos.json` names a file for each product
   (`{"slug": {"file": "name.jpg", "credit": "optional"}}`). On the server computer,
   `npm run test-env -- own-photos <folder>` uploads each file from that folder to the
