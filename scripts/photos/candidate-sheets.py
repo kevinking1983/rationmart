@@ -8,6 +8,7 @@ the candidate's url, credit and licence, so the chosen ones can be recorded.
 """
 import json
 import sys
+import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
@@ -37,13 +38,18 @@ def fetch(url):
 
 
 def fetch_thumb(c):
-    """The candidate's thumbnail at cell size, or None when it cannot be loaded."""
-    try:
-        im = fetch(c.get("thumb") or c["url"])
-        im.thumbnail((CELL - 8, CELL - 8))
-        return im
-    except Exception:
-        return None
+    """The candidate's thumbnail at cell size, or None when it cannot be loaded. Openverse's
+    thumbnail service refuses bursts, so it is tried twice, then the photo itself."""
+    for i, url in enumerate([c.get("thumb"), c.get("thumb"), c["url"]]):
+        if not url:
+            continue
+        try:
+            im = fetch(url)
+            im.thumbnail((CELL - 8, CELL - 8))
+            return im
+        except Exception:
+            time.sleep(2 + 3 * i)
+    return None
 
 
 OUT.mkdir(parents=True, exist_ok=True)
