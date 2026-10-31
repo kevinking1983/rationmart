@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import type { NextConfig } from "next";
 
 // A Console extension (src/extension/types.ts) is built in only when the build is asked for one:
@@ -15,13 +17,19 @@ if (extensionApi && !/^https?:\/\/[^/\s]+$/.test(extensionApi)) {
   throw new Error(`CONSOLE_EXTENSION_API must be an address like http://127.0.0.1:3501, not "${extensionApi}".`);
 }
 
+// The code root (two levels up), named outright: a system's own code copy can sit inside another
+// project folder (D:\r\test-system\code), and Next.js would otherwise guess and warn.
+const codeRoot = path.join(__dirname, "..", "..");
+
 const nextConfig: NextConfig = {
+  outputFileTracingRoot: codeRoot,
   // Each system builds into its own folder (NEXT_DIST_DIR), so it never overwrites another build.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   ...(process.env.CONSOLE_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   cacheComponents: false,
   images: { remotePatterns: [{ protocol: "https", hostname: "**" }, { protocol: "http", hostname: "127.0.0.1" }, { protocol: "http", hostname: "localhost" }] },
   turbopack: {
+    root: codeRoot,
     // With an extension, Tailwind also reads its folder (scripts/extension-css-source.mjs; loaders run last to first).
     rules: {
       "*.css": {
