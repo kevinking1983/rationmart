@@ -15,6 +15,9 @@ import {
   SWITCH_FILE,
   activeState,
   activeText,
+  addExclude,
+  addPart,
+  excludeFile,
   forRunning,
   guardFor,
   listText,
@@ -22,6 +25,8 @@ import {
   readParts,
   readState,
   recordStarted,
+  removeExclude,
+  removePart,
   runningSystems,
   switchInProgress,
   switchSystems,
@@ -333,4 +338,30 @@ test("scheduled tasks (nobody watching): a part's output goes to its own log, ne
   assert.equal(res.status, 0, res.stderr);
   assert.equal(res.stdout.trim(), "demo start: exit 0 (its output is in its own log)");
   assert.ok(!res.stdout.includes("98000") && !res.stderr.includes("98000"));
+});
+
+test("attaching and detaching a part: its entry and its line in .git/info/exclude come and go; nothing names it afterwards", () => {
+  const root = project({ state: { system: "demo", keepProduction: true } });
+  fs.mkdirSync(path.join(root, ".git", "info"), { recursive: true });
+  fs.writeFileSync(path.join(root, ".git", "info", "exclude"), "# local\n");
+  assert.equal(addPart(root, "other", { kind: "system", dir: path.join(root, "other part"), log: "data/.logs/server.log" }), true);
+  assert.equal(addPart(root, "other", { kind: "system", dir: path.join(root, "other part"), log: "data/.logs/server.log" }), false, "the same entry again changes nothing");
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "systems.local.json"), "utf8")).parts.other, { kind: "system", dir: "other part", run: "run.mjs", log: "data/.logs/server.log" });
+  assert.equal(addExclude(root, "other part/"), true);
+  assert.equal(addExclude(root, "other part/"), false);
+  assert.equal(excludeFile(root), path.join(root, ".git", "info", "exclude"));
+  assert.throws(() => addPart(root, "switch", { dir: "x" }), Failure);
+
+  // The active part leaves: production is recorded in its place, keeping "production stays on".
+  assert.deepEqual(removePart(root, "demo"), { removed: true, active: true });
+  assert.deepEqual(state(root), { system: MAIN, keepProduction: true });
+  assert.deepEqual(Object.keys(readParts(root)).sort(), ["other", "panel"]);
+  assert.deepEqual(removePart(root, "demo"), { removed: false, active: false }, "again: nothing to do");
+  assert.equal(removeExclude(root, ["other part/", "never there/"]), 1);
+  assert.equal(fs.readFileSync(path.join(root, ".git", "info", "exclude"), "utf8"), "# local\n");
+  // The last part gone: the file goes too.
+  removePart(root, "other");
+  removePart(root, "panel");
+  assert.equal(fs.existsSync(path.join(root, "systems.local.json")), false);
+  assert.ok(!fs.readFileSync(path.join(root, STATE_FILE), "utf8").includes("demo"));
 });

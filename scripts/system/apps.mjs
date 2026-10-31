@@ -138,33 +138,80 @@ export const staleTargets = (sys, st, force = false) => {
   );
 };
 
+/** The build folder of one of the apps. */
+const buildDir = (profile, t) => path.join(profile.root, t.dir, t.distDir);
+
 /**
- * Builds what is stale. The running website and Consoles are stopped first (a build replaces their
- * files). A Console that does not build with the console extension never stops the system: the
- * extension is given up for this start (an inline Console is built again without it).
+ * The build folders on this computer that hold a console extension's code: its own Console's
+ * (separate) and the system's Console when it was built with one (inline). Taking the extension
+ * out removes them (removeExtensionBuilds), or builds them again without it (refresh-extension).
  */
-export const buildApps = (sys, st, force = false) => {
+export const extensionBuilds = (profile) => {
+  const built = readBuilt(profile);
+  const keys = new Set(Object.keys(built.extensions ?? {}));
+  // A Console built with an extension inline before the build record said so (the record of the last start does).
+  if (readRecord(profile)?.mode === "inline") keys.add("console");
+  const targets = appTargets(profile, { mode: "separate", folder: "-", api: "-", port: 0, title: "-", log: path.join(profile.dirs.logs, "-") });
+  const dirs = [...keys].map((k) => targets.find((t) => t.key === k)).filter(Boolean).map((t) => buildDir(profile, t));
+  const separate = buildDir(profile, targets.find((t) => t.separate));
+  return [...new Set([...dirs, separate])].filter((d) => fs.existsSync(d));
+};
+
+/** Removes every build that holds a console extension's code, and its entries in the build record. Returns the folders removed. */
+export const removeExtensionBuilds = (profile) => {
+  const dirs = extensionBuilds(profile);
+  for (const d of dirs) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  const built = readBuilt(profile);
+  const keys = new Set([EXTENSION_PROCESS, ...Object.keys(built.extensions ?? {}), ...(readRecord(profile)?.mode === "inline" ? ["console"] : [])]);
+  let changed = false;
+  for (const k of keys) {
+    if (k in built || built.ids?.[k] !== undefined) changed = true;
+    delete built[k];
+    if (built.ids) delete built.ids[k];
+  }
+  if (built.extensions) {
+    delete built.extensions;
+    changed = true;
+  }
+  if (changed && fs.existsSync(profile.files.built)) fs.writeFileSync(profile.files.built, JSON.stringify(built, null, 2));
+  return dirs;
+};
+
+/**
+ * Builds what is stale (only the apps named in `only`, when given). The running apps being built
+ * again are stopped first (a build replaces their files): all of them, or with `only` just those.
+ * A Console that does not build with the console extension never stops the system: the extension
+ * is given up for this start (an inline Console is built again without it). Returns the keys built.
+ */
+export const buildApps = (sys, st, force = false, only = null) => {
   const { profile } = sys;
   const built = readBuilt(profile);
   const save = () => {
     fs.mkdirSync(path.dirname(profile.files.built), { recursive: true });
     fs.writeFileSync(profile.files.built, JSON.stringify(built, null, 2));
   };
-  // The own Console of a console extension that is no longer used is no longer recorded.
-  if (sys.extension?.mode !== "separate" && EXTENSION_PROCESS in built) {
-    delete built[EXTENSION_PROCESS];
-    if (built.ids) delete built.ids[EXTENSION_PROCESS];
-    save();
+  // The own Console of a console extension that is no longer used is no longer recorded, and its
+  // build (which holds the extension's code) goes.
+  if (sys.extension?.mode !== "separate") {
+    if (EXTENSION_PROCESS in built || built.extensions?.[EXTENSION_PROCESS]) {
+      delete built[EXTENSION_PROCESS];
+      if (built.ids) delete built.ids[EXTENSION_PROCESS];
+      if (built.extensions) delete built.extensions[EXTENSION_PROCESS];
+      save();
+    }
+    fs.rmSync(path.join(profile.root, "apps", "admin", EXTENSION_DIST_DIR), { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
   }
-  const stale = staleTargets(sys, st, force);
-  if (!stale.length) return;
-  stopApps(sys);
+  const stale = staleTargets(sys, st, force).filter((t) => !only || only.includes(t.key));
+  if (!stale.length) return [];
+  if (only) for (const t of stale) stopTarget(profile, t);
+  else stopApps(sys);
   say(`Building the ${andList(stale.map((t) => t.label))} for ${profile.title} (a few minutes)`);
   const env = appEnv(sys, st);
   const head = codeHead(profile);
+  const done = [];
   for (const t of stale) {
     clearOtherTypes(profile, t);
-    let done = t;
+    let made = t;
     try {
       run("npm", ["run", "build", "-w", t.workspace], { cwd: profile.root, env: targetEnv(sys, st, t) });
     } catch (e) {
@@ -174,19 +221,29 @@ export const buildApps = (sys, st, force = false) => {
       save();
       abandonExtension(sys, `${t.label} could not be built with the console extension (see above)`);
       if (t.separate) continue;
-      done = { ...t, extension: null };
+      made = { ...t, extension: null };
       say(`Building the ${t.label} again, without the console extension`);
-      run("npm", ["run", "build", "-w", t.workspace], { cwd: profile.root, env: targetEnv(sys, st, done) });
+      run("npm", ["run", "build", "-w", t.workspace], { cwd: profile.root, env: targetEnv(sys, st, made) });
     }
-    built[t.key] = targetPrint(sys, st, done, head); // a later start rebuilds only what did not finish
+    built[t.key] = targetPrint(sys, st, made, head); // a later start rebuilds only what did not finish
     built.ids = { ...built.ids, [t.key]: buildId(profile, t) };
+    // Which builds hold an extension's code (so taking it out finds them).
+    const extensions = { ...built.extensions };
+    if (made.extension) extensions[t.key] = made.extension.folder;
+    else delete extensions[t.key];
+    if (Object.keys(extensions).length) built.extensions = extensions;
+    else delete built.extensions;
     save();
+    done.push(t.key);
   }
   // The commit of the last complete build (update uses it to tell whether anything is left to do),
   // and the public address it is built for (the scheduled check rebuilds when the address changed).
-  built.head = head;
-  built.urls = { web: env.NEXT_PUBLIC_SITE_URL, api: env.NEXT_PUBLIC_SUPABASE_URL };
-  save();
+  if (!only) {
+    built.head = head;
+    built.urls = { web: env.NEXT_PUBLIC_SITE_URL, api: env.NEXT_PUBLIC_SUPABASE_URL };
+    save();
+  }
+  return done;
 };
 
 /** The public address the website and console were last built for ({ web, api }), or null. */
@@ -195,17 +252,24 @@ export const builtUrls = (profile) => {
   return u?.web && u?.api ? u : null;
 };
 
-export const startApps = (sys, st) => {
+/** Starts the website and Consoles (only those named in `only`, when given). */
+export const startApps = (sys, st, only = null) => {
   const { profile } = sys;
   // Next.js directly with node: npm and PowerShell can swallow "--" and take -p as their own flag.
   const nextBin = path.join("node_modules", "next", "dist", "bin", "next");
-  for (const t of appTargets(profile, sys.extension)) {
+  for (const t of appTargets(profile, sys.extension).filter((x) => !only || only.includes(x.key))) {
     // Also clears a server left over from an earlier start that could not be closed.
     freePort(t.port);
     // A console extension's own Console listens on this computer only (--hostname).
     const args = [nextBin, "start", t.dir, "--port", String(t.port), ...(t.host ? ["--hostname", t.host] : [])];
     startProcess(profile, t.name, "node", args, targetEnv(sys, st, t), { log: t.log, label: t.window });
   }
+};
+
+/** Stops one of the apps (its process and its port). */
+const stopTarget = (profile, t) => {
+  stopProcess(profile, t.name, { log: t.log, label: t.window });
+  freePort(t.port);
 };
 
 /** Stops the website and Consoles: those of this start, and a console extension's own Console the last start ran. */
@@ -218,8 +282,7 @@ export function stopApps(sys) {
     const id = `${t.name} ${t.log ?? ""} ${t.port}`;
     if (done.has(id)) continue;
     done.add(id);
-    stopProcess(profile, t.name, { log: t.log, label: t.window });
-    freePort(t.port);
+    stopTarget(profile, t);
   }
 }
 

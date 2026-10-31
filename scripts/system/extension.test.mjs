@@ -6,7 +6,7 @@ import http from "node:http";
 import path from "node:path";
 import { test } from "node:test";
 
-import { appTargets, buildApps, clearOtherTypes, readBuilt, staleTargets, startApps, stopApps, targetEnv } from "./apps.mjs";
+import { appTargets, buildApps, clearOtherTypes, extensionBuilds, readBuilt, removeExtensionBuilds, staleTargets, startApps, stopApps, targetEnv } from "./apps.mjs";
 import {
   EXTENSION_DIST_DIR,
   askConsoleEnv,
@@ -25,7 +25,7 @@ import {
 import { fakeExtensionPart, fakeProfile, fakeTools, quietly, tmpDir, write } from "./fixtures.mjs";
 import { Failure, PART_LABELS, isWindows, sleep, windowTitle } from "./procs.mjs";
 import { features, titlesClash } from "./profile.mjs";
-import { recordOwner, restartExtensionService, stop, stopServing } from "./runner.mjs";
+import { recordOwner, refreshExtension, restartExtensionService, stop, stopServing } from "./runner.mjs";
 import { funnelUrls } from "./tunnel.mjs";
 
 const st = { ANON_KEY: "anon-key", SERVICE_ROLE_KEY: "service-role-key-never-passed" };
@@ -168,7 +168,8 @@ test("separate (production): its own Console is built into .next-console2 with t
       `build admin dist=.next-console2 ext=panel ext/console api=http://127.0.0.1:3901 url=${api} standalone=`,
     ]);
     assert.ok(!fs.readFileSync(tools.log, "utf8").includes(st.SERVICE_ROLE_KEY));
-    assert.deepEqual(Object.keys(readBuilt(s.profile)).sort(), ["console", "console-extension", "head", "ids", "urls", "web"]);
+    assert.deepEqual(Object.keys(readBuilt(s.profile)).sort(), ["console", "console-extension", "extensions", "head", "ids", "urls", "web"]);
+    assert.deepEqual(readBuilt(s.profile).extensions, { "console-extension": "panel ext/console" }, "the record says which build holds the extension");
     assert.deepEqual(staleTargets(s.sys, st), [], "nothing to build again");
     // Something else built into its folder since (the part's own build by hand): built again at the next start.
     const id = path.join(s.profile.root, "apps", "admin", EXTENSION_DIST_DIR, "BUILD_ID");
@@ -509,4 +510,82 @@ test("a Console of its own (separate) keeps its own sign-in cookie; the system's
   assert.deepEqual([env("web").RATION_APP_CUSTOMER_FILE, env("web").RATION_APP_DELIVERY_FILE], [s.profile.appFiles.customer, s.profile.appFiles.delivery]);
   const inline = partSystem();
   assert.equal(targetEnv(inline.sys, st, appTargets(inline.profile, { ...INLINE, name: "panel", dir: inline.part, run: "run.mjs", log: path.join(inline.part, "data", "logs", "run.log") })[1]).NEXT_PUBLIC_AUTH_COOKIE, "", "a Console built with it inline is the system's own: its usual sign-in");
+});
+
+/** docker and npx as a running system answers them (database up, the stack's keys), or as a stopped one. */
+const stackTools = (running) => ({
+  docker: running ? 'case "$1" in info) exit 0 ;; inspect) echo true ;; *) exit 0 ;; esac' : 'case "$1" in info) exit 0 ;; *) exit 1 ;; esac',
+  npx: running ? `echo '{"API_URL":"http://127.0.0.1:57321","ANON_KEY":"anon-key"}'` : "exit 1",
+});
+
+test("refresh-extension, running (inline): taken out, only the Console is built again without it and restarted; attached again, with it, and its service starts", { skip: noShell }, async () => {
+  const p = partSystem();
+  const tools = fakeTools({ npm: NPM, ...stackTools(true) });
+  const nextLog = path.join(tmpDir(), "next.jsonl");
+  process.env.FAKE_NEXT_LOG = nextLog;
+  write(path.join(p.profile.root, "node_modules", "next", "dist", "bin", "next"), FAKE_NEXT);
+  try {
+    await quietly(() => prepareExtension(p.sys, opts));
+    await quietly(() => buildApps(p.sys, st));
+    assert.deepEqual(readBuilt(p.profile).extensions, { console: "panel/console" });
+    assert.deepEqual(extensionBuilds(p.profile), [path.join(p.profile.root, "apps", "admin", ".next-unit")]);
+    const registry = fs.readFileSync(path.join(p.main, "systems.local.json"), "utf8");
+
+    // Taken out (its folder gone with it): the Console only, without it; the website is not touched.
+    fs.writeFileSync(path.join(p.main, "systems.local.json"), JSON.stringify({ parts: {} }));
+    const before = builds(tools).length;
+    await quietly(() => refreshExtension(p.sys, { waitSeconds: 0 }));
+    assert.deepEqual(builds(tools).slice(before), [`build admin dist=.next-unit ext= api= url=${urls.api} standalone=`]);
+    for (let i = 0; i < 100 && !jsonLines(nextLog).length; i++) await sleep(50);
+    assert.deepEqual(jsonLines(nextLog).map((c) => [c.args[1], c.ext]), [[path.join("apps", "admin"), ""]]);
+    assert.equal(readRecord(p.profile), null);
+    assert.equal(readBuilt(p.profile).extensions, undefined);
+    assert.deepEqual(extensionBuilds(p.profile), [], "no build holds it");
+    assert.ok(p.calls().some((c) => c.args.join(" ") === "service stop --system unit"), "its service was stopped");
+
+    // Attached again: the Console with it, its service started.
+    fs.writeFileSync(path.join(p.main, "systems.local.json"), registry);
+    const n = builds(tools).length;
+    await quietly(() => refreshExtension(p.sys, { waitSeconds: 0 }));
+    assert.deepEqual(builds(tools).slice(n), [`build admin dist=.next-unit ext=panel/console api=http://127.0.0.1:3911 url=${urls.api} standalone=`]);
+    assert.ok(p.calls().some((c) => c.args.join(" ") === "service start --system unit"));
+    stopApps(p.sys);
+  } finally {
+    delete process.env.FAKE_NEXT_LOG;
+    tools.restore();
+  }
+});
+
+test("refresh-extension, not running: every build holding the code of an extension no longer attached is removed; production's own Console 2 folder too", { skip: noShell }, async () => {
+  const s = mainSystem();
+  const tools = fakeTools({ npm: NPM, ...stackTools(true) });
+  try {
+    await quietly(() => prepareExtension(s.sys, opts));
+    await quietly(() => buildApps(s.sys, st));
+  } finally {
+    tools.restore();
+  }
+  const separate = path.join(s.profile.root, "apps", "admin", EXTENSION_DIST_DIR);
+  const own = path.join(s.profile.root, "apps", "admin", ".next-unit");
+  assert.ok(fs.existsSync(separate));
+  assert.deepEqual(extensionBuilds(s.profile), [separate]);
+  // Still attached: nothing is removed while the system is stopped (its next start builds it in).
+  const stopped = fakeTools(stackTools(false));
+  try {
+    await quietly(() => refreshExtension(s.sys, { waitSeconds: 0 }));
+    assert.ok(fs.existsSync(separate));
+    fs.writeFileSync(path.join(s.main, "systems.local.json"), JSON.stringify({ parts: {} }));
+    await quietly(() => refreshExtension(s.sys, { waitSeconds: 0 }));
+  } finally {
+    stopped.restore();
+  }
+  assert.ok(!fs.existsSync(separate), "Console 2's build is gone");
+  assert.ok(fs.existsSync(own), "the system's own Console stays");
+  assert.equal(readRecord(s.profile), null);
+  assert.ok(!("console-extension" in readBuilt(s.profile)));
+  // An inline Console built before the build record said so: the last start's record names it.
+  const p = partSystem();
+  write(path.join(p.profile.root, "apps", "admin", ".next-unit", "BUILD_ID"), "x");
+  write(p.profile.files.extension, JSON.stringify({ name: "panel", dir: p.part, run: "run.mjs", log: "x.log", mode: "inline", title: "panel" }));
+  assert.deepEqual(removeExtensionBuilds(p.profile), [path.join(p.profile.root, "apps", "admin", ".next-unit")]);
 });

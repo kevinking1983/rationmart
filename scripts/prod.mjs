@@ -22,6 +22,9 @@
 //   npm run prod -- app-env           write apps/mobile/.env and apps/rider/.env for production (emulator)
 //   npm run prod -- publish-app customer|delivery URL-or-file   put a built APK (ration.apk or
 //                                     ration-delivery.apk) on the website's /download page
+//   npm run prod -- refresh-extension after a console extension was attached or taken out: only the
+//                                     Consoles that change are built again (production keeps running);
+//                                     a part's attach and detach run it themselves
 //
 // Until market launch only one system runs at a time on this computer: change over with
 // npm run switch -- <name> (scripts/systems.mjs), which saves and stops the running system first.
@@ -169,14 +172,14 @@ const update = async (sys) => {
 
 const USAGE = `Use: npm run prod -- <command>
   start [--build]   stop   status   backup   restore [name]   watch   update
-  owner <phone>     app-keys   app-env   publish-app customer|delivery <link or .apk file>
+  owner <phone>     app-keys   app-env   publish-app customer|delivery <link or .apk file>   refresh-extension
 See the list at the top of scripts/prod.mjs and infra/production/README.md.`;
 
 if (isMain(import.meta.url)) {
   await main(async () => {
     const [command, ...flags] = process.argv.slice(2);
     if (!command) return console.log(USAGE);
-    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "app-keys", "app-env", "publish-app"].includes(command))
+    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "app-keys", "app-env", "publish-app", "refresh-extension"].includes(command))
       fail(`Unknown command "${command}".\n${USAGE}`);
     const sys = openSystem(production);
     // Everything but update is the shared runner's (owner too: every system has it).

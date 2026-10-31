@@ -111,7 +111,9 @@ guide in its folder; `npm run switch` lists them. A part can also be a **Console
 every system starts and stops it with itself. Production builds it as a Console of its own that
 opens on this computer only (the start prints its address, `status` checks it and its service, and
 the tunnel never serves it); backups leave out the functions its service puts in the database while
-it runs.
+it runs. A part's own attach and detach (in its guide) add it to this folder or take every trace of it
+out again; they run `npm run prod -- refresh-extension` themselves, which builds and starts (or
+removes) only the Console that changes, while production keeps running.
 
 ## Updates
 

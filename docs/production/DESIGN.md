@@ -25,7 +25,8 @@ through the contracts below, so removing a part leaves nothing behind.
 - **Plug-in parts** register themselves in `systems.local.json` (untracked):
   `{ "parts": { "<name>": { "kind": "system" | "console-extension", "dir": "<folder>", "run": "<script>", "log": "<file>" } } }`.
   Attaching a part adds its entry and its folder to `.git/info/exclude` (local, never committed);
-  detaching removes both. Nothing in tracked files names a part. When the scheduled tasks run a
+  detaching removes both (`systems.mjs`: `addPart`, `removePart`, which also records production as
+  the active system when the part leaving was it, `addExclude`, `removeExclude`). Nothing in tracked files names a part. When the scheduled tasks run a
   part, its output goes to its own `log` (relative to its folder, default `.logs/server.log`); the
   main project's `server.log` only notes "<name> <task>: exit <code>".
 - **One command at a time:** start, stop, backup, restore, update and the 10-minute check hold a
@@ -97,6 +98,15 @@ command line:
   database), with the same environment plus `RATION_BACKUP_NAME` (the system's backup) and
   `RATION_BACKUP_COPY_DIR` (the system's folder in `BACKUP_COPY_DIR`, empty when none). The part keeps
   its copies in its own folders; its failing is said and never fails the system's backup.
+- `refresh-extension` (a generic command of every system's runner): after a console extension was
+  attached or taken out, without restarting the system. Running: the extension is asked again (what
+  the last start ran of one no longer attached stops), only the Consoles whose build changes are built
+  again and restarted (`buildApps`/`startApps` with a list of apps), its service and its own Console
+  start. Stopped: every build that holds the code of an extension no longer attached is removed
+  (`extensionBuilds`: the separate `.next-console2`, and a Console built with it inline, from
+  `built.json`'s `extensions` or the last start's record); the next start builds what is needed. A
+  start also removes `.next-console2` whenever the system runs without a separate extension. A part's
+  attach and detach run it for production and every attached system.
 - An extension that cannot be used (no answer, an unusable answer, a failed build or service) never
   stops a system: it runs as with Console 1 only, and says why (an inline Console is built again
   without it). When nobody watches (the scheduled tasks), the part's output goes to its own log.
@@ -131,7 +141,7 @@ command line:
 ### Production commands (`npm run prod -- <command>`, `scripts/prod.mjs`)
 `start`, `stop`, `status`, `backup`, `restore [name]`, `watch`, `update`, `owner <phone>` (records the
 company owner, see 4; a generic command every system's runner has), `ordering open|closed` (see 5),
-`app-keys`, `app-env`, `publish-app`.
+`app-keys`, `app-env`, `publish-app`, `refresh-extension`.
 
 ### Production internet: a Tailscale container
 `docker run -d --name ration-prod-tailscale --restart unless-stopped` with the image from

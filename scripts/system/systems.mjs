@@ -8,7 +8,7 @@
 //   systems.local.json  { "parts": { "<name>": { "kind": "system" | "console-extension", "dir": "<folder>",
 //                       "run": "<script>", "log": "<file>" } } } (dir relative to the main project folder
 //                       or absolute; log relative to dir, default .logs/server.log; written by a part's
-//                       setup or attach)
+//                       setup or attach: addPart; detaching takes it out again: removePart)
 //   .active-system      { "system": "<name>", "keepProduction": false, "since": "<time>" } (a plain name also works)
 //   .switching          while a switch runs (its busy mark, procs.mjs): the scheduled tasks wait, and no
 //                       system starts by hand meanwhile
@@ -51,6 +51,88 @@ export const readParts = (root) => {
     parts[name] = { kind: p?.kind ?? "system", dir, run: p?.run ?? "run.mjs", log: path.resolve(dir, p?.log ?? path.join(".logs", "server.log")) };
   }
   return parts;
+};
+
+/** A part's entry as it is written: kind, dir (relative to the main project when inside it), run, log. */
+const partEntry = (root, entry) => {
+  const rel = path.relative(root, path.resolve(root, entry.dir));
+  const dir = rel && !rel.startsWith("..") && !path.isAbsolute(rel) ? rel.split(path.sep).join("/") : path.resolve(root, entry.dir);
+  return { kind: entry.kind ?? "system", dir, run: entry.run ?? "run.mjs", ...(entry.log ? { log: entry.log } : {}) };
+};
+
+const readPartsFile = (root) => {
+  const file = path.join(root, PARTS_FILE);
+  if (!fs.existsSync(file)) return { file, data: { parts: {} } };
+  try {
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    return { file, data: { ...data, parts: { ...(data?.parts ?? {}) } } };
+  } catch (e) {
+    fail(`${PARTS_FILE} is not valid JSON (${e instanceof Error ? e.message : e}). Fix it first; nothing was changed.`);
+  }
+};
+
+/** Attaching: adds (or corrects) a part's entry in systems.local.json, keeping every other part. True when it changed. */
+export const addPart = (root, name, entry) => {
+  if (!NAME.test(name) || RESERVED.has(name)) fail(`"${name}" cannot be a part's name.`);
+  const { file, data } = readPartsFile(root);
+  const next = partEntry(root, entry);
+  if (JSON.stringify(data.parts[name]) === JSON.stringify(next)) return false;
+  data.parts[name] = next;
+  fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+  return true;
+};
+
+/**
+ * Detaching: takes a part's entry out of systems.local.json (the file goes when no part is left)
+ * and, when it was the active system, records production in its place, so nothing names the part
+ * any more. Returns { removed, active } (active: the recorded choice was changed).
+ */
+export const removePart = (root, name) => {
+  const { file, data } = readPartsFile(root);
+  const removed = name in data.parts;
+  if (removed) {
+    delete data.parts[name];
+    const rest = Object.keys(data).filter((k) => k !== "parts");
+    if (!Object.keys(data.parts).length && !rest.length) fs.rmSync(file, { force: true });
+    else fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+  }
+  const state = readState(root);
+  const active = state?.system === name;
+  if (active) writeState(root, { system: MAIN, keepProduction: state.keepProduction });
+  return { removed, active };
+};
+
+/** The main project's local exclude list (.git/info/exclude; never committed), also for a worktree's .git file. */
+export const excludeFile = (root) => {
+  const dotGit = path.join(root, ".git");
+  let gitDir = dotGit;
+  if (fs.existsSync(dotGit) && fs.statSync(dotGit).isFile()) {
+    const m = /^gitdir:\s*(.+?)\s*$/m.exec(fs.readFileSync(dotGit, "utf8"));
+    if (m) gitDir = path.resolve(root, m[1]);
+  }
+  return path.join(gitDir, "info", "exclude");
+};
+
+/** Adds a line to the local exclude list once (a part's folder while it is attached). True when it was added. */
+export const addExclude = (root, line) => {
+  if (!fs.existsSync(path.join(root, ".git"))) return false;
+  const file = excludeFile(root);
+  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  if (text.split(/\r?\n/).some((l) => l.trim() === line)) return false;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${line}\n`);
+  return true;
+};
+
+/** Takes lines out of the local exclude list; returns how many went. */
+export const removeExclude = (root, lines) => {
+  const file = excludeFile(root);
+  if (!fs.existsSync(file)) return 0;
+  const drop = new Set(lines.map((l) => l.trim()));
+  const all = fs.readFileSync(file, "utf8").split(/\r?\n/);
+  const kept = all.filter((l) => !drop.has(l.trim()));
+  if (kept.length !== all.length) fs.writeFileSync(file, kept.join("\n"));
+  return all.length - kept.length;
 };
 
 /** The recorded choice, or null when nothing was recorded yet. */

@@ -5,7 +5,7 @@
 //   await runCommand(sys, "start", ["--build"]);   // false when the command is not a generic one
 //
 // Generic commands: start [--build], stop, status, backup, restore [name], watch, owner <phone>,
-// app-keys, app-env, publish-app customer|delivery <link or file>.
+// app-keys, app-env, publish-app customer|delivery <link or file>, refresh-extension.
 //
 // A console extension attached to the main project (extension.mjs) runs with every system:
 //   start   ... the database is up (its service stopped first when the database restarts) ->
@@ -13,15 +13,22 @@
 //           builds (with it inline, or its own Console separately) -> its service starts ->
 //           the website and Consoles start (its own on this computer only) -> tunnel -> ready
 //   stop    the Consoles and website -> edge functions, tunnel -> its service -> the database
+//   refresh-extension   after the extension was attached or taken out, without restarting the
+//           system: running, only the Consoles that change are built again and restarted (with
+//           it, or without it), and its service starts; stopped, the builds that hold the code of
+//           an extension no longer attached are removed (the next start builds what is needed)
 import fs from "node:fs";
 import path from "node:path";
 
-import { appKeys, appLabels, buildApps, publishApp, startApps, stopApps, writeAppEnv } from "./apps.mjs";
+import { appKeys, appLabels, buildApps, extensionBuilds, publishApp, removeExtensionBuilds, startApps, stopApps, writeAppEnv } from "./apps.mjs";
 import { backup, restore, watch } from "./backup.mjs";
 import {
+  EXTENSION_PROCESS,
   clearRecord,
+  extensionLabel,
   extensionStatus,
   extensionSummary,
+  findExtension,
   prepareExtension,
   readRecord,
   startExtensionService,
@@ -203,6 +210,51 @@ export const restartExtensionService = (sys, st) => {
 };
 
 /**
+ * refresh-extension: brings the system in line with the console extension attached now (one was
+ * attached, or taken out), without restarting the website, the API or the database. Running: the
+ * extension is asked again (what the last start ran of one no longer attached stops), only the
+ * Consoles whose build changes are built again and restarted, its service starts, and its own
+ * Console (separate) starts. Not running: nothing is built; the builds holding the code of an
+ * extension that is no longer attached are removed, so nothing of it is left on this computer.
+ */
+export const refreshExtension = async (sys, { waitSeconds = 60 } = {}) => {
+  const { profile } = sys;
+  let part = null;
+  try {
+    part = findExtension(profile.main);
+  } catch (e) {
+    fail(e.message);
+  }
+  const st = dockerUp() && dbRunning(profile) ? stackStatus(sys) : null;
+  if (!st?.ANON_KEY) {
+    if (!part) {
+      // Its service cannot be running without the database; what the last start ran is forgotten.
+      clearRecord(profile);
+      const gone = removeExtensionBuilds(profile);
+      console.log(gone.length ? `${profile.title} is not running: the builds that held the console extension were removed (${gone.map((d) => shown(profile, d)).join(", ")}); its next start builds the ${profile.labels.console} without it.` : `${profile.title} is not running, and no build holds a console extension.`);
+    } else console.log(`${profile.title} is not running: its next start builds the console extension ${part.name} in.`);
+    return;
+  }
+  const ext = prepareExtension(sys);
+  const keys = ["console", EXTENSION_PROCESS];
+  const rebuilt = buildApps(sys, st, false, keys);
+  if (!part) removeExtensionBuilds(profile);
+  if (ext) startExtensionService(sys, st);
+  // The Consoles built again, and an extension's own Console (asking the extension stopped it).
+  const restart = [...new Set([...rebuilt, ...(sys.extension?.mode === "separate" ? [EXTENSION_PROCESS] : [])])];
+  if (restart.length) {
+    say(`Starting the ${restart.map((k) => (k === "console" ? profile.labels.console : extensionLabel(sys.extension))).join(" and ")} again`);
+    startApps(sys, st, restart);
+  }
+  if (restart.includes("console") && waitSeconds) {
+    process.stdout.write(`  waiting for the ${profile.labels.console} `);
+    console.log((await waitFor(`http://127.0.0.1:${profile.ports.console}/login`, [200], waitSeconds)) ? "ready" : `not ready (see ${shown(profile, logFile(profile, "console"))})`);
+  }
+  if (waitSeconds) await waitForExtensionConsole(sys);
+  console.log(sys.extension ? `${profile.title} now runs with the console extension ${sys.extension.name}.` : `${profile.title} now runs without a console extension${extensionBuilds(profile).length ? "" : "; no build holds one"}.`);
+};
+
+/**
  * owner <phone>: records the company owner (public.owners, one person), the account with that mobile
  * number, in place of the one recorded before. As the database owner, on this computer only: no
  * Console can change it.
@@ -273,6 +325,9 @@ export const runCommand = async (sys, command, flags = []) => {
       return true;
     case "publish-app":
       await publishApp(sys, flags[0], flags[1]);
+      return true;
+    case "refresh-extension":
+      await busy("refresh-extension", () => refreshExtension(sys));
       return true;
     default:
       return false;
