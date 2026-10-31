@@ -1,13 +1,14 @@
 "use client";
 
+import { PhoneError } from "@ration/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button, Card, Spinner, TextField, formatDate } from "@/components/ui";
-import { profileApi, queryKeys } from "@/lib/api";
-import { formatIndianMobile } from "@/lib/phone";
+import { launchApi, profileApi, queryKeys } from "@/lib/api";
+import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
 import { useAuth } from "@/stores/auth";
 import { useNameLang, type NameLang } from "@/stores/language";
 import { formatInr } from "@ration/shared";
@@ -56,6 +57,61 @@ function ProfileForm({ userId, initialName, initialEmail, onSaved }: { userId: s
   );
 }
 
+/** Event guests sign up without a phone number: they add it here (the account stays the same). */
+function AddPhone({ onAdded }: { onAdded: () => void }) {
+  const [phone, setPhone] = useState("");
+  const [sent, setSent] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const run = async (fn: () => Promise<void>) => {
+    setError(null);
+    setLoading(true);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof PhoneError ? e.message : "Something went wrong. Check your internet connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+  const send = () => {
+    const e164 = normaliseIndianMobile(phone);
+    if (!e164) return setError("Enter a valid 10-digit Indian mobile number");
+    void run(async () => {
+      await launchApi.addPhone(e164);
+      setSent(e164);
+    });
+  };
+  const verify = () => {
+    if (!sent || code.length !== 6) return;
+    void run(async () => {
+      await launchApi.verifyPhone(sent, code);
+      onAdded();
+    });
+  };
+  return (
+    <Card>
+      <h2 className="font-semibold">Add your phone number</h2>
+      <p className="mt-1 text-sm text-muted">{sent ? `Enter the code we sent to ${formatIndianMobile(sent)}.` : "So you can log in with it and get order updates. Your account stays the same."}</p>
+      {!sent ? (
+        <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <TextField label="Mobile number" name="phone" prefix="+91" inputMode="numeric" autoComplete="tel" maxLength={10} placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={error} />
+          <Button type="submit" loading={loading}>Send code</Button>
+        </form>
+      ) : (
+        <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); verify(); }}>
+          <TextField label="6-digit code" name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} error={error} className="tracking-[0.5em] text-xl" />
+          <div className="flex gap-2">
+            <Button type="submit" loading={loading} disabled={code.length !== 6}>Verify</Button>
+            <Button type="button" variant="ghost" onClick={() => { setSent(null); setCode(""); setError(null); }}>Change number</Button>
+          </div>
+        </form>
+      )}
+    </Card>
+  );
+}
+
 export default function AccountPage() {
   const router = useRouter();
   const { status, profile, signOut, refreshProfile } = useAuth();
@@ -80,6 +136,7 @@ export default function AccountPage() {
       <div className="space-y-6">
         <h1 className="text-2xl font-bold">{profile.full_name ?? "Your account"}</h1>
         <p className="-mt-4 text-muted">{profile.phone ? formatIndianMobile(profile.phone) : ""}</p>
+        {profile.phone ? null : <AddPhone onAdded={() => { void refreshProfile(); setMsg("Your phone number is added."); }} />}
         <ProfileForm key={`${profile.id}:${profile.full_name ?? ""}:${profile.email ?? ""}`} userId={userId} initialName={profile.full_name ?? ""} initialEmail={profile.email ?? ""} onSaved={() => { void refreshProfile(); setMsg("Saved."); }} />
         <Card>
           <h2 className="font-semibold">Refer friends, earn rewards</h2>

@@ -1,14 +1,15 @@
-name: Android test apps
+name: Android apps
 
-# Builds the RATION Test and RATION Delivery Test APKs on Expo's servers (EAS), started from here
-# so nothing has to be uploaded from the owner's computer. Uses the same settings as a build from
-# the computer: the eas.json "test" profile and the EAS environment variables (API address, app
-# key, google-services.json) already stored in each Expo project.
+# Builds the RATION and RATION Delivery apps on Expo's servers (EAS), started from here so nothing
+# has to be uploaded from the owner's computer. Uses the same settings as a build from the
+# computer: an eas.json profile ("production-apk": the signed APK for the /download page;
+# "production": the Play Store build) and the EAS "production" environment variables (API
+# address, app key, google-services.json) already stored in each Expo project.
 #
 # Needs the repository secret EXPO_TOKEN: expo.dev > account zrainbowpride.tech > Settings >
 # Access tokens > Create, then GitHub > Settings > Secrets and variables > Actions > New secret.
 # When a build finishes, Expo shows its page and .apk link at expo.dev (Builds); then
-# the publish-app command of the system the apps are for puts it on that system's /download page.
+# publish-app (npm run prod -- publish-app) puts the APK on the /download page.
 on:
   workflow_dispatch:
     inputs:
@@ -17,6 +18,11 @@ on:
         type: choice
         options: [both, customer, delivery]
         default: both
+      profile:
+        description: "Build"
+        type: choice
+        options: [production-apk, production]
+        default: production-apk
 
 jobs:
   build:
@@ -54,4 +60,4 @@ jobs:
             echo "::error::Add the EXPO_TOKEN repository secret first (see the top of this workflow file)."
             exit 1
           fi
-          npx --yes eas-cli@25.0.0 build --profile test --platform android --non-interactive --no-wait
+          npx --yes eas-cli@25.0.0 build --profile ${{ inputs.profile }} --platform android --non-interactive --no-wait

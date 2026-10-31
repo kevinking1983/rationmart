@@ -3,6 +3,7 @@ import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 
+import { APP_VERSION } from "@/components/AppUpdate";
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -134,7 +135,7 @@ export default function AccountScreen() {
             onPress={() => Alert.alert("Log out?", "You will need an OTP to log back in.", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() }])}
           />
         </View>
-        <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>RATION v0.1.0</Typography>
+        <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>RATION v{APP_VERSION ?? ""}</Typography>
       </ScrollView>
       <CartBar inTabs />
     </Screen>

@@ -63,7 +63,7 @@ jobs:
           createdb -T template0 ration
           psql -v ON_ERROR_STOP=1 -d ration <<'SQL'
           create schema extensions; create schema auth;
-          create table auth.users (id uuid primary key default gen_random_uuid(), phone text);
+          create table auth.users (id uuid primary key default gen_random_uuid(), phone text, phone_confirmed_at timestamptz, raw_user_meta_data jsonb, is_anonymous boolean not null default false);
           create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
           create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
           grant usage on schema public, extensions to anon, authenticated, service_role;
@@ -109,6 +109,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/hold-list.sql
       - name: Category covers from the location's own products
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/category-covers.sql
+      - name: Event sign-up, the ordering switch and app versions
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/event-ordering.sql
 
   e2e:
     name: End-to-end on the open-source stack

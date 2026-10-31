@@ -3,7 +3,9 @@ import { useState } from "react";
 
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { spacing } from "@/constants/theme";
+import { PhoneError, launchApi } from "@/lib/api/launch";
 import { goBack } from "@/lib/nav";
+import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { useAuth, type Profile } from "@/stores/auth";
 
@@ -69,6 +71,7 @@ function ProfileForm({ profile }: { profile: Profile | null }) {
 
   return (
     <>
+      {profile && !profile.phone ? <AddPhone onAdded={refreshProfile} /> : null}
       <Typography tone="muted" style={{ marginBottom: spacing.lg }}>Your name is used on invoices and by the delivery partner.</Typography>
       <TextField label="Full name" value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" autoComplete="name" />
       <TextField
@@ -99,6 +102,82 @@ function ProfileForm({ profile }: { profile: Profile | null }) {
         hint={referralMsg?.ok ? referralMsg.text : "Applies once, before your first delivered order"}
       />
       <Button title="Apply code" variant="secondary" fullWidth loading={applying} onPress={applyReferral} style={{ marginTop: spacing.sm }} />
+    </>
+  );
+}
+
+/** Event guests sign up without a phone number: they add it here (the account stays the same). */
+function AddPhone({ onAdded }: { onAdded: () => Promise<void> }) {
+  const [phone, setPhone] = useState("");
+  const [sent, setSent] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const run = async (fn: () => Promise<void>) => {
+    setError(null);
+    setLoading(true);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof PhoneError ? e.message : "Something went wrong. Check your internet connection and try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+  const send = () => {
+    const e164 = normaliseIndianMobile(phone);
+    if (!e164) return setError("Enter a valid 10-digit Indian mobile number");
+    void run(async () => {
+      await launchApi.addPhone(e164);
+      setSent(e164);
+    });
+  };
+  const verify = () => {
+    if (!sent || code.length !== 6) return;
+    void run(async () => {
+      await launchApi.verifyPhone(sent, code);
+      await onAdded();
+    });
+  };
+
+  return (
+    <>
+      <Typography variant="heading" accessibilityRole="header" style={{ marginBottom: spacing.xs }}>Add your phone number</Typography>
+      <Typography tone="muted" style={{ marginBottom: spacing.md }}>
+        {sent ? `Enter the code we sent to ${formatIndianMobile(sent)}.` : "So you can log in with it and get order updates. Your account stays the same."}
+      </Typography>
+      {!sent ? (
+        <>
+          <TextField
+            label="Mobile number"
+            keyboardType="number-pad"
+            textContentType="telephoneNumber"
+            autoComplete="tel"
+            maxLength={10}
+            placeholder="98765 43210"
+            value={phone}
+            onChangeText={(t) => setPhone(t.replace(/\D/g, ""))}
+            error={error}
+          />
+          <Button title="Send code" variant="secondary" fullWidth loading={loading} onPress={send} style={{ marginTop: spacing.sm, marginBottom: spacing.xxxl }} />
+        </>
+      ) : (
+        <>
+          <TextField
+            label="6-digit code"
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="sms-otp"
+            maxLength={6}
+            value={code}
+            onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))}
+            error={error}
+          />
+          <Button title="Verify" variant="secondary" fullWidth loading={loading} disabled={code.length !== 6} onPress={verify} style={{ marginTop: spacing.sm }} />
+          <Button title="Change number" variant="ghost" fullWidth onPress={() => { setSent(null); setCode(""); setError(null); }} style={{ marginBottom: spacing.xxxl }} />
+        </>
+      )}
     </>
   );
 }

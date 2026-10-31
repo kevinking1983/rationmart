@@ -199,14 +199,50 @@ npm run prod -- app-keys
 ```
 
 prints the commands that store production's API address and public app key in the EAS
-**production** environment, and the build command. Run them once in `apps\mobile` and again in
-`apps\rider`. To run the apps in the Android emulator against production: `npm run prod -- app-env`,
+**production** environment, and the build command (profile `production-apk`: a signed APK for the
+download page; `eas build --profile production` makes the Play Store build). Run them once in
+`apps\mobile` and again in `apps\rider`. GitHub > Actions > **Android apps** starts the same
+builds on Expo without uploading anything from this computer. To run the apps in the Android emulator against production: `npm run prod -- app-env`,
 then `npx expo run:android` in `apps\mobile` or `apps\rider`.
 
 Put a built app on the website's download page with
 `npm run prod -- publish-app customer <link or .apk file>` (and `delivery` for the delivery app).
 It saves them as `ration.apk` and `ration-delivery.apk` in `infra\production\apps\`; the download
 page offers those files once the production apps update is in.
+
+### Please update
+
+Console 1 > **Settings** > **Owner settings** (only the owner sees it) holds each app's lowest
+version that may be used, its latest version, the update link (for example
+`https://<website>/download`) and an optional message. The apps check it when they open: below the
+lowest version they show "Please update" and cannot be used; below the latest version they show a
+notice people can close. Raise the latest version when a new APK is on the download page; raise
+the lowest version only when old copies must stop working.
+
+## The launch event
+
+Guests sign up with one shared event code (no phone number needed), browse everything, and
+cannot order: every store shows offline to everyone but you.
+
+1. Before the event, make the code (letters, digits and dashes, at least 6; capitals and small
+   letters count the same). Only a scrambled form of it is saved, and it is never shown again, so
+   note it somewhere safe:
+
+   ```
+   npm run prod -- event-code LAUNCH-2026 --seats 100 --from "2026-11-15 09:00" --until "2026-11-15 21:00"
+   ```
+
+   Times are this computer's time. Without `--from` and `--until` it works from now with no end;
+   without `--seats` it takes 100 people. Running it again replaces the code (and starts the seats
+   again).
+2. Close ordering: Console 1 > **Settings** > **Owner settings** > untick **Customers can order**.
+   Every store then shows offline to everyone but you, and only you can order.
+3. Set the app versions (above) so guests get the newest app.
+4. At the event, guests open the website or the app, choose **Have an event code?**, and enter
+   their name and the code. They can add their phone number later in their account (the same
+   account). `npm run prod -- event-code status` shows seats used and left, the time window, and
+   whether ordering is open. `npm run prod -- event-code close` stops sign-ups with the code.
+5. At launch, tick **Customers can order** again: stores show online and everyone can order.
 
 ## Every day
 
@@ -218,6 +254,7 @@ page offers those files once the production apps update is in.
 | Save the data now | `npm run prod -- backup` |
 | Put a backup back | `npm run prod -- restore <name>` |
 | Newest release | `npm run prod -- update` |
+| Event sign-ups so far | `npm run prod -- event-code status` |
 | Change over to another system | `npm run switch -- <name>` |
 | Which system is on | `node scripts\systems.mjs active` |
 

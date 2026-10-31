@@ -74,6 +74,12 @@ jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
 enable_signup = true
+# Event guests sign up without a phone number, with the event code (checked in the database, 0051).
+enable_anonymous_sign_ins = true
+
+# Up to 100 event guests sign up from one venue network (one address) within the hour.
+[auth.rate_limit]
+anonymous_users = 300
 
 [auth.sms]
 enable_signup = true

@@ -811,6 +811,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"app_status": {
+                  Row: {
+                    "app": string,"latest_version": string | null,"message": string | null,"min_version": string | null,"update_url": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "app": string,"latest_version"?: string | null,"message"?: string | null,"min_version"?: string | null,"update_url"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "app"?: string,"latest_version"?: string | null,"message"?: string | null,"min_version"?: string | null,"update_url"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"owners": {
                   Row: {
                     "added_at": string,"user_id": string
@@ -1339,6 +1353,21 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
+"event_sign_up_state":
+{ Args: never; Returns: string
+                           },
+"ordering_open":
+{ Args: never; Returns: boolean
+                           },
+"ordering_settings_get":
+{ Args: never; Returns: Json
+                           },
+"ordering_settings_set":
+{ Args: { "p_open": boolean }; Returns: Json
+                           },
+"app_status_set":
+{ Args: { "p_app": string; "p_min_version": string; "p_latest_version": string; "p_update_url": string; "p_message": string }; Returns: Database["public"]["Tables"]["app_status"]["Row"]
+                           },
 "order_rider":
 { Args: { "p_order_id": string }; Returns: Json
                            },

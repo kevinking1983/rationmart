@@ -1,6 +1,6 @@
 "use client";
 
-import { createAddressesApi, createAiApi, createUspApi, createB2bApi, createCatalogApi, createCouponsApi, createPreferencesApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi } from "@ration/api";
+import { createAddressesApi, createAiApi, createLaunchApi, createUspApi, createB2bApi, createCatalogApi, createCouponsApi, createPreferencesApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -18,6 +18,8 @@ export const preferencesApi = createPreferencesApi(supabase);
 export const aiApi = createAiApi(supabase);
 /** Telugu/Hindi names, list matching, basket suggestions, the monthly plan and freshness (fixed rules, not AI). */
 export const uspApi = createUspApi(supabase);
+/** The launch event: sign-up with the event code, and adding a phone number later. */
+export const launchApi = createLaunchApi(supabase);
 
 export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,
