@@ -9,8 +9,8 @@ import crypto from "node:crypto";
 import { production } from "../prod.mjs";
 import { fakeProfile, fakeTools, tmpDir, write } from "./fixtures.mjs";
 import { isWindows } from "./procs.mjs";
-import { features, loadSecrets } from "./profile.mjs";
-import { SIGNING_KEYS, appliedMigrations, codeMigrations, configToml, envLines, functionsEnv, keyProblems, pendingMigrations, signedWith, writeWorkdir } from "./stack.mjs";
+import { features, loadSecrets, newSigningKey, signJwt } from "./profile.mjs";
+import { SIGNING_KEYS, appliedMigrations, codeMigrations, configToml, envLines, functionsEnv, keyProblems, pendingMigrations, writeWorkdir } from "./stack.mjs";
 import { funnelUrls, localUrls } from "./tunnel.mjs";
 
 const secrets = {
@@ -18,7 +18,10 @@ const secrets = {
   smsHookSecret: "v1,whsec_dGVzdA==",
   publishableKey: "sb_publishable_unitTestPublishableKey0_abcdefgh",
   secretKey: "sb_secret_unitTestSecretKey00000000_abcdefgh",
+  signingKey: newSigningKey(),
 };
+secrets.anonKey = signJwt(secrets.signingKey, { iss: "supabase-demo", role: "anon", exp: 4102444800 });
+secrets.serviceRoleKey = signJwt(secrets.signingKey, { iss: "supabase-demo", role: "service_role", exp: 4102444800 });
 
 /** Every line of a generated config.toml is a comment, a [table], or key = value; no table twice; nothing undefined. */
 const assertTomlShape = (text) => {
@@ -99,6 +102,9 @@ test("config.toml: only the system's own keys; no built-in signing key, no S3 ac
   assert.equal(tomlValue(text, "auth", "publishable_key"), `"${secrets.publishableKey}"`);
   assert.equal(tomlValue(text, "auth", "secret_key"), `"${secrets.secretKey}"`);
   assert.equal(tomlValue(text, "auth", "signing_keys_path"), `"./${SIGNING_KEYS}"`);
+  // The app keys signed once with that key (the CLI would sign new ones at every start).
+  assert.equal(tomlValue(text, "auth", "anon_key"), `"${secrets.anonKey}"`);
+  assert.equal(tomlValue(text, "auth", "service_role_key"), `"${secrets.serviceRoleKey}"`);
   assert.equal(tomlValue(text, "storage.s3_protocol", "enabled"), "false");
   assert.equal(tomlValue(text, "auth", "site_url"), '"http://localhost:3300"');
 });
@@ -128,26 +134,37 @@ test("config.toml for a plug-in system: its own project and ports, the catalogue
   assert.equal(tomlValue(text, "auth", "secret_key"), `"${secrets.secretKey}"`);
 });
 
-test("the running stack's keys: its own API keys, app keys signed with its own secret, no published signing key", () => {
-  const anon = hs256({ iss: "supabase-demo", role: "anon", exp: 1983812996 }, secrets.jwtSecret);
-  const service = hs256({ iss: "supabase-demo", role: "service_role", exp: 1983812996 }, secrets.jwtSecret);
-  assert.equal(signedWith(anon, secrets.jwtSecret), true);
-  assert.equal(signedWith(anon, "another-secret"), false);
-  assert.equal(signedWith(hs256({ role: "anon" }, secrets.jwtSecret, "ES256"), secrets.jwtSecret), false, "only HS256 counts");
-  assert.equal(signedWith("not a token", secrets.jwtSecret), false);
-  const st = { ANON_KEY: anon, SERVICE_ROLE_KEY: service, PUBLISHABLE_KEY: secrets.publishableKey, SECRET_KEY: secrets.secretKey };
-  const none = { status: 200, keys: [] };
-  assert.deepEqual(keyProblems(st, secrets, none), []);
-  // An older CLI without these keys or the published key list.
-  assert.deepEqual(keyProblems({ ANON_KEY: anon, SERVICE_ROLE_KEY: service }, secrets, { status: 404, keys: [] }), []);
+test("the running stack's keys: its own API and app keys, its own signing key published alone, accepted by the database API", () => {
+  const { d: _private, ...published } = secrets.signingKey;
+  const st = { ANON_KEY: secrets.anonKey, SERVICE_ROLE_KEY: secrets.serviceRoleKey, PUBLISHABLE_KEY: secrets.publishableKey, SECRET_KEY: secrets.secretKey };
+  const own = { status: 200, keys: [published] };
+  assert.deepEqual(keyProblems(st, secrets, own, 200), []);
+  assert.deepEqual(keyProblems(st, secrets, own, 404), [], "any answer but a refused key");
   // The CLI's own keys in effect: each is reported (without ever naming a key).
   const builtIn = { ...st, SECRET_KEY: "sb_secret_the-cli-default", PUBLISHABLE_KEY: "sb_publishable_the-cli-default" };
-  const problems = keyProblems(builtIn, secrets, { status: 200, keys: [{ kty: "EC", kid: "built-in" }] });
+  const problems = keyProblems(builtIn, secrets, { status: 200, keys: [published, { kty: "EC", kid: "built-in", x: "a", y: "b" }] }, 200);
   assert.equal(problems.length, 3);
   assert.match(problems.join("; "), /secret API key is not this system's own; its public API key .*; the login service signs logins with a key that is not this system's own/);
   assert.ok(!problems.join(" ").includes("sb_"));
-  assert.deepEqual(keyProblems({ ...st, ANON_KEY: hs256({ role: "anon" }, "the-cli-default-secret") }, secrets, none), ["its app keys are not signed with this system's own secret"]);
-  assert.deepEqual(keyProblems(st, secrets, null), ["the login service could not be asked which key signs logins"]);
+  // App keys the CLI made (or signed with the shared secret) are not this system's own.
+  const other = signJwt(newSigningKey(), { role: "anon" });
+  assert.deepEqual(keyProblems({ ...st, ANON_KEY: other }, secrets, own, 200), ["its app keys are not this system's own"]);
+  // No published key (the login service signs with the shared secret), or the private half published.
+  assert.deepEqual(keyProblems(st, secrets, { status: 200, keys: [] }, 200), ["the login service signs logins with a key that is not this system's own"]);
+  assert.deepEqual(keyProblems(st, secrets, { status: 200, keys: [secrets.signingKey] }, 200), ["the login service signs logins with a key that is not this system's own"]);
+  assert.deepEqual(keyProblems(st, secrets, null, 200), ["the login service could not be asked which key signs logins"]);
+  // The database API cannot check the keys (an empty key list: every request refused).
+  assert.deepEqual(keyProblems(st, secrets, own, 401), ["the database API refuses this system's own keys (401)"]);
+  assert.deepEqual(keyProblems(st, secrets, own, null), ["the database API does not answer"]);
+});
+
+test("app keys: ES256, signed with the system's own key, verifiable with its public half", () => {
+  const [head, body, sig] = secrets.anonKey.split(".");
+  assert.deepEqual(JSON.parse(Buffer.from(head, "base64url").toString("utf8")), { alg: "ES256", kid: secrets.signingKey.kid, typ: "JWT" });
+  assert.equal(JSON.parse(Buffer.from(body, "base64url").toString("utf8")).role, "anon");
+  const { d: _private, ...pub } = secrets.signingKey;
+  const key = crypto.createPublicKey({ key: pub, format: "jwk" });
+  assert.equal(crypto.verify("sha256", Buffer.from(`${head}.${body}`), { key, dsaEncoding: "ieee-p1363" }, Buffer.from(sig, "base64url")), true);
 });
 
 test("functions.env: the hook secret, SMS and push settings; optional keys only when set; profile extras", () => {
@@ -198,8 +215,9 @@ test("the generated project folder: migrations and functions copied without .env
   assert.ok(!fs.existsSync(path.join(sb, "functions", "node_modules")));
   assert.deepEqual(fs.readdirSync(path.join(sb, "seeds")).sort(), ["catalog.sql", "demo.sql"]);
   assert.match(fs.readFileSync(path.join(sb, "config.toml"), "utf8"), /^sql_paths = \["\.\/seeds\/catalog\.sql", "\.\/seeds\/demo\.sql"\]$/m);
-  // The signing keys list beside config.toml is empty: logins are signed with the system's own secret only.
-  assert.equal(fs.readFileSync(path.join(sb, SIGNING_KEYS), "utf8").trim(), "[]");
+  // The signing keys file beside config.toml holds the system's own key only (readable by its owner).
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(sb, SIGNING_KEYS), "utf8")), [loadSecrets(p).signingKey]);
+  if (!isWindows) assert.equal(fs.statSync(path.join(sb, SIGNING_KEYS)).mode & 0o777, 0o600);
   const toml = fs.readFileSync(path.join(sb, "config.toml"), "utf8");
   assert.match(toml, /^project_id = "ration-unit-test"$/m);
   assert.match(toml, /^919876543210 = "483920"$/m);

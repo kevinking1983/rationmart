@@ -146,14 +146,42 @@ export const loadSettings = (profile) => {
 /** A new API key in the shape the Supabase CLI uses: sb_<kind>_<22 characters>_<8 characters>. */
 export const newApiKey = (kind) => `sb_${kind}_${crypto.randomBytes(16).toString("base64url")}_${crypto.randomBytes(6).toString("base64url")}`;
 
-/** Each secret of a system, and how it is made the first time. */
+/** A new ES256 signing key (a private JWK) in the shape the Supabase CLI reads from its signing keys file. */
+export const newSigningKey = () => {
+  const { privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const { kty, crv, x, y, d } = privateKey.export({ format: "jwk" });
+  return { kty, kid: crypto.randomUUID(), use: "sig", key_ops: ["sign", "verify"], alg: "ES256", ext: true, crv, x, y, d };
+};
+
+/** A JWT signed (ES256) with a signing key from newSigningKey. */
+export const signJwt = (jwk, claims) => {
+  const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const data = `${part({ alg: "ES256", kid: jwk.kid, typ: "JWT" })}.${part(claims)}`;
+  const key = crypto.createPrivateKey({ key: jwk, format: "jwk" });
+  return `${data}.${crypto.sign("sha256", Buffer.from(data), { key, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
+};
+
+// The app keys never expire on their own (1 Jan 2100): installed apps and builds carry them.
+const APP_KEY_EXPIRY = 4102444800;
+const appKey = (s, role) => signJwt(s.signingKey, { iss: "supabase-demo", role, exp: APP_KEY_EXPIRY });
+
+/**
+ * Each secret of a system, and how it is made the first time (in this order: a maker sees the
+ * secrets made before it).
+ */
 const SECRET_MAKERS = {
-  // Signs the app keys and every login token (stack.mjs).
+  // Login tokens the login service accepts besides those signed with signingKey (stack.mjs).
   jwtSecret: () => crypto.randomBytes(48).toString("base64url"),
   smsHookSecret: () => `v1,whsec_${crypto.randomBytes(32).toString("base64")}`,
   // The API keys of this system only. Without them every Supabase CLI uses the same built-in keys.
   publishableKey: () => newApiKey("publishable"),
   secretKey: () => newApiKey("secret"),
+  // Signs every login token and the app keys. Without it the Supabase CLI signs with a built-in key
+  // whose private half ships with it, so anyone could make tokens.
+  signingKey: () => newSigningKey(),
+  // The app keys (anon: in the apps, the website and the Consoles; service role: full access).
+  anonKey: (s) => appKey(s, "anon"),
+  serviceRoleKey: (s) => appKey(s, "service_role"),
 };
 
 /**
@@ -166,7 +194,8 @@ export const loadSecrets = (profile) => {
   const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
   const missing = Object.keys(SECRET_MAKERS).filter((k) => !saved[k]);
   if (!missing.length) return saved;
-  const s = { ...saved, ...Object.fromEntries(missing.map((k) => [k, SECRET_MAKERS[k]()])) };
+  const s = { ...saved };
+  for (const k of missing) s[k] = SECRET_MAKERS[k](s);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   // Through a temporary file, so the keys are never left half-written.
   const temp = `${file}.new`;

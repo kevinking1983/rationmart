@@ -130,9 +130,15 @@ test("secrets: made once per system and kept; another system gets its own", () =
   // The system's own API keys, shaped like the Supabase CLI's.
   assert.match(first.publishableKey, /^sb_publishable_[A-Za-z0-9_-]{22}_[A-Za-z0-9_-]{8}$/);
   assert.match(first.secretKey, /^sb_secret_[A-Za-z0-9_-]{22}_[A-Za-z0-9_-]{8}$/);
+  // Its own signing key, and app keys signed with it.
+  assert.equal(first.signingKey.alg, "ES256");
+  assert.ok(first.signingKey.d, "the private half, for the login service");
+  assert.match(first.anonKey, /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/);
+  assert.equal(JSON.parse(Buffer.from(first.serviceRoleKey.split(".")[1], "base64url").toString("utf8")).role, "service_role");
   assert.deepEqual(loadSecrets(a), first);
   const other = loadSecrets(b);
-  for (const k of ["jwtSecret", "smsHookSecret", "publishableKey", "secretKey"]) assert.notEqual(other[k], first[k], k);
+  for (const k of ["jwtSecret", "smsHookSecret", "publishableKey", "secretKey", "anonKey", "serviceRoleKey"]) assert.notEqual(other[k], first[k], k);
+  assert.notEqual(other.signingKey.d, first.signingKey.d);
   assert.equal(path.dirname(a.files.secrets), a.dirs.work);
   assert.notEqual(newApiKey("secret"), newApiKey("secret"));
   if (!isWindows) assert.equal(fs.statSync(a.files.secrets).mode & 0o777, 0o600, "readable by its owner only");
@@ -144,9 +150,10 @@ test("secrets of a system made before its own API keys: the keys are added, the 
   const old = { jwtSecret: "old-jwt-secret-for-tests", smsHookSecret: "v1,whsec_b2xk" };
   fs.writeFileSync(p.files.secrets, JSON.stringify(old, null, 2));
   const s = loadSecrets(p);
-  assert.equal(s.jwtSecret, old.jwtSecret, "logins and the installed apps keep working");
+  assert.equal(s.jwtSecret, old.jwtSecret);
   assert.equal(s.smsHookSecret, old.smsHookSecret);
   assert.match(s.secretKey, /^sb_secret_/);
+  assert.equal(s.anonKey.split(".")[0], Buffer.from(JSON.stringify({ alg: "ES256", kid: s.signingKey.kid, typ: "JWT" })).toString("base64url"));
   assert.deepEqual(JSON.parse(fs.readFileSync(p.files.secrets, "utf8")), s);
   assert.deepEqual(loadSecrets(p), s, "made once");
   assert.ok(!fs.existsSync(`${p.files.secrets}.new`));

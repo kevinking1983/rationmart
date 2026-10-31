@@ -120,11 +120,15 @@ command line:
 | backup | `pg_dump -N owner` (the schema the service installs while it runs is never in a backup), the uploaded files, the copy, then its `backup` |
 
 - `secrets.json` is per profile (a separate JWT secret, so test keys never work on production), with
-  the system's own `publishable_key` and `secret_key`. `config.toml` also sets an empty
-  `signing_keys_path` list (logins and app keys are signed with the JWT secret only) and turns the
-  storage S3 endpoint off: otherwise the Supabase CLI uses built-in keys that are the same in every
-  copy of it (its secret key, a signing key whose private half it ships, fixed S3 keys). Every start
-  checks this and stops the stack if it does not hold; `supabase start`'s key table is shown hidden.
+  the system's own `publishable_key` and `secret_key`, its own ES256 signing key (`signing_keys_path`
+  holds it alone: it signs every login token, and the database API, storage and realtime accept only
+  tokens it signed) and its `anon_key` / `service_role_key`, signed with that key once (the CLI would
+  sign new ones at every start). Storage's S3 endpoint is off. Otherwise the Supabase CLI uses built-in
+  keys that are the same in every copy of it (its secret key, a signing key whose private half it
+  ships, fixed S3 keys); and a signing keys file with no key leaves the database API with nothing to
+  check tokens against, so it refuses every request. Every start checks all of this (including that
+  the database API accepts the service role key) and stops the stack if it does not hold;
+  `supabase start`'s key table is shown hidden.
 - `restore` first compares the backup's migrations (`supabase_migrations.schema_migrations` in the
   dump) with the database's: a backup made with other migrations no longer fits it and is refused
   before anything changes. Then it stops the website, Console and edge functions, saves the current

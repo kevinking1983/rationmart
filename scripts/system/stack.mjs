@@ -1,7 +1,6 @@
 // The Supabase stack of one system: its generated project folder (config.toml and functions.env,
 // with the migrations, edge functions and seeds copied from the system's own code), the Supabase
 // CLI, its keys, SQL as the database owner, migrations and the database's notification settings.
-import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -10,7 +9,7 @@ import { fail, run, runHidingSecrets, runStatus, say, sleep } from "./procs.mjs"
 
 const toml = (s) => JSON.stringify(String(s)); // a TOML basic string
 
-/** The signing keys file beside config.toml: an empty list (see configToml). */
+/** The signing keys file beside config.toml: the system's own signing key (see configToml). */
 export const SIGNING_KEYS = "signing_keys.json";
 
 /** The Supabase project settings of a system, written to <work>/supabase/config.toml on every start. */
@@ -67,9 +66,13 @@ jwt_secret = ${toml(secrets.jwtSecret)}
 # every copy of it, and its gateway turns that secret key into full access.
 publishable_key = ${toml(secrets.publishableKey)}
 secret_key = ${toml(secrets.secretKey)}
-# An empty list: login tokens and the app keys are signed with jwt_secret only. Without it the CLI
-# signs logins with a built-in key whose private half ships with it, so anyone could make tokens.
+# This system's own signing key: it signs every login token and the app keys below, and it is the
+# only key the database API, storage and realtime accept. Without it the CLI signs logins with a
+# built-in key whose private half ships with it, so anyone could make tokens.
 signing_keys_path = "./${SIGNING_KEYS}"
+# The app keys, signed with that key once (the CLI would sign new ones at every start).
+anon_key = ${toml(secrets.anonKey)}
+service_role_key = ${toml(secrets.serviceRoleKey)}
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
@@ -172,7 +175,7 @@ export const writeWorkdir = (sys) => {
   for (const seed of profile.seeds) fs.copyFileSync(path.resolve(profile.root, seed), path.join(sb, "seeds", path.basename(seed)));
   const otps = profile.testOtp(sys);
   fs.writeFileSync(path.join(sb, "config.toml"), configToml({ profile, urls: sys.urls(), secrets, otps, smsOn: sys.features.smsOn }));
-  fs.writeFileSync(path.join(sb, SIGNING_KEYS), "[]\n");
+  fs.writeFileSync(path.join(sb, SIGNING_KEYS), `${JSON.stringify([secrets.signingKey], null, 2)}\n`, { mode: 0o600 });
   fs.writeFileSync(profile.files.functionsEnv, envLines(functionsEnv({ profile, settings, secrets, features: sys.features })), { mode: 0o600 });
 };
 
@@ -256,31 +259,26 @@ export const ensurePackages = (profile) => {
 // Keys: only this system's own
 // ---------------------------------------------------------------------------
 
-/** True when a token is signed (HS256) with this secret. */
-export const signedWith = (token, secret) => {
-  const [head, body, sig] = String(token ?? "").split(".");
-  if (!head || !body || !sig) return false;
-  try {
-    if (JSON.parse(Buffer.from(head, "base64url").toString("utf8")).alg !== "HS256") return false;
-  } catch {
-    return false;
-  }
-  const want = crypto.createHmac("sha256", secret).update(`${head}.${body}`).digest();
-  const got = Buffer.from(sig, "base64url");
-  return got.length === want.length && crypto.timingSafeEqual(got, want);
-};
+/** The public half of a signing key, as the login service publishes it. */
+const samePublicKey = (a, b) => !!a && !!b && a.kid === b.kid && a.x === b.x && a.y === b.y && !a.d;
 
 /**
- * What is wrong with the running stack's keys (empty when nothing is): its API keys must be this
- * system's own, its app keys signed with this system's secret, and the login service must publish
- * no signing key (it signs with that secret only). `jwks` is the login service's answer to
- * /auth/v1/.well-known/jwks.json: { status, keys } or null when it could not be asked.
+ * What is wrong with the running stack's keys (empty when nothing is): its API keys and app keys
+ * must be this system's own, the login service must publish this system's signing key and no other,
+ * and the database API must accept the service role key (it accepts only tokens that key signed).
+ * `jwks` is the login service's answer to /auth/v1/.well-known/jwks.json: { status, keys } or null
+ * when it could not be asked; `restStatus` the database API's answer to the service role key.
  */
-export const keyProblems = (st, secrets, jwks) => [
+export const keyProblems = (st, secrets, jwks, restStatus) => [
   ...(st.SECRET_KEY && st.SECRET_KEY !== secrets.secretKey ? ["its secret API key is not this system's own"] : []),
   ...(st.PUBLISHABLE_KEY && st.PUBLISHABLE_KEY !== secrets.publishableKey ? ["its public API key is not this system's own"] : []),
-  ...(!signedWith(st.ANON_KEY, secrets.jwtSecret) || !signedWith(st.SERVICE_ROLE_KEY, secrets.jwtSecret) ? ["its app keys are not signed with this system's own secret"] : []),
-  ...(!jwks ? ["the login service could not be asked which key signs logins"] : jwks.status === 200 && (jwks.keys ?? []).length ? ["the login service signs logins with a key that is not this system's own"] : []),
+  ...(st.ANON_KEY !== secrets.anonKey || st.SERVICE_ROLE_KEY !== secrets.serviceRoleKey ? ["its app keys are not this system's own"] : []),
+  ...(!jwks
+    ? ["the login service could not be asked which key signs logins"]
+    : jwks.status !== 200 || !(jwks.keys ?? []).length || !jwks.keys.every((k) => samePublicKey(k, secrets.signingKey))
+      ? ["the login service signs logins with a key that is not this system's own"]
+      : []),
+  ...(restStatus === null || restStatus === undefined || restStatus === 401 || restStatus === 403 ? [`the database API ${restStatus ? `refuses this system's own keys (${restStatus})` : "does not answer"}`] : []),
 ];
 
 /** The login service's published signing keys: { status, keys } (404 on versions without them), or null when it does not answer. */
@@ -290,6 +288,20 @@ const loginKeys = async (profile) => {
       const res = await fetch(`${profile.localApi}/auth/v1/.well-known/jwks.json`, { signal: AbortSignal.timeout(5000) });
       if (res.status === 404) return { status: 404, keys: [] };
       if (res.ok) return { status: 200, keys: (await res.json())?.keys ?? [] };
+    } catch {
+      // not answering yet
+    }
+    await sleep(2000);
+  }
+  return null;
+};
+
+/** The database API's status for a request with this key (401 when it cannot check the key), or null when it does not answer. */
+const restAnswer = async (profile, key) => {
+  for (let i = 0; i < 15; i++) {
+    try {
+      const res = await fetch(`${profile.localApi}/rest/v1/`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(5000) });
+      if (res.status !== 502 && res.status !== 503) return res.status;
     } catch {
       // not answering yet
     }
@@ -314,10 +326,10 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
   // It ends with a table of the keys: shown with every key hidden (the scheduled tasks keep this output in a log).
   await runHidingSecrets("npx", ["supabase", "start", "--workdir", profile.dirs.work], { cwd: profile.root, secrets: Object.values(secrets) });
   const keys = stackStatus(sys);
-  const problems = keys ? keyProblems(keys, secrets, await loginKeys(profile)) : [];
+  const problems = keys ? keyProblems(keys, secrets, await loginKeys(profile), await restAnswer(profile, secrets.serviceRoleKey)) : [];
   if (problems.length) {
     supabase(sys, ["stop"], { check: false });
-    fail(`${profile.title} was stopped again: ${problems.join("; ")}, so anyone could use the built-in keys every Supabase CLI shares. Nothing else was started. Ask the developer (the Supabase CLI may have changed how it reads config.toml).`);
+    fail(`${profile.title} was stopped again: ${problems.join("; ")}. Nothing else was started, and its data is kept. Ask the developer (the Supabase CLI may have changed how it reads config.toml).`);
   }
   const pending = pendingMigrations(profile);
   if (pending.length && beforeMigrations) await beforeMigrations(pending);
