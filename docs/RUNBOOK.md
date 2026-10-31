@@ -421,7 +421,11 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   shows, per suggestion, which provider answered and which were tried first; per feature, how
   often each provider's suggestions are used. Models are set per feature (local: an Ollama model
   name, `gemma3:4b` to start; Gemini: `gemini-flash-latest`, which follows Google's current Flash
-  model). The card lists the models the server actually has.
+  model). The card lists the models the server actually has. On the server PC (RTX 3060, 6 GB of
+  graphics memory) a 4B model is the largest that fits the card and stays fast: `qwen3.5:4b`
+  (`ollama pull qwen3.5:4b`) is the stronger choice, with `gemma3:4b` kept as the fallback; compare
+  them on real cases before switching. A 9B model spills out of the card and gets several times
+  slower. Models that can "think" first are asked to answer straight away.
 - **Every feature starts Off.** Modes: Off, **Admins only (testing)**, On. Each has an owner, a
   monthly budget in US$ (free providers cost 0), a success measure, what people do when it is off,
   and a last-reviewed date. Each person may use a feature 30 times a day (agents and admins 200).

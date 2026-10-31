@@ -27,6 +27,7 @@ Deno.test("the local model is asked for JSON in the schema, and its answer is ch
     assertEquals(ollama.seen[0].model, "gemma3:4b");
     assertEquals(ollama.seen[0].format, LIST_SCHEMA);
     assertEquals(ollama.seen[0].stream, false);
+    assertEquals(ollama.seen[0].think, false, "an answer straight away, without thinking first");
     assertEquals(p.usage, { input: 120, output: 30 });
     assertEquals((await LocalProvider.status(ollama.url)).models, ["gemma3:4b"]);
   } finally {

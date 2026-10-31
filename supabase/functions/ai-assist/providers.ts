@@ -54,6 +54,9 @@ export class LocalProvider implements Provider {
           model: this.model,
           stream: false,
           format: schema,
+          // Models that can think first (Qwen 3.5 and others) do by default: slow on this computer,
+          // and the thinking counts against num_predict. Models without it ignore false.
+          think: false,
           keep_alive: "15m",
           options: { temperature: 0, num_ctx: 8192, num_predict: maxTokens },
           messages: [
