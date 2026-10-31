@@ -1,6 +1,7 @@
 // Processes for the RATION systems runner: running commands, long-running parts (edge functions,
-// website, console, simulator, tunnel) with their logs and pid files, ports, health checks and
-// Docker. Plain Node, cross-platform: PowerShell, Command Prompt, macOS and Linux.
+// website, console, a console extension's own Console, tunnel) with their logs and pid files,
+// ports, health checks and Docker. Plain Node, cross-platform: PowerShell, Command Prompt, macOS
+// and Linux.
 //
 // On Windows, commands run through cmd.exe (npm and npx are .cmd files), so every argument is
 // quoted here: folders with spaces in their names (C:\Users\Ravi Kumar\...) work everywhere.
@@ -281,30 +282,37 @@ export const startDetached = ({ cmd, args = [], cwd = process.cwd(), env, log, t
 
 // Window titles are "<system title> - <part>". taskkill matches "<title>*", so no part name may
 // be the start of another one (and no system title the start of another system's).
-export const PART_LABELS = { functions: "edge functions", web: "website", console: "business console", simulator: "ride simulator", tunnel: "tunnel" };
-export const windowTitle = (profile, name) => `${profile.title} - ${PART_LABELS[name] ?? name}`;
+export const PART_LABELS = { functions: "edge functions", web: "website", console: "business console", tunnel: "tunnel" };
+/** A part's window title; `label` names a part that is not one of the above (a console extension's own Console). */
+export const windowTitle = (profile, name, label) => `${profile.title} - ${label ?? PART_LABELS[name] ?? name}`;
 export const logFile = (profile, name) => path.join(profile.dirs.logs, `${name}.log`);
-const pidFile = (profile, name) => path.join(profile.dirs.logs, `${name}.pid`);
+/** The process id file beside a part's log (on Windows run-logged.mjs writes it there). */
+const pidFile = (log) => `${log.replace(/\.log$/, "")}.pid`;
 
-/** Starts one part of a system (stopping its previous run first), in the system's code folder. */
-export const startProcess = (profile, name, cmd, args, env = {}) => {
-  stopProcess(profile, name);
-  const pid = startDetached({ cmd, args, env, cwd: profile.root, log: logFile(profile, name), title: windowTitle(profile, name) });
-  if (pid) fs.writeFileSync(pidFile(profile, name), String(pid)); // on Windows the window writes it
+/**
+ * Starts one part of a system (stopping its previous run first), in the system's code folder. Its
+ * log (and process id file) is <logs>/<name>.log unless `log` names another file, and `label`
+ * names its window when it is not one of PART_LABELS.
+ */
+export const startProcess = (profile, name, cmd, args, env = {}, { log = logFile(profile, name), label } = {}) => {
+  stopProcess(profile, name, { log, label });
+  const pid = startDetached({ cmd, args, env, cwd: profile.root, log, title: windowTitle(profile, name, label) });
+  if (pid) fs.writeFileSync(pidFile(log), String(pid)); // on Windows the window writes it
 };
 
 /** True when a Windows process id still belongs to a console window (cmd.exe), not to something that reused the id. */
 const isConsoleWindow = (pid) =>
   run("tasklist", ["/FI", `PID eq ${pid}`, "/FI", "IMAGENAME eq cmd.exe", "/FO", "CSV", "/NH"], { quiet: true, check: false }).toLowerCase().includes('"cmd.exe"');
 
-export function stopProcess(profile, name) {
-  const file = pidFile(profile, name);
+/** Stops one part of a system (its log and label as it was started with; see startProcess). */
+export function stopProcess(profile, name, { log = logFile(profile, name), label } = {}) {
+  const file = pidFile(log);
   const pid = fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim() : "";
   if (isWindows) {
     // Each part runs in its own console window, which recorded its process id; the title is a
     // fallback (it does not match when Windows Terminal hosts the window).
     if (/^\d+$/.test(pid) && isConsoleWindow(pid)) run("taskkill", ["/PID", pid, "/T", "/F"], { quiet: true, check: false });
-    run("taskkill", ["/FI", `WINDOWTITLE eq ${windowTitle(profile, name)}*`, "/T", "/F"], { quiet: true, check: false });
+    run("taskkill", ["/FI", `WINDOWTITLE eq ${windowTitle(profile, name, label)}*`, "/T", "/F"], { quiet: true, check: false });
   } else if (/^\d+$/.test(pid)) {
     try {
       process.kill(-Number(pid), "SIGTERM");

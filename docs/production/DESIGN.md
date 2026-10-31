@@ -46,13 +46,13 @@ Extracted from the old `scripts/test-env.mjs`; every system is a **profile**:
   title: "RATION production",    // window titles: "<title> - website" (no title is a prefix of another)
   project: "ration-prod",        // Supabase CLI project id → containers supabase_<svc>_<project>, volumes
   root: "<repo root of the code that runs>",
-  dir: "infra/production",       // base folder for .workdir, .logs, backups, apps
+  main: "<the main project folder>", // its systems.local.json lists the attached parts (a console extension among them)
+  dirs: { work, logs, backups, apps, data }, // production: infra/production/...; data = the system's own data folder
   settings: "infra/production/production.env", example: "infra/production/production.example.env",
   ports: { api, db, shadow, inspector, web, console },
   seeds: [],                     // production: none (it starts from push #0)
   testOtp: (sys) => [],          // [phone, code] pairs; production: FIXED_LOGIN_CODES for named people until SMS works
   tunnel: { kind: "tailscale-container" | "tailscale-host" | "cloudflare" | "none", ... },
-  consoleExtension: null | { dir, service: { port } },
   backupPrefix: "ration-prod",
 }
 ```
@@ -61,7 +61,53 @@ Modules: `profile.mjs` (load settings and secrets per profile), `stack.mjs` (con
 functions.env, Supabase CLI, status keys, notify config, migrations), `apps.mjs` (build and start the
 website and Console; fingerprints per profile and per Console variant), `procs.mjs` (processes,
 logs, pid files; quotes every argument and path), `tunnel.mjs`, `backup.mjs` (backup, restore, watch,
-prune; restore now includes the `core` schema), `systems.mjs` (switch, active system, parts).
+prune; restore now includes the `core` schema), `systems.mjs` (switch, active system, parts),
+`extension.mjs` (the runner's side of the Console extension contract, below).
+
+### Console extension (runner side, `extension.mjs`)
+
+A part registered as `"kind": "console-extension"` is found in `<main>/systems.local.json` (one at
+most). Without one, every system runs exactly as with Console 1 only. Every system's runner talks to
+it only through its run script, `node <dir>/<run> ...` in its folder, with nothing secret on the
+command line:
+
+- `console-env --system <name> --code-root <code folder>` answers one JSON line
+  `{ mode, folder, api, port, host, title, version }`. The runner checks it (the folder inside the
+  code folder with `src/index.tsx`, the service and a separate Console on 127.0.0.1 or localhost,
+  ports not the system's own, a window title that cannot clash with another part's) and keeps it in
+  `<work>/console-extension.json`, so stop, status and restore act on what a start ran even after
+  the part was taken out.
+  - `separate` (production): the Console built again with `CONSOLE_EXTENSION=<folder>`,
+    `CONSOLE_EXTENSION_API=<api>`, `NEXT_DIST_DIR=.next-console2`, its own sign-in cookie
+    (`NEXT_PUBLIC_AUTH_COOKIE`: browsers share cookies across ports, so the two Consoles on this
+    computer would otherwise share one sign-in) and the same public addresses as
+    Console 1 (what it saves, such as a photo's link, must work for everyone); served by
+    `next start --hostname 127.0.0.1 --port <port>`, its window "`<system title> - <title>`", its log
+    and pid file beside the part's own log (`<system>-console.log`). The tunnel never serves it.
+  - `inline` (other systems): the system's own Console is built with the extension (its own build
+    folder and port); the part first copies its console folder into the code folder.
+  - Fingerprints include the extension's folder, service address and version, so a Console with it is
+    built again when the extension changes, and once more without it when it leaves; a build folder
+    that something else built into since (its `BUILD_ID` changed) is built again too. Console 1 is
+    always built with `CONSOLE_EXTENSION` empty. Before every build, the type files Next.js keeps in
+    the app's other build folders are removed (the build type-checks against all of them).
+- `service start|stop|status --system <name>` with `RATION_DB_PORT`, `RATION_DB_CONTAINER`,
+  `RATION_API_URL` (local API), `RATION_ANON_KEY`, `RATION_SYSTEM_DATA` (`dirs.data`), `RATION_LOGS`.
+- `backup --system <name>` after every backup of the system (its own records are not in the
+  database), with the same environment plus `RATION_BACKUP_NAME` (the system's backup) and
+  `RATION_BACKUP_COPY_DIR` (the system's folder in `BACKUP_COPY_DIR`, empty when none). The part keeps
+  its copies in its own folders; its failing is said and never fails the system's backup.
+- An extension that cannot be used (no answer, an unusable answer, a failed build or service) never
+  stops a system: it runs as with Console 1 only, and says why (an inline Console is built again
+  without it). When nobody watches (the scheduled tasks), the part's output goes to its own log.
+
+| Command | Sequence |
+|---|---|
+| start | guard, settings, tunnel addresses, generated project → its service stopped (when the database runs) → database (re)started, migrations → edge functions → `console-env` → builds → `service start` → website, Console, its own Console → tunnel → ready checks → summary |
+| stop | tunnel closed → Consoles (its own too) and website → edge functions, tunnel → `service stop` → database stopped |
+| status | every service, then its own Console (separate) and `service status` |
+| restore | website, Consoles, edge functions and `service stop` → backup, load → start |
+| backup | `pg_dump -N owner` (the schema the service installs while it runs is never in a backup), the uploaded files, the copy, then its `backup` |
 
 - `secrets.json` is per profile (a separate JWT secret, so test keys never work on production), with
   the system's own `publishable_key` and `secret_key`. `config.toml` also sets an empty
@@ -69,16 +115,23 @@ prune; restore now includes the `core` schema), `systems.mjs` (switch, active sy
   storage S3 endpoint off: otherwise the Supabase CLI uses built-in keys that are the same in every
   copy of it (its secret key, a signing key whose private half it ships, fixed S3 keys). Every start
   checks this and stops the stack if it does not hold; `supabase start`'s key table is shown hidden.
-- `restore` stops the website, Console and edge functions, saves the current data, then truncates and
-  reloads `public`, `core`, `auth` (without sessions and tokens) and `storage` and resets the identity
-  sequences in one transaction (any error leaves the data as it was, and the system starts again).
+- `restore` first compares the backup's migrations (`supabase_migrations.schema_migrations` in the
+  dump) with the database's: a backup made with other migrations no longer fits it and is refused
+  before anything changes. Then it stops the website, Console and edge functions, saves the current
+  data, truncates and reloads `public`, `core`, `auth` (without sessions and tokens) and `storage` and
+  resets the identity sequences in one transaction (any error leaves the data as it was, and the
+  system starts again).
+- When a start is about to apply new migrations to a database that holds data, it saves a backup
+  named for them first (`<backupPrefix>-before-<version>-<time>`), which pruning never removes; if it
+  cannot, production does not start on the new version.
 - `watch` and the Windows scheduled tasks act only on the active system. A Tailscale tunnel's last
   public name is kept (`<work>/tunnel.json`), so a slow connection never builds the website for
   localhost; `watch` rebuilds when the live address differs from the one the build was made for.
 
 ### Production commands (`npm run prod -- <command>`, `scripts/prod.mjs`)
 `start`, `stop`, `status`, `backup`, `restore [name]`, `watch`, `update`, `owner <phone>` (records the
-company owner, see 4), `ordering open|closed` (see 5), `app-keys`, `app-env`, `publish-app`.
+company owner, see 4; a generic command every system's runner has), `ordering open|closed` (see 5),
+`app-keys`, `app-env`, `publish-app`.
 
 ### Production internet: a Tailscale container
 `docker run -d --name ration-prod-tailscale --restart unless-stopped` with the image from
@@ -99,20 +152,31 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
   `turbopack.resolveAlias["@ration/console-extension"]` points at `<that folder>/src/index.tsx`
   (relative "./" path from `apps/admin`); otherwise at `src/extension/none.ts`. With
   `CONSOLE_EXTENSION_API` set, `rewrites()` maps `/x-api/:path*` to that address (the extension's own
-  service). With `CONSOLE_STANDALONE=1` the build uses `output: "standalone"`.
+  service). With `CONSOLE_STANDALONE=1` the build uses `output: "standalone"`. The extension takes the
+  Console's own pieces (Supabase client, sign-in, UI kit, API helpers, the contract's types) from
+  `@ration/console-host` (`src/extension/host.ts`), and Tailwind also reads its folder
+  (`scripts/extension-css-source.mjs` adds it as an `@source`), so its classes get their CSS.
 - `src/extension/types.ts` defines the contract; `none.ts` exports `{}`:
   `nav`, `pages` (rendered by `app/x/[...slug]/page.tsx`), `OrderPanel`, `SettingsCards`,
-  `PeopleTools`, `StatsFilter` (dashboard and reports), `canUse(profile)`.
+  `PeopleTools` (above the People list and at the end of each row), `StatsFilter` (dashboard and
+  reports) with `useStatsSource` (while the filter is on, the dashboard, margin, control-room and
+  reorder pages load their numbers from the extension, in the public functions' shapes),
+  `canUse(profile)` (nothing shows until it says yes) and an optional `name`. `src/extension/index.tsx`
+  is the Console's side: `useExtension()` and the places the pages show.
 - Console 1 build: no extension. Console 2 build: `CONSOLE_EXTENSION=owner/console`,
   `CONSOLE_EXTENSION_API=http://127.0.0.1:3501`, `NEXT_DIST_DIR=.next-console2`.
 - Owner-only pages and components move out of this repository into the extension.
 
 ## 4. Database changes (migrations 0049+)
 
-- **Company owner:** `public.owners(user_id)` and `public.is_owner(uid default auth.uid())`. Set with
-  `npm run prod -- owner <phone>` (SQL as the database owner); Console 1 cannot change it. Global
-  role changes (`staff_set_role`, adding or removing people with global roles) move to the extension;
-  shop-level team functions stay.
+- **Company owner:** `public.owners(user_id)` (one row: a unique index on `(true)`) and
+  `public.is_owner(uid default auth.uid())`. Set with `npm run prod -- owner <phone>` (SQL as the
+  database owner; it replaces the owner recorded before); Console 1 cannot change it. Global role
+  changes (`staff_set_role`, adding or removing people with global roles) move to the extension;
+  shop-level team functions stay, for shops (retailers) only. Shop and location links
+  (`store_members`) change only through these functions: no app role writes them directly.
+- **Functions:** nobody runs a function through PUBLIC (0050); each role runs only what is granted
+  to it, so `ai_service` keeps only its own read functions.
 - **Owner powers leave the public schema:** the create / edit / void / unvoid order functions, the
   simulation functions, `act_as`, `admin_log` and their tables (`admin_order_log`, `voided_orders`,
   `admin_simulations`, `simulated_orders`, `simulated_stock_offsets`) are moved by migration 0049 into a
@@ -126,6 +190,8 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
 - **Exclusion lists for real-stats views:** the dashboard and report functions get internal cores
   `report_*_core(..., p_exclude uuid[], p_only uuid[])` (not executable by `authenticated`); the public
   functions call them with nulls. Only services with database access (the extension) pass lists.
+  With `p_only`, figures that belong to no order (low stock, customers, write-offs, expiring batches,
+  out-of-stock items people looked for, overdue purchase orders) are left out.
 - **Event pieces** (stage E): `event_codes` with anonymous sign-up, a customer-ordering switch that
   only the owner bypasses, and `app_status` for the "please update" screen.
 

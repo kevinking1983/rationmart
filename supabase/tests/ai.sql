@@ -1,6 +1,8 @@
 -- Runs after the other tests. The AI features: their own database role, off by default, budgets
 -- and allowances, recommendations decided by people, and personal details kept out of prompts.
 \set ON_ERROR_STOP on
+-- A second customer (the earlier tests may not have made one).
+insert into auth.users (phone) select '919999900071' where not exists (select 1 from auth.users where phone = '919999900071');
 do $$
 declare
   v_admin uuid := (select id from public.profiles where phone = '919999900099');
@@ -18,6 +20,11 @@ begin
     raise exception 'AI features must start off';
   end if;
   if public.ai_feature_modes()->>'ask_data' <> 'off' then raise exception 'feature modes wrong'; end if;
+  -- Nothing runs through PUBLIC: each role has only the functions granted to it (0050).
+  if exists (select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'core'::regnamespace) and has_function_privilege('public', p.oid, 'execute')) then
+    raise exception 'functions anyone may run: %', (select string_agg(p.oid::regprocedure::text, ', ') from pg_proc p
+                                                     where p.pronamespace in ('public'::regnamespace, 'core'::regnamespace) and has_function_privilege('public', p.oid, 'execute'));
+  end if;
 
   -- Without the AI role the service refuses to work.
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
@@ -59,8 +66,8 @@ begin
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   execute 'set local role ai_service';
   begin
-    perform public.admin_update_order(v_order, '{"notes": "x"}'::jsonb);
-    raise exception 'expected permission denied (admin_update_order)';
+    perform public.staff_cancel_order(v_order, 'x');
+    raise exception 'expected permission denied (staff_cancel_order)';
   exception when insufficient_privilege then null;
   end;
   begin
@@ -81,6 +88,12 @@ begin
   begin
     perform public.admin_update_ai_feature('ask_data', '{"mode": "on"}');
     raise exception 'expected permission denied (admin_update_ai_feature)';
+  exception when insufficient_privilege then null;
+  end;
+  -- nor any function made after the AI role (nothing runs through PUBLIC)
+  begin
+    perform public.admin_replace_default_list('ten_min', 'active', 'x', null, null, null);
+    raise exception 'expected permission denied (admin_replace_default_list)';
   exception when insufficient_privilege then null;
   end;
   -- reports it may read

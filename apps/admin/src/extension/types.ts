@@ -1,0 +1,103 @@
+// The Console extension contract (docs/production/DESIGN.md, section 3).
+//
+// A Console extension is a folder of code that a system builds into its Console. With
+// CONSOLE_EXTENSION=<folder, relative to the code root> next.config.ts points the module
+// "@ration/console-extension" at <folder>/src/index.tsx, whose default export is a
+// ConsoleExtension; without it the module is none.ts ({}) and every place below stays empty.
+//
+// The extension is compiled with the Console: it imports react, @tanstack/react-query and @ration/*
+// as the Console does, and the Console's own pieces (Supabase client, sign-in, UI kit, API helpers,
+// these types) from "@ration/console-host" (host.ts). Its browser code reaches its own service at
+// /x-api/... (a rewrite to CONSOLE_EXTENSION_API, set at build time).
+//
+// Nothing of an extension shows until canUse says yes for the signed-in person; its service and the
+// database still check every request themselves.
+import type { ControlRoom, CustomerRow, DashboardStats, MarginReport, Profile, ReorderSuggestion } from "@ration/api";
+import type { Tables } from "@ration/shared";
+import type { ComponentType } from "react";
+
+/** Links in the admin menu, before the Console's "Admin" group: [href, label] pairs. */
+export interface ExtensionNavGroup {
+  title: string;
+  items: readonly (readonly [href: string, label: string])[];
+}
+
+/**
+ * A page at /x/<key> (link to it as "/x/<key>"). A key may have several parts ("orders/new"); the
+ * longest key that matches the address wins, and `path` is the rest of the address after it.
+ */
+export type ExtensionPage = ComponentType<{ path: string[] }>;
+
+/** The order as the order page loads it. */
+export type ExtensionOrder = Tables<"orders"> & {
+  order_items: Tables<"order_items">[];
+  order_events: Tables<"order_events">[];
+  payments: { status: string; provider: string }[];
+  /** The customer. */
+  profiles: { full_name: string | null; phone: string | null } | null;
+};
+
+export interface OrderPanelProps {
+  order: ExtensionOrder;
+  /** Loads the order (and the order lists) again after a change. */
+  refresh: () => void;
+}
+
+export interface PeopleToolsProps {
+  /** The people in the list (newest first, at most 300). */
+  people: CustomerRow[];
+  /** Given: the tools for this person, at the end of their row. Not given: the tools above the list. */
+  person?: CustomerRow;
+  /** Loads the people (and the riders) again after a change. */
+  refresh: () => void;
+}
+
+/**
+ * The reports whose numbers an extension may serve while its stats filter is on, with their
+ * arguments and results: the same shapes as the Console's own (packages/api reports and purchasing).
+ */
+export interface StatsReports {
+  /** The dashboard's tiles (staff_dashboard). */
+  dashboard: { args: { storeId: string | null }; result: DashboardStats };
+  /** Profit by location (admin_margin_report); dates as YYYY-MM-DD. */
+  margin: { args: { from: string; to: string; storeId: string | null }; result: MarginReport };
+  /** The control room (admin_control_room). */
+  controlRoom: { args: Record<string, never>; result: ControlRoom };
+  /** Reorder suggestions (admin_reorder_suggestions); budget in paise. */
+  reorder: { args: { storeId: string; budget: number | null; coverDays: number; safetyDays: number }; result: ReorderSuggestion[] };
+}
+
+export type StatsReport = keyof StatsReports;
+
+/** Where the dashboard and the reports take their numbers from while the extension's filter is on. */
+export interface StatsSource {
+  /** Names the filter's current setting: it is part of every report's query key, so a change loads them again. */
+  key: string;
+  load: <R extends StatsReport>(report: R, args: StatsReports[R]["args"]) => Promise<StatsReports[R]["result"]>;
+}
+
+/** Everything is optional: an extension fills only the places it uses. */
+export interface ConsoleExtension {
+  /** A short name, shown beside the Console's name in the menu while the extension is in use. */
+  name?: string;
+  /**
+   * Whether this person may use the extension at all (a promise is waited for). A yes or no holds
+   * for the sign-in. Throw when it cannot tell (e.g. its service is not answering): nothing shows
+   * meanwhile, and it is asked again a little later. Without canUse nobody sees anything of it.
+   */
+  canUse?: (profile: Profile) => boolean | Promise<boolean>;
+  /** Groups of links in the admin menu (admin view only). */
+  nav?: readonly ExtensionNavGroup[];
+  /** Pages by key, shown at /x/<key>. */
+  pages?: Readonly<Record<string, ExtensionPage>>;
+  /** On an order's page, under its actions. */
+  OrderPanel?: ComponentType<OrderPanelProps>;
+  /** On Settings, after the Console's own cards. */
+  SettingsCards?: ComponentType;
+  /** On People: above the list, and at the end of each person's row. */
+  PeopleTools?: ComponentType<PeopleToolsProps>;
+  /** Beside the title of the dashboard and of each report in StatsReports. */
+  StatsFilter?: ComponentType<{ report: StatsReport }>;
+  /** A React hook: the source of the reports' numbers while the filter is on, or null for the Console's own. */
+  useStatsSource?: () => StatsSource | null;
+}

@@ -1,17 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 
+/** An APK's file name as the system names it (one plain file name), else the default. */
+const apkName = (name: string | undefined, fallback: string) => (name && /^[A-Za-z0-9][A-Za-z0-9._-]*\.apk$/.test(name) ? name : fallback);
+
 /**
  * The Android apps offered on /download. The APK files sit on the server computer in
- * RATION_APPS_DIR (the test environment uses infra/test-env/apps, filled by
- * `npm run test-env -- publish-app`); the website serves them, so no other hosting is needed.
+ * RATION_APPS_DIR, named as the running system names its apps (RATION_APP_CUSTOMER_FILE,
+ * RATION_APP_DELIVERY_FILE; its runner's publish-app puts them there); the website serves them, so
+ * no other hosting is needed.
  */
 export const APPS = [
-  { file: "ration-test.apk", name: "RATION", who: "For customers: order groceries in all three sections.", icon: "🛒", logo: "/logo-mark.png" },
-  { file: "ration-delivery-test.apk", name: "RATION Delivery", who: "For delivery partners and store staff who deliver.", icon: "🛵" },
+  { file: apkName(process.env.RATION_APP_CUSTOMER_FILE, "ration.apk"), name: "RATION", who: "For customers: order groceries in all three sections.", icon: "🛒", logo: "/logo-mark.png" },
+  { file: apkName(process.env.RATION_APP_DELIVERY_FILE, "ration-delivery.apk"), name: "RATION Delivery", who: "For delivery partners and store staff who deliver.", icon: "🛵" },
 ] as const;
-
-export type AppFile = (typeof APPS)[number]["file"];
 
 const dir = () => process.env.RATION_APPS_DIR ?? "";
 

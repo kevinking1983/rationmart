@@ -1,5 +1,17 @@
 import type { Client } from "./client";
 
+/** The dashboard's tiles (staff_dashboard): every location the person works at, or one. Money in paise. */
+export interface DashboardStats {
+  active_orders: number;
+  orders_today: number;
+  revenue_today: number;
+  delivered_today: number;
+  /** Null when the numbers are limited to a list of orders (they are about no order). */
+  low_stock: number | null;
+  /** Admins only (null for staff, and when the numbers are limited to a list of orders). */
+  customers: number | null;
+}
+
 export interface MarginStoreRow {
   store_id: string;
   name: string;
@@ -53,6 +65,12 @@ export interface ControlRoomItem {
   examples: { label: string; href: string }[];
 }
 
+/** What needs a person now (admin_control_room). */
+export interface ControlRoom {
+  at: string;
+  items: ControlRoomItem[];
+}
+
 export interface MetricDefinition {
   key: string;
   name: string;
@@ -65,12 +83,14 @@ const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promis
   return data as T;
 };
 
-/** Admin reports with fixed definitions (metric_definitions). Simulated orders are excluded. */
+/** Admin reports with fixed definitions (metric_definitions). */
 export const createReportsApi = (client: Client) => ({
+  dashboard: async (storeId?: string | null): Promise<DashboardStats> =>
+    (await ok(client.rpc("staff_dashboard", { p_store_id: storeId ?? undefined }))) as unknown as DashboardStats,
   margin: async (from: string, to: string, storeId?: string | null): Promise<MarginReport> =>
     (await ok(client.rpc("admin_margin_report", { p_from: from, p_to: to, p_store_id: storeId ?? undefined }))) as unknown as MarginReport,
   stockHealth: async (days: number, storeId?: string | null): Promise<StockHealth> =>
     (await ok(client.rpc("admin_stock_health", { p_days: days, p_store_id: storeId ?? undefined }))) as unknown as StockHealth,
-  controlRoom: async (): Promise<{ at: string; items: ControlRoomItem[] }> => (await ok(client.rpc("admin_control_room"))) as unknown as { at: string; items: ControlRoomItem[] },
+  controlRoom: async (): Promise<ControlRoom> => (await ok(client.rpc("admin_control_room"))) as unknown as ControlRoom,
   definitions: async (): Promise<MetricDefinition[]> => (await ok(client.from("metric_definitions").select("key, name, definition").order("key"))) as unknown as MetricDefinition[],
 });

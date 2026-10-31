@@ -6,6 +6,8 @@ update public.profiles set role = 'admin' where phone = '919999900099';
 update public.profiles set role = 'store_staff' where phone = '919999900098';
 update public.profiles set role = 'support' where phone = '919999900096';
 update public.profiles set role = 'rider' where phone in ('919999900011', '919999900012', '919999900013');
+-- The admin is also the company owner: only the owner changes global roles (People, below).
+insert into public.owners (user_id) select id from public.profiles where phone = '919999900099';
 -- Store staff work only where they are assigned: here, the RC01 dark store.
 insert into public.store_members (store_id, user_id, role)
 select s.id, p.id, 'staff' from public.stores s, public.profiles p where s.code = 'RC01' and p.phone = '919999900098';
@@ -785,7 +787,7 @@ begin
     end;
   end;
 
-  -- HQ removes people: access goes, and the removal is queued for testers.csv
+  -- HQ removes people: access goes, and the removal is queued for the fixed login codes
   declare
     v_admin uuid := (select id from public.profiles where phone = '919999900099');
     v_agent uuid := (select id from public.profiles where phone = '919999900096');
@@ -795,7 +797,7 @@ begin
     if (select role from public.profiles where id = v_hand) <> 'customer' then raise exception 'removed person kept their role'; end if;
     if exists (select 1 from public.store_members where user_id = v_hand) then raise exception 'removed person still linked to the shop'; end if;
     if exists (select 1 from public.invites where phone = '919999900093') then raise exception 'removed person still invited'; end if;
-    if not (select removed from public.tester_codes where phone = '919999900093') then raise exception 'removal not queued for testers.csv'; end if;
+    if not (select removed from public.tester_codes where phone = '919999900093') then raise exception 'removal not queued for the fixed login codes'; end if;
     begin
       perform public.admin_remove_person(v_admin, v_admin);
       raise exception 'expected CANNOT_REMOVE_SELF';

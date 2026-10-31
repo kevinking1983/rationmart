@@ -100,13 +100,13 @@ pack shots brands and distributors supply, using the admin CSV import (`image_ur
   (`{"slug": {"queries": [...], "allow": [...]}}`); run it with "start over" and up to 12
   candidates per product, and it leaves out the photos the last run already showed.
 - **Your own photos**: `own-photos.json` names a file for each product
-  (`{"slug": {"file": "name.jpg", "credit": "optional"}}`). On the server computer,
-  `node test-system/run.mjs own-photos <folder>` uploads each file from that folder to the
+  (`{"slug": {"file": "name.jpg", "credit": "optional"}}`). On the server computer, the
+  `own-photos <folder>` command of the system's runner uploads each file from that folder to the
   product-images storage and sets it as the product's photo (products that already have one keep
   it; add `--replace` to replace). The files stay on your computer and server, never in this
   public repository. A shared Drive folder of photos can be reviewed privately with the "Photo
   inbox" workflow (encrypted contact sheets).
-- `node test-system/run.mjs start` (or `photos`) gives every product without a photo its approved
+- The system's runner (`start`, or `photos`) gives every product without a photo its approved
   catalogue photo; a photo set in the Business Console is never replaced.
 
 ## Production catalog

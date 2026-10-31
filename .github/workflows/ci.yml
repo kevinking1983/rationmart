@@ -18,7 +18,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck --workspaces --if-present
-      - run: node --test scripts/simulator/plan.test.mjs
       - run: node --test "scripts/system/*.test.mjs"
       - run: npm run lint -w @ration/mobile
       - run: npm run lint -w @ration/rider
@@ -86,8 +85,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -d ration -f supabase/seeds/catalog.sql
       - name: Smoke
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/smoke.sql
-      - name: Admin orders and simulations
-        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/admin-orders.sql
+      - name: Owner split, global roles and report cores
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/owner-split.sql
       - name: Data groundwork
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/data-groundwork.sql
       - name: Store accuracy

@@ -1,8 +1,8 @@
 # RATION real-world testing guide
 
-For the soft-launch test with real people on real devices, on the test system (its guide is
-`test-system/infra/README.md`, from the private `ration-test` repository). Nothing is simulated:
-every order is placed, packed, confirmed, delivered and supported by a person.
+For the soft-launch test with real people on real devices, on the system the owner runs for it
+(its own guide comes with it). Nothing is simulated: every order is placed, packed, confirmed,
+delivered and supported by a person.
 
 The website and Business Console addresses are the ones the start command prints (with Tailscale
 Funnel: `https://<computer>.<tailnet>.ts.net` for the website and the same address with `:8443`
@@ -10,12 +10,12 @@ for the console). The owner sends them to testers with their login code.
 
 ## Who uses what
 
-| Role (testers.csv) | Uses | Device |
+| Role | Uses | Device |
 |---|---|---|
-| `customer` | RATION Test app (APK) or the website | Android phone or laptop |
+| `customer` | RATION app (APK) or the website | Android phone or laptop |
 | `business` | Same app or website, **B2B** section | Phone or laptop |
 | `partner` | Business Console, Partner area | Phone browser or laptop |
-| `rider` | RATION Delivery Test app (APK) | Android phone with GPS and data |
+| `rider` | RATION Delivery app (APK) | Android phone with GPS and data |
 | `staff` | Business Console: Orders, Stock register, Ops (photo orders, cash and UPI) | Laptop or tablet |
 | `support` | Business Console: Support (inbox, tickets, new ticket) | Laptop |
 | `admin` | Business Console: everything, including Approvals, Stores, Sections | Laptop |
@@ -91,7 +91,7 @@ anything wrong (see "Reporting problems").
    the dark store, and a physical count. Check the history and that customers see the new stock.
 
 ### H. Invite-only and switching sections off (admin, a non-invited phone)
-1. Someone not in testers.csv cannot log in.
+1. Someone who was not invited cannot log in.
 2. Admin: Sections > switch "Taking orders" off for 2 day. Customers see "coming soon" and can tap
    Notify me; the waitlist shows them. Switch it back on.
 

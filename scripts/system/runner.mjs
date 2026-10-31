@@ -4,16 +4,33 @@
 //   const sys = openSystem(profile);
 //   await runCommand(sys, "start", ["--build"]);   // false when the command is not a generic one
 //
-// Generic commands: start [--build], stop, status, backup, restore [name], watch, app-keys,
-// app-env, publish-app customer|delivery <link or file>.
+// Generic commands: start [--build], stop, status, backup, restore [name], watch, owner <phone>,
+// app-keys, app-env, publish-app customer|delivery <link or file>.
+//
+// A console extension attached to the main project (extension.mjs) runs with every system:
+//   start   ... the database is up (its service stopped first when the database restarts) ->
+//           edge functions -> the extension asked how this system's Console is built with it ->
+//           builds (with it inline, or its own Console separately) -> its service starts ->
+//           the website and Consoles start (its own on this computer only) -> tunnel -> ready
+//   stop    the Consoles and website -> edge functions, tunnel -> its service -> the database
 import fs from "node:fs";
 import path from "node:path";
 
-import { appKeys, buildApps, publishApp, startApps, stopApps, writeAppEnv } from "./apps.mjs";
+import { appKeys, appLabels, buildApps, publishApp, startApps, stopApps, writeAppEnv } from "./apps.mjs";
 import { backup, restore, watch } from "./backup.mjs";
-import { check, dockerUp, ensureDocker, fail, freePort, isWindows, logFile, say, startProcess, stopProcess, waitFor, windowTitle, withBusy } from "./procs.mjs";
-import { features, loadSettings, shown } from "./profile.mjs";
-import { ensurePackages, startStack, stackStatus, stopStack, writeWorkdir } from "./stack.mjs";
+import {
+  clearRecord,
+  extensionStatus,
+  extensionSummary,
+  prepareExtension,
+  readRecord,
+  startExtensionService,
+  stopExtensionServices,
+  waitForExtensionConsole,
+} from "./extension.mjs";
+import { check, dockerUp, ensureDocker, fail, isWindows, logFile, say, startProcess, stopProcess, waitFor, windowTitle, withBusy } from "./procs.mjs";
+import { features, loadSettings, normalisePhone, showPhone, shown } from "./profile.mjs";
+import { dbRunning, ensurePackages, psql, sqlText, startStack, stackStatus, stopStack, writeWorkdir } from "./stack.mjs";
 import { createTunnel, isPublic } from "./tunnel.mjs";
 
 /** A system ready to run: its profile, settings, what they switch on, and its tunnel. */
@@ -30,7 +47,7 @@ const pad = (label) => label.padEnd(18);
 export const printSummary = (sys) => {
   const { profile, features: f } = sys;
   const urls = sys.urls();
-  const extra = profile.hooks.summary?.(sys) ?? [];
+  const extra = [...(profile.hooks.summary?.(sys) ?? []), ...extensionSummary(sys)];
   console.log(`
 ${profile.title} is running.
 
@@ -65,21 +82,24 @@ export const start = async (sys, { build = false } = {}) => {
   // The public addresses go into the login settings and the website build, so they come first.
   await sys.tunnel.prepare();
   writeWorkdir(sys);
-  const st = await startStack(sys);
+  // A console extension's service takes its functions out of the database before it restarts.
+  if (dbRunning(profile)) stopExtensionServices(sys);
+  const st = await startStack(sys, { beforeMigrations: (pending) => backupBeforeMigrations(sys, pending) });
   await profile.hooks.afterStack?.(sys, st);
 
   say("Starting edge functions");
   startProcess(profile, "functions", "npx", ["supabase", "functions", "serve", "--workdir", profile.dirs.work, "--env-file", profile.files.functionsEnv, "--no-verify-jwt"]);
 
+  // A console extension, when one is attached: how this system's Console is built with it.
+  prepareExtension(sys);
   buildApps(sys, st, build);
-  say(`Starting the website and ${profile.labels.console}`);
+  // Its service, once the database is up and before the Consoles start.
+  startExtensionService(sys, st);
+  say(`Starting the ${appLabels(sys)}`);
   startApps(sys, st);
-  if (profile.simulator) {
-    // Ride simulations, played by the worker in the system's own code.
-    startProcess(profile, "simulator", "node", [path.join("scripts", "simulator", "worker.mjs")], { SIM_SUPABASE_URL: profile.localApi, SIM_SERVICE_ROLE_KEY: st.SERVICE_ROLE_KEY });
-  }
   await profile.hooks.afterApps?.(sys, st);
 
+  // The website, the system's own Console and the API only: a console extension's own Console stays on this computer.
   sys.tunnel.open();
 
   process.stdout.write(`\n  waiting for the website and ${profile.labels.console} `);
@@ -90,8 +110,27 @@ export const start = async (sys, { build = false } = {}) => {
     fail(`not ready.${webUp ? "" : `\n  The website did not start: see ${where("web")}.`}${consoleUp ? "" : `\n  The ${profile.labels.console} did not start: see ${where("console")}.`}`);
   }
   console.log("ready");
+  await waitForExtensionConsole(sys);
   await profile.hooks.started?.(sys);
   printSummary(sys);
+};
+
+/**
+ * New migrations are about to change a database that holds data: its data is saved first, in a
+ * backup named for the first of them that pruning never removes (a backup made before a migration
+ * cannot be loaded into the database after it). Without that backup a production start stops.
+ */
+export const backupBeforeMigrations = async (sys, pending) => {
+  const { profile } = sys;
+  say(`New migrations (${pending.join(", ")}): saving the data first`);
+  try {
+    return await backup(sys, { label: `before-${pending[0]}` });
+  } catch (e) {
+    const why = e instanceof Error ? e.message.split("\n")[0] : String(e);
+    if (profile.failOnMigrationError) fail(`The backup before the new migrations failed (${why}), so ${profile.title} was not started on the new version. Its data is as before the update.`);
+    console.log(`  (The backup before the new migrations failed: ${why}; carrying on.)`);
+    return null;
+  }
 };
 
 /** Stops everything; the data stays in Docker. The scheduled check leaves it stopped until the next start. */
@@ -101,9 +140,12 @@ export const stop = async (sys) => {
   fs.writeFileSync(profile.files.stopped, new Date().toISOString());
   await profile.hooks.beforeStop?.(sys);
   sys.tunnel.close();
-  for (const name of ["simulator", "console", "web", "functions", "tunnel"]) stopProcess(profile, name);
-  freePort(profile.ports.web);
-  freePort(profile.ports.console);
+  // The Consoles (a console extension's own too) and the website, then edge functions and tunnel.
+  stopApps(sys);
+  for (const name of ["functions", "tunnel"]) stopProcess(profile, name);
+  // A console extension's service takes its functions out of the database before it stops.
+  stopExtensionServices(sys);
+  clearRecord(profile);
   say(`Stopping ${profile.title} (data is kept)`);
   if (dockerUp()) stopStack(sys);
   else console.log("  (Docker is not running, so the database is already stopped.)");
@@ -117,6 +159,7 @@ export const statusCmd = async (sys) => {
   await check("Edge functions", `${profile.localApi}/functions/v1/place-order`, [200, 401, 405], 30_000);
   await check("Website", `http://127.0.0.1:${profile.ports.web}/terms`);
   await check(profile.labels.console, `http://127.0.0.1:${profile.ports.console}/login`);
+  await extensionStatus(sys);
   const urls = sys.urls();
   if (!isPublic(urls)) {
     console.log(`\n  No public address yet, so nobody outside this computer can reach it.\n  ${(sys.tunnel.problem() ?? "").replace(/\n/g, "\n  ")}`);
@@ -138,10 +181,58 @@ export const requireRunning = (sys) => {
   return st;
 };
 
-/** Stops what serves people (website, console, edge functions, simulator); the database keeps running. */
+/**
+ * Stops what serves people (website, Consoles, edge functions) and a console extension's service
+ * (its functions leave the database); the database keeps running.
+ */
 export const stopServing = (sys) => {
   stopApps(sys);
-  for (const name of ["functions", "simulator"]) stopProcess(sys.profile, name);
+  stopProcess(sys.profile, "functions");
+  stopExtensionServices(sys);
+};
+
+/**
+ * After the database was replaced underneath a running system (a part's reset): a console
+ * extension's service starts again as the last start ran it. False when there is none.
+ */
+export const restartExtensionService = (sys, st) => {
+  const rec = readRecord(sys.profile);
+  if (!rec) return false;
+  sys.extension = rec;
+  return startExtensionService(sys, st);
+};
+
+/**
+ * owner <phone>: records the company owner (public.owners, one person), the account with that mobile
+ * number, in place of the one recorded before. As the database owner, on this computer only: no
+ * Console can change it.
+ */
+export const recordOwner = (sys, phoneArg) => {
+  const { profile } = sys;
+  const phone = normalisePhone(phoneArg);
+  if (!phone) fail(`Use: ${profile.cli} owner <mobile number> (the 10-digit number the owner logs in with).`);
+  if (!dbRunning(profile)) fail(`${profile.title} is not running. Start it first: ${profile.cli} start`);
+  const ready = psql(profile, "select to_regclass('public.owners') is not null;", { rows: true }).trim();
+  if (ready !== "t") {
+    console.log("Recording the company owner is available after the next update.");
+    return;
+  }
+  const id = psql(profile, `select id from public.profiles where phone = ${sqlText(phone)};`, { rows: true }).trim().split(/\r?\n/)[0] ?? "";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) fail(`No account with the number ${showPhone(phone)} in ${profile.title} yet. Log in once with it (website or app), then run this again.`);
+  const before = psql(profile, `select coalesce(p.phone, o.user_id::text) from public.owners o left join public.profiles p on p.id = o.user_id where o.user_id <> ${sqlText(id)};`, { rows: true })
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  // One owner: the one before goes in the same transaction.
+  psql(
+    profile,
+    `begin;
+delete from public.owners where user_id <> ${sqlText(id)};
+insert into public.owners (user_id) select ${sqlText(id)} where not exists (select 1 from public.owners where user_id = ${sqlText(id)});
+commit;`,
+  );
+  const shownBefore = before.map((p) => (/^\d{12}$/.test(p) ? showPhone(p) : p)).join(", ");
+  console.log(`Recorded ${showPhone(phone)} as the company owner${before.length ? ` in place of ${shownBefore}` : ""}.`);
 };
 
 /**
@@ -170,6 +261,10 @@ export const runCommand = async (sys, command, flags = []) => {
       // It takes the busy mark itself, and leaves the system alone while another command holds it.
       await watch(sys, { start: () => start(sys) });
       return true;
+    case "owner":
+      // "owner 98765 43210" arrives as two words.
+      recordOwner(sys, flags.filter((f) => !f.startsWith("--")).join(" "));
+      return true;
     case "app-keys":
       appKeys(sys, requireRunning(sys));
       return true;
@@ -184,4 +279,4 @@ export const runCommand = async (sys, command, flags = []) => {
   }
 };
 
-export { buildApps, startApps, stopApps };
+export { buildApps, startApps, stopApps, stopExtensionServices };

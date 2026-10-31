@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Definitions } from "@/components/definitions";
 import { Card, Field, Select, Spinner, Table } from "@/components/ui";
+import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reports } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
@@ -18,7 +19,13 @@ export default function MarginPage() {
   const [to, setTo] = useState(() => day(new Date()));
   const [storeId, setStoreId] = useState("");
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });
-  const rep = useQuery({ queryKey: ["margin", from, to, storeId], queryFn: () => reports.margin(from, to, storeId || null), enabled: adminUser && !!from && !!to });
+  // A built-in extension may serve the numbers while its filter is on (src/extension).
+  const source = useStatsSource();
+  const rep = useQuery({
+    queryKey: ["margin", from, to, storeId, source?.key ?? ""],
+    queryFn: () => (source ? source.load("margin", { from, to, storeId: storeId || null }) : reports.margin(from, to, storeId || null)),
+    enabled: adminUser && !!from && !!to,
+  });
   if (!adminUser) return <p className="text-muted">Only admins see this report.</p>;
   const r = rep.data;
   const totals = (r?.stores ?? []).reduce((t, s) => ({ orders: t.orders + s.orders, sales: t.sales + s.item_sales, margin: t.margin + s.gross_margin, refunds: t.refunds + s.refunds, writeoffs: t.writeoffs + s.write_offs }), { orders: 0, sales: 0, margin: 0, refunds: 0, writeoffs: 0 });
@@ -28,8 +35,9 @@ export default function MarginPage() {
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <h1 className="text-2xl font-bold">Profit by location</h1>
-          <p className="text-sm text-muted">Delivered orders only; simulated orders left out. Margin needs the unit cost entered when goods are received.</p>
+          <p className="text-sm text-muted">Delivered orders only. Margin needs the unit cost entered when goods are received.</p>
         </div>
+        <ExtensionStatsFilter report="margin" />
         <div className="ml-auto flex flex-wrap gap-3">
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>

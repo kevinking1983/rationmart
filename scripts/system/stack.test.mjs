@@ -7,9 +7,10 @@ import { test } from "node:test";
 import crypto from "node:crypto";
 
 import { production } from "../prod.mjs";
-import { fakeProfile, tmpDir } from "./fixtures.mjs";
+import { fakeProfile, fakeTools, tmpDir, write } from "./fixtures.mjs";
+import { isWindows } from "./procs.mjs";
 import { features, loadSecrets } from "./profile.mjs";
-import { SIGNING_KEYS, configToml, envLines, functionsEnv, keyProblems, signedWith, writeWorkdir } from "./stack.mjs";
+import { SIGNING_KEYS, appliedMigrations, codeMigrations, configToml, envLines, functionsEnv, keyProblems, pendingMigrations, signedWith, writeWorkdir } from "./stack.mjs";
 import { funnelUrls, localUrls } from "./tunnel.mjs";
 
 const secrets = {
@@ -203,4 +204,28 @@ test("the generated project folder: migrations and functions copied without .env
   assert.ok(toml.includes(`jwt_secret = "${kept.jwtSecret}"`));
   assert.ok(toml.includes(`secret_key = "${kept.secretKey}"`));
   assert.ok(toml.includes(`publishable_key = "${kept.publishableKey}"`));
+});
+
+test("migrations: the code's versions, those applied, and those a start is about to apply to a database that holds data", { skip: isWindows && "the fake docker is a shell script" }, () => {
+  const p = fakeProfile();
+  for (const f of ["0001_init.sql", "0048_more.sql", "0049_owner_split.sql", "0050_function_grants.sql", "README.md"]) write(path.join(p.root, "supabase", "migrations", f), "-- sql");
+  assert.deepEqual(codeMigrations(p), ["0001", "0048", "0049", "0050"]);
+  const tools = fakeTools({ docker: String.raw`cat > /dev/null; printf '%s\n' "$FAKE_APPLIED"` });
+  try {
+    process.env.FAKE_APPLIED = "0001,0048";
+    assert.deepEqual(appliedMigrations(p), ["0001", "0048"]);
+    assert.deepEqual(pendingMigrations(p), ["0049", "0050"]);
+    process.env.FAKE_APPLIED = "0001,0048,0049,0050";
+    assert.deepEqual(pendingMigrations(p), []);
+    // A new database (nothing applied yet) has no data to save; no migration list: cannot tell.
+    process.env.FAKE_APPLIED = "";
+    assert.deepEqual(appliedMigrations(p), []);
+    assert.deepEqual(pendingMigrations(p), []);
+    process.env.FAKE_APPLIED = "-";
+    assert.equal(appliedMigrations(p), null);
+    assert.deepEqual(pendingMigrations(p), []);
+  } finally {
+    delete process.env.FAKE_APPLIED;
+    tools.restore();
+  }
 });

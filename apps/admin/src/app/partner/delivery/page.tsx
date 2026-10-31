@@ -7,16 +7,19 @@ import { useState } from "react";
 import { Button, Card, Field, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError, partner } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
+import { isAdmin, useAuth } from "@/stores/auth";
 
 const showPhone = (phone: string | null | undefined) => (phone ? `+${phone.slice(0, 2)} ${phone.slice(2)}` : "—");
 
 /**
  * A shop that delivers itself adds its delivery partners here. They install the RATION Delivery
  * app, log in with their number and take only this shop's orders; customers track them live.
+ * Admins working in the shop see them and can take them off; the shop's own people add them.
  */
 export default function DeliveryPartnersPage() {
   const qc = useQueryClient();
   const { shop } = useMyShops();
+  const adminUser = isAdmin(useAuth((s) => s.profile));
   const storeId = shop?.id ?? "";
   const key = ["shop-delivery-partners", storeId];
   const people = useQuery({ queryKey: key, queryFn: () => partner.deliveryPartners(storeId), enabled: !!storeId });
@@ -58,15 +61,19 @@ export default function DeliveryPartnersPage() {
             : "RATION riders deliver your orders. Add your own delivery partners only if you also deliver some orders yourself."}
         </p>
       </div>
-      <Card title="Add a delivery partner">
-        <form className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
-          <Field label="Mobile number" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/[^\d+ ]/g, "") })} placeholder="10-digit mobile" inputMode="numeric" />
-          <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          <Button type="submit" loading={add.isPending}>Add</Button>
-        </form>
-        {done ? <p className="mt-2 text-sm text-success">{done}</p> : null}
-        {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
-      </Card>
+      {adminUser ? (
+        <p className="text-sm text-muted">The shop&apos;s own people add its delivery partners here; you can take them off.</p>
+      ) : (
+        <Card title="Add a delivery partner">
+          <form className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+            <Field label="Mobile number" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/[^\d+ ]/g, "") })} placeholder="10-digit mobile" inputMode="numeric" />
+            <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+            <Button type="submit" loading={add.isPending}>Add</Button>
+          </form>
+          {done ? <p className="mt-2 text-sm text-success">{done}</p> : null}
+        </Card>
+      )}
+      {error ? <p className="text-sm text-danger">{error}</p> : null}
       <Card title="Your delivery partners">
         {people.isLoading ? <Spinner /> : !people.data?.length ? <p className="text-sm text-muted">No delivery partners yet.</p> : (
           <Table head={["Name", "Phone", "Added", ""]}>

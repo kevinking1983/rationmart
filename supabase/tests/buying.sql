@@ -22,7 +22,7 @@ begin
   insert into public.supplier_products (supplier_id, product_id, case_size, min_order_qty, last_price, is_preferred) values (v_supplier, v_milk, 6, 6, 2000, true);
 
   -- Real sales, then the shelf runs low: a suggestion in whole cases from the preferred supplier
-  v_order := (public.admin_create_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 10)), 'cod')->>'order_id')::uuid;
+  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 10)), 'cod')->>'order_id')::uuid;
   perform public.advance_order(v_order, 'delivered', v_admin, null);
   perform public.staff_count_stock(v_store, v_milk, (select reserved from public.inventory where store_id = v_store and product_id = v_milk) + 1, 'test count', true);
   select * into v_sug from public.admin_reorder_suggestions(v_store) s where s.product_id = v_milk;

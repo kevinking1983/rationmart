@@ -209,6 +209,32 @@ export const psql = (profile, sql, { user = "postgres", rows = false, secret = f
   return res.stdout ?? "";
 };
 
+/**
+ * The migrations applied to the running database (their versions, as the Supabase CLI records
+ * them), or null when it cannot tell (no migration list, or the database cannot be asked).
+ */
+export const appliedMigrations = (profile) => {
+  try {
+    const out = psql(profile, "select case when to_regclass('supabase_migrations.schema_migrations') is null then '-' else coalesce((select string_agg(version, ',' order by version) from supabase_migrations.schema_migrations), '') end;", { rows: true, secret: true }).trim();
+    return out === "-" ? null : out.split(",").filter(Boolean);
+  } catch {
+    return null;
+  }
+};
+
+/** The code's migrations (their versions: the file names' numbers), oldest first. */
+export const codeMigrations = (profile) => {
+  const dir = path.join(profile.root, "supabase", "migrations");
+  return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^\d+_.*\.sql$/.test(f)).map((f) => f.split("_")[0]).sort() : [];
+};
+
+/** The code's migrations not yet applied to a database that holds data; empty for a new database or when it cannot tell. */
+export const pendingMigrations = (profile) => {
+  const applied = appliedMigrations(profile);
+  if (!applied?.length) return [];
+  return codeMigrations(profile).filter((v) => !applied.includes(v));
+};
+
 /** Order notifications and background jobs: the database calls the edge functions through the API gateway (kong). */
 export const connectNotifications = (profile, st) =>
   psql(profile, `select public.set_notify_config('http://kong:8000/functions/v1', ${sqlText(st.SERVICE_ROLE_KEY)});`, { secret: true });
@@ -266,8 +292,11 @@ const loginKeys = async (profile) => {
   return null;
 };
 
-/** (Re)starts the database stack and applies new migrations. Returns its status (keys). */
-export const startStack = async (sys) => {
+/**
+ * (Re)starts the database stack and applies new migrations (`beforeMigrations` runs first when
+ * there are any for a database that holds data). Returns its status (keys).
+ */
+export const startStack = async (sys, { beforeMigrations = null } = {}) => {
   const { profile } = sys;
   const secrets = loadSecrets(profile);
   // Every start is a full restart, so changed settings (login codes, keys, addresses) take effect; data is kept.
@@ -284,6 +313,8 @@ export const startStack = async (sys) => {
     supabase(sys, ["stop"], { check: false });
     fail(`${profile.title} was stopped again: ${problems.join("; ")}, so anyone could use the built-in keys every Supabase CLI shares. Nothing else was started. Ask the developer (the Supabase CLI may have changed how it reads config.toml).`);
   }
+  const pending = pendingMigrations(profile);
+  if (pending.length && beforeMigrations) await beforeMigrations(pending);
   say("Applying any new migrations");
   try {
     supabase(sys, ["migration", "up"]);

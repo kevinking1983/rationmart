@@ -1,28 +1,42 @@
-// Backups of one system: the database (orders, stock, accounts, everything) and the uploaded files
-// (support and photo order photos, supplier bills), which live in the storage container, not in
-// the database. Restore puts one back; watch restarts what is down (the scheduled check).
+// Backups of one system: the database (orders, stock, accounts, everything but a console
+// extension's own functions) and the uploaded files (support and photo order photos, supplier
+// bills), which live in the storage container, not in the database. Restore puts one back; watch
+// restarts what is down (the scheduled check).
 //
 // Names: <backupPrefix>-<UTC time>.dump with a <name>-files folder beside it, in the system's
 // backups folder (newest 14 kept) and, when BACKUP_COPY_DIR is set (e.g. a Google Drive folder),
-// in BACKUP_COPY_DIR/<system name> as well (newest 30 kept), so a dead computer loses nothing.
+// in BACKUP_COPY_DIR/<system name> as well (newest 30 kept), so a dead computer loses nothing. A
+// backup made just before new migrations change the database is named for them
+// (<backupPrefix>-before-<version>-<UTC time>) and never pruned. A console extension backs up its
+// own records after each backup (extension.mjs).
 import fs from "node:fs";
 import path from "node:path";
 
 import { builtUrls } from "./apps.mjs";
+import { backupExtension } from "./extension.mjs";
 import { shown } from "./profile.mjs";
 import { ask, busyNow, check, dockerUp, ensureDocker, fail, holdBusy, run, runStatus, say } from "./procs.mjs";
-import { dbRunning, psql, sqlText, stackStatus } from "./stack.mjs";
+import { appliedMigrations, dbRunning, psql, sqlText, stackStatus } from "./stack.mjs";
 import { isPublic } from "./tunnel.mjs";
 
 export const KEEP_LOCAL = 14;
 export const KEEP_COPY = 30;
 
-/** <prefix>-2026-10-30T22-15-03 (UTC). */
-export const backupName = (prefix, date = new Date()) => `${prefix}-${date.toISOString().replace(/[:.]/g, "-").slice(0, 19)}`;
+/** <prefix>-2026-10-30T22-15-03 (UTC); with a label, <prefix>-<label>-2026-10-30T22-15-03 (never pruned). */
+export const backupName = (prefix, date = new Date(), label = null) => `${prefix}-${label ? `${label}-` : ""}${date.toISOString().replace(/[:.]/g, "-").slice(0, 19)}`;
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Only this system's own timed backups: "ration-demo-..." never matches "ration-demo-system-...". */
 export const backupPattern = (prefix) => new RegExp(`^${escapeRe(prefix)}-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}\\.dump$`);
+
+/**
+ * Never in a backup: the schema a console extension's service installs its functions in while it
+ * runs (extension.mjs). They are the extension's code, not this system's data, and leave with it.
+ */
+export const SKIP_SCHEMAS = ["owner"];
+
+/** pg_dump in the database container, the whole database except SKIP_SCHEMAS, to /tmp/<name>.dump there. */
+export const dumpCommand = (db, name) => ["exec", db, "pg_dump", "-U", "postgres", "-Fc", ...SKIP_SCHEMAS.flatMap((s) => ["-N", s]), "-f", `/tmp/${name}.dump`, "postgres"];
 
 /** Newest first: the system's backup names (without .dump) in a folder. */
 export const listBackups = (dir, prefix) =>
@@ -40,11 +54,12 @@ export const pruneBackups = (dir, prefix, keep) => {
 export const copyDirFor = (settings, profile) => (settings.BACKUP_COPY_DIR ? path.join(settings.BACKUP_COPY_DIR, profile.name) : null);
 
 /**
- * Saves the system's data. A system stopped on purpose has nothing new to save (its data waits
- * unchanged in Docker), so that is not an error; one that should be running but is not, is.
- * Returns the backup's name, or null when nothing was saved.
+ * Saves the system's data (with `label`, a backup named for it that pruning keeps). A system stopped
+ * on purpose has nothing new to save (its data waits unchanged in Docker), so that is not an error;
+ * one that should be running but is not, is. Returns the backup's name, or null when nothing was
+ * saved.
  */
-export const backup = async (sys) => {
+export const backup = async (sys, { label = null } = {}) => {
   const { profile } = sys;
   if (!dockerUp() || !dbRunning(profile)) {
     if (fs.existsSync(profile.files.stopped)) {
@@ -56,10 +71,10 @@ export const backup = async (sys) => {
   const { db, storage } = profile.containers;
   const dir = profile.dirs.backups;
   fs.mkdirSync(dir, { recursive: true });
-  const name = backupName(profile.backupPrefix);
+  const name = backupName(profile.backupPrefix, new Date(), label);
   const dump = path.join(dir, `${name}.dump`);
   const files = path.join(dir, `${name}-files`);
-  run("docker", ["exec", db, "pg_dump", "-U", "postgres", "-Fc", "-f", `/tmp/${name}.dump`, "postgres"]);
+  run("docker", dumpCommand(db, name));
   run("docker", ["cp", `${db}:/tmp/${name}.dump`, dump]);
   run("docker", ["exec", db, "rm", "-f", `/tmp/${name}.dump`], { check: false });
   try {
@@ -81,6 +96,8 @@ export const backup = async (sys) => {
       console.error(`Could not copy the backup to BACKUP_COPY_DIR (${copyDir}): ${e instanceof Error ? e.message : e}`);
     }
   }
+  // A console extension's own records are not in the database: it saves them itself.
+  backupExtension(sys, name, copyDir);
   return name;
 };
 
@@ -162,10 +179,52 @@ export const resetSequencesSql = (schemas = RESTORE_SCHEMAS) => `do $$ declare r
 end $$;
 `;
 
+/**
+ * The migration versions a backup was made with: its supabase_migrations.schema_migrations rows, as
+ * pg_restore writes them (first column only, see restore). Null when the backup has none.
+ */
+export const dumpMigrations = (text) => {
+  const lines = String(text ?? "").split(/\r?\n/);
+  const at = lines.findIndex((l) => /^COPY supabase_migrations\.schema_migrations \(/.test(l));
+  if (at < 0) return null;
+  const out = [];
+  for (const l of lines.slice(at + 1)) {
+    if (l === "\\.") break;
+    if (l.trim()) out.push(l.split("\t")[0].trim());
+  }
+  return out.sort();
+};
+
+/**
+ * Why a backup cannot be loaded into this database: it was made with other migrations (its tables
+ * and columns are not the ones here). Null when they are the same, or when either list is unknown.
+ * `keptBefore(version)` names the backup saved just before that migration was applied, if any.
+ */
+export const migrationMismatch = (made, here, keptBefore = () => null) => {
+  if (!made || !here) return null;
+  const newer = made.filter((v) => !here.includes(v));
+  const since = here.filter((v) => !made.includes(v));
+  if (newer.length) return `It was made with a newer version of the code (migrations ${newer.join(", ")} are not applied here): update first, then restore it.`;
+  if (!since.length) return null;
+  const kept = keptBefore(since[0]);
+  return (
+    `It was made before migrations ${since.join(", ")} changed this database, so its data no longer fits it. ` +
+    `Choose a backup made since, or restore it with the version of the code it was made with${kept ? ` (the data from just before ${since[0]} was applied is in ${kept})` : ""}.`
+  );
+};
+
+/** The newest backup saved just before migration `version` was applied (see backup's label), or null. */
+export const keptBeforeMigration = (dir, prefix, version) => {
+  const re = new RegExp(`^${escapeRe(`${prefix}-before-${version}-`)}\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}\\.dump$`);
+  return fs.existsSync(dir) ? (fs.readdirSync(dir).filter((f) => re.test(f)).sort().at(-1)?.replace(/\.dump$/, "") ?? null) : null;
+};
+
 /** The commands that load a backup in the database container, all in one transaction (see restore). */
 export const restoreCommands = (db) => ({
   // The rows of the backup as SQL (data only, triggers held while each table loads), without the never-loaded ones.
   script: ["exec", db, "pg_restore", "--data-only", "--disable-triggers", ...RESTORE_SCHEMAS.flatMap((s) => ["-n", s]), "-L", "/tmp/restore.list", "-f", "/tmp/restore.sql", "/tmp/restore.dump"],
+  // The migrations the backup was made with (their versions only: the rows also hold every statement).
+  migrations: ["exec", db, "sh", "-c", "pg_restore --data-only -n supabase_migrations -t schema_migrations -f - /tmp/restore.dump | cut -f1"],
   // Empty, load and move the counters on in a single transaction: any error undoes all of it.
   load: ["exec", db, "psql", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-q",
     "-f", "/tmp/restore-empty.sql", "-f", "/tmp/restore.sql", "-f", "/tmp/restore-counters.sql"],
@@ -175,7 +234,8 @@ export const restoreCommands = (db) => ({
 /**
  * Puts a backup back: the database (public, core, auth without sessions and tokens, storage) and
  * the uploaded photos if the backup has them. The current data is saved first, and the website,
- * console and edge functions stop (`stopServing`) so nobody works on data that is being replaced.
+ * Consoles, edge functions and a console extension's service stop (`stopServing`) so nobody works
+ * on data that is being replaced.
  * The database is emptied and loaded in one transaction: if anything fails, it is exactly as
  * before. Logins keep working only with the same .workdir/secrets.json as when the backup was made
  * (copy it too when moving to another computer). `start` restarts the system afterwards.
@@ -194,11 +254,22 @@ export const restore = async (sys, nameArg, { start, stopServing = () => {} }) =
   if (!fs.existsSync(file)) fail(`No backup ${base} in ${shown(profile, dir)}. Copy the .dump file (and its -files folder) there first.`);
   await ensureDocker();
   if (!stackStatus(sys)) fail(`${profile.title} is not running. Start it first: ${profile.cli} start`);
+  const cmd = restoreCommands(db);
+  // A backup made with other migrations does not fit this database: said before anything changes.
+  run("docker", ["cp", file, `${db}:/tmp/restore.dump`]);
+  const made = dumpMigrations(runStatus("docker", cmd.migrations, { quiet: true }).stdout);
+  const why = migrationMismatch(made, appliedMigrations(profile), (v) => keptBeforeMigration(dir, profile.backupPrefix, v));
+  if (why) {
+    run("docker", cmd.cleanup, { check: false, quiet: true });
+    fail(`${base} cannot be restored here. ${why} Nothing was changed.`);
+  }
   const answer = await ask(`This replaces all current data of ${profile.title} with ${base}. The current data is saved first. Type RESTORE to continue: `);
-  if (answer !== "RESTORE") fail("Nothing was changed.");
+  if (answer !== "RESTORE") {
+    run("docker", cmd.cleanup, { check: false, quiet: true });
+    fail("Nothing was changed.");
+  }
   say(`Stopping the website, ${profile.labels.console} and edge functions while the data is replaced`);
   stopServing();
-  const cmd = restoreCommands(db);
   // The list of what to load (no shell pipes: Windows), and the SQL around the load, go into the container as files.
   const toContainer = (name, text) => {
     const local = path.join(profile.dirs.work, name);
@@ -216,7 +287,6 @@ export const restore = async (sys, nameArg, { start, stopServing = () => {} }) =
     say("Saving the current data first");
     safety = await backup(sys);
     say(`Restoring ${base}`);
-    run("docker", ["cp", file, `${db}:/tmp/restore.dump`]);
     toContainer("restore.list", filterRestoreList(run("docker", ["exec", db, "pg_restore", "-l", "/tmp/restore.dump"], { quiet: true })));
     toContainer("restore-empty.sql", noteTriggersSql() + truncateSql());
     toContainer("restore-counters.sql", resetSequencesSql() + putBackTriggersSql());

@@ -30,7 +30,7 @@ begin
   -- The customer's choice: replace with a similar item, up to 10 % more
   insert into public.customer_preferences (user_id, substitution_mode, max_price_increase_pct) values (v_user, 'replace_similar', 10)
   on conflict (user_id) do update set substitution_mode = 'replace_similar', max_price_increase_pct = 10, same_brand_only = false;
-  v_order := (public.admin_create_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 2)), 'cod')->>'order_id')::uuid;
+  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 2)), 'cod')->>'order_id')::uuid;
   if (select substitution_pref->>'mode' from public.orders where id = v_order) <> 'replace_similar' then raise exception 'choice not kept on the order'; end if;
   v_line := (select id from public.order_items where order_id = v_order);
   if not (select allowed from public.substitution_options(v_line) o where o.product_id = v_alt) then raise exception 'the equivalent should be allowed'; end if;
@@ -51,7 +51,7 @@ begin
 
   -- "Call me": not without the customer's agreement; "never replace": not allowed at all
   update public.customer_preferences set substitution_mode = 'call_me' where user_id = v_user;
-  v_order := (public.admin_create_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1)), 'cod')->>'order_id')::uuid;
+  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1)), 'cod')->>'order_id')::uuid;
   v_line := (select id from public.order_items where order_id = v_order);
   begin
     perform public.staff_substitute_item(v_line, v_alt);
@@ -63,7 +63,7 @@ begin
   if not exists (select 1 from public.substitution_events where order_id = v_order and agreed_by_call) then raise exception 'agreed substitution not logged'; end if;
   insert into public.customer_product_prefs (user_id, product_id) values (v_user, v_milk);
   update public.customer_preferences set substitution_mode = 'replace_similar' where user_id = v_user;
-  v_order := (public.admin_create_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1)), 'cod')->>'order_id')::uuid;
+  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1)), 'cod')->>'order_id')::uuid;
   if (select allowed from public.substitution_options((select id from public.order_items where order_id = v_order)) o where o.product_id = v_alt) then
     raise exception 'never-replace should block substitution';
   end if;

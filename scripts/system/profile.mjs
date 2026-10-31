@@ -6,7 +6,10 @@
 //                        no system's title may be the start of another's)
 //   project              Supabase project id: containers supabase_<service>_<project>, volumes
 //   root                 the code that runs (absolute); home: the folder shown in messages
-//   dirs                 absolute folders { work, logs, backups, apps } (may be outside root)
+//   main                 the main project folder: its systems.local.json lists the attached parts,
+//                        among them a console extension (extension.mjs); null: none is ever used
+//   dirs                 absolute folders { work, logs, backups, apps, data } (may be outside root;
+//                        data is the system's own data folder, by default the one around work)
 //   settings, example    the private settings file and the committed example it starts from
 //   ports                { api, db, shadow, inspector, web, console }
 //   seeds                seed files (relative to root, or absolute) loaded when the database is created
@@ -14,7 +17,6 @@
 //                        otpSource names where they come from
 //   tunnel(settings)     { kind: "tailscale-container" | "tailscale-host" | "cloudflare" | "none", ... }
 //   backupPrefix         backup names: <prefix>-<UTC time>.dump
-//   simulator            start the ride simulator (scripts/simulator/worker.mjs) with the system
 //   failOnMigrationError stop the start when a migration fails (production) instead of carrying on
 //   functionsEnv(settings)   extra variables for the edge functions
 //   distDir              Next.js build folder for this system's website and console (.next-<x>; .next
@@ -22,7 +24,6 @@
 //   appFiles, eas        Android app file names on /download, and the EAS environment and build profile
 //   cli, readme          how the person runs it ("npm run prod --") and where its guide is
 //   labels               { console: "Console 1" }: how messages name the console
-//   consoleExtension     null, or the Console extension built into this system's console (stage B)
 //   guard()              a reason this system must not start now (another system is active), or null
 //   hooks                prepare, afterStack, afterApps, started, beforeStop, summary (all optional)
 import crypto from "node:crypto";
@@ -78,7 +79,9 @@ export const defineProfile = (spec) => {
   need(typeof spec.title === "string" && spec.title.trim(), "title is required");
   need(/^[a-z0-9][a-z0-9_-]*$/.test(spec.project ?? "") && spec.project !== "ration", 'project must be a lowercase id, not the developer stack\'s "ration"');
   need(path.isAbsolute(spec.root ?? ""), "root must be an absolute folder");
+  need(!spec.main || path.isAbsolute(spec.main), "main must be an absolute folder");
   for (const d of DIR_NAMES) need(path.isAbsolute(spec.dirs?.[d] ?? ""), `dirs.${d} must be an absolute folder`);
+  need(spec.dirs.data === undefined || path.isAbsolute(spec.dirs.data), "dirs.data must be an absolute folder");
   need(path.isAbsolute(spec.settings ?? "") && path.isAbsolute(spec.example ?? ""), "settings and example must be absolute file paths");
   for (const p of PORT_NAMES) need(Number.isInteger(spec.ports?.[p]) && spec.ports[p] > 0 && spec.ports[p] < 65536, `ports.${p} must be a port number`);
   need(new Set(PORT_NAMES.map((p) => spec.ports[p])).size === PORT_NAMES.length, "every port must be different");
@@ -93,7 +96,6 @@ export const defineProfile = (spec) => {
     seeds: [],
     testOtp: () => [],
     otpSource: "the profile",
-    simulator: false,
     failOnMigrationError: false,
     functionsEnv: () => ({}),
     appFiles: { customer: `ration-${spec.name}.apk`, delivery: `ration-delivery-${spec.name}.apk` },
@@ -101,14 +103,14 @@ export const defineProfile = (spec) => {
     readme: "README.md",
     guard: () => null,
     hooks: {},
-    consoleExtension: null,
     home: spec.root,
     ...spec,
     labels: { console: "Business Console", ...spec.labels },
     distDir,
     tunnel,
     root: path.resolve(spec.root),
-    dirs: Object.fromEntries(DIR_NAMES.map((d) => [d, path.resolve(spec.dirs[d])])),
+    main: spec.main ? path.resolve(spec.main) : null,
+    dirs: { ...Object.fromEntries(DIR_NAMES.map((d) => [d, path.resolve(spec.dirs[d])])), data: path.resolve(spec.dirs.data ?? path.dirname(work)) },
     ports: { ...spec.ports },
     containers: { db: `supabase_db_${spec.project}`, storage: `supabase_storage_${spec.project}` },
     files: {
@@ -117,6 +119,8 @@ export const defineProfile = (spec) => {
       built: path.join(work, "built.json"),
       functionsEnv: path.join(work, "functions.env"),
       busy: path.join(work, "busy.json"),
+      // What the last start ran of a console extension (extension.mjs).
+      extension: path.join(work, "console-extension.json"),
     },
     localApi: `http://127.0.0.1:${spec.ports.api}`,
   };

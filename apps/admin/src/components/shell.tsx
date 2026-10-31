@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { extensionName, extensionNav, useExtension } from "@/extension";
 import { admin, desk, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
 import { VIEW_AS_LABEL, homeFor, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
@@ -85,10 +86,6 @@ const ADMIN_NAV: NavGroup[] = [
   {
     title: "Admin",
     items: [
-      ["/orders/new", "Create or simulate"],
-      ["/orders/simulated", "Simulations"],
-      ["/orders/voided", "Voided orders"],
-      ["/admin-log", "Admin log"],
       ["/ai", "AI features"],
       ["/rules", "Words, plan and freshness"],
       ["/settings", "Settings"],
@@ -104,6 +101,12 @@ const ADMIN_NAV: NavGroup[] = [
     ],
   },
 ];
+
+/** The admin menu with a built-in extension's groups (src/extension), before Admin. */
+const ADMIN_NAV_WITH_EXTENSION: NavGroup[] = (() => {
+  const at = ADMIN_NAV.findIndex((g) => g.title === "Admin");
+  return [...ADMIN_NAV.slice(0, at), ...extensionNav, ...ADMIN_NAV.slice(at)];
+})();
 
 /** Support agents: the desk, and orders to read (they act on orders only through a ticket). */
 const SUPPORT_NAV: NavGroup[] = [
@@ -197,6 +200,7 @@ function Gate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { status, profile, signOut, viewAs, setViewAs, autoTickets, setAutoTickets, supportOffline, setSupportOffline, session } = useAuth();
   const { shops } = useMyShops();
+  const extension = useExtension();
   // Admins work in any role's console ("View as"), across every location; in "Admin" they see everything.
   const adminUser = isAdmin(profile);
   const adminView: ViewAs = adminUser ? viewAs : "admin";
@@ -288,12 +292,12 @@ function Gate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const nav = area === "partner" ? PARTNER_NAV : area === "support" ? SUPPORT_NAV : adminView === "admin" && adminUser ? ADMIN_NAV : STAFF_NAV;
+  const nav = area === "partner" ? PARTNER_NAV : area === "support" ? SUPPORT_NAV : adminView === "admin" && adminUser ? (extension.on ? ADMIN_NAV_WITH_EXTENSION : ADMIN_NAV) : STAFF_NAV;
   const badges: Record<string, number> = { "/support/approvals": pending.data?.length ?? 0 };
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-56 shrink-0 flex-col bg-primary-dark text-ivory md:flex">
-        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><Image src="/logo-mark.png" alt="" width={32} height={32} className="mr-2 inline-block h-8 w-8 align-middle" />RATION {area === "partner" ? "Partner" : area === "support" ? "Support" : "Admin"}</div>
+        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><Image src="/logo-mark.png" alt="" width={32} height={32} className="mr-2 inline-block h-8 w-8 align-middle" />RATION {area === "partner" ? "Partner" : area === "support" ? "Support" : "Admin"}{extension.on && extensionName ? <span className="ml-2 rounded bg-accent px-1.5 py-0.5 align-middle text-xs font-bold text-ink">{extensionName}</span> : null}</div>
         <nav className="flex-1 space-y-0.5 px-3">
           {nav.map((g) => (
             <div key={g.title ?? "main"} className={g.title ? "pt-4" : ""}>
@@ -366,7 +370,7 @@ function Gate({ children }: { children: React.ReactNode }) {
         </header>
         {adminUser && area === "partner" ? (
           <p className="border-b border-accent bg-accent-tint px-4 py-1.5 text-xs">
-            You are working in this shop as its owner, with admin rights: every change is allowed here, including the shop settings only RATION may change. Switch shops with <b>Shop</b> above.
+            You are working in this shop with admin rights: everything its owner can do except adding its people (the shop&apos;s owner adds staff), and the shop settings only RATION may change. Switch shops with <b>Shop</b> above.
           </p>
         ) : null}
         <main className="flex-1 p-4 md:p-6">{children}</main>

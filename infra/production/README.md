@@ -80,8 +80,9 @@ Once your account is in production (it comes with push #0, or log in once when r
 npm run prod -- owner 9876543210
 ```
 
-Until the update that adds the owner's role, this answers "available after the next update":
-run it again after that update.
+It runs as the database owner on this computer, so nothing in Console 1 can change who the owner
+is, and only the owner changes people's global roles (shops keep managing their own teams). Every
+system attached to this folder has the same command (its own run script with `owner <phone>`).
 
 ## Switching systems
 
@@ -106,7 +107,11 @@ a restore is still working, the 10-minute check leaves the system alone, and a s
 the same system says what is still running.
 
 Other systems plug into this folder as parts, each from its own private repository with its own
-guide in its folder; `npm run switch` lists them.
+guide in its folder; `npm run switch` lists them. A part can also be a **Console extension**: then
+every system starts and stops it with itself. Production builds it as a Console of its own that
+opens on this computer only (the start prints its address, `status` checks it and its service, and
+the tunnel never serves it); backups leave out the functions its service puts in the database while
+it runs.
 
 ## Updates
 

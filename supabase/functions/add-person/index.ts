@@ -1,12 +1,12 @@
 /**
  * POST /add-person  Body: { phone, name?, role, store_id?, member_role? }
- * Admins add a person from the Business Console: creates their phone login if needed and sets
- * their role, name, invite and (retailer or store staff) location. A B2B shop's owner or staff may
- * add delivery partners to their own shop (role "rider" with store_id), and its owner may add staff
- * (role "partner" with store_id). While SMS sending is off (test environment)
- * it also gives them a random fixed login code, queued in public.tester_codes: the test-env start
- * command writes it into testers.csv and activates it. The code is never returned to the browser.
- * With real SMS, people simply get a code by text when they log in.
+ * The company owner adds a person (admin_add_person allows only the owner): creates their phone
+ * login if needed and sets their role, name, invite and (retailer or store staff) location. A B2B
+ * shop's owner or staff may add delivery partners to their own shop (role "rider" with store_id),
+ * and its owner may add staff (role "partner" with store_id). While SMS sending is off
+ * (SMS_SENDING=off) it also gives them a random fixed login code, queued in public.tester_codes for
+ * the system's fixed login codes, which take it up at their next start. The code is never returned
+ * to the browser. With real SMS, people simply get a code by text when they log in.
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
@@ -32,6 +32,11 @@ Deno.serve(async (req) => {
     if (shopAddsRider || shopAddsStaff) {
       const { data: member } = await db.from("store_members").select("role").eq("store_id", store_id).eq("user_id", user.id).in("role", shopAddsStaff ? ["owner"] : ["owner", "staff"]).maybeSingle();
       if (!member) throw new HttpError(403, "FORBIDDEN");
+    } else {
+      // Only the company owner adds people with roles: asked before any login is made.
+      const { data: owner, error: ownerError } = await db.rpc("is_owner", { p_uid: user.id });
+      if (ownerError) throw new Error(ownerError.message);
+      if (owner !== true) throw new HttpError(403, "FORBIDDEN");
     }
 
     // The login (auth user); its profile row is created by the on-signup trigger.
@@ -53,7 +58,7 @@ Deno.serve(async (req) => {
           });
     if (error) throw new Error(error.message);
 
-    // Test environment: a fixed code for testers.csv. Re-adding keeps a code not yet written there.
+    // SMS sending is off: a fixed login code. Re-adding keeps a queued code not yet taken up.
     const fixedCode = Deno.env.get("SMS_SENDING") === "off";
     if (fixedCode) {
       const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");

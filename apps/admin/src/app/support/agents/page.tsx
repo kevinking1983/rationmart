@@ -81,7 +81,7 @@ export default function SupportAgentsPage() {
       </div>
       <Card>
         {agents.isLoading ? <Spinner /> : agents.error ? <p className="text-sm text-danger">{describeDeskError(agents.error)}</p> : !rows.length ? (
-          <p className="text-sm text-muted">No support agents yet. Add people with the Support role on People.</p>
+          <p className="text-sm text-muted">No support agents yet: people with the Support role appear here.</p>
         ) : (
           <Table head={["Agent", "Customer tickets (limit)", "Store tickets (limit)", "When both", ""]}>
             {rows.map((a) => <AgentRow key={`${a.user_id}:${a.handles_customer}:${a.handles_store}:${a.customer_limit}:${a.store_limit}:${a.first_queue}`} agent={a} now={now} />)}

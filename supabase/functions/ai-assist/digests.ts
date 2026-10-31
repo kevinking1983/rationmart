@@ -11,7 +11,7 @@ const num = (v: unknown) => Number(v ?? 0);
 export const marginSummary = (data: Row, from: string, to: string): string => {
   const stores = rows(data.stores);
   if (!stores.length) {
-    return `No real (non-simulated) delivered orders between ${from} and ${to}, so there are no sales or margins by location to compare. Simulated orders are left out of all reports.`;
+    return `No delivered orders between ${from} and ${to}, so there are no sales or margins by location to compare.`;
   }
   const lines = stores.map((s) =>
     `${s.name}: ${num(s.orders)} orders, sales Rs ${rupees(s.item_sales)}, ` +

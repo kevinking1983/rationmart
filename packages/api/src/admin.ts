@@ -272,7 +272,7 @@ export interface AddPersonResult {
   id: string;
   /** They already had a login (for example, they had used the app as a customer). */
   existing: boolean;
-  /** Test environment: their fixed login code is queued for testers.csv (never sent to the browser). */
+  /** SMS sending is off: a fixed login code was queued for them (never sent to the browser). */
   fixed_code: boolean;
 }
 
@@ -608,13 +608,14 @@ export const createAdminApi = (client: Client) => ({
       if (error) throw error;
       return (data ?? []) as unknown as { user_id: string; role: string; profiles: { phone: string | null; full_name: string | null } | null }[];
     },
-    /** The person must have logged in to the RATION app or website once. */
+    /** The company owner only (admin_add_store_member). The person must have logged in to the RATION app or website once. */
     addMember: async (storeId: string, phone: string, role: "owner" | "staff"): Promise<void> => {
       const { error } = await client.rpc("admin_add_store_member", { p_store_id: storeId, p_phone: phone, p_role: role });
       if (error) throw error;
     },
+    /** Takes an owner or staff member off a shop (retailers only; the shop's own team tool, which admins may use). */
     removeMember: async (storeId: string, userId: string): Promise<void> => {
-      const { error } = await client.from("store_members").delete().eq("store_id", storeId).eq("user_id", userId);
+      const { error } = await client.rpc("partner_remove_member", { p_store_id: storeId, p_user_id: userId });
       if (error) throw error;
     },
   },

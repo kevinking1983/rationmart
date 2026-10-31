@@ -38,7 +38,7 @@ begin
   end if;
 
   -- A delivered order takes the rest of the soon batch, then the later one; tracing finds it
-  v_order := (public.admin_create_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 4)), 'cod')->>'order_id')::uuid;
+  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 4)), 'cod')->>'order_id')::uuid;
   v_number := (select order_number from public.orders where id = v_order);
   perform public.advance_order(v_order, 'delivered', v_admin, null);
   if (select quantity_left from public.stock_batches where id = v_soon) <> 0 or (select quantity_left from public.stock_batches where id = v_later) <> 3 then

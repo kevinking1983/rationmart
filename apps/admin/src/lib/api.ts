@@ -12,7 +12,7 @@ export const partner = createPartnerApi(supabase);
 /** The Support desk (support agents and admins), and the playbooks and settings it reads. */
 export const desk = createSupportDeskApi(supabase);
 export const supportApi = createSupportApi(supabase);
-/** Admin-only: create, edit and void orders, the admin log, settings and ride simulations. */
+/** Admin-only: the Console's settings and the unmet-demand report. */
 export const tools = createAdminToolsApi(supabase);
 export const purchasing = createPurchasingApi(supabase);
 export const subs = createSubstitutionsApi(supabase);
@@ -68,12 +68,6 @@ export const qk = {
   storeTicket: (id: string) => ["store-ticket", id] as const,
   stockAt: (storeId: string, productId: string) => ["stock-at", storeId, productId] as const,
   adminSettings: ["admin-settings"] as const,
-  /** Without an order this is a prefix of every log list. */
-  adminLog: (orderId?: string) => (orderId ? ["admin-log", orderId] : ["admin-log"]) as readonly string[],
-  voidedOrders: ["voided-orders"] as const,
-  simulatedOrders: ["simulated-orders"] as const,
-  simulations: ["simulations"] as const,
-  simulation: (id: string) => ["simulation", id] as const,
 };
 
 export const KIND_LABEL: Record<StoreRow["kind"], string> = {
@@ -109,13 +103,14 @@ export const describeError = (e: unknown): string => {
     INVALID_TRANSITION: "That status change is not allowed.",
     NOT_A_RIDER: "That user is not a rider.",
     LAST_ADMIN: "There must be at least one admin.",
+    OWNER_PROTECTED: "That is the company owner's account: only the owner can change it.",
     ORDER_NOT_CANCELLABLE: "This order can no longer be cancelled.",
     PRICE_ABOVE_MRP: "The store price cannot be above the MRP.",
     NOT_A_RATION_LOCATION: "Stock can only be recorded at RATION dark stores and godowns.",
     BAD_REQUEST: "Check the details: quantities must be more than 0 and a transfer needs two different locations.",
     INVALID_QUANTITY: "Enter a whole number, 0 or more.",
     USER_NOT_FOUND: "No RATION account uses that number. Ask them to log in to the RATION app or website once first, then add them again.",
-    ROLE_CONFLICT: "That number has a role that cannot work at this location (for example rider, support, admin, or staff of another kind). Change their role on People first.",
+    ROLE_CONFLICT: "That number has a role that cannot work at this location (for example rider, support, admin, or staff of another kind). Their role has to change first.",
     LOCATION_REQUIRED: "Choose the dark store or godown this person works at.",
     NOT_A_RETAILER: "Staff can only be added to retailer stores.",
     INVALID_PHONE: "Enter a 10-digit Indian mobile number.",
@@ -125,9 +120,10 @@ export const describeError = (e: unknown): string => {
     REASON_REQUIRED: "Enter the reason.",
     NOT_AN_OPTION: "That item is not a linked option in stock here.",
     SHOP_ITEM: "That item belongs to another shop.",
+    INVALID_SETTING: "That setting is not allowed.",
   };
   const hasRole = /^ALREADY_HAS_ROLE:(\w+)$/.exec(m);
-  if (hasRole) return `That number already has the ${ROLE_LABEL[hasRole[1]] ?? hasRole[1]} role. Change it in the list below instead.`;
+  if (hasRole) return `That number already has the ${ROLE_LABEL[hasRole[1]] ?? hasRole[1]} role.`;
   const choice = /^CUSTOMER_CHOICE:(.+)$/.exec(m);
   if (choice) return `${choice[1]}. Call the customer, and tick "the customer agreed on the phone" if they say yes.`;
   const reserved = /^STOCK_BELOW_RESERVED:(\d+)$/.exec(m);

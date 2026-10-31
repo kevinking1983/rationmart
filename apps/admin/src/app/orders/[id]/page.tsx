@@ -5,13 +5,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
 import { Fragment, useState } from "react";
 
-import { EditOrderPanel, OrderAdminLog, VoidOrderButton } from "@/components/order-admin";
-import { SimulationProgress } from "@/components/simulation";
 import { SubstitutePanel, prefText } from "@/components/substitute";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
+import { ExtensionOrderPanel } from "@/extension";
 import { admin, describeError, qk } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
-import { isAdmin, isStaff, useAuth } from "@/stores/auth";
+import { isStaff, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus } from "@ration/shared";
 
 export default function AdminOrderPage() {
@@ -20,8 +19,6 @@ export default function AdminOrderPage() {
   // Support agents read orders here; they act on an order only through its ticket.
   const profile = useAuth((s) => s.profile);
   const canAct = isStaff(profile);
-  const adminUser = isAdmin(profile);
-  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const order = useQuery({
     queryKey: qk.order(id),
@@ -59,15 +56,6 @@ export default function AdminOrderPage() {
     onSuccess: (_, itemId) => setReported((r) => ({ ...r, [itemId]: true })),
     onError: (e) => setError(describeError(e)),
   });
-  // A ride simulation playing (or played) this order.
-  const simulation = useQuery({
-    queryKey: ["order-simulation", id],
-    queryFn: async () => {
-      const { data } = await supabase.from("admin_simulations").select("id, status").eq("order_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle();
-      return data;
-    },
-    enabled: adminUser,
-  });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: qk.order(id) });
     void qc.invalidateQueries({ queryKey: ["admin-orders"] });
@@ -86,7 +74,6 @@ export default function AdminOrderPage() {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
       <div className="space-y-4">
-        {editing ? <EditOrderPanel key={o.updated_at} order={o as never} onDone={() => setEditing(false)} /> : null}
         <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">Order #{o.order_number}</h1><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus]} /><span className="text-sm text-muted">{fmtDate(o.created_at)}</span></div>
         <Card title="Items">
           <ul className="divide-y divide-divider text-sm">
@@ -168,18 +155,7 @@ export default function AdminOrderPage() {
             </div>
           </Card>
         ) : null}
-        {adminUser ? (
-          <Card title="Admin">
-            <div className="space-y-2">
-              <Button className="w-full" variant="secondary" onClick={() => setEditing((v) => !v)}>{editing ? "Close the editor" : "Edit anything on this order"}</Button>
-              <VoidOrderButton orderId={o.id} orderNumber={o.order_number} delivered={o.status === "delivered"} />
-            </div>
-          </Card>
-        ) : null}
-        {adminUser && simulation.data ? (
-          <Card title="Ride simulation"><SimulationProgress id={simulation.data.id} compact={false} /></Card>
-        ) : null}
-        {adminUser ? <OrderAdminLog orderId={o.id} /> : null}
+        <ExtensionOrderPanel order={o} refresh={refresh} />
       </div>
     </div>
   );

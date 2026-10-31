@@ -4,7 +4,7 @@ import { demandSummary, marginSummary, stockSummary } from "./digests.ts";
 import { uncheckedFigures } from "./figures.ts";
 
 Deno.test("an empty profit report is explained, not left blank", () => {
-  assertStringIncludes(marginSummary({ stores: [], top_items: [] }, "2026-10-19", "2026-10-25"), "No real (non-simulated) delivered orders");
+  assertStringIncludes(marginSummary({ stores: [], top_items: [] }, "2026-10-19", "2026-10-25"), "No delivered orders between 2026-10-19 and 2026-10-25");
 });
 
 Deno.test("the profit summary ranks locations and gives rupees", () => {

@@ -25,6 +25,8 @@ import {
   runStatus,
   sleep,
   startDetached,
+  startProcess,
+  stopProcess,
   winQuote,
   windowStartLine,
   windowTitle,
@@ -80,7 +82,7 @@ test("window titles: <system title> - <part>, and no title is the start of anoth
   const part = fakeProfile({ title: "RATION demo system" });
   const titles = [production, part].flatMap((p) => Object.keys(PART_LABELS).map((name) => windowTitle(p, name)));
   assert.ok(titles.includes("RATION production - website"));
-  assert.ok(titles.includes("RATION demo system - ride simulator"));
+  assert.ok(titles.includes("RATION demo system - business console"));
   for (const a of titles) for (const b of titles) if (a !== b) assert.equal(titlesClash(a, b), false, `${a} / ${b}`);
 });
 
@@ -105,6 +107,31 @@ test("long-running parts: started in their own process group with output in the 
   const text = fs.readFileSync(log, "utf8");
   assert.match(text, /^\n--- \d{4}-\d{2}-\d{2}T/);
   assert.match(text, /hello from the part/);
+});
+
+test("a part with a log of its own elsewhere (a console extension's own Console): its process id file beside that log, its own window title", { skip: isWindows && "opens a console window on Windows" }, async () => {
+  const p = fakeProfile();
+  const log = path.join(tmpDir(), "part data", "logs", "unit-console.log");
+  startProcess(p, "console-extension", process.execPath, ["-e", "console.log('own console up'); setTimeout(() => {}, 30000)"], {}, { log, label: "panel" });
+  for (let i = 0; i < 50 && !(fs.existsSync(log) && fs.readFileSync(log, "utf8").includes("own console up")); i++) await sleep(100);
+  assert.match(fs.readFileSync(log, "utf8"), /own console up/);
+  const pidFile = log.replace(/\.log$/, ".pid");
+  const pid = Number(fs.readFileSync(pidFile, "utf8"));
+  assert.ok(Number.isInteger(pid));
+  assert.ok(!fs.existsSync(path.join(p.dirs.logs, "console-extension.log")), "nothing in the system's own logs");
+  assert.equal(windowTitle(p, "console-extension", "panel"), "RATION unit test - panel");
+  stopProcess(p, "console-extension", { log, label: "panel" });
+  assert.ok(!fs.existsSync(pidFile));
+  let alive = true;
+  for (let i = 0; i < 50 && alive; i++) {
+    try {
+      process.kill(pid, 0);
+      await sleep(100);
+    } catch {
+      alive = false;
+    }
+  }
+  assert.equal(alive, false, "stopped");
 });
 
 test("scripts imported by the tests do not run their commands", () => {

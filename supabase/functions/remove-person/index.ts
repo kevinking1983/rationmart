@@ -1,8 +1,8 @@
 /**
  * POST /remove-person  Body: { user_id }
- * Admins remove a person from the Business Console. Their role, shop links and invite go first
- * (admin_remove_person), and in the test environment they are queued for removal from
- * testers.csv. Their login is then deleted, unless orders, tickets or other records refer to them:
+ * The company owner removes a person (admin_remove_person allows only the owner). Their role, shop
+ * links and invite go first, and a fixed login code of theirs is queued for removal. Their login is
+ * then deleted, unless orders, tickets or other records refer to them:
  * those are kept for the books, and the person stays an ordinary account without access.
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";

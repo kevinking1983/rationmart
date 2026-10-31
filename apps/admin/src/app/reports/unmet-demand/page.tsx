@@ -1,11 +1,10 @@
 "use client";
 
-import { describeAdminToolsError } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
-import { admin, qk, tools } from "@/lib/api";
+import { admin, describeError, qk, tools } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 const ERROR_LABEL: Record<string, string> = {
@@ -51,7 +50,7 @@ export default function UnmetDemandPage() {
           </Select></div>
         </div>
       </div>
-      {report.error ? <p className="text-sm text-danger">{describeAdminToolsError(report.error)}</p> : null}
+      {report.error ? <p className="text-sm text-danger">{describeError(report.error)}</p> : null}
       {!r ? <Spinner /> : (
         <>
           <div className="grid gap-3 sm:grid-cols-4">

@@ -5,4 +5,6 @@ export const env = {
   mapsProvider: (process.env.NEXT_PUBLIC_MAPS_PROVIDER ?? (process.env.NEXT_PUBLIC_OLA_MAPS_API_KEY ? "ola" : "osm")) as "ola" | "osm",
   olaMapsApiKey: process.env.NEXT_PUBLIC_OLA_MAPS_API_KEY ?? "",
   photonUrl: strip(process.env.NEXT_PUBLIC_PHOTON_URL, "https://photon.komoot.io"),
+  /** The sign-in's cookie name, for a Console built to run beside another on the same computer (browsers share cookies across ports). */
+  authCookie: process.env.NEXT_PUBLIC_AUTH_COOKIE ?? "",
 } as const;

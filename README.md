@@ -89,14 +89,15 @@ Everyone signs up as a customer. Promote your own account once with SQL (Studio 
 update public.profiles set role = 'admin' where phone = '91XXXXXXXXXX';
 ```
 
-After that, admins change roles from the People page in the admin panel. Delivery partners are
-customers given the `rider` role there; the partner app refuses any other role.
+After that, only the company owner changes roles (the database checks `public.is_owner`; production
+records the owner with `npm run prod -- owner PHONE`). Delivery partners are customers given the
+`rider` role; the partner app refuses any other role.
 
 ## Quality gates
 
-CI (`.github/workflows/ci.yml`) typechecks every workspace, runs the systems runner's and the
-ride simulator's tests (`node --test`), lints and builds the apps, typechecks the edge functions
-with Deno, and applies every migration plus `supabase/tests/smoke.sql` on a PostGIS container.
+CI (`.github/workflows/ci.yml`) typechecks every workspace, runs the systems runner's tests
+(`node --test`), lints and builds the apps, typechecks the edge functions with Deno, and applies
+every migration plus `supabase/tests/smoke.sql` on a PostGIS container.
 
 ## AI rule: AI never decides
 

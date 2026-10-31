@@ -120,9 +120,9 @@ Business Console, **Sections**:
 - Godown delivery slots: edit the godown and add its windows (e.g. 09:00 to 13:00, capacity 30).
   "First slot" is how many days after today the earliest slot is; "days of slots" how many days
   are offered. Slots starting within 2 hours are not offered.
-- **Store staff** work only at the locations they are added to (Stores > Staff, or the location
-  chosen when adding them on People): those locations' orders, photo orders and cash. They have no
-  stock access.
+- **Store staff** work only at the locations they are added to (Stores > Staff shows who works
+  where; only the company owner adds and moves them): those locations' orders, photo orders and
+  cash. They have no stock access.
 - **Inventory** (admins): pick any location (dark store, godown or B2B shop). Every location
   starts with the whole RATION catalogue at RATION's prices, and new catalogue products are added
   to every dark store and godown with no stock (shops add them with *Add all RATION products not
@@ -150,9 +150,9 @@ Business Console, **Sections**:
    (stock not kept in RATION; customers see the shop's offered products without quantities and
    the shop confirms each order within 3 hours, else it is cancelled) or *accepted at once when in
    stock* (the shop keeps its stock up to date in RATION; customers see only what is in stock).
-2. Add the shop's owner and staff on **People** (role Retailer staff, with the shop), or on
-   **Stores > Staff** for someone who already has an account. They log in to the Business Console
-   and see only the Partner area for their shop.
+2. The company owner adds the shop's owner; the shop's owner then adds its staff on the shop's
+   **Team** page. They log in to the Business Console and see only the Partner area for their
+   shop. Stores > Staff lists them, and admins can take someone off a shop there.
 3. Every shop starts with the **whole RATION catalogue at RATION's prices** (offered, no stock;
    shops that existed before get it too, without touching what they had listed). Keep a new shop
    **Closed** (Shop settings) until it has trimmed its listing. The shop's console (Partner area):
@@ -214,9 +214,9 @@ Console lets an admin work exactly as another role does, across all locations:
   worked as an agent). The button next to View as switches to **Appear offline**: the admin keeps
   working in the view (inbox, tickets) but shows as offline and is given no tickets; tickets they
   have not answered go back to the queue after 10 minutes. Leaving the view takes them offline.
-- **B2B shop (owner)**: any B2B shop's console exactly as its owner sees it, with every change
-  allowed (including the settings only RATION may change). Pick the shop in **Shop** next to View
-  as, or press **Open shop** on Stores.
+- **B2B shop (owner)**: any B2B shop's console as its owner sees it, with everything its owner can
+  do except adding its people (its owner adds staff), and the settings only RATION may change.
+  Pick the shop in **Shop** next to View as, or press **Open shop** on Stores.
 
 Two switches next to View as: **Receive tickets** (online for support in any view, so tickets
 come automatically; in the support agent view it becomes Online / Appear offline) and **Receive deliveries** (automatic
@@ -226,66 +226,16 @@ Admins can also order in the customer website and app, and use the RATION Delive
 deliver any location's orders). Everything is recorded under the
 admin's own account, not as another person.
 
-### Admin powers over orders
+### Item IDs and GSTIN
 
-Business Console, **Admin** menu (admins only). Every action below is written to the **Admin log**
-(who, when, what changed, before and after), kept apart from the order timeline that customers and
-staff see.
-
-- **Settings**: where the ticks start on these forms, in sub-settings (Creating, Editing, Voiding,
-  Simulations). Each option is a statement with a **Yes** tick and says what happens either way;
-  brackets say which sections it is for (10 min, 2 day, B2B, 10 min and 2 day (B2C), real orders).
-  Each form shows the same options for that one action.
 - **Item IDs**: every product has a readable ID: department + category number + serial
   (`GK02-0013` = Grocery & Kitchen, category 2, item 13); a shop's own items start with the shop
   code (`RTS1-0004`). The item pickers search by name or ID and list the location's whole stock.
 - **B2B needs a GSTIN on both sides**: the buyer's (saved at checkout under Your business) and the
   shop's (Stores > Edit, or the shop's own Settings). Shops without one are not offered to buyers
   and take no orders; older orders are untouched.
-- **Create or simulate > Create**: an order for any customer and saved address, at any location
-  (no opening-hours, delivery-area or slot-capacity checks), with any items and prices up to MRP,
-  pay on delivery or online. "Already paid" records an online payment taken outside the app; it is
-  never charged and never refunded through Razorpay.
-- **Order page > Edit anything on this order**: status, location, rider, address, items and prices,
-  fees, total, payment method and status, every date (placed, promised, delivered, cancelled, slot)
-  and each timeline entry's time and note. No money moves; refunds stay a separate action. Open
-  orders' stock reservations follow the items. The stock register changes only when **This change
-  comes from a customer service ticket** is ticked and that order's ticket chosen (a missing item:
-  one fewer on the order, a return line back into stock naming the ticket, logged on the ticket);
-  otherwise it stays the same. Edits of a delivered or cancelled order never alert anyone; for an
-  order still in progress, **Tell the customer and rider when I change the status or rider** sends
-  the usual alerts (e.g. a new rider is told the order is theirs).
-- **Order page > Void order**: the order and everything attached to it (items, timeline, payments,
-  refunds, coupon use) move to **Voided orders**, so it disappears from every screen, list and
-  report. Its stock reservations are released; a delivered real order's stock register stays the
-  same (its items were really delivered). **Voided orders** lists real and simulated orders
-  separately. **Bring back** restores it exactly as it was.
 
-### Ride simulations (test system only)
-
-**Create or simulate > Simulate** plays a whole order as if it happened: the chosen customer orders
-to the chosen address, the store or shop accepts and packs it (B2B: the shop confirms, sometimes
-reduces an item and the customer answers), the chosen rider (or the shop's own person) drives it
-along real roads, and it is delivered, or ends as chosen (store cancels, shop declines, customer
-declines a change). Online payments are recorded like real gateway payments, and a paid order that
-is cancelled gets its refund recorded as processed. Speeds: **Instant**, **Adjustable** (times
-faster), **Realistic** (real time, 10-minute orders). At every speed each step records a realistic
-time (a 2-day order is placed a day or two before its slot and delivered inside it), and no two
-runs are alike.
-
-- Simulated orders are ordinary orders everywhere. A copy of each goes to **Simulations**, where
-  **Void all simulated orders** removes them together (they can be brought back from Voided
-  orders), so reports stay clean.
-- Stock: a simulated sale shows in the stock register as usual, and the same quantity is added to
-  that item's most recent stock-in line at the location, so the count never changes. Editing a
-  simulated order keeps this balance; voiding it removes both lines, as if it never happened
-  (bringing it back puts them back). Which lines were balanced is kept in
-  `simulated_stock_offsets`; the orders and register lines themselves carry no marker. An order
-  created with **Create** is a real order: a real rider delivers it and stock moves as usual.
-- While a simulation drives a rider, that rider's phone does not overwrite the position.
-- The simulator runs only with the test system (`node test-system/run.mjs start` starts it in the
-  "RATION test system - ride simulator" window); the console offers simulations only while it reports in.
-  Road routes come from the public OSRM router (testing only; `SIM_ROUTER_URL` changes it).
+A console extension built into a Console can add its own pages and tools; it describes them itself.
 
 ## 12. Shopping data and the unmet-demand report
 
@@ -332,7 +282,7 @@ Business Console > **Buying** (admins; RATION dark stores and godowns):
   lists what each supplies: their code, case size, minimum order, price per unit and whether it is
   the item's **preferred** supplier (one per item, used by suggestions).
 - **Reorder suggestions**: a fixed formula, not AI. Average daily sales over the last 28 days,
-  counted only on days the item was in stock (simulated orders excluded), times lead time + cover
+  counted only on days the item was in stock, times lead time + cover
   days + safety buffer, minus what is available and already on order, rounded up to the case size
   and minimum order. With **cash available**, the items closest to running out are kept first and
   the rest marked over budget. Review, change quantities, then **Create draft purchase orders**
@@ -367,7 +317,7 @@ Business Console > **Buying** (admins; RATION dark stores and godowns):
 
 ## 16. Reports and the control room
 
-Fixed definitions (`metric_definitions`, shown under each report); simulated orders are left out.
+Fixed definitions (`metric_definitions`, shown under each report); every order counts.
 
 - **Control room** (Reports > Control room): only what needs a person now, refreshed every 30 s:
   late 10-minute orders, B2B orders waiting for the shop, open orders with no rider online, items
@@ -382,7 +332,7 @@ Fixed definitions (`metric_definitions`, shown under each report); simulated ord
 
 ## 17. Customer support
 
-- Agents have the role **support** (testers.csv, or Business Console > People). They see the
+- Agents have the role **support** (given by the company owner). They see the
   Support area only: inbox, tickets, and logging a ticket for someone who phoned or messaged.
   Admins see everything and decide **Approvals**.
 - **Customer support and store support.** Store staff report stock problems from **Store
@@ -489,19 +439,19 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
 - **Setting up the local model on the server PC** (RTX 3060 6 GB, 16 GB RAM; 32 GB recommended
   before real customers):
   1. Install Ollama for Windows from ollama.com (or `winget install Ollama.Ollama`).
-  2. So the systems' containers (test system, production) can reach it: Windows Settings > System >
+  2. So the systems' containers can reach it: Windows Settings > System >
      About > Advanced system settings > Environment Variables > New user variable `OLLAMA_HOST` =
      `0.0.0.0:11434`. Quit Ollama from the tray and start it again. If Windows Firewall asks, allow
      it on **Private** networks only, never Public.
   3. In a terminal: `ollama pull gemma3:4b` (about 3.3 GB), then `ollama run gemma3:4b "Say OK"`.
-  4. In the settings of the system that runs (`test-system\data\test.env`, or
-     `infra\production\production.env`): `LOCAL_AI=on`. Then stop and start it
-     (`node test-system/run.mjs stop` and `start`, or `npm run prod -- stop` and `start`).
+  4. In the settings file of the system that runs (production: `infra\production\production.env`):
+     `LOCAL_AI=on`. Then stop and start it with its runner (production: `npm run prod -- stop` and
+     `start`).
   5. Business Console > AI features: "Providers on the server" shows the local model as running.
   Keep the PC for server work only (no browsing or development on it) while it runs the stack and
   the model.
-- **Gemini key**: create one at aistudio.google.com (your Google account), put it in the test
-  system's `test-system\data\test.env` (or production's `infra\production\production.env`) as
+- **Gemini key**: create one at aistudio.google.com (your Google account), put it in the running
+  system's settings file (production: `infra\production\production.env`) as
   `GEMINI_API_KEY=...`, then stop and start that system. Never paste it in a chat. Hosted:
   `supabase secrets set GEMINI_API_KEY=...` and deploy `ai-assist`.
 - **Checking the models** before switching a feature on (free on the local model; a few cents on
@@ -531,7 +481,7 @@ decides. Admin > **Words, plan and freshness** holds the rules; changes apply st
   photos too, and its suggestions are labelled AI.
 - **Complete your basket** (cart): the customer's usual items that are due (bought in 2 or more
   orders in 120 days, and it has been about their usual gap since the last time) and items often
-  bought with what is in the cart (at least 3 orders in 90 days). Simulated orders never count.
+  bought with what is in the cart (at least 3 orders in 90 days).
   Customers can turn suggestions from their own orders off (What RATION remembers).
 - **Monthly ration plan** (Account > Monthly ration plan): from a budget and the number of people,
   the *staples* (rice, atta, dal, oil, sugar, salt, tea, detergent, with an amount per person per

@@ -4,8 +4,8 @@
  * the hook secret (SEND_SMS_HOOK_SECRET). Deploy with --no-verify-jwt.
  * Payload: { user: { phone }, sms: { otp } }
  *
- * SMS_SENDING=off (test environment before MSG91 is set up): nothing is sent. Testers log in with
- * the fixed codes in [auth.sms.test_otp] (testers.csv), which Auth checks without calling this
+ * SMS_SENDING=off (before MSG91 is set up): nothing is sent. People with a fixed login code log in
+ * with it ([auth.sms.test_otp], from the system's settings), which Auth checks without calling this
  * hook; everyone else simply never receives a code.
  */
 import { Webhook } from "npm:standardwebhooks@1";

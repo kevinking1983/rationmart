@@ -48,7 +48,7 @@ begin
   -- Costs: goods received with a cost set the location's last cost; new order lines keep it
   perform public.apply_stock_change(v_store, v_milk, 5, 'intake', 'BILL-1', 'test delivery', 2150);
   if (select last_unit_cost from public.inventory_costs where store_id = v_store and product_id = v_milk) <> 2150 then raise exception 'last cost not recorded'; end if;
-  v_order := (public.admin_create_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1)), 'cod')->>'order_id')::uuid;
+  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1)), 'cod')->>'order_id')::uuid;
   if (select c.unit_cost from public.order_item_costs c join public.order_items i on i.id = c.order_item_id where i.order_id = v_order) <> 2150 then
     raise exception 'order line cost not kept';
   end if;

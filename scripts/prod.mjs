@@ -2,7 +2,7 @@
 // branch production), reachable over the internet through its own Tailscale machine
 // (a container named ration-prod-tailscale; TS_AUTHKEY in production.env). The same runner as every
 // system on this computer (scripts/system), with its own database, keys, ports, logs and backups.
-// No seed data and no ride simulator; fixed login codes only for the people named in production.env
+// No seed data; fixed login codes only for the people named in production.env
 // until real SMS works. See infra/production/README.md.
 //
 //   npm run prod -- start             start (or restart) everything; builds the website and Console 1 when needed
@@ -16,7 +16,8 @@
 //   npm run prod -- watch             restart what is down unless stopped on purpose (the scheduled check)
 //   npm run prod -- update            take the newest release of the production branch: save the data, update
 //                                     the code, install packages, rebuild and restart
-//   npm run prod -- owner PHONE       record the company owner (the account with that mobile number)
+//   npm run prod -- owner PHONE       record the company owner (the account with that mobile number; as the
+//                                     database owner on this computer, so no Console can change it)
 //   npm run prod -- app-keys          print the EAS "production" settings for building the Android apps
 //   npm run prod -- app-env           write apps/mobile/.env and apps/rider/.env for production (emulator)
 //   npm run prod -- publish-app customer|delivery URL-or-file   put a built APK (ration.apk or
@@ -25,7 +26,8 @@
 // Until market launch only one system runs at a time on this computer: change over with
 // npm run switch -- <name> (scripts/systems.mjs), which saves and stops the running system first.
 // Production has its own ports (API 56321, database 56322, website 3300, Console 1 3400), apart
-// from the developer stack (npm run oss:start) and every other system.
+// from the developer stack (npm run oss:start) and every other system. A console extension
+// attached to this folder (systems.local.json) starts and stops with it (scripts/system/extension.mjs).
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,9 +35,9 @@ import { fileURLToPath } from "node:url";
 import { readBuilt, stopApps } from "./system/apps.mjs";
 import { backup } from "./system/backup.mjs";
 import { fail, isMain, main, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
-import { defineProfile, normalisePhone, showPhone } from "./system/profile.mjs";
+import { defineProfile, normalisePhone } from "./system/profile.mjs";
 import { openSystem, runCommand } from "./system/runner.mjs";
-import { dbRunning, psql, sqlText } from "./system/stack.mjs";
+import { dbRunning } from "./system/stack.mjs";
 import { MAIN, guardFor, recordStarted } from "./system/systems.mjs";
 
 /** "919876543210:483920, 9812345678:105277" → [["919876543210", "483920"], ["919812345678", "105277"]]; bad pairs fail. */
@@ -60,6 +62,8 @@ export const production = defineProfile({
   title: "RATION production",
   project: "ration-prod",
   root: ROOT,
+  // The parts attached to this folder (systems.local.json), among them a console extension.
+  main: ROOT,
   dirs: { work: path.join(DIR, ".workdir"), logs: path.join(DIR, ".logs"), backups: path.join(DIR, "backups"), apps: path.join(DIR, "apps") },
   settings: path.join(DIR, "production.env"),
   example: path.join(DIR, "production.example.env"),
@@ -74,7 +78,6 @@ export const production = defineProfile({
       ? { kind: "none" }
       : { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" },
   backupPrefix: "ration-prod",
-  simulator: false,
   // A failed migration stops the start: production never runs new code on an old database.
   failOnMigrationError: true,
   distDir: ".next-prod",
@@ -164,25 +167,6 @@ const update = async (sys) => {
   if (res.status !== 0) fail(`The new version did not start (see above).${saved ? ` Production's data from just before the update is in backup ${saved}.` : ""}`);
 };
 
-// ---------------------------------------------------------------------------
-// owner: the company owner (public.owners, created by the owner split migration)
-// ---------------------------------------------------------------------------
-const owner = (phoneArg) => {
-  const phone = normalisePhone(phoneArg);
-  if (!phone) fail("Use: npm run prod -- owner <mobile number> (the 10-digit number the owner logs in with).");
-  if (!dbRunning(production)) fail("Production is not running. Start it first: npm run prod -- start");
-  // As the database owner (postgres), from this computer only: Console 1 cannot change it.
-  const ready = psql(production, "select to_regclass('public.owners') is not null;", { rows: true }).trim();
-  if (ready !== "t") {
-    console.log("Recording the company owner is available after the next update.");
-    return;
-  }
-  const id = psql(production, `select id from public.profiles where phone = ${sqlText(phone)};`, { rows: true }).trim().split(/\r?\n/)[0] ?? "";
-  if (!/^[0-9a-f-]{36}$/i.test(id)) fail(`No account with the number ${showPhone(phone)} yet. Log in once with it (website or app), then run this again.`);
-  psql(production, `insert into public.owners (user_id) select ${sqlText(id)} where not exists (select 1 from public.owners where user_id = ${sqlText(id)});`);
-  console.log(`Recorded ${showPhone(phone)} as the company owner.`);
-};
-
 const USAGE = `Use: npm run prod -- <command>
   start [--build]   stop   status   backup   restore [name]   watch   update
   owner <phone>     app-keys   app-env   publish-app customer|delivery <link or .apk file>
@@ -195,9 +179,9 @@ if (isMain(import.meta.url)) {
     if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "app-keys", "app-env", "publish-app"].includes(command))
       fail(`Unknown command "${command}".\n${USAGE}`);
     const sys = openSystem(production);
+    // Everything but update is the shared runner's (owner too: every system has it).
     if (await runCommand(sys, command, flags)) return;
     // The whole update holds production's busy mark; its own start --build carries it on.
     if (command === "update") return withBusy(production.files.busy, "update", () => update(sys), { who: production.title });
-    if (command === "owner") return owner(flags[0]);
   });
 }

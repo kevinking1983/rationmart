@@ -1,10 +1,14 @@
 // The website and the Business Console of one system: production builds of the system's own code,
 // pointing at that system's API, each in the system's own build folder (NEXT_DIST_DIR), started
-// with Next.js on the system's ports. Also the Android apps' settings (EAS) and the /download page.
+// with Next.js on the system's ports. With a console extension (extension.mjs) the Console is built
+// with it ("inline"), or the extension gets a Console of its own beside it ("separate": its own
+// build folder, served on this computer only). Also the Android apps' settings (EAS) and the
+// /download page.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { EXTENSION_DIST_DIR, EXTENSION_PROCESS, abandonExtension, extensionConsoleLog, extensionLabel, readRecord } from "./extension.mjs";
 import { shown } from "./profile.mjs";
 import { fail, freePort, run, say, startProcess, stopProcess } from "./procs.mjs";
 import { isPublic } from "./tunnel.mjs";
@@ -22,25 +26,85 @@ export const appEnv = (sys, st) => {
     NEXT_PUBLIC_MAPS_PROVIDER: f.olaMaps ? "ola" : "osm",
     NEXT_PUBLIC_OLA_MAPS_API_KEY: S.OLA_MAPS_API_KEY ?? "",
     NEXT_DIST_DIR: profile.distDir,
-    // The website's /download page serves the APKs from here (publish-app puts them there).
+    // The website's /download page serves the APKs from here, under the system's own names (publish-app puts them there).
     RATION_APPS_DIR: profile.dirs.apps,
+    RATION_APP_CUSTOMER_FILE: profile.appFiles.customer,
+    RATION_APP_DELIVERY_FILE: profile.appFiles.delivery,
     NEXT_TELEMETRY_DISABLED: "1",
   };
 };
 
-/** The two Next.js apps every system runs. A later Console variant adds its own entry (own key and dist folder). */
-export const appTargets = (profile) => [
-  { key: "web", name: "web", workspace: "@ration/web", dir: path.join("apps", "web"), port: profile.ports.web, ready: "/terms", label: "website" },
-  { key: "console", name: "console", workspace: "@ration/admin", dir: path.join("apps", "admin"), port: profile.ports.console, ready: "/login", label: profile.labels.console },
-];
+/**
+ * The Next.js apps a system runs: the website and its Console (built with the console extension when
+ * it is "inline"), and the extension's own Console when it is "separate" (`ext`: extension.mjs).
+ */
+export const appTargets = (profile, ext = null) => {
+  const extension = ext && { folder: ext.folder, api: ext.api, version: ext.version ?? null };
+  const targets = [
+    { key: "web", name: "web", workspace: "@ration/web", dir: path.join("apps", "web"), port: profile.ports.web, ready: "/terms", label: "website", distDir: profile.distDir },
+    { key: "console", name: "console", workspace: "@ration/admin", dir: path.join("apps", "admin"), port: profile.ports.console, ready: "/login", label: profile.labels.console, distDir: profile.distDir, extension: ext?.mode === "inline" ? extension : null },
+  ];
+  if (ext?.mode === "separate") {
+    // The same Console with the extension, in a build folder of its own, on this computer only; its
+    // log stays with the part.
+    targets.push({ key: EXTENSION_PROCESS, name: EXTENSION_PROCESS, workspace: "@ration/admin", dir: path.join("apps", "admin"), port: ext.port, host: ext.host, ready: "/login", label: extensionLabel(ext), window: ext.title, log: extensionConsoleLog(profile, ext), distDir: EXTENSION_DIST_DIR, extension, separate: true });
+  }
+  return targets;
+};
 
-/** What a build depends on: the code's commit and everything baked into the pages (never stored in plain text). */
-export const fingerprint = (head, env) =>
+/**
+ * What one app is built and started with: the system's settings (the same public addresses for every
+ * Console, so what one saves, such as a photo's link, works for everyone), its build folder, and the
+ * extension when it carries one. Never from this computer's own environment: only a build asked for
+ * one carries an extension.
+ */
+export const targetEnv = (sys, st, t) => ({
+  ...appEnv(sys, st),
+  NEXT_DIST_DIR: t.distDir,
+  CONSOLE_EXTENSION: t.extension?.folder ?? "",
+  CONSOLE_EXTENSION_API: t.extension?.api ?? "",
+  CONSOLE_STANDALONE: "",
+  // A Console of its own beside the system's on this computer keeps its own sign-in (browsers share cookies across ports).
+  NEXT_PUBLIC_AUTH_COOKIE: t.separate ? `sb-${sys.profile.project}-${t.key}-auth-token` : "",
+});
+
+/**
+ * What a build depends on: the code's commit, everything baked into the pages and the extension it
+ * carries (never stored in plain text). Without an extension it is what it always was.
+ */
+export const fingerprint = (head, env, version = null) =>
   crypto
     .createHash("sha256")
-    .update(JSON.stringify({ head, env: Object.fromEntries(Object.entries(env).filter(([k]) => k.startsWith("NEXT_PUBLIC_") || k === "NEXT_DIST_DIR").sort()) }))
+    .update(
+      JSON.stringify({
+        head,
+        env: Object.fromEntries(Object.entries(env).filter(([k, v]) => k.startsWith("NEXT_PUBLIC_") || k === "NEXT_DIST_DIR" || (k.startsWith("CONSOLE_EXTENSION") && v)).sort()),
+        ...(version ? { extension: version } : {}),
+      }),
+    )
     .digest("hex")
     .slice(0, 16);
+
+const targetPrint = (sys, st, t, head) => fingerprint(head, targetEnv(sys, st, t), t.extension?.version);
+
+/** "a", "a and b", "a, b and c". */
+const andList = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+
+/** The names of the apps a system starts, for messages. */
+export const appLabels = (sys) => andList(appTargets(sys.profile, sys.extension).map((t) => t.label));
+
+/**
+ * Next.js checks a build against the type files every build folder of the app holds (tsconfig names
+ * them all). Once the code changed, another build's no longer match it (a page that was removed) and
+ * the build fails, so before a build they go from the app's other build folders. They are only used
+ * for type checks: the other builds run as before, and Next.js writes them again with its next build.
+ */
+export const clearOtherTypes = (profile, t) => {
+  for (const distDir of new Set([".next", profile.distDir, EXTENSION_DIST_DIR])) {
+    if (distDir === t.distDir) continue;
+    for (const types of [["types"], ["dev", "types"]]) fs.rmSync(path.join(profile.root, t.dir, distDir, ...types), { recursive: true, force: true });
+  }
+};
 
 export const readBuilt = (profile) => {
   try {
@@ -52,31 +116,70 @@ export const readBuilt = (profile) => {
 
 export const codeHead = (profile) => run("git", ["rev-parse", "HEAD"], { quiet: true, check: false, cwd: profile.root }).trim();
 
-/** The apps whose build is missing or out of date (another commit, address, key or setting). */
+/** The id Next.js gives a finished build (BUILD_ID in its build folder), or null. */
+const buildId = (profile, t) => {
+  try {
+    return fs.readFileSync(path.join(profile.root, t.dir, t.distDir, "BUILD_ID"), "utf8").trim() || null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The apps whose build is missing or out of date: another commit, address, key, setting or
+ * extension, or a build folder that something else built into since (its BUILD_ID changed).
+ */
 export const staleTargets = (sys, st, force = false) => {
   const { profile } = sys;
   const built = readBuilt(profile);
-  const fp = fingerprint(codeHead(profile), appEnv(sys, st));
-  return appTargets(profile).filter((t) => force || built[t.key] !== fp || !fs.existsSync(path.join(profile.root, t.dir, profile.distDir)));
+  const head = codeHead(profile);
+  return appTargets(profile, sys.extension).filter(
+    (t) => force || built[t.key] !== targetPrint(sys, st, t, head) || !fs.existsSync(path.join(profile.root, t.dir, t.distDir)) || (built.ids?.[t.key] ?? null) !== buildId(profile, t),
+  );
 };
 
-/** Builds what is stale. The running website and console are stopped first (a build replaces their files). */
+/**
+ * Builds what is stale. The running website and Consoles are stopped first (a build replaces their
+ * files). A Console that does not build with the console extension never stops the system: the
+ * extension is given up for this start (an inline Console is built again without it).
+ */
 export const buildApps = (sys, st, force = false) => {
   const { profile } = sys;
-  const stale = staleTargets(sys, st, force);
-  if (!stale.length) return;
-  stopApps(sys);
-  say(`Building the ${stale.map((t) => t.label).join(" and ")} for ${profile.title} (a few minutes)`);
-  const env = appEnv(sys, st);
-  const head = codeHead(profile);
   const built = readBuilt(profile);
   const save = () => {
     fs.mkdirSync(path.dirname(profile.files.built), { recursive: true });
     fs.writeFileSync(profile.files.built, JSON.stringify(built, null, 2));
   };
+  // The own Console of a console extension that is no longer used is no longer recorded.
+  if (sys.extension?.mode !== "separate" && EXTENSION_PROCESS in built) {
+    delete built[EXTENSION_PROCESS];
+    if (built.ids) delete built.ids[EXTENSION_PROCESS];
+    save();
+  }
+  const stale = staleTargets(sys, st, force);
+  if (!stale.length) return;
+  stopApps(sys);
+  say(`Building the ${andList(stale.map((t) => t.label))} for ${profile.title} (a few minutes)`);
+  const env = appEnv(sys, st);
+  const head = codeHead(profile);
   for (const t of stale) {
-    run("npm", ["run", "build", "-w", t.workspace], { cwd: profile.root, env });
-    built[t.key] = fingerprint(head, env); // a later start rebuilds only what did not finish
+    clearOtherTypes(profile, t);
+    let done = t;
+    try {
+      run("npm", ["run", "build", "-w", t.workspace], { cwd: profile.root, env: targetEnv(sys, st, t) });
+    } catch (e) {
+      if (!t.extension) throw e;
+      // Not recorded: the next start tries again.
+      delete built[t.key];
+      save();
+      abandonExtension(sys, `${t.label} could not be built with the console extension (see above)`);
+      if (t.separate) continue;
+      done = { ...t, extension: null };
+      say(`Building the ${t.label} again, without the console extension`);
+      run("npm", ["run", "build", "-w", t.workspace], { cwd: profile.root, env: targetEnv(sys, st, done) });
+    }
+    built[t.key] = targetPrint(sys, st, done, head); // a later start rebuilds only what did not finish
+    built.ids = { ...built.ids, [t.key]: buildId(profile, t) };
     save();
   }
   // The commit of the last complete build (update uses it to tell whether anything is left to do),
@@ -96,17 +199,26 @@ export const startApps = (sys, st) => {
   const { profile } = sys;
   // Next.js directly with node: npm and PowerShell can swallow "--" and take -p as their own flag.
   const nextBin = path.join("node_modules", "next", "dist", "bin", "next");
-  const env = appEnv(sys, st);
-  for (const t of appTargets(profile)) {
+  for (const t of appTargets(profile, sys.extension)) {
     // Also clears a server left over from an earlier start that could not be closed.
     freePort(t.port);
-    startProcess(profile, t.name, "node", [nextBin, "start", t.dir, "--port", String(t.port)], env);
+    // A console extension's own Console listens on this computer only (--hostname).
+    const args = [nextBin, "start", t.dir, "--port", String(t.port), ...(t.host ? ["--hostname", t.host] : [])];
+    startProcess(profile, t.name, "node", args, targetEnv(sys, st, t), { log: t.log, label: t.window });
   }
 };
 
+/** Stops the website and Consoles: those of this start, and a console extension's own Console the last start ran. */
 export function stopApps(sys) {
-  for (const t of appTargets(sys.profile)) {
-    stopProcess(sys.profile, t.name);
+  const { profile } = sys;
+  const rec = readRecord(profile);
+  const targets = [...appTargets(profile, sys.extension ?? null), ...(rec ? appTargets(profile, rec).filter((t) => t.separate) : [])];
+  const done = new Set();
+  for (const t of targets) {
+    const id = `${t.name} ${t.log ?? ""} ${t.port}`;
+    if (done.has(id)) continue;
+    done.add(id);
+    stopProcess(profile, t.name, { log: t.log, label: t.window });
     freePort(t.port);
   }
 }

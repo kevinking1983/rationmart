@@ -1,6 +1,8 @@
 -- Runs after the other tests. Telugu and Hindi search and names, shopping-list matching, complete
 -- my basket, the monthly ration plan, and the freshness promise (picking and the control room).
 \set ON_ERROR_STOP on
+-- A second customer (the earlier tests may not have made one).
+insert into auth.users (phone) select '919999900071' where not exists (select 1 from auth.users where phone = '919999900071');
 do $$
 declare
   v_admin uuid := (select id from public.profiles where phone = '919999900099');
@@ -18,6 +20,7 @@ declare
   v_stale uuid;
   v jsonb;
   i integer;
+  v_short integer;
 begin
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   v_bread := (select p.id from public.products p join public.inventory inv on inv.product_id = p.id and inv.store_id = v_store
@@ -49,7 +52,7 @@ begin
   -- 2. Complete my basket: v_usual is the customer's usual (every 10 days, last 10 days ago);
   -- milk and the other item are often bought together.
   for i in 1 .. 2 loop
-    v_order := (public.admin_create_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_usual, 'quantity', 1)), 'cod')->>'order_id')::uuid;
+    v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_usual, 'quantity', 1)), 'cod')->>'order_id')::uuid;
     perform public.advance_order(v_order, 'delivered', v_admin, null);
     update public.orders set delivered_at = now() - make_interval(days => 10 * (3 - i)) where id = v_order;
   end loop;
@@ -60,7 +63,7 @@ begin
     returning id into v_addr2;
   end if;
   for i in 1 .. 3 loop
-    v_order := (public.admin_create_order(v_other, v_store, v_addr2, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1), jsonb_build_object('product_id', v_bread, 'quantity', 1)), 'cod')->>'order_id')::uuid;
+    v_order := (public.place_order(v_other, v_store, v_addr2, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1), jsonb_build_object('product_id', v_bread, 'quantity', 1)), 'cod')->>'order_id')::uuid;
     perform public.advance_order(v_order, 'delivered', v_admin, null);
   end loop;
   perform set_config('request.jwt.claim.sub', v_user::text, true);
@@ -106,7 +109,7 @@ begin
   v_fresh := (select id from public.stock_batches where store_id = v_store and product_id = v_milk and batch_code = 'MILK-FRESH');
   v := public.product_freshness(v_store, v_milk);
   if (v->>'days')::int <> 1 or (v->>'fresh_until')::date <> current_date + 3 then raise exception 'product freshness wrong: %', v; end if;
-  v_order := (public.admin_create_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 2)), 'cod')->>'order_id')::uuid;
+  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 2)), 'cod')->>'order_id')::uuid;
   perform public.advance_order(v_order, 'delivered', v_admin, null);
   if (select quantity_left from public.stock_batches where id = v_stale) <> 3 or (select quantity_left from public.stock_batches where id = v_fresh) <> 1 then
     raise exception 'picking did not keep the promise: stale %, fresh %', (select quantity_left from public.stock_batches where id = v_stale), (select quantity_left from public.stock_batches where id = v_fresh);
@@ -118,7 +121,12 @@ begin
   for v_fresh in select id from public.stock_batches where store_id = v_store and product_id = v_milk and id <> v_stale and quantity_left > 0 and status = 'active' loop
     perform public.admin_set_batch_status(v_fresh, 'write_off', 'Freshness test');
   end loop;
-  v_order := (public.admin_create_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1)), 'cod')->>'order_id')::uuid;
+  -- (earlier tests' open orders hold milk too: when short, more of today's milk comes in, nothing fresher)
+  v_short := (select reserved - quantity + 1 from public.inventory where store_id = v_store and product_id = v_milk);
+  if v_short > 0 then
+    perform public.staff_record_stock(v_store, v_milk, 'intake', v_short, null, 'BILL-F', 2500, false, 'MILK-TODAY', current_date);
+  end if;
+  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 1)), 'cod')->>'order_id')::uuid;
   perform public.advance_order(v_order, 'delivered', v_admin, null);
   if not exists (select 1 from public.freshness_breaches where batch_id = v_stale and reference = (select order_number from public.orders where id = v_order)) then
     raise exception 'breach not recorded';

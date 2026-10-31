@@ -14,8 +14,9 @@
 //                       system starts by hand meanwhile
 //
 // These files are local to this computer and never committed. A part is driven only through its
-// run script: node <dir>/<run> <start|stop|backup|watch>, which exits with 0 when it worked. When
-// no person watches (the scheduled tasks), a part's output goes to its own log, never into the main
+// run script: node <dir>/<run> <start|stop|backup|watch>, which exits with 0 when it worked (a
+// console extension is not switched to: every system's runner asks it, extension.mjs). When no
+// person watches (the scheduled tasks), a part's output goes to its own log, never into the main
 // project's logs: everything about a part stays with the part.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";

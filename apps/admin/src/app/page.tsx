@@ -4,30 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { Badge, Card, Spinner, fmtTime } from "@/components/ui";
-import { admin, qk } from "@/lib/api";
-import { supabase } from "@/lib/supabase";
+import { ExtensionStatsFilter, useStatsSource } from "@/extension";
+import { admin, qk, reports } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 import { STATUS_LABEL } from "@ration/api";
 import { formatInr } from "@ration/shared";
 
-interface Stats {
-  active_orders: number;
-  orders_today: number;
-  revenue_today: number;
-  delivered_today: number;
-  low_stock: number;
-  customers: number;
-}
-
 export default function DashboardPage() {
   const storeId = useAuth((s) => s.storeId);
+  // A built-in extension may serve the numbers while its filter is on (src/extension).
+  const source = useStatsSource();
   const stats = useQuery({
-    queryKey: qk.dashboard(storeId),
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("staff_dashboard", { p_store_id: storeId ?? undefined });
-      if (error) throw error;
-      return data as unknown as Stats;
-    },
+    queryKey: [...qk.dashboard(storeId), source?.key ?? ""],
+    queryFn: () => (source ? source.load("dashboard", { storeId }) : reports.dashboard(storeId)),
     refetchInterval: 30_000,
   });
   const active = useQuery({ queryKey: qk.orders(storeId, true), queryFn: () => admin.orders.list({ storeId: storeId ?? undefined, active: true, limit: 8 }), refetchInterval: 15_000 });
@@ -38,14 +27,14 @@ export default function DashboardPage() {
         ["Orders today", String(stats.data.orders_today)],
         ["Revenue today", formatInr(stats.data.revenue_today)],
         ["Delivered today", String(stats.data.delivered_today)],
-        ["Low stock lines", String(stats.data.low_stock)],
-        ["Customers", String(stats.data.customers)],
+        ["Low stock lines", stats.data.low_stock === null ? "—" : String(stats.data.low_stock)],
+        ["Customers", stats.data.customers === null ? "—" : String(stats.data.customers)],
       ]
     : [];
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Dashboard</h1>
+      <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">Dashboard</h1><ExtensionStatsFilter report="dashboard" /></div>
       {stats.isLoading ? <Spinner /> : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {tiles.map(([l, v]) => <div key={l} className="rounded-card border border-border bg-surface p-4"><p className="text-xs uppercase tracking-wide text-muted">{l}</p><p className="mt-1 text-2xl font-bold">{v}</p></div>)}

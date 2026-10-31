@@ -210,52 +210,40 @@ function SlotWindows({ store }: { store: StoreRow }) {
 /** Profiles store 91XXXXXXXXXX. */
 const showPhone = (phone: string | null | undefined) => (phone ? `+${phone.slice(0, 2)} ${phone.slice(2)}` : "—");
 
-/** A retailer's owner and staff: they log in to the Business Console and see only this shop. */
+/**
+ * Who works at a location. A shop's owner and staff log in to the Business Console and see only
+ * their shop; the shop's owner adds staff on its Team page, and admins can take anyone off a shop
+ * here. RATION store staff (dark stores and godowns) are the company owner's to add and move.
+ */
 function LocationStaff({ store }: { store: StoreRow }) {
   const retailer = store.kind === "retailer";
   const qc = useQueryClient();
   const members = useQuery({ queryKey: qk.retailerMembers(store.id), queryFn: () => admin.retailers.members(store.id) });
-  const [phone, setPhone] = useState("");
-  const [role, setRole] = useState<"owner" | "staff">("staff");
   const [error, setError] = useState<string | null>(null);
   const refresh = () => void qc.invalidateQueries({ queryKey: qk.retailerMembers(store.id) });
-  const add = useMutation({
-    mutationFn: async () => {
-      const digits = phone.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
-      if (!/^[6-9]\d{9}$/.test(digits)) throw new Error("Enter a 10-digit mobile number");
-      return admin.retailers.addMember(store.id, digits, role);
-    },
-    onSuccess: () => { setError(null); setPhone(""); refresh(); },
-    onError: (e) => setError(describeError(e)),
-  });
-  const remove = useMutation({ mutationFn: (userId: string) => admin.retailers.removeMember(store.id, userId), onSuccess: refresh, onError: (e) => setError(describeError(e)) });
+  const remove = useMutation({ mutationFn: (userId: string) => admin.retailers.removeMember(store.id, userId), onSuccess: () => { setError(null); refresh(); }, onError: (e) => setError(describeError(e)) });
+  const people = (members.data ?? []).filter((m) => m.role !== "delivery");
   return (
     <Card title={`Staff · ${store.name}`}>
       <p className="mb-3 text-sm text-muted">
         {retailer
-          ? "The shop's owner and staff log in to this console with their mobile number and see only this shop: its orders, listing and photo orders."
-          : "RATION store staff work only at the locations they are added to: those locations' orders, photo orders and cash. They cannot change stock."}{" "}
-        Add new people on People first, or add an existing account here by their number.
+          ? "The shop's owner and staff log in to this console with their mobile number and see only this shop: its orders, listing and photo orders. The shop's owner adds staff on the shop's Team page."
+          : "RATION store staff work only at the locations they are added to: those locations' orders, photo orders and cash. They cannot change stock. Only the company owner adds or moves them."}
       </p>
-      {members.isLoading ? <Spinner /> : (
-        <Table head={["Name", "Phone", "Role", ""]}>
-          {(members.data ?? []).map((m) => (
+      {members.isLoading ? <Spinner /> : people.length ? (
+        <Table head={retailer ? ["Name", "Phone", "Role", ""] : ["Name", "Phone", "Role"]}>
+          {people.map((m) => (
             <tr key={m.user_id}>
               <td className="px-3 py-2 font-medium">{m.profiles?.full_name ?? "—"}</td>
               <td className="px-3 py-2">{showPhone(m.profiles?.phone)}</td>
-              <td className="px-3 py-2 capitalize">{m.role}</td>
-              <td className="px-3 py-2 text-right"><Button size="sm" variant="ghost" loading={remove.isPending && remove.variables === m.user_id} onClick={() => confirm(`Remove ${m.profiles?.full_name ?? showPhone(m.profiles?.phone)} from ${store.name}?`) && remove.mutate(m.user_id)}>Remove</Button></td>
+              <td className="px-3 py-2 capitalize">{retailer ? m.role : "Store staff"}</td>
+              {retailer ? (
+                <td className="px-3 py-2 text-right"><Button size="sm" variant="ghost" loading={remove.isPending && remove.variables === m.user_id} onClick={() => confirm(`Remove ${m.profiles?.full_name ?? showPhone(m.profiles?.phone)} from ${store.name}?`) && remove.mutate(m.user_id)}>Remove</Button></td>
+              ) : null}
             </tr>
           ))}
-          <tr className="bg-surface-muted/50">
-            <td className="px-3 py-2 text-muted" />
-            <td className="px-3 py-2"><input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} maxLength={12} placeholder="10-digit mobile" className="h-8 w-36 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label="New member's mobile number" /></td>
-            <td className="px-3 py-2">{retailer ? <select value={role} onChange={(e) => setRole(e.target.value as "owner" | "staff")} className="h-8 rounded border border-border bg-surface px-2 text-sm" aria-label="New member's role"><option value="staff">Staff</option><option value="owner">Owner</option></select> : <span className="text-sm text-muted">Store staff</span>}</td>
-            <td className="px-3 py-2 text-right"><Button size="sm" loading={add.isPending} onClick={() => add.mutate()}>+ Add</Button></td>
-          </tr>
         </Table>
-      )}
-      {members.data && !members.data.length ? <p className="mt-2 text-sm text-muted">No staff linked yet.</p> : null}
+      ) : <p className="text-sm text-muted">No staff linked yet.</p>}
       {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
     </Card>
   );

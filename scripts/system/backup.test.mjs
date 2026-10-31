@@ -12,12 +12,17 @@ import {
   KEEP_COPY,
   KEEP_LOCAL,
   RESTORE_SCHEMAS,
+  SKIP_SCHEMAS,
   backup,
   backupName,
   backupPattern,
   copyDirFor,
+  dumpCommand,
+  dumpMigrations,
   filterRestoreList,
+  keptBeforeMigration,
   listBackups,
+  migrationMismatch,
   noteTriggersSql,
   pruneBackups,
   putBackTriggersSql,
@@ -26,8 +31,9 @@ import {
   truncateSql,
   watch,
 } from "./backup.mjs";
-import { fakeProfile, tmpDir } from "./fixtures.mjs";
+import { fakeProfile, quietly, tmpDir } from "./fixtures.mjs";
 import { Failure } from "./procs.mjs";
+import { backupBeforeMigrations } from "./runner.mjs";
 
 test("backup names: <prefix>-<UTC time>, per system", () => {
   const at = new Date("2026-10-30T22:15:03.456Z");
@@ -39,6 +45,9 @@ test("backup names: <prefix>-<UTC time>, per system", () => {
   assert.doesNotMatch("ration-demo-system-2026-10-30T22-15-03.dump", backupPattern("ration-demo"));
   assert.doesNotMatch("ration-prod-2026-10-30T22-15-03.dump", backupPattern("ration-demo"));
   assert.doesNotMatch("ration-prod-before-the-move.dump", backupPattern("ration-prod"));
+  // A backup named for what it was made before (new migrations) is never pruned or listed as a timed one.
+  assert.equal(backupName("ration-prod", at, "before-0049"), "ration-prod-before-0049-2026-10-30T22-15-03");
+  assert.doesNotMatch(`${backupName("ration-prod", at, "before-0049")}.dump`, backupPattern("ration-prod"));
 });
 
 test("listing and pruning: newest first; only this system's timed backups; the -files folder goes with its dump", () => {
@@ -68,6 +77,14 @@ test("BACKUP_COPY_DIR gets a folder per system", () => {
   assert.equal(copyDirFor({ BACKUP_COPY_DIR: drive }, production), path.join(drive, "production"));
   assert.equal(copyDirFor({ BACKUP_COPY_DIR: drive }, fakeProfile({ name: "demo" })), path.join(drive, "demo"));
   assert.equal(copyDirFor({}, production), null);
+});
+
+test("backups: the whole database except the schema a console extension's service installs while it runs", () => {
+  assert.deepEqual(SKIP_SCHEMAS, ["owner"]);
+  const cmd = dumpCommand("supabase_db_ration-prod", "ration-prod-2026-10-30T22-15-03");
+  assert.deepEqual(cmd, ["exec", "supabase_db_ration-prod", "pg_dump", "-U", "postgres", "-Fc", "-N", "owner", "-f", "/tmp/ration-prod-2026-10-30T22-15-03.dump", "postgres"]);
+  // A restore loads only these schemas, so it never needed them either.
+  assert.ok(!RESTORE_SCHEMAS.includes("owner"));
 });
 
 test("restore: empties public, core, auth and storage except the migration lists", () => {
@@ -117,6 +134,27 @@ test("restore: emptied, loaded and counters moved in one transaction that stops 
   assert.match(load, /^exec supabase_db_ration-demo psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 --single-transaction /);
   assert.deepEqual(cmd.load.filter((a, i) => cmd.load[i - 1] === "-f"), ["/tmp/restore-empty.sql", "/tmp/restore.sql", "/tmp/restore-counters.sql"]);
   for (const f of ["/tmp/restore.dump", "/tmp/restore.list", "/tmp/restore.sql", "/tmp/restore-empty.sql", "/tmp/restore-counters.sql"]) assert.ok(cmd.cleanup.includes(f), f);
+});
+
+test("restore: a backup made with other migrations is refused before anything changes, saying why and where the data from before an update is", () => {
+  const cmd = restoreCommands("supabase_db_ration-demo");
+  // Only the versions: the rows also hold every migration's statements.
+  assert.deepEqual(cmd.migrations, ["exec", "supabase_db_ration-demo", "sh", "-c", "pg_restore --data-only -n supabase_migrations -t schema_migrations -f - /tmp/restore.dump | cut -f1"]);
+  const dumped = ["--", "-- PostgreSQL database dump", "SET statement_timeout = 0;", "", "COPY supabase_migrations.schema_migrations (version, statements, name) FROM stdin;", "0002", "0001", "0048", "\\.", "", "-- done"].join("\r\n");
+  assert.deepEqual(dumpMigrations(dumped), ["0001", "0002", "0048"]);
+  assert.equal(dumpMigrations("-- a dump without the migration list\n"), null);
+  assert.equal(migrationMismatch(["0001", "0048"], ["0001", "0048"]), null);
+  assert.equal(migrationMismatch(null, ["0001"]), null, "unknown: the load itself still undoes everything on an error");
+  assert.equal(migrationMismatch(["0001"], null), null);
+  assert.match(migrationMismatch(["0001", "0048", "0049"], ["0001", "0048"]), /made with a newer version of the code \(migrations 0049 are not applied here\): update first/);
+  const older = migrationMismatch(["0001", "0048"], ["0001", "0048", "0049", "0050"], (v) => (v === "0049" ? "ration-demo-before-0049-2026-10-31T10-00-00" : null));
+  assert.match(older, /made before migrations 0049, 0050 changed this database, so its data no longer fits it\. Choose a backup made since, or restore it with the version of the code it was made with \(the data from just before 0049 was applied is in ration-demo-before-0049-2026-10-31T10-00-00\)\./);
+  assert.doesNotMatch(migrationMismatch(["0001"], ["0001", "0049"]), /the data from just before/);
+  const dir = tmpDir();
+  for (const f of ["ration-demo-before-0049-2026-10-31T10-00-00.dump", "ration-demo-before-0049-2026-11-02T09-00-00.dump", "ration-demo-before-0050-2026-11-05T09-00-00.dump", "ration-demo-2026-10-31T10-00-00.dump", "ration-demo-system-before-0049-2026-10-31T10-00-00.dump"]) fs.writeFileSync(path.join(dir, f), "x");
+  assert.equal(keptBeforeMigration(dir, "ration-demo", "0049"), "ration-demo-before-0049-2026-11-02T09-00-00");
+  assert.equal(keptBeforeMigration(dir, "ration-demo", "0051"), null);
+  assert.equal(keptBeforeMigration(path.join(dir, "missing"), "ration-demo", "0049"), null);
 });
 
 test("restore: triggers that were off (or replica-only) on purpose are set back after the load", () => {
@@ -245,4 +283,21 @@ test("watch: all up; a build made for another public address (Tailscale was not 
   } finally {
     up.close();
   }
+});
+
+test("before new migrations change a database: its data is saved in a backup named for them; without it production does not start on the new version, another system carries on", async () => {
+  const sysOf = (extra) => ({ profile: fakeProfile(extra), settings: {} });
+  await assert.rejects(
+    () => quietly(() => backupBeforeMigrations(sysOf({ failOnMigrationError: true }), ["0049", "0050"])),
+    (e) => e instanceof Failure && /^The backup before the new migrations failed \(RATION unit test is not running, so no backup was made\..*\), so RATION unit test was not started on the new version\. Its data is as before the update\.$/.test(e.message),
+  );
+  const said = [];
+  const log = console.log;
+  console.log = (l) => said.push(String(l));
+  try {
+    assert.equal(await backupBeforeMigrations(sysOf({}), ["0049"]), null);
+  } finally {
+    console.log = log;
+  }
+  assert.match(said.join("\n"), /\(The backup before the new migrations failed: RATION unit test is not running, so no backup was made\..*; carrying on\.\)/);
 });

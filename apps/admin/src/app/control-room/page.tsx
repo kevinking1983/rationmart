@@ -4,13 +4,21 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { Card, Spinner, fmtDate } from "@/components/ui";
+import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { describeError, reports } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 /** What needs a person now, across all three sections. Refreshes every 30 seconds. */
 export default function ControlRoomPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
-  const room = useQuery({ queryKey: ["control-room"], queryFn: reports.controlRoom, enabled: adminUser, refetchInterval: 30_000 });
+  // A built-in extension may serve the numbers while its filter is on (src/extension).
+  const source = useStatsSource();
+  const room = useQuery({
+    queryKey: ["control-room", source?.key ?? ""],
+    queryFn: () => (source ? source.load("controlRoom", {}) : reports.controlRoom()),
+    enabled: adminUser,
+    refetchInterval: 30_000,
+  });
   if (!adminUser) return <p className="text-muted">Only admins see the control room.</p>;
   return (
     <div className="space-y-4">
@@ -19,6 +27,7 @@ export default function ControlRoomPage() {
           <h1 className="text-2xl font-bold">Control room</h1>
           <p className="text-sm text-muted">Only what needs a person, across 10-minute, 2-day and B2B. Everything else runs on its own.</p>
         </div>
+        <ExtensionStatsFilter report="controlRoom" />
         {room.data ? <span className="ml-auto text-xs text-muted">Updated {fmtDate(room.data.at)} · refreshes every 30 s</span> : null}
       </div>
       {room.error ? <p className="text-sm text-danger">{describeError(room.error)}</p> : null}

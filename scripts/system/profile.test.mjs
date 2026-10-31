@@ -39,12 +39,14 @@ test("profiles: production's own project, ports, folders, build folder and apps"
   assert.equal(production.project, "ration-prod");
   assert.deepEqual(production.ports, { api: 56321, db: 56322, shadow: 56320, inspector: 8283, web: 3300, console: 3400 });
   const dir = path.join(production.root, "infra", "production");
-  assert.deepEqual(production.dirs, { work: path.join(dir, ".workdir"), logs: path.join(dir, ".logs"), backups: path.join(dir, "backups"), apps: path.join(dir, "apps") });
+  assert.deepEqual(production.dirs, { work: path.join(dir, ".workdir"), logs: path.join(dir, ".logs"), backups: path.join(dir, "backups"), apps: path.join(dir, "apps"), data: dir });
+  // The parts attached to production's own folder (a console extension among them).
+  assert.equal(production.main, production.root);
+  assert.equal(production.files.extension, path.join(dir, ".workdir", "console-extension.json"));
   assert.equal(production.settings, path.join(dir, "production.env"));
   assert.equal(production.example, path.join(dir, "production.example.env"));
   assert.ok(fs.existsSync(production.example), "production.example.env is committed");
   assert.deepEqual(production.seeds, []);
-  assert.equal(production.simulator, false);
   assert.equal(production.distDir, ".next-prod");
   assert.equal(production.backupPrefix, "ration-prod");
   assert.deepEqual(production.appFiles, { customer: "ration.apk", delivery: "ration-delivery.apk" });
@@ -79,6 +81,18 @@ test("profiles: mistakes in a profile are refused", () => {
   assert.throws(() => fakeProfile({ distDir: ".next-" }), /distDir/);
   assert.throws(() => fakeProfile({ cli: "" }), /cli is required/);
   assert.throws(() => fakeProfile({ name: "Production" }), /name must be/);
+  assert.throws(() => fakeProfile({ main: "relative" }), /main must be an absolute folder/);
+  assert.throws(() => fakeProfile({ dirs: { work: "/w/.workdir", logs: "/l", backups: "/b", apps: "/a", data: "data" } }), /dirs.data must be an absolute folder/);
+});
+
+test("profiles: the main project (for attached parts) and the system's data folder", () => {
+  const p = fakeProfile();
+  assert.equal(p.main, null, "no main project: no console extension is ever used");
+  assert.equal(p.dirs.data, path.join(p.root, "data"), "by default the folder around the work folder");
+  const data = path.join(p.root, "elsewhere", "data");
+  const q = fakeProfile({ main: p.root, dirs: { ...p.dirs, data } });
+  assert.equal(q.main, p.root);
+  assert.equal(q.dirs.data, data);
 });
 
 test("window titles: no system's title is the start of another's", () => {

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { Button, Card, Field, Select, Spinner, Table, toPaise } from "@/components/ui";
+import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeBuyingError, purchasing, qk } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
@@ -27,7 +28,13 @@ export default function ReorderSuggestionsPage() {
   const [cover, setCover] = useState(7);
   const [safety, setSafety] = useState(2);
   const budgetPaise = budget.trim() ? toPaise(budget) : null;
-  const rows = useQuery({ queryKey: ["reorder", storeId, budgetPaise, cover, safety], queryFn: () => purchasing.suggestions(storeId, budgetPaise, cover, safety), enabled: adminUser && !!storeId });
+  // A built-in extension may serve the numbers while its filter is on (src/extension).
+  const source = useStatsSource();
+  const rows = useQuery({
+    queryKey: ["reorder", storeId, budgetPaise, cover, safety, source?.key ?? ""],
+    queryFn: () => (source ? source.load("reorder", { storeId, budget: budgetPaise, coverDays: cover, safetyDays: safety }) : purchasing.suggestions(storeId, budgetPaise, cover, safety)),
+    enabled: adminUser && !!storeId,
+  });
   const [qty, setQty] = useState<Record<string, string>>({});
   const [skip, setSkip] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
@@ -51,9 +58,12 @@ export default function ReorderSuggestionsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Reorder suggestions</h1>
-        <p className="text-sm text-muted">Suggestions from a fixed formula, not decisions: change quantities, untick lines, then create draft purchase orders (one per supplier) to review and send.</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Reorder suggestions</h1>
+          <p className="text-sm text-muted">Suggestions from a fixed formula, not decisions: change quantities, untick lines, then create draft purchase orders (one per supplier) to review and send.</p>
+        </div>
+        <ExtensionStatsFilter report="reorder" />
       </div>
       <Card>
         <div className="grid gap-3 md:grid-cols-4">

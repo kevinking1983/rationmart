@@ -298,7 +298,7 @@ export const createPartnerApi = (client: Client) => ({
     return (data ?? []) as unknown as ShopMember[];
   },
 
-  /** The owner adds staff (admins may add an owner too); in the test environment their login code goes into testers.csv. */
+  /** The owner adds staff (admins may add an owner too); while SMS sending is off a fixed login code is queued for them. */
   addTeamMember: (storeId: string, phone: string, name: string, role: "owner" | "staff" = "staff") =>
     invokeAdmin<{ id: string; existing: boolean; fixed_code: boolean }>(client, "add-person", { phone, name, role: "partner", store_id: storeId, member_role: role }),
 
@@ -314,7 +314,7 @@ export const createPartnerApi = (client: Client) => ({
     return (data ?? []) as unknown as DeliveryPartner[];
   },
 
-  /** Adds a delivery partner to the shop (supabase/functions/add-person); in the test environment their login code goes into testers.csv. */
+  /** Adds a delivery partner to the shop (supabase/functions/add-person); while SMS sending is off a fixed login code is queued for them. */
   addDeliveryPartner: (storeId: string, phone: string, name: string) =>
     invokeAdmin<{ id: string; existing: boolean; fixed_code: boolean }>(client, "add-person", { phone, name, role: "rider", store_id: storeId }),
 
@@ -407,6 +407,7 @@ export const describePartnerError = (e: unknown): string => {
     ADMIN_ONLY: "Only RATION can change how this shop takes orders or delivers.",
     INVALID_PHONE: "Enter a valid 10-digit mobile number.",
     ALREADY_HAS_ROLE: "That number is already used by another RATION account (rider, staff or support), so it cannot be added to your shop.",
+    OWNER_PROTECTED: "That is the company owner's account: only the owner can change it.",
     TOO_MANY: "Too many products at once. Narrow the selection and try again.",
     NOT_FOUND: "Not found. Refresh and try again.",
     SHOP_ITEM: "That item belongs to another shop.",
