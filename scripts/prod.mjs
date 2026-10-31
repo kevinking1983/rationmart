@@ -18,7 +18,13 @@
 //                                     the code, install packages, rebuild and restart
 //   npm run prod -- owner PHONE       record the company owner (the account with that mobile number; as the
 //                                     database owner on this computer, so no Console can change it)
-//   npm run prod -- app-keys          print the EAS "production" settings for building the Android apps
+//   npm run prod -- event-code CODE [--seats N] [--from TIME] [--until TIME]
+//                                     make CODE the launch event's sign-up code (100 seats unless --seats;
+//                                     only its hash is kept, and it is never shown again)
+//   npm run prod -- event-code status seats used and left, the time window, and whether customers can order
+//   npm run prod -- event-code close  nobody else signs up with the code
+//   npm run prod -- app-keys          print the EAS "production" settings and the signed APK build
+//                                     (profile production-apk) of the Android apps
 //   npm run prod -- app-env           write apps/mobile/.env and apps/rider/.env for production (emulator)
 //   npm run prod -- publish-app customer|delivery URL-or-file   put a built APK (ration.apk or
 //                                     ration-delivery.apk) on the website's /download page
@@ -84,7 +90,8 @@ export const production = defineProfile({
   appFiles: { customer: "ration.apk", delivery: "ration-delivery.apk" },
   eas: {
     environment: "production",
-    buildProfile: "production",
+    // The signed APK for the /download page (publish-app); the Play Store build is profile "production".
+    buildProfile: "production-apk",
     buildEnv: (sys) => ({
       EXPO_PUBLIC_ONLINE_PAYMENTS: sys.features.onlinePayments ? "on" : "off",
       EXPO_PUBLIC_MAPS_PROVIDER: sys.features.olaMaps ? "ola" : "osm",
@@ -169,17 +176,18 @@ const update = async (sys) => {
 
 const USAGE = `Use: npm run prod -- <command>
   start [--build]   stop   status   backup   restore [name]   watch   update
-  owner <phone>     app-keys   app-env   publish-app customer|delivery <link or .apk file>
+  owner <phone>     event-code <code> [--seats N] [--from <time>] [--until <time>] | status | close
+  app-keys   app-env   publish-app customer|delivery <link or .apk file>
 See the list at the top of scripts/prod.mjs and infra/production/README.md.`;
 
 if (isMain(import.meta.url)) {
   await main(async () => {
     const [command, ...flags] = process.argv.slice(2);
     if (!command) return console.log(USAGE);
-    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "app-keys", "app-env", "publish-app"].includes(command))
+    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app"].includes(command))
       fail(`Unknown command "${command}".\n${USAGE}`);
     const sys = openSystem(production);
-    // Everything but update is the shared runner's (owner too: every system has it).
+    // Everything but update is the shared runner's (owner and event-code too: every system has them).
     if (await runCommand(sys, command, flags)) return;
     // The whole update holds production's busy mark; its own start --build carries it on.
     if (command === "update") return withBusy(production.files.busy, "update", () => update(sys), { who: production.title });

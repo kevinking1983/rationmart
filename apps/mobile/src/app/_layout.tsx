@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { UpdateNotice, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
 import { colors } from "@/constants/theme";
 import { registerForPush, useNotificationTaps } from "@/lib/push";
 import { queryClient } from "@/lib/query";
@@ -16,6 +17,8 @@ export default function RootLayout() {
   const status = useAuth((s) => s.status);
   const userId = useAuth((s) => s.session?.user.id);
   const initialise = useAuth((s) => s.initialise);
+  // "Please update": checked before login and whenever the app comes back to the foreground.
+  const update = useAppUpdate("customer");
 
   useEffect(() => initialise(), [initialise]);
 
@@ -24,11 +27,19 @@ export default function RootLayout() {
   }, [userId]);
 
   useEffect(() => {
-    if (status !== "loading") SplashScreen.hideAsync();
-  }, [status]);
+    if (status !== "loading" && update.checked) SplashScreen.hideAsync();
+  }, [status, update.checked]);
   useNotificationTaps(status === "signed_in");
 
-  if (status === "loading") return null;
+  if (status === "loading" || !update.checked) return null;
+  if (update.need === "required" && update.status) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <UpdateRequired status={update.status} />
+      </SafeAreaProvider>
+    );
+  }
 
   return (
     <SafeAreaProvider>
@@ -56,6 +67,7 @@ export default function RootLayout() {
           </Stack.Protected>
           <Stack.Screen name="payment" />
         </Stack>
+        {update.need === "available" && update.status ? <UpdateNotice status={update.status} /> : null}
       </QueryClientProvider>
     </SafeAreaProvider>
   );

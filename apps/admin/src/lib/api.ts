@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createAiApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 
 import { supabase } from "./supabase";
@@ -23,6 +23,8 @@ export const ai = createAiApi(supabase);
 export const usp = createUspApi(supabase);
 /** The starting listings per section (active and backup), and filling a location from them. */
 export const defaultLists = createDefaultListsApi(supabase);
+/** The company owner's switches (Settings > Owner settings): customer ordering and the app versions. */
+export const ownerSettings = createOwnerSettingsApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,
@@ -68,6 +70,9 @@ export const qk = {
   storeTicket: (id: string) => ["store-ticket", id] as const,
   stockAt: (storeId: string, productId: string) => ["stock-at", storeId, productId] as const,
   adminSettings: ["admin-settings"] as const,
+  isOwner: ["is-owner"] as const,
+  ordering: ["ordering-settings"] as const,
+  appStatuses: ["app-statuses"] as const,
 };
 
 export const KIND_LABEL: Record<StoreRow["kind"], string> = {

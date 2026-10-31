@@ -5,7 +5,8 @@
 //   await runCommand(sys, "start", ["--build"]);   // false when the command is not a generic one
 //
 // Generic commands: start [--build], stop, status, backup, restore [name], watch, owner <phone>,
-// app-keys, app-env, publish-app customer|delivery <link or file>.
+// event-code <CODE> [--seats N] [--from <time>] [--until <time>] | status | close, app-keys, app-env,
+// publish-app customer|delivery <link or file>.
 //
 // A console extension attached to the main project (extension.mjs) runs with every system:
 //   start   ... the database is up (its service stopped first when the database restarts) ->
@@ -18,6 +19,7 @@ import path from "node:path";
 
 import { appKeys, appLabels, buildApps, publishApp, startApps, stopApps, writeAppEnv } from "./apps.mjs";
 import { backup, restore, watch } from "./backup.mjs";
+import { eventCodeCommand } from "./event.mjs";
 import {
   clearRecord,
   extensionStatus,
@@ -264,6 +266,10 @@ export const runCommand = async (sys, command, flags = []) => {
     case "owner":
       // "owner 98765 43210" arrives as two words.
       recordOwner(sys, flags.filter((f) => !f.startsWith("--")).join(" "));
+      return true;
+    case "event-code":
+      // The launch event's code (event.mjs); like owner, as the database owner on this computer.
+      eventCodeCommand(sys, flags);
       return true;
     case "app-keys":
       appKeys(sys, requireRunning(sys));

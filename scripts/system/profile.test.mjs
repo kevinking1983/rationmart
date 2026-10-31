@@ -51,6 +51,15 @@ test("profiles: production's own project, ports, folders, build folder and apps"
   assert.equal(production.backupPrefix, "ration-prod");
   assert.deepEqual(production.appFiles, { customer: "ration.apk", delivery: "ration-delivery.apk" });
   assert.equal(production.eas.environment, "production");
+  // publish-app's APKs: the apps' signed APK profile, in the production environment.
+  assert.equal(production.eas.buildProfile, "production-apk");
+  for (const app of ["mobile", "rider"]) {
+    const eas = JSON.parse(fs.readFileSync(path.join(production.root, "apps", app, "eas.json"), "utf8"));
+    assert.deepEqual(Object.keys(eas.build).sort(), ["production", "production-apk"], app);
+    assert.equal(eas.build["production-apk"].environment, "production", app);
+    assert.equal(eas.build["production-apk"].android.buildType, "apk", app);
+    assert.equal(eas.build.production.environment, "production", app);
+  }
   assert.deepEqual(production.containers, { db: "supabase_db_ration-prod", storage: "supabase_storage_ration-prod" });
   assert.equal(production.files.secrets, path.join(dir, ".workdir", "secrets.json"));
   assert.equal(production.localApi, "http://127.0.0.1:56321");

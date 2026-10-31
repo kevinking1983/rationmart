@@ -92,6 +92,14 @@ A registration that changes (new GSTIN after a move, renewed FSSAI licence) gets
   environment. Release builds refuse to start without them.
 - Keep the Android upload keystore that EAS generates: the Play Store version must be signed with
   the same key for APK users to update without reinstalling.
+- Build profiles (`eas.json`): `production` (Play Store build) and `production-apk` (signed APK for
+  the website's download page), both in the EAS **production** environment. Another system builds
+  its own variant with its own profile and `APP_ID_SUFFIX` / `APP_NAME_SUFFIX` (added to the app id
+  and the name), so it installs beside the real app.
+- **Please update:** Business Console > Settings > **Owner settings** (the company owner only):
+  each app's lowest version that may be used, latest version, update link and message. Below the
+  lowest version the app cannot be used until it is updated; below the latest it shows a notice.
+  Every APK real people install must have this check (it is in from stage E).
 
 ## 5. Numbering
 
@@ -111,6 +119,11 @@ Business Console, **Sections**:
 - **After the soft launch:** switch off Taking orders for 10 min and 2 day. Customers then see
   "coming soon" and can tap Notify me; the list (phone, section, pincode) is under Waitlist, with
   CSV download and "mark notified".
+- **The launch event:** Settings > **Owner settings** > **Customers can order** (the company owner
+  only). Unticked, every store shows offline to everyone but the owner and nobody else can order or
+  send a photo list ("Ordering is not open yet"); people still browse everything. Guests sign up
+  with the event code made on the PC (`event-code`, infra/production/README.md), without a phone
+  number, and add it later in their account.
 
 ## 7. Locations, delivery slots and stock
 

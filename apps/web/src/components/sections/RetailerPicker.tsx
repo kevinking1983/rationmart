@@ -35,13 +35,14 @@ export function RetailerPicker() {
                   <p className="font-semibold">{r.name}</p>
                   <p className="text-xs text-muted">{r.address} · {km(r.distance_m)}</p>
                 </div>
-                {r.is_open ? null : <span className="rounded-full bg-danger-tint px-2 py-0.5 text-xs text-danger">Closed</span>}
+                {/* Offline while ordering is closed (launch event): people still browse the shop. */}
+                {r.is_open ? null : <span className="rounded-full bg-danger-tint px-2 py-0.5 text-xs text-danger">Offline</span>}
               </div>
               <p className="mt-2 text-xs text-muted">
                 Minimum order {formatInr(r.min_order_amount)} · delivery {r.delivery_fee ? formatInr(r.delivery_fee) : "free"}
                 {r.free_delivery_above && r.delivery_fee ? ` (free above ${formatInr(r.free_delivery_above)})` : ""} · {r.delivery_mode === "self" ? "delivered by the shop" : "delivered by RATION"}
               </p>
-              <Button className="mt-3" size="sm" disabled={!r.is_open} onClick={() => choose(r)}>Shop here</Button>
+              <Button className="mt-3" size="sm" onClick={() => choose(r)}>Shop here</Button>
             </li>
           ))}
         </ul>

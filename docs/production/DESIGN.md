@@ -195,22 +195,53 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
 - **Event pieces** (stage E): `event_codes` with anonymous sign-up, a customer-ordering switch that
   only the owner bypasses, and `app_status` for the "please update" screen.
 
-## 5. Event and apps (stage E)
+## 5. Event and apps (stage E, built)
 
-- **Event code:** anonymous sign-in (`[auth] enable_anonymous_sign_ins`, raised rate limits) checked
-  by a `BEFORE INSERT` trigger on `auth.users` against `event_codes` (hashed code, 100 seats, time
-  window). Verifying a phone later uses `updateUser({ phone })` + `verifyOtp(type: "phone_change")`,
-  keeping the same account; a trigger copies the confirmed phone into `profiles.phone`.
-- **Ordering switch:** `public.ordering_settings(customer_ordering_open boolean)`, owner-only to change.
-  While closed, store lists report stores as offline to everyone except the owner, and
-  `place_order`, `b2b_place_order` and `create_photo_request` refuse with `ORDERING_PAUSED` unless the
-  customer is the owner. Customers browse everything.
-- **Please update:** `public.app_status(app, min_version, latest_version, update_url, message)`,
-  readable without login; both apps check it before login and on returning to the foreground.
-- **Production apps:** the base app ids are already the production ids. `eas.json` keeps only
-  production profiles (`production` and a signed `production-apk`) with `environment: "production"`;
-  the app config takes optional `APP_ID_SUFFIX` and `APP_NAME_SUFFIX` so another system can build its
-  own variant without anything system-specific here.
+- **Event code (migration 0051):** `public.event_codes` keeps a salted sha256 of the code (in
+  capitals, without spaces), seats (default 100), seats used, an optional start and end time and an
+  active flag (one active at a time); `public.event_signups` records who signed up with which code.
+  Row rules on, no grants to any app role. Anonymous sign-in is on (`[auth]
+  enable_anonymous_sign_ins`, `[auth.rate_limit] anonymous_users = 300` per hour, in
+  `supabase/config.toml` and the runner's generated config). A `BEFORE INSERT` trigger on
+  `auth.users`, for `is_anonymous` users only, checks `raw_user_meta_data->>'event_code'` against
+  the active code, its window and its seats, takes a seat (the row lock serialises sign-ups),
+  records the sign-up and removes the plain code from the stored data. It refuses with
+  `EVENT_CODE_INVALID`, `EVENT_CLOSED` or `EVENT_FULL`; the login service only answers "Database
+  error creating anonymous user", so the apps ask `event_sign_up_state()` ('open', 'full',
+  'closed'; nothing about the code) to choose the message. Other sign-ups are untouched.
+  `handle_new_user` takes the guest's name from `full_name` and stores an empty phone as none.
+- **Event code on the PC:** `event-code <CODE> [--seats N] [--from <time>] [--until <time>]`,
+  `event-code status` and `event-code close`, a runner command every system has
+  (`scripts/system/event.mjs`). The salt and hash are made in the runner, so the plain code never
+  reaches the database or its logs, and it is never printed back.
+- **Phone later:** `updateUser({ phone })` + `verifyOtp({ type: "phone_change" })` keep the account;
+  an `AFTER UPDATE OF phone, phone_confirmed_at` trigger on `auth.users` copies the confirmed phone
+  into `profiles.phone`. Website and app: "Add your phone number" in the account / profile screen
+  for accounts without one.
+- **Ordering switch:** `public.ordering_settings(customer_ordering_open)`, one row, open by default.
+  `ordering_settings_get()` for anyone; `ordering_settings_set(open)` for the owner only (with
+  `updated_at` and `updated_by`, as the Console's settings). While closed,
+  `find_serving_location` (and with it `find_serving_store`, `serving_store`, `serving_locations`)
+  and `b2b_retailers` report `is_open = false` to everyone but the owner (`ordering_open()`); the
+  stores stay in the lists, so people browse everything (a B2B shop shown as Offline can still be
+  opened). `place_order`, `b2b_place_order` and `create_photo_request` refuse with
+  `ORDERING_PAUSED` unless the customer is the owner; the apps say "Ordering is not open yet". The
+  `stores` table itself keeps the real flag (Console 1 shows it). Console 1 > Settings has an
+  owner-only card (shown when `is_owner()`) with the switch and the app versions.
+- **Please update:** `public.app_status(app, min_version, latest_version, update_url, message,
+  updated_at)` for `customer` and `delivery`, readable by anon and authenticated, changed only with
+  `app_status_set(...)` (owner only; versions are numbers with dots, minimum not above latest, an
+  https link required once a version is set). Both apps read it before login (the splash screen
+  waits up to 4 seconds) and whenever they return to the foreground: below `min_version` a "Please
+  update" screen they cannot leave, with a button to `update_url`; below `latest_version` a notice
+  that can be closed. The app version is `expo-constants`' `version` (app.json).
+- **Production apps:** the base app ids are the production ids. `eas.json` keeps only `production`
+  (store build, autoIncrement, channel production) and `production-apk` (signed APK, internal
+  distribution, channel production), both with `"environment": "production"`. Production's
+  `app-keys` and the GitHub workflow "Android apps" build `production-apk` for publish-app.
+  `app.config.js` takes optional `APP_ID_SUFFIX` (added to the Android package, the iOS bundle id
+  and the link scheme) and `APP_NAME_SUFFIX` (added to the name), so another system can build its
+  own variant with its own profile.
 
 ## 6. Order of work
 

@@ -5,9 +5,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { OptionRow, type OptionScope } from "@/components/option-row";
+import { OwnerSettingsCard } from "@/components/owner-settings";
 import { Card, Spinner } from "@/components/ui";
 import { ExtensionSettingsCards } from "@/extension";
-import { describeError, qk, tools } from "@/lib/api";
+import { describeError, ownerSettings, qk, tools } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 type Flag = { [K in keyof AdminSettings]: AdminSettings[K] extends boolean ? K : never }[keyof AdminSettings];
@@ -29,6 +30,8 @@ export default function SettingsPage() {
   const qc = useQueryClient();
   const admin = isAdmin(useAuth((s) => s.profile));
   const settings = useQuery({ queryKey: qk.adminSettings, queryFn: tools.settings.get, enabled: admin });
+  // The owner's card shows only to the company owner (the database checks it again on every change).
+  const owner = useQuery({ queryKey: qk.isOwner, queryFn: ownerSettings.isOwner, enabled: admin });
   const [error, setError] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: tools.settings.set,
@@ -60,6 +63,7 @@ export default function SettingsPage() {
           </div>
         </Card>
       ))}
+      {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>
   );

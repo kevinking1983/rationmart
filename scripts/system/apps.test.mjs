@@ -42,13 +42,13 @@ test("a build is redone when the code, an address, the key or a setting baked in
   assert.ok(!fp.includes("anon-key"));
 });
 
-test("app-keys: production prints the EAS production environment and build profile", () => {
+test("app-keys: production prints the EAS production environment and the signed APK build profile", () => {
   const text = appKeysText(prodSys(), st);
   assert.match(text, /eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value https:\/\/ration-prod\.tail1234\.ts\.net:10000 /);
   assert.match(text, /--name EXPO_PUBLIC_SUPABASE_ANON_KEY --value anon-key /);
   assert.match(text, /--name EXPO_PUBLIC_ONLINE_PAYMENTS --value off /);
   assert.match(text, /--name EXPO_PUBLIC_MAPS_PROVIDER --value osm /);
-  assert.match(text, /eas build --profile production --platform android/);
+  assert.match(text, /eas build --profile production-apk --platform android/);
   assert.doesNotMatch(text, /preview|service-role-key/);
   // The Ola Maps key is not printed.
   const withOla = appKeysText(prodSys({ OLA_MAPS_API_KEY: "ola-secret-key" }), st);

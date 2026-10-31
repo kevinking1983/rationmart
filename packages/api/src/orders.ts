@@ -1,6 +1,7 @@
 import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared";
 
 import { sessionUserId, type Client } from "./client";
+import { errorMessage } from "./errors";
 
 export interface OrderItem {
   id: string;
@@ -198,6 +199,8 @@ export const priceChangedTotal = (e: unknown): number | null =>
   e instanceof OrderError && e.code === "PRICE_CHANGED" && /^\d+$/.test(e.message) ? Number(e.message) : null;
 
 export const describeOrderError = (e: unknown): string => {
+  // The launch event: ordering is closed (also from database calls such as a photo list).
+  if ((e instanceof OrderError && e.code === "ORDERING_PAUSED") || errorMessage(e).startsWith("ORDERING_PAUSED")) return "Ordering is not open yet.";
   if (e instanceof OrderError) {
     switch (e.code) {
       case "PRICE_CHANGED": {
