@@ -19,6 +19,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck --workspaces --if-present
       - run: node --test scripts/simulator/plan.test.mjs
+      - run: node --test "scripts/system/*.test.mjs"
       - run: npm run lint -w @ration/mobile
       - run: npm run lint -w @ration/rider
       - run: npm run lint -w @ration/web

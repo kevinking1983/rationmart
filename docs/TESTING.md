@@ -1,8 +1,8 @@
 # RATION real-world testing guide
 
-For the soft-launch test with real people on real devices, on the test environment
-(`infra/test-env/README.md`). Nothing is simulated: every order is placed, packed, confirmed,
-delivered and supported by a person.
+For the soft-launch test with real people on real devices, on the test system (its guide is
+`test-system/infra/README.md`, from the private `ration-test` repository). Nothing is simulated:
+every order is placed, packed, confirmed, delivered and supported by a person.
 
 The website and Business Console addresses are the ones the start command prints (with Tailscale
 Funnel: `https://<computer>.<tailnet>.ts.net` for the website and the same address with `:8443`

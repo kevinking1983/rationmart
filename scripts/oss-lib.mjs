@@ -1,34 +1,24 @@
-// Shared helpers for the open-source test stack scripts. Cross-platform: runs from
-// PowerShell, Command Prompt, WSL, macOS and Linux with plain Node.
-import { spawn, spawnSync } from "node:child_process";
+// Shared helpers for the open-source test stack scripts (the developer stack: npm run oss:start).
+// Cross-platform: runs from PowerShell, Command Prompt, WSL, macOS and Linux with plain Node. The
+// process helpers are the systems runner's (scripts/system/procs.mjs), so both quote paths with
+// spaces on Windows the same way.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const isWindows = process.platform === "win32";
+import * as procs from "./system/procs.mjs";
 
-const green = (s) => `\x1b[1;32m${s}\x1b[0m`;
-const red = (s) => `\x1b[1;31m${s}\x1b[0m`;
-export const say = (s) => console.log(`\n${green("==> " + s)}`);
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const { isWindows, say, has, freePort, waitFor, check } = procs;
+
 export const die = (s) => {
-  console.error(`\n${red(s)}`);
+  console.error(`\n${procs.red(s)}`);
   process.exit(1);
 };
 
-/** Runs a command, streaming output unless quiet; returns stdout. Throws on non-zero exit. */
-export const run = (cmd, args, { quiet = false, cwd = ROOT, check = true, env, input } = {}) => {
-  const stdin = input === undefined ? (quiet ? "ignore" : "inherit") : "pipe";
-  const res = spawnSync(cmd, args, { cwd, shell: isWindows, input, stdio: quiet ? [stdin, "pipe", "pipe"] : [stdin, "inherit", "inherit"], encoding: "utf8", env: { ...process.env, ...env } });
-  if (check && res.status !== 0) {
-    if (quiet) process.stderr.write((res.stdout ?? "") + (res.stderr ?? ""));
-    throw new Error(`${cmd} ${args.join(" ")} exited with ${res.status}`);
-  }
-  return res.stdout ?? "";
-};
-
-export const has = (cmd) => spawnSync(isWindows ? "where" : "which", [cmd], { stdio: "ignore", shell: isWindows }).status === 0;
+/** Runs a command in the repository, streaming output unless quiet; returns stdout. Throws on non-zero exit. */
+export const run = (cmd, args, opts = {}) => procs.run(cmd, args, { cwd: ROOT, ...opts });
 
 /**
  * Starts a long-running process that outlives this script, with its output in a log file. On
@@ -36,31 +26,7 @@ export const has = (cmd) => spawnSync(isWindows ? "where" : "which", [cmd], { st
  * records its own process id in name.pid next to the log, and this returns null. Elsewhere it
  * returns the process id.
  */
-export const startDetached = (cmd, args, logFile, title = "RATION") => {
-  if (isWindows) {
-    // Build the command line by hand: Node's quoting of a quoted title confuses `start`.
-    const line = ["node", path.join("scripts", "run-logged.mjs"), `"${logFile}"`, cmd, ...args].join(" ");
-    const child = spawn("cmd.exe", ["/c", `start "${title}" cmd.exe /k ${line}`], { cwd: ROOT, detached: true, stdio: "ignore", windowsHide: false, windowsVerbatimArguments: true });
-    child.unref();
-    return null;
-  }
-  const out = fs.openSync(logFile, "a");
-  const child = spawn(cmd, args, { cwd: ROOT, detached: true, stdio: ["ignore", out, out] });
-  child.unref();
-  return child.pid;
-};
-
-/** Stops whatever is listening on a TCP port (Windows; elsewhere the pid files are enough). */
-export const freePort = (port) => {
-  if (!isWindows) return;
-  const out = run("netstat", ["-ano"], { quiet: true, check: false });
-  const pids = new Set();
-  for (const line of out.split(/\r?\n/)) {
-    const cols = line.trim().split(/\s+/);
-    if (cols[0] === "TCP" && cols[3] === "LISTENING" && cols[1].endsWith(`:${port}`) && cols[4] !== "0") pids.add(cols[4]);
-  }
-  for (const pid of pids) run("taskkill", ["/PID", pid, "/T", "/F"], { quiet: true, check: false });
-};
+export const startDetached = (cmd, args, logFile, title = "RATION") => procs.startDetached({ cmd, args, log: logFile, title, cwd: ROOT });
 
 /**
  * The address a phone on your Wi-Fi can reach. Skips virtual adapters (VirtualBox, VMware,
@@ -78,21 +44,6 @@ export const lanIp = () => {
   return candidates[0]?.address ?? "127.0.0.1";
 };
 
-/** Polls a URL until it returns one of the statuses or the time runs out. */
-export const waitFor = async (url, okStatuses, seconds) => {
-  const until = Date.now() + seconds * 1000;
-  while (Date.now() < until) {
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-      if (okStatuses.includes(res.status)) return true;
-    } catch {
-      // not up yet
-    }
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-  return false;
-};
-
 /** Upserts KEY=VALUE lines into an env file, keeping unrelated lines. */
 export const writeEnv = (file, values) => {
   const full = path.join(ROOT, file);
@@ -106,18 +57,6 @@ export const writeEnv = (file, values) => {
   fs.writeFileSync(full, lines.join("\n") + "\n");
 };
 
-export const check = async (label, url, okStatuses = [200], timeoutMs = 5000) => {
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-    const ok = okStatuses.includes(res.status);
-    console.log(`  ${ok ? green("✓") : red("✗")} ${label}${ok ? "" : `  (${url} -> ${res.status})`}`);
-    return ok;
-  } catch {
-    console.log(`  ${red("✗")} ${label}  (${url} unreachable)`);
-    return false;
-  }
-};
-
 export const checkAll = async () => {
   const results = await Promise.all([
     check("Supabase API", "http://127.0.0.1:54321/rest/v1/", [200, 401]),
@@ -129,7 +68,7 @@ export const checkAll = async () => {
     check("Edge functions", "http://127.0.0.1:54321/functions/v1/place-order", [200, 401, 405], 30_000),
   ]);
   const bad = results.filter((r) => !r).length;
-  if (bad === 0) console.log(green("All services healthy."));
-  else console.log(red(`${bad} service(s) not reachable.`) + " If only edge functions fail, run: npm run functions:serve");
+  if (bad === 0) console.log(procs.green("All services healthy."));
+  else console.log(procs.red(`${bad} service(s) not reachable.`) + " If only edge functions fail, run: npm run functions:serve");
   return bad === 0;
 };

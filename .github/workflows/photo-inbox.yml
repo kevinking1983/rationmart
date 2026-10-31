@@ -5,7 +5,7 @@ name: Photo inbox
 # branch: the sheets are readable only with the private key whose public half is passed in. The
 # repository is public, so nothing readable (photos, file names) is published or printed.
 # The photos chosen from the sheets are later applied on the server computer from the owner's own
-# copy (npm run test-env -- own-photos <folder>), so they never need to be public either.
+# copy (the own-photos command of the system that shows them), so they never need to be public either.
 on:
   workflow_dispatch:
     inputs:

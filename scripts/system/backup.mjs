@@ -1,0 +1,311 @@
+// Backups of one system: the database (orders, stock, accounts, everything) and the uploaded files
+// (support and photo order photos, supplier bills), which live in the storage container, not in
+// the database. Restore puts one back; watch restarts what is down (the scheduled check).
+//
+// Names: <backupPrefix>-<UTC time>.dump with a <name>-files folder beside it, in the system's
+// backups folder (newest 14 kept) and, when BACKUP_COPY_DIR is set (e.g. a Google Drive folder),
+// in BACKUP_COPY_DIR/<system name> as well (newest 30 kept), so a dead computer loses nothing.
+import fs from "node:fs";
+import path from "node:path";
+
+import { builtUrls } from "./apps.mjs";
+import { shown } from "./profile.mjs";
+import { ask, busyNow, check, dockerUp, ensureDocker, fail, holdBusy, run, runStatus, say } from "./procs.mjs";
+import { dbRunning, psql, sqlText, stackStatus } from "./stack.mjs";
+import { isPublic } from "./tunnel.mjs";
+
+export const KEEP_LOCAL = 14;
+export const KEEP_COPY = 30;
+
+/** <prefix>-2026-10-30T22-15-03 (UTC). */
+export const backupName = (prefix, date = new Date()) => `${prefix}-${date.toISOString().replace(/[:.]/g, "-").slice(0, 19)}`;
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Only this system's own timed backups: "ration-demo-..." never matches "ration-demo-system-...". */
+export const backupPattern = (prefix) => new RegExp(`^${escapeRe(prefix)}-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}\\.dump$`);
+
+/** Newest first: the system's backup names (without .dump) in a folder. */
+export const listBackups = (dir, prefix) =>
+  fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => backupPattern(prefix).test(f)).map((f) => f.replace(/\.dump$/, "")).sort().reverse() : [];
+
+/** Keeps the newest `keep` backups of the system in a folder (the database file and its photos folder). */
+export const pruneBackups = (dir, prefix, keep) => {
+  for (const name of listBackups(dir, prefix).slice(keep)) {
+    fs.rmSync(path.join(dir, `${name}.dump`), { force: true });
+    fs.rmSync(path.join(dir, `${name}-files`), { recursive: true, force: true });
+  }
+};
+
+/** The system's own folder inside BACKUP_COPY_DIR, or null when no copy is wanted. */
+export const copyDirFor = (settings, profile) => (settings.BACKUP_COPY_DIR ? path.join(settings.BACKUP_COPY_DIR, profile.name) : null);
+
+/**
+ * Saves the system's data. A system stopped on purpose has nothing new to save (its data waits
+ * unchanged in Docker), so that is not an error; one that should be running but is not, is.
+ * Returns the backup's name, or null when nothing was saved.
+ */
+export const backup = async (sys) => {
+  const { profile } = sys;
+  if (!dockerUp() || !dbRunning(profile)) {
+    if (fs.existsSync(profile.files.stopped)) {
+      console.log(`${profile.title} is stopped (on purpose): nothing new to save, its data waits unchanged until the next start.`);
+      return null;
+    }
+    fail(`${profile.title} is not running, so no backup was made. Start it first: ${profile.cli} start`);
+  }
+  const { db, storage } = profile.containers;
+  const dir = profile.dirs.backups;
+  fs.mkdirSync(dir, { recursive: true });
+  const name = backupName(profile.backupPrefix);
+  const dump = path.join(dir, `${name}.dump`);
+  const files = path.join(dir, `${name}-files`);
+  run("docker", ["exec", db, "pg_dump", "-U", "postgres", "-Fc", "-f", `/tmp/${name}.dump`, "postgres"]);
+  run("docker", ["cp", `${db}:/tmp/${name}.dump`, dump]);
+  run("docker", ["exec", db, "rm", "-f", `/tmp/${name}.dump`], { check: false });
+  try {
+    run("docker", ["cp", `${storage}:/mnt`, files], { quiet: true });
+  } catch {
+    console.log("  (Uploaded photos were not copied: the storage service is not running.)");
+  }
+  console.log(`Saved ${shown(profile, dump)}${fs.existsSync(files) ? " and the uploaded photos" : ""}`);
+  pruneBackups(dir, profile.backupPrefix, KEEP_LOCAL);
+  const copyDir = copyDirFor(sys.settings, profile);
+  if (copyDir) {
+    try {
+      fs.mkdirSync(copyDir, { recursive: true });
+      fs.copyFileSync(dump, path.join(copyDir, `${name}.dump`));
+      if (fs.existsSync(files)) fs.cpSync(files, path.join(copyDir, `${name}-files`), { recursive: true });
+      pruneBackups(copyDir, profile.backupPrefix, KEEP_COPY);
+      console.log(`Copied to ${copyDir}`);
+    } catch (e) {
+      console.error(`Could not copy the backup to BACKUP_COPY_DIR (${copyDir}): ${e instanceof Error ? e.message : e}`);
+    }
+  }
+  return name;
+};
+
+// ---------------------------------------------------------------------------
+// Restore
+// ---------------------------------------------------------------------------
+
+/** The schemas a restore empties and reloads. */
+export const RESTORE_SCHEMAS = ["public", "core", "auth", "storage"];
+/** The services' own migration lists: kept as this version's migrations made them. */
+export const KEEP_TABLES = [["auth", "schema_migrations"], ["storage", "migrations"]];
+/** Never loaded from a backup: login sessions and one-time tokens (everyone logs in again after a restore). */
+export const SKIP_DATA = [
+  ...KEEP_TABLES,
+  ["auth", "sessions"],
+  ["auth", "refresh_tokens"],
+  ["auth", "mfa_amr_claims"],
+  ["auth", "one_time_tokens"],
+  ["auth", "flow_state"],
+  ["auth", "saml_relay_states"],
+];
+
+/** Empties every table of the restored schemas, except the migration lists. */
+export const truncateSql = (schemas = RESTORE_SCHEMAS) => `do $$ declare t text; begin
+  select string_agg(format('%I.%I', schemaname, tablename), ', ') into t from pg_tables
+   where schemaname in (${schemas.map(sqlText).join(", ")})
+     and (schemaname, tablename) not in (${KEEP_TABLES.map(([s, t]) => `(${sqlText(s)}, ${sqlText(t)})`).join(", ")});
+  if t is not null then execute 'truncate ' || t || ' cascade'; end if;
+end $$;
+`;
+
+/**
+ * Loading with triggers held ends with "enable trigger all" on every table, which would also switch
+ * on a trigger that was off on purpose. The triggers that are not simply on are noted before the
+ * load and set back after it (same transaction).
+ */
+export const noteTriggersSql = (schemas = RESTORE_SCHEMAS) => `create temp table restore_trigger_states on commit drop as
+  select format('%I.%I', n.nspname, c.relname) as tbl, t.tgname, t.tgenabled from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
+   where not t.tgisinternal and t.tgenabled <> 'O' and n.nspname in (${schemas.map(sqlText).join(", ")});
+`;
+
+export const putBackTriggersSql = () => `do $$ declare r record; begin
+  for r in select * from restore_trigger_states loop
+    execute format('alter table %s %s trigger %I', r.tbl,
+      case r.tgenabled when 'D' then 'disable' when 'R' then 'enable replica' else 'enable always' end, r.tgname);
+  end loop;
+end $$;
+`;
+
+/** pg_restore's list of a backup without the rows that are never loaded (see SKIP_DATA). */
+export const filterRestoreList = (list) =>
+  list
+    .split(/\r?\n/)
+    .filter((line) => !SKIP_DATA.some(([s, t]) => line.includes(`TABLE DATA ${s} ${t} `)))
+    .join("\n");
+
+/**
+ * Moves every identity and serial counter of the restored schemas past the highest id in its
+ * table (never backwards), so new rows never collide with restored ones.
+ */
+export const resetSequencesSql = (schemas = RESTORE_SCHEMAS) => `do $$ declare r record; hi bigint; nxt bigint; begin
+  for r in
+    select format('%I.%I', sn.nspname, s.relname) as seq, format('%I.%I', tn.nspname, t.relname) as tbl, a.attname as col
+      from pg_depend d
+      join pg_class s on s.oid = d.objid and s.relkind = 'S'
+      join pg_namespace sn on sn.oid = s.relnamespace
+      join pg_class t on t.oid = d.refobjid
+      join pg_namespace tn on tn.oid = t.relnamespace
+      join pg_attribute a on a.attrelid = t.oid and a.attnum = d.refobjsubid
+     where d.classid = 'pg_class'::regclass and d.refclassid = 'pg_class'::regclass and d.deptype in ('a', 'i')
+       and tn.nspname in (${schemas.map(sqlText).join(", ")})
+       and a.atttypid in ('int2'::regtype, 'int4'::regtype, 'int8'::regtype)
+  loop
+    execute format('select max(%I)::bigint from %s', r.col, r.tbl) into hi;
+    execute format('select case when is_called then last_value + 1 else last_value end from %s', r.seq) into nxt;
+    if hi is not null and hi >= nxt then perform setval(r.seq::regclass, hi); end if;
+  end loop;
+end $$;
+`;
+
+/** The commands that load a backup in the database container, all in one transaction (see restore). */
+export const restoreCommands = (db) => ({
+  // The rows of the backup as SQL (data only, triggers held while each table loads), without the never-loaded ones.
+  script: ["exec", db, "pg_restore", "--data-only", "--disable-triggers", ...RESTORE_SCHEMAS.flatMap((s) => ["-n", s]), "-L", "/tmp/restore.list", "-f", "/tmp/restore.sql", "/tmp/restore.dump"],
+  // Empty, load and move the counters on in a single transaction: any error undoes all of it.
+  load: ["exec", db, "psql", "-U", "supabase_admin", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-q",
+    "-f", "/tmp/restore-empty.sql", "-f", "/tmp/restore.sql", "-f", "/tmp/restore-counters.sql"],
+  cleanup: ["exec", db, "rm", "-f", "/tmp/restore.dump", "/tmp/restore.list", "/tmp/restore.sql", "/tmp/restore-empty.sql", "/tmp/restore-counters.sql"],
+});
+
+/**
+ * Puts a backup back: the database (public, core, auth without sessions and tokens, storage) and
+ * the uploaded photos if the backup has them. The current data is saved first, and the website,
+ * console and edge functions stop (`stopServing`) so nobody works on data that is being replaced.
+ * The database is emptied and loaded in one transaction: if anything fails, it is exactly as
+ * before. Logins keep working only with the same .workdir/secrets.json as when the backup was made
+ * (copy it too when moving to another computer). `start` restarts the system afterwards.
+ */
+export const restore = async (sys, nameArg, { start, stopServing = () => {} }) => {
+  const { profile } = sys;
+  const dir = profile.dirs.backups;
+  const { db, storage } = profile.containers;
+  if (!nameArg) {
+    const known = listBackups(dir, profile.backupPrefix);
+    console.log(known.length ? `Backups in ${shown(profile, dir)} (newest first):\n  ${known.slice(0, 10).join("\n  ")}` : `No backups in ${shown(profile, dir)}.`);
+    fail(`Say which one: ${profile.cli} restore <name>`);
+  }
+  const base = path.basename(nameArg).replace(/\.dump$/, "");
+  const file = path.join(dir, `${base}.dump`);
+  if (!fs.existsSync(file)) fail(`No backup ${base} in ${shown(profile, dir)}. Copy the .dump file (and its -files folder) there first.`);
+  await ensureDocker();
+  if (!stackStatus(sys)) fail(`${profile.title} is not running. Start it first: ${profile.cli} start`);
+  const answer = await ask(`This replaces all current data of ${profile.title} with ${base}. The current data is saved first. Type RESTORE to continue: `);
+  if (answer !== "RESTORE") fail("Nothing was changed.");
+  say(`Stopping the website, ${profile.labels.console} and edge functions while the data is replaced`);
+  stopServing();
+  const cmd = restoreCommands(db);
+  // The list of what to load (no shell pipes: Windows), and the SQL around the load, go into the container as files.
+  const toContainer = (name, text) => {
+    const local = path.join(profile.dirs.work, name);
+    fs.mkdirSync(profile.dirs.work, { recursive: true });
+    fs.writeFileSync(local, text);
+    try {
+      run("docker", ["cp", local, `${db}:/tmp/${name}`]);
+    } finally {
+      fs.rmSync(local, { force: true });
+    }
+  };
+  let safety = null;
+  let error = null;
+  try {
+    say("Saving the current data first");
+    safety = await backup(sys);
+    say(`Restoring ${base}`);
+    run("docker", ["cp", file, `${db}:/tmp/restore.dump`]);
+    toContainer("restore.list", filterRestoreList(run("docker", ["exec", db, "pg_restore", "-l", "/tmp/restore.dump"], { quiet: true })));
+    toContainer("restore-empty.sql", noteTriggersSql() + truncateSql());
+    toContainer("restore-counters.sql", resetSequencesSql() + putBackTriggersSql());
+    run("docker", cmd.script, { quiet: true });
+    // Only psql's error lines are shown: a failing row is quoted after them, and rows hold customers' details.
+    const res = runStatus("docker", cmd.load, { quiet: true });
+    if (res.status !== 0) error = `${(res.stderr || res.stdout || "").split(/\r?\n/).filter((l) => /ERROR|FATAL/.test(l)).slice(0, 3).join("\n") || `psql exited with ${res.status}`}`;
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  }
+  run("docker", cmd.cleanup, { check: false, quiet: true });
+  if (error) {
+    say("Nothing was restored: starting again with the data as it was");
+    try {
+      await start();
+    } catch (e) {
+      error += `\nStarting again failed too (${e instanceof Error ? e.message.split("\n")[0] : e}): ${profile.cli} start`;
+    }
+    fail(`The restore of ${base} failed and was undone, so the data is as before${safety ? ` (also saved in backup ${safety})` : ""}.\n${error}`);
+  }
+  const files = path.join(dir, `${base}-files`);
+  if (fs.existsSync(files)) {
+    run("docker", ["cp", `${files}${path.sep}.`, `${storage}:/mnt`], { check: false });
+    console.log("Uploaded photos restored.");
+  }
+  say("Restarting so everything picks up the restored data");
+  await start();
+  console.log(`\nRestored ${base}. Everyone logs in again. If anything looks wrong, the data from just before is in backup ${safety}.`);
+};
+
+// ---------------------------------------------------------------------------
+// The scheduled check
+// ---------------------------------------------------------------------------
+
+/**
+ * For the scheduled check (every 10 minutes): if a part is down and nobody stopped the system on
+ * purpose, start it again. It leaves the system alone while another command (a start, an update,
+ * a restore) is busy with it. When everything is up but the website was built for another public
+ * address than the tunnel has now (built while Tailscale was not connected, or the machine got a
+ * new name), it starts it again so it is rebuilt for the right one. Every check is written to
+ * .logs/watch.log.
+ */
+export const watch = async (sys, { start }) => {
+  const { profile } = sys;
+  const log = (line) => {
+    fs.mkdirSync(profile.dirs.logs, { recursive: true });
+    fs.appendFileSync(path.join(profile.dirs.logs, "watch.log"), `${new Date().toISOString()} ${line}\n`);
+  };
+  if (fs.existsSync(profile.files.stopped)) return log("stopped on purpose; not starting");
+  const why = profile.guard();
+  if (why) return log(`not started: ${why}`);
+  const other = busyNow(profile.files.busy);
+  if (other) return log(`busy: ${other.what} since ${other.since} (process ${other.pid}); not checking`);
+  let release;
+  try {
+    release = holdBusy(profile.files.busy, "the scheduled check", { who: profile.title });
+  } catch (e) {
+    return log(`busy: ${e instanceof Error ? e.message : e}; not checking`);
+  }
+  const restart = async (reason) => {
+    log(`${reason}; starting`);
+    try {
+      await start();
+      log("started");
+    } catch (e) {
+      log(`start failed: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
+      throw e;
+    }
+  };
+  try {
+    const parts = [
+      ["API", await check("API", `${profile.localApi}/rest/v1/`, [200, 401])],
+      ["functions", await check("Edge functions", `${profile.localApi}/functions/v1/place-order`, [200, 401, 405], 30_000)],
+      ["website", await check("Website", `http://127.0.0.1:${profile.ports.web}/terms`)],
+      ["console", await check(profile.labels.console, `http://127.0.0.1:${profile.ports.console}/login`)],
+    ];
+    const down = parts.filter(([, ok]) => !ok).map(([name]) => name);
+    if (down.length) return await restart(`down: ${down.join(", ")}`);
+    if (!sys.tunnel.healthy()) {
+      log("tunnel down; reconnecting");
+      await sys.tunnel.prepare();
+      sys.tunnel.open();
+    }
+    const live = sys.tunnel.liveUrls?.() ?? null;
+    const built = builtUrls(profile);
+    if (live && isPublic(live) && built && (built.web !== live.web || built.api !== live.api))
+      return await restart(`built for ${built.web}, but the public address is ${live.web}`);
+    log("all up");
+  } finally {
+    release();
+  }
+};

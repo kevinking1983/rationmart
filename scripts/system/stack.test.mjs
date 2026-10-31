@@ -1,0 +1,206 @@
+// node --test scripts/system/
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { test } from "node:test";
+
+import crypto from "node:crypto";
+
+import { production } from "../prod.mjs";
+import { fakeProfile, tmpDir } from "./fixtures.mjs";
+import { features, loadSecrets } from "./profile.mjs";
+import { SIGNING_KEYS, configToml, envLines, functionsEnv, keyProblems, signedWith, writeWorkdir } from "./stack.mjs";
+import { funnelUrls, localUrls } from "./tunnel.mjs";
+
+const secrets = {
+  jwtSecret: "jwt-secret-for-tests-0123456789",
+  smsHookSecret: "v1,whsec_dGVzdA==",
+  publishableKey: "sb_publishable_unitTestPublishableKey0_abcdefgh",
+  secretKey: "sb_secret_unitTestSecretKey00000000_abcdefgh",
+};
+
+/** Every line of a generated config.toml is a comment, a [table], or key = value; no table twice; nothing undefined. */
+const assertTomlShape = (text) => {
+  const tables = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim() || line.startsWith("#")) continue;
+    if (line.startsWith("[")) {
+      assert.match(line, /^\[[a-z0-9_.-]+\]$/, `table header: ${line}`);
+      tables.push(line);
+      continue;
+    }
+    assert.match(line, /^[A-Za-z0-9_-]+ = .+$/, `key = value: ${line}`);
+  }
+  assert.equal(new Set(tables).size, tables.length, "no table twice");
+  assert.doesNotMatch(text, /undefined|NaN|\[object/);
+};
+
+/** One value from a [table] of a generated config.toml (simple key = value lines only). */
+const tomlValue = (text, table, key) => {
+  const lines = text.split("\n");
+  const start = lines.indexOf(`[${table}]`);
+  assert.notEqual(start, -1, `[${table}] is there`);
+  for (const line of lines.slice(start + 1)) {
+    if (line.startsWith("[")) break;
+    const m = line.match(/^([A-Za-z0-9_-]+) = (.+)$/);
+    if (m && m[1] === key) return m[2];
+  }
+  return undefined;
+};
+
+/** A token like the Supabase CLI makes: HS256 over {iss, role, exp} with a secret. */
+const hs256 = (payload, secret, alg = "HS256") => {
+  const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const head = `${part({ alg, typ: "JWT" })}.${part(payload)}`;
+  return `${head}.${crypto.createHmac("sha256", secret).update(head).digest("base64url")}`;
+};
+
+test("config.toml for production: fixed login codes only for the numbers named in production.env", () => {
+  const urls = funnelUrls("ration-prod.tail1234.ts.net");
+  const otps = production.testOtp({ settings: { FIXED_LOGIN_CODES: "919876543210:483920" } });
+  const text = configToml({ profile: production, urls, secrets, otps, smsOn: false });
+  assertTomlShape(text);
+  assert.equal(tomlValue(text, "auth.sms.test_otp", "919876543210"), '"483920"');
+});
+
+test("config.toml for production: its own project and ports, no seed data, no fixed login codes", () => {
+  const urls = funnelUrls("ration-prod.tail1234.ts.net");
+  const text = configToml({ profile: production, urls, secrets, otps: production.testOtp({ settings: {} }), smsOn: false });
+  assertTomlShape(text);
+  assert.match(text, /^project_id = "ration-prod"$/m);
+  assert.equal(tomlValue(text, "api", "port"), "56321");
+  assert.equal(tomlValue(text, "db", "port"), "56322");
+  assert.equal(tomlValue(text, "db", "shadow_port"), "56320");
+  assert.equal(tomlValue(text, "edge_runtime", "inspector_port"), "8283");
+  assert.equal(tomlValue(text, "db.seed", "enabled"), "false");
+  assert.equal(tomlValue(text, "db.seed", "sql_paths"), undefined);
+  assert.equal(tomlValue(text, "auth", "site_url"), '"https://ration-prod.tail1234.ts.net"');
+  assert.equal(tomlValue(text, "auth", "additional_redirect_urls"), '["https://ration-prod.tail1234.ts.net", "https://ration-prod.tail1234.ts.net:8443", "ration://auth/callback"]');
+  assert.equal(tomlValue(text, "auth", "jwt_secret"), `"${secrets.jwtSecret}"`);
+  assert.doesNotMatch(text, /\[auth\.sms\.test_otp\]/);
+  assert.equal(tomlValue(text, "auth.hook.send_sms", "uri"), '"http://host.docker.internal:56321/functions/v1/send-sms"');
+  assert.match(text, /SMS_SENDING=off until MSG91 keys are set in production.env/);
+  for (const off of ["studio", "inbucket", "analytics", "db.pooler"]) assert.equal(tomlValue(text, off, "enabled"), "false", `${off} is off`);
+  assert.match(configToml({ profile: production, urls, secrets, otps: [], smsOn: true }), /MSG91 is configured/);
+});
+
+test("config.toml: only the system's own keys; no built-in signing key, no S3 access", () => {
+  const text = configToml({ profile: production, urls: localUrls(production.ports), secrets, otps: [] });
+  assertTomlShape(text);
+  // Without these the Supabase CLI falls back to keys that are the same in every copy of it.
+  assert.equal(tomlValue(text, "auth", "publishable_key"), `"${secrets.publishableKey}"`);
+  assert.equal(tomlValue(text, "auth", "secret_key"), `"${secrets.secretKey}"`);
+  assert.equal(tomlValue(text, "auth", "signing_keys_path"), `"./${SIGNING_KEYS}"`);
+  assert.equal(tomlValue(text, "storage.s3_protocol", "enabled"), "false");
+  assert.equal(tomlValue(text, "auth", "site_url"), '"http://localhost:3300"');
+});
+
+test("config.toml for a plug-in system: its own project and ports, the catalogue and a seed of its own, its fixed codes", () => {
+  // A part keeps a seed of its own outside the code.
+  const part = fakeProfile({
+    name: "demo",
+    title: "RATION demo system",
+    project: "ration-demo",
+    ports: { api: 58321, db: 58322, shadow: 58320, inspector: 8483, web: 3900, console: 4000 },
+    seeds: ["supabase/seeds/catalog.sql", path.join(tmpDir(), "infra", "seeds", "demo.sql")],
+    otpSource: "data/people.csv",
+  });
+  const text = configToml({ profile: part, urls: funnelUrls("ration-pc.tail1234.ts.net."), secrets, otps: [["919800000001", "000000"]] });
+  assertTomlShape(text);
+  assert.match(text, /^project_id = "ration-demo"$/m);
+  assert.equal(tomlValue(text, "api", "port"), "58321");
+  assert.equal(tomlValue(text, "db", "port"), "58322");
+  assert.equal(tomlValue(text, "db", "shadow_port"), "58320");
+  assert.equal(tomlValue(text, "edge_runtime", "inspector_port"), "8483");
+  assert.equal(tomlValue(text, "db.seed", "enabled"), "true");
+  assert.equal(tomlValue(text, "db.seed", "sql_paths"), '["./seeds/catalog.sql", "./seeds/demo.sql"]');
+  assert.equal(tomlValue(text, "auth", "site_url"), '"https://ration-pc.tail1234.ts.net"');
+  assert.equal(tomlValue(text, "auth.sms.test_otp", "919800000001"), '"000000"');
+  assert.match(text, /Fixed login codes \(data\/people\.csv\)/);
+  assert.equal(tomlValue(text, "auth", "secret_key"), `"${secrets.secretKey}"`);
+});
+
+test("the running stack's keys: its own API keys, app keys signed with its own secret, no published signing key", () => {
+  const anon = hs256({ iss: "supabase-demo", role: "anon", exp: 1983812996 }, secrets.jwtSecret);
+  const service = hs256({ iss: "supabase-demo", role: "service_role", exp: 1983812996 }, secrets.jwtSecret);
+  assert.equal(signedWith(anon, secrets.jwtSecret), true);
+  assert.equal(signedWith(anon, "another-secret"), false);
+  assert.equal(signedWith(hs256({ role: "anon" }, secrets.jwtSecret, "ES256"), secrets.jwtSecret), false, "only HS256 counts");
+  assert.equal(signedWith("not a token", secrets.jwtSecret), false);
+  const st = { ANON_KEY: anon, SERVICE_ROLE_KEY: service, PUBLISHABLE_KEY: secrets.publishableKey, SECRET_KEY: secrets.secretKey };
+  const none = { status: 200, keys: [] };
+  assert.deepEqual(keyProblems(st, secrets, none), []);
+  // An older CLI without these keys or the published key list.
+  assert.deepEqual(keyProblems({ ANON_KEY: anon, SERVICE_ROLE_KEY: service }, secrets, { status: 404, keys: [] }), []);
+  // The CLI's own keys in effect: each is reported (without ever naming a key).
+  const builtIn = { ...st, SECRET_KEY: "sb_secret_the-cli-default", PUBLISHABLE_KEY: "sb_publishable_the-cli-default" };
+  const problems = keyProblems(builtIn, secrets, { status: 200, keys: [{ kty: "EC", kid: "built-in" }] });
+  assert.equal(problems.length, 3);
+  assert.match(problems.join("; "), /secret API key is not this system's own; its public API key .*; the login service signs logins with a key that is not this system's own/);
+  assert.ok(!problems.join(" ").includes("sb_"));
+  assert.deepEqual(keyProblems({ ...st, ANON_KEY: hs256({ role: "anon" }, "the-cli-default-secret") }, secrets, none), ["its app keys are not signed with this system's own secret"]);
+  assert.deepEqual(keyProblems(st, secrets, null), ["the login service could not be asked which key signs logins"]);
+});
+
+test("functions.env: the hook secret, SMS and push settings; optional keys only when set; profile extras", () => {
+  const p = fakeProfile({ functionsEnv: (S) => ({ RATION_SYSTEM: S.SYSTEM_NAME ?? "unit" }) });
+  const plain = functionsEnv({ profile: p, settings: {}, secrets, features: features({}) });
+  assert.deepEqual(plain, {
+    SEND_SMS_HOOK_SECRET: secrets.smsHookSecret,
+    SMS_SENDING: "off",
+    MSG91_AUTH_KEY: "",
+    MSG91_OTP_TEMPLATE_ID: "",
+    PUSH_PROVIDER: "expo",
+    EXPO_ACCESS_TOKEN: "",
+    RATION_SYSTEM: "unit",
+  });
+  const S = { MSG91_AUTH_KEY: "m", MSG91_OTP_TEMPLATE_ID: "t", RAZORPAY_KEY_ID: "rzp_test_1", RAZORPAY_KEY_SECRET: "s", GEMINI_API_KEY: "g", LOCAL_AI: "on" };
+  const full = functionsEnv({ profile: p, settings: S, secrets, features: features(S) });
+  assert.equal(full.SMS_SENDING, "on");
+  assert.equal(full.RAZORPAY_KEY_ID, "rzp_test_1");
+  assert.equal(full.RAZORPAY_WEBHOOK_SECRET, "");
+  assert.equal(full.GEMINI_API_KEY, "g");
+  assert.equal(full.OLLAMA_URL, "http://host.docker.internal:11434");
+  assert.equal(full.OLLAMA_IMAGES, "off");
+  assert.equal(envLines({ A: "1", B: "x=y" }), "A=1\nB=x=y\n");
+});
+
+test("the generated project folder: migrations and functions copied without .env and node_modules, only this system's seeds", () => {
+  const root = tmpDir();
+  const write = (rel, text = "x") => {
+    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+    fs.writeFileSync(path.join(root, rel), text);
+  };
+  write("supabase/migrations/0001_init.sql", "create table t();");
+  write("supabase/functions/place-order/index.ts");
+  write("supabase/functions/.env", "SECRET=1");
+  write("supabase/functions/node_modules/x/index.js");
+  write("supabase/seeds/catalog.sql");
+  // A seed kept outside the code (as a part keeps its own) is named by its full path.
+  write("part/seeds/demo.sql");
+  const p = fakeProfile({ seeds: ["supabase/seeds/catalog.sql", path.join(root, "part", "seeds", "demo.sql")], testOtp: () => [["919876543210", "483920"]] }, root);
+  // A seed left over from an earlier profile version must go.
+  write("data/.workdir/supabase/seeds/old.sql");
+  const sys = { profile: p, settings: {}, features: features({}), urls: () => localUrls(p.ports) };
+  writeWorkdir(sys);
+  const sb = path.join(p.dirs.work, "supabase");
+  assert.ok(fs.existsSync(path.join(sb, "migrations", "0001_init.sql")));
+  assert.ok(fs.existsSync(path.join(sb, "functions", "place-order", "index.ts")));
+  assert.ok(!fs.existsSync(path.join(sb, "functions", ".env")));
+  assert.ok(!fs.existsSync(path.join(sb, "functions", "node_modules")));
+  assert.deepEqual(fs.readdirSync(path.join(sb, "seeds")).sort(), ["catalog.sql", "demo.sql"]);
+  assert.match(fs.readFileSync(path.join(sb, "config.toml"), "utf8"), /^sql_paths = \["\.\/seeds\/catalog\.sql", "\.\/seeds\/demo\.sql"\]$/m);
+  // The signing keys list beside config.toml is empty: logins are signed with the system's own secret only.
+  assert.equal(fs.readFileSync(path.join(sb, SIGNING_KEYS), "utf8").trim(), "[]");
+  const toml = fs.readFileSync(path.join(sb, "config.toml"), "utf8");
+  assert.match(toml, /^project_id = "ration-unit-test"$/m);
+  assert.match(toml, /^919876543210 = "483920"$/m);
+  const env = fs.readFileSync(p.files.functionsEnv, "utf8");
+  assert.match(env, /^SEND_SMS_HOOK_SECRET=v1,whsec_/m);
+  // The secrets used are the system's own, kept in its work folder.
+  const kept = JSON.parse(fs.readFileSync(p.files.secrets, "utf8"));
+  assert.deepEqual(kept, loadSecrets(p));
+  assert.ok(toml.includes(`jwt_secret = "${kept.jwtSecret}"`));
+  assert.ok(toml.includes(`secret_key = "${kept.secretKey}"`));
+  assert.ok(toml.includes(`publishable_key = "${kept.publishableKey}"`));
+});

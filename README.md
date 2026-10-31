@@ -13,6 +13,8 @@ packages/shared  Brand theme, pricing, domain types, generated DB types
 packages/api     Client-injected data layer shared by app, web and admin
 supabase/        Postgres schema, RLS policies, edge functions, seed, smoke test
 infra/opensource Keyless test stack: mock payment gateway, ntfy push, rider simulator
+infra/production Production on the owner's computer: settings example, server tasks, guide
+scripts/system   The runner every system on the owner's computer uses (production and plug-in parts)
 ```
 
 ## Branches
@@ -69,6 +71,16 @@ npm run oss:stop
 
 Feature-by-feature mapping of production services to their free stand-ins: `docs/FEATURE_PARITY.md`.
 
+## Production on the owner's computer
+
+Production runs on the owner's computer from this folder (`D:\r`, branch `production`) with the
+runner in `scripts/system`: `npm run prod -- start`, `stop`, `status`, `backup`, `restore`, `update`
+and more (`infra/production/README.md`). Other systems plug in as parts from their own private
+repositories and are registered in `systems.local.json` (not committed); `npm run switch` lists
+them, and each part's guide is in its own folder. Until market launch one system runs at a time:
+`npm run switch -- <name>` changes over. Design: `docs/PRODUCTION_PLAN.md` and
+`docs/production/DESIGN.md`.
+
 ## Staff access
 
 Everyone signs up as a customer. Promote your own account once with SQL (Studio or `psql`):
@@ -82,9 +94,9 @@ customers given the `rider` role there; the partner app refuses any other role.
 
 ## Quality gates
 
-CI (`.github/workflows/ci.yml`) typechecks every workspace, lints and builds the apps,
-typechecks the edge functions with Deno, and applies every migration plus
-`supabase/tests/smoke.sql` on a PostGIS container.
+CI (`.github/workflows/ci.yml`) typechecks every workspace, runs the systems runner's and the
+ride simulator's tests (`node --test`), lints and builds the apps, typechecks the edge functions
+with Deno, and applies every migration plus `supabase/tests/smoke.sql` on a PostGIS container.
 
 ## AI rule: AI never decides
 

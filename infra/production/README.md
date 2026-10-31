@@ -1,0 +1,226 @@
+# RATION production
+
+The real business, running on this computer from this folder (`D:\r`, the main project). Real
+customers order from the app and the website, shops and staff work in Console 1, riders deliver
+with the delivery app. Production has its own database, its own keys, its own internet address
+and its own backups; nothing is shared with any other system on this computer.
+
+| What | Address | Who |
+|---|---|---|
+| Website | `https://ration-prod.<tailnet>.ts.net` | Customers and business buyers |
+| Console 1 | the same address with `:8443` | Admins, store and godown staff, support, shops (Partner area) |
+| API | the same address with `:10000` | Used by the apps; nobody opens it directly |
+
+The start command prints the exact addresses. On this computer they are also at
+http://localhost:3300 (website) and http://localhost:3400 (Console 1).
+
+Until market launch the computer runs **one system at a time** (production, or another system
+attached to this folder), because it has 16 GB of memory. Changing over is one command (see "Switching"), and it saves the
+data first.
+
+## What you need (once)
+
+- Docker Desktop (running), Node.js 22, Git, and this folder on the **production** branch:
+  `git status` says `On branch production`. Production only ever runs what is on that branch.
+- `npm install` once in this folder.
+- Tailscale on this computer, logged in. Production gets a Tailscale machine of its own,
+  `ration-prod`, which runs inside Docker (step 1).
+
+## Step 1. Production's internet address (once, about 5 minutes)
+
+1. Open **login.tailscale.com** and sign in with the same account as this computer's Tailscale.
+2. **Settings** > **Keys** > **Generate auth key**. Leave **Reusable** off, click **Generate** and
+   copy the key (it starts with `tskey-auth-`). It is shown only once.
+3. Copy `infra\production\production.example.env` to `infra\production\production.env` (the first
+   start also does this), open `production.env` in Notepad, paste the key after `TS_AUTHKEY=` and
+   save.
+4. Start production (step 2). It logs the new machine `ration-prod` in with the key and opens the
+   three addresses with Funnel. The key is used only this once; the login is then kept by Docker.
+5. In login.tailscale.com > **Machines**, click the three dots next to `ration-prod` >
+   **Disable key expiry**, so the address never stops working on its own.
+
+If the start says the key was not accepted (used up, expired or mistyped), make a new one the same
+way, replace it in `production.env` and start again. Until production has its address the first
+time, everything works on this computer only. Once it has had its address, production keeps it:
+if Tailscale is slow to connect later (no internet yet after a power cut), the website and apps
+stay built for that address and work again by themselves when Tailscale connects.
+
+## Step 2. Start
+
+```
+npm run prod -- start
+```
+
+The first run downloads the database images and builds the website and Console 1 (10 to 20
+minutes). Later starts take a minute or two. It ends with the addresses and a summary. Check
+everything, including what customers reach over the internet: `npm run prod -- status`.
+
+Every start checks that production uses only its own keys (made once, in `.workdir\secrets.json`)
+and none of the keys every copy of the database tools shares. If that check ever fails, production
+is stopped again before anything is reachable: ask the developer.
+
+Production starts **empty** (no catalogue, stores or accounts): it is filled by the first push
+(push #0), which comes with a later update.
+
+**Logging in.** Real SMS needs `MSG91_AUTH_KEY` and `MSG91_OTP_TEMPLATE_ID` in `production.env` (see
+`docs/TODO.md`, MSG91). Until then, give fixed login codes to named people only, for example
+yourself: `FIXED_LOGIN_CODES=919876543210:483920` (number:code pairs, comma-separated) in
+`production.env`, then start again. Each code works only for its own number; choose codes nobody can
+guess and remove them once SMS works.
+
+On Windows each part runs in its own window titled "RATION production - ..." (website, business
+console, edge functions); leave them open. Everything they print is also saved in
+`infra\production\.logs\`.
+
+## Step 3. Record the company owner
+
+Once your account is in production (it comes with push #0, or log in once when real SMS works):
+
+```
+npm run prod -- owner 9876543210
+```
+
+Until the update that adds the owner's role, this answers "available after the next update":
+run it again after that update.
+
+## Switching systems
+
+```
+npm run switch                   production and the systems attached to this folder, and which is on
+npm run switch -- <name>         save the running system's data, stop it, start the system <name>
+npm run switch -- production     save the running system's data, stop it, start production
+node scripts\systems.mjs active  which system is on now
+```
+
+The switch backs up the system it stops (into its own backups folder), keeps all its data, and
+remembers which system is active. The scheduled tasks then start, check and back up only that one.
+If the backup cannot be made, nothing is switched.
+
+**From market launch production stays on:** run `npm run switch -- production --keep` once. From
+then on switching to another system starts it beside production instead of stopping production
+(`--no-keep` goes back to one system at a time).
+
+Starting production by hand (`npm run prod -- start`) while another system is the active one is
+refused, so two systems never run by mistake: use the switch. While a switch, a start, an update or
+a restore is still working, the 10-minute check leaves the system alone, and a second command on
+the same system says what is still running.
+
+Other systems plug into this folder as parts, each from its own private repository with its own
+guide in its folder; `npm run switch` lists them.
+
+## Updates
+
+```
+npm run prod -- update
+```
+
+takes the newest release (the `production` branch on GitHub). It saves production's data first,
+updates the code, installs packages, rebuilds the website and Console 1 and restarts (a few minutes
+of downtime). It refuses if this folder is not on the `production` branch or if code files were
+changed by hand. If nothing new was released it says so and changes nothing.
+
+A release is the developer moving the `production` branch to a version that has already been
+tried out. Update at a quiet time, for example at night.
+
+## Backups
+
+- **Automatic:** every night at 03:30 (scheduled task, see "Running it as the server").
+- **By hand:** `npm run prod -- backup`.
+
+Each backup is a `ration-prod-<date and time>.dump` file (the database) and a `-files` folder
+(uploaded photos and bills) in `infra\production\backups\`. The computer keeps the newest 14.
+Set `BACKUP_COPY_DIR` in `production.env` (for example `G:\My Drive\RATION backups`, Google Drive
+for desktop with the company account) and every backup is also copied to its **production**
+subfolder, which keeps the newest 30. Backups hold customers' phone numbers and orders: never
+share that folder.
+
+## Restore
+
+```
+npm run prod -- restore            lists the backups (newest first)
+npm run prod -- restore <name>     puts one back
+```
+
+It asks you to type RESTORE, stops the website, Console 1 and edge functions, saves the current
+data, puts the backup back (database and photos) and restarts. Everyone has to log in again
+afterwards. The database is replaced in one go: if anything fails, nothing changes and production
+starts again with the data as it was.
+
+Practise a restore once, right after the first backup, so you know it works.
+
+**Keep a private copy of `infra\production\.workdir\secrets.json`** (for example on a USB stick in
+a safe place). Production's keys come from it: with a backup but without that file, logins and
+the installed apps stop working. To move production to another computer: copy `production.env`,
+`.workdir\secrets.json` and a backup, start there, then restore.
+
+## Running it as the server
+
+Once, in PowerShell **as Administrator**, in this folder:
+
+```
+powershell -ExecutionPolicy Bypass -File infra\production\server-setup.ps1
+```
+
+It keeps the computer awake while plugged in, lets Windows Update restart only at night, and
+creates three scheduled tasks: **RATION start** (2 minutes after Windows signs in), **RATION
+watch** (every 10 minutes: restarts what is down, unless it was stopped on purpose with `stop`)
+and **RATION backup** (every night at 03:30). They act on the active system (production, or the
+system chosen with `npm run switch -- <name>`), and on production as well once it stays on. They
+replace the older tasks of the same names. Undo them with `... server-setup.ps1 -Remove`.
+
+Also, once:
+
+1. Docker Desktop > **Settings** > **General** > tick **Start Docker Desktop when you sign in**.
+2. Windows signs in by itself after a restart: Microsoft's **Autologon**
+   (learn.microsoft.com/sysinternals/downloads/autologon). RATION locks the screen right after it
+   starts.
+3. `BACKUP_COPY_DIR` in `production.env` (see "Backups").
+4. Alerts on your phone when it is down: a free **uptimerobot.com** account with three HTTP(s)
+   monitors every 5 minutes: the website address + `/terms`, the Console 1 address + `/login`, and
+   the API address + `/auth/v1/health`.
+
+What the tasks did is in `infra\production\.logs\server.log` (and each system's `watch.log`).
+An attached system's own output goes to its own log in its folder; `server.log` only notes
+"<name> <task>: exit <code>".
+
+## Android apps
+
+The apps for customers and riders are built in Expo's cloud with production's address:
+
+```
+npm run prod -- app-keys
+```
+
+prints the commands that store production's API address and public app key in the EAS
+**production** environment, and the build command. Run them once in `apps\mobile` and again in
+`apps\rider`. To run the apps in the Android emulator against production: `npm run prod -- app-env`,
+then `npx expo run:android` in `apps\mobile` or `apps\rider`.
+
+Put a built app on the website's download page with
+`npm run prod -- publish-app customer <link or .apk file>` (and `delivery` for the delivery app).
+It saves them as `ration.apk` and `ration-delivery.apk` in `infra\production\apps\`; the download
+page offers those files once the production apps update is in.
+
+## Every day
+
+| Do | Command |
+|---|---|
+| Is everything up? | `npm run prod -- status` |
+| Start (or restart) | `npm run prod -- start` |
+| Stop (data is kept) | `npm run prod -- stop` |
+| Save the data now | `npm run prod -- backup` |
+| Put a backup back | `npm run prod -- restore <name>` |
+| Newest release | `npm run prod -- update` |
+| Change over to another system | `npm run switch -- <name>` |
+| Which system is on | `node scripts\systems.mjs active` |
+
+If PowerShell ever ignores a word after `--`, run the script directly, for example
+`node scripts\prod.mjs start --build`.
+
+## Keep it safe
+
+- `production.env` and `.workdir\` hold keys; backups hold customers' data. They are git-ignored:
+  never send them to anyone or paste them in a chat.
+- Do not delete `.workdir\secrets.json` (see "Restore").
+- Only the three addresses above are public. The database admin tool (Studio) is off.
+- Never put test keys or test data into production: everything here is real.

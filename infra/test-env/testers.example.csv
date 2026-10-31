@@ -1,5 +1,0 @@
-phone,name,role,otp
-# Copy to testers.csv (private, git-ignored) and list every tester.
-# phone: 10-digit mobile. role: customer | business | rider | staff | partner | support | admin
-# otp: a 6-digit login code you give that tester privately. Use a different code for each person.
-9800000001,Owner,admin,000000

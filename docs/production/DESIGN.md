@@ -23,9 +23,15 @@ through the contracts below, so removing a part leaves nothing behind.
   system (data kept) and starts the other. The active system is recorded in `.active-system`
   (untracked). After market launch production stays on (`npm run switch -- production --keep`).
 - **Plug-in parts** register themselves in `systems.local.json` (untracked):
-  `{ "parts": { "<name>": { "kind": "system" | "console-extension", "dir": "<folder>", "run": "<script>" } } }`.
+  `{ "parts": { "<name>": { "kind": "system" | "console-extension", "dir": "<folder>", "run": "<script>", "log": "<file>" } } }`.
   Attaching a part adds its entry and its folder to `.git/info/exclude` (local, never committed);
-  detaching removes both. Nothing in tracked files names a part.
+  detaching removes both. Nothing in tracked files names a part. When the scheduled tasks run a
+  part, its output goes to its own `log` (relative to its folder, default `.logs/server.log`); the
+  main project's `server.log` only notes "<name> <task>: exit <code>".
+- **One command at a time:** start, stop, backup, restore, update and the 10-minute check hold a
+  per-system busy mark (`<work>/busy.json`: process, time, boot); the check skips while another
+  command holds it, and an update's own `start --build` carries the mark on. A switch holds
+  `.switching` in the main project; meanwhile the scheduled tasks wait and no system starts by hand.
 - **Updates:** production runs the `production` branch. `npm run prod -- update` fast-forwards it,
   installs packages, rebuilds and restarts. A release is moving `production` to a commit already
   tried in the test system.
@@ -44,7 +50,7 @@ Extracted from the old `scripts/test-env.mjs`; every system is a **profile**:
   settings: "infra/production/production.env", example: "infra/production/production.example.env",
   ports: { api, db, shadow, inspector, web, console },
   seeds: [],                     // production: none (it starts from push #0)
-  testOtp: null,                 // or a function returning [phone, code] pairs
+  testOtp: (sys) => [],          // [phone, code] pairs; production: FIXED_LOGIN_CODES for named people until SMS works
   tunnel: { kind: "tailscale-container" | "tailscale-host" | "cloudflare" | "none", ... },
   consoleExtension: null | { dir, service: { port } },
   backupPrefix: "ration-prod",
@@ -57,10 +63,18 @@ website and Console; fingerprints per profile and per Console variant), `procs.m
 logs, pid files; quotes every argument and path), `tunnel.mjs`, `backup.mjs` (backup, restore, watch,
 prune; restore now includes the `core` schema), `systems.mjs` (switch, active system, parts).
 
-- `secrets.json` is per profile (a separate JWT secret, so test keys never work on production).
-- `restore` truncates and reloads `public`, `core`, `auth` (without sessions and tokens) and
-  `storage`, then resets the identity sequences.
-- `watch` and the Windows scheduled tasks act only on the active system.
+- `secrets.json` is per profile (a separate JWT secret, so test keys never work on production), with
+  the system's own `publishable_key` and `secret_key`. `config.toml` also sets an empty
+  `signing_keys_path` list (logins and app keys are signed with the JWT secret only) and turns the
+  storage S3 endpoint off: otherwise the Supabase CLI uses built-in keys that are the same in every
+  copy of it (its secret key, a signing key whose private half it ships, fixed S3 keys). Every start
+  checks this and stops the stack if it does not hold; `supabase start`'s key table is shown hidden.
+- `restore` stops the website, Console and edge functions, saves the current data, then truncates and
+  reloads `public`, `core`, `auth` (without sessions and tokens) and `storage` and resets the identity
+  sequences in one transaction (any error leaves the data as it was, and the system starts again).
+- `watch` and the Windows scheduled tasks act only on the active system. A Tailscale tunnel's last
+  public name is kept (`<work>/tunnel.json`), so a slow connection never builds the website for
+  localhost; `watch` rebuilds when the live address differs from the one the build was made for.
 
 ### Production commands (`npm run prod -- <command>`, `scripts/prod.mjs`)
 `start`, `stop`, `status`, `backup`, `restore [name]`, `watch`, `update`, `owner <phone>` (records the

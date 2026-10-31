@@ -29,7 +29,8 @@
     "oss:start": "node scripts/oss-start.mjs",
     "oss:check": "node scripts/oss-check.mjs",
     "oss:stop": "node scripts/oss-stop.mjs",
-    "test-env": "node scripts/test-env.mjs",
+    "prod": "node scripts/prod.mjs",
+    "switch": "node scripts/systems.mjs switch",
     "test:e2e": "playwright test",
     "photos:pick": "node scripts/photos/pick.mjs",
     "photos:apply": "node scripts/photos/apply.mjs"

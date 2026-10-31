@@ -261,7 +261,7 @@ staff see.
   same (its items were really delivered). **Voided orders** lists real and simulated orders
   separately. **Bring back** restores it exactly as it was.
 
-### Ride simulations (test environment only)
+### Ride simulations (test system only)
 
 **Create or simulate > Simulate** plays a whole order as if it happened: the chosen customer orders
 to the chosen address, the store or shop accepts and packs it (B2B: the shop confirms, sometimes
@@ -283,8 +283,8 @@ runs are alike.
   `simulated_stock_offsets`; the orders and register lines themselves carry no marker. An order
   created with **Create** is a real order: a real rider delivers it and stock moves as usual.
 - While a simulation drives a rider, that rider's phone does not overwrite the position.
-- The simulator runs only with the test environment (`npm run test-env -- start` starts it in the
-  "RATION test - ride simulator" window); the console offers simulations only while it reports in.
+- The simulator runs only with the test system (`node test-system/run.mjs start` starts it in the
+  "RATION test system - ride simulator" window); the console offers simulations only while it reports in.
   Road routes come from the public OSRM router (testing only; `SIM_ROUTER_URL` changes it).
 
 ## 12. Shopping data and the unmet-demand report
@@ -489,18 +489,21 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
 - **Setting up the local model on the server PC** (RTX 3060 6 GB, 16 GB RAM; 32 GB recommended
   before real customers):
   1. Install Ollama for Windows from ollama.com (or `winget install Ollama.Ollama`).
-  2. So the test environment's containers can reach it: Windows Settings > System > About >
-     Advanced system settings > Environment Variables > New user variable `OLLAMA_HOST` =
+  2. So the systems' containers (test system, production) can reach it: Windows Settings > System >
+     About > Advanced system settings > Environment Variables > New user variable `OLLAMA_HOST` =
      `0.0.0.0:11434`. Quit Ollama from the tray and start it again. If Windows Firewall asks, allow
      it on **Private** networks only, never Public.
   3. In a terminal: `ollama pull gemma3:4b` (about 3.3 GB), then `ollama run gemma3:4b "Say OK"`.
-  4. In `test-env.env`: `LOCAL_AI=on`. Then `npm run test-env -- stop` and `start`.
+  4. In the settings of the system that runs (`test-system\data\test.env`, or
+     `infra\production\production.env`): `LOCAL_AI=on`. Then stop and start it
+     (`node test-system/run.mjs stop` and `start`, or `npm run prod -- stop` and `start`).
   5. Business Console > AI features: "Providers on the server" shows the local model as running.
   Keep the PC for server work only (no browsing or development on it) while it runs the stack and
   the model.
-- **Gemini key**: create one at aistudio.google.com (your Google account), put it in
-  `test-env.env` as `GEMINI_API_KEY=...`, then stop and start the test environment. Never paste it
-  in a chat. Hosted: `supabase secrets set GEMINI_API_KEY=...` and deploy `ai-assist`.
+- **Gemini key**: create one at aistudio.google.com (your Google account), put it in the test
+  system's `test-system\data\test.env` (or production's `infra\production\production.env`) as
+  `GEMINI_API_KEY=...`, then stop and start that system. Never paste it in a chat. Hosted:
+  `supabase secrets set GEMINI_API_KEY=...` and deploy `ai-assist`.
 - **Checking the models** before switching a feature on (free on the local model; a few cents on
   paid keys): `cd supabase/functions && OLLAMA_URL=http://localhost:11434 GEMINI_API_KEY=... deno run
   --allow-env --allow-net --allow-read ai-assist/eval.ts`. It runs the same cases on every provider

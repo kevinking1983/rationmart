@@ -8,7 +8,7 @@ name: Android test apps
 # Needs the repository secret EXPO_TOKEN: expo.dev > account zrainbowpride.tech > Settings >
 # Access tokens > Create, then GitHub > Settings > Secrets and variables > Actions > New secret.
 # When a build finishes, Expo shows its page and .apk link at expo.dev (Builds); then
-# npm run test-env -- publish-app customer|delivery <link> puts it on the website's /download page.
+# the publish-app command of the system the apps are for puts it on that system's /download page.
 on:
   workflow_dispatch:
     inputs:

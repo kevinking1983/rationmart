@@ -1,0 +1,203 @@
+// RATION production: the real business, run on this computer from this folder (the main project,
+// branch production), reachable over the internet through its own Tailscale machine
+// (a container named ration-prod-tailscale; TS_AUTHKEY in production.env). The same runner as every
+// system on this computer (scripts/system), with its own database, keys, ports, logs and backups.
+// No seed data and no ride simulator; fixed login codes only for the people named in production.env
+// until real SMS works. See infra/production/README.md.
+//
+//   npm run prod -- start             start (or restart) everything; builds the website and Console 1 when needed
+//   npm run prod -- start --build     rebuild the website and Console 1 first
+//   npm run prod -- stop              stop everything (data is kept)
+//   npm run prod -- status            check every service, on this computer and through the internet address
+//   npm run prod -- backup            save the database and uploaded photos to infra/production/backups/
+//                                     (and to BACKUP_COPY_DIR\production when that is set)
+//   npm run prod -- restore           list the backups
+//   npm run prod -- restore NAME      put a backup back (asks first; saves the current data before)
+//   npm run prod -- watch             restart what is down unless stopped on purpose (the scheduled check)
+//   npm run prod -- update            take the newest release of the production branch: save the data, update
+//                                     the code, install packages, rebuild and restart
+//   npm run prod -- owner PHONE       record the company owner (the account with that mobile number)
+//   npm run prod -- app-keys          print the EAS "production" settings for building the Android apps
+//   npm run prod -- app-env           write apps/mobile/.env and apps/rider/.env for production (emulator)
+//   npm run prod -- publish-app customer|delivery URL-or-file   put a built APK (ration.apk or
+//                                     ration-delivery.apk) on the website's /download page
+//
+// Until market launch only one system runs at a time on this computer: change over with
+// npm run switch -- <name> (scripts/systems.mjs), which saves and stops the running system first.
+// Production has its own ports (API 56321, database 56322, website 3300, Console 1 3400), apart
+// from the developer stack (npm run oss:start) and every other system.
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { readBuilt, stopApps } from "./system/apps.mjs";
+import { backup } from "./system/backup.mjs";
+import { fail, isMain, main, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
+import { defineProfile, normalisePhone, showPhone } from "./system/profile.mjs";
+import { openSystem, runCommand } from "./system/runner.mjs";
+import { dbRunning, psql, sqlText } from "./system/stack.mjs";
+import { MAIN, guardFor, recordStarted } from "./system/systems.mjs";
+
+/** "919876543210:483920, 9812345678:105277" → [["919876543210", "483920"], ["919812345678", "105277"]]; bad pairs fail. */
+export const loginCodes = (text) =>
+  String(text ?? "")
+    .split(",")
+    .map((pair) => pair.trim())
+    .filter(Boolean)
+    .map((pair) => {
+      const [rawPhone, code] = pair.split(":").map((s) => s.trim());
+      const phone = normalisePhone(rawPhone);
+      if (!phone || !/^\d{6}$/.test(code ?? "")) fail(`FIXED_LOGIN_CODES in production.env: "${rawPhone}:…" must be a mobile number and a 6-digit code.`);
+      return [phone, code];
+    });
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DIR = path.join(ROOT, "infra", "production");
+const BRANCH = "production";
+
+export const production = defineProfile({
+  name: MAIN,
+  title: "RATION production",
+  project: "ration-prod",
+  root: ROOT,
+  dirs: { work: path.join(DIR, ".workdir"), logs: path.join(DIR, ".logs"), backups: path.join(DIR, "backups"), apps: path.join(DIR, "apps") },
+  settings: path.join(DIR, "production.env"),
+  example: path.join(DIR, "production.example.env"),
+  ports: { api: 56321, db: 56322, shadow: 56320, inspector: 8283, web: 3300, console: 3400 },
+  // No seed data: production starts empty and is filled by the first push (push #0).
+  seeds: [],
+  // Until real SMS (MSG91) works, fixed login codes for named people only (for example the owner):
+  // FIXED_LOGIN_CODES=919876543210:483920 (comma-separated pairs) in production.env.
+  testOtp: (sys) => loginCodes(sys.settings.FIXED_LOGIN_CODES),
+  tunnel: (S) =>
+    (S.TUNNEL || "").toLowerCase() === "none"
+      ? { kind: "none" }
+      : { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" },
+  backupPrefix: "ration-prod",
+  simulator: false,
+  // A failed migration stops the start: production never runs new code on an old database.
+  failOnMigrationError: true,
+  distDir: ".next-prod",
+  appFiles: { customer: "ration.apk", delivery: "ration-delivery.apk" },
+  eas: {
+    environment: "production",
+    buildProfile: "production",
+    buildEnv: (sys) => ({
+      EXPO_PUBLIC_ONLINE_PAYMENTS: sys.features.onlinePayments ? "on" : "off",
+      EXPO_PUBLIC_MAPS_PROVIDER: sys.features.olaMaps ? "ola" : "osm",
+    }),
+    localEnv: (sys) => ({
+      EXPO_PUBLIC_ONLINE_PAYMENTS: sys.features.onlinePayments ? "on" : "off",
+      EXPO_PUBLIC_MAPS_PROVIDER: sys.features.olaMaps ? "ola" : "osm",
+      ...(sys.features.olaMaps ? { EXPO_PUBLIC_OLA_MAPS_API_KEY: sys.settings.OLA_MAPS_API_KEY } : {}),
+    }),
+    note: (sys) =>
+      `${sys.features.olaMaps ? "Ola Maps: also add EXPO_PUBLIC_OLA_MAPS_API_KEY (plaintext) with the OLA_MAPS_API_KEY value from production.env (not printed here).\n" : ""}` +
+      "Production's app key comes from infra/production/.workdir/secrets.json: keep that file (and a private copy of it) safe, or every installed app stops working.",
+  },
+  cli: "npm run prod --",
+  readme: "infra/production/README.md",
+  labels: { console: "Console 1" },
+  // One system at a time: refuse to start while another system is the active one.
+  guard: () => guardFor(ROOT, MAIN),
+  hooks: {
+    started: () => recordStarted(ROOT, MAIN),
+  },
+});
+
+// ---------------------------------------------------------------------------
+// update: the newest release of the production branch
+// ---------------------------------------------------------------------------
+const git = (args, opts = {}) => run("git", args, { cwd: ROOT, ...opts });
+const head = () => git(["rev-parse", "HEAD"], { quiet: true }).trim();
+
+const update = async (sys) => {
+  const branch = git(["rev-parse", "--abbrev-ref", "HEAD"], { quiet: true }).trim();
+  if (branch !== BRANCH) fail(`Production runs the "${BRANCH}" branch, but this folder is on "${branch}". Nothing was changed.`);
+  if (git(["status", "--porcelain", "--untracked-files=no"], { quiet: true }).trim())
+    fail("Files of the code were changed in this folder (see git status). Production runs exactly what is released: put them back (git restore .), then update again. Nothing was changed.");
+  say("Fetching the newest release");
+  try {
+    git(["fetch", "origin", BRANCH]);
+  } catch {
+    fail("Could not fetch the release from GitHub (see above): check the internet connection and try again. Nothing was changed.");
+  }
+  const before = head();
+  const release = git(["rev-parse", `origin/${BRANCH}`], { quiet: true }).trim();
+  if (release === before && readBuilt(production).head === before) {
+    console.log("Already up to date: production runs the newest release.");
+    return;
+  }
+  // A release only moves forward; commits made here would be lost, so they stop it.
+  if (runStatus("git", ["merge-base", "--is-ancestor", "HEAD", `origin/${BRANCH}`], { quiet: true, cwd: ROOT }).status !== 0)
+    fail(`This folder's ${BRANCH} branch has commits that are not in the release, so it cannot simply move forward. Nothing was changed; ask the developer.`);
+
+  // The new version may change the database: save the data first (when production runs).
+  let saved = null;
+  if (dbRunning(production)) {
+    say("Saving production's data before the update");
+    saved = await backup(sys);
+  }
+  say("Updating the code");
+  git(["merge", "--ff-only", `origin/${BRANCH}`]);
+  console.log(release === before ? "  (No new release; the last build did not finish, so it is built again.)" : `  ${before.slice(0, 7)} -> ${release.slice(0, 7)}`);
+
+  // Running parts hold files that npm replaces (on Windows a file in use cannot be replaced).
+  say("Stopping the website, Console 1 and edge functions while packages are installed");
+  stopApps(sys);
+  stopProcess(production, "functions");
+  say("Installing packages");
+  try {
+    run("npm", ["install"], { cwd: ROOT });
+  } catch {
+    fail("Installing packages failed (see above), so the website and Console 1 are stopped. Fix the problem (often the internet connection), then run: npm run prod -- start --build");
+  }
+
+  const why = production.guard();
+  if (why) {
+    console.log(`\nUpdated. Production is not the active system now, so it was not started: it starts on the new version when you switch to it.\n(${why})`);
+    return;
+  }
+  say("Rebuilding and restarting production on the new version");
+  // A fresh node, so the start runs the new version of these scripts too.
+  const res = spawnSync(process.execPath, [path.join(ROOT, "scripts", "prod.mjs"), "start", "--build"], { cwd: ROOT, stdio: "inherit" });
+  if (res.status !== 0) fail(`The new version did not start (see above).${saved ? ` Production's data from just before the update is in backup ${saved}.` : ""}`);
+};
+
+// ---------------------------------------------------------------------------
+// owner: the company owner (public.owners, created by the owner split migration)
+// ---------------------------------------------------------------------------
+const owner = (phoneArg) => {
+  const phone = normalisePhone(phoneArg);
+  if (!phone) fail("Use: npm run prod -- owner <mobile number> (the 10-digit number the owner logs in with).");
+  if (!dbRunning(production)) fail("Production is not running. Start it first: npm run prod -- start");
+  // As the database owner (postgres), from this computer only: Console 1 cannot change it.
+  const ready = psql(production, "select to_regclass('public.owners') is not null;", { rows: true }).trim();
+  if (ready !== "t") {
+    console.log("Recording the company owner is available after the next update.");
+    return;
+  }
+  const id = psql(production, `select id from public.profiles where phone = ${sqlText(phone)};`, { rows: true }).trim().split(/\r?\n/)[0] ?? "";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) fail(`No account with the number ${showPhone(phone)} yet. Log in once with it (website or app), then run this again.`);
+  psql(production, `insert into public.owners (user_id) select ${sqlText(id)} where not exists (select 1 from public.owners where user_id = ${sqlText(id)});`);
+  console.log(`Recorded ${showPhone(phone)} as the company owner.`);
+};
+
+const USAGE = `Use: npm run prod -- <command>
+  start [--build]   stop   status   backup   restore [name]   watch   update
+  owner <phone>     app-keys   app-env   publish-app customer|delivery <link or .apk file>
+See the list at the top of scripts/prod.mjs and infra/production/README.md.`;
+
+if (isMain(import.meta.url)) {
+  await main(async () => {
+    const [command, ...flags] = process.argv.slice(2);
+    if (!command) return console.log(USAGE);
+    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "app-keys", "app-env", "publish-app"].includes(command))
+      fail(`Unknown command "${command}".\n${USAGE}`);
+    const sys = openSystem(production);
+    if (await runCommand(sys, command, flags)) return;
+    // The whole update holds production's busy mark; its own start --build carries it on.
+    if (command === "update") return withBusy(production.files.busy, "update", () => update(sys), { who: production.title });
+    if (command === "owner") return owner(flags[0]);
+  });
+}

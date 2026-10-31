@@ -67,13 +67,26 @@ playwright-report/
 # python bytecode
 __pycache__/
 
-# test environment (scripts/test-env.mjs)
-.next-test/
-infra/test-env/.workdir/
-infra/test-env/.logs/
-infra/test-env/backups/
-infra/test-env/apps/
-infra/test-env/testers.csv
-infra/test-env/test-env.env
+# photo finder and photo check workspaces
 photo-finder/
 photo-check/
+
+# The Next.js build folders of the systems on the owner's computer (NEXT_DIST_DIR=.next-<name>;
+# also in a system's own code copy, which shares this file).
+.next-*/
+
+# The private files of a system kept under infra/<system>/ (production's in infra/production):
+# settings, keys and the generated Supabase project, logs, backups, published apps and lists of
+# people. Only the committed examples (*.example.*) are tracked there.
+infra/*/*.env
+infra/*/*.csv
+!infra/*/*.example.*
+infra/*/.workdir/
+infra/*/.logs/
+infra/*/backups/
+infra/*/apps/
+
+# The systems switch (scripts/systems.mjs): the attached parts, the active system, a running switch
+systems.local.json
+.active-system
+.switching
