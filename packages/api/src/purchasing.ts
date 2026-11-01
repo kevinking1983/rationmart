@@ -130,6 +130,25 @@ const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promis
 const PRODUCT = "products(name, unit_label, item_code)";
 
 /** Buying stock (admins): suppliers, purchase orders, receiving, claims, suggestions, scorecard. */
+export interface ReceiveResult {
+  status: PurchaseOrderStatus;
+  price_alerts: { product_id: string; from: number; to: number }[];
+  claims: number;
+  /** Each received item's delivery ID (IN-<store>-<YYMM>-<n>). */
+  influx: { product_id: string; influx_id: string }[];
+}
+
+/** One delivery received on a purchase order (admin_purchase_receipts). */
+export interface PurchaseReceipt {
+  id: string;
+  received_at: string;
+  bill_reference: string | null;
+  days_late: number | null;
+  note: string | null;
+  received_by: string | null;
+  lines: { line_id: string; product_id: string; name: string; unit_label: string; received: number; rejected: number; unit_price: number | null; batch_code: string | null; expiry: string | null; influx_id: string | null }[];
+}
+
 export interface BillPhotoRow {
   id: string;
   purchase_order_id: string;
@@ -186,8 +205,10 @@ export const createPurchasingApi = (client: Client) => ({
     save: (id: string | null, supplierId: string, storeId: string, lines: { product_id: string; quantity: number; unit_price?: number | null }[], expectedAt?: string | null, notes?: string | null) =>
       ok(client.rpc("admin_save_purchase_order", { p_id: id ?? undefined, p_supplier_id: supplierId, p_store_id: storeId, p_lines: lines as unknown as Json, p_expected_at: expectedAt || undefined, p_notes: notes || undefined })) as Promise<string>,
     setStatus: (id: string, status: "sent" | "cancelled" | "received") => ok(client.rpc("admin_set_purchase_order_status", { p_id: id, p_status: status })),
-    receive: async (id: string, lines: ReceiveLineInput[], billReference?: string, note?: string): Promise<{ status: PurchaseOrderStatus; price_alerts: { product_id: string; from: number; to: number }[]; claims: number }> =>
-      (await ok(client.rpc("admin_receive_purchase_order", { p_id: id, p_lines: lines as unknown as Json, p_bill_reference: billReference || undefined, p_note: note || undefined }))) as unknown as { status: PurchaseOrderStatus; price_alerts: { product_id: string; from: number; to: number }[]; claims: number },
+    receive: async (id: string, lines: ReceiveLineInput[], billReference?: string, note?: string): Promise<ReceiveResult> =>
+      (await ok(client.rpc("admin_receive_purchase_order", { p_id: id, p_lines: lines as unknown as Json, p_bill_reference: billReference || undefined, p_note: note || undefined }))) as unknown as ReceiveResult,
+    /** Each delivery received on the order, with its lines' Influx IDs. */
+    receipts: async (id: string): Promise<PurchaseReceipt[]> => ((await ok(client.rpc("admin_purchase_receipts", { p_po_id: id }))) ?? []) as unknown as PurchaseReceipt[],
   },
 
   claims: {

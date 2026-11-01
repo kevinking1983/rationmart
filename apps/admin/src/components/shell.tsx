@@ -21,7 +21,9 @@ const CONSOLE_NAV: NavGroup[] = [
     items: [
       ["/", "Dashboard"],
       ["/orders", "Orders"],
+      ["/orders/failed", "Failed deliveries"],
       ["/inventory", "Inventory"],
+      ["/inventory/registers", "Registers"],
       ["/inventory/default-lists", "Default lists"],
       ["/stock", "Stock register"],
       ["/stock/batches", "Batches and expiry"],

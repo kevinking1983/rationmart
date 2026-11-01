@@ -87,11 +87,47 @@ export interface SupportRefund {
   created_at: string;
 }
 
+/** What an approval is for: a refund, or a request from a ticket (0052). */
+export type ApprovalKind = "refund" | "failed_delivery" | "missing_items" | "stock_left";
+
+export const APPROVAL_KIND_LABEL: Record<ApprovalKind, string> = {
+  refund: "Refund",
+  failed_delivery: "Failed delivery",
+  missing_items: "Missing items",
+  stock_left: "Stock left",
+};
+
+/** The request's own facts (support_approvals.details); movement_ids once it is made. */
+export interface ApprovalDetails {
+  order_id?: string;
+  order_number?: string;
+  order_total?: number;
+  /** failed_delivery */
+  prepaid?: number;
+  reason?: "customer_not_responding" | "problem_on_the_way";
+  goods?: "back_in_stock" | "lost";
+  status?: string;
+  /** missing_items */
+  lines?: { order_item_id: string; product_id: string; name: string; unit_label: string; quantity: number; amount: number }[];
+  /** stock_left */
+  store_id?: string;
+  product_id?: string;
+  product?: string;
+  seen?: number;
+  counted?: number;
+  change?: number;
+  raised_by?: string;
+  movement_ids?: string[];
+}
+
 export interface Approval {
   id: string;
   ticket_id: string;
+  kind: ApprovalKind;
+  details: ApprovalDetails;
   amount: number;
-  destination: RefundDestination;
+  /** Refunds and missing items only. */
+  destination: RefundDestination | null;
   items: TicketItem[];
   reference: string | null;
   rules: string[];
@@ -208,7 +244,7 @@ export const createSupportApi = (client: Client) => ({
     return (data ?? []) as Ticket[];
   },
 
-  get: async (id: string): Promise<{ ticket: Ticket; messages: TicketMessage[]; refunds: SupportRefund[]; orderChanges: OrderChangeLine[] } | null> => {
+  get: async (id: string): Promise<{ ticket: Ticket; messages: TicketMessage[]; refunds: SupportRefund[] } | null> => {
     const [t, m, r] = await Promise.all([
       client.from("support_tickets").select(TICKET_COLUMNS).eq("id", id).maybeSingle(),
       client.from("support_messages").select("id, ticket_id, author_id, author_kind, body, internal, attachments, created_at").eq("ticket_id", id).order("created_at"),
@@ -219,7 +255,7 @@ export const createSupportApi = (client: Client) => ({
     if (r.error) throw r.error;
     if (!t.data) return null;
     const ticket = t.data as Ticket;
-    return { ticket, messages: (m.data ?? []) as TicketMessage[], refunds: (r.data ?? []) as unknown as SupportRefund[], orderChanges: await ticketOrderChanges(client, ticket) };
+    return { ticket, messages: (m.data ?? []) as TicketMessage[], refunds: (r.data ?? []) as unknown as SupportRefund[] };
   },
 
   reply: async (userId: string, ticketId: string, body: string, photos: { body: Blob | ArrayBuffer; contentType: string }[] = []): Promise<void> => {
@@ -301,6 +337,7 @@ export const createSupportDeskApi = (client: Client) => ({
       items: (items.data ?? []) as TicketItem[],
       refunds: (refunds.data ?? []) as unknown as SupportRefund[],
       approvals: (approvals.data ?? []) as unknown as Approval[],
+      /** Order changes made from this ticket before 0052 (read only). */
       orderEdits: (orderEdits.data ?? []) as unknown as OrderEdit[],
       actions: (actions.data ?? []) as unknown as TicketAction[],
       order,
@@ -379,33 +416,33 @@ export const createSupportDeskApi = (client: Client) => ({
   },
 
   /**
-   * Prepare a change to the ticket's order (fewer units of its lines; 0 removes a line). Nothing
-   * changes until an admin approves it in Approvals.
+   * A delivery that failed (the order picked up or on its way): why, and what happened to the
+   * goods. An admin approves it in Approvals (an admin's own is made at once): the order is
+   * cancelled as a failed delivery, prepaid money goes back, and the stock register follows.
    */
-  proposeOrderEdit: async (ticketId: string, lines: { item_id: string; quantity: number }[], note?: string): Promise<string> => {
-    const { data, error } = await client.rpc("support_propose_order_edit", { p_ticket_id: ticketId, p_lines: lines as unknown as Json, p_note: note || undefined });
+  requestFailedDelivery: async (ticketId: string, reason: "customer_not_responding" | "problem_on_the_way", goods: "back_in_stock" | "lost", note?: string): Promise<RequestResult> => {
+    const { data, error } = await client.rpc("support_request_failed_delivery", { p_ticket_id: ticketId, p_reason: reason, p_goods: goods, p_note: note || undefined });
     if (error) throw error;
-    return data as string;
+    return data as unknown as RequestResult;
   },
 
-  withdrawOrderEdit: async (editId: string): Promise<void> => {
-    const { error } = await client.rpc("support_withdraw_order_edit", { p_edit_id: editId });
+  /** Items missing from a delivered order: approved, they are refunded and go back into the stock register. The order is not changed. */
+  requestMissingItems: async (ticketId: string, items: TicketItem[], destination: RefundDestination, note?: string, reference?: string): Promise<RequestResult> => {
+    const { data, error } = await client.rpc("support_request_missing_items", {
+      p_ticket_id: ticketId, p_items: items as unknown as Json, p_destination: destination, p_note: note || undefined, p_reference: reference || undefined,
+    });
     if (error) throw error;
+    return data as unknown as RequestResult;
   },
 
-  orderEdits: async (status: OrderEdit["status"] = "pending"): Promise<(OrderEdit & { support_tickets: { ticket_number: string; category: string } | null })[]> => {
-    const { data, error } = await client.from("support_order_edits").select("*, support_tickets(ticket_number, category)").eq("status", status).order("created_at").limit(200);
+  /** The stock left of an item at the ticket's location, as counted: approved, the difference is recorded as stock lost or found. */
+  requestStockLeft: async (ticketId: string, productId: string, quantityLeft: number, note?: string): Promise<RequestResult> => {
+    const { data, error } = await client.rpc("support_request_stock_left", { p_ticket_id: ticketId, p_product_id: productId, p_quantity_left: quantityLeft, p_note: note || undefined });
     if (error) throw error;
-    return (data ?? []) as unknown as (OrderEdit & { support_tickets: { ticket_number: string; category: string } | null })[];
+    return data as unknown as RequestResult;
   },
 
-  /** Admins: approve (the order changes now, silently) or reject a prepared order change. */
-  decideOrderEdit: async (editId: string, approve: boolean, note?: string): Promise<void> => {
-    const { error } = await client.rpc("admin_decide_order_edit", { p_edit_id: editId, p_approve: approve, p_note: note || undefined });
-    if (error) throw error;
-  },
-
-  /** Admins: approve (optionally a lower amount, paise) or reject. */
+  /** Admins: approve (a refund or missing items: optionally a lower amount, paise) or reject. */
   decide: async (approvalId: string, approve: boolean, amount?: number, note?: string): Promise<void> => {
     const { error } = await client.rpc("support_decide_approval", { p_approval_id: approvalId, p_approve: approve, p_amount: amount, p_note: note || undefined });
     if (error) throw error;
@@ -478,7 +515,7 @@ export interface OrderChangeLine {
   to: number;
 }
 
-/** An order change prepared by support from a ticket, waiting for (or decided by) an admin. */
+/** An order change support prepared from a ticket before 0052 (kept for reading; tickets no longer change orders). */
 export interface OrderEdit {
   id: string;
   ticket_id: string;
@@ -494,19 +531,16 @@ export interface OrderEdit {
   created_at: string;
 }
 
-/** What this ticket changed in its order (the customer's preview; their order keeps showing the original). */
-const ticketOrderChanges = async (client: Client, ticket: Ticket): Promise<OrderChangeLine[]> => {
-  if (!ticket.order_id) return [];
-  const { data, error } = await client.from("order_customer_copies").select("edits").eq("order_id", ticket.order_id).maybeSingle();
-  if (error) throw error;
-  const edits = ((data?.edits ?? []) as unknown as { ticket_id: string; lines: OrderChangeLine[] }[]).filter((e) => e.ticket_id === ticket.id);
-  return edits.flatMap((e) => e.lines);
-};
+/** A request from a ticket: waiting for an admin, or (an admin's own) made at once. */
+export interface RequestResult {
+  status: "approval_required" | "done";
+  approval_id: string;
+}
 
 export interface StockChangeInput {
   product_id: string;
-  /** In: intake, return. Out: outtake, damage. count: set to the counted quantity. transfer: to to_store. */
-  kind: "intake" | "return" | "outtake" | "damage" | "count" | "transfer";
+  /** In: intake, return. Out: outtake, damage. transfer: to to_store. (The stock left after a count is requestStockLeft.) */
+  kind: "intake" | "return" | "outtake" | "damage" | "transfer";
   quantity: number;
   /** What happened; required from support agents, optional for admins. */
   note?: string;
@@ -580,7 +614,7 @@ export const describeSupportError = (e: unknown): string => {
     ITEM_ALREADY_REFUNDED: "Some of these items have already been refunded.",
     ORIGINAL_NOT_AVAILABLE: "This order was not paid online. Refund to the wallet, or by manual transfer with a reference.",
     REFERENCE_REQUIRED: "Enter the bank or UPI transfer reference.",
-    SELF_APPROVAL: "Someone else must approve a refund you asked for.",
+    SELF_APPROVAL: "Someone else must approve what you asked for.",
     INVALID_TRANSITION: "That is not possible in the ticket's current state.",
     NOT_AN_AGENT: "Tickets can only be assigned to support agents or admins.",
     NOT_ASSIGNED: "Only the agent this ticket is assigned to (or an admin) can change stock from it.",
@@ -589,10 +623,13 @@ export const describeSupportError = (e: unknown): string => {
     STOCK_BELOW_RESERVED: `Open orders hold ${m.split(":")[1] ?? "some"} of this product, more than the stock would be.`,
     INVALID_QUANTITY: "Stock cannot go below 0.",
     BAD_REQUEST: "Check the details: product, quantity and a note are needed.",
-    EDIT_PENDING: "An order change for this ticket is already waiting for approval.",
-    INVALID_CHANGE: "Only lower quantities of the order's items (0 removes an item).",
-    ORDER_WOULD_BE_EMPTY: "That would remove every item. Cancel or refund the order instead.",
-    STALE_EDIT: "The order has changed since this was prepared. Reject it and prepare it again.",
+    REQUEST_PENDING: "The same request is already waiting for an admin.",
+    NOT_OUT_FOR_DELIVERY: "Only an order picked up or out for delivery can be a failed delivery.",
+    NOT_DELIVERED: "Missing items are for delivered orders. For an order not delivered yet, cancel it or mark a failed delivery.",
+    ORDER_CHANGED: "The order has changed since this was asked (delivered, cancelled or already recorded). Reject it.",
+    COUNT_MATCHES: "That is what the stock register shows already: nothing to change.",
+    USE_STOCK_LEFT: "To set the stock left after a count, use Stock left: an admin approves it.",
+    BATCH_USED: "Those units have gone out since.",
   };
   return map[code] ?? m;
 };

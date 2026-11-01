@@ -6,12 +6,13 @@ import Link from "next/link";
 import { Badge, Card, Spinner, fmtTime } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, qk, reports } from "@/lib/api";
-import { useAuth } from "@/stores/auth";
+import { isAdmin, useAuth } from "@/stores/auth";
 import { STATUS_LABEL } from "@ration/api";
 import { formatInr } from "@ration/shared";
 
 export default function DashboardPage() {
   const storeId = useAuth((s) => s.storeId);
+  const profile = useAuth((s) => s.profile);
   // A built-in extension may serve the numbers while its filter is on (src/extension).
   const source = useStatsSource();
   const stats = useQuery({
@@ -40,6 +41,13 @@ export default function DashboardPage() {
           {tiles.map(([l, v]) => <div key={l} className="rounded-card border border-border bg-surface p-4"><p className="text-xs uppercase tracking-wide text-muted">{l}</p><p className="mt-1 text-2xl font-bold">{v}</p></div>)}
         </div>
       )}
+      {stats.data && stats.data.failed_today !== undefined ? (
+        <p className="text-sm">
+          Failed deliveries today: <b>{stats.data.failed_today}</b>
+          {stats.data.failed_today ? <> · {formatInr(stats.data.failed_value_today ?? 0)} served, no income</> : null}
+          {isAdmin(profile) ? <> · <Link href="/orders/failed" className="font-semibold text-primary">Failed deliveries</Link></> : null}
+        </p>
+      ) : null}
       <Card title="Live orders" actions={<Link href="/orders" className="text-sm font-semibold text-primary">Open board</Link>}>
         {active.isLoading ? <Spinner /> : active.data?.length ? (
           <ul className="divide-y divide-divider">

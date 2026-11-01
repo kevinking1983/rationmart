@@ -28,7 +28,10 @@ export default function MarginPage() {
   });
   if (!adminUser) return <p className="text-muted">Only admins see this report.</p>;
   const r = rep.data;
-  const totals = (r?.stores ?? []).reduce((t, s) => ({ orders: t.orders + s.orders, sales: t.sales + s.item_sales, margin: t.margin + s.gross_margin, refunds: t.refunds + s.refunds, writeoffs: t.writeoffs + s.write_offs }), { orders: 0, sales: 0, margin: 0, refunds: 0, writeoffs: 0 });
+  const totals = (r?.stores ?? []).reduce(
+    (t, s) => ({ orders: t.orders + s.orders, sales: t.sales + s.item_sales, margin: t.margin + s.gross_margin, refunds: t.refunds + s.refunds, writeoffs: t.writeoffs + s.write_offs, failed: t.failed + (s.served_no_income ?? 0) }),
+    { orders: 0, sales: 0, margin: 0, refunds: 0, writeoffs: 0, failed: 0 },
+  );
 
   return (
     <div className="space-y-4">
@@ -47,14 +50,15 @@ export default function MarginPage() {
       {rep.error ? <p className="text-sm text-danger">{describeError(rep.error)}</p> : null}
       {!r ? <Spinner /> : (
         <>
-          <div className="grid gap-3 sm:grid-cols-5">
+          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <Card><p className="text-xs text-muted">Delivered orders</p><p className="text-2xl font-bold">{totals.orders}</p></Card>
             <Card><p className="text-xs text-muted">Item sales</p><p className="text-2xl font-bold">{formatInr(totals.sales)}</p></Card>
             <Card><p className="text-xs text-muted">Gross margin</p><p className="text-2xl font-bold">{formatInr(totals.margin)}</p></Card>
             <Card><p className="text-xs text-muted">Refunds and credits</p><p className="text-2xl font-bold">{formatInr(totals.refunds)}</p></Card>
             <Card><p className="text-xs text-muted">Written off</p><p className="text-2xl font-bold">{formatInr(totals.writeoffs)}</p></Card>
+            <Card><p className="text-xs text-muted">Served, no income (failed deliveries)</p><p className="text-2xl font-bold">{formatInr(totals.failed)}</p></Card>
           </div>
-          <Table head={["Location", "Orders", "Avg. order", "Item sales", "Cost", "Margin", "Margin %", "Cost known for", "Fees", "Discounts", "Refunds", "Written off"]}>
+          <Table head={["Location", "Orders", "Avg. order", "Item sales", "Cost", "Margin", "Margin %", "Cost known for", "Fees", "Discounts", "Refunds", "Written off", "Served, no income"]}>
             {r.stores.map((s) => (
               <tr key={s.store_id}>
                 <td className="px-3 py-2 font-medium">{s.name}<span className="block text-xs text-muted">{s.code}</span></td>
@@ -69,9 +73,10 @@ export default function MarginPage() {
                 <td className="px-3 py-2">{formatInr(s.discounts)}</td>
                 <td className="px-3 py-2">{formatInr(s.refunds)}</td>
                 <td className="px-3 py-2">{formatInr(s.write_offs)}</td>
+                <td className="px-3 py-2">{s.failed_orders ? <>{formatInr(s.served_no_income ?? 0)}<span className="block text-xs text-muted">{s.failed_orders} failed</span></> : "—"}</td>
               </tr>
             ))}
-            {!r.stores.length ? <tr><td colSpan={12} className="px-3 py-6 text-center text-muted">No delivered orders in this period.</td></tr> : null}
+            {!r.stores.length ? <tr><td colSpan={13} className="px-3 py-6 text-center text-muted">No delivered orders in this period.</td></tr> : null}
           </Table>
           <div className="grid gap-4 lg:grid-cols-2">
             {([["Most margin", r.top_items], ["Least margin", r.bottom_items]] as const).map(([title, rows]) => (
@@ -84,7 +89,7 @@ export default function MarginPage() {
               </Card>
             ))}
           </div>
-          <Definitions keys={["orders", "item_sales", "fees", "discounts", "cogs", "gross_margin", "refunds", "write_offs"]} />
+          <Definitions keys={["orders", "item_sales", "fees", "discounts", "cogs", "gross_margin", "refunds", "write_offs", "served_no_income"]} />
         </>
       )}
     </div>

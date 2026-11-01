@@ -520,73 +520,17 @@ begin
   raise notice 'hold_until OK';
 end $$;
 
--- 7. Support prepares an order change on a ticket; it happens only when an admin approves it. The
--- ticket's log keeps the order before and after; nothing goes to the held admin log.
+-- 7. Support tickets no longer change orders (0052): the order-change functions are gone. A missing
+-- item is a refund with stock lines and a failed delivery a cancellation, both approved by an admin
+-- (supabase/tests/stock-rules.sql); neither writes to the held admin log.
 do $$
-declare
-  v_admin uuid := (select id from public.profiles where phone = '919999900099');
-  v_agent uuid := (select id from public.profiles where phone = '919999900096');
-  v_user uuid := (select id from public.profiles where phone = '919999900001');
-  v_store uuid := (select id from public.stores where code = 'RC01');
-  v_addr uuid := (select id from public.addresses where user_id = (select id from public.profiles where phone = '919999900001') order by created_at limit 1);
-  v_dal uuid := (select id from public.products where slug = 'toor-dal');
-  v_milk uuid := (select id from public.products where slug = 'toned-milk');
-  v_order uuid;
-  v_number text;
-  v_line uuid;
-  v_ticket uuid;
-  v_edit uuid;
-  v_q0 integer;
-  v_total bigint;
-  v_held bigint := (select count(*) from import_hold.admin_order_log);
-  v jsonb;
 begin
-  perform set_config('request.jwt.claim.sub', v_admin::text, true);
-  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 2), jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod')->>'order_id')::uuid;
-  v_number := (select order_number from public.orders where id = v_order);
-  perform public.advance_order(v_order, 'delivered', v_admin, null);
-  select quantity into v_q0 from public.inventory where store_id = v_store and product_id = v_milk;
-  v_line := (select id from public.order_items where order_id = v_order and product_id = v_milk);
-  insert into public.support_tickets (ticket_number, user_id, order_id, category, first_response_due)
-  values ('TEST-SPLIT-01', v_user, v_order, 'missing_item', now() + interval '1 hour') returning id into v_ticket;
-  perform set_config('request.jwt.claim.sub', v_agent::text, true);
-  v_edit := public.support_propose_order_edit(v_ticket, jsonb_build_array(jsonb_build_object('item_id', v_line, 'quantity', 1)), 'one milk missing');
-  if (select quantity from public.order_items where id = v_line) <> 2 or (select status from public.support_tickets where id = v_ticket) <> 'waiting_approval' then
-    raise exception 'a prepared change must wait for an admin';
+  if to_regprocedure('public.support_propose_order_edit(uuid, jsonb, text)') is not null
+     or to_regprocedure('public.support_withdraw_order_edit(uuid)') is not null
+     or to_regprocedure('public.admin_decide_order_edit(uuid, boolean, text)') is not null then
+    raise exception 'ticket order changes should be gone';
   end if;
-  begin
-    perform public.admin_decide_order_edit(v_edit, true);
-    raise exception 'expected FORBIDDEN';
-  exception when others then
-    if sqlerrm <> 'FORBIDDEN' then raise; end if;
-  end;
-  perform set_config('request.jwt.claim.sub', v_admin::text, true);
-  v_total := (select total from public.orders where id = v_order);
-  perform public.admin_decide_order_edit(v_edit, true, 'checked the photo');
-  if (select quantity::text || '/' || original_quantity || '/' || change from public.order_items where id = v_line) <> '1/2/reduced'
-     or (select total from public.orders where id = v_order) <> v_total - (select unit_price from public.order_items where id = v_line) then
-    raise exception 'approved change not made: %', (select to_jsonb(i) from public.order_items i where id = v_line);
-  end if;
-  if (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 1
-     or not exists (select 1 from public.stock_movements where reference = v_number and kind = 'return' and quantity = 1 and note = 'Support ticket TEST-SPLIT-01') then
-    raise exception 'approved change did not put the milk back naming the ticket';
-  end if;
-  v := (select details from public.support_actions where ticket_id = v_ticket and kind = 'order_edit_decided');
-  if not (v->>'approved')::boolean or v->>'order_number' <> v_number or not (v->>'stock_register_updated')::boolean
-     or (select (x->>'quantity')::int from jsonb_array_elements(v->'before'->'items') x where (x->>'id')::uuid = v_line) <> 2
-     or (select (x->>'quantity')::int from jsonb_array_elements(v->'after'->'items') x where (x->>'id')::uuid = v_line) <> 1 then
-    raise exception 'the ticket log should keep the order before and after: %', v;
-  end if;
-  if (select count(*) from import_hold.admin_order_log) <> v_held then raise exception 'an approval wrote to the held admin log'; end if;
-  -- the customer keeps seeing the order as placed; the ticket is open again
-  if (select (x->>'quantity')::int from public.order_customer_copies c, jsonb_array_elements(c.snapshot->'items') x where c.order_id = v_order and (x->>'id')::uuid = v_line) <> 2
-     or (select e->>'ticket_number' from public.order_customer_copies c, jsonb_array_elements(c.edits) e where c.order_id = v_order) <> 'TEST-SPLIT-01'
-     or (select status from public.support_tickets where id = v_ticket) <> 'open'
-     or (select status from public.support_order_edits where id = v_edit) <> 'approved' then
-    raise exception 'customer copy, ticket preview or ticket status wrong';
-  end if;
-  perform set_config('request.jwt.claim.sub', '', true);
-  raise notice 'support order changes OK';
+  raise notice 'no ticket order changes OK';
 end $$;
 
 -- 8. Item IDs and the B2B GSTIN rule

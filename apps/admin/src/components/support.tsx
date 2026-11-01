@@ -1,6 +1,6 @@
 "use client";
 
-import type { Ticket } from "@ration/api";
+import { FAILED_GOODS_LABEL, FAILED_REASON_LABEL, type Approval, type FailedGoods, type FailedReason, type Ticket } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 
@@ -11,6 +11,21 @@ import { Spinner } from "./ui";
 export const SOURCE_LABEL: Record<Ticket["source"], string> = { app: "App", web: "Website", phone: "Phone", whatsapp: "WhatsApp", email: "Email" };
 export const PRIORITY_LABEL: Record<Ticket["priority"], string> = { normal: "Normal", high: "High", urgent: "Urgent" };
 export const DESTINATION_LABEL: Record<string, string> = { wallet: "RATION wallet", original: "Original payment method", manual: "Manual transfer (bank/UPI)" };
+
+/** What a request asks for, in a line (refunds show their amount and destination). */
+export const requestSummary = (a: Pick<Approval, "kind" | "details" | "destination">): string => {
+  const d = a.details;
+  switch (a.kind) {
+    case "failed_delivery":
+      return `Failed delivery · ${FAILED_REASON_LABEL[d.reason as FailedReason] ?? d.reason} · goods ${(FAILED_GOODS_LABEL[d.goods as FailedGoods] ?? d.goods ?? "").toLowerCase()}${d.order_number ? ` · #${d.order_number}` : ""}`;
+    case "missing_items":
+      return `Missing items · ${(d.lines ?? []).map((l) => `${l.quantity} × ${l.name}`).join(", ")} · refund to ${DESTINATION_LABEL[a.destination ?? ""] ?? a.destination}`;
+    case "stock_left":
+      return `Stock left · ${d.product}: counted ${d.counted}, register showed ${d.seen} (${(d.change ?? 0) > 0 ? "found +" : "lost "}${d.change})`;
+    default:
+      return DESTINATION_LABEL[a.destination ?? ""] ?? a.destination ?? "";
+  }
+};
 
 export const textarea = "w-full rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary";
 

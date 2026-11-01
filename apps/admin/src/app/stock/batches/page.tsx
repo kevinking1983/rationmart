@@ -1,6 +1,6 @@
 "use client";
 
-import type { StockBatchRow } from "@ration/api";
+import { STOCK_KIND_LABEL, type StockBatchRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -42,6 +42,7 @@ function Trace({ batch, onClose }: { batch: StockBatchRow; onClose: () => void }
             <span>Left <b>{b.quantity_left}</b>{b.held ? <> · held out of sale <b>{b.held}</b></> : null}</span>
             <span>Expiry <b>{b.expiry_date ?? "—"}</b></span>
             <span>Received {fmtDate(b.received_at)}{b.reference ? ` · bill ${b.reference}` : ""}</span>
+            {t.batch.influx_id ? <span>Delivery <b className="font-mono">{t.batch.influx_id}</b></span> : null}
             {b.status_reason ? <span className="text-muted">Reason: {b.status_reason}</span> : null}
           </div>
           <div>
@@ -63,7 +64,7 @@ function Trace({ batch, onClose }: { batch: StockBatchRow; onClose: () => void }
           <details>
             <summary className="cursor-pointer font-semibold">Every stock line of this batch ({t.lines.length})</summary>
             <ul className="mt-1 space-y-0.5 text-xs">
-              {t.lines.map((l, i) => <li key={i}>{fmtDate(l.at)} · {l.kind} {l.quantity > 0 ? `+${l.quantity}` : l.quantity}{l.reference ? ` · ${l.reference}` : ""}{l.note ? ` · ${l.note}` : ""}</li>)}
+              {t.lines.map((l, i) => <li key={i}>{fmtDate(l.at)} · {STOCK_KIND_LABEL[l.kind] ?? l.kind} {l.quantity > 0 ? `+${l.quantity}` : l.quantity}{l.influx_id ? ` · ${l.influx_id}` : ""}{l.reference ? ` · ${l.reference}` : ""}{l.note ? ` · ${l.note}` : ""}</li>)}
             </ul>
           </details>
           {b.status !== "written_off" ? (
@@ -97,7 +98,7 @@ export default function BatchesPage() {
   const batches = useQuery({ queryKey: ["batches", storeId, view, days], queryFn: () => admin.batches.list(storeId, { view, days }), enabled: !!storeId });
   const rows = (batches.data ?? []).filter((b) => {
     const q = search.trim().toLowerCase();
-    return !q || `${b.products?.name ?? ""} ${b.products?.item_code ?? ""} ${b.batch_code ?? ""}`.toLowerCase().includes(q);
+    return !q || `${b.products?.name ?? ""} ${b.products?.item_code ?? ""} ${b.batch_code ?? ""} ${b.source?.influx_id ?? ""}`.toLowerCase().includes(q);
   });
   if (!adminUser) return <p className="text-muted">Only admins manage batches and recalls.</p>;
   if (stores.isLoading) return <Spinner />;
@@ -121,18 +122,19 @@ export default function BatchesPage() {
               <option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option>
             </Select>
           ) : <div />}
-          <Field label="Search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Item, item ID or batch" />
+          <Field label="Search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Item, item ID, batch or IN-…" />
         </div>
       </Card>
       {open ? <Trace key={open.id} batch={open} onClose={() => setOpen(null)} /> : null}
       {batches.isLoading ? <Spinner /> : (
-        <Table head={["Item", "Batch", "Expiry", "Left", "Status", "Received", ""]}>
+        <Table head={["Item", "Batch", "Delivery", "Expiry", "Left", "Status", "Received", ""]}>
           {rows.map((b) => {
             const d = daysLeft(b.expiry_date);
             return (
               <tr key={b.id}>
                 <td className="px-3 py-2">{b.products?.name} <span className="block text-xs text-muted">{b.products?.item_code} · {b.products?.unit_label}</span></td>
-                <td className="px-3 py-2 font-mono text-xs">{b.batch_code ?? <span className="text-muted">no batch</span>}</td>
+                <td className="px-3 py-2 font-mono text-xs">{b.batch_code ?? <span className="text-muted">{b.source?.influx_id ? "—" : "no batch"}</span>}</td>
+                <td className="px-3 py-2 font-mono text-xs">{b.source?.influx_id ?? "—"}</td>
                 <td className="px-3 py-2">{b.expiry_date ?? "—"}{d !== null ? <span className={`block text-xs ${d < 0 ? "text-danger" : d <= 3 ? "text-gold-text" : "text-muted"}`}>{d < 0 ? `expired ${-d} day(s) ago` : d === 0 ? "expires today" : `${d} day(s) left`}</span> : null}</td>
                 <td className="px-3 py-2">{b.quantity_left}{b.held ? <span className="block text-xs text-muted">{b.held} held</span> : null}</td>
                 <td className="px-3 py-2"><Badge value={b.status === "active" ? "open" : b.status === "blocked" ? "rejected" : "closed"} label={b.status === "active" ? "In sale" : b.status === "blocked" ? "Blocked" : "Written off"} /></td>
@@ -141,7 +143,7 @@ export default function BatchesPage() {
               </tr>
             );
           })}
-          {batches.isSuccess && !rows.length ? <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">{view === "expiring" ? `Nothing expires within ${days} days.` : view === "blocked" ? "No blocked batches." : "No batches in stock."}</td></tr> : null}
+          {batches.isSuccess && !rows.length ? <tr><td colSpan={8} className="px-3 py-6 text-center text-muted">{view === "expiring" ? `Nothing expires within ${days} days.` : view === "blocked" ? "No blocked batches." : "No batches in stock."}</td></tr> : null}
         </Table>
       )}
     </div>

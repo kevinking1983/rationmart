@@ -10,6 +10,9 @@ export interface DashboardStats {
   low_stock: number | null;
   /** Admins only (null for staff, and when the numbers are limited to a list of orders). */
   customers: number | null;
+  /** Failed deliveries approved today, and their orders' value (served, no income). */
+  failed_today?: number;
+  failed_value_today?: number;
 }
 
 export interface MarginStoreRow {
@@ -30,6 +33,9 @@ export interface MarginStoreRow {
   discounts: number;
   refunds: number;
   write_offs: number;
+  /** Failed deliveries in the period and their orders' value: served, no income. */
+  failed_orders?: number;
+  served_no_income?: number;
   avg_order: number | null;
 }
 
@@ -83,6 +89,113 @@ const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promis
   return data as T;
 };
 
+export type FailedReason = "customer_not_responding" | "problem_on_the_way";
+export type FailedGoods = "back_in_stock" | "lost";
+
+export const FAILED_REASON_LABEL: Record<FailedReason, string> = {
+  customer_not_responding: "Customer not responding",
+  problem_on_the_way: "Problem on the way",
+};
+export const FAILED_GOODS_LABEL: Record<FailedGoods, string> = { back_in_stock: "Back in stock", lost: "Lost" };
+
+/** Failed deliveries in a period (admin_failed_deliveries). Money in paise. */
+export interface FailedDeliveriesReport {
+  from: string;
+  to: string;
+  totals: {
+    orders: number;
+    /** Served, no income. */
+    order_value: number;
+    refunds: number;
+    refunds_online: number;
+    refunds_wallet: number;
+    back_in_stock: number;
+    lost: number;
+    lost_units: number;
+    /** Lost goods at their last cost. */
+    lost_value: number;
+  };
+  reasons: { reason: FailedReason; label: string; orders: number; order_value: number }[];
+  stores: { store_id: string; name: string; code: string; orders: number; order_value: number; refunds: number; lost: number; lost_value: number }[];
+  riders: { rider_id: string | null; name: string | null; orders: number; order_value: number; lost: number }[];
+  orders: {
+    order_id: string;
+    order_number: string;
+    failed_at: string;
+    store: string;
+    rider: string | null;
+    reason: FailedReason;
+    goods: FailedGoods;
+    order_total: number;
+    refund: number;
+    lost_units: number;
+    ticket_id: string | null;
+    ticket_number: string | null;
+    note: string | null;
+  }[];
+}
+
+/** One line of the inward or outward stock register (stock_inward_register / stock_outward_register). */
+export interface StockRegisterLine {
+  movement_id: string;
+  created_at: string;
+  store_id: string;
+  store_code: string;
+  store_name: string;
+  product_id: string;
+  item_code: string | null;
+  product_name: string;
+  unit_label: string;
+  kind: string;
+  /** Signed: in above 0, out below. */
+  quantity: number;
+  recorded_quantity: number;
+  stock_after: number;
+  unit_cost: number | null;
+  influx_id: string | null;
+  reference: string | null;
+  note: string | null;
+  order_id: string | null;
+  order_number: string | null;
+  ticket_id: string | null;
+  ticket_number: string | null;
+  supplier: string | null;
+  po_number: string | null;
+  bill: string | null;
+  /** Out: the deliveries (Influx IDs) the units were taken from. */
+  taken_from: string[] | null;
+  batch_codes: string[] | null;
+  recorded_by: string | null;
+  raised_by: string | null;
+  entered_by: string | null;
+  approved_by: string | null;
+}
+
+/** Opening + in - out = closing per item and location; matches is false where it differs from the stock held. */
+export interface StockNetLine {
+  store_id: string;
+  store_code: string;
+  store_name: string;
+  product_id: string;
+  item_code: string | null;
+  product_name: string;
+  unit_label: string;
+  opening: number;
+  inward: number;
+  outward: number;
+  closing: number;
+  held: number;
+  matches: boolean;
+}
+
+export type RegisterView = "inward" | "outward" | "net";
+export interface RegisterArgs {
+  from: string;
+  to: string;
+  storeId: string | null;
+  productId: string | null;
+}
+
 /** Admin reports with fixed definitions (metric_definitions). */
 export const createReportsApi = (client: Client) => ({
   dashboard: async (storeId?: string | null): Promise<DashboardStats> =>
@@ -92,5 +205,14 @@ export const createReportsApi = (client: Client) => ({
   stockHealth: async (days: number, storeId?: string | null): Promise<StockHealth> =>
     (await ok(client.rpc("admin_stock_health", { p_days: days, p_store_id: storeId ?? undefined }))) as unknown as StockHealth,
   controlRoom: async (): Promise<ControlRoom> => (await ok(client.rpc("admin_control_room"))) as unknown as ControlRoom,
+  failedDeliveries: async (from: string, to: string, storeId?: string | null): Promise<FailedDeliveriesReport> =>
+    (await ok(client.rpc("admin_failed_deliveries", { p_from: from, p_to: to, p_store_id: storeId ?? undefined }))) as unknown as FailedDeliveriesReport,
+  /** The stock registers (read-only). Dates as YYYY-MM-DD, both included. */
+  inward: async (a: RegisterArgs): Promise<StockRegisterLine[]> =>
+    ((await ok(client.rpc("stock_inward_register", { p_from: a.from, p_to: a.to, p_store_id: a.storeId ?? undefined, p_product_id: a.productId ?? undefined }))) ?? []) as unknown as StockRegisterLine[],
+  outward: async (a: RegisterArgs): Promise<StockRegisterLine[]> =>
+    ((await ok(client.rpc("stock_outward_register", { p_from: a.from, p_to: a.to, p_store_id: a.storeId ?? undefined, p_product_id: a.productId ?? undefined }))) ?? []) as unknown as StockRegisterLine[],
+  net: async (a: RegisterArgs): Promise<StockNetLine[]> =>
+    ((await ok(client.rpc("stock_net_register", { p_from: a.from, p_to: a.to, p_store_id: a.storeId ?? undefined, p_product_id: a.productId ?? undefined }))) ?? []) as unknown as StockNetLine[],
   definitions: async (): Promise<MetricDefinition[]> => (await ok(client.from("metric_definitions").select("key, name, definition").order("key"))) as unknown as MetricDefinition[],
 });

@@ -111,6 +111,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/category-covers.sql
       - name: Event sign-up, the ordering switch and app versions
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/event-ordering.sql
+      - name: Stock rules (Influx IDs, failed deliveries, missing items, stock left, registers)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/stock-rules.sql
 
   e2e:
     name: End-to-end on the open-source stack

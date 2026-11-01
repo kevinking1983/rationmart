@@ -105,7 +105,32 @@ function OrderEditor({ po, onDone }: { po: PurchaseOrderRow | null; onDone: (id?
   );
 }
 
-/** Goods arrived: what came, what was rejected, the batch and expiry. */
+/** Each delivery received on the order, with its Influx ID per item (IN-<store>-<YYMM>-<n>). */
+function Receipts({ poId }: { poId: string }) {
+  const receipts = useQuery({ queryKey: ["po-receipts", poId], queryFn: () => purchasing.orders.receipts(poId) });
+  if (!receipts.data?.length) return null;
+  return (
+    <div className="space-y-2">
+      <p className="font-medium">Deliveries received</p>
+      {receipts.data.map((r) => (
+        <div key={r.id} className="rounded-lg border border-border p-2">
+          <p className="text-xs text-muted">{fmtDate(r.received_at)}{r.bill_reference ? ` · bill ${r.bill_reference}` : ""}{r.received_by ? ` · by ${r.received_by}` : ""}{r.days_late && r.days_late > 0 ? ` · ${r.days_late} day(s) late` : ""}</p>
+          <ul className="mt-1 space-y-0.5">
+            {r.lines.map((l) => (
+              <li key={l.line_id} className="flex flex-wrap gap-x-3">
+                <span className="font-mono text-xs font-semibold">{l.influx_id ?? "—"}</span>
+                <span>{l.name} <span className="text-muted">· {l.unit_label}</span></span>
+                <span>{l.received} received{l.rejected ? `, ${l.rejected} rejected` : ""}</span>
+                {l.batch_code ? <span className="text-muted">batch {l.batch_code}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The supplier bill photos kept with this order. */
 function BillPhotos({ poId }: { poId: string }) {
   const photos = useQuery({ queryKey: ["bill-photos", poId], queryFn: () => purchasing.billPhotos.list(poId) });
@@ -123,6 +148,7 @@ function BillPhotos({ poId }: { poId: string }) {
   );
 }
 
+/** Goods arrived: what came, what was rejected, the batch and expiry. */
 function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
   const qc = useQueryClient();
   const open = (po.purchase_order_lines ?? []).filter((l) => l.quantity_received + l.quantity_rejected < l.quantity_ordered);
@@ -175,9 +201,10 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
       if (aiFilled?.id) void ai.decide(aiFilled.id, JSON.stringify(rows) === aiFilled.snapshot ? "accepted" : "edited").catch(() => {});
       setAiFilled(null);
       setError(null);
-      setMessage(`Recorded in the stock register.${res.claims ? ` ${res.claims} claim(s) opened for rejected goods.` : ""}${res.price_alerts.length ? ` ${res.price_alerts.length} price(s) moved more than 5 %: see the supplier scorecard.` : ""}`);
+      setMessage(`Recorded in the stock register${res.influx?.length ? ` as ${res.influx.map((x) => x.influx_id).join(", ")}` : ""}.${res.claims ? ` ${res.claims} claim(s) opened for rejected goods.` : ""}${res.price_alerts.length ? ` ${res.price_alerts.length} price(s) moved more than 5 %: see the supplier scorecard.` : ""}`);
       void qc.invalidateQueries({ queryKey: ["purchase-orders"] });
       void qc.invalidateQueries({ queryKey: ["purchase-order", po.id] });
+      void qc.invalidateQueries({ queryKey: ["po-receipts", po.id] });
     },
     onError: (e) => setError(describeBuyingError(e)),
   });
@@ -307,6 +334,7 @@ export default function PurchaseOrdersPage() {
                 </tr>
               ))}
             </Table>
+            <Receipts poId={po.data.id} />
             <BillPhotos poId={po.data.id} />
             <div className="flex flex-wrap gap-2">
               {po.data.status === "draft" ? <><Button onClick={() => setMode("edit")}>Edit draft</Button><Button variant="accent" loading={status.isPending} onClick={() => status.mutate({ id: po.data!.id, s: "sent" })}>Mark sent</Button></> : null}

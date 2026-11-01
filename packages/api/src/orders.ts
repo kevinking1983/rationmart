@@ -178,8 +178,8 @@ export const createOrdersApi = (client: Client) => ({
 });
 
 /**
- * Orders changed through a customer service ticket keep, for the customer, the items and amounts
- * they placed (order_customer_copies); the ticket shows what changed.
+ * Orders changed through a customer service ticket (before tickets stopped changing orders) keep,
+ * for the customer, the items and amounts they placed (order_customer_copies).
  */
 const asPlaced = async (client: Client, orders: Order[]): Promise<Order[]> => {
   if (!orders.length) return orders;

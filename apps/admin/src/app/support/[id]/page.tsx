@@ -1,8 +1,15 @@
 "use client";
 
 import {
+  APPROVAL_KIND_LABEL,
   APPROVAL_RULE_LABEL,
+  FAILED_GOODS_LABEL,
+  FAILED_REASON_LABEL,
   STATUS_LABEL,
+  STOCK_KIND_LABEL,
+  type Approval,
+  type FailedGoods,
+  type FailedReason,
   TICKET_STATUS_LABEL,
   suggestedRemedy,
   type Order,
@@ -23,7 +30,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { AiSuggestion, useAiFeature } from "@/components/ai";
-import { DESTINATION_LABEL, MAX_PHOTO_BYTES, PHOTO_TYPES, PRIORITY_LABEL, SOURCE_LABEL, TicketPhoto, textarea, useDeskRefs } from "@/components/support";
+import { DESTINATION_LABEL, MAX_PHOTO_BYTES, PHOTO_TYPES, PRIORITY_LABEL, SOURCE_LABEL, TicketPhoto, requestSummary, textarea, useDeskRefs } from "@/components/support";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { CHANNEL_LABEL, KIND_LABEL, PAYMENT_LABEL, admin as adminApi, ai, describeDeskError, desk, qk, supportApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -399,7 +406,7 @@ function RefundForm({ data, suggested, settings, admin, onDone }: { data: Ticket
 function RefundsCard({ data, refs, admin }: { data: TicketData; refs: Refs; admin: boolean }) {
   if (!data.refunds.length && !data.approvals.length) return null;
   return (
-    <Card title="Refunds and approvals" actions={admin && data.approvals.some((a) => a.status === "pending") ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
+    <Card title="Refunds and requests" actions={admin && data.approvals.some((a) => a.status === "pending") ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
       <div className="space-y-3 text-sm">
         {data.refunds.length ? (
           <ul className="space-y-1">
@@ -418,10 +425,10 @@ function RefundsCard({ data, refs, admin }: { data: TicketData; refs: Refs; admi
           <ul className="space-y-2 border-t border-divider pt-2">
             {data.approvals.map((a) => (
               <li key={a.id}>
-                <p className="flex justify-between gap-2"><span><Badge value={a.status} label={a.status === "pending" ? "Waiting for approval" : a.status === "approved" ? "Approved" : "Rejected"} /> {DESTINATION_LABEL[a.destination]}</span><span className="font-semibold">{formatInr(a.amount)}</span></p>
-                <p className="text-xs text-muted">{rulesText(a.rules)} · asked by {refs.agentName(a.requested_by) ?? "an agent"} · {fmtDate(a.created_at)}</p>
+                <p className="flex justify-between gap-2"><span><Badge value={a.status} label={a.status === "pending" ? "Waiting for approval" : a.status === "approved" ? "Approved" : "Rejected"} /> {a.kind === "refund" ? DESTINATION_LABEL[a.destination ?? ""] : requestSummary(a)}</span>{a.kind === "refund" || a.kind === "missing_items" ? <span className="font-semibold">{formatInr(a.amount)}</span> : null}</p>
+                <p className="text-xs text-muted">{a.kind === "refund" ? rulesText(a.rules) : APPROVAL_KIND_LABEL[a.kind]} · asked by {refs.agentName(a.requested_by) ?? "an agent"} · {fmtDate(a.created_at)}</p>
                 {a.note ? <p className="text-xs">“{a.note}”</p> : null}
-                {a.status !== "pending" ? <p className="text-xs">{a.status === "approved" ? `Approved ${formatInr(a.decided_amount ?? a.amount)}` : "Rejected"} by {refs.agentName(a.decided_by) ?? "an admin"}{a.decided_note ? `: ${a.decided_note}` : ""}</p> : null}
+                {a.status !== "pending" ? <p className="text-xs">{a.status === "approved" ? (a.kind === "refund" || a.kind === "missing_items" ? `Approved ${formatInr(a.decided_amount ?? a.amount)}` : "Approved and made") : "Rejected"} by {refs.agentName(a.decided_by) ?? "an admin"}{a.decided_note ? `: ${a.decided_note}` : ""}</p> : null}
               </li>
             ))}
           </ul>
@@ -504,72 +511,139 @@ function CancelOrder({ data, onDone }: { data: TicketData; onDone: () => void })
 const EDIT_STATUS: Record<string, string> = { pending: "Waiting for an admin", approved: "Approved and made", rejected: "Rejected", withdrawn: "Withdrawn" };
 const EDIT_TONE: Record<string, string> = { pending: "pending", approved: "resolved", rejected: "rejected", withdrawn: "closed" };
 
+/** Order changes made from this ticket before tickets stopped changing orders (read only). */
+function OldOrderChanges({ data, refs }: { data: TicketData; refs: Refs }) {
+  if (!data.orderEdits.length) return null;
+  return (
+    <Card title="Order changes (earlier)">
+      <ul className="space-y-2 text-sm">
+        {data.orderEdits.map((e) => (
+          <li key={e.id} className="rounded-lg border border-border p-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge value={EDIT_TONE[e.status]} label={EDIT_STATUS[e.status]} />
+              <span className="text-xs text-muted">by {refs.agentName(e.requested_by) ?? "an agent"} · {fmtDate(e.created_at)}</span>
+            </div>
+            <ul className="mt-1 text-xs">{e.lines.map((l) => <li key={l.item_id}>{l.name} <span className="text-muted">· {l.unit_label}</span>: {l.from} → {l.to === 0 ? "removed" : l.to}</li>)}</ul>
+            {e.decided_note ? <p className="mt-1 text-xs text-muted">{e.decided_note}</p> : null}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted">Tickets no longer change orders: use Missing items or Failed delivery.</p>
+    </Card>
+  );
+}
+
+const OUT_FOR_DELIVERY: string[] = ["picked_up", "out_for_delivery"];
+
 /**
- * Support prepares a change to the ticket's order (fewer units, 0 removes a line). It waits for an
- * admin in Approvals; only then does the order change, on the company side only: the customer keeps
- * seeing the order as placed, and this ticket shows them what changed.
+ * An order that went out but could not be delivered. An admin approves it: the order is cancelled
+ * as a failed delivery, money paid in advance goes back, and the stock register follows the goods.
  */
-function OrderChangeCard({ data, refs, me, admin, onDone }: { data: TicketData; refs: Refs; me: string | null; admin: boolean; onDone: () => void }) {
+function FailedDeliveryCard({ data, admin, onDone }: { data: TicketData; admin: boolean; onDone: () => void }) {
   const o = data.order;
-  const [qty, setQty] = useState<Record<string, string>>({});
+  const [reason, setReason] = useState<FailedReason>("customer_not_responding");
+  const [goods, setGoods] = useState<FailedGoods>("back_in_stock");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const pending = data.orderEdits.find((e) => e.status === "pending");
+  const [done, setDone] = useState<string | null>(null);
+  const pending = data.approvals.some((a) => a.kind === "failed_delivery" && a.status === "pending");
   const closed = ["resolved", "closed"].includes(data.ticket.status);
-  const lines = (o?.order_items ?? []).filter((i) => i.quantity > 0);
-  const changes = lines.filter((i) => qty[i.id] !== undefined && qty[i.id] !== "" && Number(qty[i.id]) !== i.quantity).map((i) => ({ item_id: i.id, quantity: Number(qty[i.id]) }));
-  const propose = useMutation({
+  const send = useMutation({
     mutationFn: () => {
-      if (!changes.length) throw new Error("Change at least one quantity");
-      if (changes.some((c) => !Number.isInteger(c.quantity) || c.quantity < 0)) throw new Error("Quantities are whole numbers, 0 or more");
-      return desk.proposeOrderEdit(data.ticket.id, changes, note.trim());
+      if (!admin && !note.trim()) throw new Error("Write what happened (the admin reads it)");
+      return desk.requestFailedDelivery(data.ticket.id, reason, goods, note.trim());
     },
-    onSuccess: () => { setQty({}); setNote(""); setError(null); onDone(); },
-    onError: (e) => setError(describeDeskError(e)),
+    onSuccess: (r) => { setError(null); setNote(""); setDone(r.status === "done" ? "Done: the order is cancelled as a failed delivery." : "Sent to an admin for approval."); onDone(); },
+    onError: (e) => { setDone(null); setError(describeDeskError(e)); },
   });
-  const withdraw = useMutation({ mutationFn: desk.withdrawOrderEdit, onSuccess: onDone, onError: (e) => setError(describeDeskError(e)) });
-  if (!o) return null;
+  if (!o || (!OUT_FOR_DELIVERY.includes(o.status) && !done)) return null;
   return (
-    <Card title="Order change" actions={admin && pending ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
+    <Card title="Failed delivery" actions={admin && pending ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
       <div className="space-y-3 text-sm">
-        <p className="text-xs text-muted">Prepare what the ticket needs (e.g. a missing item: one fewer). An admin checks the ticket and approves it; only then does the order change. The customer keeps seeing the order as they placed it, and this ticket shows them what changed.</p>
-        {data.orderEdits.length ? (
-          <ul className="space-y-2">
-            {data.orderEdits.map((e) => (
-              <li key={e.id} className="rounded-lg border border-border p-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge value={EDIT_TONE[e.status]} label={EDIT_STATUS[e.status]} />
-                  <span className="text-xs text-muted">by {refs.agentName(e.requested_by) ?? "an agent"} · {fmtDate(e.created_at)}</span>
-                  {e.status === "pending" && (e.requested_by === me || admin) ? (
-                    <Button size="sm" variant="ghost" className="ml-auto" loading={withdraw.isPending} onClick={() => withdraw.mutate(e.id)}>Withdraw</Button>
-                  ) : null}
-                </div>
-                <ul className="mt-1 text-xs">{e.lines.map((l) => <li key={l.item_id}>{l.name} <span className="text-muted">· {l.unit_label}</span>: {l.from} → {l.to === 0 ? "removed" : l.to}</li>)}</ul>
-                {e.note ? <p className="mt-1 text-xs">Note: {e.note}</p> : null}
-                {e.decided_note ? <p className="mt-1 text-xs text-muted">Admin: {e.decided_note}</p> : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {!pending && !closed && lines.length ? (
-          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); propose.mutate(); }}>
-            <table className="w-full text-sm">
-              <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item</th><th>Now</th><th>Should be</th></tr></thead>
-              <tbody className="divide-y divide-divider">
-                {lines.map((i) => (
-                  <tr key={i.id}>
-                    <td className="py-1.5">{i.name} <span className="text-muted">· {i.unit_label}</span></td>
-                    <td>{i.quantity}</td>
-                    <td><input type="number" min={0} max={i.quantity - 1} placeholder={String(i.quantity)} value={qty[i.id] ?? ""} onChange={(e) => setQty({ ...qty, [i.id]: e.target.value })} className="h-8 w-16 rounded border border-border px-2" aria-label={`New quantity of ${i.name}`} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <Field label="Note for the admin" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Photo shows one packet missing" />
-            <Button type="submit" size="sm" loading={propose.isPending} disabled={!changes.length}>Send for approval</Button>
+        <p className="text-xs text-muted">The order went out but could not be delivered. Once an admin approves: the order is cancelled and marked as a failed delivery, money paid in advance goes back (wallet at once, online through the refund queue), and the stock register shows the goods back in stock or lost.</p>
+        {pending ? <p className="rounded bg-accent-tint p-2 text-xs text-gold-text">A failed delivery for this order is waiting for an admin.</p> : null}
+        {!pending && !closed && OUT_FOR_DELIVERY.includes(o.status) ? (
+          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); if (confirm(`Mark order #${o.order_number} as a failed delivery?`)) send.mutate(); }}>
+            <div className="grid grid-cols-2 gap-3">
+              <Select label="Why" value={reason} onChange={(e) => setReason(e.target.value as FailedReason)}>
+                {(Object.keys(FAILED_REASON_LABEL) as FailedReason[]).map((r) => <option key={r} value={r}>{FAILED_REASON_LABEL[r]}</option>)}
+              </Select>
+              <Select label="The goods" value={goods} onChange={(e) => setGoods(e.target.value as FailedGoods)}>
+                {(Object.keys(FAILED_GOODS_LABEL) as FailedGoods[]).map((g) => <option key={g} value={g}>{g === "back_in_stock" ? "Came back: in stock" : "Lost"}</option>)}
+              </Select>
+            </div>
+            <Field label={admin ? "What happened (optional)" : "What happened"} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Called 3 times, no answer; rider brought it back" />
+            <Button type="submit" size="sm" variant="danger" loading={send.isPending}>{admin ? "Cancel as a failed delivery" : "Send for approval"}</Button>
           </form>
         ) : null}
-        {error ? <p className="text-xs text-danger">{error}</p> : null}
+        {error ? <p className="text-xs text-danger">{error}</p> : done ? <p className="text-xs text-success">{done}</p> : null}
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Items missing from a delivered order. An admin approves: the items' value is refunded (the usual
+ * refund limits) and they go back into the stock register (they never left the store). The order
+ * itself is not changed.
+ */
+function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: boolean; onDone: () => void }) {
+  const o = data.order;
+  const lines = (o?.order_items ?? []).filter((i) => i.quantity > 0);
+  const canOriginal = data.payments.some((p) => p.provider === "razorpay" && (p.status === "captured" || p.status === "partially_refunded"));
+  const [qty, setQty] = useState<Record<string, string>>(() => Object.fromEntries(lines.map((i) => [i.id, data.ticket.category === "missing_item" ? String(data.items.find((t) => t.order_item_id === i.id)?.quantity ?? "") : ""])));
+  const [destination, setDestination] = useState<RefundDestination>(data.ticket.refund_preference === "original" && canOriginal ? "original" : "wallet");
+  const [reference, setReference] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const pending = data.approvals.some((a) => a.kind === "missing_items" && a.status === "pending");
+  const closed = ["resolved", "closed"].includes(data.ticket.status);
+  const value = lines.reduce((sum, i) => sum + i.unit_price * (Number(qty[i.id]) || 0), 0);
+  const send = useMutation({
+    mutationFn: () => {
+      const items = [];
+      for (const i of lines) {
+        const n = Number(qty[i.id] || 0);
+        if (!Number.isInteger(n) || n < 0 || n > i.quantity) throw new Error(`Enter 0 to ${i.quantity} for ${i.name}`);
+        if (n > 0) items.push({ order_item_id: i.id, quantity: n });
+      }
+      if (!items.length) throw new Error("Enter how many of which item were missing");
+      if (destination === "manual" && !reference.trim()) throw new Error("Enter the bank or UPI transfer reference");
+      if (!admin && !note.trim()) throw new Error("Write what you checked (the admin reads it)");
+      return desk.requestMissingItems(data.ticket.id, items, destination, note.trim(), reference.trim());
+    },
+    onSuccess: (r) => { setError(null); setNote(""); setDone(r.status === "done" ? `Refunded ${formatInr(value)} and put back in the stock register.` : "Sent to an admin for approval."); onDone(); },
+    onError: (e) => { setDone(null); setError(describeDeskError(e)); },
+  });
+  if (!o || o.status !== "delivered" || !lines.length) return null;
+  return (
+    <Card title="Missing items" actions={admin && pending ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
+      <div className="space-y-3 text-sm">
+        <p className="text-xs text-muted">Items the customer did not get. Once an admin approves, they are refunded and go back into the stock register (they never left the store). The order is not changed.</p>
+        {pending ? <p className="rounded bg-accent-tint p-2 text-xs text-gold-text">Missing items on this ticket are waiting for an admin.</p> : null}
+        {!pending && !closed ? (
+          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); send.mutate(); }}>
+            <ul className="divide-y divide-divider rounded-lg border border-border">
+              {lines.map((i) => (
+                <li key={i.id} className="flex items-center gap-2 px-3 py-1.5">
+                  <span className="min-w-0 flex-1 truncate">{i.name} <span className="text-muted">· ₹{rupees(i.unit_price)} × {i.quantity}</span></span>
+                  <input value={qty[i.id] ?? ""} onChange={(e) => setQty({ ...qty, [i.id]: e.target.value.replace(/\D/g, "") })} placeholder="0" className="h-8 w-14 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label={`Missing ${i.name}`} />
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs">Refund {formatInr(value)}</p>
+            <Select label="Refund to" value={destination} onChange={(e) => setDestination(e.target.value as RefundDestination)}>
+              <option value="wallet">RATION wallet (instant)</option>
+              <option value="original" disabled={!canOriginal}>Original payment method{canOriginal ? "" : " (not paid online)"}</option>
+              <option value="manual">Manual transfer (bank/UPI)</option>
+            </Select>
+            {destination === "manual" ? <Field label="Transfer reference" value={reference} onChange={(e) => setReference(e.target.value)} /> : null}
+            <Field label={admin ? "What you checked (optional)" : "What you checked"} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Photo shows 1 packet; picker confirmed" />
+            <Button type="submit" size="sm" loading={send.isPending} disabled={value <= 0}>{admin ? "Refund and put back in stock" : "Send for approval"}</Button>
+          </form>
+        ) : null}
+        {error ? <p className="text-xs text-danger">{error}</p> : done ? <p className="text-xs text-success">{done}</p> : null}
       </div>
     </Card>
   );
@@ -619,12 +693,13 @@ function ControlsCard({ data, refs, me, onDone }: { data: TicketData; refs: Refs
 // Stock at the ticket's location (RATION dark stores and godowns): the assigned agent or an admin
 // ---------------------------------------------------------------------------
 
-const STOCK_KINDS: { kind: StockChangeInput["kind"]; label: string; hint: string }[] = [
+type StockAction = StockChangeInput["kind"] | "stock_left";
+const STOCK_KINDS: { kind: StockAction; label: string; hint: string }[] = [
   { kind: "intake", label: "Goods received", hint: "Adds to stock" },
   { kind: "return", label: "Returned to stock", hint: "Adds to stock" },
   { kind: "damage", label: "Damaged or expired", hint: "Takes off stock" },
   { kind: "outtake", label: "Sent out (to supplier)", hint: "Takes off stock" },
-  { kind: "count", label: "Physical count", hint: "Sets stock to the counted quantity" },
+  { kind: "stock_left", label: "Stock left (after a count)", hint: "An admin approves it; the difference is recorded as stock lost or found" },
   { kind: "transfer", label: "Move to another location", hint: "Takes off here, adds there" },
 ];
 
@@ -637,7 +712,7 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
   const location = stores.data?.find((s) => s.id === t.store_id);
   const [search, setSearch] = useState("");
   const [product, setProduct] = useState<Product | null>(null);
-  const [f, setF] = useState({ kind: "intake" as StockChangeInput["kind"], quantity: "", note: "", reference: "", cost: "", to: "" });
+  const [f, setF] = useState({ kind: "intake" as StockAction, quantity: "", note: "", reference: "", cost: "", to: "" });
   const [holding, setHolding] = useState<Awaited<ReturnType<typeof desk.ordersHoldingStock>> | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -659,11 +734,29 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
     },
     enabled: !!product && !!t.store_id,
   });
+  const left = useMutation({
+    mutationFn: () => {
+      const quantity = Number(f.quantity);
+      if (!product) throw new Error("Choose the product");
+      if (f.quantity === "" || !Number.isInteger(quantity) || quantity < 0) throw new Error("Enter the stock left, 0 or more");
+      if (!f.note.trim() && !isAdminUser) throw new Error("Write what happened (it is kept in the stock history)");
+      return desk.requestStockLeft(t.id, product.id, quantity, f.note.trim());
+    },
+    onSuccess: (r) => {
+      setError(null);
+      setDone(r.status === "done" ? `Recorded: ${product?.name} is now ${f.quantity} in stock.` : `Sent to an admin: ${f.quantity} left (the register shows ${stock.data?.quantity ?? 0}).`);
+      setF({ ...f, quantity: "", note: "" });
+      void qc.invalidateQueries({ queryKey: ["stock-at"] });
+      onDone();
+    },
+    onError: (e) => { setDone(null); setError(describeDeskError(e)); },
+  });
   const change = useMutation({
     mutationFn: (force: boolean) => {
       const quantity = Number(f.quantity);
       if (!product) throw new Error("Choose the product");
-      if (!Number.isInteger(quantity) || quantity < 0 || (f.kind !== "count" && quantity === 0)) throw new Error("Enter a whole number quantity");
+      if (f.kind === "stock_left") throw new Error("Choose what happened");
+      if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("Enter a whole number quantity");
       if (!f.note.trim() && !isAdminUser) throw new Error("Write what happened (it is kept in the stock history)");
       if (f.kind === "transfer" && !f.to) throw new Error("Choose where the stock goes");
       return desk.stockChange(t.id, {
@@ -706,7 +799,7 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
       {!canChange ? (
         <p className="text-sm text-muted">{closed ? "Reopen the ticket to change stock." : "Only the agent this ticket is assigned to (or an admin) can change stock from it."}</p>
       ) : (
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); change.mutate(false); }}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (f.kind === "stock_left") left.mutate(); else change.mutate(false); }}>
           {product ? (
             <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm">
               <span><b>{product.name}</b> · {product.unit_label}{stock.data ? <span className="text-muted"> · {stock.data.quantity} in stock, {stock.data.reserved} held by open orders</span> : null}</span>
@@ -725,10 +818,10 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <Select label="What happened" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as StockChangeInput["kind"] })}>
+            <Select label="What happened" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as StockAction })}>
               {STOCK_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label}</option>)}
             </Select>
-            <Field label={f.kind === "count" ? "Counted quantity" : "Quantity"} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value.replace(/\D/g, "") })} inputMode="numeric" />
+            <Field label={f.kind === "stock_left" ? "Stock left (counted)" : "Quantity"} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value.replace(/\D/g, "") })} inputMode="numeric" />
           </div>
           <p className="text-xs text-muted">{STOCK_KINDS.find((k) => k.kind === f.kind)?.hint}</p>
           {f.kind === "transfer" ? (
@@ -742,11 +835,13 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
               <Field label="Supplier bill no." value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
               <Field label="Unit cost (₹, optional)" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} inputMode="decimal" />
             </div>
+          ) : f.kind === "stock_left" ? (
+            <p className="text-xs text-muted">The register shows {stock.data?.quantity ?? "…"} now.</p>
           ) : (
             <Field label="Reference (optional)" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
           )}
           <Field label={isAdminUser ? "What happened (optional)" : "What happened"} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Delivery from Sri Traders, checked against the bill" />
-          <Button type="submit" loading={change.isPending && !holding}>Record</Button>
+          <Button type="submit" loading={(change.isPending && !holding) || left.isPending}>{f.kind === "stock_left" && !isAdminUser ? "Send for approval" : "Record"}</Button>
           {holding ? (
             <div className="rounded-lg border border-danger p-3 text-sm">
               <p className="font-semibold">These open orders hold this product:</p>
@@ -773,7 +868,8 @@ const ACTION_LABEL: Record<string, string> = {
   updated: "Updated",
   linked_duplicate: "Closed as a duplicate",
   refunded: "Refund paid",
-  approval_requested: "Refund sent for approval",
+  approval_requested: "Sent for approval",
+  failed_delivery: "Failed delivery recorded",
   approval_decided: "Approval decided",
   cancelled_order: "Order cancelled",
   order_edit_requested: "Order change prepared",
@@ -799,9 +895,13 @@ function actionDetails(a: TicketAction, refs: Refs): string {
     case "refunded":
       return `${money(d.amount)} to ${DESTINATION_LABEL[String(d.destination)] ?? d.destination}${d.approved_by ? `, approved by ${refs.agentName(String(d.approved_by)) ?? "an admin"}` : ""}`;
     case "approval_requested":
-      return `${money(d.amount)} to ${DESTINATION_LABEL[String(d.destination)] ?? d.destination} · ${rulesText(d.rules as string[] | undefined)}`;
+      return d.kind && d.kind !== "refund"
+        ? requestSummary({ kind: d.kind as Approval["kind"], details: d as Approval["details"], destination: (d.destination as Approval["destination"]) ?? null })
+        : `${money(d.amount)} to ${DESTINATION_LABEL[String(d.destination)] ?? d.destination} · ${rulesText(d.rules as string[] | undefined)}`;
+    case "failed_delivery":
+      return `order #${String(d.order_number)} cancelled · ${FAILED_REASON_LABEL[d.reason as FailedReason] ?? d.reason} · goods ${(FAILED_GOODS_LABEL[d.goods as FailedGoods] ?? String(d.goods)).toLowerCase()}`;
     case "approval_decided":
-      return `${d.approved ? `Approved ${money(d.amount)}` : "Rejected"}${d.note ? ` · ${d.note}` : ""}`;
+      return `${d.kind && d.kind !== "refund" ? `${APPROVAL_KIND_LABEL[d.kind as Approval["kind"]] ?? d.kind}: ` : ""}${d.approved ? (d.kind && d.kind !== "refund" && d.kind !== "missing_items" ? "Approved" : `Approved ${money(d.amount)}`) : "Rejected"}${d.note ? ` · ${d.note}` : ""}`;
     case "cancelled_order":
       return typeof d.status === "string" ? `order now ${STATUS_LABEL[d.status as OrderStatus] ?? d.status}` : "";
     case "assigned":
@@ -811,7 +911,7 @@ function actionDetails(a: TicketAction, refs: Refs): string {
     case "stock_change":
       return d.order_number
         ? `order #${String(d.order_number)}: ${(d.lines as { kind: string; quantity: number }[] | undefined)?.map((l) => `${l.kind} ${Math.abs(l.quantity)}`).join(", ") ?? ""}`
-        : `${String(d.kind).replace("_", " ")} ${d.quantity} × ${d.product}, stock now ${d.stock_after}${d.forced ? " (below open orders, confirmed)" : ""}`;
+        : `${STOCK_KIND_LABEL[String(d.kind)] ?? String(d.kind).replace("_", " ")} ${d.quantity} × ${d.product}, stock now ${d.stock_after}${d.forced ? " (below open orders, confirmed)" : ""}`;
     case "order_edit_requested":
       return ((d.lines as { name: string; from: number; to: number }[] | undefined) ?? []).map((l) => `${l.name} ${l.from} → ${l.to}`).join(", ");
     case "order_edit_decided":
@@ -885,7 +985,9 @@ export default function SupportTicketPage() {
             <>
               <RefundForm key={`${t.id}:${t.category}`} data={data} suggested={suggested} settings={settings.data} admin={admin} onDone={refresh} />
               <RefundsCard data={data} refs={refs} admin={admin} />
-              <OrderChangeCard data={data} refs={refs} me={me} admin={admin} onDone={refresh} />
+              <MissingItemsCard key={`m-${t.id}`} data={data} admin={admin} onDone={refresh} />
+              <FailedDeliveryCard key={`f-${t.id}`} data={data} admin={admin} onDone={refresh} />
+              <OldOrderChanges data={data} refs={refs} />
             </>
           ) : null}
           <ControlsCard data={data} refs={refs} me={me} onDone={refresh} />

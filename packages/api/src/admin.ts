@@ -74,6 +74,28 @@ export interface SlotWindowRow {
 
 export type StockKind = "intake" | "outtake" | "return" | "damage";
 
+/** An order in the Console's lists, with its failed-delivery mark (failed_deliveries) when it has one. */
+export type ConsoleOrder = Order & { failed_deliveries?: { reason: string; goods: string } | null };
+
+/** Every kind of stock line, in plain words (stock_movements.kind). */
+export const STOCK_KIND_LABEL: Record<string, string> = {
+  opening: "Opening stock",
+  intake: "Goods received",
+  outtake: "Sent out",
+  sale: "Sale",
+  return: "Customer return",
+  damage: "Damage / write-off",
+  transfer_in: "Transfer in",
+  transfer_out: "Transfer out",
+  count: "Count",
+  adjustment: "Adjustment",
+  failed_return: "Returned from failed delivery",
+  delivery_lost: "Lost in delivery",
+  missing_return: "Missing from order",
+  stock_lost: "Stock lost",
+  stock_found: "Stock found",
+};
+
 export interface StockMovementRow {
   id: string;
   store_id: string;
@@ -84,9 +106,19 @@ export interface StockMovementRow {
   unit_cost: number | null;
   reference: string | null;
   note: string | null;
+  /** IN-<store>-<YYMM>-<n>: goods received and opening stock only. */
+  influx_id: string | null;
+  /** The support ticket the line came from. */
+  ticket_id: string | null;
   created_at: string;
   products: { name: string; unit_label: string } | null;
+  /** Which batches the line moved; each batch's delivery (its Influx ID). */
+  batch_allocations?: { quantity: number; stock_batches: { batch_code: string | null; source: { influx_id: string | null } | null } | null }[];
 }
+
+/** The deliveries an outgoing line was taken from (its batches' Influx IDs). */
+export const takenFrom = (m: Pick<StockMovementRow, "quantity" | "batch_allocations">): string[] =>
+  m.quantity < 0 ? [...new Set((m.batch_allocations ?? []).map((a) => a.stock_batches?.source?.influx_id).filter((x): x is string => !!x))] : [];
 
 export interface CashRow {
   rider_id: string;
@@ -179,13 +211,16 @@ export interface StockBatchRow {
   held: number;
   status_reason: string | null;
   status_at: string | null;
+  /** The delivery or opening line the batch came from (null: the "no batch" pool). */
+  source_movement_id?: string | null;
+  source?: { influx_id: string | null } | null;
   products?: { name: string; unit_label: string; item_code: string | null } | null;
 }
 
 export interface BatchTrace {
-  batch: StockBatchRow & { product: string; unit_label: string; item_code: string | null; store: string };
+  batch: StockBatchRow & { product: string; unit_label: string; item_code: string | null; store: string; influx_id: string | null };
   orders: { order_id: string; order_number: string; status: string; delivered_at: string | null; customer: string | null; phone: string | null; quantity: number }[];
-  lines: { at: string; kind: string; quantity: number; reference: string | null; note: string | null }[];
+  lines: { at: string; kind: string; quantity: number; reference: string | null; note: string | null; influx_id: string | null }[];
 }
 
 export interface StockCheckRow {
@@ -313,13 +348,13 @@ export const invokeAdmin = async <T>(client: Client, name: string, body: Record<
 
 export const createAdminApi = (client: Client) => ({
   orders: {
-    list: async (opts: { storeId?: string; active?: boolean; limit?: number } = {}): Promise<Order[]> => {
-      let q = client.from("orders").select(ORDER_COLUMNS).order("created_at", { ascending: false }).limit(opts.limit ?? 100);
+    list: async (opts: { storeId?: string; active?: boolean; limit?: number } = {}): Promise<ConsoleOrder[]> => {
+      let q = client.from("orders").select(`${ORDER_COLUMNS}, failed_deliveries(reason, goods)`).order("created_at", { ascending: false }).limit(opts.limit ?? 100);
       if (opts.storeId) q = q.eq("store_id", opts.storeId);
       if (opts.active) q = q.in("status", ["placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery"]);
       const { data, error } = await q;
       if (error) throw error;
-      return (data ?? []) as unknown as Order[];
+      return (data ?? []) as unknown as ConsoleOrder[];
     },
     advance: async (orderId: string, status: OrderStatus, note?: string): Promise<void> => {
       const { error } = await client.rpc("staff_advance_order", { p_order_id: orderId, p_status: status, p_note: note ?? undefined });
@@ -496,7 +531,9 @@ export const createAdminApi = (client: Client) => ({
   stock: {
     /** Latest register entries at a location (optionally for one product). */
     movements: async (storeId: string, productId?: string, limit = 200): Promise<StockMovementRow[]> => {
-      let q = client.from("stock_movements").select("id, store_id, product_id, kind, quantity, quantity_after, unit_cost, reference, note, created_at, products(name, unit_label)").eq("store_id", storeId);
+      let q = client.from("stock_movements")
+        .select("id, store_id, product_id, kind, quantity, quantity_after, unit_cost, reference, note, influx_id, ticket_id, created_at, products(name, unit_label), batch_allocations(quantity, stock_batches(batch_code, source:stock_movements!stock_batches_source_movement_id_fkey(influx_id)))")
+        .eq("store_id", storeId);
       if (productId) q = q.eq("product_id", productId);
       const { data, error } = await q.order("created_at", { ascending: false }).limit(limit);
       if (error) throw error;
@@ -529,7 +566,7 @@ export const createAdminApi = (client: Client) => ({
   /** Batches and expiry at a location; tracing and blocking (recalls). */
   batches: {
     list: async (storeId: string, opts: { productId?: string; view?: "expiring" | "blocked" | "all"; days?: number } = {}): Promise<StockBatchRow[]> => {
-      let q = client.from("stock_batches").select("*, products(name, unit_label, item_code)").eq("store_id", storeId);
+      let q = client.from("stock_batches").select("*, products(name, unit_label, item_code), source:stock_movements!stock_batches_source_movement_id_fkey(influx_id)").eq("store_id", storeId);
       if (opts.productId) q = q.eq("product_id", opts.productId);
       if (opts.view === "blocked") q = q.eq("status", "blocked");
       else if (opts.view === "expiring") {

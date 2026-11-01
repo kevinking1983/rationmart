@@ -925,19 +925,22 @@ begin
 
     -- stock goes below what open orders hold only when the agent confirms
     update public.inventory set reserved = reserved + 3, quantity = greatest(quantity, reserved + 3) where store_id = v_store and product_id = v_bread;
+    -- (the stock left after a count is a request an admin approves: supabase/tests/stock-rules.sql)
+    v_before := (select quantity from public.inventory where store_id = v_store and product_id = v_bread);
     begin
-      perform public.support_stock_change(v_t, v_bread, 'count', 0, 'Shelf count');
+      perform public.support_stock_change(v_t, v_bread, 'damage', v_before - 2, 'Torn packets');
       raise exception 'expected STOCK_BELOW_RESERVED';
     exception when others then
       if sqlerrm not like 'STOCK_BELOW_RESERVED%' then raise; end if;
     end;
-    if public.support_stock_change(v_t, v_bread, 'count', 2, 'Shelf count', null, null, null, true) <> 2 then raise exception 'count not applied'; end if;
+    if public.support_stock_change(v_t, v_bread, 'damage', v_before - 2, 'Torn packets', null, null, null, true) <> 2 then raise exception 'damage not applied'; end if;
     v_before := (select quantity from public.inventory where store_id = v_godown and product_id = v_bread);
     perform public.support_stock_change(v_t, v_bread, 'transfer', 1, 'Top-up to the godown', null, null, v_godown, true);
     if (select quantity from public.inventory where store_id = v_godown and product_id = v_bread) <> coalesce(v_before, 0) + 1 then raise exception 'transfer not applied'; end if;
     update public.inventory set reserved = greatest(0, reserved - 3) where store_id = v_store and product_id = v_bread;
-    if (select reference from public.stock_movements where store_id = v_store and product_id = v_bread and kind = 'count' order by created_at desc limit 1)
-       not like (select ticket_number from public.support_tickets where id = v_t) || '%' then
+    if (select reference from public.stock_movements where store_id = v_store and product_id = v_bread and kind = 'damage' order by created_at desc limit 1)
+       not like (select ticket_number from public.support_tickets where id = v_t) || '%'
+       or (select ticket_id from public.stock_movements where store_id = v_store and product_id = v_bread and kind = 'damage' order by created_at desc limit 1) is distinct from v_t then
       raise exception 'stock change not recorded against the ticket';
     end if;
     if not exists (select 1 from public.support_actions where ticket_id = v_t and kind = 'stock_change') then raise exception 'stock change not logged on the ticket'; end if;

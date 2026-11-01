@@ -561,14 +561,28 @@ isOneToOne: true
                   ]
                 },"stock_movements": {
                   Row: {
-                    "actor_id": string | null,"created_at": string,"id": string,"kind": string,"note": string | null,"product_id": string,"quantity": number,"quantity_after": number,"reference": string | null,"store_id": string,"unit_cost": number | null
+                    "actor_id": string | null,"created_at": string,"id": string,"influx_id": string | null,"kind": string,"note": string | null,"product_id": string,"quantity": number,"quantity_after": number,"reference": string | null,"store_id": string,"ticket_id": string | null,"unit_cost": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "actor_id"?: string | null,"created_at"?: string,"id"?: string,"kind": string,"note"?: string | null,"product_id": string,"quantity": number,"quantity_after": number,"reference"?: string | null,"store_id": string,"unit_cost"?: number | null
+                    "actor_id"?: string | null,"created_at"?: string,"id"?: string,"influx_id"?: string | null,"kind": string,"note"?: string | null,"product_id": string,"quantity": number,"quantity_after": number,"reference"?: string | null,"store_id": string,"ticket_id"?: string | null,"unit_cost"?: number | null
                   }
                   Update: {
-                    "actor_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"note"?: string | null,"product_id"?: string,"quantity"?: number,"quantity_after"?: number,"reference"?: string | null,"store_id"?: string,"unit_cost"?: number | null
+                    "actor_id"?: string | null,"created_at"?: string,"id"?: string,"influx_id"?: string | null,"kind"?: string,"note"?: string | null,"product_id"?: string,"quantity"?: number,"quantity_after"?: number,"reference"?: string | null,"store_id"?: string,"ticket_id"?: string | null,"unit_cost"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"failed_deliveries": {
+                  Row: {
+                    "approval_id": string | null,"approved_by": string | null,"failed_at": string,"goods": string,"note": string | null,"order_id": string,"order_total": number,"reason": string,"refund_online": number,"refund_wallet": number,"requested_by": string | null,"rider_id": string | null,"store_id": string,"ticket_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approval_id"?: string | null,"approved_by"?: string | null,"failed_at"?: string,"goods": string,"note"?: string | null,"order_id": string,"order_total": number,"reason": string,"refund_online"?: number,"refund_wallet"?: number,"requested_by"?: string | null,"rider_id"?: string | null,"store_id": string,"ticket_id"?: string | null
+                  }
+                  Update: {
+                    "approval_id"?: string | null,"approved_by"?: string | null,"failed_at"?: string,"goods"?: string,"note"?: string | null,"order_id"?: string,"order_total"?: number,"reason"?: string,"refund_online"?: number,"refund_wallet"?: number,"requested_by"?: string | null,"rider_id"?: string | null,"store_id"?: string,"ticket_id"?: string | null
                   }
                   Relationships: [
                     
@@ -729,14 +743,14 @@ isOneToOne: true
                   ]
                 },"support_approvals": {
                   Row: {
-                    "amount": number,"created_at": string,"decided_amount": number | null,"decided_at": string | null,"decided_by": string | null,"decided_note": string | null,"destination": string,"facts": Json,"id": string,"items": Json,"note": string | null,"reference": string | null,"requested_by": string,"rules": (string)[],"status": string,"ticket_id": string
+                    "amount": number,"created_at": string,"decided_amount": number | null,"decided_at": string | null,"decided_by": string | null,"decided_note": string | null,"destination": string | null,"details": Json,"facts": Json,"id": string,"items": Json,"kind": string,"note": string | null,"reference": string | null,"requested_by": string,"rules": (string)[],"status": string,"ticket_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"decided_amount"?: number | null,"decided_at"?: string | null,"decided_by"?: string | null,"decided_note"?: string | null,"destination": string,"facts": Json,"id"?: string,"items"?: Json,"note"?: string | null,"reference"?: string | null,"requested_by": string,"rules": (string)[],"status"?: string,"ticket_id": string
+                    "amount": number,"created_at"?: string,"decided_amount"?: number | null,"decided_at"?: string | null,"decided_by"?: string | null,"decided_note"?: string | null,"destination"?: string | null,"details"?: Json,"facts": Json,"id"?: string,"items"?: Json,"kind"?: string,"note"?: string | null,"reference"?: string | null,"requested_by": string,"rules": (string)[],"status"?: string,"ticket_id": string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"decided_amount"?: number | null,"decided_at"?: string | null,"decided_by"?: string | null,"decided_note"?: string | null,"destination"?: string,"facts"?: Json,"id"?: string,"items"?: Json,"note"?: string | null,"reference"?: string | null,"requested_by"?: string,"rules"?: (string)[],"status"?: string,"ticket_id"?: string
+                    "amount"?: number,"created_at"?: string,"decided_amount"?: number | null,"decided_at"?: string | null,"decided_by"?: string | null,"decided_note"?: string | null,"destination"?: string | null,"details"?: Json,"facts"?: Json,"id"?: string,"items"?: Json,"kind"?: string,"note"?: string | null,"reference"?: string | null,"requested_by"?: string,"rules"?: (string)[],"status"?: string,"ticket_id"?: string
                   }
                   Relationships: [
                     
@@ -931,14 +945,14 @@ isOneToOne: true
                   ]
                 },"stock_batches": {
                   Row: {
-                    "batch_code": string | null,"created_at": string,"expiry_date": string | null,"held": number,"id": string,"product_id": string,"quantity_left": number,"quantity_received": number,"received_at": string,"reference": string | null,"status": string,"status_at": string | null,"status_by": string | null,"status_reason": string | null,"store_id": string,"unit_cost": number | null
+                    "batch_code": string | null,"created_at": string,"expiry_date": string | null,"held": number,"id": string,"product_id": string,"quantity_left": number,"quantity_received": number,"received_at": string,"reference": string | null,"source_movement_id": string | null,"status": string,"status_at": string | null,"status_by": string | null,"status_reason": string | null,"store_id": string,"unit_cost": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "batch_code"?: string | null,"created_at"?: string,"expiry_date"?: string | null,"held"?: number,"id"?: string,"product_id": string,"quantity_left"?: number,"quantity_received"?: number,"received_at"?: string,"reference"?: string | null,"status"?: string,"status_at"?: string | null,"status_by"?: string | null,"status_reason"?: string | null,"store_id": string,"unit_cost"?: number | null
+                    "batch_code"?: string | null,"created_at"?: string,"expiry_date"?: string | null,"held"?: number,"id"?: string,"product_id": string,"quantity_left"?: number,"quantity_received"?: number,"received_at"?: string,"reference"?: string | null,"source_movement_id"?: string | null,"status"?: string,"status_at"?: string | null,"status_by"?: string | null,"status_reason"?: string | null,"store_id": string,"unit_cost"?: number | null
                   }
                   Update: {
-                    "batch_code"?: string | null,"created_at"?: string,"expiry_date"?: string | null,"held"?: number,"id"?: string,"product_id"?: string,"quantity_left"?: number,"quantity_received"?: number,"received_at"?: string,"reference"?: string | null,"status"?: string,"status_at"?: string | null,"status_by"?: string | null,"status_reason"?: string | null,"store_id"?: string,"unit_cost"?: number | null
+                    "batch_code"?: string | null,"created_at"?: string,"expiry_date"?: string | null,"held"?: number,"id"?: string,"product_id"?: string,"quantity_left"?: number,"quantity_received"?: number,"received_at"?: string,"reference"?: string | null,"source_movement_id"?: string | null,"status"?: string,"status_at"?: string | null,"status_by"?: string | null,"status_reason"?: string | null,"store_id"?: string,"unit_cost"?: number | null
                   }
                   Relationships: [
                     
@@ -1431,6 +1445,36 @@ isOneToOne: false
 "admin_stock_health":
 { Args: { "p_days"?: number; "p_store_id"?: string }; Returns: Json
                            },
+"admin_failed_deliveries":
+{ Args: { "p_from": string; "p_to": string; "p_store_id"?: string }; Returns: Json
+                           },
+"admin_purchase_receipts":
+{ Args: { "p_po_id": string }; Returns: Json
+                           },
+"support_request_failed_delivery":
+{ Args: { "p_ticket_id": string; "p_reason": string; "p_goods": string; "p_note"?: string }; Returns: Json
+                           },
+"support_request_missing_items":
+{ Args: { "p_ticket_id": string; "p_items": Json; "p_destination": string; "p_note"?: string; "p_reference"?: string }; Returns: Json
+                           },
+"support_request_stock_left":
+{ Args: { "p_ticket_id": string; "p_product_id": string; "p_quantity_left": number; "p_note"?: string }; Returns: Json
+                           },
+"stock_inward_register":
+{ Args: { "p_from": string,"p_to": string,"p_store_id"?: string,"p_product_id"?: string }; Returns: {
+              "movement_id": string,"created_at": string,"store_id": string,"store_code": string,"store_name": string,"product_id": string,"item_code": string | null,"product_name": string,"unit_label": string,"kind": string,"quantity": number,"recorded_quantity": number,"stock_after": number,"unit_cost": number | null,"influx_id": string | null,"reference": string | null,"note": string | null,"order_id": string | null,"order_number": string | null,"ticket_id": string | null,"ticket_number": string | null,"supplier": string | null,"po_number": string | null,"bill": string | null,"taken_from": (string)[] | null,"batch_codes": (string)[] | null,"recorded_by": string | null,"raised_by": string | null,"entered_by": string | null,"approved_by": string | null
+            }[]
+                           },
+"stock_outward_register":
+{ Args: { "p_from": string,"p_to": string,"p_store_id"?: string,"p_product_id"?: string }; Returns: {
+              "movement_id": string,"created_at": string,"store_id": string,"store_code": string,"store_name": string,"product_id": string,"item_code": string | null,"product_name": string,"unit_label": string,"kind": string,"quantity": number,"recorded_quantity": number,"stock_after": number,"unit_cost": number | null,"influx_id": string | null,"reference": string | null,"note": string | null,"order_id": string | null,"order_number": string | null,"ticket_id": string | null,"ticket_number": string | null,"supplier": string | null,"po_number": string | null,"bill": string | null,"taken_from": (string)[] | null,"batch_codes": (string)[] | null,"recorded_by": string | null,"raised_by": string | null,"entered_by": string | null,"approved_by": string | null
+            }[]
+                           },
+"stock_net_register":
+{ Args: { "p_from": string,"p_to": string,"p_store_id"?: string,"p_product_id"?: string }; Returns: {
+              "store_id": string,"store_code": string,"store_name": string,"product_id": string,"item_code": string | null,"product_name": string,"unit_label": string,"opening": number,"inward": number,"outward": number,"closing": number,"held": number,"matches": boolean
+            }[]
+                           },
 "admin_margin_report":
 { Args: { "p_from": string; "p_to": string; "p_store_id"?: string }; Returns: Json
                            },
@@ -1496,15 +1540,6 @@ isOneToOne: false
                            },
 "log_events":
 { Args: { "p_session": string; "p_app": string; "p_events": Json }; Returns: number
-                           },
-"admin_decide_order_edit":
-{ Args: { "p_edit_id": string; "p_approve": boolean; "p_note"?: string }; Returns: undefined
-                           },
-"support_withdraw_order_edit":
-{ Args: { "p_edit_id": string }; Returns: undefined
-                           },
-"support_propose_order_edit":
-{ Args: { "p_ticket_id": string; "p_lines": Json; "p_note"?: string }; Returns: string
                            },
 "admin_settings_set":
 { Args: { "p_settings": Json }; Returns: Json

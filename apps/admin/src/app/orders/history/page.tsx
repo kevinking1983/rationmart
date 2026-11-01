@@ -21,7 +21,7 @@ export default function OrderHistoryPage() {
             <tr key={o.id}>
               <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-semibold text-primary">#{o.order_number}</Link></td>
               <td className="px-3 py-2 text-muted">{fmtDate(o.created_at)}</td>
-              <td className="px-3 py-2"><Badge value={o.status} label={STATUS_LABEL[o.status]} /></td>
+              <td className="px-3 py-2"><Badge value={o.status} label={STATUS_LABEL[o.status]} />{o.failed_deliveries ? <span className="ml-1"><Badge value="rejected" label="Failed delivery" /></span> : null}</td>
               <td className="px-3 py-2">{o.order_items.reduce((n, i) => n + i.quantity, 0)}</td>
               <td className="px-3 py-2 capitalize">{o.payment_method.replace("_", " ")}</td>
               <td className="px-3 py-2 font-semibold">{formatInr(o.total)}</td>

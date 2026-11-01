@@ -12,7 +12,7 @@
 //
 // Nothing of an extension shows until canUse says yes for the signed-in person; its service and the
 // database still check every request themselves.
-import type { ControlRoom, CustomerRow, DashboardStats, MarginReport, Profile, ReorderSuggestion } from "@ration/api";
+import type { ControlRoom, CustomerRow, DashboardStats, FailedDeliveriesReport, MarginReport, Profile, RegisterArgs, ReorderSuggestion, StockNetLine, StockRegisterLine } from "@ration/api";
 import type { Tables } from "@ration/shared";
 import type { ComponentType } from "react";
 
@@ -65,6 +65,12 @@ export interface StatsReports {
   controlRoom: { args: Record<string, never>; result: ControlRoom };
   /** Reorder suggestions (admin_reorder_suggestions); budget in paise. */
   reorder: { args: { storeId: string; budget: number | null; coverDays: number; safetyDays: number }; result: ReorderSuggestion[] };
+  /** Failed deliveries (admin_failed_deliveries; core report_failed_deliveries_core); dates as YYYY-MM-DD. */
+  failedDeliveries: { args: { from: string; to: string; storeId: string | null }; result: FailedDeliveriesReport };
+  /** The stock registers (stock_inward_register, stock_outward_register, stock_net_register; cores report_stock_*_core with p_exclude_orders and p_adjust). */
+  inward: { args: RegisterArgs; result: StockRegisterLine[] };
+  outward: { args: RegisterArgs; result: StockRegisterLine[] };
+  net: { args: RegisterArgs; result: StockNetLine[] };
 }
 
 export type StatsReport = keyof StatsReports;

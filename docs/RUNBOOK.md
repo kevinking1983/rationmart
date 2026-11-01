@@ -154,6 +154,23 @@ Business Console, **Sections**:
   including sales when an order is delivered, is logged with who did it. Admins need no note and
   are not asked to confirm: they may go below what open orders hold (never below 0), and the page
   then says so, so the affected orders can be sorted out.
+- **Influx IDs.** Every delivery of goods (goods received, also from a purchase order) and every
+  opening-stock line gets an ID, `IN-<store code>-<YYMM>-<number>` (e.g. `IN-RC01-2611-0042`,
+  counted per location and month). It shows on the line in the stock register, on the delivery's
+  batch (Batches and expiry), on the purchase order's deliveries, and on each sale as "taken from
+  IN-…". No other line has one. Each delivery is its own batch, so stock goes out oldest delivery
+  first (first to expire first when there is an expiry).
+- **Kinds of stock line.** In: opening stock, goods received, customer return, **returned from failed
+  delivery**, **missing from order** (the item never left the store), transfer in, **stock found**,
+  count or adjustment up. Out: sale, sent out, damage / write-off, transfer out, **lost in
+  delivery**, **stock lost**, count or adjustment down. Lines about an order name its number; stock
+  lost and found name the ticket.
+- **Registers** (Business Console > **Registers**, admins): **Inward**, **Outward** and **Net**, by
+  location, item and dates, with **Download (CSV)**. Inward shows each delivery's Influx ID,
+  supplier, bill or purchase order and unit cost; Outward each sale's order number and the
+  deliveries it was taken from; both show the ticket and the people (raised, entered, approved by)
+  for lines from a ticket. Net shows per item: opening + in − out = closing, next to the stock
+  held; a red row is one the register does not explain (count it, then look at its lines).
 
 ## 8. B2B retailers
 
@@ -302,7 +319,8 @@ Business Console > **Buying** (admins; RATION dark stores and godowns):
   (one per supplier). Nothing is ordered automatically.
 - **Purchase orders**: draft -> sent (send it your usual way, then mark it sent) -> **Receive
   goods** (received, rejected, price, batch, expiry, supplier's bill no.). Received units go into
-  the stock register with the order number; rejected units open a supplier claim; a price more than
+  the stock register with the order number and an Influx ID per item (shown under **Deliveries
+  received** on the order); rejected units open a supplier claim; a price more than
   5 % away from the last one is flagged. A partly received order stays open until everything has
   arrived or it is closed.
 - **Supplier claims**: rejected, damaged, expired, short or over-priced goods to recover: open ->
@@ -354,17 +372,26 @@ Fixed definitions (`metric_definitions`, shown under each report); every order c
   customer tickets about an order), and it is kept in the stock history with the ticket number.
   Agents must write what happened; going below what open orders hold shows those orders first and
   needs a confirmation. Admins changing stock from a ticket need neither.
-- **Order changes from a ticket.** Agents never edit orders. On a customer ticket about an order
-  they prepare the change in **Order change** (fewer units of a line, 0 removes it, e.g. a missing
-  item) and send it for approval. An admin checks the ticket and decides it in **Approvals**
-  (whoever prepared it cannot approve it). Approved, the order changes on the company side only:
-  the lines are marked (reduced or removed, with the quantity before and the ticket number), the
-  total follows (fees stay as they were), a delivered order's items go back into the stock
-  register in a return line naming the ticket, and nobody is alerted. The customer's app and
-  website keep showing the order (and its amounts) as placed; the ticket shows them what changed,
-  and any refund is paid from the ticket as usual. The order page in the console shows the
-  **Original order** next to the current one. An admin editing an order with **This change comes
-  from a customer service ticket** gets the same treatment.
+- **Stock left** (Stock panel > *Stock left (after a count)*): the agent enters what is on the
+  shelf; an admin approves it in **Approvals**; the difference is recorded as **stock lost** or
+  **stock found** with the ticket number, and the registers show who raised, entered and approved
+  it. (The ticket's Stock panel no longer sets stock to a count directly.)
+- **Tickets never change orders.** The old "order change" from a ticket is gone (earlier ones stay
+  readable on the ticket and the order page). Instead, from a customer ticket about an order:
+  - **Missing items** (delivered orders): the agent enters which items and how many were missing,
+    and where the refund goes. Approved, the customer is refunded for them (the usual refund
+    limits: never more than the order, never the same item twice) and they go back into the stock
+    register as **missing from order** naming the order. The order itself does not change.
+  - **Failed delivery** (orders picked up or out for delivery): the agent picks why (customer not
+    responding, or a problem on the way) and what happened to the goods (came back, or lost).
+    Approved, the order is cancelled and marked **Failed delivery** (it stays in every list),
+    money paid in advance goes back (wallet at once, online payments through the refund queue),
+    and the stock register follows the goods: back in stock (a **returned from failed delivery**
+    line if they had left stock; otherwise the hold simply ends) or **lost in delivery**.
+  - Admins decide these in **Approvals** (never the person who asked); an admin's own request is
+    made at once. **Orders > Failed deliveries** reports them: counts, order value ("served, no
+    income"), money given back, reasons, per location and per rider; the dashboard shows today's,
+    and Profit by location has a "Served, no income" column.
 - **Automatic assignment** (Support > **Agents**, admins): each agent works the customer queue,
   the store queue or both, with a limit of open tickets per queue and a preferred queue. Agents are
   online while their console is open; new tickets go to the online agent with the fewest open

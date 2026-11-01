@@ -1,7 +1,8 @@
 "use client";
 
-import { NEXT_STATUS, STATUS_LABEL } from "@ration/api";
+import { FAILED_GOODS_LABEL, FAILED_REASON_LABEL, NEXT_STATUS, STATUS_LABEL, type FailedGoods, type FailedReason } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Fragment, useState } from "react";
 
@@ -38,6 +39,14 @@ export default function AdminOrderPage() {
     },
   });
   const [showOriginal, setShowOriginal] = useState(false);
+  // A failed delivery (approved from a ticket): the order stays, cancelled and marked as one.
+  const failed = useQuery({
+    queryKey: ["order-failed-delivery", id],
+    queryFn: async () => {
+      const { data } = await supabase.from("failed_deliveries").select("reason, goods, note, order_total, refund_online, refund_wallet, failed_at, ticket_id, approved_by, requested_by").eq("order_id", id).maybeSingle();
+      return data as { reason: FailedReason; goods: FailedGoods; note: string | null; order_total: number; refund_online: number; refund_wallet: number; failed_at: string; ticket_id: string | null } | null;
+    },
+  });
   // Packing: each item's rack, and "can't find" reports from the picker.
   const packing = !!order.data && ["placed", "accepted", "packing"].includes(order.data.status as string);
   const bins = useQuery({
@@ -74,7 +83,18 @@ export default function AdminOrderPage() {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">Order #{o.order_number}</h1><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus]} /><span className="text-sm text-muted">{fmtDate(o.created_at)}</span></div>
+        <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">Order #{o.order_number}</h1><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus]} />{failed.data ? <Badge value="rejected" label="Failed delivery" /> : null}<span className="text-sm text-muted">{fmtDate(o.created_at)}</span></div>
+        {failed.data ? (
+          <div className="rounded-lg border border-danger bg-danger-tint px-3 py-2 text-sm">
+            <p className="font-semibold text-danger">Failed delivery: {FAILED_REASON_LABEL[failed.data.reason] ?? failed.data.reason} · goods {FAILED_GOODS_LABEL[failed.data.goods]?.toLowerCase() ?? failed.data.goods}</p>
+            <p className="text-muted">
+              Approved {fmtDate(failed.data.failed_at)} · served, no income ({formatInr(failed.data.order_total)})
+              {failed.data.refund_online + failed.data.refund_wallet ? ` · ${formatInr(failed.data.refund_online + failed.data.refund_wallet)} given back` : ""}
+              {failed.data.ticket_id ? <> · <Link href={`/support/${failed.data.ticket_id}`} className="font-semibold text-primary">ticket</Link></> : null}
+            </p>
+            {failed.data.note ? <p className="text-muted">“{failed.data.note}”</p> : null}
+          </div>
+        ) : null}
         <Card title="Items">
           <ul className="divide-y divide-divider text-sm">
             {(o.order_items as { id: string; product_id: string; name: string; unit_label: string; quantity: number; line_total: number }[])

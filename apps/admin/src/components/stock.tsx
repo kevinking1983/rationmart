@@ -1,6 +1,6 @@
 "use client";
 
-import type { StockKind, StockMovementRow } from "@ration/api";
+import { STOCK_KIND_LABEL, takenFrom, type StockKind, type StockMovementRow } from "@ration/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -18,18 +18,8 @@ const RECORD_KINDS: { kind: StockKind; label: string }[] = [
   { kind: "damage", label: "Damage (written off)" },
 ];
 
-export const KIND_TEXT: Record<string, string> = {
-  opening: "Opening",
-  intake: "Intake",
-  outtake: "Outtake",
-  sale: "Sale",
-  return: "Return",
-  damage: "Damage",
-  transfer_in: "Transfer in",
-  transfer_out: "Transfer out",
-  count: "Count",
-  adjustment: "Adjustment",
-};
+/** Every kind of stock line in plain words (the registers use the same). */
+export const KIND_TEXT: Record<string, string> = STOCK_KIND_LABEL;
 
 export const wholeNumber = (v: string, min: number) => (/^\d+$/.test(v.trim()) && Number(v) >= min ? Number(v) : null);
 
@@ -133,7 +123,12 @@ export function StockHistory({ title, movements, loading }: { title: string; mov
               <td className="px-3 py-2"><Badge value={m.kind} label={KIND_TEXT[m.kind] ?? m.kind} /></td>
               <td className={`px-3 py-2 font-semibold ${m.quantity > 0 ? "text-success" : "text-danger"}`}>{m.quantity > 0 ? `+${m.quantity}` : `−${Math.abs(m.quantity)}`}</td>
               <td className="px-3 py-2">{m.quantity_after}</td>
-              <td className="max-w-48 truncate px-3 py-2 text-muted" title={m.reference ?? undefined}>{m.reference ?? "—"}{m.unit_cost !== null ? <span className="block text-xs">₹{rupees(m.unit_cost)} each</span> : null}</td>
+              <td className="max-w-56 px-3 py-2 text-muted">
+                {m.influx_id ? <span className="block font-mono text-xs font-semibold text-ink">{m.influx_id}</span> : null}
+                <span className="block truncate" title={m.reference ?? undefined}>{m.reference ?? "—"}</span>
+                {m.unit_cost !== null ? <span className="block text-xs">₹{rupees(m.unit_cost)} each</span> : null}
+                {takenFrom(m).length ? <span className="block font-mono text-xs">taken from {takenFrom(m).join(", ")}</span> : null}
+              </td>
               <td className="px-3 py-2 text-muted">{m.note ?? "—"}</td>
             </tr>
           ))}

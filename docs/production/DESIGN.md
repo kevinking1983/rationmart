@@ -208,6 +208,67 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
   out-of-stock items people looked for, overdue purchase orders) are left out.
 - **Event pieces** (stage E): `event_codes` with anonymous sign-up, a customer-ordering switch that
   only the owner bypasses, and `app_status` for the "please update" screen.
+- **Stock rules (migration 0052, owner's decisions, Nov 2026):**
+  - *Influx IDs.* Every intake and opening line gets `stock_movements.influx_id`,
+    `IN-<store code>-<YYMM>-<n>` (four digits, more after 9999), from `core.influx_series(store_id,
+    period YYMM India time, next_value)` through `core.next_influx_id(store, at)` (skips an ID
+    already taken). A `BEFORE INSERT` trigger sets it (a line that brings one keeps it; other kinds
+    never have one: constraint `stock_movements_influx_check`). `core.backfill_influx_ids()`
+    numbers lines without one in date order (the migration's backfill). The ID is stored only on the
+    stock line: each intake or opening line has its own batch (`stock_batches.source_movement_id`,
+    unique; the item's "no batch" pool is the active batch without code, expiry or source), sale
+    lines reach it through `batch_allocations` ("taken from IN-…"), purchase-order receipts through
+    the `movement_id` on each receipt line (`admin_purchase_receipts`). `batch_allocations.movement_id`
+    now references `stock_movements` (allocations whose line was gone are removed).
+  - *Kinds.* `failed_return` (in), `delivery_lost` (out), `missing_return` (in), all three with the
+    order number as `reference`; `stock_lost` (out) and `stock_found` (in) with the ticket number.
+    Each goes one way (`stock_movements_direction_check`). Lines written from a ticket carry
+    `stock_movements.ticket_id`. Returns of every kind go back to the batches the order took from.
+  - *Tickets no longer change orders.* `support_propose_order_edit`, `support_withdraw_order_edit`
+    and `admin_decide_order_edit` are dropped; `support_order_edits` and `order_customer_copies` stay
+    for reading (old customers' orders keep showing as placed). `record_ticket_change` stays for
+    Console 2's own edits.
+  - *Requests from a ticket* (`support_approvals.kind`: `refund`, `failed_delivery`, `missing_items`,
+    `stock_left`; `details` jsonb, with `movement_ids` once made). `support_request_failed_delivery`,
+    `support_request_missing_items`, `support_request_stock_left` file them; an admin decides with
+    `support_decide_approval` (never the person who asked; an admin's own request is made at once).
+    Making one goes through the same functions people use: `cancel_order` (refunds: wallet at once,
+    online through `queue_refund`), `pay_support_refund` (its limits), `apply_stock_change`.
+    `failed_deliveries(order_id, ticket, approval, store, rider, reason, goods, order_total,
+    refund_online, refund_wallet, requested_by, approved_by, failed_at)` keeps the mark (support and
+    the location's staff read it).
+  - *Failed delivery and stock.* Goods that already left stock (a sale line): back in stock writes
+    `failed_return`, lost turns the sale line into `delivery_lost`. Goods only held for the order:
+    the hold ends; lost writes `delivery_lost`. Missing items write `missing_return` up to what the
+    order took out.
+  - *Reports.* `report_failed_deliveries_core(p_from, p_to, p_store_id, p_exclude, p_only)` /
+    `admin_failed_deliveries`; the dashboard core adds `failed_today`, `failed_value_today`; the
+    margin core adds per store `failed_orders`, `served_no_income`. Registers:
+    `report_stock_inward_core`, `report_stock_outward_core` (rows `public.stock_register_line`) and
+    `report_stock_net_core` (rows `public.stock_net_line`), each `(p_from, p_to, p_store_id,
+    p_product_id, p_exclude_orders uuid[], p_adjust jsonb)` over `report_stock_lines_core`;
+    `p_exclude_orders` hides every line naming those orders, `p_adjust` `[{movement_id, quantity}]`
+    takes quantities off lines (0 hides one); the net register's `held` follows the same lists and
+    `matches` compares the recorded lines with the stock held. Public wrappers
+    `stock_inward_register`, `stock_outward_register`, `stock_net_register(p_from, p_to, p_store_id,
+    p_product_id)` (support and admins; a shop's people for their shop). Cores revoked from every app
+    role. The Console extension may serve `failedDeliveries`, `inward`, `outward` and `net` through
+    `useStatsSource`.
+  - *Changing a past line* (`core.stock_line_set_quantity(p_movement_id, p_quantity)`, the database
+    owner only): sets a line's quantity (same direction; 0 removes it) and carries it through: the
+    `quantity_after` of that line and every later line for the item at the location, the batches
+    (an intake or opening line's own batch grows or shrinks; out lines give back to or take from
+    batches) and `inventory.quantity` (without a new line: `ration.stock_restate`). Refuses
+    `STOCK_WOULD_GO_NEGATIVE`, `BATCH_USED` (units gone out since), `BATCH_SHORT`. Purchase orders,
+    bills, orders and reservations are left to the caller.
+  - *Inserting a past line* (`core.stock_line_insert_at(p_store_id, p_product_id, p_kind, p_quantity,
+    p_at, p_reference, p_note, p_actor, p_unit_cost, p_batches, p_batch_code, p_expiry, p_ticket_id,
+    p_influx_id)`, the database owner only; e.g. restoring a voided delivered order's sale at its
+    time): the line's balance from the lines before it, every later `quantity_after`, the stock held
+    (no extra line) and its batches follow. An intake or opening line starts its own batch received
+    at `p_at` with an Influx ID for that month; an outgoing line takes first to expire from the
+    batches there at `p_at`, or the batches named in `p_batches` `[{batch_id, quantity}]`. Same
+    refusals (`STOCK_WOULD_GO_NEGATIVE` then or later, `BATCH_SHORT`, `BAD_REQUEST`).
 
 ## 5. Event and apps (stage E, built)
 
