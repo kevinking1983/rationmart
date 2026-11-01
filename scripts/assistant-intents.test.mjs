@@ -244,6 +244,41 @@ test("report a problem: a help request drafted from the order's own items; the c
   assert.equal(old.card.kind, "info");
 });
 
+test("an order number said finds that order among the customer's own only; another number never picks a different order", async () => {
+  // The customer's orders, as the app reads them with the customer's session (orders.list: their user id, RLS).
+  const mine = [
+    order("o5", "RT26-0100045", "out_for_delivery", [item("i5", "milk", "Toned Milk", 2, 2800)], { promised_at: "2026-11-01T10:20:00Z" }),
+    order("o4", "RT26-0100031", "delivered", [item("i4", "dal", "Toor Dal", 1, 18500)], { delivered_at: new Date(NOW - 2 * 3600_000).toISOString() }),
+    ...ORDERS,
+  ];
+  const { data } = fakeData({ orders: async () => mine });
+  // Found in full, with or without its hyphen or in small letters, or by its last digits.
+  for (const said of ["RT26-0100045", "rt26 0100045", "RT260100045", "0100045", "100045"]) {
+    const r = await I.resolve("en", read("track_order", [], { order_ref: "number", order_number: said }), null, data);
+    assert.deepEqual(r.card.links.map((l) => l.to.id), ["o5"], said);
+  }
+  assert.equal(I.findOrder(mine, { order_number: "RT100231" })?.id, "o1", "numbers from before 2026 too");
+  assert.equal(I.findOrder(mine, { order_number: "RT26-0100099" }), undefined, "not one of theirs: nothing");
+  assert.equal(I.findOrder(mine, { order_number: "45" }), undefined, "too few digits to tell");
+  // Someone else's number (or a wrong one): the customer's own active orders are listed, nothing else.
+  const track = await I.resolve("en", read("track_order", [], { order_ref: "number", order_number: "RT26-0100099" }), null, data);
+  assert.deepEqual(track.card.links.map((l) => l.to.id), ["o5", "o2"]);
+  // Rating or reporting a problem with a number that is not theirs does not fall back to another order.
+  const rate = await I.resolve("en", read("rate_order", [], { order_ref: "number", order_number: "RT26-0100099", rating: 4 }), null, data);
+  assert.equal(rate.card.kind, "info");
+  assert.equal(rate.card.rows[0], answersFor("en").nothingToRate);
+  const rateMine = await I.resolve("en", read("rate_order", [], { order_ref: "number", order_number: "RT26-0100031", rating: 4 }), null, data);
+  assert.equal(rateMine.card.change.order_id, "o4");
+  const problem = await I.resolve("en", read("report_problem", [], { problem: "missing", order_ref: "number", order_number: "RT26-0100099" }), null, data);
+  assert.equal(problem.card.kind, "info");
+  assert.equal(problem.card.rows[0], answersFor("en").noOrderForProblem);
+  assert.ok(!problem.card.draft, "no ticket drafted for another order");
+  const problemMine = await I.resolve("en", read("report_problem", [], { problem: "missing", order_ref: "number", order_number: "rt 26 0100031" }), null, data);
+  assert.equal(problemMine.card.draft.order_id, "o4");
+  const again = await I.resolve("en", read("reorder", [], { order_ref: "number", order_number: "RT26-0100099" }), "r", data);
+  assert.equal(again.card.rows[0], answersFor("en").noPastOrder);
+});
+
 test("confirm cards: coupon, address, substitution, language, rating, pairing, checkout go through the customer's own functions", async () => {
   const { data } = fakeData();
   const run = async (kind, slots, lines = []) => {

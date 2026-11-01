@@ -1,9 +1,10 @@
 /**
  * Ask your data, second request (the report digests; same card and feature, ask_data): the reports
  * production fetched for the plan, each with its "meaning" summary from digests.ts and cut to the
- * local model's share of the context, plus the question, framed exactly as index.ts askData sends
- * them; the answer in the ASK_ANSWER_SCHEMA shape uses only figures that are in the reports (the
- * production check, figures.ts, must find every one) and never adds up or estimates.
+ * local model's share of the context (riders' names as labels, "Rider A"), plus the question,
+ * framed exactly as ask_data.ts askData sends them; the answer in the ASK_ANSWER_SCHEMA shape uses
+ * only figures that are in the reports (the production check, figures.ts, must find every one) and
+ * never adds up or estimates.
  */
 import { figures, frame, prompts } from "../lib/production.mjs";
 import { makeQuestion, someDay } from "../lib/questions.mjs";
@@ -28,7 +29,7 @@ export default {
     const q = makeQuestion(r, todayMs, { lang: "en", uniform: split === "test", split });
     const empty = r.chance(0.12);
     const built = await q.build(r, { empty });
-    const { system, user } = frame.report_digest(built.reports, q.question, day(todayMs));
+    const { system, user } = frame.report_digest(built.reports, q.question, day(todayMs), built.people);
     return {
       group: "en",
       kind: `${q.type}${empty ? "_empty" : ""}`,

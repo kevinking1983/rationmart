@@ -1,7 +1,7 @@
 /**
  * Ask your data, first request (card "Ask your data", feature ask_data): a manager's question
  * becomes a plan of one to three fixed reports with dates or days, in the ASK_PLAN_SCHEMA shape,
- * exactly as index.ts askData asks the model (ASK_PLAN_SYSTEM with today's date, the question as it
+ * exactly as ask_data.ts askData asks the model (ASK_PLAN_SYSTEM with today's date, the question as it
  * is). Scored by what production would then fetch (lib/questions.mjs, score.py ask_data_plan).
  */
 import { frame, prompts } from "../lib/production.mjs";

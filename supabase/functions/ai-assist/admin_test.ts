@@ -158,6 +158,16 @@ Deno.test("no AI: fixed phrases in English, Hindi-English and Telugu-English", (
   assertEquals(r("ivala sales entha"), ["ask_data", "sales"]);
   assertEquals(r("rider for RT100231"), ["recommend", "rider_for_order"]);
   assertEquals(adminRuleRead("rider for RT100231").slots.order_number, "RT100231");
+  // RATION's numbers, as redact writes them: each in its own slot; a location is not read out of one.
+  const rider = adminRuleRead("rider for RT26-0100231 at GD01");
+  assertEquals([rider.slots.order_number, rider.slots.location], ["RT26-0100231", "GD01"]);
+  assertEquals(adminRuleRead("assign a rider to RT26-0100231").slots.location, null);
+  assertEquals(adminRuleRead("reply to RTT26-0000012").slots.ticket_number, "RTT26-0000012");
+  assertEquals(adminRuleRead("reply to RTT26-0000012").slots.order_number, null);
+  assertEquals(adminRuleRead("reply to RTT26-0000012").slots.location, null);
+  assertEquals(adminRuleRead("slip for PO2611-00012").slots.po_number, "PO2611-00012");
+  assertEquals(adminRuleRead("slip for PO2611-00012").slots.location, null);
+  assertEquals(adminRuleRead("why was IN-RC01-2611-0001 short").slots.location, null);
   assertEquals(r("what can you do"), ["help", null]);
   assertEquals(r("play a song"), ["unknown", null]);
 });
@@ -345,6 +355,36 @@ Deno.test("draft: a support reply from the ticket (no phone numbers), shown as a
   assertEquals(output.kind, "drafts");
   assertEquals(output.drafts, [{ label: "Reply", language: "en", text: "Sorry about the milk. We will refund it." }]);
   assertEquals([out.subjectType, out.subjectId, out.keep], ["ticket", "t-1", false]);
+});
+
+Deno.test("ticket, purchase order and order numbers reach the AI and the read functions; phone numbers do not", async () => {
+  // A ticket said with spaces, and the AI writing it without its hyphen.
+  const ticket = await run({ text: "draft a reply to ticket rtt 26 12, call me on 98480 22338", classify: read("draft", "support_reply", { ticket_number: "RTT260000012" }),
+    data: { ai_admin_ticket_id: "t-1", ai_ticket_context: { ticket_number: "RTT26-0000012", messages: [{ from: "customer", text: "Milk missing" }] } },
+    answers: [[SUPPORT_SCHEMA, { reply: "Sorry about the milk.", language: "en", suggested_remedy: "none", remedy_reason: "", check_before_sending: [] }]] });
+  assertEquals(ticket.ai.seen[0].input.text, "<request>\ndraft a reply to ticket RTT26-0000012, call me on [number]\n</request>");
+  assertEquals(ticket.db.calls.find((c) => c.fn === "ai_admin_ticket_id")?.args, { p_ticket_number: "RTT26-0000012" });
+  assertEquals([ticket.output.kind, ticket.output.slots.ticket_number, ticket.output.title], ["drafts", "RTT26-0000012", "Reply to RTT26-0000012"]);
+  // A purchase order said with spaces, with a slip's photo.
+  const slip = await run({ text: "slip for po 2611 12", body: { image: PHOTO, document: "delivery_slip" }, classify: read("read_document", "delivery_slip", { po_number: "PO2611-00012" }),
+    data: { ai_admin_po_context: PO }, answers: [[SLIP_SCHEMA, { po_number: null, slip_number: null, slip_date: null, notes: null, lines: [] }]] });
+  assertEquals(slip.ai.seen[0].input.text, "<request>\nslip for PO2611-00012\n</request>");
+  assertEquals(slip.db.calls.find((c) => c.fn === "ai_admin_po_context")?.args, { p_po_number: "PO2611-00012" });
+  assertEquals(recOf(slip.output).po_number, "PO2611-00012");
+  // An order said with spaces, for a rider; the staff member's location said in small letters.
+  const options = { order: { order_id: "o1", order_number: "RT26-0100231", store_code: "RC01", status: "ready", has_rider: false, auto_assign: false },
+    riders: [{ rider_id: "r1", name: "Ravi Kumar", distance_m: 900, active_orders: 0, delivered_today: 4, failed_30d: 0, declined: false }] };
+  const order = await run({ who: STAFF, text: "rt 26 0100231 ki rider evaru, rc 01 lo", classify: read("recommend", "rider_for_order", { order_number: "rt26 0100231", location: "RC01" }),
+    data: { ai_admin_rider_options: options } });
+  assertEquals(order.ai.seen[0].input.text, "<request>\nRT26-0100231 ki rider evaru, RC01 lo\n</request>");
+  assertEquals(order.db.calls.find((c) => c.fn === "ai_admin_rider_options")?.args, { p_order_number: "RT26-0100231" });
+  assertEquals(recOf(order.output).rider_name, "Ravi Kumar");
+  assert(!order.ai.prompts().includes("Ravi"));
+  // Only the person's own location codes are written as codes ("gd 01" is not staff's).
+  const other = await run({ who: STAFF, text: "sales at gd 01", classify: read("ask_data", "sales", { location: "GD01" }), data: DATA });
+  assertEquals(other.ai.seen[0].input.text, "<request>\nsales at gd 01\n</request>");
+  assertEquals(other.output.kind, "refusal");
+  assertEquals((await run({ text: "sales at gd 01", classify: read("ask_data", "sales", { location: "GD01" }), data: DATA, answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")]] })).ai.seen[0].input.text, "<request>\nsales at GD01\n</request>");
 });
 
 Deno.test("draft: product description and Telugu/Hindi names without prices; offers without invented numbers", async () => {

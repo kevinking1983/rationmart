@@ -243,11 +243,20 @@ const sectionOrders = async (data: AssistData): Promise<Order[]> => {
   return data.section === "b2b" && data.store ? mine.filter((o) => o.store_id === data.store!.id) : mine;
 };
 
-const findOrder = (orders: Order[], slots: AssistSlots | null | undefined, pick: (o: Order) => boolean = () => true): Order | undefined => {
+/** An order number without case, spaces or hyphens ("rt26 0100231" and "RT26-0100231" are the same). */
+const plainNumber = (n: string) => n.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/**
+ * The order the customer means, among their own orders only (`orders` is what the app read with the
+ * customer's session). An order number said picks that order (in full, or its last digits, at least
+ * four); a number that is not one of theirs finds nothing, never another order. With no number,
+ * the first order that fits.
+ */
+export const findOrder = (orders: Order[], slots: AssistSlots | null | undefined, pick: (o: Order) => boolean = () => true): Order | undefined => {
   if (slots?.order_number) {
-    const n = slots.order_number.toUpperCase();
-    const hit = orders.find((o) => o.order_number.toUpperCase() === n || o.order_number.toUpperCase().endsWith(n));
-    if (hit) return hit;
+    const n = plainNumber(slots.order_number);
+    if (!n) return orders.find(pick);
+    return orders.find((o) => plainNumber(o.order_number) === n) ?? (/^\d{4,}$/.test(n) ? orders.find((o) => plainNumber(o.order_number).endsWith(n)) : undefined);
   }
   return orders.find(pick);
 };
@@ -459,7 +468,8 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
     case "report_problem": {
       const problem: ProblemKind = s?.problem ?? "other";
       const orders = await data.orders();
-      const o = findOrder(orders, s, problem === "late" ? () => true : (x) => x.status === "delivered") ?? (problem === "late" ? undefined : orders[0]);
+      // A number said must be one of the customer's orders; with none, the latest delivered one (or the latest).
+      const o = findOrder(orders, s, problem === "late" ? () => true : (x) => x.status === "delivered") ?? (problem === "late" || s?.order_number ? undefined : orders[0]);
       if (!o) return card(info(intent, [a.noOrderForProblem], [{ label: "Help", to: { page: "help" } }], rec));
       const named = lines.flatMap((l) => l.search_terms.slice(0, 2));
       const items = o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed").map((i) => ({

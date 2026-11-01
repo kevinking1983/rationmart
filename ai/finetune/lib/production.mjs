@@ -5,7 +5,7 @@
  * admin_rules.ts: run as it is, see below), the catalogue (supabase/seeds/catalog.sql), the customer
  * words (migration 0041) and the support playbooks (migrations 0017 and 0041).
  *
- * How each feature frames its request (shopping.ts, index.ts) and how eval.ts sends its cases is
+ * How each feature frames its request (shopping.ts, index.ts, ask_data.ts) and how eval.ts sends its cases is
  * checked line by line: if one of those lines changes, make_data.mjs stops and says which, so the
  * data cannot drift away from production unnoticed. Every feature module builds its prompts only
  * through the framing functions here.
@@ -72,6 +72,9 @@ export const digests = await importTs("digests.ts");
 export const admin = await importTs("admin.ts");
 export const adminIntents = await importTs("admin_intents.ts");
 export const adminRules = await importTs("admin_rules.ts");
+/** Ask your data (ask_data.ts: fetchReport) and the labels people's names get before a model sees them (names.ts). */
+export const askDataTs = await importTs("ask_data.ts");
+export const names = await importTs("names.ts");
 
 const need = (mod, names, file) => {
   for (const n of names) if (mod[n] === undefined) fail(`${file} no longer exports ${n}; update ai/finetune to the new code`);
@@ -79,9 +82,11 @@ const need = (mod, names, file) => {
 need(prompts, ["ASSIST_SYSTEM", "ASSIST_SCHEMA", "ASSIST_INTENTS", "ORDER_UNITS", "ASSIST_LANGUAGE_CODES", "SMART_SEARCH_SYSTEM", "SMART_SEARCH_SCHEMA", "LIST_SYSTEM", "LIST_SCHEMA", "SUPPORT_SYSTEM", "SUPPORT_SCHEMA", "ASK_PLAN_SYSTEM", "ASK_PLAN_SCHEMA", "ASK_ANSWER_SYSTEM", "ASK_ANSWER_SCHEMA", "ASK_REPORTS"], "prompts.ts");
 need(prompts, ["ADMIN_INTENTS", "ADMIN_TOPICS", "ADMIN_PAGES", "ADMIN_PERIODS", "ADMIN_LANGUAGES", "ADMIN_SYSTEM", "ADMIN_SCHEMA", "ADMIN_SUMMARY_SYSTEM", "ADMIN_SUMMARY_SCHEMA", "ADMIN_THEMES_SYSTEM", "ADMIN_THEMES_SCHEMA", "ADMIN_DRAFT_SYSTEM", "ADMIN_DRAFT_SCHEMA"], "prompts.ts");
 need(admin, ["adminAssistant", "figuresFor", "phrase"], "admin.ts");
+need(askDataTs, ["askData", "fetchReport"], "ask_data.ts");
+need(names, ["NameLabels"], "names.ts");
 need(adminIntents, ["cleanAdminRead", "EMPTY_ADMIN_SLOTS", "TOPIC_INTENT", "periodRange"], "admin_intents.ts");
 need(order, ["LANGUAGES", "UNITS", "cleanItems"], "order.ts");
-need(util, ["redact", "schemaProblem", "hasIndicScript", "parseJson"], "util.ts");
+need(util, ["redact", "documentNumber", "schemaProblem", "hasIndicScript", "parseJson"], "util.ts");
 need(intents, ["cleanRead", "EMPTY_SLOTS", "INTENTS"], "intents.ts");
 need(figures, ["uncheckedFigures", "numbersIn", "numbersInValue", "inReports"], "figures.ts");
 need(digests, ["marginSummary", "stockSummary", "demandSummary"], "digests.ts");
@@ -97,6 +102,7 @@ export const { redact, schemaProblem, hasIndicScript } = util;
 export const source = (file) => readFileSync(path.join(AI_DIR, file), "utf8");
 const shoppingTs = source("shopping.ts");
 const indexTs = source("index.ts");
+const askDataTsSource = source("ask_data.ts");
 const evalTs = source("eval.ts");
 const providersTs = source("providers.ts");
 
@@ -122,12 +128,18 @@ requireLines("index.ts", indexTs, [
   'const text = redact(String(body.text ?? "").slice(0, 3000)).trim();',
   "const input = { system: LIST_SYSTEM, text: `<list>\\n${unmatched.map((l) => l.as_written).join(\"\\n\")}\\n</list>` };",
   "r = await route(providers, skipped, (p) => ask<{ lines: ListLine[]; unreadable: string[] }>(p, input, LIST_SCHEMA));",
+  "ask_data: ({ db, providers, skipped, body }: Ctx) => askData({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body, today }),",
+  "admin_assistant: ({ db, providers, skipped, body, begin }: Ctx) => adminAssistant({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body, begin, today: today() }),",
+  "const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);",
+], "A text feature's request in index.ts");
+requireLines("ask_data.ts", askDataTsSource, [
   'const question = redact(String(body.question ?? "").slice(0, 1000)).trim();',
+  "const people = new NameLabels();",
   "const plan = await ask<Plan>(p, { system: ASK_PLAN_SYSTEM(today()), text: question }, ASK_PLAN_SCHEMA, 1500);",
   "const wanted = plan.reports.slice(0, 3).length ? plan.reports.slice(0, 3) : [{ name: \"control_room\", from: null, to: null, days: null }];",
   "const share = Math.floor(p.contextChars / Math.max(1, Object.keys(reports).length));",
   "const text = Object.entries(reports).map(([name, data]) => `<report name=\"${name}\">\\n${JSON.stringify(data).slice(0, share)}\\n</report>`).join(\"\\n\")",
-  "+ `\\n\\n<question>\\n${question}\\n</question>`;",
+  "+ `\\n\\n<question>\\n${people.hide(question)}\\n</question>`;",
   "const answer = await ask<Answer>(p, { system: ASK_ANSWER_SYSTEM(today()), text }, ASK_ANSWER_SCHEMA, 3000);",
   "return { meaning: marginSummary(data, from, to), from, to, data };",
   "return { meaning: stockSummary(data, days), days, data };",
@@ -141,11 +153,11 @@ requireLines("index.ts", indexTs, [
   // Ask your data's reports from the admin assistant's figures (sales, failed deliveries, expiring batches...).
   "const slots = { ...EMPTY_ADMIN_SLOTS, from: isDay(r.from) ? r.from : null, to: isDay(r.to) ? r.to : null, days: r.days ? clampDays(r.days) : null,",
   'period: isDay(r.from) || isDay(r.to) ? null : ("last_7_days" as const) };',
-  'const { facts } = await figuresFor((fn, args) => rpc(db, fn, args), r.name, { intent: "ask_data", topic: r.name, slots, unclear: [] }, null, today());',
-  'return { meaning: facts.sentences.join(" "), figures: facts.figures, tables: facts.tables.map((t) => ({ ...t, rows: t.rows.slice(0, 30) })) };',
-  "admin_assistant: ({ db, providers, skipped, body, begin }: Ctx) => adminAssistant({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body, begin, today: today() }),",
-  "const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);",
-], "A text feature's request in index.ts");
+  'const { facts } = await figuresFor(call, r.name, { intent: "ask_data", topic: r.name, slots, unclear: [] }, null, today());',
+  "const tables = people.tables(facts.tables).map((t) => ({ ...t, rows: t.rows.slice(0, 30) }));",
+  'return people.hide({ meaning: facts.sentences.join(" "), figures: facts.figures, tables });',
+  "if (!fetched.has(key)) fetched.set(key, await fetchReport(call, w, people, today));",
+], "Ask your data's requests (ask_data.ts)");
 requireLines("providers.ts", providersTs, [
   "readonly contextChars = 12_000;",
   "async extract(input: Input, schema: Json, maxTokens = 3000): Promise<unknown> {",
@@ -154,7 +166,7 @@ requireLines("providers.ts", providersTs, [
 ], "The local model's request (providers.ts)");
 requireLines("eval.ts", evalTs, [
   "ask<Out>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? \"English\", c.section === \"b2b\"), text: `<said>\\n${c.text}\\n</said>` }, ASSIST_SCHEMA, 2000)",
-  "ask<Record<string, unknown>>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? \"English\", c.section === \"b2b\"), text: `<said>\\n${c.text}\\n</said>` }, ASSIST_SCHEMA, 2000)",
+  "ask<Record<string, unknown>>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? \"English\", c.section === \"b2b\"), text: `<said>\\n${redact(c.text)}\\n</said>` }, ASSIST_SCHEMA, 2000)",
   "{ system: SMART_SEARCH_SYSTEM(LANGUAGES[c.lang] ?? \"English\"), text: `<request>\\n${c.query}\\n</request>` },",
   "ask<{ lines: { as_written: string; search_terms: string[] }[] }>(p, { system: LIST_SYSTEM, text: `<list>\\n${c.text}\\n</list>` }, LIST_SCHEMA)",
   "{ system: SUPPORT_SYSTEM, text: `<ticket>\\n${JSON.stringify(c.ticket)}\\n</ticket>\\n\\nDraft the agent's next reply to the customer.` },",
@@ -177,17 +189,18 @@ requireLines("eval.ts", evalTs, EVAL_RULE_LINES, "A scoring rule of eval.ts (mir
 // makes of the AI's summaries, themes and drafts (mirrored in score.py).
 const adminTs = source("admin.ts");
 requireLines("admin.ts", adminTs, [
-  'const said = redact(String(body.text ?? "").slice(0, 800)).trim();',
+  'const typed = String(body.text ?? "").slice(0, 800);',
+  "const said = redact(typed, { locations: who.stores.map((s) => s.code) }).trim();",
   "const r = await route(ctx.providers, ctx.skipped, (p) => ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(today), text: `<request>\\n${said}\\n</request>` }, ADMIN_SCHEMA, 800));",
   "read = cleanAdminRead(r.value);",
 ], "The admin assistant's request (admin.ts)");
 export const ADMIN_RULE_LINES = [
   "const known = numbersIn(facts);",
   "return numbersInValue(text).filter((x) => !inReports(x, known));",
-  "const known = { figures: facts.figures, sentences: facts.sentences };",
+  "const known = people.hide({ figures: facts.figures, sentences: facts.sentences });",
   "const bad = [...uncheckedFigures(v.figures_used, known), ...strayNumbers(v.summary, known).map(String)];",
   'return !v.summary.trim() ? "empty summary" : bad.length ? `numbers not in the facts: ${bad.join("; ")}` : null;',
-  "return { reply: r.value.summary.trim().slice(0, 800), by_ai: true, provider: r.provider, attempts: r.attempts, used: r.value.figures_used };",
+  "return { reply: people.show(r.value.summary.trim().slice(0, 800)), by_ai: true, provider: r.provider, attempts: r.attempts, used: people.show(r.value.figures_used) };",
   'check: (v) => (/\\d/.test(v.summary) ? "numbers in the themes summary" : null),',
   "const allowed = { request, facts };",
   "const stray = v.drafts.flatMap((d) => strayNumbers(d.text, allowed));",
@@ -197,7 +210,7 @@ export const ADMIN_RULE_LINES = [
 requireLines("admin.ts", adminTs, ADMIN_RULE_LINES, "A check admin.ts makes of the AI's summaries, themes or drafts (mirrored in score.py)");
 // eval.ts's admin cases: how they are sent and scored (score.py's "admin" rules copy these lines).
 export const ADMIN_EVAL_LINES = [
-  "const raw = await ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(adminToday), text: `<request>\\n${c.text}\\n</request>` }, ADMIN_SCHEMA, 800);",
+  "const raw = await ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(adminToday), text: `<request>\\n${redact(c.text)}\\n</request>` }, ADMIN_SCHEMA, 800);",
   "const out = cleanAdminRead(raw);",
   "const intentOk = (c.intent_in ?? [c.intent]).includes(out.intent);",
   "const topicOk = c.topic === undefined || (c.topic_in ?? [c.topic]).includes(out.topic as string);",
@@ -233,8 +246,8 @@ export const frame = {
     system: prompts.ASSIST_SYSTEM(LANGUAGES[lang], wholesale),
     user: `<said>\n${stripWake(redact(String(said).slice(0, 600))).trim()}\n</said>`,
   }),
-  /** eval.ts sends the case text as it is (no wake phrase or redaction). */
-  assistantEval: (text, lang, section) => ({ system: prompts.ASSIST_SYSTEM(LANGUAGES[lang] ?? "English", section === "b2b"), user: `<said>\n${text}\n</said>` }),
+  /** eval.ts sends the case text redacted as production does (no wake phrase removed, no cut, no trim). */
+  assistantEval: (text, lang, section) => ({ system: prompts.ASSIST_SYSTEM(LANGUAGES[lang] ?? "English", section === "b2b"), user: `<said>\n${redact(text)}\n</said>` }),
   smart_search: (query, lang) => ({ system: prompts.SMART_SEARCH_SYSTEM(LANGUAGES[lang]), user: `<request>\n${redact(String(query).slice(0, 300)).trim()}\n</request>` }),
   smartSearchEval: (query, lang) => ({ system: prompts.SMART_SEARCH_SYSTEM(LANGUAGES[lang] ?? "English"), user: `<request>\n${query}\n</request>` }),
   /** index.ts listToCart: the typed lines the fixed rules could not match, each as match_shopping_list wrote it. */
@@ -242,20 +255,25 @@ export const frame = {
   listEval: (text) => ({ system: prompts.LIST_SYSTEM, user: `<list>\n${text}\n</list>` }),
   support_reply_draft: (ctx) => ({ system: prompts.SUPPORT_SYSTEM, user: `<ticket>\n${JSON.stringify(ctx)}\n</ticket>\n\nDraft the agent's next reply to the customer.` }),
   ask_data: (question, today) => ({ system: prompts.ASK_PLAN_SYSTEM(today), user: redact(String(question).slice(0, 1000)).trim() }),
-  /** index.ts askData's second request: the reports read, each cut to its share of the local model's context. */
-  report_digest: (reports, question, today, contextChars = LOCAL_CONTEXT_CHARS) => {
+  /**
+   * ask_data.ts askData's second request: the reports read, each cut to its share of the local
+   * model's context, and the question with the names the reports' labels stand for labelled too
+   * (`people`: the request's NameLabels, which fetchFigureReport filled).
+   */
+  report_digest: (reports, question, today, people, contextChars = LOCAL_CONTEXT_CHARS) => {
     const share = Math.floor(contextChars / Math.max(1, Object.keys(reports).length));
-    const q = redact(String(question).slice(0, 1000)).trim();
+    const q = people.hide(redact(String(question).slice(0, 1000)).trim());
     const text = Object.entries(reports).map(([name, data]) => `<report name="${name}">\n${JSON.stringify(data).slice(0, share)}\n</report>`).join("\n") + `\n\n<question>\n${q}\n</question>`;
     return { system: prompts.ASK_ANSWER_SYSTEM(today), user: text };
   },
   /**
-   * admin.ts adminAssistant, the classifier: what the person typed or said (redacted as production
-   * does), with ADMIN_SYSTEM and today's date in India.
+   * admin.ts adminAssistant, the classifier: what the person typed or said, redacted as production
+   * does with the person's own location codes (`locations`: an admin's are all of RATION's), with
+   * ADMIN_SYSTEM and today's date in India.
    */
-  admin: (said, today) => ({ system: prompts.ADMIN_SYSTEM(today), user: `<request>\n${redact(String(said).slice(0, 800)).trim()}\n</request>` }),
-  /** eval.ts sends the case text as it is, with the day it runs on (the kit fixes one: ADMIN_EVAL_TODAY). */
-  adminEval: (text, today) => ({ system: prompts.ADMIN_SYSTEM(today), user: `<request>\n${text}\n</request>` }),
+  admin: (said, today, locations) => ({ system: prompts.ADMIN_SYSTEM(today), user: `<request>\n${redact(String(said).slice(0, 800), { locations }).trim()}\n</request>` }),
+  /** eval.ts sends the case text redacted (no location codes), with the day it runs on (the kit fixes one: ADMIN_EVAL_TODAY). */
+  adminEval: (text, today) => ({ system: prompts.ADMIN_SYSTEM(today), user: `<request>\n${redact(text)}\n</request>` }),
 };
 
 /**
@@ -264,7 +282,7 @@ export const frame = {
  */
 export const ADMIN_EVAL_TODAY = "2026-11-02";
 
-/** index.ts fetchReport, for report data RATION's database returned (the "meaning" comes from digests.ts). */
+/** ask_data.ts fetchReport, for report data RATION's database returned (the "meaning" comes from digests.ts). */
 export const reportFor = (name, data, { from, to, days } = {}) => {
   switch (name) {
     case "margin_report":
@@ -285,30 +303,28 @@ export const reportFor = (name, data, { from, to, days } = {}) => {
   }
 };
 
-/** index.ts: what the plan's report would actually fetch (days clamped, dates defaulted). */
+/** ask_data.ts: what the plan's report would actually fetch (days clamped, dates defaulted). */
 export const isDay = (s) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 export const clampDays = (v) => Math.max(1, Math.min(365, Math.round(Number(v) || 30)));
 
-/** The Ask-your-data reports that index.ts fetches through the admin assistant's figures (admin.ts figuresFor). */
+/** The Ask-your-data reports that ask_data.ts fetches through the admin assistant's figures (admin.ts figuresFor). */
 export const FIGURE_REPORTS = ["sales", "failed_deliveries", "expiring_batches", "low_stock", "register_mismatches", "rider_performance", "tickets"];
 for (const n of FIGURE_REPORTS) if (!prompts.ASK_REPORTS.includes(n)) fail(`ASK_REPORTS no longer has ${n}; update ai/finetune/lib/production.mjs`);
 for (const n of prompts.ASK_REPORTS) if (!FIGURE_REPORTS.includes(n) && !["margin_report", "stock_health", "unmet_demand", "control_room"].includes(n)) fail(`ASK_REPORTS has a new report ${n}; teach ai/finetune/lib/questions.mjs about it`);
 
-/** The slots index.ts gives figuresFor for one planned report (dates if given, else the last 7 days; days clamped). */
+/** The slots ask_data.ts gives figuresFor for one planned report (dates if given, else the last 7 days; days clamped). */
 export const figureSlots = (w) => ({
   ...adminIntents.EMPTY_ADMIN_SLOTS, from: isDay(w.from) ? w.from : null, to: isDay(w.to) ? w.to : null, days: w.days ? clampDays(w.days) : null,
   period: isDay(w.from) || isDay(w.to) ? null : "last_7_days",
 });
 
 /**
- * index.ts fetchReport for sales, failed_deliveries, expiring_batches, low_stock,
+ * ask_data.ts fetchReport itself, for sales, failed_deliveries, expiring_batches, low_stock,
  * register_mismatches, rider_performance and tickets: admin.ts figuresFor with the read functions'
- * data (`call` answers them), as a report with its meaning in words.
+ * data (`call` answers them), as a report with its meaning in words; riders' names become the
+ * labels of `people` (one NameLabels per request, as production keeps one per question).
  */
-export const fetchFigureReport = async (w, call, today) => {
-  const { facts } = await admin.figuresFor(call, w.name, { intent: "ask_data", topic: w.name, slots: figureSlots(w), unclear: [] }, null, today);
-  return { meaning: facts.sentences.join(" "), figures: facts.figures, tables: facts.tables.map((t) => ({ ...t, rows: t.rows.slice(0, 30) })) };
-};
+export const fetchFigureReport = (w, call, today, people) => askDataTs.fetchReport(call, w, people, () => today);
 
 /**
  * PostgreSQL jsonb key order: shorter keys first, then by bytes. The database's JSON (ticket context,

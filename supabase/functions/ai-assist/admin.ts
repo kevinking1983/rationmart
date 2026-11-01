@@ -56,6 +56,7 @@ import {
 } from "./admin_rules.ts";
 import { demandSummary, stockSummary } from "./digests.ts";
 import { inReports, numbersIn, numbersInValue, uncheckedFigures } from "./figures.ts";
+import { NameLabels } from "./names.ts";
 import {
   ADMIN_DRAFT_SCHEMA,
   ADMIN_DRAFT_SYSTEM,
@@ -77,7 +78,7 @@ import {
 } from "./prompts.ts";
 import { ask, type Attempt, NoProviderAnswered, type Provider, route } from "./providers.ts";
 import { type Call, type Outcome, readImage } from "./shopping.ts";
-import { hasIndicScript, type Json, redact } from "./util.ts";
+import { documentNumber, hasIndicScript, type Json, redact } from "./util.ts";
 
 export type AdminCtx = {
   /** The read functions, run as the AI service's role with the person's login. */
@@ -159,7 +160,10 @@ const strayNumbers = (text: string, facts: unknown): number[] => {
 export const phrase = async (providers: Provider[], skipped: Attempt[], facts: Facts): Promise<{ reply: string; by_ai: boolean; provider: Provider | null; attempts: Attempt[]; used: Figure[] }> => {
   const fixed = { reply: facts.sentences.join(" "), by_ai: false, provider: null, attempts: [] as Attempt[], used: facts.figures };
   if (!providers.length || !facts.figures.length) return fixed;
-  const known = { figures: facts.figures, sentences: facts.sentences };
+  // People's names in the tables (riders) reach the model only as labels; the reply shows the names.
+  const people = new NameLabels();
+  people.tables(facts.tables);
+  const known = people.hide({ figures: facts.figures, sentences: facts.sentences });
   const input = { system: ADMIN_SUMMARY_SYSTEM, text: `<facts title="${facts.title}">\n${JSON.stringify(known)}\n</facts>` };
   try {
     const r = await route(providers, skipped, (p) => ask<{ summary: string; figures_used: Figure[] }>(p, input, ADMIN_SUMMARY_SCHEMA, 600), {
@@ -169,7 +173,7 @@ export const phrase = async (providers: Provider[], skipped: Attempt[], facts: F
       },
     });
     if (r.problem) return { ...fixed, provider: r.provider, attempts: r.attempts };
-    return { reply: r.value.summary.trim().slice(0, 800), by_ai: true, provider: r.provider, attempts: r.attempts, used: r.value.figures_used };
+    return { reply: people.show(r.value.summary.trim().slice(0, 800)), by_ai: true, provider: r.provider, attempts: r.attempts, used: people.show(r.value.figures_used) };
   } catch (e) {
     if (!(e instanceof NoProviderAnswered)) throw e;
     return { ...fixed, attempts: e.attempts };
@@ -198,12 +202,15 @@ type Step = { output: AdminOutput; provider?: Provider | null; attempts?: Attemp
 
 export const adminAssistant = async (ctx: AdminCtx): Promise<Outcome> => {
   const { call, body, today } = ctx;
-  const said = redact(String(body.text ?? "").slice(0, 800)).trim();
+  const typed = String(body.text ?? "").slice(0, 800);
   const image = readImage(body.image);
   const docChoice = typeof body.document === "string" && TOPIC_INTENT[body.document] === "read_document" ? body.document : null;
-  if (!said && !image) throw new HttpError(400, "BAD_REQUEST");
+  if (!typed.trim() && !image) throw new HttpError(400, "BAD_REQUEST");
   const who = await call<Who>("ai_admin_context");
   if (!who.admin && who.role !== "store_staff" && who.role !== "support") throw new HttpError(403, "FORBIDDEN");
+  // Personal details removed; RATION's order, ticket and purchase order numbers and the person's own
+  // location codes kept, as RATION writes them ("rtt 26 12" is RTT26-0000012, "rc 01" is RC01).
+  const said = redact(typed, { locations: who.stores.map((s) => s.code) }).trim();
 
   // 1. What they want: the AI (or fixed phrases when no AI answers); a photo with no words is a document.
   let read: AdminRead;
@@ -223,6 +230,7 @@ export const adminAssistant = async (ctx: AdminCtx): Promise<Outcome> => {
       attempts = e.attempts;
     }
   }
+  read = { ...read, slots: withDocumentNumbers(read.slots) };
   if (image && read.intent !== "read_document") read = { ...read, intent: "read_document", topic: docChoice ?? "supplier_bill" };
   if (image && docChoice) read.topic = docChoice;
 
@@ -245,6 +253,14 @@ export const adminAssistant = async (ctx: AdminCtx): Promise<Outcome> => {
     keep: !!(output.recommendation || step.keep),
   };
 };
+
+/** Order, ticket and purchase order numbers as RATION writes them, however the AI wrote them ("RTT260000012"). */
+export const withDocumentNumbers = (slots: AdminRead["slots"]): AdminRead["slots"] => ({
+  ...slots,
+  order_number: documentNumber(slots.order_number) ?? slots.order_number,
+  ticket_number: documentNumber(slots.ticket_number) ?? slots.ticket_number,
+  po_number: documentNumber(slots.po_number) ?? slots.po_number,
+});
 
 const refuse = (read: AdminRead, reply: string): Step => ({ output: { ...blank(read), kind: "refusal", title: "Not available", reply } });
 
@@ -413,13 +429,13 @@ export const figuresFor = async (call: Call, topic: string, read: AdminRead, sto
       const t = (data.totals ?? {}) as Row;
       const onTime = num(t.delivered) ? Math.round((num(t.on_time) * 1000) / num(t.delivered)) / 10 : null;
       return {
-        // Riders' names are in the table on screen only; the summary works from the totals.
+        // Riders' names are in the table on screen only; the summary works from the totals, and Ask your data sends the table with labels.
         facts: {
           title: `Riders, ${range.label}${at}`,
           figures: [{ label: "Riders", value: String(num(t.riders)) }, { label: "Delivered", value: String(num(t.delivered)) },
                     ...(onTime !== null ? [{ label: "On time", value: `${onTime}%` }] : []), { label: "Failed deliveries", value: String(num(t.failed)) }],
           sentences: [num(t.riders) ? `${num(t.riders)} rider(s) delivered ${num(t.delivered)} orders ${range.label}${at}${onTime !== null ? `, ${onTime}% on time` : ""}; ${num(t.failed)} failed.` : `No rider deliveries ${range.label}${at}.`],
-          tables: [{ title: "By rider", columns: ["Rider", "Delivered", "On time", "Average minutes", "Failed"],
+          tables: [{ title: "By rider", columns: ["Rider", "Delivered", "On time", "Average minutes", "Failed"], names: [{ column: 0, as: "Rider" }],
                      rows: rows(data.riders).map((r) => [String(r.name), num(r.delivered), num(r.on_time), r.avg_minutes === null ? null : num(r.avg_minutes), num(r.failed)]) }],
         },
         links: [],
@@ -812,7 +828,7 @@ const recommend = async (ctx: AdminCtx, who: Who, read: AdminRead, store: Store 
       break;
     }
     case "rider_for_order": {
-      if (!read.slots.order_number) return { output: { ...blank(read), kind: "unknown", title: "Which order?", reply: "Which order? Say its number, for example RT100231." } };
+      if (!read.slots.order_number) return { output: { ...blank(read), kind: "unknown", title: "Which order?", reply: "Which order? Say its number, for example RT26-0100231." } };
       let options: Row;
       try {
         options = await call<Row>("ai_admin_rider_options", { p_order_number: read.slots.order_number });
@@ -827,7 +843,7 @@ const recommend = async (ctx: AdminCtx, who: Who, read: AdminRead, store: Store 
         figures: [{ label: "Riders free nearby", value: String(pick.options.length) }],
         sentences: [pick.rider_name ? `Suggested: ${pick.rider_name}. ${pick.why}` : pick.why,
                     pick.auto_assign ? "Auto-assign is on at this location and stays as configured." : "Auto-assign is off at this location."],
-        tables: [{ title: "Riders", columns: ["Rider", "On hand", "Metres away", "Delivered today", "Failed in 30 days"],
+        tables: [{ title: "Riders", columns: ["Rider", "On hand", "Metres away", "Delivered today", "Failed in 30 days"], names: [{ column: 0, as: "Rider" }],
                    rows: pick.options.map((r) => [String(r.name), num(r.active_orders), Math.round(num(r.distance_m)), num(r.delivered_today), num(r.failed_30d)]) }],
       };
       recommendation = rec("rider_for_order", pick);

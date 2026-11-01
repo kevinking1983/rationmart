@@ -83,8 +83,8 @@ ways. All three are normal:
 
 A score is the share of a feature's test cases the model got completely right, with the rules of
 RATION's own check (`supabase/functions/ai-assist/eval.ts`; see "How it is scored" below). The test
-cases include every eval.ts case the local model is asked (136 for the assistant, 5 for AI search, 7 for
-lists, 2 English support tickets, 119 for the admin assistant) and generated ones written differently from
+cases include every eval.ts case the local model is asked (140 for the assistant, 5 for AI search, 7 for
+lists, 2 English support tickets, 122 for the admin assistant) and generated ones written differently from
 anything in the training data.
 
 If Colab disconnects, reconnect and choose **Run all** again. It reuses each feature's saved measurement
@@ -173,7 +173,7 @@ words (`OTHER_SCRIPTS` in `lexicon.mjs`) deserve a check by a Tamil and a Kannad
 | `features/index.mjs` | The list of features the kit trains and measures. |
 | `features/assistant.mjs` | The shopping assistant (card Voice ordering): all 35 intents, spoken orders, B2B, small talk, cancel, instructions to the AI. |
 | `features/smart_search.mjs`, `list_to_cart.mjs`, `support_reply_draft.mjs`, `ask_data.mjs`, `report_digest.mjs` | The other features, one module each. |
-| `features/admin_intents.mjs` | The admin assistant's reading (card Admin assistant): 9 intents, 35 topics, slots; managers' phrasings in three languages; eval.ts's 119 admin cases as test cases. |
+| `features/admin_intents.mjs` | The admin assistant's reading (card Admin assistant): 9 intents, 35 topics, slots; managers' phrasings in three languages; eval.ts's 122 admin cases as test cases. |
 | `features/admin_summary.mjs`, `admin_themes.mjs`, `admin_drafts.mjs` | The admin assistant's summaries, themes and drafts: each request is captured from production's own `admin.ts` as it answers a made-up request. |
 | `lib/production.mjs` | Everything taken from production: prompts and schemas, how each feature frames its request (checked line by line), catalogue, customer words, support playbooks, report summaries; it also loads `admin.ts` itself (below). |
 | `lib/admin_world.mjs` | The admin assistant's made-up world (locations RC01, HYD01, GD01 and more, suppliers, riders, ticket and rating texts), the read functions' data in migration 0055's shapes, and `runAdmin`, which runs `admin.ts` with them and a stand-in model. |
@@ -194,31 +194,31 @@ Data in this version (seed 20261101):
 
 | Feature | Training | Test (from eval.ts) | Training by language |
 |---|---|---|---|
-| assistant | 2,400 | 306 (136) | English 765, Hindi-English 555, Telugu-English 605, Hindi script 226, Telugu script 249 |
+| assistant | 2,400 | 310 (140) | English 760, Hindi-English 573, Telugu-English 589, Hindi script 230, Telugu script 248 |
 | smart_search | 500 | 50 (5) | English 168, Hindi-English 107, Telugu-English 112, Hindi script 53, Telugu script 60 |
 | list_to_cart | 450 | 50 (7) | English 95, Hindi-English 78, Telugu-English 92, Hindi script 55, Telugu script 57, Tamil 37, Kannada 36 |
 | support_reply_draft | 400 | 40 (2) | English 191, Hindi-English 118, Telugu-English 91 |
 | ask_data | 420 | 50 | English 319, Hindi-English 53, Telugu-English 48 |
 | report_digest | 420 | 50 | English 420 |
-| admin_intents | 1,500 | 229 (119) | English 717, Hindi-English 421, Telugu-English 362 |
+| admin_intents | 1,500 | 232 (122) | English 725, Hindi-English 416, Telugu-English 359 |
 | admin_summary | 450 | 50 | English 450 |
 | admin_themes | 200 | 30 | English 200 (ticket texts 118, rating notes 82) |
 | admin_drafts | 350 | 40 | English only 187, with Telugu 54, with Hindi 40, Telugu and Hindi names 69 |
 
-In all 7,090 training examples and 895 test cases; `data/` is about 32 MB (most of it the system prompts,
+In all 7,090 training examples and 902 test cases; `data/` is about 32 MB (most of it the system prompts,
 repeated in every example), the notebook 1.8 MB.
 
 The assistant's 2,400 cover every intent (spoken orders about 42%, every other intent 20 to 70 examples),
-B2B shop owners 6%, instructions to the AI 1% (plus some among the support tickets and lists). Its 170 generated test cases have every intent at least once besides eval.ts's 117
+B2B shop owners 6%, instructions to the AI 1% (plus some among the support tickets and lists). Its 170 generated test cases have every intent at least once besides eval.ts's 121
 assistant and 19 voice-order cases.
 
 The admin assistant's 1,500 cover every intent and topic (opening a page about 13%, every topic 19 to 76
 examples), dates said in words ("from 3 to 10 October", "5 October ko") 7%, instructions to the AI 4%.
-Its 110 generated test cases ask for every intent and topic about equally often, besides eval.ts's 119.
+Its 110 generated test cases ask for every intent and topic about equally often, besides eval.ts's 122.
 Ask your data now also covers the seven reports the admin assistant added to it (sales, failed deliveries,
 expiring batches, low stock, register mismatches, riders, tickets).
 
-To remake everything after `prompts.ts`, the framing in `shopping.ts`, `index.ts` or `admin.ts`, the admin
+To remake everything after `prompts.ts`, the framing in `shopping.ts`, `index.ts`, `ask_data.ts` or `admin.ts`, the admin
 assistant's rules (`admin_rules.ts`, `admin_intents.ts`), the catalogue, the support playbooks, `digests.ts`
 or `lexicon.mjs` changes:
 
@@ -232,7 +232,7 @@ Checks (no GPU needed):
 ```sh
 node ai/finetune/make_data.mjs --check         # data/ matches prompts.ts, the framing, the catalogue, the seed
 python3 ai/finetune/score.py --self-test       # scoring rules; the data's own answers all pass
-node ai/finetune/crosscheck_eval.mjs           # score.py agrees with eval.ts, figures.ts and index.ts (needs Deno)
+node ai/finetune/crosscheck_eval.mjs           # score.py agrees with eval.ts, figures.ts and ask_data.ts (needs Deno)
 python3 ai/finetune/build_notebook.py --check  # notebook JSON, every cell compiles, embedded data, no-GPU cells run
 node --test "scripts/ai/*.test.mjs"
 ```
@@ -262,17 +262,22 @@ the notebook's JSON-shape enforcer accepts every right answer, Hindi, Telugu and
 - Every system prompt and answer schema is imported from `supabase/functions/ai-assist/prompts.ts`;
   `make_data.mjs --check` fails when any of them changed after the data was made.
 - Each feature's request is built as production builds it, and `lib/production.mjs` stops with an error
-  if one of those lines changed in `shopping.ts`, `index.ts`, `providers.ts`, `admin.ts` or `eval.ts`:
-  - the assistant: wake phrase removed with shopping.ts's own expression, personal details removed, `<said>…</said>`,
-    `ASSIST_SYSTEM(language, wholesale)`; the old `ORDER_SCHEMA` format is gone everywhere;
+  if one of those lines changed in `shopping.ts`, `index.ts`, `ask_data.ts`, `providers.ts`, `admin.ts` or `eval.ts`:
+  - the assistant: wake phrase removed with shopping.ts's own expression, personal details removed and
+    order numbers written as RATION writes them (`util.ts` redact: "rt 26 0100231" is RT26-0100231, so the
+    right answer's order number is the one the model sees), `<said>…</said>`, `ASSIST_SYSTEM(language,
+    wholesale)`; the old `ORDER_SCHEMA` format is gone everywhere;
   - AI search: `<request>…</request>`; lists: the unmatched lines inside `<list>…</list>`;
   - support: `ai_ticket_context`'s JSON in PostgreSQL's key order (shorter keys first), with the real
     playbooks of migrations 0017 and 0041 and messages redacted as `ai_redact` does;
   - Ask your data: the question with `ASK_PLAN_SYSTEM(today)`; then each report as `fetchReport` returns
     it (the "meaning" summary from `digests.ts`, data in the report functions' shapes; for the seven reports
-    from the admin assistant's figures, `admin.ts` figuresFor's sentences, figures and tables), cut to the
-    local model's share of 12,000 characters, then `<question>…</question>`;
-  - the admin assistant's reading: what was said, redacted as `admin.ts` does, in `<request>…</request>`,
+    from the admin assistant's figures, `ask_data.ts` fetchReport itself, so riders' names arrive as the
+    labels production gives them, "Rider A", "Rider B"), cut to the local model's share of 12,000
+    characters, then `<question>…</question>` (a rider's name in it labelled the same way);
+  - the admin assistant's reading: what was said, redacted as `admin.ts` does (an admin's location codes
+    said with a space or in small letters written as codes, "rc 01" is RC01; order, ticket and purchase
+    order numbers written as RATION writes them, "rtt 26 12" is RTT26-0000012), in `<request>…</request>`,
     with `ADMIN_SYSTEM(today)` and each example's own day in India (dates said in words become YYYY-MM-DD
     from that day; eval.ts's cases carry one fixed day, as none of them says a date);
   - the admin assistant's summaries, themes and drafts are not framed by the kit at all: `lib/production.mjs`
@@ -332,17 +337,6 @@ allows any character).
 ### What production does that the data follows (worth fixing in production)
 Found while making the admin assistant's data; the kit follows production as it is, and the data is
 remade when production changes:
-- **Ticket and purchase order numbers never reach the admin assistant's model.** `admin.ts` redacts what
-  was said with `util.ts` redact, whose phone-number rule removes any run of ten or more digits, spaces and
-  hyphens: "RTT26-0000012" arrives as "RTT[number]", "PO2611-00012" as "PO[number]", and an order number said
-  with a space ("RT 100231") as "RT [pin]". So "draft a reply for RTT26-0000012" cannot find the ticket, and a
-  slip or bill "for PO2611-00012" is not matched by its number. eval.ts sends its cases without redaction,
-  so its admin cases do not show this. A fix belongs in `admin.ts` (keep RATION's own order, ticket and
-  purchase order numbers when redacting). Until then the right answers leave such numbers empty and say so
-  in "unclear"; eval.ts's 6 cases with those numbers still expect them.
-- **Riders' names reach the model through Ask your data.** For the rider_performance report `index.ts` keeps
-  `figuresFor`'s tables, which list riders by name, and sends them to the model; elsewhere the admin
-  assistant keeps riders' names on screen only (RUNBOOK section 22). The data's rider names are made up.
 - **A summary may not name a location whose code is not in the facts.** `phrase()` checks the summary's
   numbers against the figures and sentences only (not the title), so "at HYD02" fails when the facts never
   say HYD02 (staffing, unmet demand): RATION's own sentences are shown instead. The right answers leave such
@@ -354,9 +348,9 @@ Checked here, without a GPU:
 - The data is deterministic: two runs give byte-identical files.
 - Every answer fits its schema with keys in order; the assistant's are unchanged by `cleanRead`.
 - No test case is in the training data.
-- `score.py` gives the same results and the same messages as eval.ts on about 21,000 varied answers
-  (`crosscheck_eval.mjs` runs the real eval.ts against a stand-in Ollama; 8,600 of them admin assistant
-  readings), the same figures check as `figures.ts`, the same plan rule as `index.ts` (400 plans), and the
+- `score.py` gives the same results and the same messages as eval.ts on about 22,700 varied answers
+  (`crosscheck_eval.mjs` runs the real eval.ts against a stand-in Ollama; 8,700 of them admin assistant
+  readings), the same figures check as `figures.ts`, the same plan rule as `ask_data.ts` (400 plans), and the
   same verdict as production's own checks on 1,130 admin assistant summaries, themes and drafts.
 - The notebook is valid, every code cell compiles, and the cells that need no GPU run, with the embedded
   data identical to `data/`; the training mix and the export decision work as described.

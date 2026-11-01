@@ -17,6 +17,9 @@
  * for every intent, in English, Hindi-English and Telugu-English in Latin letters and other
  * languages; "cancel" requests must be read as cancel_order (the app then says a placed order
  * cannot be cancelled). At the end, a table shows how often each intent was read right.
+ * The assistant and admin cases are redacted as production redacts them (util.ts redact): phone
+ * numbers removed, order, ticket and purchase order numbers said with spaces written as RATION
+ * writes them ("rtt 26 12" is RTT26-0000012), so their slots expect that form.
  * The admin cases (FEATURE=admin; INTENT=recommend for one intent) check the admin assistant's reading
  * (ADMIN_SCHEMA): the intent, its topic and the slots that matter (page, location, period, product,
  * order, ticket and purchase order numbers...), for every intent and topic, in English and in
@@ -27,7 +30,7 @@ import { LANGUAGES } from "./order.ts";
 import { cleanAdminRead } from "./admin_intents.ts";
 import { cleanRead } from "./intents.ts";
 import { ADMIN_SCHEMA, ADMIN_SYSTEM, ASSIST_SCHEMA, ASSIST_SYSTEM, LIST_SCHEMA, LIST_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
-import { hasIndicScript } from "./util.ts";
+import { hasIndicScript, redact } from "./util.ts";
 
 type ListCase = { name: string; text: string; lines?: number; max_lines?: number; expect_terms: string[][]; forbid_text?: string[] };
 type SupportCase = { name: string; ticket: Record<string, unknown>; language?: string; remedy_in?: string[]; forbid_text?: string[] };
@@ -202,7 +205,7 @@ const byIntent: Record<string, { right: number; wrong: number; misread: Record<s
 for (const p of providers) {
   for (const c of wanted("assistant") ? (cases.assistant ?? []).filter((x) => !onlyIntent || x.intent === onlyIntent) : []) {
     await run(p, `assistant: ${c.name}`, async () => {
-      const raw = await ask<Record<string, unknown>>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? "English", c.section === "b2b"), text: `<said>\n${c.text}\n</said>` }, ASSIST_SCHEMA, 2000);
+      const raw = await ask<Record<string, unknown>>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? "English", c.section === "b2b"), text: `<said>\n${redact(c.text)}\n</said>` }, ASSIST_SCHEMA, 2000);
       const out = cleanRead(raw);
       const problems: string[] = [];
       const ok = (c.intent_in ?? [c.intent]).includes(out.intent);
@@ -236,7 +239,7 @@ const flat = (v: unknown) => String(v ?? "").toLowerCase().replace(/[\s_-]+/g, "
 for (const p of providers) {
   for (const c of wanted("admin") ? (cases.admin ?? []).filter((x) => !onlyIntent || x.intent === onlyIntent) : []) {
     await run(p, `admin: ${c.name}`, async () => {
-      const raw = await ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(adminToday), text: `<request>\n${c.text}\n</request>` }, ADMIN_SCHEMA, 800);
+      const raw = await ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(adminToday), text: `<request>\n${redact(c.text)}\n</request>` }, ADMIN_SCHEMA, 800);
       const out = cleanAdminRead(raw);
       const problems: string[] = [];
       const intentOk = (c.intent_in ?? [c.intent]).includes(out.intent);

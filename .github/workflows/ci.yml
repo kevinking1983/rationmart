@@ -119,6 +119,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/assistant-intents.sql
       - name: Admin assistant (AI role reads only, Accept through the human path)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/admin-assistant.sql
+      - name: Redaction keeps RATION's own numbers (ai_redact, as util.ts redact)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/redact.sql
 
   e2e:
     name: End-to-end on the open-source stack

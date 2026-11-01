@@ -121,6 +121,39 @@ Deno.test("voice order: an order question is classified only; nothing about the 
   assertEquals(ai.seen[0].text, "<said>\nwhere is order RT100231? call me on [number]\n</said>");
 });
 
+Deno.test("voice order: order numbers reach the AI as RATION writes them; phone numbers do not", async () => {
+  for (const [text, sent, intent, slots] of [
+    ["where is my order rt 26 0100045", "where is my order RT26-0100045", "track_order", { order_number: "RT26-0100045" }],
+    ["rate order RT 100231 four stars, my number is 98480 22338", "rate order RT100231 four stars, my number is [number]", "rate_order", { order_number: "RT100231", rating: 4 }],
+    ["RT 26 0100052 lo paalu raaledu", "RT26-0100052 lo paalu raaledu", "report_problem", { order_number: "RT26-0100052", problem: "missing" }],
+    ["order rt26 0100031 kab aayega", "order RT26-0100031 kab aayega", "track_order", { order_number: "RT26-0100031" }],
+  ] as const) {
+    const ai = new FakeProvider("gemini", said(intent, [], slots));
+    const out = await voiceOrder({ call: fakeDb().call, providers: [ai], skipped: [], body: { store_id: STORE, text, lang: "en" } });
+    assertEquals(ai.seen[0].text, `<said>\n${sent}\n</said>`, text);
+    assertEquals((out.output.slots as Json).order_number, slots.order_number, text);
+    assertEquals((out.output.slots as Json).order_ref, "number", text);
+  }
+  // However the AI writes the number, the app gets RATION's form (it finds the order among the customer's own).
+  const ai = new FakeProvider("gemini", said("track_order", [], { order_number: "rt 26 0100031" }));
+  const loose = await voiceOrder({ call: fakeDb().call, providers: [ai], skipped: [], body: { store_id: STORE, text: "where is RT26-0100031", lang: "en" } });
+  assertEquals((loose.output.slots as Json).order_number, "RT26-0100031");
+  const odd = await voiceOrder({ call: fakeDb().call, providers: [new FakeProvider("gemini", said("track_order", [], { order_number: "12345" }))], skipped: [], body: { store_id: STORE, text: "order 12345", lang: "en" } });
+  assertEquals((odd.output.slots as Json).order_number, "12345", "a number RATION does not write is passed on as cleaned");
+});
+
+Deno.test("no AI: an order number said is read by the fixed rules too", () => {
+  const r = (text: string) => ruleRead(text);
+  assertEquals([r("where is RT26-0100045").intent, r("where is RT26-0100045").slots.order_number, r("where is RT26-0100045").slots.order_ref], ["track_order", "RT26-0100045", "number"]);
+  assertEquals([r("RT100231 kab aayega").intent, r("RT100231 kab aayega").slots.order_number], ["track_order", "RT100231"]);
+  assertEquals([r("RT26-0100052 milk missing").intent, r("RT26-0100052 milk missing").slots.order_number, r("RT26-0100052 milk missing").slots.problem], ["report_problem", "RT26-0100052", "missing"]);
+  assertEquals([r("repeat my last order RT100100").intent, r("repeat my last order RT100100").slots.order_ref], ["reorder", "number"]);
+  assertEquals([r("cancel RT26-0100045").intent, r("cancel RT26-0100045").slots.order_number], ["cancel_order", "RT26-0100045"]);
+  // A ticket or purchase order number is not an order number; no number, no slot.
+  assertEquals(r("where is my order").slots.order_number, null);
+  assertEquals(r("track RTT26-0000012").slots.order_number, null);
+});
+
 Deno.test("voice order: product questions read more options, with the price per kg or litre; cheaper puts the best price first", async () => {
   const price = await voiceOrder({ call: fakeDb().call, providers: [new FakeProvider("gemini", said("price", [item("toor dal", ["toor dal"])]))], skipped: [], body: { store_id: STORE, text: "toor dal ka rate kya hai", lang: "hi" } });
   const lines = price.output.lines as { candidates: { product_id: string; unit_price: number | null }[] }[];

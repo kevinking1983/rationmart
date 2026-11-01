@@ -6,7 +6,7 @@
  */
 import { readFunctions } from "./admin_world.mjs";
 import { whenOf } from "./admin_summaries.mjs";
-import { adminIntents, clampDays, fetchFigureReport, FIGURE_REPORTS, figureSlots, isDay, reportFor } from "./production.mjs";
+import { adminIntents, clampDays, fetchFigureReport, FIGURE_REPORTS, figureSlots, isDay, names, reportFor } from "./production.mjs";
 import { addDays, controlData, day, demandData, marginData, pickStores, stockData } from "./reports.mjs";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -71,7 +71,7 @@ const join = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", 
 const f = (label, value, report) => ({ label, value, report });
 const pl = (n, one, many) => (String(n) === "1" ? one : many);
 const rupeesOf = (v) => Number(String(v).replace(/[^\d]/g, ""));
-/** A figure of a report made from the admin assistant's figures (index.ts: { meaning, figures, tables }). */
+/** A figure of a report made from the admin assistant's figures (ask_data.ts: { meaning, figures, tables }). */
 const fig = (report, label) => report.figures.find((x) => x.label === label)?.value ?? null;
 
 /** The location with the highest sales, from the margin report. */
@@ -216,7 +216,7 @@ const TYPES = {
       return { answer: `${a.answer} ${b.answer}`, figures: [...a.figures, ...b.figures], key: [...a.key, ...b.key] };
     },
   },
-  // Reports from the admin assistant's figures (index.ts fetchReport through admin.ts figuresFor).
+  // Reports from the admin assistant's figures (ask_data.ts fetchReport through admin.ts figuresFor).
   store_sales: {
     w: 3, reports: ["sales"], period: "dates",
     say: { en: ["How many orders and how much in sales did we have {p}?", "What were our total sales {p}?", "How much did we sell {p}?", "How many orders were delivered {p}?"], hi: ["{p} kitne orders aur kitni sales hui?", "{p} total sales kitni thi?"], te: ["{p} enni orders, entha sales vachayi?", "{p} total sales entha?"] },
@@ -331,15 +331,19 @@ export const makeQuestion = (r, todayMs, { lang = "en", uniform = false, split =
   // What the scorer checks: the reports (or another that answers it too), and the dates or days only when the question gave them.
   const expect = plan.map((p) => ({ name: p.name, ...(spec.also?.[p.name] ? { any_of: [p.name, ...spec.also[p.name]] } : {}), ...(p.from ? { from: p.from, to: p.to } : {}), ...(p.days ? { days: p.days } : {}) }));
 
-  /** The reports production would fetch for this plan (index.ts fetchReport), and the answer. */
+  /**
+   * The reports production would fetch for this plan (ask_data.ts fetchReport), and the answer.
+   * `people`: the request's labels for riders' names ("Rider A"), which the question is sent with too.
+   */
   const build = async (rr, opts = {}) => {
     const reports = {};
     const ctx = { store };
+    const people = new names.NameLabels();
     for (const p of plan) {
       if (FIGURE_REPORTS.includes(p.name)) {
-        // index.ts: admin.ts figuresFor with the read functions' data, the dates or the last 7 days.
+        // ask_data.ts: admin.ts figuresFor with the read functions' data, the dates or the last 7 days.
         const { call } = readFunctions(rr, today, { quiet: opts.empty });
-        reports[p.name] = ctx[p.name] = await fetchFigureReport(p, call, today);
+        reports[p.name] = ctx[p.name] = await fetchFigureReport(p, call, today, people);
         ctx.label = adminIntents.periodRange(figureSlots(p), "last_7_days", today).label;
       } else if (p.name === "margin_report") {
         const to = isDay(p.to) ? p.to : today;
@@ -359,6 +363,7 @@ export const makeQuestion = (r, todayMs, { lang = "en", uniform = false, split =
     const a = spec.answer(ctx);
     return {
       reports,
+      people,
       answer: { answer: a.answer, figures: a.figures, reports_used: Object.keys(reports), caveats: a.caveats ?? null },
       key: a.key,
     };

@@ -28,6 +28,8 @@ export const LOCATIONS = [
   ["GD01", "RATION Godown Peenya", "Peenya", "godown"],
   ["GD02", "RATION Godown Shamshabad", "Shamshabad", "godown"],
 ].map(([code, name, area, kind], i) => ({ id: `0000a1d0-0000-4000-8000-${String(i + 1).padStart(12, "0")}`, store_id: `0000a1d0-0000-4000-8000-${String(i + 1).padStart(12, "0")}`, code, name, area, kind }));
+/** The location codes an admin has (admin.ts redacts what was said with them: "rc 01" is RC01). */
+export const LOCATION_CODES = LOCATIONS.map((s) => s.code);
 export const DARK_STORES = LOCATIONS.filter((s) => s.kind === "dark_store");
 export const storeById = (id) => LOCATIONS.find((s) => s.id === id) ?? null;
 
@@ -516,7 +518,7 @@ export const runAdmin = async ({ said, today, read, call, answer }) => {
   });
   // The classifier's request is the one the admin_intents data frames itself: they must agree.
   const first = requests[0];
-  const want = frame.admin(said, today);
+  const want = frame.admin(said, today, LOCATION_CODES);
   if (!first || first.kind !== "read" || first.system !== want.system || first.user !== want.user) fail("admin.ts sent the classifier a request that differs from frame.admin; update lib/production.mjs");
   const cleaned = adminIntents.cleanAdminRead(structuredClone(read));
   return { requests, output: out.output, read: cleaned };

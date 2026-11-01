@@ -221,9 +221,13 @@ const PERIOD_WORDS: [AdminPeriod, RegExp][] = [
 export const adminRuleRead = (said: string): AdminRead => {
   const t = said.toLowerCase();
   const slots: AdminSlots = { ...EMPTY_ADMIN_SLOTS };
-  slots.location = /\b([a-z]{2,6}\d{1,3})\b/i.exec(said)?.[1]?.toUpperCase() ?? null;
-  slots.order_number = /\b(RT[0-9-]{4,})\b/i.exec(said)?.[1]?.toUpperCase() ?? null;
-  if (slots.order_number && slots.location === slots.order_number.replace(/-.*$/, "")) slots.location = null;
+  // RATION's numbers arrive as RATION writes them (util.ts redact): RT26-0100231 or RT100231,
+  // RTT26-0000012, PO2611-00012. A location is a code that is not part of one of them.
+  slots.ticket_number = /\b(RTT\d{2}-\d{7})\b/i.exec(said)?.[1]?.toUpperCase() ?? null;
+  slots.po_number = /\b(PO\d{4}-\d{5})\b/i.exec(said)?.[1]?.toUpperCase() ?? null;
+  slots.order_number = /\b(RT\d{2}-\d{7}|RT\d{6,7})\b/i.exec(said)?.[1]?.toUpperCase() ?? null;
+  const rest = said.replace(/\b(RT[TIC]?\d{2}-\d{7}|RT\d{6,7}|PO\d{4}-\d{5}|IN-[A-Z0-9]+-\d{4}-\d+)\b/gi, " ");
+  slots.location = /\b([a-z]{2,6}\d{1,3})\b/i.exec(rest)?.[1]?.toUpperCase() ?? null;
   slots.period = PERIOD_WORDS.find(([, re]) => re.test(t))?.[0] ?? null;
   if (/^\s*(open|show|go to|take me to|kholo|dikhao|chupinchu|teru)\b/.test(t) || /\b(kholo|dikhao|chupinchu)\s*$/.test(t)) {
     const page = PAGE_WORDS.find(([, re]) => re.test(t))?.[0];

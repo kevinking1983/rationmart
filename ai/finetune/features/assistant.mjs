@@ -51,8 +51,16 @@ const SUFFIX = {
 // Values the customer says
 // ---------------------------------------------------------------------------------------------
 
-const orderNumber = (r) => `RT1${String(r.int(0, 99999)).padStart(5, "0")}`;
-const sayOrder = (r, o) => r.weighted([[o, 6], [o.toLowerCase(), 2], [`${o.slice(0, 2)} ${o.slice(2)}`, 1]]);
+/** Order numbers per financial year (RT26-0100231, migration 0012), some from before 2026 (RT100231). */
+const orderNumber = (r) => (r.chance(0.25) ? `RT1${String(r.int(0, 99999)).padStart(5, "0")}` : `RT${r.pick(["25", "26"])}-01${String(r.int(0, 99999)).padStart(5, "0")}`);
+/**
+ * An order number as said: as written, in small letters, or with spaces (the leading zero dropped).
+ * Production's redaction writes it as RATION does before the model sees it (util.ts redact).
+ */
+const sayOrder = (r, o) => {
+  const spaced = o.replace(/^RT(\d)/, "RT $1").replace(/-/g, " ");
+  return r.weighted([[o, 6], [o.toLowerCase(), 2], [spaced, 1], [spaced.toLowerCase().replace(/ 0(\d{6})$/, " $1"), 1]]);
+};
 const COUPON_WORDS = ["WELCOME", "SAVE", "FRESH", "RATION", "FIRST", "MONSOON", "DIWALI", "FEST", "BIGSAVE", "HELLO", "NEWUSER", "WEEKEND", "TREAT", "EXTRA"];
 const coupon = (r) => `${r.pick(COUPON_WORDS)}${r.pick([10, 15, 20, 25, 30, 40, 50, 75, 100, 150])}`;
 const sayCoupon = (r, c) => r.weighted([[c, 6], [c.toLowerCase(), 2], [c.replace(/(\d+)$/, " $1"), 2]]);
@@ -821,6 +829,8 @@ export default {
     if (JSON.stringify(clean.slots) !== JSON.stringify(ex.answer.slots) && !(ex.answer.slots.order_number && clean.slots.order_ref === "number" && ex.answer.slots.order_ref === null)) return `cleanRead changes the slots: ${JSON.stringify(ex.answer.slots)} -> ${JSON.stringify(clean.slots)}`;
     if (clean.intent !== ex.answer.intent) return `cleanRead changes the intent ${ex.answer.intent} -> ${clean.intent}`;
     for (const it of ex.answer.items) if (ex.intent !== "recipe" && !ex.user.includes(it.as_said)) return `as_said "${it.as_said}" is not in ${JSON.stringify(ex.user)}`;
+    // The order number reaches the model as RATION writes it (util.ts redact), as the slot holds it.
+    if (ex.answer.slots.order_number && !ex.user.includes(ex.answer.slots.order_number)) return `order number ${ex.answer.slots.order_number} is not in ${JSON.stringify(ex.user)}`;
     return null;
   },
 

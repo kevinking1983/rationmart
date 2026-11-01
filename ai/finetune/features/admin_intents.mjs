@@ -13,13 +13,14 @@
  * rules..."); help and requests RATION does not handle. Scored like eval.ts's admin cases (score.py
  * "admin"); eval.ts's 119 admin cases are in the test set and never trained on.
  *
- * Production removes long digit runs before the model sees them (util.ts redact): ticket numbers
- * (RTT26-0000012) and purchase order numbers (PO2611-00012) reach the model as "RTT[number]" and
- * "PO[number]". The data follows production: such a number is not in what the model sees, so the
- * right answer leaves the slot empty and says so in "unclear". Order numbers (RT100231) are kept.
+ * Production's redaction (util.ts redact) keeps RATION's own numbers and writes them as RATION does,
+ * however they were said ("rtt 26 12" is RTT26-0000012, "po 2611 12" is PO2611-00012, "rt 26 0100231"
+ * is RT26-0100231), and writes the admin's location codes said with a space or in small letters as
+ * codes ("rc 01" is RC01). So the model sees the number as the slot holds it, and the right answer
+ * copies it. Order numbers are mostly per financial year (RT26-0100231), some from before (RT100231).
  */
 import { ADMIN_EVAL_TODAY, adminIntents, EVAL_CASES, frame, prompts, redact } from "../lib/production.mjs";
-import { addDays, LOCATIONS, SUPPLIERS } from "../lib/admin_world.mjs";
+import { addDays, LOCATION_CODES, LOCATIONS, SUPPLIERS } from "../lib/admin_world.mjs";
 import { byEn } from "../lib/words.mjs";
 
 const { ADMIN_SCHEMA, ADMIN_TOPICS } = prompts;
@@ -94,9 +95,17 @@ const saySupplier = (r) => {
   const s = r.pick(SUPPLIERS);
   return { said: r.chance(0.8) ? s : s.toLowerCase(), slot: s };
 };
-const orderNumber = (r) => `RT1${String(r.int(0, 99999)).padStart(5, "0")}`;
-const ticketNumber = (r, today) => `RTT${today.slice(2, 4)}-${String(r.int(1, 99999)).padStart(7, "0")}`;
+/** The financial year (April to March) of a day, as two digits (core.financial_year). */
+const fy = (today) => String(Number(today.slice(2, 4)) - (Number(today.slice(5, 7)) < 4 ? 1 : 0)).padStart(2, "0");
+/** Order numbers per financial year (core.next_document_number, from 0100001), some from before 2026 (RT100231). */
+const orderNumber = (r, today) => (r.chance(0.25) ? `RT1${String(r.int(0, 99999)).padStart(5, "0")}` : `RT${fy(today)}-01${String(r.int(0, 99999)).padStart(5, "0")}`);
+const ticketNumber = (r, today) => `RTT${fy(today)}-${String(r.int(1, 99999)).padStart(7, "0")}`;
 const poNumber = (r, today) => `PO${today.slice(2, 4)}${today.slice(5, 7)}-${String(r.int(1, 999)).padStart(5, "0")}`;
+/** A number as typed or said: as written, in small letters, or with spaces (and the serial's leading zeros dropped). */
+const sayNumber = (r, n) => {
+  const spaced = n.replace(/^([A-Z]+)(\d)/, "$1 $2").replace(/-/g, " ");
+  return r.weighted([[n, 6], [n.toLowerCase(), 2], [spaced, 1], [spaced.toLowerCase().replace(/ 0+(\d+)$/, " $1"), 1]]);
+};
 
 // ---------------------------------------------------------------------------------------------
 // Phrasings per intent and topic. Placeholders: {p} period, {at} location with its particle,
@@ -410,18 +419,18 @@ const fill = (r, lang, template, today, key) => {
     text = text.replace("{supplier}", s.said);
   }
   if (text.includes("{order}")) {
-    const o = orderNumber(r);
+    const o = orderNumber(r, today);
     set("order_number", o);
-    text = text.replace("{order}", r.weighted([[o, 6], [o.toLowerCase(), 2], [`${o.slice(0, 2)} ${o.slice(2)}`, 1]]));
+    text = text.replace("{order}", sayNumber(r, o));
   }
   if (text.includes("{ticket}")) {
     set("ticket_number", ticketNumber(r, today));
-    text = text.replace("{ticket}", slots.ticket_number);
+    text = text.replace("{ticket}", sayNumber(r, slots.ticket_number));
   }
   if (text.includes("{po}")) {
     if (r.chance(0.6)) {
       set("po_number", poNumber(r, today));
-      text = text.replace("{po}", slots.po_number);
+      text = text.replace("{po}", sayNumber(r, slots.po_number));
     } else text = text.replace(/\s*(for|ka|ki|di)?\s*\{po\}\s*(ka|ki|di)?/, " ");
   }
   if (text.includes("{days}")) {
@@ -560,18 +569,11 @@ export default {
     const lang = r.weighted(LANG_WEIGHTS);
     const today = `2026-${String(r.int(split === "test" ? 9 : 1, 12)).padStart(2, "0")}-${String(r.int(1, 28)).padStart(2, "0")}`;
     const req = make(r, split, lang, today);
-    const { system, user } = frame.admin(req.text, today);
+    const { system, user } = frame.admin(req.text, today, LOCATION_CODES);
     const text = user.replace(/^<request>\n|\n<\/request>$/g, "");
-    // Numbers production removed before the model sees them cannot be read: the slot stays empty.
+    // The numbers reach the model as the slots hold them (check() makes sure of it).
     const slots = { ...req.slots };
     const unclear = [...req.unclear];
-    for (const [k, what] of [["order_number", "the order number"], ["ticket_number", "the ticket number"], ["po_number", "the purchase order number"]]) {
-      if (slots[k] && !text.toUpperCase().replace(/\s+/g, "").includes(slots[k])) {
-        slots[k] = null;
-        unclear.push(what);
-        req.kind = "number_removed";
-      }
-    }
     if (slots.budget_rupees && !text.match(/\d/)) slots.budget_rupees = null;
     const answer = answerOf(req.intent, req.topic, slots, unclear);
     // What the scorer checks: the intent, its topic and every slot said except the free-text details.
@@ -595,7 +597,7 @@ export default {
   check(ex) {
     const clean = adminIntents.cleanAdminRead(structuredClone(ex.answer));
     if (JSON.stringify(clean) !== JSON.stringify(ex.answer)) return `cleanAdminRead changes the answer: ${JSON.stringify(clean)}`;
-    for (const k of ["order_number", "ticket_number", "po_number"]) if (ex.answer.slots[k] && !ex.user.toUpperCase().replace(/\s+/g, "").includes(ex.answer.slots[k])) return `${k} ${ex.answer.slots[k]} is not in the request`;
+    for (const k of ["order_number", "ticket_number", "po_number"]) if (ex.answer.slots[k] && !ex.user.includes(ex.answer.slots[k])) return `${k} ${ex.answer.slots[k]} is not in the request as written`;
     for (const k of ["percent", "days", "budget_rupees"]) if (ex.answer.slots[k] !== null && !/\d/.test(ex.user)) return `${k} without a number in the request`;
     if (ex.answer.slots.from && !(ex.answer.slots.from <= ex.answer.slots.to && ex.answer.slots.to <= ex.system.match(/Today is (\d{4}-\d{2}-\d{2})/)[1])) return `dates ${ex.answer.slots.from} to ${ex.answer.slots.to} are not before today`;
     return null;

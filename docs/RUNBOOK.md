@@ -529,7 +529,10 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   notify pgrst, 'reload config';
   ```
 - **Personal details** (phone numbers, e-mail addresses, PIN codes) are removed from text before it
-  reaches any model; customer names and addresses are never sent.
+  reaches any model; customer names and addresses are never sent. RATION's own order, ticket, purchase
+  order and Influx numbers are kept (also when said with spaces: "rt 26 0100045" reaches the model as
+  RT26-0100045), and riders' names in a report go to the model as "Rider A", "Rider B" (the names come
+  back only on screen).
 - **Setting up the local model on the server PC** (RTX 3060 6 GB, 16 GB RAM; 32 GB recommended
   before real customers):
   1. Install Ollama for Windows from ollama.com (or `winget install Ollama.Ollama`).
@@ -578,10 +581,7 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   model to `qwen3.5:4b`. When `prompts.ts` (or how a feature frames its request, `admin.ts` included)
   changes, remake the data and notebook (`node ai/finetune/make_data.mjs`, then
   `python3 ai/finetune/build_notebook.py`) before fine-tuning again: a model trained on an old prompt
-  should be measured again. Found while making the admin data (worth fixing in `admin.ts`; details in the
-  kit's README): ticket and purchase order numbers said to the admin assistant are removed with phone
-  numbers before the model sees them (RTT26-0000012 becomes "RTT[number]"), and Ask your data's rider report
-  sends riders' names to the model.
+  should be measured again.
 - **Turning a feature on**: set an owner and budget, check the route, switch it to **Admins only**,
   try it, then **On**. Switch it Off any time; people carry on by hand.
 - **The shopping assistant needs new app builds**: expo-speech-recognition and expo-speech are
@@ -724,7 +724,7 @@ themes, which first, reply drafts) and the inbox. Each read function checks this
 database, and the AI role can still write nothing but its own records (CI: `supabase/tests/admin-assistant.sql`).
 
 Privacy: no customer names, phone numbers or addresses are read for a prompt; riders' names are shown
-on screen only; supplier contacts, GSTIN and addresses are never read. Speaking uses the browser's
+on screen only (Ask your data sends them as "Rider A", "Rider B"); supplier contacts, GSTIN and addresses are never read. Speaking uses the browser's
 speech service (Chrome and Edge send the audio to Google or Microsoft); typing works everywhere.
 
 Switching on: AI features > **Admin assistant** (and the three suggestion features): owner, monthly

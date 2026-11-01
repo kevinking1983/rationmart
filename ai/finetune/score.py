@@ -18,10 +18,10 @@ other answer) and the feature's rules find no problem:
   list_to_cart         eval.ts list_to_cart: number of lines, search terms, no forbidden text
   support_reply_draft  eval.ts support_reply_draft: a reply of at most 1,200 characters with no
                        amount promised, the language, an allowed remedy, no forbidden text
-  ask_data_plan        (eval.ts has no Ask-your-data cases) the reports index.ts would fetch: every
+  ask_data_plan        (eval.ts has no Ask-your-data cases) the reports ask_data.ts would fetch: every
                        report expected (or another that answers it), with the dates or days the
-                       question gave, defaulted as index.ts and admin_intents.ts periodRange do
-  ask_data_answer      index.ts's check (figures.ts: every figure in the reports), plus: no number in
+                       question gave, defaulted as ask_data.ts and admin_intents.ts periodRange do
+  ask_data_answer      ask_data.ts's check (figures.ts: every figure in the reports), plus: no number in
                        the answer text that is not in the reports, and the figures that answer the
                        question are there
   admin                eval.ts admin: after admin_intents.ts cleanAdminRead, the intent (or one of
@@ -414,7 +414,7 @@ _DAY = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 
 
 def _day_number(s) -> int | None:
-    """index.ts isDay and Date.parse: YYYY-MM-DD with a month 1-12 and a day 1-31 (rolling over, as JavaScript does), as days since 1970."""
+    """ask_data.ts isDay and Date.parse: YYYY-MM-DD with a month 1-12 and a day 1-31 (rolling over, as JavaScript does), as days since 1970."""
     if not isinstance(s, str) or not _DAY.match(s):
         return None
     y, m, d = int(s[:4]), int(s[5:7]), int(s[8:])
@@ -436,7 +436,7 @@ def _iso(n: int) -> str:
 
 
 def _fetched_range(name: str, w: dict, today_s: str):
-    """The dates index.ts reads for a planned report, as day numbers: margin_report its own rule (to today, from 29 days
+    """The dates ask_data.ts reads for a planned report, as day numbers: margin_report its own rule (to today, from 29 days
     before); the admin assistant's figures (sales...) admin_intents.ts periodRange: the last 7 days when no date is given,
     otherwise from and to (one alone is used for both ends of the missing side), swapped if from is after to."""
     today = _day_number(today_s)
@@ -453,7 +453,7 @@ def _fetched_range(name: str, w: dict, today_s: str):
 
 
 def _fetched_days(name: str, w: dict) -> int:
-    """index.ts: stock_health and unmet_demand clampDays (30 when none); expiring_batches clampDays when given, else 7."""
+    """ask_data.ts: stock_health and unmet_demand clampDays (30 when none); expiring_batches clampDays when given, else 7."""
     if name == "expiring_batches":
         d = w["days"]
         return _clamp_days(d) if _is_number(d) and d != 0 else 7
@@ -461,7 +461,7 @@ def _fetched_days(name: str, w: dict) -> int:
 
 
 def rules_ask_data_plan(c: dict, out: dict, ctx: dict) -> list:
-    """What index.ts would fetch: the first three reports (control_room when none), dates defaulted, days clamped.
+    """What ask_data.ts would fetch: the first three reports (control_room when none), dates defaulted, days clamped.
     An expected report may be answered by another (any_of: the sales report or the margin report for sales by location)."""
     wanted = out["reports"][:3] or [{"name": "control_room", "from": None, "to": None, "days": None}]
     names = [w["name"] for w in wanted]

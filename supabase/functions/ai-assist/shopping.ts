@@ -13,7 +13,7 @@ import { type OrderLine, type ParsedItem, buildLine, cleanItems, interleave, LAN
 import { ask, type Attempt, NoProviderAnswered, type Provider, route } from "./providers.ts";
 import { type AssistRead, cleanRead, legacyIntent, PRODUCT_INTENTS, QUESTION_INTENTS, ruleRead, unitPrice } from "./intents.ts";
 import { ASSIST_SCHEMA, ASSIST_SYSTEM, PHOTO_SEARCH_SCHEMA, PHOTO_SEARCH_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM } from "./prompts.ts";
-import { type Json, redact } from "./util.ts";
+import { documentNumber, type Json, redact } from "./util.ts";
 
 /** A read-only database function, run as the AI service's role. */
 export type Call = <T>(fn: string, args?: Json) => Promise<T>;
@@ -138,7 +138,8 @@ export const voiceOrder = async ({ call, providers, skipped, body }: ShopCtx): P
     output: {
       intent: legacyIntent(kind, lines.length),
       kind,
-      slots: read.slots,
+      // The order number as RATION writes it, however the AI wrote it; the app finds it among the customer's own orders.
+      slots: { ...read.slots, order_number: documentNumber(read.slots.order_number) ?? read.slots.order_number },
       search: kind === "search" ? (read.search ?? text).slice(0, 120) : null,
       lines,
       unclear: read.unclear,

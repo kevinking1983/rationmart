@@ -114,16 +114,26 @@ const RULES: [AssistIntent, RegExp, Partial<Slots>?][] = [
   ["small_talk", /^(hi|hello|hey|thanks|thank you|namaste|dhanyavaad|dhanyavad)\b/],
 ];
 
-/** The intent by fixed phrases, or add_items with the items read by the fixed rules (parseSpoken). */
+/** An order number in what was said, as redact writes it (RT26-0100231, or RT100231 from before 2026). */
+export const ORDER_NUMBER = /\b(RT\d{2}-\d{7}|RT\d{6,7})\b/i;
+
+/**
+ * The intent by fixed phrases, or add_items with the items read by the fixed rules (parseSpoken).
+ * An order number said goes in the slots; said with no phrase the rules know, it is a question about
+ * that order (track_order).
+ */
 export const ruleRead = (said: string): AssistRead => {
   const t = said.toLowerCase();
+  const order_number = ORDER_NUMBER.exec(said)?.[1]?.toUpperCase() ?? null;
+  const numbered: Partial<Slots> = order_number ? { order_ref: "number", order_number } : {};
   for (const [intent, re, slots] of RULES) {
     if (re.test(t)) {
       const help_topic = intent === "help" ? (/cash on delivery|\bcod\b/.test(t) ? "cash_on_delivery" : /return/.test(t) ? "returns" : "how_to_pay") : null;
       const problem = intent === "report_problem" ? (/missing|not delivered/.test(t) ? "missing" : /damaged|broken/.test(t) ? "damaged" : /wrong/.test(t) ? "wrong_item" : "late") : null;
-      return { intent, items: [], search: null, slots: { ...EMPTY_SLOTS, ...slots, help_topic, problem }, unclear: [] };
+      return { intent, items: [], search: null, slots: { ...EMPTY_SLOTS, ...slots, ...numbered, help_topic, problem }, unclear: [] };
     }
   }
+  if (order_number) return { intent: "track_order", items: [], search: null, slots: { ...EMPTY_SLOTS, ...numbered }, unclear: [] };
   return { intent: "add_items", items: parseSpoken(said), search: null, slots: EMPTY_SLOTS, unclear: [] };
 };
 

@@ -6,7 +6,8 @@
  */
 export type Row = Record<string, unknown>;
 export type Figure = { label: string; value: string };
-export type Table = { title: string; columns: string[]; rows: (string | number | null)[][] };
+/** `names`: columns holding people's names (riders); a model is sent labels instead (names.ts). */
+export type Table = { title: string; columns: string[]; rows: (string | number | null)[][]; names?: { column: number; as: string }[] };
 export type Facts = { title: string; figures: Figure[]; sentences: string[]; tables: Table[]; notes?: string[] };
 
 export const rows = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);

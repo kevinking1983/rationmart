@@ -14,7 +14,7 @@
  *   { feature: "support_reply_draft", ticket_id }
  *   { feature: "list_to_cart", store_id, text?, image?: { media_type, data }, assistant?: true }
  *   { feature: "bill_reader", purchase_order_id, image: { media_type, data } }
- *   { feature: "ask_data", question }
+ *   { feature: "ask_data", question }                               Ask your data (ask_data.ts)
  *   { feature: "voice_order", store_id, text, lang?, section? }     the shopping assistant: intent + slots (intents.ts, shopping.ts)
  *   { feature: "smart_search", store_id, query, lang? }
  *   { feature: "photo_search", store_id, image, lang? }
@@ -34,10 +34,8 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { requireUser } from "../_shared/supabase.ts";
-import { adminAssistant, figuresFor } from "./admin.ts";
-import { EMPTY_ADMIN_SLOTS } from "./admin_intents.ts";
-import { demandSummary, marginSummary, stockSummary } from "./digests.ts";
-import { uncheckedFigures } from "./figures.ts";
+import { adminAssistant } from "./admin.ts";
+import { askData } from "./ask_data.ts";
 import {
   ask,
   type Attempt,
@@ -50,10 +48,6 @@ import {
   type RouteConfig,
 } from "./providers.ts";
 import {
-  ASK_ANSWER_SCHEMA,
-  ASK_ANSWER_SYSTEM,
-  ASK_PLAN_SCHEMA,
-  ASK_PLAN_SYSTEM,
   BILL_SCHEMA,
   BILL_SYSTEM,
   LIST_SCHEMA,
@@ -222,115 +216,6 @@ const billReader = async ({ db, providers, skipped, body }: Ctx): Promise<Outcom
   };
 };
 
-// ---------------------------------------------------------------------------------------------
-// Ask your data: choose reports, fetch them (read-only), answer; every figure is checked
-// ---------------------------------------------------------------------------------------------
-
-type Plan = { reports: { name: string; from: string | null; to: string | null; days: number | null }[] };
-type Answer = { answer: string; figures: { label: string; value: string; report: string }[]; reports_used: string[]; caveats: string | null };
-
-const clampDays = (v: unknown) => Math.max(1, Math.min(365, Math.round(Number(v) || 30)));
-const isDay = (s: string | null) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
-
-const fetchReport = async (db: SupabaseClient, r: Plan["reports"][number]): Promise<unknown> => {
-  switch (r.name) {
-    case "margin_report": {
-      const to = isDay(r.to) ? r.to! : today();
-      const from = isDay(r.from) ? r.from! : new Date(Date.parse(to) - 29 * 86400_000).toISOString().slice(0, 10);
-      const data = await rpc<Json>(db, "admin_margin_report", { p_from: from, p_to: to });
-      return { meaning: marginSummary(data, from, to), from, to, data };
-    }
-    case "stock_health": {
-      const days = clampDays(r.days);
-      const data = await rpc<Json>(db, "admin_stock_health", { p_days: days });
-      return { meaning: stockSummary(data, days), days, data };
-    }
-    case "unmet_demand": {
-      const days = clampDays(r.days);
-      const data = await rpc<Json>(db, "admin_unmet_demand", { p_days: days });
-      return { meaning: demandSummary(data, days), days, data };
-    }
-    case "control_room": {
-      // Said in words, so small models do not read an empty list as "no information".
-      const data = await rpc<{ items?: { title: string; count: number }[] }>(db, "admin_control_room");
-      return {
-        meaning: data.items?.length
-          ? `${data.items.length} kind(s) of problem need a person now: ${data.items.map((i) => `${i.title} (${i.count})`).join("; ")}.`
-          : "All clear: nothing needs a person right now (no late orders, waiting approvals, stock-outs, expiring batches or other problems).",
-        data,
-      };
-    }
-    case "sales":
-    case "failed_deliveries":
-    case "expiring_batches":
-    case "low_stock":
-    case "register_mismatches":
-    case "rider_performance":
-    case "tickets": {
-      // The admin assistant's figures (admin.ts), as a report with its meaning in words.
-      const slots = { ...EMPTY_ADMIN_SLOTS, from: isDay(r.from) ? r.from : null, to: isDay(r.to) ? r.to : null, days: r.days ? clampDays(r.days) : null,
-                      period: isDay(r.from) || isDay(r.to) ? null : ("last_7_days" as const) };
-      const { facts } = await figuresFor((fn, args) => rpc(db, fn, args), r.name, { intent: "ask_data", topic: r.name, slots, unclear: [] }, null, today());
-      return { meaning: facts.sentences.join(" "), figures: facts.figures, tables: facts.tables.map((t) => ({ ...t, rows: t.rows.slice(0, 30) })) };
-    }
-    default:
-      return null;
-  }
-};
-
-const askData = async ({ db, providers, skipped, body }: Ctx): Promise<Outcome> => {
-  const question = redact(String(body.question ?? "").slice(0, 1000)).trim();
-  if (!question) throw new HttpError(400, "BAD_REQUEST");
-  const fetched = new Map<string, unknown>();
-
-  const r = await route(
-    providers,
-    skipped,
-    async (p) => {
-      const plan = await ask<Plan>(p, { system: ASK_PLAN_SYSTEM(today()), text: question }, ASK_PLAN_SCHEMA, 1500);
-      const wanted = plan.reports.slice(0, 3).length ? plan.reports.slice(0, 3) : [{ name: "control_room", from: null, to: null, days: null }];
-      const reports: Record<string, unknown> = {};
-      for (const w of wanted) {
-        const key = JSON.stringify(w);
-        if (!fetched.has(key)) fetched.set(key, await fetchReport(db, w));
-        reports[w.name] = fetched.get(key);
-      }
-      // Small models get a shorter extract of each report.
-      const share = Math.floor(p.contextChars / Math.max(1, Object.keys(reports).length));
-      const text = Object.entries(reports).map(([name, data]) => `<report name="${name}">\n${JSON.stringify(data).slice(0, share)}\n</report>`).join("\n")
-        + `\n\n<question>\n${question}\n</question>`;
-      const answer = await ask<Answer>(p, { system: ASK_ANSWER_SYSTEM(today()), text }, ASK_ANSWER_SCHEMA, 3000);
-      return { answer, reports };
-    },
-    {
-      check: ({ answer, reports }) => {
-        const unchecked = uncheckedFigures(answer.figures, reports);
-        return unchecked.length ? `figures not found in the reports: ${unchecked.join("; ")}` : null;
-      },
-    },
-  );
-  const unchecked = r.problem ? uncheckedFigures(r.value.answer.figures, r.value.reports) : [];
-  const output: Json = {
-    ...r.value.answer,
-    // Only real numbers in the figures table; the reports actually read, for the "Open report" links.
-    figures: r.value.answer.figures.filter((f) => /\d/.test(f.value)),
-    reports_used: Object.keys(r.value.reports),
-    checked: unchecked.length === 0,
-    unchecked_figures: unchecked,
-    caveats: unchecked.length
-      ? [r.value.answer.caveats, "Some figures could not be matched to the reports. Check them in the report before using them."].filter(Boolean).join(" ")
-      : r.value.answer.caveats,
-  };
-  return {
-    subjectType: "question",
-    subjectId: null,
-    inputSummary: { question, reports_fetched: Object.keys(r.value.reports) },
-    output,
-    provider: r.provider,
-    attempts: r.attempts,
-  };
-};
-
 /** The shopping assistant's features read the database through the AI role's functions only. */
 const shop = (f: typeof voiceOrder) => ({ db, providers, skipped, body }: Ctx) => f({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body });
 
@@ -338,7 +223,7 @@ const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome>> = {
   support_reply_draft: supportReplyDraft,
   list_to_cart: listToCart,
   bill_reader: billReader,
-  ask_data: askData,
+  ask_data: ({ db, providers, skipped, body }: Ctx) => askData({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body, today }),
   voice_order: shop(voiceOrder),
   smart_search: shop(smartSearch),
   photo_search: shop(photoSearch),

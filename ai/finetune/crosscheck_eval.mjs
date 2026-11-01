@@ -6,7 +6,7 @@
  * and ones with a wrong intent, slot, item, amount, price, language, shape, cut off...), then
  * scores the same answers with score.py and compares pass or fail and every problem message.
  * Ask your data has no eval.ts cases: its production check (figures.ts uncheckedFigures) is
- * compared directly, and the plan rule against index.ts's date and day rules (with admin_intents.ts
+ * compared directly, and the plan rule against ask_data.ts's date and day rules (with admin_intents.ts
  * periodRange for the reports made from the admin assistant's figures). The admin assistant's
  * summaries are checked with production's own phrase() (admin.ts), its themes and drafts with
  * admin.ts's checks (figures.ts numbersIn, numbersInValue, inReports), on thousands of varied answers.
@@ -331,7 +331,7 @@ for (const t of load("report_digest")) {
 }
 const dayNum = (s) => (isDay(s) ? Math.round(Date.parse(s) / 86400_000) : null);
 const iso = (n) => new Date(n * 86400_000).toISOString().slice(0, 10);
-/** The dates and days index.ts reads for a planned report (fetchReport; the admin assistant's figures through admin_intents.ts periodRange). */
+/** The dates and days ask_data.ts reads for a planned report (fetchReport; the admin assistant's figures through admin_intents.ts periodRange). */
 const fetched = (w, today) => {
   if (w.name === "margin_report") {
     const to = isDay(w.to) ? w.to : today;
@@ -358,7 +358,7 @@ for (const t of load("ask_data")) {
   plans.forEach((plan, i) => {
     const id = `${t.id}#plan${i}`;
     planRows.push({ id, scorer: "ask_data_plan", schema: manifest.features.ask_data.schema, case: t.case, raw: JSON.stringify(plan) });
-    // The same rule in JavaScript, with index.ts's own date and day rules.
+    // The same rule in JavaScript, with ask_data.ts's own date and day rules.
     const wanted = plan.reports.slice(0, 3).length ? plan.reports.slice(0, 3) : [{ name: "control_room", from: null, to: null, days: null }];
     const msgs = [];
     for (const e of t.case.expect) {
@@ -469,7 +469,7 @@ for (const row of digestRows) {
 for (const row of planRows) {
   const want = jsPlanMsg.get(row.id).join(" | ");
   const got = py2Res.get(row.id).problems.join(" | ");
-  if (want !== got) differ.push(`${row.id}\n    index.ts rules: ${want}\n    score.py:       ${got}`);
+  if (want !== got) differ.push(`${row.id}\n    ask_data.ts rules: ${want}\n    score.py:          ${got}`);
 }
 
 // score.py's first problem is production's own (admin.ts) when production finds one; its others are the kit's extra rules.
@@ -491,4 +491,4 @@ if (differ.length) {
   console.error(`\n${differ.length} differences between score.py and the TypeScript rules:\n${differ.slice(0, 15).join("\n")}`);
   process.exit(1);
 }
-console.log(`ok: score.py agrees with eval.ts, figures.ts, index.ts and admin.ts on all ${rows.length + digestRows.length + planRows.length + adminRows.length} answers (${secs} s)`);
+console.log(`ok: score.py agrees with eval.ts, figures.ts, ask_data.ts and admin.ts on all ${rows.length + digestRows.length + planRows.length + adminRows.length} answers (${secs} s)`);
