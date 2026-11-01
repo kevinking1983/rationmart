@@ -1,28 +1,44 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   Assistant,
+  type AssistCard,
+  type AssistData,
+  type AssistEffects,
   type AssistantStep,
   assistantLanguage,
   type Conversation,
+  createProfileApi,
   describeAiError,
+  describeOrderError,
+  Intents,
   type Offer,
   type PhotoSearchResult,
   phrasesFor,
 } from "@ration/api";
-import { formatInr } from "@ration/shared";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { formatInr, SMALL_ORDER_FEE } from "@ration/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AiChip, AiResults } from "@/components/assistant/AiResults";
+import { AssistantCard } from "@/components/assistant/AssistantCard";
 import { LanguagePicker } from "@/components/assistant/LanguagePicker";
 import { MicNotice } from "@/components/assistant/MicNotice";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
 import { aiApi, useAiFeature } from "@/lib/api/ai";
+import { addressesApi } from "@/lib/api/addresses";
 import { catalogApi } from "@/lib/api/catalog";
+import { couponsApi } from "@/lib/api/coupons";
+import { ordersApi } from "@/lib/api/orders";
 import { preferencesApi } from "@/lib/api/preferences";
+import { supportApi } from "@/lib/api/support";
+import { uspApi } from "@/lib/api/usp";
+import { queryKeys } from "@/lib/query";
+import { supabase } from "@/lib/supabase";
+import { useAuth } from "@/stores/auth";
 import { goBack } from "@/lib/nav";
 import { pickPhoto } from "@/lib/photo";
 import { askMicrophone, canListen, hasVoiceFor, listen, speak, stopSpeaking } from "@/lib/speech";
@@ -30,7 +46,8 @@ import { MAX_PER_LINE, selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
 
-const ASKING_STAGES = new Set(["asking", "confirming", "offering", "pairing"]);
+const ASKING_STAGES = new Set(["asking", "confirming", "offering", "pairing", "card"]);
+const profileApi = createProfileApi(supabase);
 
 /**
  * The shopping assistant: talk, type or show a photo; RATION finds the items at your store and
@@ -72,6 +89,69 @@ export default function AssistantScreen() {
   const stopRef = useRef<(() => void) | null>(null);
   const handsFree = useRef(false);
   const screenReader = useRef(false);
+  const usedCards = useRef(new Set<string>());
+  const qc = useQueryClient();
+  const userId = useAuth((s) => s.session?.user.id ?? "");
+  const located = useLocation((s) => !!s.location);
+  // Items the customer asked to be told about that are back here (their own "tell me when it is back").
+  const alerts = useQuery({ queryKey: ["stock-alerts", userId], queryFn: preferencesApi.stockAlerts, enabled: !!userId && voiceOn });
+  const backHere = (alerts.data ?? []).filter((a) => a.back && a.store_id === store?.id);
+
+  /** The customer's own data for the assistant's answers, read with their session (never sent to the AI). */
+  const assistData = (storeId: string): AssistData => ({
+    section,
+    store,
+    located,
+    cart: Object.values(useCart.getState().lines).map((l) => ({ product_id: l.productId, name: l.name, unit_label: l.unit_label, quantity: l.quantity, price: l.price })),
+    couponCode: useCart.getState().couponCode,
+    smallOrderFee: SMALL_ORDER_FEE,
+    orders: ordersApi.list,
+    products: (ids) => catalogApi.byIds(storeId, ids),
+    walletBalance: async () => (userId ? (await profileApi.get(userId))?.wallet_balance ?? 0 : 0),
+    walletTransactions: profileApi.walletTransactions,
+    tickets: supportApi.mine,
+    coupons: couponsApi.list,
+    addresses: addressesApi.list,
+    preferences: preferencesApi.get,
+    plan: () => uspApi.plan.get(section),
+    planSuggest: (budget, people) => uspApi.plan.suggest(storeId, budget, people),
+    freshness: (productId) => uspApi.freshness(storeId, productId),
+    related: (ids) => preferencesApi.related(storeId, ids, 4),
+    complaintWindowHours: async () => (await supportApi.settings()).complaint_window_hours,
+  });
+
+  /** What the customer's own buttons do: accepting a card goes through these, never anything else. */
+  const effects: AssistEffects = {
+    setCartQuantity: (productId, quantity) => {
+      const line = useCart.getState().lines[productId];
+      if (!line) return;
+      if (quantity <= 0) return useCart.getState().remove(productId);
+      for (let i = line.quantity; i < quantity; i++) useCart.getState().increment(productId);
+      for (let i = line.quantity; i > quantity; i--) useCart.getState().decrement(productId);
+    },
+    applyCoupon: (code) => useCart.getState().setCoupon(code),
+    chooseAddress: (address) => useLocation.getState().selectSavedAddress(address),
+    savePreferences: async (prefs) => {
+      await preferencesApi.save(prefs);
+      void qc.invalidateQueries({ queryKey: ["preferences"] });
+    },
+    stockAlert: async (sid, productId) => {
+      await preferencesApi.stockAlert(sid, productId, true);
+      void alerts.refetch();
+    },
+    setPairing: (productId, suggestId) => preferencesApi.setPairing(productId, suggestId, true),
+    setLanguage: (code) => setLang(code),
+    rateOrder: (orderId, rating) => ordersApi.rate(orderId, rating),
+    sendTicket: async (input) => {
+      const id = await supportApi.create(userId, { ...input, refund_preference: "wallet" });
+      void qc.invalidateQueries({ queryKey: queryKeys.supportTickets(userId) });
+      return id;
+    },
+    openCheckout: (pay) => {
+      useCart.getState().setPrefillPay(pay);
+      router.push("/cart");
+    },
+  };
 
   // The microphone is this screen's while it is open ("Hey RATION" waits).
   useEffect(() => takeMic(), [takeMic]);
@@ -204,7 +284,62 @@ export default function AssistantScreen() {
         case "search":
           router.push({ pathname: "/search", params: { q: action.query } });
           return;
+        case "resolve":
+          return resolveIntent(action.order, action.recommendationId);
+        case "accept_card":
+          return acceptCard();
+        case "reject_card":
+          return rejectCard();
       }
+  }
+
+  /** Anything beyond adding items: answered from RATION's data with the customer's own session. */
+  async function resolveIntent(order: Parameters<typeof Intents.resolve>[1], recommendationId: string | null) {
+    if (!store) return;
+    setThinking(true);
+    try {
+      await respond(Assistant.resolved(convRef.current, await Intents.resolve(lang, order, recommendationId, assistData(store.id))));
+    } catch (e) {
+      setError(describeAiError(e));
+    } finally {
+      setThinking(false);
+    }
+  }
+
+  async function acceptCard() {
+    const c = convRef.current.card;
+    if (!c) return;
+    setThinking(true);
+    setError(null);
+    try {
+      const said = await Intents.applyCard(c, lang, effects);
+      if (c.recommendationId) void aiApi.decide(c.recommendationId, "edited" in c && c.edited ? "edited" : "accepted").catch(() => {});
+      await respond(Assistant.cardDone(convRef.current, said));
+    } catch (e) {
+      setError(describeOrderError(e));
+    } finally {
+      setThinking(false);
+    }
+  }
+
+  async function rejectCard() {
+    const c = convRef.current.card;
+    if (c?.recommendationId) void aiApi.decide(c.recommendationId, "rejected").catch(() => {});
+    await respond(Assistant.cardRejected(convRef.current));
+  }
+
+  /** A product on a card: the customer's own Add, through the normal add-to-cart path. */
+  async function addFromCard(productId: string) {
+    if (!store) return;
+    const c = convRef.current.card;
+    const [p] = await catalogApi.byIds(store.id, [productId]).catch(() => []);
+    if (!p || p.available <= 0) return;
+    add(p, store.id);
+    setNotice(`${p.name} added to your cart.`);
+    if (c?.recommendationId && !usedCards.current.has(c.recommendationId)) {
+      usedCards.current.add(c.recommendationId);
+      void aiApi.decide(c.recommendationId, "accepted").catch(() => {});
+    }
   }
 
   async function readText(text: string) {
@@ -394,9 +529,22 @@ export default function AssistantScreen() {
         <View style={styles.aiNote}>
           <AiChip />
           <Typography variant="caption" style={{ flex: 1 }}>
-            AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices and stock come from the store. Nothing goes in your cart until you say yes or tap Add to cart.
+            AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices, stock, orders and amounts come from RATION. Nothing changes (cart, order, help request, settings) until you say yes or tap Accept.
           </Typography>
         </View>
+
+        {backHere.length && store ? (
+          <View style={styles.card}>
+            <Typography variant="label" weight="semibold">Back in stock</Typography>
+            {backHere.map((a) => (
+              <View key={a.product_id} style={styles.row}>
+                <Typography variant="caption" style={{ flex: 1 }}>{a.name} · {a.unit_label}</Typography>
+                <Button title="Add" size="sm" variant="secondary" onPress={() => void (async () => { await addFromCard(a.product_id); await preferencesApi.stockAlert(store.id, a.product_id, false).catch(() => {}); void alerts.refetch(); })()} />
+                <Button title="Remove" size="sm" variant="ghost" onPress={() => void preferencesApi.stockAlert(store.id, a.product_id, false).then(() => alerts.refetch())} />
+              </View>
+            ))}
+          </View>
+        ) : null}
 
         {conv.turns.length === 0 ? <Typography tone="muted" style={language.rtl ? styles.rtl : undefined}>{p.greet}</Typography> : null}
         {conv.turns.slice(-8).map((t, i) => (
@@ -496,6 +644,24 @@ export default function AssistantScreen() {
           </View>
         ) : null}
 
+        {conv.card ? (
+          <AssistantCard
+            card={conv.card}
+            lang={lang}
+            rtl={language.rtl}
+            busy={thinking}
+            onAccept={() => { handsFree.current = false; void respond({ conv: convRef.current, say: null, action: { kind: "accept_card" } }); }}
+            onReject={() => { handsFree.current = false; void respond({ conv: convRef.current, say: null, action: { kind: "reject_card" } }); }}
+            onEdit={(c: AssistCard) => { const next = Assistant.editCard(convRef.current, c); convRef.current = next; setConv(next); }}
+            onAdd={(id) => void addFromCard(id)}
+            onNotify={() => {
+              const c = convRef.current.card;
+              const next = c && c.kind === "products" ? Intents.notifyCard(lang, c, store?.name ?? "RATION") : null;
+              if (next) void respond(Assistant.resolved(convRef.current, { kind: "card", card: next, say: next.rows.join(" ") }));
+            }}
+          />
+        ) : null}
+
         {photoResult && store ? (
           <AiResults
             storeId={store.id}
@@ -547,7 +713,7 @@ export default function AssistantScreen() {
                 value={typed}
                 onChangeText={setTyped}
                 onSubmitEditing={sendTyped}
-                placeholder="Or type: 1 kg tomatoes, 2 milk"
+                placeholder="Or type: 1 kg tomatoes, where is my order?"
                 placeholderTextColor={colors.textMuted}
                 style={[styles.input, language.rtl ? styles.rtl : undefined]}
                 returnKeyType="send"

@@ -26,6 +26,8 @@ export interface CustomerMemory {
   never_substitute: { product_id: string; name: string; unit_label: string }[];
   /** "Suggest onions every time I add tomatoes": saved by the customer in the assistant. */
   pairings?: Pairing[];
+  /** "Tell me when it is back": items the customer asked to be told about. */
+  stock_alerts?: StockAlert[];
   history: { searches: number; views: number; cart_changes: number; recent_searches: string[]; since: string | null };
 }
 
@@ -36,6 +38,20 @@ export interface Pairing {
   suggest_id: string;
   suggest_name: string;
   suggest_unit_label: string;
+}
+
+/** An item the customer asked to be told about when it is back at a location. */
+export interface StockAlert {
+  store_id: string;
+  store_name: string;
+  product_id: string;
+  name: string;
+  unit_label: string;
+  created_at: string;
+  /** When it came back (the customer was told once). */
+  back_at: string | null;
+  /** It can be ordered there now. */
+  back: boolean;
 }
 
 /** An item to offer after adding (the customer's own pairing, a team link, or often bought together). Fixed rules, not AI. */
@@ -111,6 +127,11 @@ export const createPreferencesApi = (client: Client) => ({
     await ok(client.rpc("customer_set_pairing", { p_product_id: productId, p_suggest_id: suggestId, p_on: on }));
   },
   /** Items to offer after adding these, in stock at the location, each with its reason. */
+  /** "Tell me when it is back" (only on the customer's yes), or remove it. */
+  stockAlert: async (storeId: string, productId: string, on = true): Promise<void> => {
+    await ok(client.rpc("customer_stock_alert", { p_store_id: storeId, p_product_id: productId, p_on: on }));
+  },
+  stockAlerts: async (): Promise<StockAlert[]> => ((await ok(client.rpc("customer_stock_alerts"))) ?? []) as unknown as StockAlert[],
   related: async (storeId: string, productIds: string[], limit = 3): Promise<RelatedItem[]> =>
     ((await ok(client.rpc("assistant_related", { p_store_id: storeId, p_product_ids: productIds.slice(0, 10), p_limit: limit }))) ?? []) as unknown as RelatedItem[],
 });

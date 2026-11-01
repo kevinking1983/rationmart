@@ -30,7 +30,7 @@ const pages = (legalName: string): Record<string, { title: string; body: string[
   refunds: {
     title: "Refund and cancellation policy",
     body: [
-      "You can cancel an order from the order page until the store starts packing it. The full amount is refunded.",
+      "Once an order is placed it cannot be cancelled. If something is wrong with it (missing, damaged, wrong or late items), tell us from the order page or Help and our support team will put it right. An order whose online payment did not go through is not placed, and nothing is charged.",
       "Missing, damaged or incorrect items reported within 24 hours of delivery are refunded to your RATION wallet immediately.",
       "Refunds to the original payment method take 5 to 7 working days depending on your bank. Cash on delivery orders are refunded to the wallet.",
       "Perishable items are not eligible for return once accepted at the door unless they are damaged or expired.",

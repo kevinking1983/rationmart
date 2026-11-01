@@ -25,6 +25,7 @@ export default function MemoryScreen() {
   const save = useMutation({ mutationFn: preferencesApi.save, onSuccess: refresh });
   const unpin = useMutation({ mutationFn: (productId: string) => preferencesApi.setNeverSubstitute(productId, false), onSuccess: refresh });
   const unpair = useMutation({ mutationFn: (p: { product_id: string; suggest_id: string }) => preferencesApi.setPairing(p.product_id, p.suggest_id, false), onSuccess: refresh });
+  const unalert = useMutation({ mutationFn: (a: { store_id: string; product_id: string }) => preferencesApi.stockAlert(a.store_id, a.product_id, false), onSuccess: refresh });
   const clear = useMutation({ mutationFn: preferencesApi.clearHistory, onSuccess: refresh });
   const forget = useMutation({ mutationFn: preferencesApi.forget, onSuccess: refresh });
   const m = memory.data;
@@ -80,6 +81,16 @@ export default function MemoryScreen() {
         </View>
 
         <View style={styles.card}>
+          <Typography variant="heading">Tell me when it is back</Typography>
+          {m?.stock_alerts?.length ? m.stock_alerts.map((a) => (
+            <View key={`${a.store_id}-${a.product_id}`} style={styles.row}>
+              <Typography variant="label" style={{ flex: 1 }}>{a.name} <Typography variant="caption" tone="muted">· {a.unit_label} · {a.store_name} · {a.back ? "back in stock" : "waiting"}</Typography></Typography>
+              <Button title="Remove" size="sm" variant="ghost" onPress={() => unalert.mutate(a)} accessibilityLabel={`Stop telling me about ${a.name}`} />
+            </View>
+          )) : <Typography variant="caption" tone="muted">None. Ask the shopping assistant to tell you when an item is back; you get one notification.</Typography>}
+        </View>
+
+        <View style={styles.card}>
           <Typography variant="heading">Your shopping history</Typography>
           {memory.isLoading ? <ActivityIndicator color={colors.primary} /> : m ? (
             <>
@@ -92,7 +103,7 @@ export default function MemoryScreen() {
         </View>
 
         <Button title="Forget all my preferences" variant="ghost" fullWidth loading={forget.isPending}
-          onPress={() => Alert.alert("Forget your preferences?", "Your choice for out-of-stock items, price limit, items never to replace and items to suggest together go back to the defaults.", [{ text: "Cancel", style: "cancel" }, { text: "Forget", style: "destructive", onPress: () => forget.mutate() }])} />
+          onPress={() => Alert.alert("Forget your preferences?", "Your choice for out-of-stock items, price limit, items never to replace, items to suggest together and back-in-stock alerts go back to the defaults.", [{ text: "Cancel", style: "cancel" }, { text: "Forget", style: "destructive", onPress: () => forget.mutate() }])} />
         <Typography variant="caption" tone="muted" center>Your orders, addresses and payments are kept as the law requires; ask Help and support to delete your account.</Typography>
       </ScrollView>
     </Screen>

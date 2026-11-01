@@ -11,7 +11,7 @@ import { OptionCard } from "@/components/checkout/OptionCard";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { MapOrFallback } from "@/components/orders/MapOrFallback";
 import { RateItem } from "@/components/orders/RateItem";
-import { isActive, isCancellable, STATUS_LABEL, STATUS_STEPS, stepIndex } from "@/components/orders/status";
+import { isActive, STATUS_LABEL, STATUS_STEPS, stepIndex } from "@/components/orders/status";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { b2bApi } from "@/lib/api/b2b";
@@ -71,14 +71,13 @@ export default function OrderScreen() {
     };
   }, [id, qc, userId]);
 
-  const cancel = useMutation({
-    mutationFn: () => ordersApi.cancel(id, "Cancelled by customer"),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.order(id) });
-      void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
-      void useAuth.getState().refreshProfile();
-    },
-    onError: (e) => Alert.alert("Could not cancel", coerceOrderError(e)),
+  // The customer's rating of a delivered order (within 14 days).
+  const [now] = useState(() => Date.now());
+  const rating = useQuery({ queryKey: ["order-rating", id], queryFn: () => ordersApi.rating(id), enabled: !!id && !!userId && order.data?.status === "delivered" });
+  const rate = useMutation({
+    mutationFn: (stars: number) => ordersApi.rate(id, stars),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["order-rating", id] }),
+    onError: (e) => Alert.alert("Could not save the rating", coerceOrderError(e)),
   });
 
   const refresh = () => {
@@ -261,21 +260,18 @@ export default function OrderScreen() {
               </View>
             ) : null}
 
-            {isCancellable(o.status) ? (
-              <Button
-                title="Cancel order"
-                variant="secondary"
-                size="sm"
-                fullWidth
-                loading={cancel.isPending}
-                onPress={() =>
-                  Alert.alert("Cancel this order?", "Any payment made will be refunded to the original method.", [
-                    { text: "Keep order", style: "cancel" },
-                    { text: "Cancel order", style: "destructive", onPress: () => cancel.mutate() },
-                  ])
-                }
-                style={{ marginTop: spacing.md }}
-              />
+            {isActive(o.status) ? (
+              <Typography variant="caption" tone="muted" style={{ marginTop: spacing.md }}>Placed orders cannot be cancelled. If something is wrong, use Get help below.</Typography>
+            ) : null}
+            {o.status === "delivered" && o.delivered_at && Date.parse(o.delivered_at) > now - 14 * 86_400_000 ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.md }} accessibilityRole="radiogroup" accessibilityLabel="Rate this order">
+                <Typography variant="caption" tone="muted">{rating.data ? "Your rating" : "Rate this order"}</Typography>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Pressable key={n} disabled={rate.isPending} onPress={() => rate.mutate(n)} accessibilityRole="radio" accessibilityLabel={`${n} star${n > 1 ? "s" : ""}`} accessibilityState={{ checked: (rating.data ?? 0) >= n }} hitSlop={6}>
+                    <Typography style={{ fontSize: 26, color: (rating.data ?? 0) >= n ? colors.rating : colors.textMuted }}>★</Typography>
+                  </Pressable>
+                ))}
+              </View>
             ) : null}
           </View>
 

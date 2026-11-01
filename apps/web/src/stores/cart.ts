@@ -37,6 +37,9 @@ interface CartState {
   couponCode: string | null;
   tip: number;
   open: boolean;
+  /** The payment method the customer asked the assistant for; checkout preselects it once (not saved). */
+  prefillPay: "online" | "cod" | "ration_wallet" | null;
+  setPrefillPay: (pay: "online" | "cod" | "ration_wallet" | null) => void;
   add: (product: Product, storeId: string) => void;
   increment: (productId: string) => void;
   decrement: (productId: string) => void;
@@ -67,6 +70,8 @@ export const useCart = create<CartState>()(
       couponCode: null,
       tip: 0,
       open: false,
+      prefillPay: null,
+      setPrefillPay: (prefillPay) => set({ prefillPay }),
 
       add: (p, storeId) => {
         const current = get();

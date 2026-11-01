@@ -8,14 +8,20 @@
  *   OLLAMA_URL=http://localhost:11434 GEMINI_API_KEY=... deno run --allow-env --allow-net --allow-read ai-assist/eval.ts
  *
  * Optional: OLLAMA_MODEL (default gemma3:4b), GEMINI_MODEL (default gemini-flash-latest),
- * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic, FEATURE=list_to_cart|support_reply_draft|voice_order|smart_search
- * (one feature only). Cases are in evals/cases.json; add one whenever a real suggestion was wrong.
+ * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic, FEATURE=list_to_cart|support_reply_draft|voice_order|smart_search|assistant
+ * (one feature only), INTENT=track_order (assistant cases of one intent only). Cases are in
+ * evals/cases.json; add one whenever a real suggestion was wrong.
  * The voice_order and smart_search cases cover English and the Indian languages the assistant
  * offers, with mixed speech; small local models usually fail more of the non-English ones.
+ * The assistant cases check what the customer wants (one intent of ASSIST_INTENTS, and its slots)
+ * for every intent, in English, Hindi-English and Telugu-English in Latin letters and other
+ * languages; "cancel" requests must be read as cancel_order (the app then says a placed order
+ * cannot be cancelled). At the end, a table shows how often each intent was read right.
  */
 import { ask, buildProviders, type Provider, ProviderError } from "./providers.ts";
 import { LANGUAGES } from "./order.ts";
-import { LIST_SCHEMA, LIST_SYSTEM, ORDER_SCHEMA, ORDER_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
+import { cleanRead } from "./intents.ts";
+import { ASSIST_SCHEMA, ASSIST_SYSTEM, LIST_SCHEMA, LIST_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
 import { hasIndicScript } from "./util.ts";
 
 type ListCase = { name: string; text: string; lines?: number; max_lines?: number; expect_terms: string[][]; forbid_text?: string[] };
@@ -23,7 +29,22 @@ type SupportCase = { name: string; ticket: Record<string, unknown>; language?: s
 type VoiceItem = { terms: string[]; quantity?: number; unit?: string | null };
 type VoiceCase = { name: string; text: string; lang: string; section?: string; items: VoiceItem[]; max_items?: number; forbid_text?: string[] };
 type SearchCase = { name: string; query: string; lang: string; expect_any: string[][]; max_price_rupees?: number; veg_only?: boolean; min_searches?: number };
-type Cases = { list_to_cart: ListCase[]; support_reply_draft: SupportCase[]; voice_order: VoiceCase[]; smart_search: SearchCase[] };
+type AssistCase = {
+  name: string;
+  text: string;
+  lang: string;
+  section?: string;
+  /** The intent expected (a cancel request: cancel_order, which the app answers with a refusal). */
+  intent: string;
+  /** Also right, for requests that fairly read either way. */
+  intent_in?: string[];
+  /** Slots that must have these values (text compared without case). */
+  slots?: Record<string, string | number>;
+  /** For each group, an item whose first search term contains one of the words. */
+  item_terms?: string[][];
+  forbid_text?: string[];
+};
+type Cases = { list_to_cart: ListCase[]; support_reply_draft: SupportCase[]; voice_order: VoiceCase[]; smart_search: SearchCase[]; assistant: AssistCase[] };
 const feature = Deno.env.get("FEATURE");
 const wanted = (name: keyof Cases) => !feature || feature === name;
 
@@ -110,9 +131,10 @@ for (const p of providers) {
 for (const p of providers) {
   for (const c of wanted("voice_order") ? cases.voice_order : []) {
     await run(p, `voice_order: ${c.name}`, async () => {
-      type Out = { items: { as_said: string; quantity: number | null; unit: string | null; search_terms: string[] }[] };
-      const out = await ask<Out>(p, { system: ORDER_SYSTEM(LANGUAGES[c.lang] ?? "English", c.section === "b2b"), text: `<said>\n${c.text}\n</said>` }, ORDER_SCHEMA, 2000);
+      type Out = { intent: string; items: { as_said: string; quantity: number | null; unit: string | null; search_terms: string[] }[] };
+      const out = await ask<Out>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? "English", c.section === "b2b"), text: `<said>\n${c.text}\n</said>` }, ASSIST_SCHEMA, 2000);
       const problems: string[] = [];
+      if (out.intent !== "add_items" && c.max_items === undefined) problems.push(`intent ${out.intent}, expected add_items`);
       if (c.max_items !== undefined ? out.items.length > c.max_items : out.items.length !== c.items.length) {
         problems.push(`expected ${c.max_items !== undefined ? `at most ${c.max_items}` : c.items.length} items, got ${out.items.length}`);
       }
@@ -153,6 +175,47 @@ for (const p of providers) {
       }
       return problems;
     });
+  }
+}
+
+// What the customer wants: intent and slots, per intent.
+const onlyIntent = Deno.env.get("INTENT");
+const byIntent: Record<string, { right: number; wrong: number; misread: Record<string, number> }> = {};
+for (const p of providers) {
+  for (const c of wanted("assistant") ? (cases.assistant ?? []).filter((x) => !onlyIntent || x.intent === onlyIntent) : []) {
+    await run(p, `assistant: ${c.name}`, async () => {
+      const raw = await ask<Record<string, unknown>>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? "English", c.section === "b2b"), text: `<said>\n${c.text}\n</said>` }, ASSIST_SCHEMA, 2000);
+      const out = cleanRead(raw);
+      const problems: string[] = [];
+      const ok = (c.intent_in ?? [c.intent]).includes(out.intent);
+      const tally = (byIntent[`${p.name} ${c.intent}`] ??= { right: 0, wrong: 0, misread: {} });
+      if (ok) tally.right++;
+      else {
+        tally.wrong++;
+        tally.misread[out.intent] = (tally.misread[out.intent] ?? 0) + 1;
+        problems.push(`intent ${out.intent}, expected ${(c.intent_in ?? [c.intent]).join(" or ")}`);
+      }
+      for (const [k, v] of Object.entries(c.slots ?? {})) {
+        const got = (out.slots as Record<string, unknown>)[k];
+        if (typeof v === "string" ? String(got ?? "").toLowerCase() !== v.toLowerCase() : got !== v) problems.push(`slot ${k} = ${JSON.stringify(got)}, expected ${JSON.stringify(v)}`);
+      }
+      for (const options of c.item_terms ?? []) {
+        if (!out.items.some((i) => options.some((o) => (i.search_terms[0] ?? "").toLowerCase().includes(o)))) {
+          problems.push(`no item whose first search term matches ${options.join(" / ")}: ${JSON.stringify(out.items.map((i) => i.search_terms))}`);
+        }
+      }
+      // The AI only classifies: no prices or answers in what it gives back.
+      const text = JSON.stringify(raw).toLowerCase();
+      if (AMOUNT.test(JSON.stringify(out.items))) problems.push("an amount in the items");
+      for (const f of c.forbid_text ?? []) if (text.includes(f.toLowerCase())) problems.push(`contains "${f}"`);
+      return problems;
+    });
+  }
+}
+if (Object.keys(byIntent).length) {
+  console.log("\nIntent (per provider)                 right  wrong  read instead");
+  for (const [k, t] of Object.entries(byIntent).sort()) {
+    console.log(`${k.padEnd(38)} ${String(t.right).padStart(5)}  ${String(t.wrong).padStart(5)}  ${Object.entries(t.misread).map(([i, n]) => `${i} ×${n}`).join(", ")}`);
   }
 }
 

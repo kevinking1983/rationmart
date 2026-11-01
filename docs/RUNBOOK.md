@@ -609,3 +609,62 @@ decides. Admin > **Words, plan and freshness** holds the rules; changes apply st
   > *Close to its expiry date or not fresh* (photo, full refund of the item, playbook
   "freshness"). Pause it all in **Settings > Freshness promise**.
 
+## 20. Once ordered is ordered (no customer cancellations)
+
+Owner decision (migration 0054): a customer cannot cancel an order once it is placed, in the app,
+on the website, by B2B buyers, or through the shopping assistant.
+
+- The order pages show "Placed orders cannot be cancelled" and **Get help with this order**
+  instead of a Cancel button. Asking the assistant to cancel gets a polite no, in the customer's
+  language, with the order to track and Help to report a problem.
+- The only thing a customer's app still closes is an order whose **online payment never
+  completed** at checkout (the payment sheet was cancelled or failed): nothing was paid, and the
+  stock is released at once. The database refuses everything else (`ORDER_CANNOT_BE_CANCELLED`).
+- Support no longer cancels an order from a ticket. If a delivery failed, use **Failed delivery**
+  on the ticket; an admin approves it (section 17). Missing, damaged, wrong or late items go through
+  the ticket and its refund rules as before.
+- Still cancelled, unchanged: unpaid online orders when their payment time runs out, B2B orders a
+  shop does not confirm in time, changes a customer does not accept in time (fixed rules); a B2B
+  shop declining an order it has not confirmed; a customer declining a shop's changes or a photo
+  bill (they never agreed to that version); and the admin and store tools (**Orders > Cancel**).
+- A B2B photo request that the shop has not billed yet can still be **withdrawn**: it is not an
+  order yet.
+
+## 21. Shopping assistant: everything a customer can ask
+
+The assistant (feature `voice_order`, Off by default in **AI features**) now works out what the
+customer wants before doing anything. The AI only picks one intent and pulls out the words
+(items, an order number, a dish, a budget, a coupon code...); every answer comes from RATION: the
+customer's own orders, wallet, help requests, addresses and cart are read by the app with the
+customer's login and never go to the AI; product names, prices and stock come from the location's
+catalogue; the sentences around them are fixed per language (12 languages, English for anything
+missing). Anything that changes something is shown first, labelled AI, with Accept / Edit / Reject,
+and is done through the same button the customer would use.
+
+| What the customer asks | What happens |
+|---|---|
+| Add items, a dish's ingredients | The items with the store's products and prices; asks which when several fit; adds on yes |
+| Change the cart (a quantity, take something out) | Shows the change; the cart's own +/− and remove do it on Accept |
+| Order again: last order, an order number, the monthly list; a basket for a budget | The items at today's prices and stock; out-of-stock ones are said; adds on yes |
+| Something instead of an out-of-stock item | In-stock options, best price per kg first; "Tell me when it is back" |
+| Price, in stock, cheaper option, brands and sizes, vegetarian, freshness | Answered from the products (freshness promise from Settings) |
+| Where is my order, past orders | Status and expected time from the order; links to it |
+| Cancel | A polite no (section 20), with track and Help |
+| Rate an order | 1 to 5 stars on a delivered order (14 days); also on the order page |
+| Missing / damaged / wrong / late | A help request drafted with the order and its items; the customer ticks items, edits the message and presses Send; refunds follow the usual rules and approvals |
+| Wallet, refunds, offers, apply a coupon | From the wallet, the customer's help requests and the active coupons; a coupon is applied on Accept |
+| Deliver to a saved address; fee and minimum order; store hours; do you deliver here | From the saved addresses and the location's settings |
+| What to do when an item runs out; tell me when it is back; suggest X with Y | Saved on Accept, shown and removable in **What RATION remembers** |
+| How to pay, cash on delivery, returns, delivery time, contact | Fixed help texts (they say placed orders cannot be cancelled) |
+| Change the language; open checkout with a payment method | On Accept; the customer checks the order and pays themselves |
+| B2B: reorder for the shop, the shop's minimum, its catalogue | The same, for the supplier shop being ordered from |
+
+"Tell me when it is back": saved only when the customer accepts. When the item's free stock comes
+back at that location, the customer gets one push (through `notify-order`, once notifications are
+set up) and the assistant shows it under **Back in stock**. "Forget all my preferences" deletes
+these alerts too.
+
+Quality: run the eval (`FEATURE=assistant`, see `supabase/functions/ai-assist/eval.ts`) on each
+model before switching the feature on; it prints how often each intent was read right. The
+sentences in Hindi, Telugu and the other languages should be checked by a native speaker before a
+language is promoted.

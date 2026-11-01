@@ -13,7 +13,7 @@ const FAQ = [
   { q: "Where is my order?", a: "Open the order from the Orders tab to see its live status. Most orders arrive within the promised time." },
   { q: "An item is missing or damaged", a: "Open the order and tap Get help within 24 hours of delivery. Choose the items, add a photo, and pick where the refund should go: your RATION wallet (instant) or the original payment method." },
   { q: "How do refunds work?", a: "Online payments are refunded to the original method in 5 to 7 working days. Wallet payments are refunded instantly." },
-  { q: "Can I cancel an order?", a: "Yes, until the store starts packing it. After that, contact support and we will do our best." },
+  { q: "Can I cancel an order?", a: "No. Once an order is placed it cannot be cancelled. If something is wrong with it, open the order and tap Get help: missing, damaged, wrong or late items are put right by our support team." },
 ];
 
 export default function SupportScreen() {

@@ -18,6 +18,10 @@ export default function AssistantHelpPage() {
         <li>You check what it understood. Say “yes” or press <b>Add to cart</b>, change any line with <b>Edit</b>, or press <b>Reject</b>. Nothing goes in your cart before that.</li>
         <li>You pay at checkout as usual.</li>
       </ol>
+      <h2 className="text-lg font-semibold">Ask it anything about your shopping</h2>
+      <p>Besides adding items, you can ask: the price of something, whether it is in stock or vegetarian, a cheaper option, the brands and sizes; “order the same as last time” or your monthly list; the ingredients for a dish; a basket for a budget; where your order is, your past orders, rating an order; a missing, damaged, wrong or late item; your wallet, refunds and offers; delivery charges, the minimum order and the store&apos;s hours; what to do when an item runs out, “tell me when it is back”; how to pay; changing the language; opening checkout.</p>
+      <p>The AI only works out what you are asking. Every answer comes from RATION: your own orders, wallet and requests are read with your login and are never sent to the AI. Anything that changes something (your cart, a coupon, an address, a setting, a rating, a help request) is shown first with <b>Accept</b>, <b>Edit</b> and <b>Reject</b>; nothing happens until you accept. You always pay yourself at checkout.</p>
+      <p>Placed orders cannot be cancelled. If something is wrong with an order, ask the assistant to report it: it prepares a help request with the order and the items, and you check it and press Send. Refunds follow RATION&apos;s usual checks.</p>
       <h2 className="text-lg font-semibold">Photos</h2>
       <p>Take a photo of a written shopping list, in any of these languages, or of a product or its pack, and the assistant finds the items at your store. Photos are read by AI and not kept.</p>
       <h2 className="text-lg font-semibold">Search</h2>

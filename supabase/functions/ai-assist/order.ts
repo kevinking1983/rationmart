@@ -48,6 +48,8 @@ export type StoreCandidate = {
   base: "g" | "ml" | "pc" | null;
   /** This customer bought it here before. */
   usual: boolean;
+  /** Product questions: paise per 1 kg, 1 litre or 1 piece, when the pack size is known. */
+  unit_price?: number | null;
 };
 
 export type OrderCandidate = Omit<StoreCandidate, "amount" | "base"> & {

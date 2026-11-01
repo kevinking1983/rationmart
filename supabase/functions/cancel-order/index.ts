@@ -1,8 +1,10 @@
 /**
  * POST /cancel-order  Body: { order_id, reason? }
- * Customers may cancel until the store starts packing. The RPC releases stock, refunds wallet
- * payments and queues refunds for online payments; the queue is then worked here straight
- * away, and by payments-worker if Razorpay does not answer.
+ * Once ordered is ordered (migration 0054): a customer cannot cancel an order. This only closes an
+ * order whose online payment never completed at checkout (the payment sheet was cancelled or
+ * failed), so its stock is free again at once; cancel_order refuses anything else with
+ * ORDER_CANNOT_BE_CANCELLED. Should a refund still be queued, it is worked here straight away, and
+ * by payments-worker if Razorpay does not answer.
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { processDueRefunds } from "../_shared/payments.ts";
@@ -22,7 +24,7 @@ Deno.serve(async (req) => {
     const { data, error } = await db.rpc("cancel_order", {
       p_order_id: order_id,
       p_actor: user.id,
-      p_reason: reason ?? "Cancelled by customer",
+      p_reason: reason === "Payment failed" ? "Payment failed" : "Payment cancelled",
       p_by_customer: true,
     });
     if (error) throw new Error(error.message);

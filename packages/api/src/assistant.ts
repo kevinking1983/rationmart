@@ -1,4 +1,6 @@
 import type { OrderCandidate, OrderLine, VoiceOrder } from "./ai";
+import { answersFor } from "./assistantAnswers";
+import { type AssistCard, LINE_INTENTS, needsDecision, type Resolution } from "./assistantIntents";
 import { type AssistantLang, CHOICE_WORDS, NO_WORDS, phrasesFor, SKIP_WORDS, YES_WORDS } from "./assistantLanguages";
 
 /**
@@ -39,7 +41,8 @@ export interface Offer {
   reason: string;
 }
 
-export type Stage = "idle" | "asking" | "confirming" | "offering" | "pairing";
+/** card: a change (or a help request) is shown and waits for the customer's yes or no. */
+export type Stage = "idle" | "asking" | "confirming" | "offering" | "pairing" | "card";
 
 export interface Conversation {
   lang: AssistantLang;
@@ -48,6 +51,8 @@ export interface Conversation {
   /** The draft being asked about. */
   asking: number | null;
   offer: Offer | null;
+  /** The answer to anything beyond adding items (assistantIntents.ts): information, products, or a change to confirm. */
+  card: AssistCard | null;
   turns: Turn[];
 }
 
@@ -62,7 +67,13 @@ export type Action =
   | { kind: "cancel" }
   | { kind: "add_offer" }
   | { kind: "save_pairing" }
-  | { kind: "search"; query: string };
+  | { kind: "search"; query: string }
+  /** Anything beyond adding items: answer it from RATION's data (Intents.resolve), then call resolved(). */
+  | { kind: "resolve"; order: VoiceOrder; recommendationId: string | null }
+  /** The customer said yes to the card: make its change through their own function (Intents.applyCard). */
+  | { kind: "accept_card" }
+  /** The customer said no to the card: nothing changes; record the suggestion as rejected. */
+  | { kind: "reject_card" };
 
 export interface Step {
   conv: Conversation;
@@ -73,7 +84,7 @@ export interface Step {
 
 const MAX_PACKS = 50;
 
-export const startConversation = (lang: AssistantLang): Conversation => ({ lang, stage: "idle", drafts: [], asking: null, offer: null, turns: [] });
+export const startConversation = (lang: AssistantLang): Conversation => ({ lang, stage: "idle", drafts: [], asking: null, offer: null, card: null, turns: [] });
 
 /** ₹ amounts as the apps show them (same as formatInr). */
 export const rupees = (paise: number): string => {
@@ -131,19 +142,48 @@ export const next = (conv: Conversation, prefix: string[] = []): Step => {
   return say({ ...conv, stage: "idle", asking: null }, lead + p.nothing);
 };
 
-/** The server read an order (voice, typed or a list photo): its lines join the conversation. */
-export const received = (conv: Conversation, order: VoiceOrder, recommendationId: string | null): Step => {
+/** Lines to decide on (said, a past order, a basket...) join the conversation, after an optional lead sentence. */
+const withLines = (conv: Conversation, order: VoiceOrder, recommendationId: string | null, lead: string[] = []): Step => {
   const p = phrasesFor(conv.lang);
-  if (order.intent === "search" && order.search && !order.lines.length) {
-    return say({ ...conv, stage: "idle" }, p.search(order.search), { kind: "search", query: order.search });
-  }
   const drafts: Draft[] = order.lines.map((line) => {
     const c = line.choice ? line.candidates.find((x) => x.product_id === line.choice) : undefined;
     return { line, choice: c ? c.product_id : null, packs: c?.packs ?? 1, skipped: false, recommendationId };
   });
   const missing = order.lines.filter((l) => l.status === "missing").map((l) => p.missing(itemWord(l, conv.lang)));
-  return next({ ...conv, drafts: [...conv.drafts, ...drafts], offer: null }, missing);
+  return next({ ...conv, drafts: [...conv.drafts, ...drafts], offer: null, card: null }, [...lead, ...missing]);
 };
+
+/**
+ * The server read what was said (voice, typed or a list photo). Adding items (and a dish's
+ * ingredients) joins the add-to-cart flow; a search opens search; anything else is answered from
+ * RATION's data by the screen (action "resolve", then resolved()).
+ */
+export const received = (conv: Conversation, order: VoiceOrder, recommendationId: string | null): Step => {
+  const p = phrasesFor(conv.lang);
+  const kind = order.kind ?? (order.intent === "search" ? "search" : "add_items");
+  if (kind === "search" || (order.intent === "search" && order.search && !order.lines.length)) {
+    const query = order.search ?? "";
+    if (query) return say({ ...conv, stage: "idle", card: null }, p.search(query), { kind: "search", query });
+  }
+  if (!LINE_INTENTS.has(kind) && kind !== "search") return say(conv, null, { kind: "resolve", order, recommendationId });
+  const lead = kind === "recipe" && order.slots?.dish ? [answersFor(conv.lang).recipe(order.slots.dish, order.slots.servings ?? order.slots.people)] : [];
+  return withLines(conv, order, recommendationId, lead);
+};
+
+/** The screen answered an intent from RATION's data: lines join the add-to-cart flow, or a card is shown. */
+export const resolved = (conv: Conversation, r: Resolution): Step => {
+  if (r.kind === "lines") return withLines(conv, r.order, r.recommendationId, r.lead);
+  return say({ ...conv, stage: needsDecision(r.card) ? "card" : "idle", card: r.card, drafts: [], asking: null, offer: null }, r.say);
+};
+
+/** The card's change was made (or the help request sent): say so; the card goes. */
+export const cardDone = (conv: Conversation, said: string): Step => say({ ...conv, stage: "idle", card: null }, said || null);
+
+/** The customer pressed Reject on the card, or said no: nothing changed. */
+export const cardRejected = (conv: Conversation): Step => say({ ...conv, stage: "idle", card: null }, answersFor(conv.lang).rejected);
+
+/** The customer edited the card on screen (a choice, a quantity, the items of a help request). */
+export const editCard = (conv: Conversation, card: AssistCard): Conversation => ({ ...conv, card });
 
 const normalise = (text: string) =>
   text
@@ -260,13 +300,19 @@ export const heard = (conv0: Conversation, text: string): Step => {
       if (yn === "no") return say({ ...conv, stage: "idle", offer: null }, p.ok);
       return say({ ...conv, stage: "idle", offer: null }, null, { kind: "read", text: words });
     }
+    case "card": {
+      const yn = yesNo(words);
+      if (yn === "yes") return say(conv, null, { kind: "accept_card" });
+      if (yn === "no") return say(conv, null, { kind: "reject_card" });
+      return say({ ...conv, stage: "idle" }, null, { kind: "read", text: words });
+    }
     default:
       return say(conv, null, { kind: "read", text: words });
   }
 };
 
 /** The customer pressed Reject: nothing is added, the lines are cleared (record the suggestions as rejected first). */
-export const cancel = (conv: Conversation): Step => say({ ...conv, stage: "idle", drafts: [], asking: null, offer: null }, phrasesFor(conv.lang).cancelled);
+export const cancel = (conv: Conversation): Step => say({ ...conv, stage: "idle", drafts: [], asking: null, offer: null, card: null }, phrasesFor(conv.lang).cancelled);
 
 /** The items went in the cart: say so, and clear the lines. */
 export const added = (conv: Conversation): Step => say({ ...conv, stage: "idle", drafts: [], asking: null }, phrasesFor(conv.lang).added);

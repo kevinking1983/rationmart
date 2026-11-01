@@ -55,7 +55,14 @@ export default function CartScreen() {
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id ?? "");
 
-  const [chosenPay, setPay] = useState<PayChoice>(env.onlinePayments ? "online" : "cod");
+  // The assistant may have opened the cart with the method the customer said; they still choose and pay.
+  const [chosenPay, setPay] = useState<PayChoice>(() => {
+    const asked = useCart.getState().prefillPay;
+    return asked && (asked !== "online" || env.onlinePayments) ? asked : env.onlinePayments ? "online" : "cod";
+  });
+  useEffect(() => {
+    if (useCart.getState().prefillPay) useCart.getState().setPrefillPay(null);
+  }, []);
   const [couponInput, setCouponInput] = useState(couponCode ?? "");
   const [note, setNote] = useState("");
   const [slot, setSlot] = useState<string | null>(null);
@@ -127,7 +134,7 @@ export default function CartScreen() {
           return { orderId: result.order_id, paid: true };
         } catch (e) {
           if (e instanceof PaymentCancelled) {
-            await ordersApi.cancel(result.order_id, "Payment cancelled").catch(() => undefined);
+            await ordersApi.closeUnpaid(result.order_id, "Payment cancelled").catch(() => undefined);
             idempotencyKey.current = newIdempotencyKey();
             throw new Error("Payment was cancelled. Your order was not placed.");
           }

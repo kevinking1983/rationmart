@@ -1,6 +1,6 @@
 "use client";
 
-import { STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, describeOrderError, formatSlot, isActiveStatus, isCancellableStatus, stepIndex, type Order } from "@ration/api";
+import { STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, describeOrderError, formatSlot, isActiveStatus, stepIndex, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -58,12 +58,12 @@ function OrderDetail() {
     };
   }, [id, qc, userId]);
 
-  const cancel = useMutation({
-    mutationFn: () => ordersApi.cancel(id, "Cancelled by customer"),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.order(id) });
-      void useAuth.getState().refreshProfile();
-    },
+  // The customer's rating of a delivered order (within 14 days).
+  const [now] = useState(() => Date.now());
+  const rating = useQuery({ queryKey: ["order-rating", id], queryFn: () => ordersApi.rating(id), enabled: !!id && !!userId && order.data?.status === "delivered" });
+  const rate = useMutation({
+    mutationFn: (stars: number) => ordersApi.rate(id, stars),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["order-rating", id] }),
     onError: (e) => alert(describeOrderError(e)),
   });
 
@@ -168,7 +168,16 @@ function OrderDetail() {
               })}
             </ol>
           ) : null}
-          {isCancellableStatus(o.status) ? <Button variant="secondary" size="sm" className="mt-4" loading={cancel.isPending} onClick={() => confirm("Cancel this order? Any payment will be refunded.") && cancel.mutate()}>Cancel order</Button> : null}
+          {isActiveStatus(o.status) ? <p className="mt-4 text-xs text-muted">Placed orders cannot be cancelled. If something is wrong, use Get help with this order.</p> : null}
+          {o.status === "delivered" && o.delivered_at && Date.parse(o.delivered_at) > now - 14 * 86_400_000 ? (
+            <div className="mt-4 flex flex-wrap items-center gap-1 text-sm" role="group" aria-label="Rate this order">
+              <span className="mr-1 text-muted">{rating.data ? "Your rating" : "Rate this order"}</span>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" disabled={rate.isPending} aria-label={`${n} star${n > 1 ? "s" : ""}`} aria-pressed={(rating.data ?? 0) >= n}
+                  className={`text-2xl leading-none ${(rating.data ?? 0) >= n ? "text-gold-text" : "text-border"}`} onClick={() => rate.mutate(n)}>★</button>
+              ))}
+            </div>
+          ) : null}
         </Card>
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? (
           <LiveMap orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />

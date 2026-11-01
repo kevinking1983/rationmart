@@ -27,6 +27,10 @@ export * from "./ai";
 export * as Assistant from "./assistant";
 export type { Action as AssistantAction, Conversation, Draft, Offer, Stage as AssistantStage, Step as AssistantStep, Turn } from "./assistant";
 export * from "./assistantLanguages";
+export { answersFor, type Answers } from "./assistantAnswers";
+/** The assistant's answers beyond adding items (pure functions): Intents.resolve(...), Intents.applyCard(...). */
+export * as Intents from "./assistantIntents";
+export type { AssistCard, AssistChange, AssistData, AssistEffects, AssistLink, AssistRoute, CardProduct, PayChoice, Resolution, TicketDraft } from "./assistantIntents";
 export * from "./usp";
 export * from "./defaultLists";
 export * from "./launch";

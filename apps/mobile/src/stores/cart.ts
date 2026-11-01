@@ -37,6 +37,9 @@ interface CartState {
   lines: Record<string, CartLine>;
   couponCode: string | null;
   tip: number;
+  /** The payment method the customer asked the assistant for; the cart preselects it once (not saved). */
+  prefillPay: "online" | "cod" | "ration_wallet" | null;
+  setPrefillPay: (pay: "online" | "cod" | "ration_wallet" | null) => void;
   add: (product: Product, storeId: string) => void;
   increment: (productId: string) => void;
   decrement: (productId: string) => void;
@@ -65,6 +68,8 @@ export const useCart = create<CartState>()(
       lines: {},
       couponCode: null,
       tip: 0,
+      prefillPay: null,
+      setPrefillPay: (prefillPay) => set({ prefillPay }),
 
       add: (p, storeId) => {
         const current = get();
@@ -137,7 +142,7 @@ export const useCart = create<CartState>()(
         set({ ...(s.saved[section] ?? EMPTY), section, saved: { ...s.saved, [s.section]: current, [section]: undefined } });
       },
     }),
-    { name: "ration.cart", storage: createJSONStorage(() => AsyncStorage) },
+    { name: "ration.cart", storage: createJSONStorage(() => AsyncStorage), partialize: (s) => ({ ...s, prefillPay: null }) },
   ),
 );
 
