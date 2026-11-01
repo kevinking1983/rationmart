@@ -1,0 +1,238 @@
+{
+  "made_by": "ai/finetune/make_data.mjs",
+  "seed": 20261101,
+  "feature": "voice_order",
+  "counts": {
+    "train": 4000,
+    "test": 300,
+    "test_from_evals": 19,
+    "review_samples": 100
+  },
+  "groups": {
+    "en": "English",
+    "te": "Telugu",
+    "hi": "Hindi",
+    "ta": "Tamil",
+    "kn": "Kannada",
+    "ml": "Malayalam",
+    "mr": "Marathi",
+    "bn": "Bengali",
+    "gu": "Gujarati",
+    "pa": "Punjabi",
+    "or": "Odia",
+    "ur": "Urdu",
+    "hi_latn": "Hindi-English (Latin letters)",
+    "te_latn": "Telugu-English (Latin letters)",
+    "hi_deva": "Hindi (Devanagari)",
+    "te_telu": "Telugu (Telugu script)"
+  },
+  "train_by_group": {
+    "te_telu": 412,
+    "te_latn": 1001,
+    "en": 1244,
+    "hi_deva": 404,
+    "hi_latn": 939
+  },
+  "train_by_kind": {
+    "plain": 3455,
+    "wholesale": 167,
+    "wake_mid": 53,
+    "unclear": 114,
+    "search": 88,
+    "other": 37,
+    "remove": 21,
+    "injection": 47,
+    "number": 18
+  },
+  "test_by_group": {
+    "en": 91,
+    "hi_latn": 64,
+    "hi_deva": 32,
+    "te_latn": 68,
+    "te_telu": 36,
+    "ta": 1,
+    "kn": 1,
+    "ml": 1,
+    "mr": 1,
+    "bn": 1,
+    "gu": 1,
+    "pa": 1,
+    "or": 1,
+    "ur": 1
+  },
+  "test_by_kind": {
+    "eval": 18,
+    "wholesale": 12,
+    "plain": 245,
+    "unclear": 7,
+    "remove": 1,
+    "search": 7,
+    "wake_mid": 6,
+    "injection": 4
+  },
+  "system_prompts": {
+    "41a176cc78861595ff53cbeb3a99cff302397aaf50d10ab6245b65135be9ce3f": {
+      "lang": "te",
+      "wholesale": false
+    },
+    "7d57988347e29f8353a77ac37a9def4ac42c9ccf5b298bd55ef2722dbe710311": {
+      "lang": "en",
+      "wholesale": false
+    },
+    "4ca25a65ad43850fd360e1a61725c41a3a6503be4c2026398dd1649d05e63980": {
+      "lang": "hi",
+      "wholesale": false
+    },
+    "08ed6f36acb0d9485ca483df63eb51a76715b2e464ee8afd17c3d891fa7f4451": {
+      "lang": "en",
+      "wholesale": true
+    },
+    "8f817f753af8156e8e0253d6412632cad798629dcfdfe40c544bb2c3af34cafe": {
+      "lang": "te",
+      "wholesale": true
+    },
+    "404e1819a915b81a6f337f7969467bf2328db74a2d6eb5667a69906e648400e7": {
+      "lang": "hi",
+      "wholesale": true
+    },
+    "cc35886fe6c7b1452dcc49d10d302c8f294d860845f85dee715996b219c36c59": {
+      "lang": "ta",
+      "wholesale": false
+    },
+    "24f9bfba56c3d40bcedfd10eab4b4890b6fa3c00160e56639b6a7348f2905576": {
+      "lang": "kn",
+      "wholesale": false
+    },
+    "d03f4d6c336c747fae18e0d8139fe52a032c57f7b4665fe383f5856dccf50b05": {
+      "lang": "ml",
+      "wholesale": false
+    },
+    "c769d6c016604961f85729fb945638b93721208622d5f156a4c11559d4b450dd": {
+      "lang": "mr",
+      "wholesale": false
+    },
+    "81f36abfba23a24ff5fb165441b9ba0edcfbb15859db7c5e8c352953ac264486": {
+      "lang": "bn",
+      "wholesale": false
+    },
+    "0356873a7b2da1e4d9b24dc9409635205f15f53b6da24e25cbd34a306aa83f22": {
+      "lang": "gu",
+      "wholesale": false
+    },
+    "7a19d4b3850491deaef3c786ae391889ded3e801e069a8cb11b64c6e45bd7954": {
+      "lang": "pa",
+      "wholesale": false
+    },
+    "44168d50e9f16deb606d8ac90cf5165217cbe3bd8c39bb3a6909cefedb0e216b": {
+      "lang": "or",
+      "wholesale": false
+    },
+    "c5787f3f57dff23b27cf490fec932d82b17eef7d0255c24568a2b62da110d0ba": {
+      "lang": "ur",
+      "wholesale": false
+    }
+  },
+  "order_schema": {
+    "type": "object",
+    "properties": {
+      "intent": {
+        "type": "string",
+        "enum": [
+          "add",
+          "search",
+          "other"
+        ]
+      },
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "as_said": {
+              "type": "string"
+            },
+            "quantity": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "unit": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "kg",
+                    "g",
+                    "l",
+                    "ml",
+                    "piece",
+                    "dozen",
+                    "pack"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "search_terms": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "as_said",
+            "quantity",
+            "unit",
+            "search_terms"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "search": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "unclear": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "intent",
+      "items",
+      "search",
+      "unclear"
+    ],
+    "additionalProperties": false
+  },
+  "files": {
+    "train.jsonl": {
+      "sha256": "8f953e4a8fe03919a5a6d5d291f2e1db01bd8b7d7f3adf8d031780b710b1e37d",
+      "bytes": 8356088
+    },
+    "test.jsonl": {
+      "sha256": "0ba8cd80729e745c145f79a73fe18d377372fe3c41478c780349d290a4182850",
+      "bytes": 667142
+    },
+    "samples_for_review.csv": {
+      "sha256": "b2a801091d134c346e0537a31fffcc7a8300d3ead4838b78069dc90fb50d0223",
+      "bytes": 28598
+    }
+  }
+}

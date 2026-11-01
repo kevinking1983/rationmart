@@ -553,6 +553,21 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   --allow-env --allow-net --allow-read ai-assist/eval.ts`. It runs the same cases on every provider
   set up and prints a table of passes per provider. Add a case to `ai-assist/evals/cases.json`
   whenever a real suggestion was wrong.
+- **Fine-tuning the local model for voice ordering** (optional, free; guide:
+  `ai/finetune/README.md`): one Google Colab notebook (`ai/finetune/ration_assistant_finetune.ipynb`,
+  free T4 GPU, RATION's made-up training orders inside it, no personal data) measures plain
+  `qwen3.5:4b` on 300 test orders with the `eval.ts` voice-order rules (the 19 eval cases plus 281
+  new English, Hindi-English, Telugu-English, Hindi and Telugu orders). It stops if the plain model
+  scores 95% or more; otherwise it fine-tunes (LoRA), measures again, and only if the fine-tuned
+  model scores better makes `ration-assistant-q4_k_m.gguf`. On the server PC,
+  `node scripts\ai\install-tuned-model.mjs <file.gguf> --name ration-assistant` creates the Ollama
+  model with qwen3.5:4b's prompt format and settings and tests it once like the server does; then
+  set the voice-ordering card's local model to `ration-assistant` (test system first). It is still
+  only a suggestion the customer confirms. Remember the rule above: non-English orders skip the local
+  model while Gemini or Claude is on the route. Going back: set the local model to `qwen3.5:4b`.
+  When `prompts.ts` changes, remake the data and notebook (`node ai/finetune/make_data.mjs`, then
+  `python3 ai/finetune/build_notebook.py`) before fine-tuning again: a model trained on an old prompt
+  should be measured again.
 - **Turning a feature on**: set an owner and budget, check the route, switch it to **Admins only**,
   try it, then **On**. Switch it Off any time; people carry on by hand.
 - **The shopping assistant needs new app builds**: expo-speech-recognition and expo-speech are
