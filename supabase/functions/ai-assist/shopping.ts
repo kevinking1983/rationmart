@@ -26,6 +26,10 @@ export type Outcome = {
   /** The provider that answered; null when fixed rules answered on their own (nothing is recorded). */
   provider: Provider | null;
   attempts: Attempt[];
+  /** Recorded under this feature instead of the one asked for (a suggestion with its own owner and budget). */
+  feature?: string;
+  /** Recorded even when fixed rules answered (a suggestion a person must decide on). */
+  keep?: boolean;
 };
 
 export const MAX_IMAGE_BASE64 = 6_000_000; // about 4.5 MB

@@ -7,6 +7,7 @@ import { Definitions } from "@/components/definitions";
 import { Card, Field, Select, Spinner, Table } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reports } from "@/lib/api";
+import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
@@ -18,6 +19,7 @@ export default function MarginPage() {
   const [from, setFrom] = useState(() => day(new Date(Date.now() - 29 * 86_400_000)));
   const [to, setTo] = useState(() => day(new Date()));
   const [storeId, setStoreId] = useState("");
+  useUrlFilters({ from: setFrom, to: setTo, store: setStoreId });
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });
   // A built-in extension may serve the numbers while its filter is on (src/extension).
   const source = useStatsSource();

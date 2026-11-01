@@ -1,3 +1,4 @@
+import type { Json } from "@ration/shared";
 import type { AssistIntent } from "./assistantIntents";
 import type { Client } from "./client";
 import { OrderError } from "./orders";
@@ -7,7 +8,10 @@ import { OrderError } from "./orders";
  * stored with its decision. Show it labelled as AI with Accept / Edit / Reject, and apply it only
  * through the normal action a person takes; then record the decision with decide().
  */
-export type AiFeature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search";
+export type AiFeature =
+  | "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search"
+  // The Business Console's assistant, and the suggestions with an owner and budget of their own.
+  | "admin_assistant" | "admin_reorder" | "admin_pricing" | "admin_documents";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */
@@ -245,6 +249,89 @@ export interface AiResult<T> {
   output: T;
 }
 
+// ---------------------------------------------------------------------------------------------
+// The admin assistant (Business Console). The AI reads what was asked (ADMIN_SCHEMA in
+// supabase/functions/ai-assist/prompts.ts: intent, topic, slots); RATION answers from its own
+// figures. Suggestions are decided by a person: Accept calls the same function a person would call
+// (apps/admin src/lib/assistant-apply.ts), then decide(id, status, note, applied).
+// ---------------------------------------------------------------------------------------------
+export type AdminIntent = "navigate" | "ask_data" | "explain" | "summarise" | "draft" | "recommend" | "read_document" | "help" | "unknown";
+export type AdminDocument = "supplier_bill" | "delivery_slip" | "price_list";
+
+export interface AdminSlots {
+  page: string | null;
+  location: string | null;
+  period: string | null;
+  from: string | null;
+  to: string | null;
+  product: string | null;
+  supplier: string | null;
+  order_number: string | null;
+  ticket_number: string | null;
+  po_number: string | null;
+  days: number | null;
+  percent: number | null;
+  budget_rupees: number | null;
+  language: "en" | "te" | "hi" | null;
+  details: string | null;
+}
+
+export interface AdminFigure { label: string; value: string }
+export interface AdminTable { title: string; columns: string[]; rows: (string | number | null)[][] }
+
+/** A price at a location, set through Inventory's own bulk action (percent off MRP). Money in paise. */
+export interface AdminPriceItem {
+  store_id: string; store_code: string; product_id: string; name: string; unit_label: string; mrp: number; price_now: number; new_price: number;
+  percent_off_mrp: number; unit_cost: number | null; below_cost: boolean; why: string;
+  batch_code?: string | null; expiry_date?: string; days_left?: number; quantity_left?: number;
+}
+
+export type AdminRecommendation = { feature: AiFeature } & (
+  | { type: "reorder"; orders: { supplier_id: string; supplier: string; store_id: string; store_code: string; total: number;
+      lines: { product_id: string; name: string; unit_label: string; quantity: number; unit_price: number | null; cost: number; why: string }[] }[];
+      without_supplier: { store_code: string; product_id: string; name: string; quantity: number; why: string }[] }
+  | { type: "expiry_price_cut"; items: AdminPriceItem[]; expired: unknown[] }
+  | { type: "price_change"; items: AdminPriceItem[] }
+  | { type: "ticket_priority"; tickets: { ticket_id: string; ticket_number: string; category: string; status: string; priority_now: string; priority: "normal" | "high" | "urgent"; score: number; why: string }[] }
+  | { type: "merge_duplicates"; groups: { reason: string; why: string; keep: { product_id: string; name: string; item_code?: string | null; unit_label?: string };
+      hide: { product_id: string; name: string; item_code?: string | null; unit_label?: string; sold_90d?: number; stock?: number }[] }[] }
+  | { type: "rider_for_order"; order_id: string; order_number: string; store_code: string; status: string; has_rider: boolean; auto_assign: boolean;
+      rider_id: string | null; rider_name: string | null; why: string;
+      options: { rider_id: string; name: string; distance_m: number; active_orders: number; delivered_today: number; failed_30d: number; why: string }[] }
+  | { type: "staffing"; store_id: string; store_code: string; days: number; staff_now: number; riders_now: number; busy_hours: number[]; why: string;
+      hours: { hour: number; orders_per_day: number; busiest_day: number; packers: number; riders: number }[] }
+  | { type: "receive_goods"; document: AdminDocument; purchase_order_id: string; po_number: string; status: string; bill_reference: string | null;
+      lines: { line_id: string; name: string; unit: string; ordered: number; received_so_far: number; received: number; rejected: number; unit_price: number | null;
+               expected_unit_price: number | null; batch_code: string | null; expiry: string | null; as_printed: string }[];
+      unmatched: { as_printed: string; quantity?: number | null; unit_price?: number | null; notes: string }[] }
+  | { type: "supplier_costs"; supplier_id: string; supplier: string; valid_from: string | null;
+      lines: { product_id: string; name: string; unit_label: string; supplier_code: string | null; case_size: number; min_order_qty: number; is_preferred: boolean;
+               old_price: number | null; new_price: number; change_pct: number | null; as_printed: string }[];
+      unmatched: { as_printed: string; unit_price?: number | null; notes: string }[] }
+);
+
+/** What the admin assistant answered. Figures and lists are RATION's; reply is the AI's summary only when every number in it is RATION's (summary_by_ai). */
+export interface AdminAnswer {
+  kind: "navigate" | "answer" | "drafts" | "recommendation" | "help" | "refusal" | "unknown";
+  intent: AdminIntent;
+  topic: string | null;
+  slots: AdminSlots;
+  title: string;
+  reply: string;
+  summary_by_ai: boolean;
+  figures: AdminFigure[];
+  tables: AdminTable[];
+  links: { label: string; href: string }[];
+  navigate: { href: string; store_id: string | null; label: string } | null;
+  drafts: { label: string; language: "en" | "te" | "hi"; text: string }[] | null;
+  check_before_using: string[];
+  recommendation: AdminRecommendation | null;
+  /** What a draft is about, for Save (a product's description or names) or Open (a ticket). */
+  subject: { kind: "product" | "ticket"; id: string; name: string } | null;
+  notes: string[];
+  unclear: string[];
+}
+
 export interface AiProvidersStatus {
   local: { configured: boolean; reachable: boolean; models: string[]; reads_photos: boolean };
   gemini: { configured: boolean; paid_prices: boolean; models: string[] };
@@ -302,6 +389,9 @@ export const createAiApi = (client: Client) => ({
   listToCart: (storeId: string, input: { text?: string; image?: AiImage }) => assist<ListToCart>(client, { feature: "list_to_cart", store_id: storeId, ...input }),
   readBill: (purchaseOrderId: string, image: AiImage) => assist<BillReading>(client, { feature: "bill_reader", purchase_order_id: purchaseOrderId, image }),
   askData: (question: string) => assist<DataAnswer>(client, { feature: "ask_data", question }),
+  /** The Business Console's assistant: typed or spoken words, optionally a photo of a bill, delivery slip or price list. */
+  adminAssist: (input: { text?: string; image?: AiImage; document?: AdminDocument; purchase_order_id?: string; supplier?: string }) =>
+    assist<AdminAnswer>(client, { feature: "admin_assistant", ...input }),
 
   // The shopping assistant. lang: the assistant's language (en, hi, te, ...). Nothing here changes
   // the cart: the customer confirms, the app adds through the normal path, then decide().
@@ -312,9 +402,12 @@ export const createAiApi = (client: Client) => ({
   smartSearch: (storeId: string, query: string, lang: string) => assist<SmartSearchResult>(client, { feature: "smart_search", store_id: storeId, query, lang }),
   photoSearch: (storeId: string, image: AiImage, lang: string) => assist<PhotoSearchResult>(client, { feature: "photo_search", store_id: storeId, image, lang }),
 
-  /** The person's decision on a suggestion. Call after the human action (or on reject). */
-  decide: async (id: string, status: AiDecision, note?: string): Promise<void> => {
-    await ok(client.rpc("ai_decide", { p_id: id, p_status: status, p_note: note ?? undefined }));
+  /**
+   * The person's decision on a suggestion. Call after the human action (or on reject), with what that
+   * action did (applied, e.g. { purchase_order_id }), so the record shows who did what.
+   */
+  decide: async (id: string, status: AiDecision, note?: string, applied?: Record<string, unknown>): Promise<void> => {
+    await ok(client.rpc("ai_decide", { p_id: id, p_status: status, p_note: note ?? undefined, p_applied: (applied ?? undefined) as Json | undefined }));
   },
 
   // Admins: the AI feature register
