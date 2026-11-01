@@ -53,7 +53,7 @@ test("customer orders, pays through the mock gateway, and the rider delivers", a
   await expect.poll(() => pushTitles(), { timeout: 30_000, message: "customer push notifications in ntfy" }).toEqual(expect.arrayContaining(["Order confirmed", "Delivered"]));
 });
 
-test("customer can cancel an unpaid-online order and the wallet shows the refund path", async ({ page }) => {
+test("a placed order cannot be cancelled by the customer; help is offered instead", async ({ page }) => {
   await mockGeocoders(page);
   await login(page);
   await useSavedAddress(page);
@@ -64,9 +64,10 @@ test("customer can cancel an unpaid-online order and the wallet shows the refund
   await page.getByRole("button", { name: /^Place order/ }).click();
   await page.waitForURL(/\/account\/orders\//, { timeout: 60_000 });
   await expect(page.getByText("Order placed.")).toBeVisible();
-  page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Cancel order" }).click();
-  await expect(page.getByRole("heading", { name: "Cancelled" })).toBeVisible({ timeout: 30_000 });
+  // Once ordered is ordered: no cancel button, only help with the order.
+  await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(0);
+  await expect(page.getByText("Placed orders cannot be cancelled.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Get help with this order" })).toBeVisible();
 });
 
 test("customer switches to 2-day delivery and books a slot from the godown", async ({ page }) => {
@@ -110,9 +111,8 @@ test("business customer orders from a B2B shop and waits for it to confirm stock
   await page.getByRole("button", { name: /^Send order to the shop/ }).click();
   await page.waitForURL(/\/account\/orders\//, { timeout: 60_000 });
   await expect(page.getByText(/The shop is checking stock/)).toBeVisible();
-  page.once("dialog", (d) => d.accept());
-  await page.getByRole("button", { name: "Cancel order" }).click();
-  await expect(page.getByRole("heading", { name: "Cancelled" })).toBeVisible({ timeout: 30_000 });
+  // B2B buyers cannot cancel either; the shop confirms or declines (or the time rule closes it).
+  await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(0);
 });
 
 test("customer sends a photo of a handwritten list", async ({ page }) => {
