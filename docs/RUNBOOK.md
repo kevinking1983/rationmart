@@ -672,3 +672,53 @@ Quality: run the eval (`FEATURE=assistant`, see `supabase/functions/ai-assist/ev
 model before switching the feature on; it prints how often each intent was read right. The
 sentences in Hindi, Telugu and the other languages should be checked by a native speaker before a
 language is promoted.
+
+## 22. Admin assistant in the Business Console (AI recommends; a person decides)
+
+**Assistant (AI)** in the Console menu (also in the Test Console) takes a typed or spoken request in
+English (Hindi or Telugu mixed in is understood; answers are in English). The AI only works out what
+was asked: one intent, a topic and the details (location, dates, item, order or ticket number…), the
+schema `ADMIN_SCHEMA` in `supabase/functions/ai-assist/prompts.ts`. RATION then answers from its own
+read functions (migration 0055, run as the AI database role with the asking person's login). The AI
+may phrase a short summary of figures RATION already worked out; every number in it must be one of
+them, or RATION's own sentences are shown instead ("RATION's own figures" under the answer).
+
+| Ask for | What comes back |
+|---|---|
+| Open a page ("show today's failed deliveries at RC01") | An **Open** button to the page with the location and dates set |
+| Figures: sales, orders, margin, stock, low stock, expiring batches, unmet demand, failed deliveries, register mismatches, riders, tickets | A figures table and the detail tables, with a link to the report |
+| Explain: why an item's net register does not match at a location, why the margin fell, what changed versus last week | The first stock line that does not follow; the two periods side by side and the items whose margin fell; every measure now and before |
+| Summaries: daily brief, ticket themes, suppliers, stock lost per store, customer ratings | Figures, plus themes the AI groups and RATION counts (from the latest 40 texts, phone numbers and e-mails removed) |
+| Drafts: support reply, product description, Telugu and Hindi names, offer or announcement text, supplier message | Texts to edit; **Copy and use**; for a product, **Save** through the product's own edit or Rules' product names. A draft with a number you did not give is flagged |
+| Suggestions (below) | Labelled AI with the lines to edit, **Accept** and **Reject** |
+| A photo: supplier bill, delivery slip, supplier price list | The lines read, matched to the purchase order or the supplier's items, to check and accept |
+
+Suggestions are stored in the AI register's records (what, why, which service and version, status,
+who decided and when, and what Accept did). **Accept runs the console's own action as you** and is
+logged under you, never the AI:
+
+| Suggestion | Feature (own switch and budget) | Accept does |
+|---|---|---|
+| Purchase orders to place (reorder formula: sales on days in stock, stock and orders on the way, lead time, buffer, case size, budget) | `admin_reorder` | Buying's "create purchase order" (a draft, created by you); you send it as usual |
+| Price cuts for batches near expiry; price changes (margin under 8 % raised to about 12 %, items with no sales in 28 days and over 20 in stock lowered 5 %, or the change you asked for) | `admin_pricing` | Inventory's bulk price action (percent off MRP) at that location |
+| Which tickets first | `admin_assistant` | The desk's priority change (in the ticket's log under you) |
+| Duplicate products to merge (same barcode, or same name and pack size) | `admin_assistant` | Hides the duplicates from sale (the Products page's own save); their history stays; move stock by transfer |
+| A rider for an order (fewest orders on hand, then nearest) | `admin_assistant` | The order's "assign rider" (an order event under you). The auto-assign rule in Settings is not changed |
+| Staffing for busy hours (about 12 orders an hour per packer, 3 per rider, sized for the busiest day) | `admin_assistant` | Records your decision only: RATION keeps no rota |
+| Goods received from a delivery slip or a supplier bill | `admin_documents` (slips), `bill_reader` (bills) | The purchase order's "receive" (received by you) |
+| New costs from a supplier's price list | `admin_documents` | Buying > Suppliers' item save |
+
+Who may ask what: admins everything; store staff (with the feature **On**) only their own locations'
+orders, sales and riders, a rider for their orders, and their pages; support agents tickets (counts,
+themes, which first, reply drafts) and the inbox. Each read function checks this again in the
+database, and the AI role can still write nothing but its own records (CI: `supabase/tests/admin-assistant.sql`).
+
+Privacy: no customer names, phone numbers or addresses are read for a prompt; riders' names are shown
+on screen only; supplier contacts, GSTIN and addresses are never read. Speaking uses the browser's
+speech service (Chrome and Edge send the audio to Google or Microsoft); typing works everywhere.
+
+Switching on: AI features > **Admin assistant** (and the three suggestion features): owner, monthly
+budget, route (the local model is fine for English requests; photos need Gemini or Claude), then
+**Admins only**; try it; **On** also opens it to store staff and support within their role. Check the
+models first: `FEATURE=admin` with `ai-assist/eval.ts` (section 18) prints how often each intent and
+topic was read right, in English and in Hindi-English and Telugu-English.

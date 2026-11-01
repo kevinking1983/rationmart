@@ -15,6 +15,13 @@ const REPORT_LINK: Record<string, [string, string]> = {
   stock_health: ["/reports/stock-health", "Stock health"],
   unmet_demand: ["/reports/unmet-demand", "Unmet customer demand"],
   control_room: ["/control-room", "Control room"],
+  sales: ["/orders", "Orders"],
+  failed_deliveries: ["/orders/failed", "Failed deliveries"],
+  expiring_batches: ["/stock/batches", "Batches and expiry"],
+  low_stock: ["/buying/suggestions", "Reorder suggestions"],
+  register_mismatches: ["/inventory/registers?view=net", "Registers"],
+  rider_performance: ["/assistant", "Riders (assistant)"],
+  tickets: ["/support", "Support inbox"],
 };
 
 const EXAMPLES = ["Which location made the least margin last week?", "What did customers look for that we did not have this month?", "What needs attention right now?"];
@@ -43,6 +50,7 @@ export default function AskDataPage() {
         <h1 className="text-2xl font-bold">Ask your data (AI)</h1>
         <p className="text-sm text-muted">
           The AI reads the fixed reports and answers in plain words, listing the figures it used. It cannot change anything. Check important figures in the report itself.
+          To open pages, get summaries, drafts and suggestions, use the <Link href="/assistant" className="text-primary hover:underline">Assistant</Link>.
         </p>
       </div>
       {!aiOn ? (

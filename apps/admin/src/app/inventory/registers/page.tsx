@@ -10,6 +10,7 @@ import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate, rupees } f
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { downloadCsv } from "@/lib/csv";
 import { admin, describeError, qk, reports } from "@/lib/api";
+import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
@@ -97,6 +98,7 @@ export default function RegistersPage() {
   const [to, setTo] = useState(() => day(new Date()));
   const [picked, setPicked] = useState<string | null>(null);
   const [product, setProduct] = useState<ProductRow | null>(null);
+  useUrlFilters({ from: setFrom, to: setTo, store: setPicked, view: (v) => { if (v === "inward" || v === "outward" || v === "net") setView(v); } });
   const storeId = picked ?? globalStore ?? "";
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });
   // A built-in extension may serve the registers while its filter is on (src/extension).

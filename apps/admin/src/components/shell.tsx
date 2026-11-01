@@ -57,10 +57,11 @@ const STAFF_NAV: NavGroup[] = [
       ["/ops/photo-orders", "Photo orders"],
       ["/ops/cash", "Cash and UPI"],
       ["/store-support", "Store support"],
+      ["/assistant", "Assistant (AI)"],
     ],
   },
 ];
-const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$))/;
+const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$)/;
 
 /** Admins also work the Support desk and decide the refunds that need a second person. */
 const ADMIN_NAV: NavGroup[] = [
@@ -83,6 +84,7 @@ const ADMIN_NAV: NavGroup[] = [
       ["/reports/stock-health", "Stock health"],
       ["/reports/unmet-demand", "Unmet customer demand"],
       ["/reports/ask", "Ask your data (AI)"],
+      ["/assistant", "Assistant (AI)"],
     ],
   },
   {
@@ -118,6 +120,7 @@ const SUPPORT_NAV: NavGroup[] = [
       ["/support", "Inbox"],
       ["/support/new", "New ticket"],
       ["/orders/history", "Orders"],
+      ["/assistant", "Assistant (AI)"],
     ],
   },
 ];
@@ -218,7 +221,7 @@ function Gate({ children }: { children: React.ReactNode }) {
     adminUser && adminView === "admin" ? true
     : area === "partner" ? inPartnerArea
       : area === "console" ? !inPartnerArea && STAFF_PATHS.test(pathname)
-        : area === "support" ? (inSupport && pathname !== "/support/approvals" && pathname !== "/support/agents") || readsOrders
+        : area === "support" ? (inSupport && pathname !== "/support/approvals" && pathname !== "/support/agents") || readsOrders || pathname === "/assistant"
           : true;
   const misplaced = status === "signed_in" && !allowed;
   const pending = useQuery({ queryKey: qk.supportApprovals("pending"), queryFn: () => desk.approvals("pending"), enabled: status === "signed_in" && isAdmin(profile), refetchInterval: 30_000 });

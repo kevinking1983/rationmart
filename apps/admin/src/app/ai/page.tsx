@@ -19,6 +19,10 @@ const ROUTE_HINT: Record<AiFeature, string> = {
   voice_order: "Customers' speech and typing, in English and Indian languages. The local model is skipped for Indian languages when a stronger provider is set up; it is weak at them. With no AI, fixed rules still read simple English orders.",
   smart_search: "Typed requests in any of the apps' languages. The normal search is used when this is off or fails. Indian languages skip the local model when a stronger provider is set up.",
   photo_search: "Photos of products: needs a provider that reads images (Gemini or Claude). The photo is not kept.",
+  admin_assistant: "The Business Console's assistant: the AI reads what was asked (the local model is fine for English); every number in its summaries is checked against RATION's figures. Admins only while testing; On also lets store staff and support use it within their role. With no AI, fixed phrases still work.",
+  admin_reorder: "Purchase orders the assistant suggests (from the reorder formula). Accept creates a draft purchase order as the person who accepts.",
+  admin_pricing: "Price cuts near expiry and price changes the assistant suggests. Accept sets the price through Inventory's own action.",
+  admin_documents: "Photos of delivery slips and supplier price lists: needs a provider that reads images (Gemini or Claude). A person checks every line before Accept.",
 };
 
 /** Which providers the server has, from the AI service itself. */

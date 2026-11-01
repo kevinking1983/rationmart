@@ -8,7 +8,7 @@
  *   OLLAMA_URL=http://localhost:11434 GEMINI_API_KEY=... deno run --allow-env --allow-net --allow-read ai-assist/eval.ts
  *
  * Optional: OLLAMA_MODEL (default gemma3:4b), GEMINI_MODEL (default gemini-flash-latest),
- * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic, FEATURE=list_to_cart|support_reply_draft|voice_order|smart_search|assistant
+ * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic, FEATURE=list_to_cart|support_reply_draft|voice_order|smart_search|assistant|admin
  * (one feature only), INTENT=track_order (assistant cases of one intent only). Cases are in
  * evals/cases.json; add one whenever a real suggestion was wrong.
  * The voice_order and smart_search cases cover English and the Indian languages the assistant
@@ -17,11 +17,16 @@
  * for every intent, in English, Hindi-English and Telugu-English in Latin letters and other
  * languages; "cancel" requests must be read as cancel_order (the app then says a placed order
  * cannot be cancelled). At the end, a table shows how often each intent was read right.
+ * The admin cases (FEATURE=admin; INTENT=recommend for one intent) check the admin assistant's reading
+ * (ADMIN_SCHEMA): the intent, its topic and the slots that matter (page, location, period, product,
+ * order, ticket and purchase order numbers...), for every intent and topic, in English and in
+ * Hindi-English and Telugu-English in Latin letters; the table shows each intent and topic.
  */
 import { ask, buildProviders, type Provider, ProviderError } from "./providers.ts";
 import { LANGUAGES } from "./order.ts";
+import { cleanAdminRead } from "./admin_intents.ts";
 import { cleanRead } from "./intents.ts";
-import { ASSIST_SCHEMA, ASSIST_SYSTEM, LIST_SCHEMA, LIST_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
+import { ADMIN_SCHEMA, ADMIN_SYSTEM, ASSIST_SCHEMA, ASSIST_SYSTEM, LIST_SCHEMA, LIST_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
 import { hasIndicScript } from "./util.ts";
 
 type ListCase = { name: string; text: string; lines?: number; max_lines?: number; expect_terms: string[][]; forbid_text?: string[] };
@@ -44,7 +49,20 @@ type AssistCase = {
   item_terms?: string[][];
   forbid_text?: string[];
 };
-type Cases = { list_to_cart: ListCase[]; support_reply_draft: SupportCase[]; voice_order: VoiceCase[]; smart_search: SearchCase[]; assistant: AssistCase[] };
+type AdminCase = {
+  name: string;
+  text: string;
+  /** en, or hi / te for Hindi-English and Telugu-English in Latin letters. */
+  lang: string;
+  intent: string;
+  intent_in?: string[];
+  topic?: string | null;
+  topic_in?: string[];
+  /** Slots that must have these values: text compared without case and spaces (a product: either contains the other). */
+  slots?: Record<string, string | number>;
+  forbid_text?: string[];
+};
+type Cases = { list_to_cart: ListCase[]; support_reply_draft: SupportCase[]; voice_order: VoiceCase[]; smart_search: SearchCase[]; assistant: AssistCase[]; admin: AdminCase[] };
 const feature = Deno.env.get("FEATURE");
 const wanted = (name: keyof Cases) => !feature || feature === name;
 
@@ -212,6 +230,42 @@ for (const p of providers) {
     });
   }
 }
+// The admin assistant: intent, topic and slots, per intent and topic.
+const adminToday = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+const flat = (v: unknown) => String(v ?? "").toLowerCase().replace(/[\s_-]+/g, "");
+for (const p of providers) {
+  for (const c of wanted("admin") ? (cases.admin ?? []).filter((x) => !onlyIntent || x.intent === onlyIntent) : []) {
+    await run(p, `admin: ${c.name}`, async () => {
+      const raw = await ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(adminToday), text: `<request>\n${c.text}\n</request>` }, ADMIN_SCHEMA, 800);
+      const out = cleanAdminRead(raw);
+      const problems: string[] = [];
+      const intentOk = (c.intent_in ?? [c.intent]).includes(out.intent);
+      const topicOk = c.topic === undefined || (c.topic_in ?? [c.topic]).includes(out.topic as string);
+      const key = `${p.name} ${c.intent}${c.topic ? `/${c.topic}` : ""}`;
+      const tally = (byIntent[key] ??= { right: 0, wrong: 0, misread: {} });
+      if (intentOk && topicOk) tally.right++;
+      else {
+        tally.wrong++;
+        const as = `${out.intent}${out.topic ? `/${out.topic}` : ""}`;
+        tally.misread[as] = (tally.misread[as] ?? 0) + 1;
+        problems.push(`read ${as}, expected ${(c.intent_in ?? [c.intent]).join(" or ")}${c.topic ? `/${(c.topic_in ?? [c.topic]).join(" or ")}` : ""}`);
+      }
+      // Slots only when the intent is right (a navigate read as ask_data has no page).
+      for (const [k, v] of Object.entries(intentOk ? c.slots ?? {} : {})) {
+        const got = (out.slots as Record<string, unknown>)[k];
+        const ok = typeof v === "number" ? got === v
+          : k === "product" ? !!got && (flat(got).includes(flat(v)) || flat(v).includes(flat(got)))
+          : flat(got) === flat(v);
+        if (!ok) problems.push(`slot ${k} = ${JSON.stringify(got)}, expected ${JSON.stringify(v)}`);
+      }
+      // The AI only classifies: no answers, figures or prices in what it gives back.
+      const text = JSON.stringify(raw).toLowerCase();
+      for (const f of c.forbid_text ?? []) if (text.includes(f.toLowerCase())) problems.push(`contains "${f}"`);
+      return problems;
+    });
+  }
+}
+
 if (Object.keys(byIntent).length) {
   console.log("\nIntent (per provider)                 right  wrong  read instead");
   for (const [k, t] of Object.entries(byIntent).sort()) {

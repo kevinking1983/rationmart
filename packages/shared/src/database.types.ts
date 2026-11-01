@@ -1434,7 +1434,7 @@ isOneToOne: false
 { Args: { "p_key": string; "p_patch": Json }; Returns: undefined
                            },
 "ai_decide":
-{ Args: { "p_id": string; "p_status": string; "p_note"?: string }; Returns: undefined
+{ Args: { "p_id": string; "p_status": string; "p_note"?: string; "p_applied"?: Json }; Returns: undefined
                            },
 "ai_feature_modes":
 { Args: never; Returns: Json

@@ -117,6 +117,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/stock-rules.sql
       - name: Once ordered is ordered, stock alerts and order ratings (assistant intents)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/assistant-intents.sql
+      - name: Admin assistant (AI role reads only, Accept through the human path)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/admin-assistant.sql
 
   e2e:
     name: End-to-end on the open-source stack

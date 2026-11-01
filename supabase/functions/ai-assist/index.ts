@@ -18,6 +18,9 @@
  *   { feature: "voice_order", store_id, text, lang?, section? }     the shopping assistant: intent + slots (intents.ts, shopping.ts)
  *   { feature: "smart_search", store_id, query, lang? }
  *   { feature: "photo_search", store_id, image, lang? }
+ *   { feature: "admin_assistant", text?, image?, document?, purchase_order_id?, supplier? }   the Business Console's assistant (admin.ts):
+ *     intent + topic + slots by the AI; answers, drafts and suggestions from RATION's read functions. Suggestions with their own
+ *     owner and budget are recorded under admin_reorder, admin_pricing, admin_documents or bill_reader.
  *
  * Each feature has a mode in the AI feature register (off / admins only / on), a monthly budget, a
  * daily allowance per person, and a route: the providers it tries in order (providers.ts). Photos
@@ -31,6 +34,8 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { requireUser } from "../_shared/supabase.ts";
+import { adminAssistant, figuresFor } from "./admin.ts";
+import { EMPTY_ADMIN_SLOTS } from "./admin_intents.ts";
 import { demandSummary, marginSummary, stockSummary } from "./digests.ts";
 import { uncheckedFigures } from "./figures.ts";
 import {
@@ -59,10 +64,11 @@ import {
 import { listToOrder, type Outcome, photoSearch, readImage, smartSearch, voiceOrder } from "./shopping.ts";
 import { hasIndicScript, type Json, redact } from "./util.ts";
 
-const SERVICE_VERSION = "ai-assist 4";
+const SERVICE_VERSION = "ai-assist 5";
 
-type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search";
-type Ctx = { db: SupabaseClient; providers: Provider[]; skipped: Attempt[]; body: Json };
+type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search" | "admin_assistant";
+type Begin = (feature: string) => Promise<{ providers: Provider[]; skipped: Attempt[] }>;
+type Ctx = { db: SupabaseClient; providers: Provider[]; skipped: Attempt[]; body: Json; begin: Begin };
 
 /** Database client acting as the asking person, switched to the ai_service role. */
 const aiDatabase = (token: string): SupabaseClient =>
@@ -254,6 +260,19 @@ const fetchReport = async (db: SupabaseClient, r: Plan["reports"][number]): Prom
         data,
       };
     }
+    case "sales":
+    case "failed_deliveries":
+    case "expiring_batches":
+    case "low_stock":
+    case "register_mismatches":
+    case "rider_performance":
+    case "tickets": {
+      // The admin assistant's figures (admin.ts), as a report with its meaning in words.
+      const slots = { ...EMPTY_ADMIN_SLOTS, from: isDay(r.from) ? r.from : null, to: isDay(r.to) ? r.to : null, days: r.days ? clampDays(r.days) : null,
+                      period: isDay(r.from) || isDay(r.to) ? null : ("last_7_days" as const) };
+      const { facts } = await figuresFor((fn, args) => rpc(db, fn, args), r.name, { intent: "ask_data", topic: r.name, slots, unclear: [] }, null, today());
+      return { meaning: facts.sentences.join(" "), figures: facts.figures, tables: facts.tables.map((t) => ({ ...t, rows: t.rows.slice(0, 30) })) };
+    }
     default:
       return null;
   }
@@ -323,6 +342,7 @@ const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome>> = {
   voice_order: shop(voiceOrder),
   smart_search: shop(smartSearch),
   photo_search: shop(photoSearch),
+  admin_assistant: ({ db, providers, skipped, body, begin }: Ctx) => adminAssistant({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body, begin, today: today() }),
 };
 
 /** Which providers are set up here (for the AI features page). */
@@ -352,16 +372,23 @@ Deno.serve(async (req) => {
     // Mode, budget, allowance and route, and that this request really runs as the AI role.
     const cfg = await rpc<RouteConfig>(db, "ai_begin", { p_feature: feature });
     const { providers, skipped } = buildProviders(cfg, Deno.env);
+    // Another feature a request needs (a suggestion with its own switch, budget and route).
+    const all = [...providers];
+    const begin: Begin = async (other) => {
+      const built = buildProviders(await rpc<RouteConfig>(db, "ai_begin", { p_feature: other }), Deno.env);
+      all.push(...built.providers);
+      return built;
+    };
     const started = Date.now();
     const used = () => ({
-      input: providers.reduce((n, p) => n + p.usage.input, 0),
-      output: providers.reduce((n, p) => n + p.usage.output, 0),
-      cost: Math.round(providers.reduce((n, p) => n + p.costUsd(), 0) * 1_000_000) / 1_000_000,
+      input: all.reduce((n, p) => n + p.usage.input, 0),
+      output: all.reduce((n, p) => n + p.usage.output, 0),
+      cost: Math.round(all.reduce((n, p) => n + p.costUsd(), 0) * 1_000_000) / 1_000_000,
     });
     const record = (status: "pending" | "failed", outcome: Partial<Outcome>, error: string | null, attempts: Attempt[]) => {
       const u = used();
       return rpc<string>(db, "ai_record_recommendation", {
-        p_feature: feature,
+        p_feature: outcome.feature ?? feature,
         p_subject_type: outcome.subjectType ?? null,
         p_subject_id: outcome.subjectId ?? null,
         p_input_summary: outcome.inputSummary ?? null,
@@ -374,14 +401,14 @@ Deno.serve(async (req) => {
         p_input_tokens: u.input,
         p_output_tokens: u.output,
         p_cost_usd: u.cost,
-        p_provider: outcome.provider?.name ?? null,
+        p_provider: outcome.provider?.name ?? (outcome.keep ? "rules" : null),
         p_attempts: attempts,
       });
     };
 
     let outcome: Outcome;
     try {
-      outcome = await FEATURES[feature]({ db, providers, skipped, body });
+      outcome = await FEATURES[feature]({ db, providers, skipped, body, begin });
     } catch (e) {
       if (e instanceof NoProviderAnswered) {
         // Spend is recorded even when nothing usable came back, so budgets stay true.
@@ -391,10 +418,10 @@ Deno.serve(async (req) => {
       if (!(e instanceof HttpError)) await record("failed", {}, e instanceof Error ? e.message : String(e), []).catch(() => {});
       throw e;
     }
-    // Fixed rules answered on their own: nothing from AI to record.
-    if (!outcome.provider) return json({ recommendation_id: null, feature, provider: "rules", model: null, output: outcome.output });
+    // Fixed rules answered on their own: nothing from AI to record (unless it is a suggestion a person must decide on).
+    if (!outcome.provider && !outcome.keep) return json({ recommendation_id: null, feature, provider: "rules", model: null, output: outcome.output });
     const id = await record("pending", outcome, null, outcome.attempts);
-    return json({ recommendation_id: id, feature, provider: outcome.provider.name, model: outcome.provider.model, output: outcome.output });
+    return json({ recommendation_id: id, feature: outcome.feature ?? feature, provider: outcome.provider?.name ?? "rules", model: outcome.provider?.model ?? null, output: outcome.output });
   } catch (e) {
     return errorResponse(e);
   }
