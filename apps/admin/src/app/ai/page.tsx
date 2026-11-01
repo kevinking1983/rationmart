@@ -79,6 +79,29 @@ function RouteEditor({ route, onChange, disabled }: { route: AiProvider[]; onCha
 
 const STATUS_TONE: Record<string, string> = { pending: "open", accepted: "resolved", edited: "waiting_customer", rejected: "closed", failed: "cancelled" };
 
+const OTHER_MODEL = "__other__";
+
+/**
+ * A model chosen from the ones the provider reports (saved as soon as it is picked), or typed by
+ * name with "Another name…" (saved with the card's Save button). Without a list it is a text box.
+ */
+function ModelPicker({ label, value, available, disabled, onPick, onType }: { label: string; value: string; available: string[]; disabled?: boolean; onPick: (model: string) => void; onType: (model: string) => void }) {
+  const [typing, setTyping] = useState(false);
+  if (!available.length || typing) return <Field label={label} value={value} onChange={(e) => onType(e.target.value)} placeholder="Model name" />;
+  const choices = available.includes(value) || !value ? available : [value, ...available];
+  return (
+    <Select label={label} value={value} disabled={disabled} onChange={(e) => (e.target.value === OTHER_MODEL ? setTyping(true) : onPick(e.target.value))}>
+      {choices.map((m) => (
+        <option key={m} value={m}>
+          {m}
+          {available.includes(m) ? "" : " (not on the server)"}
+        </option>
+      ))}
+      <option value={OTHER_MODEL}>Another name…</option>
+    </Select>
+  );
+}
+
 function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureStats; status?: AiProvidersStatus }) {
   const qc = useQueryClient();
   const [owner, setOwner] = useState(f.owner ?? "");
@@ -134,10 +157,28 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
         <div className="grid gap-3 md:grid-cols-2">
           <RouteEditor route={f.route} disabled={save.isPending} onChange={(route) => save.mutate({ route })} />
           <div className="space-y-2">
-            <Field label="Local model (Ollama name)" value={localModel} onChange={(e) => setLocalModel(e.target.value)} list={`local-models-${f.key}`} />
-            <datalist id={`local-models-${f.key}`}>{(status?.local.models ?? []).map((m) => <option key={m} value={m} />)}</datalist>
-            <Field label="Gemini model" value={geminiModel} onChange={(e) => setGeminiModel(e.target.value)} list={`gemini-models-${f.key}`} />
-            <datalist id={`gemini-models-${f.key}`}>{(status?.gemini.models ?? []).map((m) => <option key={m} value={m} />)}</datalist>
+            <ModelPicker
+              label="Local model (Ollama name)"
+              value={localModel}
+              available={status?.local.models ?? []}
+              disabled={save.isPending}
+              onPick={(m) => {
+                setLocalModel(m);
+                save.mutate({ local_model: m });
+              }}
+              onType={setLocalModel}
+            />
+            <ModelPicker
+              label="Gemini model"
+              value={geminiModel}
+              available={status?.gemini.models ?? []}
+              disabled={save.isPending}
+              onPick={(m) => {
+                setGeminiModel(m);
+                save.mutate({ gemini_model: m });
+              }}
+              onType={setGeminiModel}
+            />
           </div>
         </div>
         <p className="text-xs text-muted">{ROUTE_HINT[f.key]}</p>
