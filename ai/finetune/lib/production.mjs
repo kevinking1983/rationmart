@@ -1,8 +1,9 @@
 /**
  * The production pieces the fine-tuning data must match, read from the edge function's own files:
  * the prompts and answer schemas (prompts.ts), the checks and helpers (util.ts, order.ts, intents.ts,
- * figures.ts, digests.ts), the catalogue (supabase/seeds/catalog.sql), the customer words (migration
- * 0041) and the support playbooks (migrations 0017 and 0041).
+ * figures.ts, digests.ts), the admin assistant's own code (admin.ts, admin_intents.ts,
+ * admin_rules.ts: run as it is, see below), the catalogue (supabase/seeds/catalog.sql), the customer
+ * words (migration 0041) and the support playbooks (migrations 0017 and 0041).
  *
  * How each feature frames its request (shopping.ts, index.ts) and how eval.ts sends its cases is
  * checked line by line: if one of those lines changes, make_data.mjs stops and says which, so the
@@ -10,21 +11,45 @@
  * through the framing functions here.
  */
 import { readFileSync } from "node:fs";
+import * as nodeModule from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, "../../..");
 export const AI_DIR = path.join(ROOT, "supabase/functions/ai-assist");
+const FUNCTIONS_DIR = path.join(ROOT, "supabase/functions") + path.sep;
 
 export const fail = (msg) => {
   console.error(`make_data: ${msg}`);
   process.exit(1);
 };
 
-// Node warns that the .ts files are reparsed as ES modules; that is expected here.
+// Node warns that the .ts files are reparsed as ES modules, and that its TypeScript and module hooks
+// are experimental; both are expected here.
 const emitWarning = process.emitWarning.bind(process);
-process.emitWarning = (w, ...rest) => (String(w?.message ?? w).includes("Reparsing as ES module") ? undefined : emitWarning(w, ...rest));
+process.emitWarning = (w, ...rest) => (/Reparsing as ES module|stripTypeScriptTypes|registerHooks|Type Stripping|TypeScript/.test(String(w?.message ?? w)) ? undefined : emitWarning(w, ...rest));
+
+// The admin assistant's own code (admin.ts) runs here as it is, so the summaries, themes and drafts
+// are made by production itself. It imports the providers (npm: packages, never called here: a
+// stand-in provider answers) and uses TypeScript that Node's plain type stripping does not take
+// (constructor parameter properties). So the edge function's .ts files are loaded with Node's own
+// TypeScript transform, and npm: imports get an empty stand-in. Node 22.18 or newer.
+if (typeof nodeModule.registerHooks !== "function" || typeof nodeModule.stripTypeScriptTypes !== "function") {
+  fail(`Node ${process.version} is too old for the admin assistant's data: use Node 22.18 or newer (module.registerHooks and stripTypeScriptTypes).`);
+}
+nodeModule.registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.startsWith("npm:")) return { url: "data:text/javascript,export default class {}; export class GoogleGenAI {}", shortCircuit: true };
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    if (url.startsWith("file:") && url.endsWith(".ts") && fileURLToPath(url).startsWith(FUNCTIONS_DIR)) {
+      return { format: "module", source: nodeModule.stripTypeScriptTypes(readFileSync(fileURLToPath(url), "utf8"), { mode: "transform" }), shortCircuit: true };
+    }
+    return next(url, context);
+  },
+});
 
 const importTs = async (file) => {
   try {
@@ -43,11 +68,18 @@ export const util = await importTs("util.ts");
 export const intents = await importTs("intents.ts");
 export const figures = await importTs("figures.ts");
 export const digests = await importTs("digests.ts");
+/** The admin assistant: the handler and figures (admin.ts), its intents and periods, its fixed rules. */
+export const admin = await importTs("admin.ts");
+export const adminIntents = await importTs("admin_intents.ts");
+export const adminRules = await importTs("admin_rules.ts");
 
 const need = (mod, names, file) => {
   for (const n of names) if (mod[n] === undefined) fail(`${file} no longer exports ${n}; update ai/finetune to the new code`);
 };
 need(prompts, ["ASSIST_SYSTEM", "ASSIST_SCHEMA", "ASSIST_INTENTS", "ORDER_UNITS", "ASSIST_LANGUAGE_CODES", "SMART_SEARCH_SYSTEM", "SMART_SEARCH_SCHEMA", "LIST_SYSTEM", "LIST_SCHEMA", "SUPPORT_SYSTEM", "SUPPORT_SCHEMA", "ASK_PLAN_SYSTEM", "ASK_PLAN_SCHEMA", "ASK_ANSWER_SYSTEM", "ASK_ANSWER_SCHEMA", "ASK_REPORTS"], "prompts.ts");
+need(prompts, ["ADMIN_INTENTS", "ADMIN_TOPICS", "ADMIN_PAGES", "ADMIN_PERIODS", "ADMIN_LANGUAGES", "ADMIN_SYSTEM", "ADMIN_SCHEMA", "ADMIN_SUMMARY_SYSTEM", "ADMIN_SUMMARY_SCHEMA", "ADMIN_THEMES_SYSTEM", "ADMIN_THEMES_SCHEMA", "ADMIN_DRAFT_SYSTEM", "ADMIN_DRAFT_SCHEMA"], "prompts.ts");
+need(admin, ["adminAssistant", "figuresFor", "phrase"], "admin.ts");
+need(adminIntents, ["cleanAdminRead", "EMPTY_ADMIN_SLOTS", "TOPIC_INTENT", "periodRange"], "admin_intents.ts");
 need(order, ["LANGUAGES", "UNITS", "cleanItems"], "order.ts");
 need(util, ["redact", "schemaProblem", "hasIndicScript", "parseJson"], "util.ts");
 need(intents, ["cleanRead", "EMPTY_SLOTS", "INTENTS"], "intents.ts");
@@ -106,6 +138,13 @@ requireLines("index.ts", indexTs, [
   "const from = isDay(r.from) ? r.from! : new Date(Date.parse(to) - 29 * 86400_000).toISOString().slice(0, 10);",
   "const to = isDay(r.to) ? r.to! : today();",
   "const unchecked = uncheckedFigures(answer.figures, reports);",
+  // Ask your data's reports from the admin assistant's figures (sales, failed deliveries, expiring batches...).
+  "const slots = { ...EMPTY_ADMIN_SLOTS, from: isDay(r.from) ? r.from : null, to: isDay(r.to) ? r.to : null, days: r.days ? clampDays(r.days) : null,",
+  'period: isDay(r.from) || isDay(r.to) ? null : ("last_7_days" as const) };',
+  'const { facts } = await figuresFor((fn, args) => rpc(db, fn, args), r.name, { intent: "ask_data", topic: r.name, slots, unclear: [] }, null, today());',
+  'return { meaning: facts.sentences.join(" "), figures: facts.figures, tables: facts.tables.map((t) => ({ ...t, rows: t.rows.slice(0, 30) })) };',
+  "admin_assistant: ({ db, providers, skipped, body, begin }: Ctx) => adminAssistant({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body, begin, today: today() }),",
+  "const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);",
 ], "A text feature's request in index.ts");
 requireLines("providers.ts", providersTs, [
   "readonly contextChars = 12_000;",
@@ -132,6 +171,48 @@ export const EVAL_RULE_LINES = [
   "if (!out.lines.some((l) => l.search_terms.some((t) => options.some((o) => t.toLowerCase().includes(o))))) {",
 ];
 requireLines("eval.ts", evalTs, EVAL_RULE_LINES, "A scoring rule of eval.ts (mirrored in score.py)");
+
+// The admin assistant (admin.ts): the classifier's request, which the data frames itself (the
+// summaries, themes and drafts are captured from admin.ts as it runs), and the checks production
+// makes of the AI's summaries, themes and drafts (mirrored in score.py).
+const adminTs = source("admin.ts");
+requireLines("admin.ts", adminTs, [
+  'const said = redact(String(body.text ?? "").slice(0, 800)).trim();',
+  "const r = await route(ctx.providers, ctx.skipped, (p) => ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(today), text: `<request>\\n${said}\\n</request>` }, ADMIN_SCHEMA, 800));",
+  "read = cleanAdminRead(r.value);",
+], "The admin assistant's request (admin.ts)");
+export const ADMIN_RULE_LINES = [
+  "const known = numbersIn(facts);",
+  "return numbersInValue(text).filter((x) => !inReports(x, known));",
+  "const known = { figures: facts.figures, sentences: facts.sentences };",
+  "const bad = [...uncheckedFigures(v.figures_used, known), ...strayNumbers(v.summary, known).map(String)];",
+  'return !v.summary.trim() ? "empty summary" : bad.length ? `numbers not in the facts: ${bad.join("; ")}` : null;',
+  "return { reply: r.value.summary.trim().slice(0, 800), by_ai: true, provider: r.provider, attempts: r.attempts, used: r.value.figures_used };",
+  'check: (v) => (/\\d/.test(v.summary) ? "numbers in the themes summary" : null),',
+  "const allowed = { request, facts };",
+  "const stray = v.drafts.flatMap((d) => strayNumbers(d.text, allowed));",
+  'return !v.drafts.length ? "no draft" : stray.length ? `numbers not in the request: ${stray.join(", ")}` : null;',
+  "drafts: r.value.drafts.map((d) => ({ label: d.label.slice(0, 60), language: d.language, text: d.text.slice(0, 2000) })),",
+];
+requireLines("admin.ts", adminTs, ADMIN_RULE_LINES, "A check admin.ts makes of the AI's summaries, themes or drafts (mirrored in score.py)");
+// eval.ts's admin cases: how they are sent and scored (score.py's "admin" rules copy these lines).
+export const ADMIN_EVAL_LINES = [
+  "const raw = await ask<Record<string, unknown>>(p, { system: ADMIN_SYSTEM(adminToday), text: `<request>\\n${c.text}\\n</request>` }, ADMIN_SCHEMA, 800);",
+  "const out = cleanAdminRead(raw);",
+  "const intentOk = (c.intent_in ?? [c.intent]).includes(out.intent);",
+  "const topicOk = c.topic === undefined || (c.topic_in ?? [c.topic]).includes(out.topic as string);",
+  'const as = `${out.intent}${out.topic ? `/${out.topic}` : ""}`;',
+  'problems.push(`read ${as}, expected ${(c.intent_in ?? [c.intent]).join(" or ")}${c.topic ? `/${(c.topic_in ?? [c.topic]).join(" or ")}` : ""}`);',
+  "for (const [k, v] of Object.entries(intentOk ? c.slots ?? {} : {})) {",
+  'const ok = typeof v === "number" ? got === v',
+  ': k === "product" ? !!got && (flat(got).includes(flat(v)) || flat(v).includes(flat(got)))',
+  ": flat(got) === flat(v);",
+  "if (!ok) problems.push(`slot ${k} = ${JSON.stringify(got)}, expected ${JSON.stringify(v)}`);",
+  'const flat = (v: unknown) => String(v ?? "").toLowerCase().replace(/[\\s_-]+/g, "");',
+  "const text = JSON.stringify(raw).toLowerCase();",
+  "for (const f of c.forbid_text ?? []) if (text.includes(f.toLowerCase())) problems.push(`contains \"${f}\"`);",
+];
+requireLines("eval.ts", evalTs, ADMIN_EVAL_LINES, "How eval.ts sends or scores its admin cases (mirrored in score.py)");
 
 // stripWake is in shopping.ts, which imports Deno-only modules: its regular expression is read from the source.
 const wakeMatch = shoppingTs.match(/export const stripWake = \(text: string\) =>\s*text\.replace\(\/(.+)\/([a-z]*), ""\);/);
@@ -168,7 +249,20 @@ export const frame = {
     const text = Object.entries(reports).map(([name, data]) => `<report name="${name}">\n${JSON.stringify(data).slice(0, share)}\n</report>`).join("\n") + `\n\n<question>\n${q}\n</question>`;
     return { system: prompts.ASK_ANSWER_SYSTEM(today), user: text };
   },
+  /**
+   * admin.ts adminAssistant, the classifier: what the person typed or said (redacted as production
+   * does), with ADMIN_SYSTEM and today's date in India.
+   */
+  admin: (said, today) => ({ system: prompts.ADMIN_SYSTEM(today), user: `<request>\n${redact(String(said).slice(0, 800)).trim()}\n</request>` }),
+  /** eval.ts sends the case text as it is, with the day it runs on (the kit fixes one: ADMIN_EVAL_TODAY). */
+  adminEval: (text, today) => ({ system: prompts.ADMIN_SYSTEM(today), user: `<request>\n${text}\n</request>` }),
 };
+
+/**
+ * eval.ts asks its admin cases with the day it runs on. The kit's copies of those cases carry one
+ * fixed day; none of eval.ts's admin cases depends on the date (no dates are said in them).
+ */
+export const ADMIN_EVAL_TODAY = "2026-11-02";
 
 /** index.ts fetchReport, for report data RATION's database returned (the "meaning" comes from digests.ts). */
 export const reportFor = (name, data, { from, to, days } = {}) => {
@@ -194,6 +288,27 @@ export const reportFor = (name, data, { from, to, days } = {}) => {
 /** index.ts: what the plan's report would actually fetch (days clamped, dates defaulted). */
 export const isDay = (s) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 export const clampDays = (v) => Math.max(1, Math.min(365, Math.round(Number(v) || 30)));
+
+/** The Ask-your-data reports that index.ts fetches through the admin assistant's figures (admin.ts figuresFor). */
+export const FIGURE_REPORTS = ["sales", "failed_deliveries", "expiring_batches", "low_stock", "register_mismatches", "rider_performance", "tickets"];
+for (const n of FIGURE_REPORTS) if (!prompts.ASK_REPORTS.includes(n)) fail(`ASK_REPORTS no longer has ${n}; update ai/finetune/lib/production.mjs`);
+for (const n of prompts.ASK_REPORTS) if (!FIGURE_REPORTS.includes(n) && !["margin_report", "stock_health", "unmet_demand", "control_room"].includes(n)) fail(`ASK_REPORTS has a new report ${n}; teach ai/finetune/lib/questions.mjs about it`);
+
+/** The slots index.ts gives figuresFor for one planned report (dates if given, else the last 7 days; days clamped). */
+export const figureSlots = (w) => ({
+  ...adminIntents.EMPTY_ADMIN_SLOTS, from: isDay(w.from) ? w.from : null, to: isDay(w.to) ? w.to : null, days: w.days ? clampDays(w.days) : null,
+  period: isDay(w.from) || isDay(w.to) ? null : "last_7_days",
+});
+
+/**
+ * index.ts fetchReport for sales, failed_deliveries, expiring_batches, low_stock,
+ * register_mismatches, rider_performance and tickets: admin.ts figuresFor with the read functions'
+ * data (`call` answers them), as a report with its meaning in words.
+ */
+export const fetchFigureReport = async (w, call, today) => {
+  const { facts } = await admin.figuresFor(call, w.name, { intent: "ask_data", topic: w.name, slots: figureSlots(w), unclear: [] }, null, today);
+  return { meaning: facts.sentences.join(" "), figures: facts.figures, tables: facts.tables.map((t) => ({ ...t, rows: t.rows.slice(0, 30) })) };
+};
 
 /**
  * PostgreSQL jsonb key order: shorter keys first, then by bytes. The database's JSON (ticket context,

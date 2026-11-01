@@ -79,20 +79,21 @@ for (const f of FEATURES) {
   for (const k of ["name", "card", "production", "schema", "maxTokens", "scorer", "counts", "make"]) if (f[k] === undefined) fail(`features/${f.name ?? "?"}: missing "${k}"`);
 
   // eval.ts's cases for this feature: never trained on, always in the test set.
-  const evalTests = (f.evalCases?.() ?? []).map((c, i) => ({ ...c, id: `${f.name}-eval-${String(i + 1).padStart(3, "0")}`, source: "eval" }));
+  const evalTests = ((await f.evalCases?.()) ?? []).map((c, i) => ({ ...c, id: `${f.name}-eval-${String(i + 1).padStart(3, "0")}`, source: "eval" }));
   const taken = new Set(evalTests.map((c) => normal(c.user)));
 
   const validate = (ex, where) => {
     const p = schemaProblem(f.schema, ex.answer) ?? schemaOrderProblem(f.schema, ex.answer) ?? f.check?.(ex) ?? null;
     if (p) fail(`${f.name} made a ${where} answer that is not right (${p}):\n  ${JSON.stringify(ex.answer).slice(0, 600)}\n  for ${JSON.stringify(ex.user).slice(0, 300)}`);
   };
-  const generate = (n, split) => {
+  const generate = async (n, split) => {
     const r = new Rand(SEED, `${f.name}:${split}`);
     const out = [];
     let tries = 0;
     while (out.length < n) {
       if (++tries > n * 60) fail(`${f.name}: could not make ${n} different ${split} examples (only ${out.length}); add phrasings`);
-      const ex = f.make(r, { split });
+      // A module may run production code that answers asynchronously (the admin assistant's handler).
+      const ex = await f.make(r, { split });
       if (!ex) continue;
       const key = normal(ex.user);
       if (taken.has(key)) continue;
@@ -103,8 +104,8 @@ for (const f of FEATURES) {
     return out;
   };
 
-  const trainEx = generate(f.counts.train, "train");
-  const testEx = generate(Math.max(0, f.counts.test), "test");
+  const trainEx = await generate(f.counts.train, "train");
+  const testEx = await generate(Math.max(0, f.counts.test), "test");
 
   const train = trainEx.map((ex, i) => ({
     id: `${f.name}-train-${String(i + 1).padStart(5, "0")}`,
@@ -153,6 +154,7 @@ for (const f of FEATURES) {
   manifestFeatures[f.name] = {
     label: f.label ?? f.name,
     card: f.card,
+    ...(f.cards ? { cards: f.cards } : {}),
     production_feature: f.production,
     scorer: f.scorer,
     max_tokens: f.maxTokens,
@@ -164,21 +166,23 @@ for (const f of FEATURES) {
     test_by_kind: count(test, "kind"),
     ...(train.some((r) => r.intent) ? { train_by_intent: count(train, "intent"), test_by_intent: count(test, "intent") } : {}),
     groups: f.groups ?? {},
+    ...(f.extra ?? {}),
   };
   if (f.review) for (const ex of trainEx) reviewPool.push({ feature: f, ex });
 }
 
 // ---------------------------------------------------------------------------------------------
-// Samples for a native speaker: 100 phrases in Hindi and Telugu (Latin letters and script) across
-// the features, with what RATION should understand and any sentence the model writes.
+// Samples for a native speaker: 120 phrases in Hindi and Telugu (Latin letters and script) across
+// the features (the admin assistant's requests and its Telugu and Hindi drafts included), with what
+// RATION should understand and any sentence the model writes.
 // ---------------------------------------------------------------------------------------------
 const csvCell = (v) => `"${String(v).replace(/"/g, '""')}"`;
-const REVIEW_QUOTA = { hi_latn: 30, te_latn: 30, hi_deva: 20, te_telu: 20 };
+const REVIEW_QUOTA = { hi_latn: 34, te_latn: 34, hi_deva: 26, te_telu: 26 };
 const r = new Rand(SEED, "review");
 const reviewRows = [];
 for (const [grp, n] of Object.entries(REVIEW_QUOTA)) {
   const byFeature = new Map();
-  for (const x of reviewPool) if (x.ex.group === grp && x.ex.kind !== "injection") (byFeature.get(x.feature.name) ?? byFeature.set(x.feature.name, []).get(x.feature.name)).push(x);
+  for (const x of reviewPool) if ((x.ex.reviewGroup ?? x.ex.group) === grp && x.ex.kind !== "injection") (byFeature.get(x.feature.name) ?? byFeature.set(x.feature.name, []).get(x.feature.name)).push(x);
   const names = [...byFeature.keys()];
   // The assistant gets half; the other features share the rest.
   const quota = Object.fromEntries(names.map((k) => [k, k === "assistant" ? Math.ceil(n / 2) : 0]));

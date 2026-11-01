@@ -6,7 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { cardsOf, checkTestAnswer, MODELFILE_HEADER, ollamaUrl, parseModelfile, rewriteModelfile, testRequests } from "./install-tuned-model.mjs";
+import { cardsOf, checkAdminTestAnswer, checkTestAnswer, MODELFILE_HEADER, ollamaUrl, parseModelfile, rewriteModelfile, SCHEMA_OF, testRequests } from "./install-tuned-model.mjs";
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../ai/finetune/data");
 
@@ -128,11 +128,24 @@ test("one test request per trained feature, from the kit's own test cases", () =
   assert.ok(voice.system.startsWith("You read what a customer said or typed to RATION's shopping assistant"));
   assert.deepEqual(voice.schema.required, ["intent", "items", "search", "slots", "unclear"], "the assistant's intent-and-slots shape");
   assert.equal(voice.maxTokens, 2000, "production's answer limit for the assistant");
+  const adm = reqs.find((r) => r.feature === "admin_intents");
+  assert.equal(adm.user, "<request>\nshow today's failed deliveries at HYD01\n</request>", "the admin assistant's test is eval.ts's first admin case");
+  assert.ok(adm.system.startsWith("You read what a manager of RATION"));
+  assert.equal(adm.maxTokens, 800, "production's answer limit for the admin assistant's reading");
   for (const r of reqs) {
-    assert.ok(r.system.length > 200 && r.user.length > 2 && r.schema.type === "object" && r.maxTokens >= 1000, `${r.feature}: a full request`);
+    assert.ok(r.system.length > 200 && r.user.length > 2 && r.schema.type === "object" && r.maxTokens >= 600, `${r.feature}: a full request`);
     assert.ok(r.card, `${r.feature}: names its card`);
   }
-  assert.deepEqual(cardsOf(manifest).sort(), ["AI search", "Ask your data", "Shopping list to cart", "Support reply drafts", "Voice ordering"], "every text feature's card, once");
+  assert.deepEqual(Object.keys(SCHEMA_OF).sort(), Object.keys(manifest.features).sort(), "every trained feature's schema is compared with prompts.ts");
+  assert.deepEqual(cardsOf(manifest).sort(), [
+    "AI search", "Admin assistant", "Ask your data", "Assistant: price cuts and price changes", "Assistant: purchase orders to place", "Shopping list to cart", "Support reply drafts", "Voice ordering",
+  ], "every text feature's card, once");
+});
+
+test("the admin assistant's test answer is checked like eval.ts (intent, page, location, period)", () => {
+  const slots = { page: "failed_deliveries", location: "hyd 01", period: "today", from: null, to: null, product: null, supplier: null, order_number: null, ticket_number: null, po_number: null, days: null, percent: null, budget_rupees: null, language: null, details: null };
+  assert.deepEqual(checkAdminTestAnswer({ intent: "navigate", topic: null, slots, unclear: [] }), []);
+  assert.deepEqual(checkAdminTestAnswer({ intent: "ask_data", topic: "failed_deliveries", slots: { ...slots, period: null }, unclear: [] }), ["intent ask_data, expected navigate", "period null, expected today"]);
 });
 
 test("a feature added to the kit is tested too (made-up manifest)", () => {

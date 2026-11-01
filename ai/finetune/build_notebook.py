@@ -54,20 +54,21 @@ def cells() -> list[tuple[str, str, dict]]:
     score_src = (HERE / "score.py").read_text(encoding="utf-8")
     manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
     feats = manifest["features"]
-    rows = "\n".join(f"| {f['label']} | {f['card']} | {f['counts']['test']} | {f['counts']['train']} |" for f in feats.values())
+    rows = "\n".join(f"| {f['label']} | {', '.join(f.get('cards') or [f['card']])} | {f['counts']['test']} | {f['counts']['train']} |" for f in feats.values())
     return [
         md(f"""
         # RATION: fine-tune the local model for every text AI feature
 
         This notebook teaches **Qwen 3.5 4B** (the model your PC runs in Ollama as `qwen3.5:4b`) all of RATION's
-        text AI features at once, in English, Hindi-English and Telugu-English in Latin letters, and Hindi and
-        Telugu in their own scripts:
+        text AI features at once, the customers' and the Business Console's admin assistant's, in English,
+        Hindi-English and Telugu-English in Latin letters, and Hindi and Telugu in their own scripts:
 
         | Feature | Card on the AI features page | Test cases | Training examples |
         |---|---|---|---|
         {rows}
 
-        Photos (bill reader, product photos, photos of lists) are not trained: there are no real labelled photos.
+        Photos (supplier bills, delivery slips and price lists, product photos, photos of lists) are not trained:
+        there are no real labelled photos, and those cards keep Gemini or Claude.
 
         **How to use it:** Runtime → Change runtime type → **T4 GPU** → Save. Then **Runtime → Run all**.
         When it asks, allow Google Drive (it keeps your progress if Colab disconnects). Keep this tab open.
@@ -97,8 +98,9 @@ def cells() -> list[tuple[str, str, dict]]:
             EPOCHS = 1                          # passes over the training examples (1 or 2)
             TRAIN_EXAMPLES = "auto"             # all features together. "auto": 1000 on a free T4 (it trains slowly there), all on faster GPUs; or a number
             TRAIN_MIX = {                       # share of the training examples per feature; a feature not listed gets 0.1
-                "assistant": 0.45, "smart_search": 0.10, "list_to_cart": 0.10,
-                "support_reply_draft": 0.12, "ask_data": 0.10, "report_digest": 0.13,
+                "assistant": 0.34, "smart_search": 0.07, "list_to_cart": 0.07, "support_reply_draft": 0.09,
+                "ask_data": 0.07, "report_digest": 0.09,
+                "admin_intents": 0.15, "admin_summary": 0.06, "admin_themes": 0.02, "admin_drafts": 0.04,
             }
             MAX_TRAINING_MINUTES = 150          # training stops after this long and keeps what it learned
             LOAD_IN_4BIT = False                # Unsloth advises 16-bit LoRA for Qwen 3.5; True only if the GPU runs out of memory
@@ -471,7 +473,7 @@ def cells() -> list[tuple[str, str, dict]]:
         ),
         md("""
         ## 10. Measure the plain model
-        About 30 to 50 minutes on a T4 for all features.
+        About 45 to 75 minutes on a T4 for all features.
         """),
         code(
             """
@@ -479,9 +481,10 @@ def cells() -> list[tuple[str, str, dict]]:
             BASE = measure("Plain Qwen 3.5 4B", "base")
             print()
             score.print_table(BASE, None, FEATURE_LABELS)
-            if "assistant" in BASE:
-                print()
-                score.print_intents(BASE["assistant"])
+            for _f in ("assistant", "admin_intents"):
+                if _f in BASE:
+                    print(f"\\n{FEATURE_LABELS[_f]}, per intent:")
+                    score.print_intents(BASE[_f])
             """
         ),
         md("## 11. Stop here if every feature is already good enough"),
@@ -656,9 +659,10 @@ def cells() -> list[tuple[str, str, dict]]:
         code(
             """
             score.print_table(BASE, TUNED, FEATURE_LABELS)
-            if "assistant" in TUNED:
-                print()
-                score.print_intents(BASE["assistant"], TUNED["assistant"])
+            for _f in ("assistant", "admin_intents"):
+                if _f in TUNED:
+                    print(f"\\n{FEATURE_LABELS[_f]}, per intent:")
+                    score.print_intents(BASE[_f], TUNED[_f])
             DECISION = decide(BASE, TUNED, NOT_WORSE_BY)
             write_json(f"{SAVE_DIR}/comparison.json", {"base": BASE, "tuned": TUNED, "decision": DECISION, "train_fingerprint": TRAIN_FP})
             print()
@@ -741,7 +745,7 @@ def cells() -> list[tuple[str, str, dict]]:
             print("Next, on your Windows PC (README: Install it on your PC):")
             print(f"  node scripts\\\\ai\\\\install-tuned-model.mjs <where you saved it>\\\\{os.path.basename(GGUF_FILE)} --name {OUTPUT_NAME}")
             print(f"Then Business Console > AI features > Local model: {OUTPUT_NAME} on each of these cards (test system first):")
-            for _card in sorted({MANIFEST["features"][f]["card"] for f in FEATURES}):
+            for _card in sorted({c for f in FEATURES for c in (MANIFEST["features"][f].get("cards") or [MANIFEST["features"][f]["card"]])}):
                 print("  -", _card)
             """
         ),
@@ -851,7 +855,9 @@ def check() -> None:
         t4 = mc(1000, avail, mix)
         ok(990 <= sum(t4.values()) <= 1010 and set(t4) == set(avail), f"the T4 mix: {t4}")
         ok(mc(10**6, avail, mix) == avail, "a large total takes every example")
-        ok(mc(100, {**avail, "admin_assistant": 500}, mix).get("admin_assistant", 0) > 0, "a feature not in TRAIN_MIX still gets examples")
+        ok(mc(100, {**avail, "new_feature": 500}, mix).get("new_feature", 0) > 0, "a feature not in TRAIN_MIX still gets examples")
+        ok(set(mix) == set(avail), f"TRAIN_MIX names every feature and only them: {sorted(set(mix) ^ set(avail))}")
+        ok(abs(sum(mix.values()) - 1.0) < 1e-9, "the TRAIN_MIX shares add up to 1")
         b = {"a": {"percent": 90.0}, "b": {"percent": 80.0}}
         ok(decide(b, {"a": {"percent": 95.0}, "b": {"percent": 80.0}})["export"], "better on one, same on the other: export")
         ok(not decide(b, {"a": {"percent": 99.0}, "b": {"percent": 79.5}})["export"], "worse on one feature: no export")

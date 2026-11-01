@@ -12,7 +12,8 @@
  * PARAMETER and LICENSE lines (the prompt format and settings), replaces FROM with the .gguf file,
  * writes that Modelfile next to the file, and runs `ollama create <name> -f Modelfile`.
  * Afterwards the same model is set on every text feature's card: Business Console > AI features >
- * (Voice ordering, AI search, Shopping list to cart, Support reply drafts, Ask your data) > Local model: <name>.
+ * (Voice ordering, AI search, Shopping list to cart, Support reply drafts, Ask your data, Admin assistant,
+ * Assistant: purchase orders to place, Assistant: price cuts and price changes) > Local model: <name>.
  */
 import { spawnSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -110,6 +111,17 @@ export const ollamaUrl = (host) => {
   return u.origin;
 };
 
+/** Checks the admin assistant's test answer like eval.ts: navigate to failed deliveries at HYD01, today. Returns the problems. */
+export const checkAdminTestAnswer = (out) => {
+  const flat = (v) => String(v ?? "").toLowerCase().replace(/[\s_-]+/g, "");
+  const problems = [];
+  if (out?.intent !== "navigate") problems.push(`intent ${out?.intent}, expected navigate`);
+  for (const [k, v] of Object.entries({ page: "failed_deliveries", location: "HYD01", period: "today" })) {
+    if (flat(out?.slots?.[k]) !== flat(v)) problems.push(`${k} ${JSON.stringify(out?.slots?.[k] ?? null)}, expected ${v}`);
+  }
+  return problems;
+};
+
 /** Checks the voice-order test answer like eval.ts: tomato 1 and potato 1 (no unit). Returns the problems. */
 export const checkTestAnswer = (out) => {
   const problems = [];
@@ -126,23 +138,31 @@ export const checkTestAnswer = (out) => {
 /**
  * One test request per trained feature, from the kit's data (ai/finetune/data): the feature's first
  * test case, its system prompt and user message exactly as production frames them, the answer schema
- * and production's answer limit. The voice-order request is "add 1 tomato and 1 aloo" when the data has it.
+ * and production's answer limit. The voice-order request is "add 1 tomato and 1 aloo" and the admin
+ * assistant's "show today's failed deliveries at HYD01" when the data has them.
  */
 export const testRequests = (manifest, testCases) =>
   Object.entries(manifest.features).map(([feature, f]) => {
     const cases = testCases(feature);
-    const c = cases.find((x) => x.messages[1].content === `<said>\n${TEST_SAID}\n</said>`) ?? cases.find((x) => x.answer) ?? cases[0];
+    const c = cases.find((x) => x.messages[1].content === `<said>\n${TEST_SAID}\n</said>` || x.messages[1].content === `<request>\n${TEST_ADMIN}\n</request>`) ?? cases.find((x) => x.answer) ?? cases[0];
     return { feature, card: f.card, label: f.label, system: c.messages[0].content, user: c.messages[1].content, schema: f.schema, maxTokens: f.max_tokens, id: c.id };
   });
 
-/** The cards on the AI features page that should use the model: one per production feature. */
-export const cardsOf = (manifest) => [...new Set(Object.values(manifest.features).map((f) => f.card))];
+/** The cards on the AI features page that should use the model (a feature may serve several: the admin assistant's summaries). */
+export const cardsOf = (manifest) => [...new Set(Object.values(manifest.features).flatMap((f) => f.cards ?? [f.card]))];
+
+/** Which prompts.ts schema each trained feature answers in (to notice data made for an older prompts.ts). */
+export const SCHEMA_OF = {
+  assistant: "ASSIST_SCHEMA", smart_search: "SMART_SEARCH_SCHEMA", list_to_cart: "LIST_SCHEMA", support_reply_draft: "SUPPORT_SCHEMA", ask_data: "ASK_PLAN_SCHEMA",
+  report_digest: "ASK_ANSWER_SCHEMA", admin_intents: "ADMIN_SCHEMA", admin_summary: "ADMIN_SUMMARY_SCHEMA", admin_themes: "ADMIN_THEMES_SCHEMA", admin_drafts: "ADMIN_DRAFT_SCHEMA",
+};
 
 // ---------------------------------------------------------------------------------------------
 // Running it
 // ---------------------------------------------------------------------------------------------
 
 const TEST_SAID = "add 1 tomato and 1 aloo";
+const TEST_ADMIN = "show today's failed deliveries at HYD01";
 const KIT_DATA = path.join(ROOT, "ai/finetune/data");
 const readManifest = () => JSON.parse(readFileSync(path.join(KIT_DATA, "manifest.json"), "utf8"));
 const readTests = (feature) => readFileSync(path.join(KIT_DATA, feature, "test.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
@@ -255,8 +275,9 @@ const testRequest = async (url, name) => {
     console.log(`\nCannot read the fine-tuning kit's data (${e.message}). Run this from the RATION folder after git pull.`);
     return false;
   }
-  if (JSON.stringify(manifest.features.assistant?.schema) !== JSON.stringify(prompts.ASSIST_SCHEMA)) {
-    console.log("\nNote: the kit's data was made for an older prompts.ts. The model may answer the current app less well; remake the data and fine-tune again (ai/finetune/README.md).");
+  const stale = Object.entries(SCHEMA_OF).filter(([f, name]) => manifest.features[f] && JSON.stringify(manifest.features[f].schema) !== JSON.stringify(prompts[name])).map(([f]) => f);
+  if (stale.length) {
+    console.log(`\nNote: the kit's data was made for an older prompts.ts (${stale.join(", ")}). The model may answer the current app less well; remake the data and fine-tune again (ai/finetune/README.md).`);
   }
   console.log(`\nTesting ${name} on every text feature with requests like RATION's server sends (the first answer loads the model: up to a minute)`);
   let allShaped = true;
@@ -285,7 +306,7 @@ const testRequest = async (url, name) => {
       allShaped = false;
       continue;
     }
-    const problems = req.user === `<said>\n${TEST_SAID}\n</said>` ? checkTestAnswer(out) : [];
+    const problems = req.user === `<said>\n${TEST_SAID}\n</said>` ? checkTestAnswer(out) : req.user === `<request>\n${TEST_ADMIN}\n</request>` ? checkAdminTestAnswer(out) : [];
     console.log(`  ${req.feature.padEnd(20)} in RATION's format (${seconds} s)${problems.length ? `, but not what was said: ${problems.join("; ")}` : ""}: ${JSON.stringify(out).slice(0, 120)}`);
   }
   if (allShaped) console.log("Test passed: the model answers every text feature in RATION's format. The notebook's scores say how well.");
@@ -348,7 +369,7 @@ const main = async () => {
   console.log(`Created "${opts.name}".`);
 
   const tested = await testRequest(url, opts.name);
-  let cards = ["Voice ordering", "AI search", "Shopping list to cart", "Support reply drafts", "Ask your data"];
+  let cards = ["Voice ordering", "AI search", "Shopping list to cart", "Support reply drafts", "Ask your data", "Admin assistant", "Assistant: purchase orders to place", "Assistant: price cuts and price changes"];
   try {
     cards = cardsOf(readManifest());
   } catch {
@@ -358,9 +379,11 @@ const main = async () => {
 Next (test system first): Business Console > AI features. On each of these cards set
 "Local model (Ollama name)" to ${opts.name} and press Save:
 ${cards.map((c) => `  - ${c}`).join("\n")}
+Leave "Assistant: delivery slips and supplier price lists" and "Supplier bill reader" as they are (photos).
 Then try each feature with its card on "Admins only". The old model stays available as ${opts.base}: to go
 back on a card, set its local model to ${opts.base} again. Note: requests in Indian languages skip the
-local model when Gemini or Claude is also on that card's route (RUNBOOK section 18).`);
+local model when Gemini or Claude is also on that card's route, and so do the admin assistant's Telugu
+and Hindi drafts (RUNBOOK section 18).`);
   process.exit(tested ? 0 : 1);
 };
 

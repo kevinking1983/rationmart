@@ -557,21 +557,31 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   `ai/finetune/README.md`): one Google Colab notebook (`ai/finetune/ration_assistant_finetune.ipynb`,
   free T4 GPU, RATION's made-up examples inside it, no personal data) measures plain `qwen3.5:4b` on each
   text feature with the `eval.ts` rules: the shopping assistant's 35 intents (Voice ordering), AI search,
-  typed shopping lists, support reply drafts and both steps of Ask your data (526 test cases: every
-  eval.ts case the local model gets, plus new English, Hindi-English, Telugu-English, Hindi and Telugu
-  ones). It stops if every feature scores 95% or more; otherwise it fine-tunes (LoRA) on all features
-  together (the mix is a setting), measures again, and only if no feature got worse and the average got
-  better makes `ration-assistant-q4_k_m.gguf`. Photo features (bill reader, product and list photos) are
-  not trained. On the server PC, `node scripts\ai\install-tuned-model.mjs <file.gguf> --name ration-assistant`
+  typed shopping lists, support reply drafts, both steps of Ask your data (with its seven reports from the
+  admin assistant's figures), and the admin assistant (section 22): its reading of a request (9 intents,
+  35 topics and the details), its summaries of RATION's figures, the themes of tickets and rating notes,
+  and its drafts (product texts, Telugu and Hindi names, offers, announcements, supplier messages). 895 test
+  cases: every eval.ts case the local model gets (119 of them admin), plus new English, Hindi-English,
+  Telugu-English, Hindi and Telugu ones. It stops if every feature scores 95% or more; otherwise it
+  fine-tunes (LoRA) on all features together (the mix is a setting), measures again, and only if no feature
+  got worse and the average got better makes `ration-assistant-q4_k_m.gguf`. About 4.5 hours; after a
+  disconnect, or when the day's free GPU time runs out, Run all carries on from Google Drive. Photo features
+  (bill reader, product and list photos, the admin assistant's delivery slips and price lists) are not
+  trained. On the server PC, `node scripts\ai\install-tuned-model.mjs <file.gguf> --name ration-assistant`
   creates the Ollama model with qwen3.5:4b's prompt format and settings and tests it once per text
-  feature like the server does; then set **Local model** to `ration-assistant` on the five cards Voice
-  ordering, AI search, Shopping list to cart, Support reply drafts and Ask your data (test system first).
-  It is still only a suggestion a person confirms. Remember the rules above: non-English voice orders and
-  searches, and Telugu or Hindi script tickets, skip the local model while Gemini or Claude is on the
-  card's route. Going back: set the card's local model to `qwen3.5:4b`. When `prompts.ts` (or how a
-  feature frames its request) changes, remake the data and notebook (`node ai/finetune/make_data.mjs`,
-  then `python3 ai/finetune/build_notebook.py`) before fine-tuning again: a model trained on an old
-  prompt should be measured again.
+  feature like the server does (ten requests); then set **Local model** to `ration-assistant` on the eight
+  cards Voice ordering, AI search, Shopping list to cart, Support reply drafts, Ask your data, Admin
+  assistant, Assistant: purchase orders to place and Assistant: price cuts and price changes (test system
+  first). It is still only a suggestion a person confirms. Remember the rules above: non-English voice
+  orders and searches, Telugu or Hindi script tickets, and the admin assistant's Telugu and Hindi drafts
+  skip the local model while Gemini or Claude is on the card's route. Going back: set the card's local
+  model to `qwen3.5:4b`. When `prompts.ts` (or how a feature frames its request, `admin.ts` included)
+  changes, remake the data and notebook (`node ai/finetune/make_data.mjs`, then
+  `python3 ai/finetune/build_notebook.py`) before fine-tuning again: a model trained on an old prompt
+  should be measured again. Found while making the admin data (worth fixing in `admin.ts`; details in the
+  kit's README): ticket and purchase order numbers said to the admin assistant are removed with phone
+  numbers before the model sees them (RTT26-0000012 becomes "RTT[number]"), and Ask your data's rider report
+  sends riders' names to the model.
 - **Turning a feature on**: set an owner and budget, check the route, switch it to **Admins only**,
   try it, then **On**. Switch it Off any time; people carry on by hand.
 - **The shopping assistant needs new app builds**: expo-speech-recognition and expo-speech are

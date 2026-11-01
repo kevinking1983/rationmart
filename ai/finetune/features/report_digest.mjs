@@ -20,14 +20,14 @@ export default {
   schema: ASK_ANSWER_SCHEMA,
   maxTokens: 3000,
   scorer: "ask_data_answer",
-  counts: { train: 350, test: 40 },
+  counts: { train: 420, test: 50 },
   groups: { en: "English" },
 
-  make(r, { split }) {
+  async make(r, { split }) {
     const todayMs = someDay(r);
     const q = makeQuestion(r, todayMs, { lang: "en", uniform: split === "test", split });
     const empty = r.chance(0.12);
-    const built = q.build(r, { empty });
+    const built = await q.build(r, { empty });
     const { system, user } = frame.report_digest(built.reports, q.question, day(todayMs));
     return {
       group: "en",

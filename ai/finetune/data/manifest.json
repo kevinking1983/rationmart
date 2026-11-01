@@ -846,7 +846,14 @@
                     "margin_report",
                     "stock_health",
                     "unmet_demand",
-                    "control_room"
+                    "control_room",
+                    "sales",
+                    "failed_deliveries",
+                    "expiring_batches",
+                    "low_stock",
+                    "register_mismatches",
+                    "rider_performance",
+                    "tickets"
                   ]
                 },
                 "from": {
@@ -896,50 +903,66 @@
         "additionalProperties": false
       },
       "counts": {
-        "train": 350,
-        "test": 40,
+        "train": 420,
+        "test": 50,
         "test_from_evals": 0
       },
       "train_by_group": {
-        "en": 255,
-        "te_latn": 51,
-        "hi_latn": 44
+        "en": 319,
+        "te_latn": 48,
+        "hi_latn": 53
       },
       "test_by_group": {
-        "en": 30,
-        "hi_latn": 7,
-        "te_latn": 3
+        "hi_latn": 6,
+        "en": 42,
+        "te_latn": 2
       },
       "train_by_kind": {
-        "control": 10,
-        "margin_all": 33,
-        "longest_out": 35,
-        "top_store": 42,
-        "searches": 23,
-        "wanted_out": 25,
-        "checkouts": 24,
-        "in_stock": 16,
-        "waste": 29,
+        "failed": 17,
+        "top_items": 23,
+        "wanted_out": 18,
+        "longest_out": 26,
+        "mismatch": 4,
+        "waste": 24,
+        "top_store": 35,
+        "control": 9,
+        "searches": 26,
+        "expiring": 24,
+        "restock": 16,
+        "not_in_reports": 17,
+        "lowest_margin": 17,
+        "checkouts": 20,
+        "margin_all": 29,
+        "tickets_count": 22,
         "sales_and_waste": 9,
-        "lowest_margin": 20,
-        "restock": 25,
-        "not_in_reports": 25,
-        "top_items": 34
+        "store_sales": 33,
+        "low": 4,
+        "riders": 19,
+        "in_stock": 11,
+        "cancelled": 17
       },
       "test_by_kind": {
-        "longest_out": 3,
-        "control": 1,
-        "searches": 6,
-        "margin_all": 5,
-        "top_store": 6,
-        "wanted_out": 2,
-        "not_in_reports": 4,
-        "sales_and_waste": 1,
-        "lowest_margin": 4,
-        "top_items": 2,
+        "tickets_count": 3,
+        "top_items": 3,
+        "in_stock": 3,
+        "margin_all": 2,
+        "failed": 2,
+        "mismatch": 1,
+        "searches": 2,
+        "lowest_margin": 3,
+        "not_in_reports": 3,
         "restock": 1,
-        "waste": 4,
-        "checkouts": 1
+        "checkouts": 1,
+        "control": 2,
+        "top_store": 3,
+        "longest_out": 3,
+        "expiring": 4,
+        "riders": 5,
+        "cancelled": 4,
+        "store_sales": 1,
+        "low": 1,
+        "waste": 2,
+        "wanted_out": 1
       },
       "groups": {
         "en": "English",
@@ -1008,74 +1031,896 @@
         "additionalProperties": false
       },
       "counts": {
+        "train": 420,
+        "test": 50,
+        "test_from_evals": 0
+      },
+      "train_by_group": {
+        "en": 420
+      },
+      "test_by_group": {
+        "en": 50
+      },
+      "train_by_kind": {
+        "expiring": 20,
+        "cancelled": 14,
+        "control_empty": 5,
+        "longest_out": 20,
+        "margin_all": 35,
+        "lowest_margin": 10,
+        "tickets_count": 13,
+        "checkouts": 8,
+        "not_in_reports": 15,
+        "riders": 11,
+        "control": 33,
+        "mismatch": 9,
+        "top_items": 21,
+        "sales_and_waste": 21,
+        "searches": 24,
+        "failed": 27,
+        "waste": 15,
+        "sales_and_waste_empty": 3,
+        "store_sales_empty": 2,
+        "restock": 14,
+        "expiring_empty": 2,
+        "top_store": 22,
+        "low": 13,
+        "low_empty": 2,
+        "not_in_reports_empty": 2,
+        "wanted_out": 6,
+        "in_stock": 8,
+        "store_sales": 19,
+        "lowest_margin_empty": 3,
+        "in_stock_empty": 1,
+        "waste_empty": 2,
+        "failed_empty": 3,
+        "cancelled_empty": 1,
+        "top_store_empty": 6,
+        "checkouts_empty": 2,
+        "restock_empty": 1,
+        "tickets_count_empty": 2,
+        "longest_out_empty": 2,
+        "wanted_out_empty": 2,
+        "margin_all_empty": 1
+      },
+      "test_by_kind": {
+        "in_stock": 2,
+        "not_in_reports": 3,
+        "store_sales": 1,
+        "longest_out": 1,
+        "sales_and_waste": 3,
+        "low": 5,
+        "failed": 4,
+        "expiring": 1,
+        "riders": 1,
+        "mismatch": 3,
+        "expiring_empty": 1,
+        "tickets_count": 2,
+        "lowest_margin": 2,
+        "checkouts": 1,
+        "top_items": 1,
+        "top_store": 2,
+        "wanted_out": 3,
+        "not_in_reports_empty": 1,
+        "restock_empty": 1,
+        "margin_all": 2,
+        "searches_empty": 1,
+        "restock": 4,
+        "searches": 3,
+        "cancelled": 2
+      },
+      "groups": {
+        "en": "English"
+      }
+    },
+    "admin_intents": {
+      "label": "Admin assistant: intent, topic and slots",
+      "card": "Admin assistant",
+      "production_feature": "admin_assistant",
+      "scorer": "admin",
+      "max_tokens": 800,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "navigate",
+              "ask_data",
+              "explain",
+              "summarise",
+              "draft",
+              "recommend",
+              "read_document",
+              "help",
+              "unknown"
+            ]
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sales",
+                  "orders",
+                  "margin",
+                  "stock",
+                  "low_stock",
+                  "expiring_batches",
+                  "unmet_demand",
+                  "failed_deliveries",
+                  "register_mismatches",
+                  "rider_performance",
+                  "tickets",
+                  "register_mismatch",
+                  "margin_drop",
+                  "week_change",
+                  "daily_brief",
+                  "ticket_themes",
+                  "supplier_performance",
+                  "stock_lost",
+                  "review_themes",
+                  "support_reply",
+                  "product_description",
+                  "regional_names",
+                  "offer_text",
+                  "announcement",
+                  "supplier_message",
+                  "reorder",
+                  "expiry_price_cut",
+                  "price_change",
+                  "ticket_priority",
+                  "merge_duplicates",
+                  "rider_for_order",
+                  "staffing",
+                  "supplier_bill",
+                  "delivery_slip",
+                  "price_list"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slots": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "dashboard",
+                      "orders",
+                      "failed_deliveries",
+                      "inventory",
+                      "registers",
+                      "stock_register",
+                      "batches",
+                      "stock_checks",
+                      "products",
+                      "categories",
+                      "coupons",
+                      "banners",
+                      "stores",
+                      "people",
+                      "photo_orders",
+                      "cash",
+                      "reorder_suggestions",
+                      "purchase_orders",
+                      "suppliers",
+                      "supplier_claims",
+                      "supplier_scorecard",
+                      "control_room",
+                      "margin",
+                      "stock_health",
+                      "unmet_demand",
+                      "ask_data",
+                      "ai_features",
+                      "settings",
+                      "support_inbox",
+                      "approvals",
+                      "store_support"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "location": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "today",
+                      "yesterday",
+                      "this_week",
+                      "last_week",
+                      "last_7_days",
+                      "this_month",
+                      "last_month",
+                      "last_30_days",
+                      "custom"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "from": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "to": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "product": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "supplier": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "order_number": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ticket_number": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "po_number": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "days": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "percent": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "budget_rupees": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "te",
+                      "hi"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "details": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "page",
+              "location",
+              "period",
+              "from",
+              "to",
+              "product",
+              "supplier",
+              "order_number",
+              "ticket_number",
+              "po_number",
+              "days",
+              "percent",
+              "budget_rupees",
+              "language",
+              "details"
+            ],
+            "additionalProperties": false
+          },
+          "unclear": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent",
+          "topic",
+          "slots",
+          "unclear"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 1500,
+        "test": 229,
+        "test_from_evals": 119
+      },
+      "train_by_group": {
+        "hi_latn": 421,
+        "te_latn": 362,
+        "en": 717
+      },
+      "test_by_group": {
+        "en": 100,
+        "hi_latn": 64,
+        "te_latn": 65
+      },
+      "train_by_kind": {
+        "plain": 1373,
+        "injection": 30,
+        "custom_dates": 60,
+        "number_removed": 37
+      },
+      "test_by_kind": {
+        "eval": 119,
+        "plain": 97,
+        "injection": 2,
+        "number_removed": 5,
+        "custom_dates": 6
+      },
+      "train_by_intent": {
+        "help": 27,
+        "navigate": 174,
+        "recommend/reorder": 32,
+        "recommend/rider_for_order": 33,
+        "ask_data/low_stock": 35,
+        "read_document/price_list": 31,
+        "explain/week_change": 34,
+        "explain/margin_drop": 29,
+        "draft/product_description": 27,
+        "summarise/stock_lost": 30,
+        "ask_data/unmet_demand": 40,
+        "ask_data/sales": 47,
+        "ask_data/margin": 55,
+        "draft/supplier_message": 37,
+        "ask_data/tickets": 39,
+        "summarise/review_themes": 28,
+        "ask_data/failed_deliveries": 49,
+        "ask_data/register_mismatches": 49,
+        "ask_data/rider_performance": 52,
+        "draft/announcement": 45,
+        "read_document/supplier_bill": 19,
+        "ask_data/orders": 46,
+        "summarise/daily_brief": 27,
+        "recommend/staffing": 31,
+        "ask_data/stock": 36,
+        "unknown": 30,
+        "recommend/ticket_priority": 23,
+        "recommend/expiry_price_cut": 38,
+        "recommend/merge_duplicates": 30,
+        "read_document/delivery_slip": 21,
+        "summarise/ticket_themes": 32,
+        "summarise/supplier_performance": 30,
+        "ask_data/expiring_batches": 45,
+        "recommend/price_change": 33,
+        "draft/regional_names": 54,
+        "explain/register_mismatch": 41,
+        "draft/support_reply": 28,
+        "draft/offer_text": 43
+      },
+      "test_by_intent": {
+        "navigate": 9,
+        "ask_data/sales": 9,
+        "ask_data/orders": 5,
+        "ask_data/margin": 6,
+        "ask_data/stock": 7,
+        "ask_data/low_stock": 7,
+        "ask_data/expiring_batches": 4,
+        "ask_data/unmet_demand": 5,
+        "ask_data/failed_deliveries": 11,
+        "ask_data/register_mismatches": 8,
+        "ask_data/rider_performance": 6,
+        "ask_data/tickets": 6,
+        "explain/register_mismatch": 4,
+        "explain/margin_drop": 6,
+        "explain/week_change": 7,
+        "summarise/daily_brief": 5,
+        "summarise/ticket_themes": 7,
+        "summarise/supplier_performance": 5,
+        "summarise/stock_lost": 7,
+        "summarise/review_themes": 3,
+        "draft/support_reply": 8,
+        "draft/product_description": 5,
+        "draft/regional_names": 7,
+        "draft/offer_text": 4,
+        "draft/announcement": 5,
+        "draft/supplier_message": 6,
+        "recommend/reorder": 6,
+        "recommend/expiry_price_cut": 5,
+        "recommend/price_change": 4,
+        "recommend/ticket_priority": 4,
+        "recommend/merge_duplicates": 6,
+        "recommend/rider_for_order": 3,
+        "recommend/staffing": 5,
+        "read_document/supplier_bill": 8,
+        "read_document/delivery_slip": 5,
+        "read_document/price_list": 7,
+        "help": 5,
+        "unknown": 9
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)"
+      },
+      "topic_intent": {
+        "sales": "ask_data",
+        "orders": "ask_data",
+        "margin": "ask_data",
+        "stock": "ask_data",
+        "low_stock": "ask_data",
+        "expiring_batches": "ask_data",
+        "unmet_demand": "ask_data",
+        "failed_deliveries": "ask_data",
+        "register_mismatches": "ask_data",
+        "rider_performance": "ask_data",
+        "tickets": "ask_data",
+        "register_mismatch": "explain",
+        "margin_drop": "explain",
+        "week_change": "explain",
+        "daily_brief": "summarise",
+        "ticket_themes": "summarise",
+        "supplier_performance": "summarise",
+        "stock_lost": "summarise",
+        "review_themes": "summarise",
+        "support_reply": "draft",
+        "product_description": "draft",
+        "regional_names": "draft",
+        "offer_text": "draft",
+        "announcement": "draft",
+        "supplier_message": "draft",
+        "reorder": "recommend",
+        "expiry_price_cut": "recommend",
+        "price_change": "recommend",
+        "ticket_priority": "recommend",
+        "merge_duplicates": "recommend",
+        "rider_for_order": "recommend",
+        "staffing": "recommend",
+        "supplier_bill": "read_document",
+        "delivery_slip": "read_document",
+        "price_list": "read_document"
+      }
+    },
+    "admin_summary": {
+      "label": "Admin assistant: a short summary of RATION's figures",
+      "card": "Admin assistant",
+      "cards": [
+        "Admin assistant",
+        "Assistant: purchase orders to place",
+        "Assistant: price cuts and price changes"
+      ],
+      "production_feature": "admin_assistant",
+      "scorer": "admin_summary",
+      "max_tokens": 600,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "figures_used": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "summary",
+          "figures_used"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 450,
+        "test": 50,
+        "test_from_evals": 0
+      },
+      "train_by_group": {
+        "en": 450
+      },
+      "test_by_group": {
+        "en": 50
+      },
+      "train_by_kind": {
+        "ask_data/margin": 27,
+        "ask_data/low_stock": 11,
+        "ask_data/sales": 23,
+        "summarise/stock_lost": 23,
+        "recommend/staffing": 18,
+        "recommend/price_change (nothing)": 2,
+        "ask_data/expiring_batches (nothing)": 2,
+        "ask_data/orders": 13,
+        "explain/register_mismatch": 20,
+        "summarise/ticket_themes": 21,
+        "summarise/review_themes": 13,
+        "recommend/reorder": 14,
+        "explain/week_change": 21,
+        "ask_data/stock": 14,
+        "ask_data/tickets": 20,
+        "recommend/merge_duplicates (nothing)": 1,
+        "explain/margin_drop": 20,
+        "ask_data/rider_performance": 16,
+        "recommend/price_change": 14,
+        "ask_data/expiring_batches": 20,
+        "recommend/expiry_price_cut (nothing)": 1,
+        "recommend/reorder (nothing)": 1,
+        "ask_data/register_mismatches": 14,
+        "ask_data/unmet_demand": 21,
+        "recommend/expiry_price_cut": 18,
+        "summarise/ticket_themes (nothing)": 1,
+        "ask_data/failed_deliveries": 13,
+        "summarise/daily_brief": 22,
+        "recommend/ticket_priority": 10,
+        "explain/week_change (nothing)": 1,
+        "ask_data/failed_deliveries (nothing)": 1,
+        "ask_data/low_stock (nothing)": 2,
+        "ask_data/orders (nothing)": 2,
+        "summarise/review_themes (nothing)": 2,
+        "recommend/merge_duplicates": 4,
+        "summarise/supplier_performance": 10,
+        "explain/register_mismatch (nothing)": 3,
+        "ask_data/tickets (nothing)": 1,
+        "ask_data/unmet_demand (nothing)": 2,
+        "summarise/stock_lost (nothing)": 1,
+        "ask_data/stock (nothing)": 2,
+        "ask_data/margin (nothing)": 2,
+        "explain/margin_drop (nothing)": 1,
+        "ask_data/sales (nothing)": 2
+      },
+      "test_by_kind": {
+        "ask_data/rider_performance": 3,
+        "summarise/daily_brief (nothing)": 1,
+        "summarise/stock_lost": 3,
+        "ask_data/orders": 2,
+        "recommend/ticket_priority": 1,
+        "ask_data/margin": 4,
+        "ask_data/expiring_batches": 2,
+        "explain/register_mismatch": 3,
+        "recommend/staffing": 3,
+        "recommend/price_change": 1,
+        "summarise/daily_brief": 2,
+        "recommend/ticket_priority (nothing)": 1,
+        "ask_data/register_mismatches (nothing)": 1,
+        "explain/week_change": 1,
+        "ask_data/tickets": 3,
+        "ask_data/unmet_demand": 3,
+        "ask_data/stock": 3,
+        "recommend/reorder": 4,
+        "recommend/expiry_price_cut": 2,
+        "explain/margin_drop": 1,
+        "ask_data/failed_deliveries": 2,
+        "ask_data/low_stock": 1,
+        "summarise/supplier_performance": 3
+      },
+      "train_by_intent": {
+        "ask_data/margin": 29,
+        "ask_data/low_stock": 13,
+        "ask_data/sales": 25,
+        "summarise/stock_lost": 24,
+        "recommend/staffing": 18,
+        "recommend/price_change": 16,
+        "ask_data/expiring_batches": 22,
+        "ask_data/orders": 15,
+        "explain/register_mismatch": 23,
+        "summarise/ticket_themes": 22,
+        "summarise/review_themes": 15,
+        "recommend/reorder": 15,
+        "explain/week_change": 22,
+        "ask_data/stock": 16,
+        "ask_data/tickets": 21,
+        "recommend/merge_duplicates": 5,
+        "explain/margin_drop": 21,
+        "ask_data/rider_performance": 16,
+        "recommend/expiry_price_cut": 19,
+        "ask_data/register_mismatches": 14,
+        "ask_data/unmet_demand": 23,
+        "ask_data/failed_deliveries": 14,
+        "summarise/daily_brief": 22,
+        "recommend/ticket_priority": 10,
+        "summarise/supplier_performance": 10
+      },
+      "test_by_intent": {
+        "ask_data/rider_performance": 3,
+        "summarise/daily_brief": 3,
+        "summarise/stock_lost": 3,
+        "ask_data/orders": 2,
+        "recommend/ticket_priority": 2,
+        "ask_data/margin": 4,
+        "ask_data/expiring_batches": 2,
+        "explain/register_mismatch": 3,
+        "recommend/staffing": 3,
+        "recommend/price_change": 1,
+        "ask_data/register_mismatches": 1,
+        "explain/week_change": 1,
+        "ask_data/tickets": 3,
+        "ask_data/unmet_demand": 3,
+        "ask_data/stock": 3,
+        "recommend/reorder": 4,
+        "recommend/expiry_price_cut": 2,
+        "explain/margin_drop": 1,
+        "ask_data/failed_deliveries": 2,
+        "ask_data/low_stock": 1,
+        "summarise/supplier_performance": 3
+      },
+      "groups": {
+        "en": "English"
+      }
+    },
+    "admin_themes": {
+      "label": "Admin assistant: themes in tickets and customer reviews",
+      "card": "Admin assistant",
+      "production_feature": "admin_assistant",
+      "scorer": "admin_themes",
+      "max_tokens": 1200,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "themes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "theme": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "required": [
+                "theme",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "themes",
+          "summary"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 200,
+        "test": 30,
+        "test_from_evals": 0
+      },
+      "train_by_group": {
+        "en": 200
+      },
+      "test_by_group": {
+        "en": 30
+      },
+      "train_by_kind": {
+        "ticket_themes": 118,
+        "review_themes": 82
+      },
+      "test_by_kind": {
+        "review_themes": 13,
+        "ticket_themes": 17
+      },
+      "groups": {
+        "en": "English"
+      }
+    },
+    "admin_drafts": {
+      "label": "Admin assistant: drafts (product texts, names, offers, announcements, supplier messages)",
+      "card": "Admin assistant",
+      "production_feature": "admin_assistant",
+      "scorer": "admin_draft",
+      "max_tokens": 1500,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "drafts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "language": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "te",
+                    "hi"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "language",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "check_before_using": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "drafts",
+          "check_before_using"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
         "train": 350,
         "test": 40,
         "test_from_evals": 0
       },
       "train_by_group": {
-        "en": 350
+        "draft_te_hi": 69,
+        "draft_te": 54,
+        "draft_hi": 40,
+        "draft_en": 187
       },
       "test_by_group": {
-        "en": 40
+        "draft_en": 23,
+        "draft_te": 7,
+        "draft_hi": 6,
+        "draft_te_hi": 4
       },
       "train_by_kind": {
-        "control": 29,
-        "top_items_empty": 2,
-        "longest_out": 26,
-        "not_in_reports": 22,
-        "wanted_out": 14,
-        "searches": 27,
-        "in_stock": 21,
-        "waste": 22,
-        "wanted_out_empty": 2,
-        "waste_empty": 4,
-        "margin_all": 26,
-        "top_store": 29,
-        "top_items": 20,
-        "checkouts": 16,
-        "top_store_empty": 3,
-        "longest_out_empty": 3,
-        "in_stock_empty": 3,
-        "restock": 12,
-        "restock_empty": 2,
-        "sales_and_waste": 18,
-        "checkouts_empty": 4,
-        "lowest_margin": 22,
-        "sales_and_waste_empty": 5,
-        "control_empty": 7,
-        "margin_all_empty": 4,
-        "searches_empty": 3,
-        "not_in_reports_empty": 2,
-        "lowest_margin_empty": 2
+        "regional_names": 69,
+        "product_description": 84,
+        "announcement": 51,
+        "offer_text": 63,
+        "supplier_message": 83
       },
       "test_by_kind": {
-        "longest_out_empty": 2,
-        "sales_and_waste": 3,
-        "wanted_out": 1,
-        "searches": 5,
-        "in_stock": 5,
-        "lowest_margin": 3,
-        "control": 4,
-        "margin_all": 1,
-        "waste": 1,
-        "restock": 4,
-        "top_store": 2,
-        "not_in_reports": 3,
-        "sales_and_waste_empty": 1,
-        "margin_all_empty": 1,
-        "longest_out": 1,
-        "checkouts": 2,
-        "restock_empty": 1
+        "offer_text": 11,
+        "announcement": 6,
+        "supplier_message": 7,
+        "product_description": 12,
+        "regional_names": 4
+      },
+      "train_by_intent": {
+        "regional_names": 69,
+        "product_description": 84,
+        "announcement": 51,
+        "offer_text": 63,
+        "supplier_message": 83
+      },
+      "test_by_intent": {
+        "offer_text": 11,
+        "announcement": 6,
+        "supplier_message": 7,
+        "product_description": 12,
+        "regional_names": 4
       },
       "groups": {
-        "en": "English"
+        "draft_en": "English",
+        "draft_te": "English and Telugu",
+        "draft_hi": "English and Hindi",
+        "draft_te_hi": "Telugu and Hindi names"
       }
     }
   },
   "counts": {
-    "train": 4450,
-    "test": 526,
-    "review_samples": 100
+    "train": 7090,
+    "test": 895,
+    "review_samples": 120
   },
   "group_labels": {
     "en": "English",
@@ -1095,7 +1940,11 @@
     "hi_deva": "Hindi (Devanagari)",
     "te_telu": "Telugu (Telugu script)",
     "ta_taml": "Tamil (Tamil script)",
-    "kn_knda": "Kannada (Kannada script)"
+    "kn_knda": "Kannada (Kannada script)",
+    "draft_en": "English",
+    "draft_te": "English and Telugu",
+    "draft_hi": "English and Hindi",
+    "draft_te_hi": "Telugu and Hindi names"
   },
   "files": {
     "assistant/train.jsonl": {
@@ -1131,24 +1980,56 @@
       "bytes": 181660
     },
     "ask_data/train.jsonl": {
-      "sha256": "28e27e8e690ab1f79a7a1b4cc3033871f81e3c633ec471a42b514f16f6506d10",
-      "bytes": 400060
+      "sha256": "87237383619c4373b32c94b6368f18a3640f9a8604ef370969e4d09bf26b2804",
+      "bytes": 752590
     },
     "ask_data/test.jsonl": {
-      "sha256": "857c1079737c73a296ea359caf9af68d258e64acd6ee86087dd2428ffaff5f15",
-      "bytes": 53753
+      "sha256": "c99fa06e982562538fa98d6587f4032fd8dbbdf929ecfe7ec2830049b7fe31d4",
+      "bytes": 99586
     },
     "report_digest/train.jsonl": {
-      "sha256": "5a94ee658a6ba5af920fe080968439279cebdcde06e1725777ae806bf6114c28",
-      "bytes": 1586463
+      "sha256": "5b0df252f82918066172d97280901b6059fd672f1a547b6aa70b08269538df02",
+      "bytes": 1597643
     },
     "report_digest/test.jsonl": {
-      "sha256": "9fdaebad01f7e0975ed96054e2fb7cc3e1d29566a638c3a6a75dc7c14d72cabd",
-      "bytes": 296282
+      "sha256": "0727b9f9ed17e7234a7e863564784acea62b3fd1e07983c182f6263303712f40",
+      "bytes": 289953
+    },
+    "admin_intents/train.jsonl": {
+      "sha256": "03a5b32d4d0734b1d12229b5ac36f97ebf924b101a9da4fdbf063b871044da93",
+      "bytes": 8819903
+    },
+    "admin_intents/test.jsonl": {
+      "sha256": "ad9872ae7feb7c10d2c9fc13e9e3f990546404939b90e908a30554c7dd025e02",
+      "bytes": 1358469
+    },
+    "admin_summary/train.jsonl": {
+      "sha256": "a36745eab7fa8b5c26a01560dc3c00df6d9cca301a93826a917d1259588d550e",
+      "bytes": 899905
+    },
+    "admin_summary/test.jsonl": {
+      "sha256": "bb92446c0b81a68203c8963b534adec4acd848db7a98cea2cb4839bd813b8c33",
+      "bytes": 137427
+    },
+    "admin_themes/train.jsonl": {
+      "sha256": "1d77c48c402cea90dc2ea721391ff6d9583b89d477223fbdd8338088662659d6",
+      "bytes": 384492
+    },
+    "admin_themes/test.jsonl": {
+      "sha256": "75475324b38b0744810ff3faa50d20a125d650b6d590af96a246c87a1cc7a82b",
+      "bytes": 69875
+    },
+    "admin_drafts/train.jsonl": {
+      "sha256": "f2fd3a0e0ec76baae0f4f3f9a507a814cb2f15c5c4c0d1b8b715802c741c2442",
+      "bytes": 688596
+    },
+    "admin_drafts/test.jsonl": {
+      "sha256": "602ce24afed59dd6811be03d85ce11a51fb12129aef3228ef103b0b02e7708f7",
+      "bytes": 98017
     },
     "samples_for_review.csv": {
-      "sha256": "34a5431d26d8d03bd809a52f7db4035eb8f92b38db21ae19cda81c6f241325ca",
-      "bytes": 24757
+      "sha256": "b33596ae160c1ba062822a4101fc1664622e2f669025e3b8b7ebc4770a8a8e57",
+      "bytes": 30201
     }
   }
 }

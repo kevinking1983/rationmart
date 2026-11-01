@@ -18,7 +18,7 @@ export default {
   schema: ASK_PLAN_SCHEMA,
   maxTokens: 1500,
   scorer: "ask_data_plan",
-  counts: { train: 350, test: 40 },
+  counts: { train: 420, test: 50 },
   groups: { en: "English", hi_latn: "Hindi-English (Latin letters)", te_latn: "Telugu-English (Latin letters)" },
 
   make(r, { split }) {

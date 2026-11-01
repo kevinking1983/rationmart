@@ -4,7 +4,9 @@
  * (features/report_digest.mjs). Each question comes with the plan production should get, and a
  * builder that makes the reports' data and the answer that uses only the reports' figures.
  */
-import { clampDays, isDay, reportFor } from "./production.mjs";
+import { readFunctions } from "./admin_world.mjs";
+import { whenOf } from "./admin_summaries.mjs";
+import { adminIntents, clampDays, fetchFigureReport, FIGURE_REPORTS, figureSlots, isDay, reportFor } from "./production.mjs";
 import { addDays, controlData, day, demandData, marginData, pickStores, stockData } from "./reports.mjs";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -54,22 +56,43 @@ const daysPeriod = (r) => {
   ]);
 };
 
+/** Days ahead for expiring batches: { say, days } or none (production then uses 7). */
+const expiryPeriod = (r) => {
+  if (r.chance(0.2)) return { key: "none", say: { en: "", hi: "", te: "" }, days: null };
+  const n = r.pick([2, 3, 5, 7, 10, 14, 30]);
+  return { key: `next_${n}`, say: { en: r.pick([`in the next ${n} days`, `within ${n} days`]), hi: `agle ${n} din mein`, te: `vachhe ${n} rojullo` }, days: n };
+};
+
 // ---------------------------------------------------------------------------------------------
 // Question types: phrasings (with {p} for the period, {s} for a location), the reports, and the answer
 // ---------------------------------------------------------------------------------------------
 
 const join = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const f = (label, value, report) => ({ label, value, report });
+const pl = (n, one, many) => (String(n) === "1" ? one : many);
+const rupeesOf = (v) => Number(String(v).replace(/[^\d]/g, ""));
+/** A figure of a report made from the admin assistant's figures (index.ts: { meaning, figures, tables }). */
+const fig = (report, label) => report.figures.find((x) => x.label === label)?.value ?? null;
+
+/** The location with the highest sales, from the margin report. */
+const topStoreMargin = ({ margin }) => {
+  const s = margin.data.stores;
+  if (!s.length) return { answer: `There were no delivered orders between ${margin.from} and ${margin.to}, so there are no sales by location to compare.`, figures: [], key: [] };
+  const t = s[0];
+  return { answer: `${t.name} had the highest sales between ${margin.from} and ${margin.to}: ${rs(t.item_sales)} from ${t.orders} orders.`, figures: [f(`${t.name} sales`, rs(t.item_sales), "margin_report"), f(`${t.name} orders`, String(t.orders), "margin_report")], key: [Math.round(t.item_sales / 100)] };
+};
 
 const TYPES = {
   top_store: {
-    w: 4, reports: ["margin_report"], period: "dates",
+    w: 4, reports: ["sales"], also: { sales: ["margin_report"] }, period: "dates",
     say: { en: ["Which location had the highest sales {p}?", "Which store sold the most {p}?", "Where did we sell the most {p}?", "Top store by sales {p}?"], hi: ["{p} sabse zyada sales kis store ki thi?", "{p} kaunsa store sabse aage tha?"], te: ["{p} ekkuva sales e store lo vachayi?", "{p} e store ekkuva ammindi?"] },
-    answer: ({ margin }) => {
-      const s = margin.data.stores;
-      if (!s.length) return { answer: `There were no delivered orders between ${margin.from} and ${margin.to}, so there are no sales by location to compare.`, figures: [], key: [] };
-      const t = s[0];
-      return { answer: `${t.name} had the highest sales between ${margin.from} and ${margin.to}: ${rs(t.item_sales)} from ${t.orders} orders.`, figures: [f(`${t.name} sales`, rs(t.item_sales), "margin_report"), f(`${t.name} orders`, String(t.orders), "margin_report")], key: [Math.round(t.item_sales / 100)] };
+    answer: ({ sales, label }) => {
+      const most = sales.meaning.match(/Most sales: (.+?) \((Rs [\d,]+)\)\./);
+      if (/^No orders/.test(sales.meaning)) return { answer: `There were no orders ${whenOf(label)}, so no location to compare.`, figures: [], key: [] };
+      if (most) return { answer: `${most[1]} had the highest sales ${whenOf(label)}: ${most[2]}.`, figures: [f(`${most[1]} sales`, most[2], "sales")], key: [rupeesOf(most[2])] };
+      const code = sales.tables[0].rows[0][0];
+      const total = fig(sales, "Sales");
+      return { answer: `Only ${code} had orders ${whenOf(label)}, with sales of ${total}.`, figures: [f("Sales", total, "sales")], key: [rupeesOf(total)] };
     },
   },
   margin_all: {
@@ -176,10 +199,10 @@ const TYPES = {
     },
   },
   sales_and_waste: {
-    w: 2, reports: ["margin_report", "stock_health"], period: "both",
+    w: 2, reports: ["margin_report", "stock_health"], also: { margin_report: ["sales"] }, period: "both",
     say: { en: ["How did sales and waste look {p}?", "Give me sales and waste {p}"], hi: ["{p} sales aur waste kaisa raha?"], te: ["{p} sales mariyu waste ela unnayi?"] },
     answer: (x) => {
-      const a = TYPES.top_store.answer(x);
+      const a = topStoreMargin(x);
       const b = TYPES.waste.answer(x);
       return { answer: `${a.answer} ${b.answer}`, figures: [...a.figures, ...b.figures], key: [...a.key, ...b.key] };
     },
@@ -191,6 +214,82 @@ const TYPES = {
       const a = TYPES.wanted_out.answer(x);
       const b = TYPES.longest_out.answer(x);
       return { answer: `${a.answer} ${b.answer}`, figures: [...a.figures, ...b.figures], key: [...a.key, ...b.key] };
+    },
+  },
+  // Reports from the admin assistant's figures (index.ts fetchReport through admin.ts figuresFor).
+  store_sales: {
+    w: 3, reports: ["sales"], period: "dates",
+    say: { en: ["How many orders and how much in sales did we have {p}?", "What were our total sales {p}?", "How much did we sell {p}?", "How many orders were delivered {p}?"], hi: ["{p} kitne orders aur kitni sales hui?", "{p} total sales kitni thi?"], te: ["{p} enni orders, entha sales vachayi?", "{p} total sales entha?"] },
+    answer: ({ sales, label }) => {
+      const m = sales.meaning.match(/^(\d+) orders .*? \((\d+) delivered, (\d+) cancelled\), sales (Rs [\d,]+)\./);
+      if (!m) return { answer: `There were no orders ${whenOf(label)}.`, figures: [], key: [] };
+      return { answer: `${m[1]} orders ${whenOf(label)} (${m[2]} delivered, ${m[3]} cancelled), with sales of ${m[4]}.`, figures: [f("Orders", m[1], "sales"), f("Delivered", m[2], "sales"), f("Sales", m[4], "sales")], key: [Number(m[1]), rupeesOf(m[4])] };
+    },
+  },
+  cancelled: {
+    w: 2, reports: ["sales"], period: "dates",
+    say: { en: ["How many orders were cancelled {p}?", "How many cancellations did we have {p}?"], hi: ["{p} kitne orders cancel hue?"], te: ["{p} enni orders cancel ayyayi?"] },
+    answer: ({ sales, label }) => {
+      const m = sales.meaning.match(/^(\d+) orders .*? \((\d+) delivered, (\d+) cancelled\)/);
+      if (!m) return { answer: `No orders went through ${whenOf(label)}.`, figures: [], key: [] };
+      return { answer: `${m[3]} ${pl(m[3], "order was", "orders were")} cancelled ${whenOf(label)}, while ${m[1]} went through.`, figures: [f("Cancelled", m[3], "sales"), f("Orders", m[1], "sales")], key: [Number(m[3])] };
+    },
+  },
+  failed: {
+    w: 3, reports: ["failed_deliveries"], period: "dates",
+    say: { en: ["How many deliveries failed {p}?", "Why did deliveries fail {p}?", "How many orders could not be delivered {p}?"], hi: ["{p} kitni deliveries fail hui?", "{p} deliveries kyun fail hui?"], te: ["{p} enni deliveries fail ayyayi?", "{p} deliveries enduku fail ayyayi?"] },
+    answer: ({ failed_deliveries: fd, label }) => {
+      const m = fd.meaning.match(/^(\d+) failed deliveries .*?, worth (Rs [\d,]+); (\d+) came back in stock, (\d+) lost\./);
+      if (!m) return { answer: `No deliveries failed ${whenOf(label)}.`, figures: [], key: [] };
+      const reasons = fd.tables[0].rows.map((x) => `${x[0]} (${x[1]})`);
+      return { answer: `${m[1]} ${pl(m[1], "delivery", "deliveries")} failed ${whenOf(label)}, worth ${m[2]}; ${m[3]} came back into stock and ${m[4]} ${pl(m[4], "was", "were")} lost.${reasons.length ? ` By reason: ${reasons.join(", ")}.` : ""}`, figures: [f("Failed deliveries", m[1], "failed_deliveries"), f("Order value", m[2], "failed_deliveries")], key: [Number(m[1])] };
+    },
+  },
+  expiring: {
+    w: 3, reports: ["expiring_batches"], period: "expiry",
+    say: { en: ["Which batches expire {p}?", "What stock is expiring {p}?", "How many batches expire {p}?"], hi: ["{p} kaun se batches expire honge?", "{p} kitna maal expire hoga?"], te: ["{p} e batches expire avutayi?", "{p} entha stock expire avutundi?"] },
+    answer: ({ expiring_batches: eb }) => {
+      const m = eb.meaning.match(/^(\d+) batch\(es\) expire within (\d+) days \((\d+) already expired\), worth (Rs [\d,]+) at cost\./);
+      if (!m) {
+        const d = eb.meaning.match(/within (\d+) days/)[1];
+        return { answer: `No batch expires within ${d} days.`, figures: [], key: [] };
+      }
+      return { answer: `${m[1]} ${pl(m[1], "batch expires", "batches expire")} within ${m[2]} days, ${m[3]} of them already expired; ${pl(m[1], "it is", "they are")} worth ${m[4]} at cost.`, figures: [f("Batches", m[1], "expiring_batches"), f("Value at cost", m[4], "expiring_batches")], key: [Number(m[1])] };
+    },
+  },
+  low: {
+    w: 2, reports: ["low_stock"], period: "none",
+    say: { en: ["Which items are running low right now?", "What is about to run out of stock?", "How many items are almost out of stock?"], hi: ["abhi kaun se items khatam hone wale hain?", "kitne items ka stock kam hai?"], te: ["ippudu e items aipotunnayi?", "enni items stock takkuva ga unnayi?"] },
+    answer: ({ low_stock: ls }) => {
+      const m = ls.meaning.match(/^(\d+) item\(s\) have 5 or fewer free units; (\d+) are out\./);
+      if (!m) return { answer: "Nothing is at 5 or fewer free units right now.", figures: [], key: [] };
+      return { answer: `${m[1]} ${pl(m[1], "item has", "items have")} 5 or fewer free units right now; ${m[2]} of them ${pl(m[2], "is", "are")} out of stock.`, figures: [f("Items at 5 or fewer", m[1], "low_stock"), f("Out of stock", m[2], "low_stock")], key: [Number(m[1])] };
+    },
+  },
+  mismatch: {
+    w: 2, reports: ["register_mismatches"], period: "none",
+    say: { en: ["Which items have stock register mismatches?", "Where does the register not match the stock held?", "Are there any register mismatches?"], hi: ["kis item ka register stock se match nahi karta?"], te: ["e items register match avvatledu?"] },
+    answer: ({ register_mismatches: rm }) => {
+      const m = rm.meaning.match(/^(\d+) item\(s\) have a register/);
+      if (!m) return { answer: "Every register adds up to the stock held: there are no mismatches.", figures: [], key: [] };
+      return { answer: `${m[1]} ${pl(m[1], "item has a stock register that does", "items have stock registers that do")} not add up to the stock held.`, figures: [f("Items that do not match", m[1], "register_mismatches")], key: [Number(m[1])] };
+    },
+  },
+  riders: {
+    w: 2, reports: ["rider_performance"], period: "dates",
+    say: { en: ["How did our riders do {p}?", "How many deliveries were on time {p}?", "What was the riders' on-time rate {p}?"], hi: ["{p} riders ne kitni deliveries ki?", "{p} kitni deliveries time pe hui?"], te: ["{p} riders enni deliveries chesaru?", "{p} enni deliveries time ki ayyayi?"] },
+    answer: ({ rider_performance: rp, label }) => {
+      const m = rp.meaning.match(/^(\d+) rider\(s\) delivered (\d+) orders .*?(?:, ([\d.]+)% on time)?; (\d+) failed\./);
+      if (!m) return { answer: `There were no rider deliveries ${whenOf(label)}.`, figures: [], key: [] };
+      return { answer: `${m[1]} ${pl(m[1], "rider", "riders")} delivered ${m[2]} orders ${whenOf(label)}${m[3] ? `, ${m[3]}% on time` : ""}; ${m[4]} ${pl(m[4], "delivery", "deliveries")} failed.`, figures: [f("Delivered", m[2], "rider_performance"), ...(m[3] ? [f("On time", `${m[3]}%`, "rider_performance")] : [])], key: [Number(m[2])] };
+    },
+  },
+  tickets_count: {
+    w: 2, reports: ["tickets"], period: "dates",
+    say: { en: ["How many support tickets were opened {p}?", "How many tickets did we resolve {p}?", "How many tickets came in {p}?"], hi: ["{p} kitne tickets aaye?", "{p} kitne tickets resolve hue?"], te: ["{p} enni tickets vachayi?", "{p} enni tickets resolve ayyayi?"] },
+    answer: ({ tickets: t, label }) => {
+      const m = t.meaning.match(/^(\d+) ticket\(s\) opened .*?, (\d+) resolved; (\d+) open now, (\d+) with the first reply overdue\./);
+      return { answer: `${m[1]} ${pl(m[1], "ticket was", "tickets were")} opened ${whenOf(label)} and ${m[2]} resolved; ${m[3]} ${pl(m[3], "is", "are")} open now, ${m[4]} with the first reply overdue.`, figures: [f("Opened", m[1], "tickets"), f("Resolved", m[2], "tickets"), f("Open now", m[3], "tickets")], key: [Number(m[1])] };
     },
   },
   not_in_reports: {
@@ -214,7 +313,7 @@ export const makeQuestion = (r, todayMs, { lang = "en", uniform = false, split =
   const stores = pickStores(r);
   const store = r.pick(stores.filter((s) => s.kind !== "godown"));
   const dp = spec.period === "dates" ? datePeriod(r, today) : null;
-  const yp = spec.period === "days" ? daysPeriod(r) : null;
+  const yp = spec.period === "days" ? daysPeriod(r) : spec.period === "expiry" ? expiryPeriod(r) : null;
   // Both: one "last N days" for the dates and the days.
   const both = spec.period === "both" ? r.pick([7, 14, 30]) : null;
   const phrase = both
@@ -225,18 +324,24 @@ export const makeQuestion = (r, todayMs, { lang = "en", uniform = false, split =
 
   const plan = spec.reports.map((name) => {
     if (name === "margin_report") return both ? { name, from: addDays(today, -(both - 1)), to: today, days: null } : { name, from: dp?.from ?? null, to: dp?.to ?? null, days: null };
-    if (name === "stock_health" || name === "unmet_demand") return { name, from: null, to: null, days: both ?? yp?.days ?? null };
+    if (name === "stock_health" || name === "unmet_demand" || name === "expiring_batches") return { name, from: null, to: null, days: both ?? yp?.days ?? null };
+    if (["sales", "failed_deliveries", "rider_performance", "tickets"].includes(name)) return { name, from: dp?.from ?? null, to: dp?.to ?? null, days: null };
     return { name, from: null, to: null, days: null };
   });
-  // What the scorer checks: the reports, and the dates or days only when the question gave them.
-  const expect = plan.map((p) => ({ name: p.name, ...(p.from ? { from: p.from, to: p.to } : {}), ...(p.days ? { days: p.days } : {}) }));
+  // What the scorer checks: the reports (or another that answers it too), and the dates or days only when the question gave them.
+  const expect = plan.map((p) => ({ name: p.name, ...(spec.also?.[p.name] ? { any_of: [p.name, ...spec.also[p.name]] } : {}), ...(p.from ? { from: p.from, to: p.to } : {}), ...(p.days ? { days: p.days } : {}) }));
 
   /** The reports production would fetch for this plan (index.ts fetchReport), and the answer. */
-  const build = (rr, opts = {}) => {
+  const build = async (rr, opts = {}) => {
     const reports = {};
     const ctx = { store };
     for (const p of plan) {
-      if (p.name === "margin_report") {
+      if (FIGURE_REPORTS.includes(p.name)) {
+        // index.ts: admin.ts figuresFor with the read functions' data, the dates or the last 7 days.
+        const { call } = readFunctions(rr, today, { quiet: opts.empty });
+        reports[p.name] = ctx[p.name] = await fetchFigureReport(p, call, today);
+        ctx.label = adminIntents.periodRange(figureSlots(p), "last_7_days", today).label;
+      } else if (p.name === "margin_report") {
         const to = isDay(p.to) ? p.to : today;
         const from = isDay(p.from) ? p.from : addDays(to, -29);
         const data = marginData(rr, stores, from, to, { empty: opts.empty, uncosted: spec.uncosted ? rr.chance(spec.uncosted) : rr.chance(0.1) });

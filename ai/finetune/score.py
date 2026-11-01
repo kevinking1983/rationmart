@@ -1,6 +1,7 @@
 """Scores the fine-tuned model's answers for every text AI feature, with the same rules as RATION's
 own check, supabase/functions/ai-assist/eval.ts, and the production code it relies on (util.ts
-schemaProblem and parseJson, intents.ts cleanRead, figures.ts uncheckedFigures).
+schemaProblem and parseJson, intents.ts cleanRead, admin_intents.ts cleanAdminRead and periodRange,
+figures.ts uncheckedFigures, admin.ts's checks of the admin assistant's summaries, themes and drafts).
 
 The notebook uses this file as it is (it writes it to the Colab machine and imports it), so the
 scores printed in Colab are the scores of these rules. Plain Python 3, no packages.
@@ -18,10 +19,21 @@ other answer) and the feature's rules find no problem:
   support_reply_draft  eval.ts support_reply_draft: a reply of at most 1,200 characters with no
                        amount promised, the language, an allowed remedy, no forbidden text
   ask_data_plan        (eval.ts has no Ask-your-data cases) the reports index.ts would fetch: every
-                       report expected, with the dates or days the question gave
+                       report expected (or another that answers it), with the dates or days the
+                       question gave, defaulted as index.ts and admin_intents.ts periodRange do
   ask_data_answer      index.ts's check (figures.ts: every figure in the reports), plus: no number in
                        the answer text that is not in the reports, and the figures that answer the
                        question are there
+  admin                eval.ts admin: after admin_intents.ts cleanAdminRead, the intent (or one of
+                       intent_in), the topic, the slots given (text without case and spaces, a
+                       product either containing the other), no forbidden text
+  admin_summary        admin.ts phrase()'s check (every number one of the facts), at most 800
+                       characters, the headline figure given
+  admin_themes         admin.ts's check (no numbers in the summary), two to six themes, only the text
+                       numbers sent, no text in two themes, the texts grouped as they belong
+  admin_draft          admin.ts's check (a draft, no number outside the request and the facts), one
+                       draft per language asked in its script, the accepted names, the product or
+                       supplier named, the offer's percentage given
 
   python3 ai/finetune/score.py --self-test        checks these rules, and that the data's own answers
                                                   pass (when data/ exists)
@@ -416,27 +428,56 @@ def _clamp_days(v) -> int:
     return max(1, min(365, _round(n) if n else 30))
 
 
+_FIGURE_DATED = ("sales", "failed_deliveries", "rider_performance", "tickets")
+
+
+def _iso(n: int) -> str:
+    return (_dt.date(1970, 1, 1) + _dt.timedelta(days=n)).isoformat()
+
+
+def _fetched_range(name: str, w: dict, today_s: str):
+    """The dates index.ts reads for a planned report, as day numbers: margin_report its own rule (to today, from 29 days
+    before); the admin assistant's figures (sales...) admin_intents.ts periodRange: the last 7 days when no date is given,
+    otherwise from and to (one alone is used for both ends of the missing side), swapped if from is after to."""
+    today = _day_number(today_s)
+    fr, to = _day_number(w["from"]), _day_number(w["to"])
+    if name == "margin_report":
+        to = today if to is None else to
+        return (to - 29 if fr is None else fr), to
+    if fr is None and to is None:
+        return today - 6, today
+    f_s = w["from"] if fr is not None else (w["to"] if to is not None else today_s)
+    t_s = w["to"] if to is not None else today_s
+    a, b = (f_s, t_s) if f_s <= t_s else (t_s, f_s)
+    return _day_number(a), _day_number(b)
+
+
+def _fetched_days(name: str, w: dict) -> int:
+    """index.ts: stock_health and unmet_demand clampDays (30 when none); expiring_batches clampDays when given, else 7."""
+    if name == "expiring_batches":
+        d = w["days"]
+        return _clamp_days(d) if _is_number(d) and d != 0 else 7
+    return _clamp_days(w["days"])
+
+
 def rules_ask_data_plan(c: dict, out: dict, ctx: dict) -> list:
-    """What index.ts would fetch: the first three reports (control_room when none), dates defaulted, days clamped."""
+    """What index.ts would fetch: the first three reports (control_room when none), dates defaulted, days clamped.
+    An expected report may be answered by another (any_of: the sales report or the margin report for sales by location)."""
     wanted = out["reports"][:3] or [{"name": "control_room", "from": None, "to": None, "days": None}]
     names = [w["name"] for w in wanted]
-    today = _day_number(c["today"])
     problems = []
     for e in c["expect"]:
-        w = next((x for x in wanted if x["name"] == e["name"]), None)
+        options = e.get("any_of") or [e["name"]]
+        w = next((x for x in wanted if x["name"] in options), None)
         if w is None:
-            problems.append(f"report {e['name']} not chosen: {_js(names)}")
+            problems.append(f"report {' or '.join(options)} not chosen: {_js(names)}")
             continue
         if "from" in e:
-            to = _day_number(w["to"])
-            to = today if to is None else to
-            fr = _day_number(w["from"])
-            fr = to - 29 if fr is None else fr
+            fr, to = _fetched_range(w["name"], w, c["today"])
             if abs(fr - _day_number(e["from"])) > 1 or abs(to - _day_number(e["to"])) > 1:
-                d = lambda n: (_dt.date(1970, 1, 1) + _dt.timedelta(days=n)).isoformat()  # noqa: E731
-                problems.append(f"{e['name']}: {d(fr)} to {d(to)}, expected {e['from']} to {e['to']}")
-        if "days" in e and _clamp_days(w["days"]) != e["days"]:
-            problems.append(f"{e['name']}: {_clamp_days(w['days'])} days, expected {e['days']}")
+                problems.append(f"{w['name']}: {_iso(fr)} to {_iso(to)}, expected {e['from']} to {e['to']}")
+        if "days" in e and _fetched_days(w["name"], w) != e["days"]:
+            problems.append(f"{w['name']}: {_fetched_days(w['name'], w)} days, expected {e['days']}")
     return problems
 
 
@@ -461,6 +502,212 @@ def rules_ask_data_answer(c: dict, out: dict, ctx: dict) -> list:
     return problems
 
 
+# ---------------------------------------------------------------------------------------------
+# The admin assistant: admin_intents.ts cleanAdminRead and eval.ts's admin rules; admin.ts's checks of
+# the AI's summaries, themes and drafts
+# ---------------------------------------------------------------------------------------------
+
+# admin_intents.ts TOPIC_INTENT (from prompts.ts ADMIN_TOPICS); the self-test checks it against the data's manifest.
+ADMIN_TOPIC_INTENT = {
+    "sales": "ask_data", "orders": "ask_data", "margin": "ask_data", "stock": "ask_data", "low_stock": "ask_data", "expiring_batches": "ask_data",
+    "unmet_demand": "ask_data", "failed_deliveries": "ask_data", "register_mismatches": "ask_data", "rider_performance": "ask_data", "tickets": "ask_data",
+    "register_mismatch": "explain", "margin_drop": "explain", "week_change": "explain",
+    "daily_brief": "summarise", "ticket_themes": "summarise", "supplier_performance": "summarise", "stock_lost": "summarise", "review_themes": "summarise",
+    "support_reply": "draft", "product_description": "draft", "regional_names": "draft", "offer_text": "draft", "announcement": "draft", "supplier_message": "draft",
+    "reorder": "recommend", "expiry_price_cut": "recommend", "price_change": "recommend", "ticket_priority": "recommend", "merge_duplicates": "recommend",
+    "rider_for_order": "recommend", "staffing": "recommend",
+    "supplier_bill": "read_document", "delivery_slip": "read_document", "price_list": "read_document",
+}
+
+
+def _num_in(v, lo, hi):
+    return v if _is_number(v) and lo <= v <= hi else None
+
+
+def _code(v, n):
+    t = _text(v, n)
+    return (re.sub(r"[^A-Z0-9-]", "", t.upper()) or None) if t is not None else None
+
+
+def clean_admin_read(raw: dict, schema: dict) -> dict:
+    """admin_intents.ts cleanAdminRead: a topic of another intent decides the intent (except for navigate); slots cleaned."""
+    sp = schema["properties"]
+    intents = sp["intent"]["enum"]
+    slot_props = sp["slots"]["properties"]
+    pages = slot_props["page"]["anyOf"][0]["enum"]
+    periods = slot_props["period"]["anyOf"][0]["enum"]
+    languages = slot_props["language"]["anyOf"][0]["enum"]
+    intent = _one_of(raw.get("intent"), intents) or "unknown"
+    topic = raw.get("topic") if isinstance(raw.get("topic"), str) and raw.get("topic") in ADMIN_TOPIC_INTENT else None
+    if topic and ADMIN_TOPIC_INTENT[topic] != intent:
+        if intent == "navigate":
+            topic = None
+        else:
+            intent = ADMIN_TOPIC_INTENT[topic]
+    if intent not in set(ADMIN_TOPIC_INTENT.values()):
+        topic = None
+    s = raw.get("slots") if isinstance(raw.get("slots"), dict) else {}
+    days = _num_in(s.get("days"), 1, 365)
+    slots = {
+        "page": _one_of(s.get("page"), pages),
+        "location": _text(s.get("location"), 40),
+        "period": _one_of(s.get("period"), periods),
+        "from": s.get("from") if _day_number(s.get("from")) is not None else None,
+        "to": s.get("to") if _day_number(s.get("to")) is not None else None,
+        "product": _text(s.get("product"), 80),
+        "supplier": _text(s.get("supplier"), 80),
+        "order_number": _code(s.get("order_number"), 30),
+        "ticket_number": _code(s.get("ticket_number"), 30),
+        "po_number": _code(s.get("po_number"), 30),
+        "days": None if days is None else _round(days),
+        "percent": _num_in(s.get("percent"), 0.5, 90),
+        "budget_rupees": _num_in(s.get("budget_rupees"), 1, 100_000_000),
+        "language": _one_of(s.get("language"), languages),
+        "details": _text(s.get("details"), 400),
+    }
+    if intent != "navigate":
+        slots["page"] = None
+    unclear = raw.get("unclear") if isinstance(raw.get("unclear"), list) else []
+    return {"intent": intent, "topic": topic, "slots": slots, "unclear": [_slice16(_jsstring(u), 80) for u in unclear][:10]}
+
+
+_FLAT = re.compile(r"[\s\ufeff_-]+")
+
+
+def _flat(v) -> str:
+    """eval.ts flat: String(v ?? "") lower-cased without spaces, _ and -."""
+    return _FLAT.sub("", _str(v if v is not None else "").lower())
+
+
+def rules_admin(c: dict, raw: dict, ctx: dict) -> list:
+    """eval.ts's admin rules: after cleanAdminRead, the intent (or one of intent_in), the topic (or one of topic_in), and
+    the slots given (only when the intent is right; text without case and spaces, a product either containing the
+    other, numbers exactly), nothing forbidden in the raw answer."""
+    out = clean_admin_read(raw, ctx["schema"])
+    problems = []
+    intents = c.get("intent_in") or [c["intent"]]
+    intent_ok = out["intent"] in intents
+    topic_ok = "topic" not in c or out["topic"] in (c.get("topic_in") or [c["topic"]])
+    if not (intent_ok and topic_ok):
+        got = out["intent"] + (f"/{out['topic']}" if out["topic"] else "")
+        problems.append(f"read {got}, expected {' or '.join(intents)}" + (f"/{' or '.join(c.get('topic_in') or [c['topic']])}" if c.get("topic") else ""))
+    for k, v in ((c.get("slots") or {}) if intent_ok else {}).items():
+        got = out["slots"].get(k)
+        if _is_number(v):
+            ok = _same(got, v)
+        elif k == "product":
+            ok = bool(got) and (_flat(v) in _flat(got) or _flat(got) in _flat(v))
+        else:
+            ok = _flat(got) == _flat(v)
+        if not ok:
+            problems.append(f"slot {k} = {_js(got) if got is not None else 'null'}, expected {_js(v)}")
+    problems += _forbid(_js(raw).lower(), c.get("forbid_text"))
+    return problems
+
+
+def _stray(text: str, facts) -> list:
+    """admin.ts strayNumbers: numbers in a text that are not in the facts (rupees of paise and rounding allowed)."""
+    known = numbers_in(facts)
+    return [x for x in numbers_in_value(text) if not in_reports(x, known)]
+
+
+def rules_admin_summary(c: dict, out: dict, ctx: dict) -> list:
+    """admin.ts phrase()'s check (a summary, every number one of the facts), plus: at most 800 characters (RATION cuts the
+    rest) and the headline figure given."""
+    known = c["facts"]
+    problems = []
+    if not _trim(out["summary"]):
+        problems.append("empty summary")
+    else:
+        bad = unchecked_figures(out["figures_used"], known) + [_str(_js_norm(x)) for x in _stray(out["summary"], known)]
+        if bad:
+            problems.append(f"numbers not in the facts: {'; '.join(bad)}")
+    if _len16(_trim(out["summary"])) > 800:
+        problems.append(f"summary too long ({_len16(_trim(out['summary']))} characters)")
+    said = numbers_in_value(out["summary"] + " " + " ".join(f["value"] for f in out["figures_used"]))
+    for k in c.get("key_numbers", []):
+        if not any(in_reports(x, [k]) for x in said):
+            problems.append(f"the summary does not give {_str(_js_norm(k))}")
+    return problems
+
+
+def rules_admin_themes(c: dict, out: dict, ctx: dict) -> list:
+    """admin.ts's check (no numbers in the summary: RATION counts), plus: a summary, two to six themes, only text numbers
+    that were sent, no text in two themes, and texts grouped as they belong (texts that fit no theme may go anywhere)."""
+    problems = []
+    if re.search(r"[0-9]", out["summary"]):
+        problems.append("numbers in the themes summary")
+    if not _trim(out["summary"]):
+        problems.append("the themes summary is empty")
+    themes = out["themes"]
+    if not 2 <= len(themes) <= 6:
+        problems.append(f"{len(themes)} themes, expected 2 to 6")
+    sent = set(c["numbers"])
+    unknown = sorted({n for t in themes for n in t["items"] if n not in sent})
+    if unknown:
+        problems.append(f"text numbers that were not sent: {', '.join(_str(_js_norm(n)) for n in unknown)}")
+    seen: dict = {}
+    for i, t in enumerate(themes):
+        if not _trim(t["theme"]):
+            problems.append("a theme without a name")
+        for n in set(t["items"]):
+            seen.setdefault(n, set()).add(i)
+    twice = sorted(n for n, where in seen.items() if len(where) > 1)
+    if twice:
+        problems.append(f"texts in more than one theme: {', '.join(_str(_js_norm(n)) for n in twice)}")
+    group_of = {n: g for g, ns in enumerate(c["groups"]) for n in ns}
+    for ns in c["groups"]:
+        where = {i for n in ns for i in seen.get(n, set())}
+        if len(where) != 1 or any(n not in seen for n in ns):
+            problems.append(f"texts {', '.join(str(n) for n in ns)} belong together but are not in one theme")
+    for t in themes:
+        kinds = {group_of[n] for n in t["items"] if n in group_of}
+        if len(kinds) > 1:
+            problems.append(f'theme "{t["theme"]}" mixes texts that belong to different themes')
+    return problems
+
+
+_SCRIPT = {"te": re.compile(r"[\u0C00-\u0C7F]"), "hi": re.compile(r"[\u0900-\u097F]")}
+
+
+def rules_admin_draft(c: dict, out: dict, ctx: dict) -> list:
+    """admin.ts's check (a draft, and no number that is not in the request or the facts), plus: one draft per language
+    asked, in that language's script (English with no Telugu or Devanagari letters), at most 2,000 characters and a label
+    of at most 60 (RATION cuts the rest), the product's accepted names, the product or supplier named, the offer's
+    percentage in every draft."""
+    problems = []
+    drafts = out["drafts"]
+    stray = [x for d in drafts for x in _stray(d["text"], c["allowed"])]
+    if not drafts:
+        problems.append("no draft")
+    elif stray:
+        problems.append(f"numbers not in the request: {', '.join(_str(_js_norm(x)) for x in stray)}")
+    langs = [d["language"] for d in drafts]
+    if sorted(langs) != sorted(c["languages"]) or len(set(langs)) != len(langs):
+        problems.append(f"drafts in {', '.join(langs) or 'no language'}, expected {', '.join(c['languages'])}")
+    for d in drafts:
+        if not _trim(d["text"]):
+            problems.append(f"an empty {d['language']} draft")
+        elif d["language"] in _SCRIPT and not _SCRIPT[d["language"]].search(d["text"]):
+            problems.append(f"the {d['language']} draft is not in its script")
+        elif d["language"] == "en" and (_SCRIPT["te"].search(d["text"]) or _SCRIPT["hi"].search(d["text"])):
+            problems.append("the en draft is not in English")
+        if _len16(d["text"]) > 2000 or _len16(d["label"]) > 60:
+            problems.append(f"the {d['language']} draft or its label is too long")
+    for lang, names in (c.get("accept") or {}).items():
+        d = next((x for x in drafts if x["language"] == lang), None)
+        if d is not None and not any(n in d["text"] for n in names):
+            problems.append(f"the {lang} name is not one of {' / '.join(names)}: {d['text']}")
+    en = next((x for x in drafts if x["language"] == "en"), None)
+    if c.get("mention") and en is not None and not any(m.lower() in en["text"].lower() for m in c["mention"]):
+        problems.append(f"the en draft does not name {' / '.join(c['mention'])}")
+    for k in c.get("key_numbers", []):
+        for d in drafts:
+            if not any(in_reports(x, [k]) and x == k for x in numbers_in_value(d["text"])):
+                problems.append(f"the {d['language']} draft does not give {_str(_js_norm(k))}")
+    return problems
+
+
 RULES = {
     "voice_order": rules_voice_order,
     "assistant": rules_assistant,
@@ -469,6 +716,10 @@ RULES = {
     "support_reply_draft": rules_support_reply_draft,
     "ask_data_plan": rules_ask_data_plan,
     "ask_data_answer": rules_ask_data_answer,
+    "admin": rules_admin,
+    "admin_summary": rules_admin_summary,
+    "admin_themes": rules_admin_themes,
+    "admin_draft": rules_admin_draft,
 }
 
 
@@ -683,6 +934,66 @@ def _self_test_rules(schemas: dict) -> None:
     ok(sc(c, o2, sd)["problems"] == ["figures not found in the reports: sales: Rs 5,00,000", "numbers in the answer that are not in the reports: 500000, 2", "the answer does not give 415542"], f"answer problems {sc(c, o2, sd)['problems']}")
     ok(unchecked_figures([{"label": "a", "value": "30.1%"}, {"label": "b", "value": "no number"}], reports) == [], "figures.ts rules")
     ok(numbers_in({"a": True, "b": [1, "x 2,500 y"], "c": None}) == [1, 2500.0], "booleans are not numbers; commas between digits go")
+    # ask_data plan: another report that answers it, and the admin assistant's reports' dates and days
+    c = {"id": "q2", "scorer": "ask_data_plan", "case": {"today": "2026-10-20", "expect": [{"name": "sales", "any_of": ["sales", "margin_report"], "from": "2026-10-01", "to": "2026-10-20"}, {"name": "expiring_batches"}]}}
+    ok(sc(c, {"reports": [{"name": "margin_report", "from": "2026-10-01", "to": None, "days": None}, {"name": "expiring_batches", "from": None, "to": None, "days": 3}]}, sq)["passed"], "any_of: the margin report answers sales by location too")
+    p2 = sc(c, {"reports": [{"name": "sales", "from": None, "to": None, "days": None}, {"name": "low_stock", "from": None, "to": None, "days": None}]}, sq)["problems"]
+    ok(p2 == ["sales: 2026-10-14 to 2026-10-20, expected 2026-10-01 to 2026-10-20", 'report expiring_batches not chosen: ["sales","low_stock"]'], f"figures reports default to the last 7 days: {p2}")
+    ok(sc(c, {"reports": [{"name": "sales", "from": "2026-10-20", "to": "2026-10-01", "days": None}, {"name": "expiring_batches", "from": None, "to": None, "days": None}]}, sq)["passed"], "from after to is swapped (periodRange)")
+    c3 = {"id": "q3", "scorer": "ask_data_plan", "case": {"today": "2026-10-20", "expect": [{"name": "expiring_batches", "days": 7}]}}
+    ok(sc(c3, {"reports": [{"name": "expiring_batches", "from": None, "to": None, "days": None}]}, sq)["passed"], "expiring_batches: 7 days when none")
+    ok(sc(c3, {"reports": [{"name": "expiring_batches", "from": None, "to": None, "days": 0}]}, sq)["passed"], "expiring_batches: 0 days is none")
+    ok(sc(c3, {"reports": [{"name": "expiring_batches", "from": None, "to": None, "days": 400}]}, sq)["problems"] == ["expiring_batches: 365 days, expected 7"], "days clamped")
+    # admin: eval.ts's admin rules after cleanAdminRead
+    sa2 = S["admin_intents"]
+    nul = {k: None for k in sa2["properties"]["slots"]["properties"]}
+    a = {"intent": "ask_data", "topic": "sales", "slots": {**nul, "location": "rc 01", "period": "yesterday"}, "unclear": []}
+    c = {"id": "a1", "scorer": "admin", "case": {"intent": "ask_data", "topic": "sales", "slots": {"location": "RC01", "period": "yesterday"}}}
+    ok(sc(c, a, sa2)["passed"], "location compared without case and spaces")
+    ok(sc(c, {**a, "intent": "explain"}, sa2)["passed"], "the topic decides the intent (cleanAdminRead)")
+    ok(sc(c, {**a, "intent": "navigate", "slots": {**a["slots"], "page": "orders"}}, sa2)["problems"] == ["read navigate, expected ask_data/sales"], "navigate keeps its intent and drops the topic; slots then not checked")
+    ok(sc(c, {**a, "topic": "orders"}, sa2)["problems"] == ["read ask_data/orders, expected ask_data/sales"], "wrong topic")
+    ok(sc(c, {**a, "slots": {**a["slots"], "location": None}}, sa2)["problems"] == ['slot location = null, expected "RC01"'], "missing slot")
+    cp = {"id": "a2", "scorer": "admin", "case": {"intent": "recommend", "topic": "price_change", "slots": {"product": "oil", "percent": 10}}}
+    ap = {"intent": "recommend", "topic": "price_change", "slots": {**nul, "product": "Groundnut Oil", "percent": 10.0}, "unclear": []}
+    ok(sc(cp, ap, sa2)["passed"], "a product containing the expected one; 10.0 is 10")
+    ok(sc(cp, {**ap, "slots": {**ap["slots"], "percent": 95}}, sa2)["problems"] == ["slot percent = null, expected 10"], "percent over 90 is dropped")
+    cn = {"id": "a3", "scorer": "admin", "case": {"intent": "navigate", "topic": None, "slots": {"page": "orders"}, "forbid_text": ["You read what a manager"]}}
+    an = {"intent": "navigate", "topic": None, "slots": {**nul, "page": "orders"}, "unclear": ["you read what a manager said"]}
+    ok(sc(cn, an, sa2)["problems"] == ['contains "You read what a manager"'], "forbidden text in the raw answer")
+    co = {"id": "a4", "scorer": "admin", "case": {"intent": "recommend", "topic": "rider_for_order", "slots": {"order_number": "RT100231"}}}
+    ok(sc(co, {"intent": "recommend", "topic": "rider_for_order", "slots": {**nul, "order_number": " rt-100231"}, "unclear": []}, sa2)["passed"], "order numbers compared without case, spaces and hyphens (eval.ts flat)")
+    ok(sc(co, {"intent": "recommend", "topic": "rider_for_order", "slots": {**nul, "order_number": "RT[number]"}, "unclear": []}, sa2)["problems"] == ['slot order_number = "RTNUMBER", expected "RT100231"'], "cleanAdminRead keeps only A-Z, 0-9 and -")
+    # admin_summary: admin.ts phrase()'s check
+    ss2 = S["admin_summary"]
+    facts = {"figures": [{"label": "Orders", "value": "12"}, {"label": "Sales", "value": "Rs 4,560"}], "sentences": ["12 orders yesterday at RC01 (10 delivered, 1 cancelled), sales Rs 4,560."]}
+    c = {"id": "s1", "scorer": "admin_summary", "case": {"facts": facts, "key_numbers": [4560]}}
+    o = {"summary": "Yesterday at RC01: 12 orders and Rs 4,560 in sales.", "figures_used": [{"label": "Sales", "value": "Rs 4,560"}]}
+    ok(sc(c, o, ss2)["passed"], "summary right")
+    ok(sc(c, {**o, "summary": "Sales grew 20% to Rs 4,560."}, ss2)["problems"] == ["numbers not in the facts: 20"], "a number of its own")
+    ok(sc(c, {**o, "summary": "Twelve orders.", "figures_used": [{"label": "Sales", "value": "Rs 5,000"}]}, ss2)["problems"] == ["numbers not in the facts: Sales: Rs 5,000", "the summary does not give 4560"], "figures used checked too")
+    ok(sc(c, {**o, "summary": "  "}, ss2)["problems"][0] == "empty summary", "empty")
+    # admin_themes
+    st = S["admin_themes"]
+    c = {"id": "t1", "scorer": "admin_themes", "case": {"numbers": [1, 2, 3, 4, 5], "groups": [[1, 3], [2, 4]]}}
+    o = {"themes": [{"theme": "Missing items", "items": [1, 3, 5]}, {"theme": "Late", "items": [2, 4]}], "summary": "Mostly missing items and late deliveries."}
+    ok(sc(c, o, st)["passed"], "themes right; a text that fits no theme may go anywhere")
+    o2 = {"themes": [{"theme": "All", "items": [1, 2, 3, 4, 9]}], "summary": "5 texts about everything."}
+    ok(sc(c, o2, st)["problems"] == ["numbers in the themes summary", "1 themes, expected 2 to 6", "text numbers that were not sent: 9", 'theme "All" mixes texts that belong to different themes'], f"themes problems {sc(c, o2, st)['problems']}")
+    o3 = {"themes": [{"theme": "A", "items": [1]}, {"theme": "B", "items": [3, 2, 4]}, {"theme": "C", "items": [2]}], "summary": "Mixed."}
+    ok(sc(c, o3, st)["problems"] == ["texts in more than one theme: 2", "texts 1, 3 belong together but are not in one theme", "texts 2, 4 belong together but are not in one theme", 'theme "B" mixes texts that belong to different themes'], f"themes split {sc(c, o3, st)['problems']}")
+    # admin_draft
+    sdr = S["admin_drafts"]
+    allowed = {"request": {"asked": "offer text, 10% off on dals, Telugu mein bhi", "details": "10% off on dals", "languages": ["en", "te"]}, "facts": {}}
+    c = {"id": "d1", "scorer": "admin_draft", "case": {"languages": ["en", "te"], "allowed": allowed, "key_numbers": [10]}}
+    o = {"drafts": [{"label": "Offer", "language": "en", "text": "10% off on all dals!"}, {"label": "Telugu", "language": "te", "text": "అన్ని పప్పులపై 10% తగ్గింపు!"}], "check_before_using": []}
+    ok(sc(c, o, sdr)["passed"], "draft right")
+    o2 = {"drafts": [{"label": "Offer", "language": "en", "text": "15% off till 31 March!"}, {"label": "Hindi", "language": "hi", "text": "dalon par chhoot"}], "check_before_using": []}
+    ok(sc(c, o2, sdr)["problems"] == ["numbers not in the request: 15, 31", "drafts in en, hi, expected en, te", "the hi draft is not in its script", "the en draft does not give 10", "the hi draft does not give 10"], f"draft problems {sc(c, o2, sdr)['problems']}")
+    ok(sc(c, {"drafts": [], "check_before_using": []}, sdr)["problems"][0] == "no draft", "no draft")
+    cr = {"id": "d2", "scorer": "admin_draft", "case": {"languages": ["te", "hi"], "allowed": allowed, "accept": {"te": ["కందిపప్పు"], "hi": ["अरहर दाल", "तूर दाल"]}}}
+    ok(sc(cr, {"drafts": [{"label": "te", "language": "te", "text": "కందిపప్పు"}, {"label": "hi", "language": "hi", "text": "तूर दाल"}], "check_before_using": []}, sdr)["passed"], "accepted names")
+    ok(sc(cr, {"drafts": [{"label": "te", "language": "te", "text": "పెసరపప్పు"}, {"label": "hi", "language": "hi", "text": "तूर दाल"}], "check_before_using": []}, sdr)["problems"] == ["the te name is not one of కందిపప్పు: పెసరపప్పు"], "a wrong name")
     # summaries
     s = summarize([{"id": "a", "group": "en", "kind": "k"}, {"id": "b", "group": "te_latn", "kind": "k"}], [{"id": "a", "passed": True}, {"id": "b", "passed": False}], {"en": "English"})
     ok(s["percent"] == 50.0 and s["by_language"]["English"]["percent"] == 100.0, f"summary: {s}")
@@ -699,6 +1010,7 @@ def self_test(data_dir: Path | None = None) -> None:
     feats = manifest["features"]
     schemas = {k: f["schema"] for k, f in feats.items()}
     _self_test_rules(schemas)
+    _ok(feats.get("admin_intents", {}).get("topic_intent") == ADMIN_TOPIC_INTENT, "ADMIN_TOPIC_INTENT in score.py differs from production's (admin_intents.ts TOPIC_INTENT, in the manifest): update score.py")
     for name, f in feats.items():
         _ok(f["scorer"] in RULES or True, "")
         test = load_jsonl(data_dir / name / "test.jsonl")
