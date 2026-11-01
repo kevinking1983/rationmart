@@ -24,7 +24,26 @@ export const SUBSTITUTION_LABEL: Record<SubstitutionMode, string> = {
 export interface CustomerMemory {
   preferences: (CustomerPreferences & { updated_at: string }) | null;
   never_substitute: { product_id: string; name: string; unit_label: string }[];
+  /** "Suggest onions every time I add tomatoes": saved by the customer in the assistant. */
+  pairings?: Pairing[];
   history: { searches: number; views: number; cart_changes: number; recent_searches: string[]; since: string | null };
+}
+
+export interface Pairing {
+  product_id: string;
+  name: string;
+  unit_label: string;
+  suggest_id: string;
+  suggest_name: string;
+  suggest_unit_label: string;
+}
+
+/** An item to offer after adding (the customer's own pairing, a team link, or often bought together). Fixed rules, not AI. */
+export interface RelatedItem {
+  product_id: string;
+  for_product_id: string | null;
+  kind: "mine" | "goes_with" | "together";
+  reason: string;
 }
 
 export interface ProductLinkCandidate {
@@ -87,6 +106,13 @@ export const createPreferencesApi = (client: Client) => ({
   forget: async (): Promise<void> => {
     await ok(client.rpc("customer_forget_preferences"));
   },
+  /** The customer's own "suggest X when I add Y" (only ever saved when they say yes). */
+  setPairing: async (productId: string, suggestId: string, on: boolean): Promise<void> => {
+    await ok(client.rpc("customer_set_pairing", { p_product_id: productId, p_suggest_id: suggestId, p_on: on }));
+  },
+  /** Items to offer after adding these, in stock at the location, each with its reason. */
+  related: async (storeId: string, productIds: string[], limit = 3): Promise<RelatedItem[]> =>
+    ((await ok(client.rpc("assistant_related", { p_store_id: storeId, p_product_ids: productIds.slice(0, 10), p_limit: limit }))) ?? []) as unknown as RelatedItem[],
 });
 
 /** Staff and admins: product links and substitutions within the customer's choice. */

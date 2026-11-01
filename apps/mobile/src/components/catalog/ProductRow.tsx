@@ -11,7 +11,7 @@ import { ProductCard, discountPercent, isOutOfStock } from "./ProductCard";
 import { ProductImage } from "./ProductImage";
 
 /** Horizontal list row used in search results and category listings. */
-export function ProductRow({ product, localName }: { product: Product; localName?: string }) {
+export function ProductRow({ product, localName, onAdd }: { product: Product; localName?: string; onAdd?: () => void }) {
   const off = discountPercent(product);
   return (
     <Pressable
@@ -32,7 +32,7 @@ export function ProductRow({ product, localName }: { product: Product; localName
           {off > 0 ? <Typography variant="caption" weight="bold" tone="success">{off}% OFF</Typography> : null}
         </View>
       </View>
-      <AddButton product={product} />
+      <AddButton product={product} onAdd={onAdd} />
     </Pressable>
   );
 }

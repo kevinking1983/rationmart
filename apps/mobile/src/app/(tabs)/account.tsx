@@ -11,6 +11,10 @@ import { formatIndianMobile } from "@/lib/phone";
 import { useAuth } from "@/stores/auth";
 import { NAME_LANG_LABEL, useNameLang, type NameLang } from "@/stores/language";
 import { formatInr } from "@ration/shared";
+import { assistantLanguage } from "@ration/api";
+
+import { useAiFeature } from "@/lib/api/ai";
+import { useAssistantLang } from "@/stores/voice";
 
 interface RowProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -40,6 +44,8 @@ function Row({ icon, title, subtitle, onPress, danger }: RowProps) {
 }
 
 export default function AccountScreen() {
+  const assistantOn = useAiFeature("voice_order");
+  const assistantLang = useAssistantLang();
   const { lang: nameLang, setLang: setNameLang } = useNameLang();
   // Item names also in Telugu or Hindi; search understands both either way.
   const chooseNameLang = () =>
@@ -117,6 +123,7 @@ export default function AccountScreen() {
           <Row icon="wallet-outline" title="Wallet and refunds" onPress={() => router.push("/account/wallet")} />
           <Row icon="calendar-outline" title="Monthly ration plan" subtitle="A month of staples within your budget" onPress={() => router.push("/account/plan")} />
           <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} />
+          {assistantOn ? <Row icon="mic-outline" title="Shopping assistant" subtitle={`Voice and language: ${assistantLanguage(assistantLang).native}`} onPress={() => router.push("/account/assistant")} /> : null}
           <Row icon="bookmark-outline" title="What RATION remembers" subtitle="Out-of-stock choices and shopping history" onPress={() => router.push("/account/memory")} />
           <Row icon="help-circle-outline" title="Help and support" subtitle="Chat with us about an order" onPress={() => router.push("/account/support")} />
         </View>

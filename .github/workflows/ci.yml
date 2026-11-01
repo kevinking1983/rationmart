@@ -18,7 +18,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck --workspaces --if-present
-      - run: node --test "scripts/system/*.test.mjs"
+      - run: node --test "scripts/system/*.test.mjs" "scripts/*.test.mjs"
       - run: npm run lint -w @ration/mobile
       - run: npm run lint -w @ration/rider
       - run: npm run lint -w @ration/web
@@ -101,6 +101,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ai.sql
       - name: Telugu and Hindi, basket, ration plan, freshness promise
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/usp.sql
+      - name: Shopping assistant (voice ordering, AI search, product photos, pairings)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/assistant.sql
       - name: Default lists per section
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/default-lists.sql
       - name: Rider details on the customer's order

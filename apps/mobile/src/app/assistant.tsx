@@ -1,0 +1,598 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import {
+  Assistant,
+  type AssistantStep,
+  assistantLanguage,
+  type Conversation,
+  describeAiError,
+  type Offer,
+  type PhotoSearchResult,
+  phrasesFor,
+} from "@ration/api";
+import { formatInr } from "@ration/shared";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { AiChip, AiResults } from "@/components/assistant/AiResults";
+import { LanguagePicker } from "@/components/assistant/LanguagePicker";
+import { MicNotice } from "@/components/assistant/MicNotice";
+import { Button, Screen, Typography } from "@/components/ui";
+import { colors, fontSize, radius, spacing } from "@/constants/theme";
+import { aiApi, useAiFeature } from "@/lib/api/ai";
+import { catalogApi } from "@/lib/api/catalog";
+import { preferencesApi } from "@/lib/api/preferences";
+import { goBack } from "@/lib/nav";
+import { pickPhoto } from "@/lib/photo";
+import { askMicrophone, canListen, hasVoiceFor, listen, speak, stopSpeaking } from "@/lib/speech";
+import { MAX_PER_LINE, selectSubtotal, useCart } from "@/stores/cart";
+import { useLocation } from "@/stores/location";
+import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
+
+const ASKING_STAGES = new Set(["asking", "confirming", "offering", "pairing"]);
+
+/**
+ * The shopping assistant: talk, type or show a photo; RATION finds the items at your store and
+ * asks when something is unclear; you confirm, and only then do they go in your cart (the normal
+ * add-to-cart path). Everything said is also shown on screen. The conversation stays on this phone.
+ */
+export default function AssistantScreen() {
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ say?: string; listen?: string }>();
+  const voiceOn = useAiFeature("voice_order");
+  const listPhotoOn = useAiFeature("list_to_cart");
+  const productPhotoOn = useAiFeature("photo_search");
+  const store = useLocation((s) => s.store);
+  const section = useLocation((s) => s.section);
+  const add = useCart((s) => s.add);
+  const subtotal = useCart(selectSubtotal);
+  const lang = useAssistantLang();
+  const language = assistantLanguage(lang);
+  const followsPhone = useVoice((s) => s.lang === null);
+  const setLang = useVoice((s) => s.setLang);
+  const speakOn = useVoice((s) => s.speak);
+  const toldNoVoice = useVoice((s) => s.toldNoVoice);
+  const markToldNoVoice = useVoice((s) => s.markToldNoVoice);
+  const takeMic = useMicBusy((s) => s.take);
+
+  const [conv, setConv] = useState<Conversation>(() => Assistant.startConversation(lang));
+  const convRef = useRef(conv);
+  const [listening, setListening] = useState(false);
+  const [heardText, setHeardText] = useState("");
+  const [typed, setTyped] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [failedText, setFailedText] = useState<string | null>(null);
+  const [photoResult, setPhotoResult] = useState<{ id: string | null; output: PhotoSearchResult; used: boolean } | null>(null);
+  const [picker, setPicker] = useState(false);
+  const [micNotice, setMicNotice] = useState(false);
+  const setMicNoticeSeen = useVoice((s) => s.setMicNoticeSeen);
+  const stopRef = useRef<(() => void) | null>(null);
+  const handsFree = useRef(false);
+  const screenReader = useRef(false);
+
+  // The microphone is this screen's while it is open ("Hey RATION" waits).
+  useEffect(() => takeMic(), [takeMic]);
+  useEffect(() => {
+    void AccessibilityInfo.isScreenReaderEnabled().then((on) => (screenReader.current = on));
+  }, []);
+  // A new language starts a new conversation in that language.
+  useEffect(() => {
+    const fresh = { ...Assistant.startConversation(lang), turns: convRef.current.turns };
+    convRef.current = fresh;
+    setConv(fresh);
+  }, [lang]);
+
+  function stopListening() {
+    stopRef.current?.();
+    stopRef.current = null;
+    setListening(false);
+  }
+
+  // Leaving the app stops the microphone and the voice at once.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active") {
+        stopListening();
+        void stopSpeaking();
+      }
+    });
+    return () => {
+      sub.remove();
+      stopListening();
+      void stopSpeaking();
+    };
+  }, []);
+
+  // ----- speaking --------------------------------------------------------------------------
+  async function sayAloud(text: string) {
+      if (screenReader.current) {
+        AccessibilityInfo.announceForAccessibility(text);
+        return;
+      }
+      if (!speakOn) return;
+      if (!(await hasVoiceFor(language.locale))) {
+        if (!toldNoVoice.includes(lang)) {
+          setNotice(`This phone has no ${language.name} voice, so answers are shown on screen only. You can add a voice in the phone's text-to-speech settings.`);
+          markToldNoVoice(lang);
+        }
+        return;
+      }
+      await speak(text, language.locale);
+  }
+
+  // ----- listening -------------------------------------------------------------------------
+  async function startListening() {
+    setError(null);
+    // First time: say how speech becomes text, and listen only after the customer says OK.
+    if (!useVoice.getState().micNoticeSeen) {
+      setMicNotice(true);
+      return;
+    }
+    if (!canListen()) {
+      setError("Talking needs the newest RATION app. Type below instead.");
+      return;
+    }
+    if (!(await askMicrophone())) {
+      setError("Allow the microphone in your phone's settings to talk to RATION, or type below.");
+      return;
+    }
+    await stopSpeaking();
+    stopListening();
+    let latest = "";
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      stopListening();
+      setHeardText("");
+      if (latest.trim()) {
+        handsFree.current = true;
+        void respond(Assistant.heard(convRef.current, latest.trim()));
+      }
+    };
+    setListening(true);
+    stopRef.current = listen({
+      locale: language.locale,
+      onText: (text, final) => {
+        latest = text;
+        setHeardText(text);
+        if (final) finish();
+      },
+      onEnd: finish,
+      onError: (e) => {
+        done = true;
+        stopListening();
+        setHeardText("");
+        setError(
+          e === "no-speech" ? "I did not hear anything. Tap the microphone and speak, or type below."
+          : e === "language-not-supported" ? `This phone cannot listen in ${language.name} yet. Choose another language, or type below.`
+          : e === "not-allowed" ? "Allow the microphone in your phone's settings, or type below."
+          : e === "network" ? "Listening needs the internet on this phone for this language. Type below instead."
+          : "Listening stopped. Tap the microphone to try again, or type below.",
+        );
+      },
+    });
+  }
+
+  // ----- the conversation ------------------------------------------------------------------
+  async function respond(step: AssistantStep, extraSaid: string | null = null): Promise<void> {
+    const before = convRef.current;
+      convRef.current = step.conv;
+      setConv(step.conv);
+      const said = [extraSaid, step.say].filter(Boolean).join(" ");
+      const action = step.action;
+      const s = convRef.current.stage;
+      if (said) {
+        await sayAloud(said);
+        // Hands free: after a question, listen for the answer.
+        if (handsFree.current && ASKING_STAGES.has(s) && action.kind === "none" && AppState.currentState === "active") void startListening();
+      }
+      switch (action.kind) {
+        case "read":
+            return readText(action.text);
+        case "add":
+            return addToCart();
+        case "cancel":
+            return rejectAll(before);
+        case "add_offer":
+            return addOffer();
+        case "save_pairing":
+            return savePairing();
+        case "search":
+          router.push({ pathname: "/search", params: { q: action.query } });
+          return;
+      }
+  }
+
+  async function readText(text: string) {
+    if (!store) {
+      setError("Choose your delivery location first.");
+      return;
+    }
+    setThinking(true);
+    setError(null);
+    setFailedText(null);
+    try {
+      const r = await aiApi.voiceOrder(store.id, text, { lang, section });
+      if (r.output.ai_unavailable) setNotice("The AI could not answer, so RATION matched your words itself. Check each item.");
+      await respond(Assistant.received(convRef.current, r.output, r.recommendation_id));
+    } catch (e) {
+      setError(describeAiError(e));
+      setFailedText(text);
+    } finally {
+      setThinking(false);
+    }
+  }
+
+  async function rejectAll(c: Conversation) {
+    // Every suggestion was turned down: recorded as rejected, nothing added.
+    const ids = Assistant.recommendationIds(c);
+    await Promise.all(ids.map((id) => aiApi.decide(id, "rejected").catch(() => {})));
+  }
+
+  async function cancelAll() {
+    const before = convRef.current;
+    await rejectAll(before);
+    await respond(Assistant.cancel(before));
+  }
+
+  async function addToCart() {
+    const c = convRef.current;
+    if (!store) return;
+    const chosen = Assistant.chosenDrafts(c);
+    if (!chosen.length) return;
+    setThinking(true);
+    try {
+      // Fresh price and stock, then the normal add-to-cart, one pack at a time.
+      const products = await catalogApi.byIds(store.id, chosen.map((d) => d.choice!));
+      for (const d of chosen) {
+        const p = products.find((x) => x.id === d.choice);
+        if (!p) continue;
+        for (let i = 0; i < Math.min(d.packs, MAX_PER_LINE); i++) add(p, store.id);
+      }
+      await Promise.all(Object.entries(Assistant.decisions(c)).map(([id, status]) => aiApi.decide(id, status).catch(() => {})));
+      const done = Assistant.added(c);
+      // Something that goes with it (the customer's own pairing first; fixed rules, not AI).
+      const related = await preferencesApi.related(store.id, chosen.map((d) => d.choice!), 1).catch(() => []);
+      const rel = related[0];
+      const item = rel ? (await catalogApi.byIds(store.id, [rel.product_id]).catch(() => []))[0] : undefined;
+      if (rel && item && item.available > 0) {
+        const forProduct = products.find((p) => p.id === rel.for_product_id);
+        const offer: Offer = { product_id: item.id, name: item.name, unit: item.unit_label, price: item.price, for_product_id: rel.for_product_id, for_name: forProduct?.name ?? null, kind: rel.kind, reason: rel.reason };
+        await respond(Assistant.offerItem(done.conv, offer), done.say);
+      } else {
+        await respond(done);
+      }
+    } catch (e) {
+      setError(describeAiError(e));
+    } finally {
+      setThinking(false);
+    }
+  }
+
+  async function addOffer() {
+    const o = convRef.current.offer;
+    if (!o || !store) return;
+    const [p] = await catalogApi.byIds(store.id, [o.product_id]).catch(() => []);
+    if (p && p.available > 0) add(p, store.id);
+    await respond(Assistant.offerAdded(convRef.current));
+  }
+
+  async function savePairing() {
+    const o = convRef.current.offer;
+    if (!o?.for_product_id) return;
+    try {
+      // The customer's own choice, saved under their name (not by the AI).
+      await preferencesApi.setPairing(o.for_product_id, o.product_id, true);
+      await respond(Assistant.pairingSaved(convRef.current));
+    } catch (e) {
+      setError(describeAiError(e));
+    }
+  }
+
+  function sendTyped() {
+    const text = typed.trim();
+    if (!text) return;
+    setTyped("");
+    handsFree.current = false;
+    void respond(Assistant.heard(convRef.current, text));
+  }
+
+  // ----- photos ----------------------------------------------------------------------------
+  async function photo(kind: "list" | "product", from: "camera" | "library") {
+    if (!store) return;
+    setError(null);
+    try {
+      const picked = await pickPhoto(from, kind === "list" ? "RATION needs it to read your shopping list." : "RATION needs it to find the product in your photo.");
+      if (!picked) return;
+      setThinking(true);
+      const image = { media_type: picked.media_type, data: picked.data };
+      if (kind === "list") {
+        const r = await aiApi.listPhotoToOrder(store.id, image);
+        handsFree.current = false;
+        await respond(Assistant.received(convRef.current, r.output, r.recommendation_id));
+      } else {
+        const r = await aiApi.photoSearch(store.id, image, lang);
+        setPhotoResult({ id: r.recommendation_id, output: r.output, used: false });
+      }
+    } catch (e) {
+      setError(describeAiError(e));
+    } finally {
+      setThinking(false);
+    }
+  }
+
+  // Opened by "Hey RATION" (with what was said after it), or to listen straight away.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !voiceOn || !store) return;
+    // After the screen has opened (the microphone and the voice need it on screen).
+    const t = setTimeout(() => {
+      started.current = true;
+      if (params.say) {
+        handsFree.current = true;
+        void respond(Assistant.heard(convRef.current, params.say));
+      } else if (params.listen === "1") {
+        void startListening();
+      }
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.say, params.listen, voiceOn, store]);
+
+  // ----- screen ----------------------------------------------------------------------------
+  const p = phrasesFor(lang);
+  const drafts = conv.drafts;
+  const showLines = drafts.some((d) => d.line.status !== "missing") && conv.stage !== "offering" && conv.stage !== "pairing";
+  const total = Assistant.draftTotal(conv);
+  const chosenCount = Assistant.chosenDrafts(conv).length;
+  const tap = (i: number, productId: string | null) => {
+    const next = Assistant.choose(convRef.current, i, productId);
+    if (convRef.current.stage === "asking" && convRef.current.asking === i) {
+      handsFree.current = false;
+      void respond(Assistant.afterTap(next));
+    } else {
+      convRef.current = next;
+      setConv(next);
+    }
+  };
+  const packs = (i: number, n: number) => {
+    const next = Assistant.setPacks(convRef.current, i, n);
+    convRef.current = next;
+    setConv(next);
+  };
+  const [editing, setEditing] = useState<number | null>(null);
+
+  if (!voiceOn) {
+    return (
+      <Screen edges={["top", "bottom"]}>
+        <Typography variant="heading">The assistant is not available</Typography>
+        <Typography tone="muted">Search for items or paste your list instead.</Typography>
+        <Button title="Search" onPress={() => router.replace("/search")} />
+        <Button title="Back" variant="ghost" onPress={() => goBack()} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen padded={false} edges={["top", "bottom"]}>
+      <View style={styles.header}>
+        <Pressable onPress={() => goBack()} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
+        </Pressable>
+        <Typography variant="heading" accessibilityRole="header" style={{ flex: 1 }}>Shopping assistant</Typography>
+        <Pressable onPress={() => setPicker(true)} style={styles.lang} accessibilityRole="button" accessibilityLabel={`Language: ${language.name}. Change`}>
+          <Ionicons name="language-outline" size={18} color={colors.primary} />
+          <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>{language.native}</Typography>
+        </Pressable>
+      </View>
+
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: spacing.lg }]} keyboardShouldPersistTaps="handled">
+        <View style={styles.aiNote}>
+          <AiChip />
+          <Typography variant="caption" style={{ flex: 1 }}>
+            AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices and stock come from the store. Nothing goes in your cart until you say yes or tap Add to cart.
+          </Typography>
+        </View>
+
+        {conv.turns.length === 0 ? <Typography tone="muted" style={language.rtl ? styles.rtl : undefined}>{p.greet}</Typography> : null}
+        {conv.turns.slice(-8).map((t, i) => (
+          <View key={i} style={[styles.bubble, t.from === "customer" ? styles.mine : styles.theirs]}>
+            <Typography variant="caption" tone="muted">{t.from === "customer" ? "You" : "RATION"}</Typography>
+            <Typography style={language.rtl ? styles.rtl : undefined} accessibilityLiveRegion={t.from === "ration" ? "polite" : "none"}>{t.text}</Typography>
+          </View>
+        ))}
+        {thinking ? <ActivityIndicator color={colors.primary} accessibilityLabel="Finding your items" /> : null}
+        {notice ? <Typography variant="caption" tone="accent" accessibilityLiveRegion="polite">{notice}</Typography> : null}
+        {error ? (
+          <View style={{ gap: spacing.xs }}>
+            <Typography tone="danger" accessibilityLiveRegion="assertive">{error}</Typography>
+            {failedText ? <Button title={`Search for “${failedText.slice(0, 40)}”`} variant="secondary" size="sm" onPress={() => router.push({ pathname: "/search", params: { q: failedText } })} /> : null}
+          </View>
+        ) : null}
+
+        {showLines ? (
+          <View style={styles.card}>
+            <Typography variant="label" weight="semibold">What I understood</Typography>
+            {drafts.map((d, i) => {
+              if (d.line.status === "missing") return null;
+              const chosen = d.line.candidates.find((c) => c.product_id === d.choice);
+              const open = editing === i || (conv.stage === "asking" && conv.asking === i);
+              return (
+                <View key={i} style={[styles.line, d.skipped && { opacity: 0.5 }]}>
+                  <View style={styles.row}>
+                    {d.line.ai ? <AiChip /> : null}
+                    <Typography variant="caption" tone="muted" style={{ flex: 1 }}>“{d.line.as_said}”</Typography>
+                    {!d.skipped ? (
+                      <Pressable onPress={() => setEditing(open ? null : i)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Edit ${d.line.as_said}`}>
+                        <Typography variant="caption" weight="semibold" style={{ color: colors.primary }}>{open ? "Done" : "Edit"}</Typography>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  {d.skipped ? (
+                    <Pressable onPress={() => tap(i, d.line.candidates.find((c) => c.available)?.product_id ?? null)} accessibilityRole="button">
+                      <Typography variant="caption">Left out. <Typography variant="caption" style={{ color: colors.primary }}>Put back</Typography></Typography>
+                    </Pressable>
+                  ) : chosen && !open ? (
+                    <Typography weight="semibold">{d.packs} × {Assistant.productLabel(chosen)} · {chosen.unit} · {formatInr(chosen.price * d.packs)}{d.line.why === "usual" ? <Typography variant="caption" tone="muted">  (your usual)</Typography> : null}</Typography>
+                  ) : (
+                    <View accessibilityRole="radiogroup">
+                      {d.line.candidates.map((c, k) => {
+                        const on = d.choice === c.product_id;
+                        return (
+                          <Pressable key={c.product_id} disabled={!c.available} onPress={() => tap(i, c.product_id)} style={[styles.option, on && styles.optionOn, !c.available && { opacity: 0.5 }]}
+                            accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !c.available }}
+                            accessibilityLabel={`${k + 1}. ${Assistant.productLabel(c)}, ${c.unit}, ${c.available ? formatInr(c.price) : "out of stock"}`}>
+                            <Ionicons name={on ? "radio-button-on" : "radio-button-off"} size={20} color={colors.primary} />
+                            <Typography variant="caption" style={{ flex: 1 }}>{k + 1}. {Assistant.productLabel(c)} · {c.unit}{c.usual ? " · your usual" : ""}</Typography>
+                            <Typography variant="caption" weight="semibold">{c.available ? formatInr(c.price) : "Out of stock"}</Typography>
+                          </Pressable>
+                        );
+                      })}
+                      <Pressable onPress={() => tap(i, null)} style={styles.option} accessibilityRole="button" accessibilityLabel={`Leave out ${d.line.as_said}`}>
+                        <Ionicons name="close-circle-outline" size={20} color={colors.textMuted} />
+                        <Typography variant="caption" tone="muted">Leave this out</Typography>
+                      </Pressable>
+                    </View>
+                  )}
+                  {chosen && !d.skipped ? (
+                    <View style={styles.row}>
+                      <Typography variant="caption" tone="muted">Packs</Typography>
+                      <Button title="−" size="sm" variant="secondary" accessibilityLabel={`Fewer packs of ${chosen.name}`} onPress={() => packs(i, d.packs - 1)} />
+                      <Typography accessibilityLiveRegion="polite">{d.packs}</Typography>
+                      <Button title="+" size="sm" variant="secondary" accessibilityLabel={`More packs of ${chosen.name}`} onPress={() => packs(i, d.packs + 1)} />
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+            {chosenCount ? <Typography weight="semibold">Total {formatInr(total)}</Typography> : null}
+            {section === "b2b" && store && store.min_order_amount > subtotal + total ? (
+              <Typography variant="caption" tone="muted">This shop&apos;s minimum order is {formatInr(store.min_order_amount)}.</Typography>
+            ) : null}
+            <Button title={`Add to cart${chosenCount ? ` (${chosenCount})` : ""}`} disabled={!chosenCount || conv.stage === "asking"} loading={thinking} onPress={() => void addToCart()} accessibilityHint="Accept: puts these items in your cart" />
+            <Button title="Reject" variant="ghost" onPress={() => void cancelAll()} accessibilityHint="Nothing is added" />
+          </View>
+        ) : null}
+
+        {conv.offer && (conv.stage === "offering" || conv.stage === "pairing") ? (
+          <View style={styles.card}>
+            <Typography variant="caption" tone="muted">{conv.offer.reason}</Typography>
+            <Typography weight="semibold">{conv.offer.name} · {conv.offer.unit} · {formatInr(conv.offer.price)}</Typography>
+            {conv.stage === "offering" ? (
+              <View style={styles.row}>
+                <Button title="Add" size="sm" onPress={() => void respond({ conv: convRef.current, say: null, action: { kind: "add_offer" } })} />
+                <Button title="No, thanks" size="sm" variant="ghost" onPress={() => void respond(Assistant.heard(convRef.current, "no"))} />
+              </View>
+            ) : (
+              <View style={styles.row}>
+                <Button title={`Always suggest with ${conv.offer.for_name ?? "it"}`} size="sm" variant="secondary" onPress={() => void savePairing()} />
+                <Button title="No" size="sm" variant="ghost" onPress={() => void respond(Assistant.heard(convRef.current, "no"))} />
+              </View>
+            )}
+          </View>
+        ) : null}
+
+        {photoResult && store ? (
+          <AiResults
+            storeId={store.id}
+            note={photoResult.output.what}
+            ids={photoResult.output.product_ids}
+            onAdded={() => {
+              if (photoResult.id && !photoResult.used) void aiApi.decide(photoResult.id, "accepted").catch(() => {});
+              setPhotoResult({ ...photoResult, used: true });
+            }}
+            onReject={() => {
+              if (photoResult.id && !photoResult.used) void aiApi.decide(photoResult.id, "rejected").catch(() => {});
+              setPhotoResult(null);
+            }}
+          />
+        ) : null}
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: spacing.md + insets.bottom }]}>
+        {micNotice ? (
+          <MicNotice
+            onOk={() => {
+              setMicNoticeSeen();
+              setMicNotice(false);
+              void startListening();
+            }}
+            onCancel={() => setMicNotice(false)}
+          />
+        ) : null}
+        {listening || heardText ? (
+          <Typography style={[styles.caption, language.rtl ? styles.rtl : undefined]} accessibilityLiveRegion="polite" accessibilityLabel={`Heard: ${heardText}`}>
+            {heardText || "Listening…"}
+          </Typography>
+        ) : null}
+        <View style={styles.row}>
+          <Pressable
+            onPress={() => (listening ? stopListening() : void startListening())}
+            style={({ pressed }) => [styles.mic, listening && styles.micOn, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button"
+            accessibilityLabel={listening ? "Stop listening" : "Talk to RATION"}
+            accessibilityHint={listening ? "Stops the microphone" : `Listens in ${language.name}`}
+            accessibilityState={{ busy: listening }}
+          >
+            <Ionicons name={listening ? "stop" : "mic"} size={40} color={colors.textOnPrimary} />
+          </Pressable>
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <Typography variant="label" weight="semibold">{listening ? "Listening… tap to stop" : "Tap to talk"}</Typography>
+            <View style={styles.inputRow}>
+              <TextInput
+                value={typed}
+                onChangeText={setTyped}
+                onSubmitEditing={sendTyped}
+                placeholder="Or type: 1 kg tomatoes, 2 milk"
+                placeholderTextColor={colors.textMuted}
+                style={[styles.input, language.rtl ? styles.rtl : undefined]}
+                returnKeyType="send"
+                accessibilityLabel="Type what you want"
+                maxLength={600}
+              />
+              <Pressable onPress={sendTyped} hitSlop={8} accessibilityRole="button" accessibilityLabel="Send">
+                <Ionicons name="send" size={22} color={colors.primary} />
+              </Pressable>
+            </View>
+          </View>
+        </View>
+        {listPhotoOn || productPhotoOn ? (
+          <View style={styles.row}>
+            {listPhotoOn ? <Button title="Photo of a list" size="sm" variant="secondary" left={<Ionicons name="document-text-outline" size={16} color={colors.primary} />} onPress={() => void photo("list", "camera")} accessibilityHint="Take a photo of a written shopping list, in any language" /> : null}
+            {productPhotoOn ? <Button title="Photo of a product" size="sm" variant="secondary" left={<Ionicons name="camera-outline" size={16} color={colors.primary} />} onPress={() => void photo("product", "camera")} accessibilityHint="Take a photo of a product or its pack to find it" /> : null}
+          </View>
+        ) : null}
+        <Typography variant="caption" tone="muted">Photos are read by AI and not kept. Leave out phone numbers and addresses.</Typography>
+      </View>
+
+      <LanguagePicker visible={picker} value={lang} followsPhone={followsPhone} onChoose={(l) => setLang(l)} onClose={() => setPicker(false)} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  lang: { flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primary },
+  scroll: { padding: spacing.lg, gap: spacing.md },
+  aiNote: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.accentTint },
+  bubble: { padding: spacing.md, borderRadius: radius.lg, gap: 2, maxWidth: "92%" },
+  mine: { alignSelf: "flex-end", backgroundColor: colors.primaryTint },
+  theirs: { alignSelf: "flex-start", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  card: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  line: { gap: spacing.xs, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
+  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.sm, borderRadius: radius.md },
+  optionOn: { backgroundColor: colors.primaryTint },
+  footer: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
+  caption: { fontSize: fontSize.lg, color: colors.text, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
+  mic: { width: 88, height: 88, borderRadius: 44, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
+  micOn: { backgroundColor: colors.danger },
+  inputRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
+  input: { flex: 1, fontSize: fontSize.md, color: colors.text, minHeight: 44 },
+  rtl: { writingDirection: "rtl", textAlign: "right" },
+});

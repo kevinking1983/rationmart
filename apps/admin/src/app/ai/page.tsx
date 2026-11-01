@@ -16,6 +16,9 @@ const ROUTE_HINT: Record<AiFeature, string> = {
   list_to_cart: "Typed lists: fixed rules first, AI only for lines they could not match. Photos need a provider that reads images (Gemini or Claude).",
   bill_reader: "Photos: needs a provider that reads images (Gemini or Claude).",
   ask_data: "Every figure is checked against the reports; if one is not found, the next provider is tried.",
+  voice_order: "Customers' speech and typing, in English and Indian languages. The local model is skipped for Indian languages when a stronger provider is set up; it is weak at them. With no AI, fixed rules still read simple English orders.",
+  smart_search: "Typed requests in any of the apps' languages. The normal search is used when this is off or fails. Indian languages skip the local model when a stronger provider is set up.",
+  photo_search: "Photos of products: needs a provider that reads images (Gemini or Claude). The photo is not kept.",
 };
 
 /** Which providers the server has, from the AI service itself. */
@@ -79,6 +82,7 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
   const [notes, setNotes] = useState(f.notes ?? "");
   const [localModel, setLocalModel] = useState(f.local_model);
   const [geminiModel, setGeminiModel] = useState(f.gemini_model);
+  const [allowance, setAllowance] = useState(f.daily_allowance === null || f.daily_allowance === undefined ? "" : String(f.daily_allowance));
   const [error, setError] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: (patch: Parameters<typeof ai.updateFeature>[1]) => ai.updateFeature(f.key, patch),
@@ -114,13 +118,15 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
           </dd>
           <dt className="text-muted">Last reviewed</dt><dd>{f.last_reviewed ?? "Never"}</dd>
         </dl>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Select label="Mode" value={f.mode} onChange={(e) => save.mutate({ mode: e.target.value as AiMode })}>
             {(Object.keys(MODE_LABEL) as AiMode[]).map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
           </Select>
           <Field label="Owner (answerable for it)" value={owner} onChange={(e) => setOwner(e.target.value)} />
           <Field label="Monthly budget (US$)" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" />
+          <Field label="Uses per person a day (empty: 30)" value={allowance} onChange={(e) => setAllowance(e.target.value.replace(/\D/g, ""))} inputMode="numeric" />
         </div>
+        <p className="text-xs text-muted">Also at most 12 requests a minute per person, for every feature.</p>
         <div className="grid gap-3 md:grid-cols-2">
           <RouteEditor route={f.route} disabled={save.isPending} onChange={(route) => save.mutate({ route })} />
           <div className="space-y-2">
@@ -133,7 +139,7 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
         <p className="text-xs text-muted">{ROUTE_HINT[f.key]}</p>
         <Field label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ owner, monthly_budget_usd: Number(budget) || 0, notes, local_model: localModel.trim(), gemini_model: geminiModel.trim() })}>Save</Button>
+          <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ owner, monthly_budget_usd: Number(budget) || 0, notes, local_model: localModel.trim(), gemini_model: geminiModel.trim(), daily_allowance: allowance ? Math.min(5000, Math.max(1, Number(allowance))) : null })}>Save</Button>
           <Button size="sm" variant="ghost" onClick={() => save.mutate({ last_reviewed: new Date().toISOString().slice(0, 10) })}>Mark reviewed today</Button>
         </div>
         {error ? <p className="text-danger">{error}</p> : null}

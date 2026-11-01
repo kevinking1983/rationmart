@@ -6,7 +6,7 @@ import { OrderError } from "./orders";
  * stored with its decision. Show it labelled as AI with Accept / Edit / Reject, and apply it only
  * through the normal action a person takes; then record the decision with decide().
  */
-export type AiFeature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data";
+export type AiFeature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */
@@ -35,6 +35,8 @@ export interface AiFeatureRow {
   model: string;
   last_reviewed: string | null;
   notes: string | null;
+  /** Uses per person per day; null: 30 (agents and admins at least 200). Also at most 12 a minute. */
+  daily_allowance: number | null;
   updated_at: string;
 }
 
@@ -102,6 +104,79 @@ export interface ListToCart {
   ai_unavailable?: boolean;
 }
 
+/** Units the assistant understands. pack: packets, bottles, boxes, bags, cases. */
+export type OrderUnit = "kg" | "g" | "l" | "ml" | "piece" | "dozen" | "pack";
+
+/** A real product at the customer's location, found by RATION's search (never by the AI). */
+export interface OrderCandidate {
+  product_id: string;
+  slug: string;
+  name: string;
+  brand: string | null;
+  unit: string;
+  /** Paise, at this location, when the order was read. */
+  price: number;
+  mrp: number;
+  available: boolean;
+  image: string | null;
+  is_veg: boolean | null;
+  /** Packs of this product for the quantity asked ("half kg" of a 500 g pack is 1). */
+  packs: number;
+  /** This pack size is what was asked for. */
+  size_match: boolean;
+  /** The customer bought it here before. */
+  usual: boolean;
+}
+
+/** One item the customer asked for, matched to the location's products. */
+export interface OrderLine {
+  as_said: string;
+  quantity: number | null;
+  unit: OrderUnit | null;
+  /** English catalogue word first, then the customer's own word. */
+  search_terms: string[];
+  /** clear: one product fits; ask: several fit, the assistant asks which; missing: none here. */
+  status: "clear" | "ask" | "missing";
+  choice: string | null;
+  why: "usual" | "only" | "size" | "brand" | null;
+  candidates: OrderCandidate[];
+  /** Read by AI (labelled AI); otherwise by fixed rules. */
+  ai: boolean;
+}
+
+/** What voice_order (or a list photo for the assistant) read. */
+export interface VoiceOrder {
+  intent: "add" | "search" | "other";
+  /** For intent "search": what to search for. */
+  search: string | null;
+  lines: OrderLine[];
+  unclear: string[];
+  /** No AI could answer; fixed rules read it. */
+  ai_unavailable?: boolean;
+}
+
+/** AI search: the searches and filters the AI chose, and the real products they found (ids, in order). */
+export interface SmartSearchResult {
+  /** One sentence in the customer's language. */
+  note: string;
+  searches: string[];
+  /** Paise, or null. */
+  max_price: number | null;
+  veg_only: boolean;
+  groups: { term: string; product_ids: string[] }[];
+  product_ids: string[];
+}
+
+/** Product photo: what the AI saw, and the same or closest products at the location (ids). */
+export interface PhotoSearchResult {
+  what: string;
+  product_name: string | null;
+  brand: string | null;
+  size: string | null;
+  search_terms: string[];
+  product_ids: string[];
+}
+
 export interface BillReading {
   bill_number: string | null;
   bill_date: string | null;
@@ -154,6 +229,7 @@ const AI_MESSAGES: Record<string, string> = {
   AI_ROLE_MISSING: "The AI service is not set up correctly (database role). Ask the admin to check the runbook.",
   AI_BUDGET_REACHED: "This AI feature has used its budget for the month.",
   AI_LIMIT_REACHED: "You have used this AI feature a lot today. Try again tomorrow.",
+  AI_TOO_FAST: "Too many requests in a minute. Wait a moment and try again.",
   AI_REFUSED: "The AI could not help with this. Please do it by hand.",
   AI_INCOMPLETE: "The AI could not finish. Try again with a shorter request.",
   AI_UNAVAILABLE: "No AI could answer right now. Please do it by hand.",
@@ -193,6 +269,15 @@ export const createAiApi = (client: Client) => ({
   readBill: (purchaseOrderId: string, image: AiImage) => assist<BillReading>(client, { feature: "bill_reader", purchase_order_id: purchaseOrderId, image }),
   askData: (question: string) => assist<DataAnswer>(client, { feature: "ask_data", question }),
 
+  // The shopping assistant. lang: the assistant's language (en, hi, te, ...). Nothing here changes
+  // the cart: the customer confirms, the app adds through the normal path, then decide().
+  voiceOrder: (storeId: string, text: string, opts: { lang: string; section?: string }) =>
+    assist<VoiceOrder>(client, { feature: "voice_order", store_id: storeId, text, lang: opts.lang, section: opts.section }),
+  /** A photo of a written list (any language), read by list_to_cart and matched like a voice order. */
+  listPhotoToOrder: (storeId: string, image: AiImage) => assist<VoiceOrder>(client, { feature: "list_to_cart", store_id: storeId, image, assistant: true }),
+  smartSearch: (storeId: string, query: string, lang: string) => assist<SmartSearchResult>(client, { feature: "smart_search", store_id: storeId, query, lang }),
+  photoSearch: (storeId: string, image: AiImage, lang: string) => assist<PhotoSearchResult>(client, { feature: "photo_search", store_id: storeId, image, lang }),
+
   /** The person's decision on a suggestion. Call after the human action (or on reject). */
   decide: async (id: string, status: AiDecision, note?: string): Promise<void> => {
     await ok(client.rpc("ai_decide", { p_id: id, p_status: status, p_note: note ?? undefined }));
@@ -208,7 +293,7 @@ export const createAiApi = (client: Client) => ({
   },
   updateFeature: async (
     key: AiFeature,
-    patch: Partial<Pick<AiFeatureRow, "mode" | "owner" | "monthly_budget_usd" | "success_measure" | "fallback" | "last_reviewed" | "notes" | "route" | "local_model" | "gemini_model" | "model">>,
+    patch: Partial<Pick<AiFeatureRow, "mode" | "owner" | "monthly_budget_usd" | "success_measure" | "fallback" | "last_reviewed" | "notes" | "route" | "local_model" | "gemini_model" | "model" | "daily_allowance">>,
   ) => {
     await ok(client.rpc("admin_update_ai_feature", { p_key: key, p_patch: patch }));
   },

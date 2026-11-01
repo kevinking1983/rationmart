@@ -39,7 +39,7 @@ export function ProductImage({ uri, alt, size = 160, className = "", outOfStock 
   return <Image src={uri} alt={alt} width={size} height={size} className={`rounded-xl object-cover ${className}`} style={{ width: size, height: size }} unoptimized onError={() => setFailed(uri)} />;
 }
 
-export function AddButton({ product, compact }: { product: Product; compact?: boolean }) {
+export function AddButton({ product, compact, onAdd }: { product: Product; compact?: boolean; onAdd?: () => void }) {
   const quantity = useCart(selectQuantity(product.id));
   const { add, increment, decrement } = useCart();
   const storeId = useLocation((s) => s.store?.id);
@@ -48,7 +48,7 @@ export function AddButton({ product, compact }: { product: Product; compact?: bo
   if (product.available <= 0) return <span className={`inline-flex ${h} min-w-[76px] items-center justify-center rounded-lg border border-border bg-surface-muted px-2 text-xs text-muted`}>Out of stock</span>;
   if (quantity === 0) {
     return (
-      <button type="button" onClick={() => storeId && add(product, storeId)} disabled={!storeId} className={`inline-flex ${h} min-w-[76px] items-center justify-center rounded-lg border-[1.5px] border-primary bg-surface px-3 text-sm font-bold text-primary hover:bg-primary-tint disabled:opacity-50`} aria-label={`Add ${product.name} to cart`}>
+      <button type="button" onClick={() => { if (!storeId) return; add(product, storeId); onAdd?.(); }} disabled={!storeId} className={`inline-flex ${h} min-w-[76px] items-center justify-center rounded-lg border-[1.5px] border-primary bg-surface px-3 text-sm font-bold text-primary hover:bg-primary-tint disabled:opacity-50`} aria-label={`Add ${product.name} to cart`}>
         ADD
       </button>
     );
@@ -75,7 +75,7 @@ export function useLocalNames(ids: string[]): Record<string, string> {
   return lang === "en" ? {} : (names.data ?? {});
 }
 
-export function ProductCard({ product, localName }: { product: Product; localName?: string }) {
+export function ProductCard({ product, localName, onAdd }: { product: Product; localName?: string; onAdd?: () => void }) {
   const off = discountPercent(product);
   const out = isOutOfStock(product);
   return (
@@ -92,18 +92,18 @@ export function ProductCard({ product, localName }: { product: Product; localNam
           <span className="block text-sm font-bold">{formatInr(product.price)}</span>
           {off > 0 ? <span className="block text-xs text-muted line-through">{formatInr(product.mrp)}</span> : null}
         </span>
-        <AddButton product={product} compact />
+        <AddButton product={product} compact onAdd={onAdd} />
       </div>
     </article>
   );
 }
 
-export function ProductGrid({ products }: { products: Product[] }) {
+export function ProductGrid({ products, onAdd }: { products: Product[]; onAdd?: () => void }) {
   const names = useLocalNames(products.map((p) => p.id));
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {products.map((p) => (
-        <ProductCard key={p.id} product={p} localName={names[p.id]} />
+        <ProductCard key={p.id} product={p} localName={names[p.id]} onAdd={onAdd} />
       ))}
     </div>
   );

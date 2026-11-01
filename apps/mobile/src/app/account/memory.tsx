@@ -24,6 +24,7 @@ export default function MemoryScreen() {
   };
   const save = useMutation({ mutationFn: preferencesApi.save, onSuccess: refresh });
   const unpin = useMutation({ mutationFn: (productId: string) => preferencesApi.setNeverSubstitute(productId, false), onSuccess: refresh });
+  const unpair = useMutation({ mutationFn: (p: { product_id: string; suggest_id: string }) => preferencesApi.setPairing(p.product_id, p.suggest_id, false), onSuccess: refresh });
   const clear = useMutation({ mutationFn: preferencesApi.clearHistory, onSuccess: refresh });
   const forget = useMutation({ mutationFn: preferencesApi.forget, onSuccess: refresh });
   const m = memory.data;
@@ -69,6 +70,16 @@ export default function MemoryScreen() {
         </View>
 
         <View style={styles.card}>
+          <Typography variant="heading">Suggest together</Typography>
+          {m?.pairings?.length ? m.pairings.map((p) => (
+            <View key={`${p.product_id}-${p.suggest_id}`} style={styles.row}>
+              <Typography variant="label" style={{ flex: 1 }}>Suggest {p.suggest_name} <Typography variant="caption" tone="muted">· {p.suggest_unit_label}</Typography> when I add {p.name}</Typography>
+              <Button title="Remove" size="sm" variant="ghost" onPress={() => unpair.mutate(p)} accessibilityLabel={`Stop suggesting ${p.suggest_name} with ${p.name}`} />
+            </View>
+          )) : <Typography variant="caption" tone="muted">None. When the shopping assistant offers an item with another, you can ask it to suggest it every time.</Typography>}
+        </View>
+
+        <View style={styles.card}>
           <Typography variant="heading">Your shopping history</Typography>
           {memory.isLoading ? <ActivityIndicator color={colors.primary} /> : m ? (
             <>
@@ -81,7 +92,7 @@ export default function MemoryScreen() {
         </View>
 
         <Button title="Forget all my preferences" variant="ghost" fullWidth loading={forget.isPending}
-          onPress={() => Alert.alert("Forget your preferences?", "Your choice for out-of-stock items, price limit and items never to replace go back to the defaults.", [{ text: "Cancel", style: "cancel" }, { text: "Forget", style: "destructive", onPress: () => forget.mutate() }])} />
+          onPress={() => Alert.alert("Forget your preferences?", "Your choice for out-of-stock items, price limit, items never to replace and items to suggest together go back to the defaults.", [{ text: "Cancel", style: "cancel" }, { text: "Forget", style: "destructive", onPress: () => forget.mutate() }])} />
         <Typography variant="caption" tone="muted" center>Your orders, addresses and payments are kept as the law requires; ask Help and support to delete your account.</Typography>
       </ScrollView>
     </Screen>

@@ -44,6 +44,7 @@ export default function HomeScreen() {
   const { status, store, location, refreshStore, section, chooseRetailer, error } = useLocation();
   const sectionStatus = useSectionStatus(section);
   const listToCart = useAiFeature("list_to_cart");
+  const voiceOrder = useAiFeature("voice_order");
   const { width } = useWindowDimensions();
   const storeId = store?.id ?? "";
 
@@ -164,6 +165,21 @@ export default function HomeScreen() {
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.goldText} />
             </Pressable>
+            {voiceOrder ? (
+              <Pressable
+                onPress={() => router.push("/assistant")}
+                style={({ pressed }) => [styles.photo, styles.aiCard, pressed && { opacity: 0.8 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Order by talking to RATION, using AI. You confirm every item."
+              >
+                <Ionicons name="mic-outline" size={28} color={colors.goldText} />
+                <View style={{ flex: 1 }}>
+                  <Typography variant="label" weight="semibold">Talk or type what you need (AI)</Typography>
+                  <Typography variant="caption" tone="muted">“1 kg tomatoes and 2 milk”, in your language. You confirm every item first.</Typography>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.goldText} />
+              </Pressable>
+            ) : null}
 
             <SectionHeader title="Shop by category" onSeeAll={() => router.navigate("/(tabs)/categories")} />
             {tree.map((dept) => (

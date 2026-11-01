@@ -1155,14 +1155,14 @@ isOneToOne: true
                   ]
                 },"ai_features": {
                   Row: {
-                    "fallback": string,"gemini_model": string,"key": string,"last_reviewed": string | null,"local_model": string,"mode": string,"model": string,"monthly_budget_usd": number,"name": string,"notes": string | null,"owner": string | null,"purpose": string,"route": (string)[],"success_measure": string,"updated_at": string,"updated_by": string | null
+                    "fallback": string,"gemini_model": string,"key": string,"last_reviewed": string | null,"local_model": string,"mode": string,"model": string,"monthly_budget_usd": number,"name": string,"notes": string | null,"owner": string | null,"purpose": string,"route": (string)[],"success_measure": string,"updated_at": string,"updated_by": string | null,"daily_allowance": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "fallback": string,"gemini_model"?: string,"key": string,"last_reviewed"?: string | null,"local_model"?: string,"mode"?: string,"model"?: string,"monthly_budget_usd"?: number,"name": string,"notes"?: string | null,"owner"?: string | null,"purpose": string,"route"?: (string)[],"success_measure": string,"updated_at"?: string,"updated_by"?: string | null
+                    "fallback": string,"gemini_model"?: string,"key": string,"last_reviewed"?: string | null,"local_model"?: string,"mode"?: string,"model"?: string,"monthly_budget_usd"?: number,"name": string,"notes"?: string | null,"owner"?: string | null,"purpose": string,"route"?: (string)[],"success_measure": string,"updated_at"?: string,"updated_by"?: string | null,"daily_allowance"?: number | null
                   }
                   Update: {
-                    "fallback"?: string,"gemini_model"?: string,"key"?: string,"last_reviewed"?: string | null,"local_model"?: string,"mode"?: string,"model"?: string,"monthly_budget_usd"?: number,"name"?: string,"notes"?: string | null,"owner"?: string | null,"purpose"?: string,"route"?: (string)[],"success_measure"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "fallback"?: string,"gemini_model"?: string,"key"?: string,"last_reviewed"?: string | null,"local_model"?: string,"mode"?: string,"model"?: string,"monthly_budget_usd"?: number,"name"?: string,"notes"?: string | null,"owner"?: string | null,"purpose"?: string,"route"?: (string)[],"success_measure"?: string,"updated_at"?: string,"updated_by"?: string | null,"daily_allowance"?: number | null
                   }
                   Relationships: [
                     
@@ -1486,6 +1486,12 @@ isOneToOne: false
                            },
 "customer_memory":
 { Args: never; Returns: Json
+                           },
+"customer_set_pairing":
+{ Args: { "p_product_id": string; "p_suggest_id": string; "p_on"?: boolean }; Returns: undefined
+                           },
+"assistant_related":
+{ Args: { "p_store_id": string; "p_product_ids": string[]; "p_limit"?: number }; Returns: { product_id: string; for_product_id: string | null; kind: string; reason: string }[]
                            },
 "staff_substitute_item":
 { Args: { "p_order_item_id": string; "p_substitute_product_id": string; "p_agreed_by_call"?: boolean }; Returns: Json

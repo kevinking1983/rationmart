@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 
+import { WakeListener } from "@/components/ai/WakeListener";
 import { Providers } from "@/components/providers";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { LocationModal } from "@/components/location/LocationModal";
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Footer />
           <CartDrawer />
           <LocationModal />
+          <WakeListener />
         </Providers>
       </body>
     </html>

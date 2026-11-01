@@ -24,6 +24,7 @@ export default function MemoryPage() {
   };
   const save = useMutation({ mutationFn: preferencesApi.save, onSuccess: refresh });
   const unpin = useMutation({ mutationFn: (productId: string) => preferencesApi.setNeverSubstitute(productId, false), onSuccess: refresh });
+  const unpair = useMutation({ mutationFn: (p: { product_id: string; suggest_id: string }) => preferencesApi.setPairing(p.product_id, p.suggest_id, false), onSuccess: refresh });
   const clear = useMutation({ mutationFn: preferencesApi.clearHistory, onSuccess: refresh });
   const forget = useMutation({ mutationFn: preferencesApi.forget, onSuccess: refresh });
   if (status !== "signed_in") return <div className="py-10"><Card><p>Log in to see what RATION remembers. <Link href="/login" className="text-primary underline">Log in</Link></p></Card></div>;
@@ -54,6 +55,19 @@ export default function MemoryPage() {
         ) : <p className="mt-1 text-sm text-muted">None. On a product page, tick &quot;Never replace this item&quot;.</p>}
       </Card>
       <Card>
+        <h2 className="font-semibold">Suggest together</h2>
+        {m?.pairings?.length ? (
+          <ul className="mt-2 divide-y divide-border text-sm">
+            {m.pairings.map((p) => (
+              <li key={`${p.product_id}-${p.suggest_id}`} className="flex items-center justify-between gap-2 py-2">
+                <span>Suggest {p.suggest_name} <span className="text-muted">· {p.suggest_unit_label}</span> when I add {p.name}</span>
+                <button className="text-xs text-danger" onClick={() => unpair.mutate(p)} aria-label={`Stop suggesting ${p.suggest_name} with ${p.name}`}>Remove</button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-1 text-sm text-muted">None. When the shopping assistant offers an item with another, you can ask it to suggest it every time.</p>}
+      </Card>
+      <Card>
         <h2 className="font-semibold">Suggestions from your orders</h2>
         <label className="mt-2 flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={current.personal_suggestions !== false} onChange={(e) => save.mutate({ ...current, personal_suggestions: e.target.checked })} />
@@ -70,7 +84,7 @@ export default function MemoryPage() {
           </div>
         ) : null}
       </Card>
-      <Button variant="ghost" loading={forget.isPending} onClick={() => confirm("Forget your preferences? They go back to the defaults.") && forget.mutate()}>Forget all my preferences</Button>
+      <Button variant="ghost" loading={forget.isPending} onClick={() => confirm("Forget your preferences? They go back to the defaults, and items to suggest together are removed.") && forget.mutate()}>Forget all my preferences</Button>
       <p className="text-xs text-muted">Your orders, addresses and payments are kept as the law requires; ask Help and support to delete your account.</p>
     </div>
   );

@@ -12,9 +12,12 @@
  * read only the context functions it needs and write only ai_record_recommendation (migration 0040).
  *
  *   { feature: "support_reply_draft", ticket_id }
- *   { feature: "list_to_cart", store_id, text?, image?: { media_type, data } }
+ *   { feature: "list_to_cart", store_id, text?, image?: { media_type, data }, assistant?: true }
  *   { feature: "bill_reader", purchase_order_id, image: { media_type, data } }
  *   { feature: "ask_data", question }
+ *   { feature: "voice_order", store_id, text, lang?, section? }     the shopping assistant (shopping.ts)
+ *   { feature: "smart_search", store_id, query, lang? }
+ *   { feature: "photo_search", store_id, image, lang? }
  *
  * Each feature has a mode in the AI feature register (off / admins only / on), a monthly budget, a
  * daily allowance per person, and a route: the providers it tries in order (providers.ts). Photos
@@ -53,24 +56,13 @@ import {
   SUPPORT_SCHEMA,
   SUPPORT_SYSTEM,
 } from "./prompts.ts";
+import { listToOrder, type Outcome, photoSearch, readImage, smartSearch, voiceOrder } from "./shopping.ts";
 import { hasIndicScript, type Json, redact } from "./util.ts";
 
-const SERVICE_VERSION = "ai-assist 2";
-const MAX_IMAGE_BASE64 = 6_000_000; // about 4.5 MB
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
-type ImageType = (typeof IMAGE_TYPES)[number];
+const SERVICE_VERSION = "ai-assist 3";
 
-type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data";
+type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search";
 type Ctx = { db: SupabaseClient; providers: Provider[]; skipped: Attempt[]; body: Json };
-type Outcome = {
-  subjectType: string;
-  subjectId: string | null;
-  inputSummary: Json;
-  output: Json;
-  /** The provider that answered; null when fixed rules answered on their own (nothing is recorded). */
-  provider: Provider | null;
-  attempts: Attempt[];
-};
 
 /** Database client acting as the asking person, switched to the ai_service role. */
 const aiDatabase = (token: string): SupabaseClient =>
@@ -83,16 +75,6 @@ const rpc = async <T>(db: SupabaseClient, fn: string, args: Json = {}): Promise<
   const { data, error } = await db.rpc(fn, args);
   if (error) throw new Error(error.message);
   return data as T;
-};
-
-const readImage = (value: unknown): { media_type: ImageType; data: string } | null => {
-  if (!value) return null;
-  const img = value as { media_type?: string; data?: string };
-  if (!img.data || typeof img.data !== "string" || !IMAGE_TYPES.includes(img.media_type as ImageType)) {
-    throw new HttpError(400, "BAD_IMAGE", "Send a JPEG, PNG, WebP or GIF photo.");
-  }
-  if (img.data.length > MAX_IMAGE_BASE64) throw new HttpError(413, "IMAGE_TOO_LARGE", "The photo is too large. Try a smaller one.");
-  return { media_type: img.media_type as ImageType, data: img.data.replace(/^data:[^,]*,/, "") };
 };
 
 const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
@@ -152,6 +134,11 @@ const listToCart = async ({ db, providers, skipped, body }: Ctx): Promise<Outcom
   if (image) {
     const input = { system: LIST_SYSTEM, text: "The shopping list is in the photo.", image };
     const r = await route(providers, skipped, (p) => ask<{ lines: ListLine[]; unreadable: string[] }>(p, input, LIST_SCHEMA), { needsImage: true });
+    if (body.assistant === true) {
+      // The shopping assistant: matched like a voice order (packs, which one, the customer's usual).
+      const output = await listToOrder((fn, args) => rpc(db, fn, args), storeId, r.value);
+      return { subjectType: "cart", subjectId: storeId, inputSummary: { photo: true, lines: (output.lines as unknown[]).length }, output, provider: r.provider, attempts: r.attempts };
+    }
     const lines = await findCandidates(db, storeId, r.value.lines.slice(0, 60));
     return {
       subjectType: "cart",
@@ -325,11 +312,17 @@ const askData = async ({ db, providers, skipped, body }: Ctx): Promise<Outcome> 
   };
 };
 
+/** The shopping assistant's features read the database through the AI role's functions only. */
+const shop = (f: typeof voiceOrder) => ({ db, providers, skipped, body }: Ctx) => f({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body });
+
 const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome>> = {
   support_reply_draft: supportReplyDraft,
   list_to_cart: listToCart,
   bill_reader: billReader,
   ask_data: askData,
+  voice_order: shop(voiceOrder),
+  smart_search: shop(smartSearch),
+  photo_search: shop(photoSearch),
 };
 
 /** Which providers are set up here (for the AI features page). */

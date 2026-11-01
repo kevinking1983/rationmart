@@ -23,6 +23,10 @@ export * from "./purchasing";
 export * from "./preferences";
 export * from "./reports";
 export * from "./ai";
+/** The shopping assistant's conversation (pure functions): Assistant.heard(...), Assistant.received(...). */
+export * as Assistant from "./assistant";
+export type { Action as AssistantAction, Conversation, Draft, Offer, Stage as AssistantStage, Step as AssistantStep, Turn } from "./assistant";
+export * from "./assistantLanguages";
 export * from "./usp";
 export * from "./defaultLists";
 export * from "./launch";

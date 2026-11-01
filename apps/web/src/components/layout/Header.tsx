@@ -11,6 +11,7 @@ import { useLocation } from "@/stores/location";
 import { deliveryPromise } from "@ration/api";
 import { formatInr } from "@ration/shared";
 
+import { useAiFeature } from "@/components/ai";
 import { useLocationModal } from "@/components/location/LocationModal";
 import { SectionSwitcher } from "@/components/sections/sections";
 
@@ -24,6 +25,7 @@ export function Header() {
   const setCartOpen = useCart((s) => s.setOpen);
   const authStatus = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
+  const assistantOn = useAiFeature("voice_order");
 
   return (
     <header className="sticky top-0 z-30 bg-primary-dark text-ivory shadow-md">
@@ -46,7 +48,7 @@ export function Header() {
             e.preventDefault();
             if (q.trim()) router.push(`/search?q=${encodeURIComponent(q.trim())}`);
           }}
-          className="order-last w-full sm:order-none sm:flex-1"
+          className="order-last flex w-full gap-2 sm:order-none sm:flex-1"
         >
           <input
             value={q}
@@ -55,6 +57,11 @@ export function Header() {
             aria-label="Search products"
             className="h-11 w-full rounded-xl border-0 bg-surface px-4 text-[15px] text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
           />
+          {assistantOn ? (
+            <Link href="/assistant?listen=1" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-ink" aria-label="Talk to RATION (shopping assistant)" title="Talk to RATION">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" /></svg>
+            </Link>
+          ) : null}
         </form>
 
         <nav className="flex items-center gap-2">

@@ -343,7 +343,8 @@ Business Console > **Buying** (admins; RATION dark stores and godowns):
   charged more than the original line. The customer sees the replacement in their order timeline;
   `substitution_events` records it.
 - **What RATION remembers** (app: Account; website: Account): the customer's choices, items never
-  to replace, and counts of their searches, views and cart changes, with **Clear my shopping
+  to replace, items to suggest together (saved when they say yes in the shopping assistant, each
+  with Remove), and counts of their searches, views and cart changes, with **Clear my shopping
   history** and **Forget all my preferences**.
 
 ## 16. Reports and the control room
@@ -432,6 +433,52 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
     order; "Read it with AI" fills the form. The admin checks every line and records it.
   - **Ask your data**: Reports > **Ask your data (AI)**. Answers from the fixed reports only; every
     figure is checked against the reports, and figures not found are shown in red.
+  - **Shopping assistant** (customer app, website and B2B ordering; every signed-in customer, B2B
+    shop and event guest): three features, each with its own card.
+    - **Voice ordering** (`voice_order`): a large microphone button (Home search bar and card,
+      website header, `/assistant`) or typing. "add 1 tomato and 1 aloo" → the AI reads only the
+      items and amounts ("half kg", "2 packets", "a dozen") → RATION's search matches them to real
+      products, prices and stock at the location being shopped (`ai_store_candidates`, migration
+      0053) → when several fit it asks, by voice and on screen, with the store's own options
+      ("Which potato? 1. Potato, 1 kg, ₹30; 2. Baby Potato, 500 g, ₹45 …") → it shows what it
+      understood with prices → the customer says yes or presses **Add to cart** (or **Edit** a
+      line, or **Reject**). Items go in through the normal add-to-cart path at fresh prices;
+      payment is the normal checkout. Afterwards it may offer one related item (the customer's own
+      pairing, a product link of kind "goes with", or often bought together: fixed rules) and ask
+      "Suggest onions every time you add tomatoes?"; a yes is saved by the customer
+      (`customer_set_pairing`), shown and removable in What RATION remembers. The conversation
+      lives on the device; the server is stateless. With no AI answering, fixed rules read simple
+      orders (marked as not AI). In B2B the shop's own catalogue is used and its minimum order is shown.
+    - **Photos**: a written list in any of the languages (list to cart's photo reading, then the
+      same confirm steps; needs list to cart on) or a product or its pack (`photo_search`): the
+      same or closest products at the store. Photos are not kept.
+    - **AI search** (`smart_search`): "Ask RATION AI" in search turns "breakfast things under
+      100" or "something for dal tadka" into searches and filters of the store; results are real
+      products, labelled AI; the normal search is unchanged and is all there is when it is off.
+    - **Languages**: English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali,
+      Gujarati, Punjabi, Odia and Urdu, mixed speech and Latin-letter spellings included. The
+      customer picks the language (default: the phone's or browser's). Speech recognition and the
+      voice use that language; where the device has no voice for it, answers are shown only (it
+      says so once). The AI returns an English catalogue word plus the word as said, so search
+      (with the Telugu and Hindi words of section 19) finds it. The assistant's sentences around
+      the products are fixed templates per language (`packages/api/src/assistantLanguages.ts`,
+      English fallback); product names, sizes and prices always come from the database.
+    - **Speech** becomes text on the device (Android/iOS speech recognition through
+      expo-speech-recognition, on the phone itself where it has the language; the browser's speech
+      service on the website, typing where the browser cannot listen). The first use of the
+      microphone shows a one-line note saying so. **"Hey RATION"** is off by default; a customer
+      switches it on (app: Account > Shopping assistant; website: Account > Shopping assistant).
+      It listens only while the app or page is open and visible, stops when it goes to the
+      background, and nothing is sent until the phrase is heard.
+    - **Allowances**: voice ordering 120 uses a person a day, AI search 60, product photos 30
+      (editable on the card), and at most 12 requests a minute per person and feature for every
+      feature (`AI_TOO_FAST`).
+    - **Local model and Indian languages**: the models that fit the server PC (Gemma 3 4B, Qwen
+      3.5 4B) are much weaker at Indian languages than Gemini or Claude. For non-English requests
+      the assistant skips the local model when a stronger provider is on the route and set up,
+      and uses it only when it is the only one (test systems). In production route these three
+      features to Gemini or Claude (a paid key: free tiers may use what is sent to improve their
+      products). Check with `FEATURE=voice_order` / `FEATURE=smart_search` in the eval below.
 - **Providers and routes.** Each feature tries providers in the order on its card, then people do
   it by hand:
 
@@ -442,6 +489,8 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   | Anthropic Claude | paid | yes | for later |
 
   Starting routes: support drafts local → Gemini (Telugu and Hindi tickets skip the local model);
+  voice ordering and AI search local → Gemini (non-English requests skip the local model when
+  Gemini or Claude is set up); product photos Gemini;
   list to cart local → Gemini (photos skip the local model); bill reader Gemini; ask your data
   local → Gemini (an answer whose figures are not all in the reports goes to the next provider).
   A provider that is not set up, not running or gives a misshapen answer is skipped. The register
@@ -455,7 +504,8 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   slower. Models that can "think" first are asked to answer straight away.
 - **Every feature starts Off.** Modes: Off, **Admins only (testing)**, On. Each has an owner, a
   monthly budget in US$ (free providers cost 0), a success measure, what people do when it is off,
-  and a last-reviewed date. Each person may use a feature 30 times a day (agents and admins 200).
+  and a last-reviewed date. Each person may use a feature 30 times a day (agents and admins 200)
+  unless its card sets another number, and never more than 12 times a minute.
 - **What is kept.**
   - Every suggestion is recorded in `ai_recommendations` with the provider, model, tokens, cost,
     time and the person's decision (accepted, edited, rejected).
@@ -505,6 +555,10 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   whenever a real suggestion was wrong.
 - **Turning a feature on**: set an owner and budget, check the route, switch it to **Admins only**,
   try it, then **On**. Switch it Off any time; people carry on by hand.
+- **The shopping assistant needs new app builds**: expo-speech-recognition and expo-speech are
+  native code. Build new Android and iOS apps (EAS) before switching voice ordering on for app
+  customers; older builds hide the microphone and offer typing (and updates sent over the air to
+  them do the same). The website needs only the new deploy.
 - **Before real customers**: features that see customer data (support tickets, customers' shopping
   lists) must use the local model or a paid key, not the free Gemini tier. Move them on their cards
   (remove Gemini from the route, or set a paid key and `GEMINI_PRICES`).

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useAiFeature } from "@/components/ai";
 import { Button, Card, Spinner, TextField, formatDate } from "@/components/ui";
 import { launchApi, profileApi, queryKeys } from "@/lib/api";
 import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
@@ -113,6 +114,7 @@ function AddPhone({ onAdded }: { onAdded: () => void }) {
 }
 
 export default function AccountPage() {
+  const assistantOn = useAiFeature("voice_order");
   const router = useRouter();
   const { status, profile, signOut, refreshProfile } = useAuth();
   const userId = useAuth((s) => s.session?.user.id ?? "");
@@ -153,6 +155,7 @@ export default function AccountPage() {
           <Link href="/account/plan" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Monthly ration plan</Link>
           <Link href="/help" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Your help requests</Link>
           <Link href="/account/memory" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">What RATION remembers</Link>
+          {assistantOn ? <Link href="/account/assistant" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Shopping assistant</Link> : null}
           <Link href="/contact" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Help and support</Link>
           <Button variant="ghost" onClick={() => signOut().then(() => router.replace("/"))}>Log out</Button>
         </div>

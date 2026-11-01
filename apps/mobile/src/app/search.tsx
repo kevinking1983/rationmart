@@ -3,18 +3,30 @@ import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { assistantLanguage, describeAiError } from "@ration/api";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
+import { AiResults } from "@/components/assistant/AiResults";
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
 import { analytics } from "@/lib/analytics";
+import { aiApi, useAiFeature } from "@/lib/api/ai";
 import { catalogApi } from "@/lib/api/catalog";
 import { useLocalNames } from "@/lib/api/usp";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { goBack } from "@/lib/nav";
+import { pickPhoto } from "@/lib/photo";
+import { askMicrophone, canListen, listen } from "@/lib/speech";
+import { MicNotice } from "@/components/assistant/MicNotice";
+import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
+
+/** An AI search or product-photo answer shown above the normal results. */
+type AiAnswer = { id: string | null; note: string; ids: string[]; searches?: string[]; used: boolean };
+/** A request in words ("breakfast things under 100") rather than an item name. */
+const looksLikeRequest = (q: string) => q.split(/\s+/).length >= 3 || /\d/.test(q);
 
 const SUGGESTIONS = ["Milk", "Bread", "Atta", "Rice", "Eggs", "Chips", "Onion", "Juice"];
 
@@ -32,6 +44,91 @@ export default function SearchScreen() {
   }, [text]);
 
   const bottomSpace = useCartBarSpace();
+  // AI search, voice and product photos (each only when its AI feature is open to this customer).
+  const smartOn = useAiFeature("smart_search");
+  const photoOn = useAiFeature("photo_search");
+  const voiceOn = useAiFeature("voice_order") && canListen();
+  const lang = useAssistantLang();
+  const takeMic = useMicBusy((st) => st.take);
+  const [ai, setAi] = useState<AiAnswer | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const runAi = async (work: () => Promise<AiAnswer>) => {
+    setAiBusy(true);
+    setAiError(null);
+    try {
+      setAi(await work());
+    } catch (e) {
+      // The normal search below carries on as it is.
+      setAiError(`${describeAiError(e)} Showing the normal search.`);
+    } finally {
+      setAiBusy(false);
+    }
+  };
+  const askAi = () =>
+    runAi(async () => {
+      const r = await aiApi.smartSearch(storeId, debounced, lang);
+      return { id: r.recommendation_id, note: r.output.note, ids: r.output.product_ids, searches: r.output.searches, used: false };
+    });
+  const photoSearch = async () => {
+    try {
+      const picked = await pickPhoto("camera", "RATION needs it to find the product in your photo.");
+      if (!picked) return;
+      await runAi(async () => {
+        const r = await aiApi.photoSearch(storeId, { media_type: picked.media_type, data: picked.data }, lang);
+        return { id: r.recommendation_id, note: r.output.what, ids: r.output.product_ids, used: false };
+      });
+    } catch (e) {
+      setAiError(describeAiError(e));
+    }
+  };
+  const dropAi = (decision: "rejected" | null) => {
+    if (ai?.id && !ai.used && decision) void aiApi.decide(ai.id, decision).catch(() => {});
+    setAi(null);
+  };
+  const usedAi = () => {
+    if (ai?.id && !ai.used) void aiApi.decide(ai.id, "accepted").catch(() => {});
+    if (ai) setAi({ ...ai, used: true });
+  };
+  // Speak a search: the phone turns it into text in the assistant's language; nothing else.
+  const [micNotice, setMicNotice] = useState(false);
+  const dictate = async () => {
+    if (!useVoice.getState().micNoticeSeen) return setMicNotice(true);
+    if (listening || !(await askMicrophone())) return;
+    const release = takeMic();
+    setListening(true);
+    let finished = false;
+    let stop: (() => void) | null = null;
+    stop = listen({
+      locale: assistantLanguage(lang).locale,
+      onText: (t, final) => {
+        setText(t);
+        if (final) done();
+      },
+      onEnd: () => done(),
+      onError: () => done(),
+    });
+    function done() {
+      if (finished) return;
+      finished = true;
+      stop?.();
+      release();
+      setListening(false);
+    }
+  };
+  const aiCard = ai ? (
+    <View style={{ padding: spacing.lg }}>
+      <AiResults storeId={storeId} note={ai.note} ids={ai.ids} searches={ai.searches} onSearch={(t) => { dropAi(null); setText(t); }} onAdded={usedAi} onReject={() => dropAi("rejected")} />
+    </View>
+  ) : null;
+  const aiBar = smartOn && storeId && debounced.length >= 2 && !ai ? (
+    <Pressable onPress={() => void askAi()} disabled={aiBusy} style={[styles.askAi, looksLikeRequest(debounced) && styles.askAiStrong]} accessibilityRole="button" accessibilityLabel={`Ask RATION AI: ${debounced}`} accessibilityHint="AI turns your words into searches of this store">
+      <Ionicons name="sparkles-outline" size={18} color={colors.goldText} />
+      <Typography variant="label" style={{ flex: 1 }} numberOfLines={1}>Ask RATION AI: “{debounced}”</Typography>
+      {aiBusy ? <ActivityIndicator color={colors.primary} /> : null}
+    </Pressable>
+  ) : null;
   const results = useQuery({
     queryKey: queryKeys.search(storeId, debounced),
     queryFn: () => catalogApi.search(storeId, debounced),
@@ -63,14 +160,34 @@ export default function SearchScreen() {
             accessibilityLabel="Search products"
           />
           {text ? (
-            <Pressable onPress={() => setText("")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
+            <Pressable onPress={() => { setText(""); dropAi(null); }} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
               <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+            </Pressable>
+          ) : null}
+          {voiceOn ? (
+            <Pressable onPress={() => void dictate()} hitSlop={10} accessibilityRole="button" accessibilityLabel={listening ? "Listening" : "Search by voice"} accessibilityState={{ busy: listening }}>
+              <Ionicons name={listening ? "mic" : "mic-outline"} size={22} color={listening ? colors.danger : colors.primary} />
+            </Pressable>
+          ) : null}
+          {photoOn && storeId ? (
+            <Pressable onPress={() => void photoSearch()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Find a product from a photo">
+              <Ionicons name="camera-outline" size={22} color={colors.primary} />
             </Pressable>
           ) : null}
         </View>
       </View>
+      {micNotice ? (
+        <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }}>
+          <MicNotice onOk={() => { useVoice.getState().setMicNoticeSeen(); setMicNotice(false); void dictate(); }} onCancel={() => setMicNotice(false)} />
+        </View>
+      ) : null}
+      {aiBar}
+      {aiError ? <Typography variant="caption" tone="danger" style={{ paddingHorizontal: spacing.lg }} accessibilityLiveRegion="polite">{aiError}</Typography> : null}
+      {aiBusy && !aiBar ? <ActivityIndicator color={colors.primary} accessibilityLabel="Looking at your photo" /> : null}
 
-      {debounced.length < 2 ? (
+      {debounced.length < 2 && ai ? (
+        <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace }}>{aiCard}</ScrollView>
+      ) : debounced.length < 2 ? (
         <View style={styles.suggestions}>
           <Typography variant="label" tone="muted">POPULAR SEARCHES</Typography>
           <View style={styles.chips}>
@@ -103,6 +220,7 @@ export default function SearchScreen() {
           ItemSeparatorComponent={() => <View style={styles.sep} />}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: bottomSpace }}
+          ListHeaderComponent={aiCard}
           ListEmptyComponent={
             <View style={styles.empty}>
               <Typography variant="heading" center>No results for “{debounced}”</Typography>
@@ -124,5 +242,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 40, justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   sep: { height: 1, backgroundColor: colors.divider },
+  askAi: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  askAiStrong: { borderColor: colors.accent, backgroundColor: colors.accentTint },
   empty: { marginTop: spacing.xxxl, padding: spacing.lg, gap: spacing.sm, alignItems: "center" },
 });

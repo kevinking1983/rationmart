@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { UpdateNotice, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
+import { WakeListener } from "@/components/assistant/WakeListener";
 import { colors } from "@/constants/theme";
 import { registerForPush, useNotificationTaps } from "@/lib/push";
 import { queryClient } from "@/lib/query";
@@ -61,6 +62,7 @@ export default function RootLayout() {
             <Stack.Screen name="account" />
             <Stack.Screen name="photo-order" />
             <Stack.Screen name="list" />
+            <Stack.Screen name="assistant" />
           </Stack.Protected>
           <Stack.Protected guard={status === "signed_out"}>
             <Stack.Screen name="(auth)" />
@@ -68,6 +70,8 @@ export default function RootLayout() {
           <Stack.Screen name="payment" />
         </Stack>
         {update.need === "available" && update.status ? <UpdateNotice status={update.status} /> : null}
+        {/* "Hey RATION": only when the customer switched it on, and only while the app is on screen. */}
+        {status === "signed_in" ? <WakeListener /> : null}
       </QueryClientProvider>
     </SafeAreaProvider>
   );

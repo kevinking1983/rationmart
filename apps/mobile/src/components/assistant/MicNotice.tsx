@@ -1,0 +1,24 @@
+import { StyleSheet, View } from "react-native";
+
+import { Button, Typography } from "@/components/ui";
+import { colors, radius, spacing } from "@/constants/theme";
+
+/** Shown once, before the microphone is first used (DPDP: say how speech becomes text). */
+export const MIC_NOTICE = "Your phone's speech service turns your voice into text (on the phone itself where it can); RATION gets only the words.";
+
+export function MicNotice({ onOk, onCancel }: { onOk: () => void; onCancel: () => void }) {
+  return (
+    <View style={styles.box} accessibilityLiveRegion="polite">
+      <Typography variant="caption">{MIC_NOTICE}</Typography>
+      <View style={styles.row}>
+        <Button title="OK, talk" size="sm" onPress={onOk} />
+        <Button title="Type instead" size="sm" variant="ghost" onPress={onCancel} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { gap: spacing.xs, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.infoTint },
+  row: { flexDirection: "row", gap: spacing.sm },
+});

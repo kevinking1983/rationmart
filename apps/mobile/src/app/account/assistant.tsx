@@ -1,0 +1,82 @@
+import { assistantLanguage } from "@ration/api";
+import { Stack } from "expo-router";
+import { useState } from "react";
+import { Alert, ScrollView, StyleSheet, Switch, View } from "react-native";
+
+import { LanguagePicker } from "@/components/assistant/LanguagePicker";
+import { Button, Typography } from "@/components/ui";
+import { colors, radius, spacing } from "@/constants/theme";
+import { askMicrophone, canListen } from "@/lib/speech";
+import { useAssistantLang, useVoice } from "@/stores/voice";
+
+/** The shopping assistant's settings on this phone: language, speaking aloud and "Hey RATION". */
+export default function AssistantSettingsScreen() {
+  const lang = useAssistantLang();
+  const followsPhone = useVoice((s) => s.lang === null);
+  const setLang = useVoice((s) => s.setLang);
+  const wake = useVoice((s) => s.wake);
+  const setWake = useVoice((s) => s.setWake);
+  const speak = useVoice((s) => s.speak);
+  const setSpeak = useVoice((s) => s.setSpeak);
+  const [picker, setPicker] = useState(false);
+  const language = assistantLanguage(lang);
+
+  const switchWake = async (on: boolean) => {
+    if (!on) return setWake(false);
+    if (!canListen()) {
+      Alert.alert("Not on this version", "Update the RATION app to use your voice.");
+      return;
+    }
+    if (!(await askMicrophone())) {
+      Alert.alert("Microphone not allowed", "Allow the microphone for RATION in your phone's settings to use Hey RATION.");
+      return;
+    }
+    // The text below says how speech becomes text; switching on counts as seeing the first-use note.
+    useVoice.getState().setMicNoticeSeen();
+    setWake(true);
+  };
+
+  return (
+    <ScrollView contentContainerStyle={styles.scroll}>
+      <Stack.Screen options={{ title: "Shopping assistant" }} />
+      <View style={styles.card}>
+        <Typography variant="heading">Language</Typography>
+        <Typography variant="caption" tone="muted">The assistant listens, speaks and asks in this language, and you can mix in English. Product names and prices stay as the store lists them.</Typography>
+        <Button title={`${language.native} (${followsPhone ? "same as my phone" : language.name})`} variant="secondary" onPress={() => setPicker(true)} accessibilityLabel={`Language: ${language.name}. Change`} />
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Speak answers aloud</Typography>
+          <Switch value={speak} onValueChange={setSpeak} accessibilityLabel="Speak answers aloud" />
+        </View>
+        <Typography variant="caption" tone="muted">Everything is also shown on screen. If your phone has no voice for your language, answers are shown only.</Typography>
+      </View>
+
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>“Hey RATION”</Typography>
+          <Switch value={wake} onValueChange={(v) => void switchWake(v)} accessibilityLabel="Hey RATION" accessibilityHint="Listen for Hey RATION while the app is open" />
+        </View>
+        <Typography variant="caption" tone="muted">
+          Off unless you switch it on. When on, RATION listens for “Hey RATION” only while the app is open on your screen, and stops as soon as you leave the app or lock the phone. It uses the microphone and more battery while it waits. Nothing you say is sent to RATION until you say “Hey RATION”.
+        </Typography>
+        <Typography variant="caption" tone="muted">On some phones you may hear a short sound each time listening restarts.</Typography>
+      </View>
+
+      <View style={styles.card}>
+        <Typography variant="heading">Your privacy</Typography>
+        <Typography variant="caption" tone="muted">
+          Your phone turns your speech into text, on the phone itself where it can; for some languages its own speech service (Google or Apple) does it. RATION&apos;s AI then reads the words to find items; leave out phone numbers and addresses. Photos are read and not kept. The conversation stays on this phone. You decide what goes in your cart.
+        </Typography>
+      </View>
+      <LanguagePicker visible={picker} value={lang} followsPhone={followsPhone} onChoose={setLang} onClose={() => setPicker(false)} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { padding: spacing.lg, gap: spacing.lg },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+});

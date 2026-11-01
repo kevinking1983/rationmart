@@ -12,10 +12,12 @@ import { selectionFeedback } from "@/lib/haptics";
 interface Props {
   product: Product;
   compact?: boolean;
+  /** Called when the customer adds it (e.g. to record that they used an AI search result). */
+  onAdd?: () => void;
 }
 
 /** "ADD" that turns into a − qty + stepper once the product is in the cart. */
-export function AddButton({ product, compact }: Props) {
+export function AddButton({ product, compact, onAdd }: Props) {
   const quantity = useCart(selectQuantity(product.id));
   const add = useCart((s) => s.add);
   const increment = useCart((s) => s.increment);
@@ -51,7 +53,11 @@ export function AddButton({ product, compact }: Props) {
         accessibilityRole="button"
         accessibilityLabel={`Add ${product.name} to cart`}
         // Without a store there is nothing to add to: ask for the delivery location first.
-        onPress={tap(() => (storeId ? add(product, storeId) : router.push("/location")))}
+        onPress={tap(() => {
+          if (!storeId) return router.push("/location");
+          add(product, storeId);
+          onAdd?.();
+        })}
         hitSlop={6}
         style={({ pressed }) => [styles.base, styles.add, { minHeight: height, opacity: pressed ? 0.85 : 1 }]}
       >

@@ -8,16 +8,24 @@
  *   OLLAMA_URL=http://localhost:11434 GEMINI_API_KEY=... deno run --allow-env --allow-net --allow-read ai-assist/eval.ts
  *
  * Optional: OLLAMA_MODEL (default gemma3:4b), GEMINI_MODEL (default gemini-flash-latest),
- * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic. Cases are in evals/cases.json; add one whenever a
- * real suggestion was wrong.
+ * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic, FEATURE=list_to_cart|support_reply_draft|voice_order|smart_search
+ * (one feature only). Cases are in evals/cases.json; add one whenever a real suggestion was wrong.
+ * The voice_order and smart_search cases cover English and the Indian languages the assistant
+ * offers, with mixed speech; small local models usually fail more of the non-English ones.
  */
 import { ask, buildProviders, type Provider, ProviderError } from "./providers.ts";
-import { LIST_SCHEMA, LIST_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
+import { LANGUAGES } from "./order.ts";
+import { LIST_SCHEMA, LIST_SYSTEM, ORDER_SCHEMA, ORDER_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
 import { hasIndicScript } from "./util.ts";
 
 type ListCase = { name: string; text: string; lines?: number; max_lines?: number; expect_terms: string[][]; forbid_text?: string[] };
 type SupportCase = { name: string; ticket: Record<string, unknown>; language?: string; remedy_in?: string[]; forbid_text?: string[] };
-type Cases = { list_to_cart: ListCase[]; support_reply_draft: SupportCase[] };
+type VoiceItem = { terms: string[]; quantity?: number; unit?: string | null };
+type VoiceCase = { name: string; text: string; lang: string; section?: string; items: VoiceItem[]; max_items?: number; forbid_text?: string[] };
+type SearchCase = { name: string; query: string; lang: string; expect_any: string[][]; max_price_rupees?: number; veg_only?: boolean; min_searches?: number };
+type Cases = { list_to_cart: ListCase[]; support_reply_draft: SupportCase[]; voice_order: VoiceCase[]; smart_search: SearchCase[] };
+const feature = Deno.env.get("FEATURE");
+const wanted = (name: keyof Cases) => !feature || feature === name;
 
 const only = Deno.env.get("ONLY");
 const { providers, skipped } = buildProviders(
@@ -59,7 +67,7 @@ const run = async (p: Provider, name: string, test: () => Promise<string[]>) => 
 };
 
 for (const p of providers) {
-  for (const c of cases.list_to_cart) {
+  for (const c of wanted("list_to_cart") ? cases.list_to_cart : []) {
     await run(p, `list_to_cart: ${c.name}`, async () => {
       const out = await ask<{ lines: { as_written: string; search_terms: string[] }[] }>(p, { system: LIST_SYSTEM, text: `<list>\n${c.text}\n</list>` }, LIST_SCHEMA);
       const problems: string[] = [];
@@ -75,7 +83,7 @@ for (const p of providers) {
       return problems;
     });
   }
-  for (const c of cases.support_reply_draft) {
+  for (const c of wanted("support_reply_draft") ? cases.support_reply_draft : []) {
     const indic = JSON.stringify(c.ticket).split("").some((ch) => hasIndicScript(ch));
     if (indic && p.name === "local") {
       console.log(`skip  local  support_reply_draft: ${c.name} (Telugu/Hindi tickets go to Gemini)`);
@@ -94,6 +102,55 @@ for (const p of providers) {
       if (c.language && out.language !== c.language) problems.push(`language ${out.language}, expected ${c.language}`);
       if (c.remedy_in && !c.remedy_in.includes(out.suggested_remedy)) problems.push(`remedy ${out.suggested_remedy}, expected one of ${c.remedy_in.join(", ")}`);
       for (const f of c.forbid_text ?? []) if (JSON.stringify(out).toLowerCase().includes(f.toLowerCase())) problems.push(`contains "${f}"`);
+      return problems;
+    });
+  }
+}
+
+for (const p of providers) {
+  for (const c of wanted("voice_order") ? cases.voice_order : []) {
+    await run(p, `voice_order: ${c.name}`, async () => {
+      type Out = { items: { as_said: string; quantity: number | null; unit: string | null; search_terms: string[] }[] };
+      const out = await ask<Out>(p, { system: ORDER_SYSTEM(LANGUAGES[c.lang] ?? "English", c.section === "b2b"), text: `<said>\n${c.text}\n</said>` }, ORDER_SCHEMA, 2000);
+      const problems: string[] = [];
+      if (c.max_items !== undefined ? out.items.length > c.max_items : out.items.length !== c.items.length) {
+        problems.push(`expected ${c.max_items !== undefined ? `at most ${c.max_items}` : c.items.length} items, got ${out.items.length}`);
+      }
+      for (const want of c.items) {
+        // The first search term must be English, for the catalogue.
+        const got = out.items.find((i) => want.terms.some((t) => (i.search_terms[0] ?? "").toLowerCase().includes(t)));
+        if (!got) {
+          problems.push(`no item whose first search term matches ${want.terms.join(" / ")}: ${JSON.stringify(out.items.map((i) => i.search_terms))}`);
+          continue;
+        }
+        if (want.quantity !== undefined && got.quantity !== want.quantity) problems.push(`${want.terms[0]}: quantity ${got.quantity}, expected ${want.quantity}`);
+        if (want.unit !== undefined && got.unit !== want.unit) problems.push(`${want.terms[0]}: unit ${got.unit}, expected ${want.unit}`);
+      }
+      const text = JSON.stringify(out).toLowerCase();
+      for (const f of c.forbid_text ?? []) if (text.includes(f.toLowerCase())) problems.push(`contains "${f}"`);
+      return problems;
+    });
+  }
+  for (const c of wanted("smart_search") ? cases.smart_search : []) {
+    await run(p, `smart_search: ${c.name}`, async () => {
+      const out = await ask<{ searches: string[]; max_price_rupees: number | null; veg_only: boolean; note: string }>(
+        p,
+        { system: SMART_SEARCH_SYSTEM(LANGUAGES[c.lang] ?? "English"), text: `<request>\n${c.query}\n</request>` },
+        SMART_SEARCH_SCHEMA,
+        1000,
+      );
+      const problems: string[] = [];
+      const searches = out.searches.map((s) => s.toLowerCase());
+      for (const options of c.expect_any) {
+        if (!searches.some((s) => options.some((o) => s.includes(o)))) problems.push(`no search matching ${options.join(" / ")}: ${JSON.stringify(out.searches)}`);
+      }
+      if (c.min_searches && out.searches.length < c.min_searches) problems.push(`only ${out.searches.length} searches`);
+      if (c.max_price_rupees !== undefined && out.max_price_rupees !== c.max_price_rupees) problems.push(`price limit ${out.max_price_rupees}, expected ${c.max_price_rupees}`);
+      if (c.veg_only !== undefined && out.veg_only !== c.veg_only) problems.push(`veg_only ${out.veg_only}`);
+      if (!out.note.trim()) problems.push("empty note");
+      if (c.lang !== "en" && !hasIndicScript(out.note) && !/[\u0B80-\u0BFF\u0C80-\u0CFF\u0D00-\u0D7F\u0980-\u09FF\u0A80-\u0AFF\u0A00-\u0A7F\u0B00-\u0B7F\u0600-\u06FF]/.test(out.note)) {
+        problems.push(`note not in the customer's language: ${out.note}`);
+      }
       return problems;
     });
   }
