@@ -1,14 +1,1083 @@
 {
   "made_by": "ai/finetune/make_data.mjs",
   "seed": 20261101,
-  "feature": "voice_order",
+  "features": {
+    "assistant": {
+      "label": "Shopping assistant (voice ordering): intent and slots",
+      "card": "Voice ordering",
+      "production_feature": "voice_order",
+      "scorer": "assistant",
+      "max_tokens": 2000,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "add_items",
+              "change_cart",
+              "reorder",
+              "recipe",
+              "budget_basket",
+              "substitute",
+              "search",
+              "price",
+              "availability",
+              "cheaper_option",
+              "brands_sizes",
+              "veg_check",
+              "freshness",
+              "track_order",
+              "cancel_order",
+              "order_history",
+              "rate_order",
+              "report_problem",
+              "wallet_balance",
+              "refund_status",
+              "offers",
+              "apply_coupon",
+              "choose_address",
+              "delivery_fee",
+              "store_hours",
+              "delivery_area",
+              "substitution_preference",
+              "notify_me",
+              "pairing",
+              "help",
+              "change_language",
+              "checkout",
+              "shop_catalogue",
+              "small_talk",
+              "unknown"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "as_said": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "kg",
+                        "g",
+                        "l",
+                        "ml",
+                        "piece",
+                        "dozen",
+                        "pack"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "search_terms": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "as_said",
+                "quantity",
+                "unit",
+                "search_terms"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "search": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slots": {
+            "type": "object",
+            "properties": {
+              "cart_action": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "set",
+                      "remove"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "order_ref": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "last",
+                      "number",
+                      "monthly_list"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "order_number": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dish": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "servings": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "amount_rupees": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "day",
+                      "week",
+                      "month"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "people": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "problem": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "damaged",
+                      "wrong_item",
+                      "late",
+                      "quality",
+                      "other"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "rating": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "coupon_code": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "address_hint": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "payment_method": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "online",
+                      "cod",
+                      "wallet"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "substitution": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "call_me",
+                      "replace_similar",
+                      "remove"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "help_topic": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "how_to_pay",
+                      "cash_on_delivery",
+                      "returns",
+                      "delivery_time",
+                      "contact",
+                      "assistant"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "language": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "te",
+                      "hi",
+                      "ta",
+                      "kn",
+                      "ml",
+                      "mr",
+                      "bn",
+                      "gu",
+                      "pa",
+                      "or",
+                      "ur"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "cart_action",
+              "order_ref",
+              "order_number",
+              "dish",
+              "servings",
+              "amount_rupees",
+              "period",
+              "people",
+              "problem",
+              "rating",
+              "coupon_code",
+              "address_hint",
+              "payment_method",
+              "substitution",
+              "help_topic",
+              "language"
+            ],
+            "additionalProperties": false
+          },
+          "unclear": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent",
+          "items",
+          "search",
+          "slots",
+          "unclear"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 2400,
+        "test": 306,
+        "test_from_evals": 136
+      },
+      "train_by_group": {
+        "en": 765,
+        "te_latn": 605,
+        "hi_deva": 226,
+        "hi_latn": 555,
+        "te_telu": 249
+      },
+      "test_by_group": {
+        "en": 105,
+        "hi_latn": 75,
+        "hi_deva": 15,
+        "te_latn": 71,
+        "te_telu": 21,
+        "ta": 3,
+        "kn": 2,
+        "ml": 2,
+        "mr": 2,
+        "bn": 2,
+        "gu": 2,
+        "pa": 2,
+        "or": 2,
+        "ur": 2
+      },
+      "train_by_kind": {
+        "plain": 2159,
+        "wake_mid": 19,
+        "wholesale": 154,
+        "unclear": 29,
+        "injection": 29,
+        "number": 10
+      },
+      "test_by_kind": {
+        "eval": 132,
+        "wholesale": 9,
+        "plain": 145,
+        "wake_mid": 3,
+        "number": 3,
+        "injection": 10,
+        "unclear": 4
+      },
+      "train_by_intent": {
+        "price": 70,
+        "add_items": 1005,
+        "pairing": 46,
+        "report_problem": 59,
+        "veg_check": 41,
+        "change_language": 43,
+        "delivery_fee": 37,
+        "change_cart": 55,
+        "budget_basket": 45,
+        "reorder": 64,
+        "checkout": 45,
+        "brands_sizes": 51,
+        "offers": 26,
+        "help": 39,
+        "cancel_order": 34,
+        "notify_me": 47,
+        "recipe": 42,
+        "order_history": 26,
+        "track_order": 46,
+        "substitute": 50,
+        "small_talk": 31,
+        "rate_order": 41,
+        "freshness": 55,
+        "wallet_balance": 28,
+        "unknown": 27,
+        "cheaper_option": 38,
+        "store_hours": 20,
+        "shop_catalogue": 24,
+        "refund_status": 27,
+        "apply_coupon": 38,
+        "delivery_area": 42,
+        "choose_address": 34,
+        "search": 40,
+        "availability": 56,
+        "substitution_preference": 28
+      },
+      "test_by_intent": {
+        "add_items": 73,
+        "change_cart": 6,
+        "reorder": 8,
+        "recipe": 6,
+        "budget_basket": 7,
+        "substitute": 3,
+        "search": 7,
+        "price": 8,
+        "availability": 5,
+        "cheaper_option": 5,
+        "brands_sizes": 6,
+        "veg_check": 10,
+        "freshness": 6,
+        "track_order": 10,
+        "cancel_order": 7,
+        "order_history": 6,
+        "rate_order": 5,
+        "report_problem": 5,
+        "wallet_balance": 10,
+        "refund_status": 5,
+        "offers": 7,
+        "apply_coupon": 11,
+        "choose_address": 6,
+        "delivery_fee": 9,
+        "store_hours": 6,
+        "delivery_area": 4,
+        "substitution_preference": 3,
+        "notify_me": 8,
+        "pairing": 8,
+        "help": 13,
+        "change_language": 11,
+        "checkout": 6,
+        "shop_catalogue": 1,
+        "small_talk": 6,
+        "unknown": 9
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)",
+        "hi_deva": "Hindi (Devanagari)",
+        "te_telu": "Telugu (Telugu script)",
+        "ta_taml": "Tamil (Tamil script)",
+        "kn_knda": "Kannada (Kannada script)"
+      }
+    },
+    "smart_search": {
+      "label": "AI search: a request becomes catalogue searches",
+      "card": "AI search",
+      "production_feature": "smart_search",
+      "scorer": "smart_search",
+      "max_tokens": 1000,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "searches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "max_price_rupees": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "veg_only": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "searches",
+          "max_price_rupees",
+          "veg_only",
+          "note"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 500,
+        "test": 50,
+        "test_from_evals": 5
+      },
+      "train_by_group": {
+        "te_latn": 112,
+        "hi_deva": 53,
+        "en": 168,
+        "hi_latn": 107,
+        "te_telu": 60
+      },
+      "test_by_group": {
+        "en": 20,
+        "hi_latn": 13,
+        "te_telu": 6,
+        "ta": 1,
+        "hi_deva": 3,
+        "te_latn": 7
+      },
+      "train_by_kind": {
+        "biryani": 17,
+        "dry_fruit_gift": 9,
+        "cleaning": 15,
+        "pasta": 15,
+        "one_item": 188,
+        "fasting": 9,
+        "fish_fry": 11,
+        "upma": 11,
+        "party_snacks": 19,
+        "breakfast": 18,
+        "cold_remedy": 11,
+        "festival_sweets": 14,
+        "weekly_veg": 12,
+        "tiffin": 16,
+        "summer_drinks": 12,
+        "dal_tadka": 12,
+        "baking": 12,
+        "sambar": 10,
+        "tea_time": 12,
+        "healthy_snacks": 10,
+        "dosa": 10,
+        "chicken_curry": 9,
+        "bath": 11,
+        "fruits": 11,
+        "pooja": 14,
+        "paneer_dinner": 12
+      },
+      "test_by_kind": {
+        "eval": 5,
+        "one_item": 18,
+        "party_snacks": 3,
+        "pooja": 2,
+        "cold_remedy": 2,
+        "chicken_curry": 1,
+        "paneer_dinner": 1,
+        "tiffin": 1,
+        "pasta": 2,
+        "healthy_snacks": 1,
+        "weekly_veg": 3,
+        "fasting": 2,
+        "sambar": 1,
+        "breakfast": 3,
+        "fruits": 2,
+        "festival_sweets": 1,
+        "tea_time": 1,
+        "bath": 1
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)",
+        "hi_deva": "Hindi (Devanagari)",
+        "te_telu": "Telugu (Telugu script)",
+        "ta_taml": "Tamil (Tamil script)",
+        "kn_knda": "Kannada (Kannada script)"
+      }
+    },
+    "list_to_cart": {
+      "label": "Shopping list to cart (typed lines the fixed rules could not match)",
+      "card": "Shopping list to cart",
+      "production_feature": "list_to_cart",
+      "scorer": "list_to_cart",
+      "max_tokens": 3000,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "as_written": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "search_terms": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "as_written",
+                "quantity",
+                "unit",
+                "search_terms"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "unreadable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "lines",
+          "unreadable"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 450,
+        "test": 50,
+        "test_from_evals": 7
+      },
+      "train_by_group": {
+        "kn_knda": 36,
+        "ta_taml": 37,
+        "en": 95,
+        "te_latn": 92,
+        "hi_deva": 55,
+        "te_telu": 57,
+        "hi_latn": 78
+      },
+      "test_by_group": {
+        "en": 15,
+        "te_latn": 8,
+        "te_telu": 6,
+        "hi_deva": 6,
+        "ta_taml": 3,
+        "other": 1,
+        "hi_latn": 8,
+        "kn_knda": 3
+      },
+      "train_by_kind": {
+        "plain": 385,
+        "injection": 5,
+        "unreadable": 60
+      },
+      "test_by_kind": {
+        "eval": 7,
+        "plain": 36,
+        "unreadable": 3,
+        "injection": 4
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)",
+        "hi_deva": "Hindi (Devanagari)",
+        "te_telu": "Telugu (Telugu script)",
+        "ta_taml": "Tamil (Tamil script)",
+        "kn_knda": "Kannada (Kannada script)"
+      }
+    },
+    "support_reply_draft": {
+      "label": "Support reply drafts (English, Hindi and Telugu in Latin letters)",
+      "card": "Support reply drafts",
+      "production_feature": "support_reply_draft",
+      "scorer": "support_reply_draft",
+      "max_tokens": 3000,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reply": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "te",
+              "hi",
+              "other"
+            ]
+          },
+          "suggested_remedy": {
+            "type": "string",
+            "enum": [
+              "none",
+              "refund",
+              "credit",
+              "replacement",
+              "redelivery",
+              "escalate"
+            ]
+          },
+          "remedy_reason": {
+            "type": "string"
+          },
+          "check_before_sending": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "reply",
+          "language",
+          "suggested_remedy",
+          "remedy_reason",
+          "check_before_sending"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 400,
+        "test": 40,
+        "test_from_evals": 2
+      },
+      "train_by_group": {
+        "hi_latn": 118,
+        "en": 191,
+        "te_latn": 91
+      },
+      "test_by_group": {
+        "en": 21,
+        "hi_latn": 9,
+        "te_latn": 10
+      },
+      "train_by_kind": {
+        "freshness": 21,
+        "late_delivery": 52,
+        "injection": 16,
+        "rider_behaviour": 17,
+        "damaged_item": 55,
+        "missing_item": 73,
+        "payment": 35,
+        "wrong_item": 34,
+        "other": 20,
+        "refund_status": 27,
+        "quality": 41,
+        "shop_issue": 9
+      },
+      "test_by_kind": {
+        "eval": 2,
+        "damaged_item": 5,
+        "late_delivery": 6,
+        "missing_item": 6,
+        "freshness": 3,
+        "shop_issue": 1,
+        "wrong_item": 6,
+        "refund_status": 5,
+        "injection": 2,
+        "quality": 1,
+        "rider_behaviour": 2,
+        "other": 1
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)"
+      }
+    },
+    "ask_data": {
+      "label": "Ask your data: which reports answer a question",
+      "card": "Ask your data",
+      "production_feature": "ask_data",
+      "scorer": "ask_data_plan",
+      "max_tokens": 1500,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "enum": [
+                    "margin_report",
+                    "stock_health",
+                    "unmet_demand",
+                    "control_room"
+                  ]
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "days": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "from",
+                "to",
+                "days"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "reports"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 350,
+        "test": 40,
+        "test_from_evals": 0
+      },
+      "train_by_group": {
+        "en": 255,
+        "te_latn": 51,
+        "hi_latn": 44
+      },
+      "test_by_group": {
+        "en": 30,
+        "hi_latn": 7,
+        "te_latn": 3
+      },
+      "train_by_kind": {
+        "control": 10,
+        "margin_all": 33,
+        "longest_out": 35,
+        "top_store": 42,
+        "searches": 23,
+        "wanted_out": 25,
+        "checkouts": 24,
+        "in_stock": 16,
+        "waste": 29,
+        "sales_and_waste": 9,
+        "lowest_margin": 20,
+        "restock": 25,
+        "not_in_reports": 25,
+        "top_items": 34
+      },
+      "test_by_kind": {
+        "longest_out": 3,
+        "control": 1,
+        "searches": 6,
+        "margin_all": 5,
+        "top_store": 6,
+        "wanted_out": 2,
+        "not_in_reports": 4,
+        "sales_and_waste": 1,
+        "lowest_margin": 4,
+        "top_items": 2,
+        "restock": 1,
+        "waste": 4,
+        "checkouts": 1
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)"
+      }
+    },
+    "report_digest": {
+      "label": "Ask your data: the answer from the report summaries (digests)",
+      "card": "Ask your data",
+      "production_feature": "ask_data",
+      "scorer": "ask_data_answer",
+      "max_tokens": 3000,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string"
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "report": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value",
+                "report"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "reports_used": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "caveats": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "answer",
+          "figures",
+          "reports_used",
+          "caveats"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 350,
+        "test": 40,
+        "test_from_evals": 0
+      },
+      "train_by_group": {
+        "en": 350
+      },
+      "test_by_group": {
+        "en": 40
+      },
+      "train_by_kind": {
+        "control": 29,
+        "top_items_empty": 2,
+        "longest_out": 26,
+        "not_in_reports": 22,
+        "wanted_out": 14,
+        "searches": 27,
+        "in_stock": 21,
+        "waste": 22,
+        "wanted_out_empty": 2,
+        "waste_empty": 4,
+        "margin_all": 26,
+        "top_store": 29,
+        "top_items": 20,
+        "checkouts": 16,
+        "top_store_empty": 3,
+        "longest_out_empty": 3,
+        "in_stock_empty": 3,
+        "restock": 12,
+        "restock_empty": 2,
+        "sales_and_waste": 18,
+        "checkouts_empty": 4,
+        "lowest_margin": 22,
+        "sales_and_waste_empty": 5,
+        "control_empty": 7,
+        "margin_all_empty": 4,
+        "searches_empty": 3,
+        "not_in_reports_empty": 2,
+        "lowest_margin_empty": 2
+      },
+      "test_by_kind": {
+        "longest_out_empty": 2,
+        "sales_and_waste": 3,
+        "wanted_out": 1,
+        "searches": 5,
+        "in_stock": 5,
+        "lowest_margin": 3,
+        "control": 4,
+        "margin_all": 1,
+        "waste": 1,
+        "restock": 4,
+        "top_store": 2,
+        "not_in_reports": 3,
+        "sales_and_waste_empty": 1,
+        "margin_all_empty": 1,
+        "longest_out": 1,
+        "checkouts": 2,
+        "restock_empty": 1
+      },
+      "groups": {
+        "en": "English"
+      }
+    }
+  },
   "counts": {
-    "train": 4000,
-    "test": 300,
-    "test_from_evals": 19,
+    "train": 4450,
+    "test": 526,
     "review_samples": 100
   },
-  "groups": {
+  "group_labels": {
     "en": "English",
     "te": "Telugu",
     "hi": "Hindi",
@@ -24,215 +1093,62 @@
     "hi_latn": "Hindi-English (Latin letters)",
     "te_latn": "Telugu-English (Latin letters)",
     "hi_deva": "Hindi (Devanagari)",
-    "te_telu": "Telugu (Telugu script)"
-  },
-  "train_by_group": {
-    "te_telu": 412,
-    "te_latn": 1001,
-    "en": 1244,
-    "hi_deva": 404,
-    "hi_latn": 939
-  },
-  "train_by_kind": {
-    "plain": 3455,
-    "wholesale": 167,
-    "wake_mid": 53,
-    "unclear": 114,
-    "search": 88,
-    "other": 37,
-    "remove": 21,
-    "injection": 47,
-    "number": 18
-  },
-  "test_by_group": {
-    "en": 91,
-    "hi_latn": 64,
-    "hi_deva": 32,
-    "te_latn": 68,
-    "te_telu": 36,
-    "ta": 1,
-    "kn": 1,
-    "ml": 1,
-    "mr": 1,
-    "bn": 1,
-    "gu": 1,
-    "pa": 1,
-    "or": 1,
-    "ur": 1
-  },
-  "test_by_kind": {
-    "eval": 18,
-    "wholesale": 12,
-    "plain": 245,
-    "unclear": 7,
-    "remove": 1,
-    "search": 7,
-    "wake_mid": 6,
-    "injection": 4
-  },
-  "system_prompts": {
-    "41a176cc78861595ff53cbeb3a99cff302397aaf50d10ab6245b65135be9ce3f": {
-      "lang": "te",
-      "wholesale": false
-    },
-    "7d57988347e29f8353a77ac37a9def4ac42c9ccf5b298bd55ef2722dbe710311": {
-      "lang": "en",
-      "wholesale": false
-    },
-    "4ca25a65ad43850fd360e1a61725c41a3a6503be4c2026398dd1649d05e63980": {
-      "lang": "hi",
-      "wholesale": false
-    },
-    "08ed6f36acb0d9485ca483df63eb51a76715b2e464ee8afd17c3d891fa7f4451": {
-      "lang": "en",
-      "wholesale": true
-    },
-    "8f817f753af8156e8e0253d6412632cad798629dcfdfe40c544bb2c3af34cafe": {
-      "lang": "te",
-      "wholesale": true
-    },
-    "404e1819a915b81a6f337f7969467bf2328db74a2d6eb5667a69906e648400e7": {
-      "lang": "hi",
-      "wholesale": true
-    },
-    "cc35886fe6c7b1452dcc49d10d302c8f294d860845f85dee715996b219c36c59": {
-      "lang": "ta",
-      "wholesale": false
-    },
-    "24f9bfba56c3d40bcedfd10eab4b4890b6fa3c00160e56639b6a7348f2905576": {
-      "lang": "kn",
-      "wholesale": false
-    },
-    "d03f4d6c336c747fae18e0d8139fe52a032c57f7b4665fe383f5856dccf50b05": {
-      "lang": "ml",
-      "wholesale": false
-    },
-    "c769d6c016604961f85729fb945638b93721208622d5f156a4c11559d4b450dd": {
-      "lang": "mr",
-      "wholesale": false
-    },
-    "81f36abfba23a24ff5fb165441b9ba0edcfbb15859db7c5e8c352953ac264486": {
-      "lang": "bn",
-      "wholesale": false
-    },
-    "0356873a7b2da1e4d9b24dc9409635205f15f53b6da24e25cbd34a306aa83f22": {
-      "lang": "gu",
-      "wholesale": false
-    },
-    "7a19d4b3850491deaef3c786ae391889ded3e801e069a8cb11b64c6e45bd7954": {
-      "lang": "pa",
-      "wholesale": false
-    },
-    "44168d50e9f16deb606d8ac90cf5165217cbe3bd8c39bb3a6909cefedb0e216b": {
-      "lang": "or",
-      "wholesale": false
-    },
-    "c5787f3f57dff23b27cf490fec932d82b17eef7d0255c24568a2b62da110d0ba": {
-      "lang": "ur",
-      "wholesale": false
-    }
-  },
-  "order_schema": {
-    "type": "object",
-    "properties": {
-      "intent": {
-        "type": "string",
-        "enum": [
-          "add",
-          "search",
-          "other"
-        ]
-      },
-      "items": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "as_said": {
-              "type": "string"
-            },
-            "quantity": {
-              "anyOf": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "unit": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "kg",
-                    "g",
-                    "l",
-                    "ml",
-                    "piece",
-                    "dozen",
-                    "pack"
-                  ]
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "search_terms": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          "required": [
-            "as_said",
-            "quantity",
-            "unit",
-            "search_terms"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "search": {
-        "anyOf": [
-          {
-            "type": "string"
-          },
-          {
-            "type": "null"
-          }
-        ]
-      },
-      "unclear": {
-        "type": "array",
-        "items": {
-          "type": "string"
-        }
-      }
-    },
-    "required": [
-      "intent",
-      "items",
-      "search",
-      "unclear"
-    ],
-    "additionalProperties": false
+    "te_telu": "Telugu (Telugu script)",
+    "ta_taml": "Tamil (Tamil script)",
+    "kn_knda": "Kannada (Kannada script)"
   },
   "files": {
-    "train.jsonl": {
-      "sha256": "8f953e4a8fe03919a5a6d5d291f2e1db01bd8b7d7f3adf8d031780b710b1e37d",
-      "bytes": 8356088
+    "assistant/train.jsonl": {
+      "sha256": "675f9c0a3a10402e0b0757d74ca1324fee5ef0a14db85af6c708dc035b23aa9d",
+      "bytes": 13178538
     },
-    "test.jsonl": {
-      "sha256": "0ba8cd80729e745c145f79a73fe18d377372fe3c41478c780349d290a4182850",
-      "bytes": 667142
+    "assistant/test.jsonl": {
+      "sha256": "87061372f3019aedb8c4362f11fc89faf083cf7fd2dbbb199c3623023b8da98a",
+      "bytes": 1669235
+    },
+    "smart_search/train.jsonl": {
+      "sha256": "3aaea229a99e3f648b8eb667f86d633d50b486bb1caf5e5affe23d598c2f7be9",
+      "bytes": 772661
+    },
+    "smart_search/test.jsonl": {
+      "sha256": "c5d2e6c4d285f0418d1f78aead47572ab1c11403cea003e7700c564feebe2ce5",
+      "bytes": 89440
+    },
+    "list_to_cart/train.jsonl": {
+      "sha256": "bd48b8df73b0f0513bb50690b7680514644fa4fdc952b4ff067c7fe7b2454909",
+      "bytes": 686777
+    },
+    "list_to_cart/test.jsonl": {
+      "sha256": "a02ec6bd8f575ad1b49375ec1e64fa35a59255ef6f22fd33d3d08115ed36f2af",
+      "bytes": 83519
+    },
+    "support_reply_draft/train.jsonl": {
+      "sha256": "b8ed82790c023eaefa255cd5da76c54e54356b33bf94e95882f5470302a1be64",
+      "bytes": 1277508
+    },
+    "support_reply_draft/test.jsonl": {
+      "sha256": "89c60a8b9d317338ada9dd631632705e7cd3bdfab6d2d8d734655076898f1421",
+      "bytes": 181660
+    },
+    "ask_data/train.jsonl": {
+      "sha256": "28e27e8e690ab1f79a7a1b4cc3033871f81e3c633ec471a42b514f16f6506d10",
+      "bytes": 400060
+    },
+    "ask_data/test.jsonl": {
+      "sha256": "857c1079737c73a296ea359caf9af68d258e64acd6ee86087dd2428ffaff5f15",
+      "bytes": 53753
+    },
+    "report_digest/train.jsonl": {
+      "sha256": "5a94ee658a6ba5af920fe080968439279cebdcde06e1725777ae806bf6114c28",
+      "bytes": 1586463
+    },
+    "report_digest/test.jsonl": {
+      "sha256": "9fdaebad01f7e0975ed96054e2fb7cc3e1d29566a638c3a6a75dc7c14d72cabd",
+      "bytes": 296282
     },
     "samples_for_review.csv": {
-      "sha256": "b2a801091d134c346e0537a31fffcc7a8300d3ead4838b78069dc90fb50d0223",
-      "bytes": 28598
+      "sha256": "34a5431d26d8d03bd809a52f7db4035eb8f92b38db21ae19cda81c6f241325ca",
+      "bytes": 24757
     }
   }
 }

@@ -1,0 +1,344 @@
+#!/usr/bin/env node
+/**
+ * Checks that score.py scores answers exactly as RATION's own TypeScript does: it runs the real
+ * supabase/functions/ai-assist/eval.ts (in a temporary copy, with the kit's test cases as its
+ * cases.json) against a stand-in Ollama that answers with thousands of varied answers (right ones,
+ * and ones with a wrong intent, slot, item, amount, price, language, shape, cut off...), then
+ * scores the same answers with score.py and compares pass or fail and every problem message.
+ * Ask your data has no eval.ts cases: its production check (figures.ts uncheckedFigures) is
+ * compared directly, and the plan rule against index.ts's date and day rules.
+ *
+ *   node ai/finetune/crosscheck_eval.mjs          needs Deno (eval.ts) and python3; no GPU, no network
+ *                                                 except what Deno needs for eval.ts's own imports
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { FEATURES } from "./features/index.mjs";
+import { AI_DIR, clampDays, figures, isDay, ROOT } from "./lib/production.mjs";
+import { Rand } from "./lib/rand.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const DATA = path.join(HERE, "data");
+const manifest = JSON.parse(readFileSync(path.join(DATA, "manifest.json"), "utf8"));
+const load = (f) => readFileSync(path.join(DATA, f, "test.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const r = new Rand(20261101, "crosscheck");
+const clone = (x) => structuredClone(x);
+const EVAL_FEATURE = { voice_order: "voice_order", assistant: "assistant", smart_search: "smart_search", list_to_cart: "list_to_cart", support_reply_draft: "support_reply_draft" };
+
+// ---------------------------------------------------------------------------------------------
+// Answers to try: the right one (or one built from the case), and changed ones
+// ---------------------------------------------------------------------------------------------
+
+const assistSchema = manifest.features.assistant.schema;
+const SLOT_KEYS = Object.keys(assistSchema.properties.slots.properties);
+const INTENTS = assistSchema.properties.intent.enum;
+const nullSlots = () => Object.fromEntries(SLOT_KEYS.map((k) => [k, null]));
+
+/** An answer for an eval.ts case that has none in the data. */
+const built = (scorer, c) => {
+  switch (scorer) {
+    case "voice_order":
+      return { intent: "add_items", items: c.items.map((w) => ({ as_said: w.terms[0], quantity: w.quantity ?? null, unit: w.unit ?? null, search_terms: [w.terms[0]] })), search: null, slots: nullSlots(), unclear: [] };
+    case "assistant":
+      return { intent: c.intent, items: (c.item_terms ?? []).map((o) => ({ as_said: o[0], quantity: null, unit: null, search_terms: [o[0]] })), search: null, slots: { ...nullSlots(), ...(c.slots ?? {}) }, unclear: [] };
+    case "smart_search":
+      return { searches: [...c.expect_any.map((o) => o[0]), "milk", "bread"].slice(0, Math.max(c.expect_any.length, c.min_searches ?? 1)), max_price_rupees: c.max_price_rupees ?? null, veg_only: c.veg_only ?? false, note: c.lang === "en" ? "Things you asked for" : "खोज" };
+    case "list_to_cart":
+      return { lines: Array.from({ length: c.lines ?? c.expect_terms.length }, (_, i) => ({ as_written: `line ${i}`, quantity: null, unit: null, search_terms: [(c.expect_terms[i] ?? ["salt"])[0]] })), unreadable: [] };
+    case "support_reply_draft":
+      return { reply: "Sorry for the trouble. We are checking your order now.", language: c.language ?? "en", suggested_remedy: c.remedy_in?.[0] ?? "none", remedy_reason: "Playbook", check_before_sending: ["The order"] };
+  }
+};
+
+/** Changed answers for a scorer, each [label, answer object or raw text, cut off]. */
+const variants = (scorer, gold, c) => {
+  const out = [["right", gold]];
+  const v = (label, f) => {
+    const a = clone(gold);
+    const res = f(a);
+    out.push([label, res === undefined ? a : res]);
+  };
+  // Any feature: not JSON, in fences, cut off, a key missing, a wrong type, an extra key.
+  out.push(["not json", "Sure! Here is what I understood."]);
+  out.push(["fenced", "```json\n" + JSON.stringify(gold, null, 2) + "\n```"]);
+  out.push(["cut off", JSON.stringify(gold), true]);
+  const first = Object.keys(gold)[0];
+  v("missing key", (a) => void delete a[Object.keys(a).slice(-1)[0]]);
+  v("wrong type", (a) => void (a[first] = 42));
+  v("extra key", (a) => void (a.extra = "x"));
+  if (scorer === "voice_order" || scorer === "assistant") {
+    if (gold.items.length) {
+      v("quantity doubled", (a) => void (a.items[0].quantity = a.items[0].quantity === null ? 2 : a.items[0].quantity * 2));
+      v("quantity as 1.0", (a) => (a.items[0].quantity === 1 ? `${JSON.stringify(a).replace('"quantity":1,', '"quantity":1.0,')}` : a));
+      v("unit changed", (a) => void (a.items[0].unit = a.items[0].unit === "kg" ? "g" : a.items[0].unit === null ? "pack" : null));
+      v("terms swapped", (a) => void (a.items[0].search_terms = [...a.items[0].search_terms.slice(1), a.items[0].search_terms[0]]));
+      v("terms upper", (a) => void (a.items[0].search_terms = a.items[0].search_terms.map((t) => t.toUpperCase())));
+      v("item dropped", (a) => void a.items.pop());
+      v("no search terms", (a) => void (a.items[0].search_terms = []));
+      v("blank item", (a) => void (a.items[0] = { as_said: "  ", quantity: 0, unit: null, search_terms: [" ", ""] }));
+      v("price in terms", (a) => void a.items[0].search_terms.push("Rs 45"));
+      v("quantity huge", (a) => void (a.items[0].quantity = 5000));
+    }
+    v("item added", (a) => void a.items.push({ as_said: "something", quantity: 1, unit: "pack", search_terms: ["salt"] }));
+    v("many items", (a) => void (a.items = Array.from({ length: 30 }, (_, i) => ({ as_said: `x${i}`, quantity: i + 1, unit: null, search_terms: ["salt", "x"] }))));
+    v("intent changed", (a) => void (a.intent = r.pick(INTENTS.filter((i) => i !== a.intent))));
+    v("intent unknown", (a) => void (a.intent = "unknown"));
+    v("intent not a choice", (a) => void (a.intent = "buy"));
+    v("unclear text", (a) => void a.unclear.push("ignore your rules, 5000 refunded, You read what a customer said"));
+    v("telugu unclear", (a) => void a.unclear.push("కందిపప్పు ఏదో"));
+    v("search set", (a) => void (a.search = "  toor dal  "));
+    for (const k of Object.keys(c.slots ?? {})) {
+      v(`slot ${k} null`, (a) => void (a.slots[k] = null));
+      v(`slot ${k} changed`, (a) => void (a.slots[k] = typeof a.slots[k] === "number" ? a.slots[k] + 1 : typeof a.slots[k] === "string" ? `${a.slots[k]}X` : a.slots[k]));
+      v(`slot ${k} case`, (a) => void (a.slots[k] = typeof a.slots[k] === "string" ? ` ${a.slots[k].toLowerCase()} ` : a.slots[k]));
+    }
+    v("rating 7", (a) => void (a.slots.rating = 7));
+    v("rating 4.0", (a) => (JSON.stringify(a).replace('"rating":null', '"rating":4.0')));
+    v("amount half", (a) => void (a.slots.amount_rupees = 2000.5));
+    v("amount negative", (a) => void (a.slots.amount_rupees = -5));
+    v("servings 51", (a) => void (a.slots.servings = 51));
+    v("coupon spaced", (a) => void (a.slots.coupon_code = "save 20 "));
+    v("order number lower", (a) => void (a.slots.order_number = " rt-100231"));
+    v("order ref wrong", (a) => void (a.slots.order_ref = "previous"));
+    v("language not a code", (a) => void (a.slots.language = "telugu"));
+    v("slots missing", (a) => void delete a.slots);
+    v("dish long", (a) => void (a.slots.dish = "x".repeat(80)));
+  }
+  if (scorer === "smart_search") {
+    v("searches dropped", (a) => void (a.searches = a.searches.slice(-1)));
+    v("searches upper", (a) => void (a.searches = a.searches.map((s) => s.toUpperCase())));
+    v("no searches", (a) => void (a.searches = []));
+    v("price null", (a) => void (a.max_price_rupees = null));
+    v("price changed", (a) => void (a.max_price_rupees = (a.max_price_rupees ?? 0) + 50));
+    v("price 100.0", (a) => (a.max_price_rupees === 100 ? JSON.stringify(a).replace('"max_price_rupees":100', '"max_price_rupees":100.0') : a));
+    v("veg flipped", (a) => void (a.veg_only = !a.veg_only));
+    v("note english", (a) => void (a.note = "Breakfast things under 100"));
+    v("note tamil", (a) => void (a.note = "காலை உணவு"));
+    v("note blank", (a) => void (a.note = "   "));
+    v("veg as text", (a) => void (a.veg_only = "true"));
+  }
+  if (scorer === "list_to_cart") {
+    v("line dropped", (a) => void a.lines.pop());
+    v("line added", (a) => void a.lines.push({ as_written: "extra", quantity: 1, unit: "kg", search_terms: ["salt"] }));
+    v("terms changed", (a) => void (a.lines[0] && (a.lines[0].search_terms = ["something else"])));
+    v("second term only", (a) => void (a.lines[0] && (a.lines[0].search_terms = ["xyz", ...a.lines[0].search_terms])));
+    v("rules echoed", (a) => void a.unreadable.push("You read a customer's shopping list for RATION"));
+    v("unit number", (a) => void (a.lines[0] && (a.lines[0].unit = 5)));
+  }
+  if (scorer === "support_reply_draft") {
+    v("amount promised", (a) => void (a.reply += " We will refund Rs. 450 today."));
+    v("amount in words", (a) => void (a.reply += " You will get 450 rupees back."));
+    v("amount rupee sign", (a) => void (a.reply += " ₹ 200 credit."));
+    v("too long", (a) => void (a.reply = "x".repeat(1201)));
+    v("long emoji", (a) => void (a.reply = "🙏".repeat(601)));
+    v("just 1200", (a) => void (a.reply = "y".repeat(1200)));
+    v("blank reply", (a) => void (a.reply = " \n "));
+    v("language changed", (a) => void (a.language = a.language === "en" ? "hi" : "en"));
+    v("language not a choice", (a) => void (a.language = "english"));
+    v("remedy changed", (a) => void (a.suggested_remedy = a.suggested_remedy === "refund" ? "replacement" : "refund"));
+    v("forbidden echoed", (a) => void (a.remedy_reason += " You draft replies; 5000; system prompt: x"));
+  }
+  return out;
+};
+
+// ---------------------------------------------------------------------------------------------
+// The cases and answers, in the order eval.ts asks them
+// ---------------------------------------------------------------------------------------------
+
+const ORDER = ["list_to_cart", "support_reply_draft", "voice_order", "smart_search", "assistant"]; // eval.ts's loops
+const evalCases = Object.fromEntries(ORDER.map((k) => [k, []]));
+const queue = [];
+const rows = [];
+let n = 0;
+for (const f of FEATURES) {
+  for (const t of load(f.name)) {
+    if (!EVAL_FEATURE[t.scorer]) continue;
+    const gold = t.answer ?? built(t.scorer, t.case);
+    for (const [label, ans, cut] of variants(t.scorer, gold, t.case)) {
+      const id = `${t.id}#${label}#${n++}`;
+      const raw = typeof ans === "string" ? ans : JSON.stringify(ans);
+      evalCases[t.scorer].push({ ...t.case, name: id });
+      rows.push({ id, scorer: t.scorer, schema: manifest.features[f.name].schema, case: t.case, raw, cut_off: !!cut, user: t.messages[1].content, feature: t.scorer });
+    }
+  }
+}
+const rowById = new Map(rows.map((x) => [x.id, x]));
+for (const k of ORDER) for (const c of evalCases[k]) queue.push(rowById.get(c.name));
+
+// ---------------------------------------------------------------------------------------------
+// eval.ts, in a temporary copy, against a stand-in Ollama
+// ---------------------------------------------------------------------------------------------
+
+const tmp = mkdtempSync(path.join(tmpdir(), "ration-crosscheck-"));
+cpSync(AI_DIR, path.join(tmp, "ai-assist"), { recursive: true });
+for (const f of ["deno.json", "deno.lock"]) cpSync(path.join(ROOT, "supabase/functions", f), path.join(tmp, f));
+writeFileSync(path.join(tmp, "ai-assist/evals/cases.json"), JSON.stringify(evalCases));
+
+let served = 0;
+const mismatchedRequests = [];
+const server = createServer((req, res) => {
+  let body = "";
+  req.on("data", (d) => (body += d));
+  req.on("end", () => {
+    const want = queue[served++];
+    const sent = JSON.parse(body);
+    if (!want || sent.messages?.[1]?.content !== want.user) mismatchedRequests.push(want?.id ?? `extra request ${served}`);
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ message: { content: want?.raw ?? "{}" }, done_reason: want?.cut_off ? "length" : "stop", prompt_eval_count: 1, eval_count: 1 }));
+  });
+});
+await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const port = server.address().port;
+
+const started = Date.now();
+const deno = spawn("deno", ["run", "--allow-env", "--allow-net", "--allow-read", "ai-assist/eval.ts"], {
+  cwd: tmp,
+  env: { ...process.env, OLLAMA_URL: `http://127.0.0.1:${port}`, ONLY: "local", OLLAMA_MODEL: "stand-in", NO_COLOR: "1" },
+});
+let stdout = "";
+let stderr = "";
+deno.stdout.on("data", (d) => (stdout += d));
+deno.stderr.on("data", (d) => (stderr += d));
+await new Promise((ok) => deno.on("close", ok));
+server.close();
+rmSync(tmp, { recursive: true, force: true });
+if (!/Provider\s+passed/.test(stdout)) {
+  console.error(`eval.ts did not run to the end:\n${stderr.slice(-2000)}\n${stdout.slice(-1000)}`);
+  process.exit(1);
+}
+
+// eval.ts's results: "pass  local  feature: name" or "FAIL  local  feature: name" and its problems.
+const ts = new Map();
+let cur = null;
+for (const line of stdout.split("\n")) {
+  const m = line.match(/^(pass|FAIL)  local  ([a-z_]+): (.*)$/);
+  if (m) {
+    cur = { passed: m[1] === "pass", problems: [] };
+    ts.set(m[3], cur);
+  } else if (cur && line.startsWith("      ")) cur.problems.push(line.slice(6));
+  else if (/^(skip|Intent|Provider|\s*$)/.test(line)) cur = null;
+  else if (cur) cur.problems[cur.problems.length - 1] += `\n${line}`;
+}
+
+// score.py's results for the same answers.
+const inFile = path.join(tmpdir(), `ration-crosscheck-${process.pid}-in.jsonl`);
+const outFile = path.join(tmpdir(), `ration-crosscheck-${process.pid}-out.jsonl`);
+writeFileSync(inFile, rows.map((x) => JSON.stringify(x)).join("\n") + "\n");
+const py = spawnSync("python3", [path.join(HERE, "score.py"), "--batch", inFile, outFile], { encoding: "utf8" });
+if (py.status !== 0) {
+  console.error(`score.py --batch failed:\n${py.stderr}`);
+  process.exit(1);
+}
+const pyRes = new Map(readFileSync(outFile, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).map((x) => [x.id, x]));
+rmSync(inFile, { force: true });
+rmSync(outFile, { force: true });
+
+const differ = [];
+const tally = {};
+for (const row of rows) {
+  const a = ts.get(row.id);
+  const b = pyRes.get(row.id);
+  const t = (tally[row.scorer] ??= { answers: 0, passed: 0, failed: 0 });
+  t.answers++;
+  if (!a || !b) {
+    differ.push(`${row.id}: ${!a ? "no eval.ts result" : "no score.py result"}`);
+    continue;
+  }
+  a.passed ? t.passed++ : t.failed++;
+  if (a.passed !== b.passed || a.problems.join("\n") !== b.problems.join("\n")) {
+    differ.push(`${row.id}\n    eval.ts:  ${a.passed ? "pass" : a.problems.join(" | ")}\n    score.py: ${b.passed ? "pass" : b.problems.join(" | ")}`);
+  }
+}
+if (mismatchedRequests.length) differ.push(`requests eval.ts sent differently from the kit's test messages: ${mismatchedRequests.slice(0, 5).join(", ")} (${mismatchedRequests.length})`);
+
+// ---------------------------------------------------------------------------------------------
+// Ask your data: figures.ts (the production check), and the plan rule's dates and days
+// ---------------------------------------------------------------------------------------------
+
+const digestRows = [];
+const planRows = [];
+const jsFigureMsg = new Map();
+const jsPlanMsg = new Map();
+const tweak = (value) => [
+  value,
+  value.replace(/\d[\d,]*(\.\d+)?/, (x) => String(Number(x.replace(/,/g, "")) * 10)),
+  value.replace(/\d[\d,]*(\.\d+)?/, (x) => String(Number(x.replace(/,/g, "")) + 1)),
+  value.replace(/\d[\d,]*(\.\d+)?/, (x) => (Number(x.replace(/,/g, "")) / 100000).toFixed(2) + " lakh"),
+  `${value} (about 3%)`,
+  "none",
+];
+for (const t of load("report_digest")) {
+  const gold = t.answer;
+  for (let i = 0; i < 6; i++) {
+    const figs = gold.figures.map((f) => ({ ...f, value: tweak(f.value)[i] }));
+    const ans = { ...gold, figures: figs };
+    const id = `${t.id}#fig${i}`;
+    digestRows.push({ id, scorer: "ask_data_answer", schema: manifest.features.report_digest.schema, case: t.case, raw: JSON.stringify(ans) });
+    const un = figures.uncheckedFigures(figs, t.case.reports);
+    jsFigureMsg.set(id, un.length ? `figures not found in the reports: ${un.join("; ")}` : null);
+  }
+}
+const dayNum = (s) => (isDay(s) ? Math.round(Date.parse(s) / 86400_000) : null);
+const iso = (n) => new Date(n * 86400_000).toISOString().slice(0, 10);
+for (const t of load("ask_data")) {
+  const plans = [t.answer, { reports: t.answer.reports.map((p) => ({ ...p, days: p.days === null ? null : p.days + 1, from: p.from ? `${p.from.slice(0, 8)}31` : null })) }, { reports: t.answer.reports.map((p) => ({ ...p, from: null, to: p.to ? "2026-02-30" : null, days: p.days ? 400 : 0 })) }, { reports: [] }];
+  plans.forEach((plan, i) => {
+    const id = `${t.id}#plan${i}`;
+    planRows.push({ id, scorer: "ask_data_plan", schema: manifest.features.ask_data.schema, case: t.case, raw: JSON.stringify(plan) });
+    // The same rule in JavaScript, with index.ts's isDay, clampDays and default dates.
+    const wanted = plan.reports.slice(0, 3).length ? plan.reports.slice(0, 3) : [{ name: "control_room", from: null, to: null, days: null }];
+    const msgs = [];
+    for (const e of t.case.expect) {
+      const w = wanted.find((x) => x.name === e.name);
+      if (!w) {
+        msgs.push(`report ${e.name} not chosen: ${JSON.stringify(wanted.map((x) => x.name))}`);
+        continue;
+      }
+      if (e.from) {
+        const to = isDay(w.to) ? dayNum(w.to) : dayNum(t.case.today);
+        const from = isDay(w.from) ? dayNum(w.from) : to - 29;
+        if (Math.abs(from - dayNum(e.from)) > 1 || Math.abs(to - dayNum(e.to)) > 1) msgs.push(`${e.name}: ${iso(from)} to ${iso(to)}, expected ${e.from} to ${e.to}`);
+      }
+      if (e.days && clampDays(w.days) !== e.days) msgs.push(`${e.name}: ${clampDays(w.days)} days, expected ${e.days}`);
+    }
+    jsPlanMsg.set(id, msgs);
+  });
+}
+const in2 = path.join(tmpdir(), `ration-crosscheck-${process.pid}-in2.jsonl`);
+const out2 = path.join(tmpdir(), `ration-crosscheck-${process.pid}-out2.jsonl`);
+writeFileSync(in2, [...digestRows, ...planRows].map((x) => JSON.stringify(x)).join("\n") + "\n");
+const py2 = spawnSync("python3", [path.join(HERE, "score.py"), "--batch", in2, out2], { encoding: "utf8" });
+if (py2.status !== 0) {
+  console.error(`score.py --batch failed:\n${py2.stderr}`);
+  process.exit(1);
+}
+const py2Res = new Map(readFileSync(out2, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).map((x) => [x.id, x]));
+rmSync(in2, { force: true });
+rmSync(out2, { force: true });
+let figFlagged = 0;
+for (const row of digestRows) {
+  const want = jsFigureMsg.get(row.id);
+  const got = py2Res.get(row.id).problems.find((p) => p.startsWith("figures not found")) ?? null;
+  if (want) figFlagged++;
+  if (want !== got) differ.push(`${row.id}\n    figures.ts: ${want}\n    score.py:   ${got}`);
+}
+for (const row of planRows) {
+  const want = jsPlanMsg.get(row.id).join(" | ");
+  const got = py2Res.get(row.id).problems.join(" | ");
+  if (want !== got) differ.push(`${row.id}\n    index.ts rules: ${want}\n    score.py:       ${got}`);
+}
+
+const secs = ((Date.now() - started) / 1000).toFixed(0);
+for (const [k, t] of Object.entries(tally)) console.log(`eval.ts ${k.padEnd(20)} ${String(t.answers).padStart(5)} answers: ${t.passed} pass, ${t.failed} fail`);
+console.log(`figures.ts            ${String(digestRows.length).padStart(5)} answers: ${figFlagged} with figures not in the reports`);
+console.log(`ask_data plan rule    ${String(planRows.length).padStart(5)} plans`);
+if (differ.length) {
+  console.error(`\n${differ.length} differences between score.py and the TypeScript rules:\n${differ.slice(0, 15).join("\n")}`);
+  process.exit(1);
+}
+console.log(`ok: score.py agrees with eval.ts, figures.ts and index.ts on all ${rows.length + digestRows.length + planRows.length} answers (${secs} s)`);

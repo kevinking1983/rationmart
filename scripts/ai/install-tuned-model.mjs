@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 /**
- * Installs the fine-tuned voice-order model (the .gguf file from ai/finetune's Colab notebook) into
- * Ollama on this PC, with the same prompt format and settings as qwen3.5:4b, and tests it once with
- * a request exactly like RATION's server sends (Ollama /api/chat, format = ORDER_SCHEMA, think false).
+ * Installs the fine-tuned model (the .gguf file from ai/finetune's Colab notebook) into Ollama on this
+ * PC, with the same prompt format and settings as qwen3.5:4b, and tests it once on every text AI
+ * feature it was trained for, with requests exactly like RATION's server sends (Ollama /api/chat,
+ * think false, format = the feature's answer schema; the request is one of the kit's own test cases).
  *
  *   node scripts/ai/install-tuned-model.mjs <path to .gguf> [--name ration-assistant] [--base qwen3.5:4b] [--host http://127.0.0.1:11434]
- *   node scripts/ai/install-tuned-model.mjs --test-only [--name ration-assistant]     (only the test request)
+ *   node scripts/ai/install-tuned-model.mjs --test-only [--name ration-assistant]     (only the test requests)
  *
  * What it does: runs `ollama show <base> --modelfile`, keeps its TEMPLATE, RENDERER, PARSER, SYSTEM,
  * PARAMETER and LICENSE lines (the prompt format and settings), replaces FROM with the .gguf file,
  * writes that Modelfile next to the file, and runs `ollama create <name> -f Modelfile`.
- * Afterwards: Business Console > AI features > Voice ordering > Local model: <name>.
+ * Afterwards the same model is set on every text feature's card: Business Console > AI features >
+ * (Voice ordering, AI search, Shopping list to cart, Support reply drafts, Ask your data) > Local model: <name>.
  */
 import { spawnSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -88,7 +90,7 @@ export const rewriteModelfile = (showOutput, ggufFileName, { name = "ration-assi
     (keep ? kept : dropped).push(c);
   }
   const modelfile = [
-    `${MODELFILE_HEADER} for "${name}": RATION's fine-tuned voice-order model.`,
+    `${MODELFILE_HEADER} for "${name}": RATION's fine-tuned model for the text AI features.`,
     `# Prompt format and settings copied from: ollama show ${base} --modelfile`,
     `FROM ./${ggufFileName}`,
     ...kept.map((c) => c.raw),
@@ -108,7 +110,7 @@ export const ollamaUrl = (host) => {
   return u.origin;
 };
 
-/** Checks the test answer like eval.ts: tomato 1 and potato 1 (no unit). Returns the problems. */
+/** Checks the voice-order test answer like eval.ts: tomato 1 and potato 1 (no unit). Returns the problems. */
 export const checkTestAnswer = (out) => {
   const problems = [];
   const items = Array.isArray(out?.items) ? out.items : [];
@@ -121,11 +123,29 @@ export const checkTestAnswer = (out) => {
   return problems;
 };
 
+/**
+ * One test request per trained feature, from the kit's data (ai/finetune/data): the feature's first
+ * test case, its system prompt and user message exactly as production frames them, the answer schema
+ * and production's answer limit. The voice-order request is "add 1 tomato and 1 aloo" when the data has it.
+ */
+export const testRequests = (manifest, testCases) =>
+  Object.entries(manifest.features).map(([feature, f]) => {
+    const cases = testCases(feature);
+    const c = cases.find((x) => x.messages[1].content === `<said>\n${TEST_SAID}\n</said>`) ?? cases.find((x) => x.answer) ?? cases[0];
+    return { feature, card: f.card, label: f.label, system: c.messages[0].content, user: c.messages[1].content, schema: f.schema, maxTokens: f.max_tokens, id: c.id };
+  });
+
+/** The cards on the AI features page that should use the model: one per production feature. */
+export const cardsOf = (manifest) => [...new Set(Object.values(manifest.features).map((f) => f.card))];
+
 // ---------------------------------------------------------------------------------------------
 // Running it
 // ---------------------------------------------------------------------------------------------
 
 const TEST_SAID = "add 1 tomato and 1 aloo";
+const KIT_DATA = path.join(ROOT, "ai/finetune/data");
+const readManifest = () => JSON.parse(readFileSync(path.join(KIT_DATA, "manifest.json"), "utf8"));
+const readTests = (feature) => readFileSync(path.join(KIT_DATA, feature, "test.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 
 const stop = (msg) => {
   console.error(`\nNot done: ${msg}`);
@@ -191,66 +211,86 @@ const reachOllama = async (url) => {
   }
 };
 
+const ask = async (url, name, req) => {
+  const res = await fetch(`${url}/api/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: name,
+      stream: false,
+      format: req.schema,
+      think: false,
+      keep_alive: "15m",
+      options: { temperature: 0, num_ctx: 8192, num_predict: req.maxTokens },
+      messages: [
+        { role: "system", content: req.system },
+        { role: "user", content: req.user },
+      ],
+    }),
+    signal: AbortSignal.timeout(300_000),
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    const hint = /architecture|unknown model|unable to load/i.test(text) ? " This Ollama cannot load Qwen 3.5 files made outside Ollama: update Ollama (ollama.com/download) and run this again." : "";
+    throw new Error(`Ollama answered ${res.status}: ${text.slice(0, 300)}${hint}`);
+  }
+  return JSON.parse(text);
+};
+
+/** One request per trained feature, like RATION's server sends it. Returns true when every answer is in RATION's format. */
 const testRequest = async (url, name) => {
   let prompts, util;
   try {
     prompts = await import(pathToFileURL(path.join(ROOT, "supabase/functions/ai-assist/prompts.ts")).href);
     util = await import(pathToFileURL(path.join(ROOT, "supabase/functions/ai-assist/util.ts")).href);
   } catch (e) {
-    console.log(`\nThe test request needs Node 22.18 or newer (this is ${process.version}): ${e.message}`);
+    console.log(`\nThe test requests need Node 22.18 or newer (this is ${process.version}): ${e.message}`);
     console.log(`Run the test again with: node --experimental-strip-types scripts/ai/install-tuned-model.mjs --test-only --name ${name}`);
     return false;
   }
-  console.log(`\nTesting ${name} with a request like RATION's server sends: "${TEST_SAID}" (the first answer loads the model: up to a minute)`);
-  const started = Date.now();
-  let body;
+  let manifest;
   try {
-    const res = await fetch(`${url}/api/chat`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: name,
-        stream: false,
-        format: prompts.ORDER_SCHEMA,
-        think: false,
-        keep_alive: "15m",
-        options: { temperature: 0, num_ctx: 8192, num_predict: 2000 },
-        messages: [
-          { role: "system", content: prompts.ORDER_SYSTEM("English", false) },
-          { role: "user", content: `<said>\n${TEST_SAID}\n</said>` },
-        ],
-      }),
-      signal: AbortSignal.timeout(300_000),
-    });
-    const text = await res.text();
-    if (!res.ok) {
-      const hint = /architecture|unknown model|unable to load/i.test(text) ? " This Ollama cannot load Qwen 3.5 files made outside Ollama: update Ollama (ollama.com/download) and run this again." : "";
-      console.log(`Test failed: Ollama answered ${res.status}: ${text.slice(0, 300)}${hint}`);
-      return false;
-    }
-    body = JSON.parse(text);
+    manifest = readManifest();
   } catch (e) {
-    console.log(`Test failed: ${e.message}`);
+    console.log(`\nCannot read the fine-tuning kit's data (${e.message}). Run this from the RATION folder after git pull.`);
     return false;
   }
-  const seconds = ((Date.now() - started) / 1000).toFixed(1);
-  let out;
-  try {
-    out = util.parseJson(body.message?.content ?? "");
-  } catch {
-    console.log(`Test failed: the answer is not JSON (${seconds} s): ${String(body.message?.content).slice(0, 300)}`);
-    return false;
+  if (JSON.stringify(manifest.features.assistant?.schema) !== JSON.stringify(prompts.ASSIST_SCHEMA)) {
+    console.log("\nNote: the kit's data was made for an older prompts.ts. The model may answer the current app less well; remake the data and fine-tune again (ai/finetune/README.md).");
   }
-  const shape = util.schemaProblem(prompts.ORDER_SCHEMA, out);
-  if (shape) {
-    console.log(`Test failed: the answer is in the wrong shape (${shape}): ${JSON.stringify(out)}`);
-    return false;
+  console.log(`\nTesting ${name} on every text feature with requests like RATION's server sends (the first answer loads the model: up to a minute)`);
+  let allShaped = true;
+  for (const req of testRequests(manifest, readTests)) {
+    const started = Date.now();
+    let body;
+    try {
+      body = await ask(url, name, req);
+    } catch (e) {
+      console.log(`  ${req.feature}: test failed: ${e.message}`);
+      allShaped = false;
+      continue;
+    }
+    const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    let out;
+    try {
+      out = util.parseJson(body.message?.content ?? "");
+    } catch {
+      console.log(`  ${req.feature}: the answer is not JSON (${seconds} s): ${String(body.message?.content).slice(0, 200)}`);
+      allShaped = false;
+      continue;
+    }
+    const shape = body.done_reason === "length" ? "the answer was cut off" : util.schemaProblem(req.schema, out);
+    if (shape) {
+      console.log(`  ${req.feature}: the answer is not in RATION's format (${shape}): ${JSON.stringify(out).slice(0, 200)}`);
+      allShaped = false;
+      continue;
+    }
+    const problems = req.user === `<said>\n${TEST_SAID}\n</said>` ? checkTestAnswer(out) : [];
+    console.log(`  ${req.feature.padEnd(20)} in RATION's format (${seconds} s)${problems.length ? `, but not what was said: ${problems.join("; ")}` : ""}: ${JSON.stringify(out).slice(0, 120)}`);
   }
-  console.log(`Answer (${seconds} s): ${JSON.stringify(out)}`);
-  const problems = checkTestAnswer(out);
-  if (problems.length) console.log(`The answer is in RATION's format, but not what was said: ${problems.join("; ")}. Check the scores in the notebook before using it.`);
-  else console.log("Test passed: the model read the order correctly, in RATION's format.");
-  return true;
+  if (allShaped) console.log("Test passed: the model answers every text feature in RATION's format. The notebook's scores say how well.");
+  else console.log("Some answers were not in RATION's format: keep the old model on those cards, and check the notebook's scores.");
+  return allShaped;
 };
 
 const main = async () => {
@@ -308,13 +348,19 @@ const main = async () => {
   console.log(`Created "${opts.name}".`);
 
   const tested = await testRequest(url, opts.name);
+  let cards = ["Voice ordering", "AI search", "Shopping list to cart", "Support reply drafts", "Ask your data"];
+  try {
+    cards = cardsOf(readManifest());
+  } catch {
+    // the list above
+  }
   console.log(`
-Next:
-  1. Business Console (test system first) > AI features > Voice ordering > Local model: ${opts.name} > Save.
-  2. Try a few orders with the feature on "Admins only". The old model stays available as ${opts.base}:
-     to go back, set the local model to ${opts.base} again.
-  3. Note: for orders in Indian languages the assistant skips the local model when Gemini or Claude is
-     also on the route (RUNBOOK section 18). Remove them from the route to use ${opts.name} for those too.`);
+Next (test system first): Business Console > AI features. On each of these cards set
+"Local model (Ollama name)" to ${opts.name} and press Save:
+${cards.map((c) => `  - ${c}`).join("\n")}
+Then try each feature with its card on "Admins only". The old model stays available as ${opts.base}: to go
+back on a card, set its local model to ${opts.base} again. Note: requests in Indian languages skip the
+local model when Gemini or Claude is also on that card's route (RUNBOOK section 18).`);
   process.exit(tested ? 0 : 1);
 };
 

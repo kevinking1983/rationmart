@@ -182,3 +182,33 @@ export const UNIT_WORDS = {
     piece: [["పీస్"], ["పీసులు"]], packet: [["ప్యాకెట్"], ["ప్యాకెట్లు"]], bottle: [["బాటిల్"], ["బాటిల్స్"]], box: [["డబ్బా"], ["డబ్బాలు"]], bag: [["బస్తా"], ["బస్తాలు"]], tin: [["డబ్బా"], ["డబ్బాలు"]],
   },
 };
+
+/**
+ * A few everyday items in Tamil and Kannada script, for typed shopping lists (list_to_cart reads
+ * lists in any Indian language). Only for list lines; the assistant's other languages come from
+ * eval.ts's own cases. Keys are LEXICON `en` words.
+ */
+export const OTHER_SCRIPTS = {
+  rice: { ta: ["அரிசி"], kn: ["ಅಕ್ಕಿ"] },
+  milk: { ta: ["பால்"], kn: ["ಹಾಲು"] },
+  sugar: { ta: ["சர்க்கரை"], kn: ["ಸಕ್ಕರೆ"] },
+  tomato: { ta: ["தக்காளி"], kn: ["ಟೊಮೆಟೊ"] },
+  onion: { ta: ["வெங்காயம்"], kn: ["ಈರುಳ್ಳಿ"] },
+  potato: { ta: ["உருளைக்கிழங்கு"], kn: ["ಆಲೂಗಡ್ಡೆ"] },
+  "toor dal": { ta: ["துவரம் பருப்பு"], kn: ["ತೊಗರಿ ಬೇಳೆ"] },
+  "urad dal": { ta: ["உளுத்தம் பருப்பு"], kn: ["ಉದ್ದಿನ ಬೇಳೆ"] },
+  oil: { ta: ["எண்ணெய்"], kn: ["ಎಣ್ಣೆ"] },
+  eggs: { ta: ["முட்டை"], kn: ["ಮೊಟ್ಟೆ"] },
+  salt: { ta: ["உப்பு"], kn: ["ಉಪ್ಪು"] },
+  curd: { ta: ["தயிர்"], kn: ["ಮೊಸರು"] },
+  coconut: { ta: ["தேங்காய்"], kn: ["ತೆಂಗಿನಕಾಯಿ"] },
+  ghee: { ta: ["நெய்"], kn: ["ತುಪ್ಪ"] },
+  banana: { ta: ["வாழைப்பழம்"], kn: ["ಬಾಳೆಹಣ್ಣು"] },
+  coriander: { ta: ["கொத்தமல்லி"], kn: ["ಕೊತ್ತಂಬರಿ"] },
+  tamarind: { ta: ["புளி"], kn: ["ಹುಣಸೆಹಣ್ಣು"] },
+  "curry leaves": { ta: ["கறிவேப்பிலை"], kn: ["ಕರಿಬೇವು"] },
+};
+export const OTHER_UNIT_WORDS = {
+  ta: { kg: "கிலோ", l: "லிட்டர்", pack: "பாக்கெட்", g: "கிராம்" },
+  kn: { kg: "ಕೆಜಿ", l: "ಲೀಟರ್", pack: "ಪ್ಯಾಕೆಟ್", g: "ಗ್ರಾಂ" },
+};

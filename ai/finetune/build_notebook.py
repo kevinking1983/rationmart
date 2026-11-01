@@ -5,7 +5,9 @@ scoring rules inside it (the repository is private, so nothing is downloaded fro
   python3 ai/finetune/build_notebook.py --check   check the notebook: valid JSON, every code cell
                                                   compiles, the data inside matches data/, and the
                                                   cells that need no GPU run here (data, scoring,
-                                                  prompt format)
+                                                  prompt format, training mix, export decision);
+                                                  with lm-format-enforcer installed, also that the
+                                                  JSON-shape enforcer accepts every right answer
 
 Run node ai/finetune/make_data.mjs first when the data should change. Plain Python 3, no packages.
 """
@@ -14,7 +16,6 @@ from __future__ import annotations
 
 import base64
 import gzip
-import hashlib
 import json
 import os
 import sys
@@ -25,7 +26,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 NOTEBOOK = HERE / "ration_assistant_finetune.ipynb"
-DATA_FILES = ["train.jsonl", "test.jsonl", "manifest.json"]
+
+
+def data_files() -> list[str]:
+    """manifest.json and every feature's train.jsonl and test.jsonl."""
+    manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
+    return ["manifest.json"] + [f"{f}/{s}.jsonl" for f in manifest["features"] for s in ("train", "test")]
 
 
 def md(text: str) -> tuple[str, str, dict]:
@@ -38,7 +44,7 @@ def code(text: str, blob: bool = False, **meta) -> tuple[str, str, dict]:
 
 
 def data_blob() -> str:
-    files = {name: (DATA / name).read_text(encoding="utf-8") for name in DATA_FILES}
+    files = {name: (DATA / name).read_text(encoding="utf-8") for name in data_files()}
     raw = json.dumps(files, ensure_ascii=False, sort_keys=True).encode("utf-8")
     b64 = base64.b64encode(gzip.compress(raw, 9, mtime=0)).decode("ascii")
     return "\n".join(b64[i : i + 4000] for i in range(0, len(b64), 4000))
@@ -47,30 +53,38 @@ def data_blob() -> str:
 def cells() -> list[tuple[str, str, dict]]:
     score_src = (HERE / "score.py").read_text(encoding="utf-8")
     manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
-    n_train, n_test = manifest["counts"]["train"], manifest["counts"]["test"]
+    feats = manifest["features"]
+    rows = "\n".join(f"| {f['label']} | {f['card']} | {f['counts']['test']} | {f['counts']['train']} |" for f in feats.values())
     return [
         md(f"""
-        # RATION shopping assistant: fine-tune the local model for voice ordering
+        # RATION: fine-tune the local model for every text AI feature
 
-        This notebook teaches **Qwen 3.5 4B** (the model your PC runs in Ollama as `qwen3.5:4b`) to read
-        spoken grocery orders the way RATION's voice ordering asks: English, Hindi-English and
-        Telugu-English in Latin letters, and Hindi and Telugu in their own scripts.
+        This notebook teaches **Qwen 3.5 4B** (the model your PC runs in Ollama as `qwen3.5:4b`) all of RATION's
+        text AI features at once, in English, Hindi-English and Telugu-English in Latin letters, and Hindi and
+        Telugu in their own scripts:
+
+        | Feature | Card on the AI features page | Test cases | Training examples |
+        |---|---|---|---|
+        {rows}
+
+        Photos (bill reader, product photos, photos of lists) are not trained: there are no real labelled photos.
 
         **How to use it:** Runtime → Change runtime type → **T4 GPU** → Save. Then **Runtime → Run all**.
         When it asks, allow Google Drive (it keeps your progress if Colab disconnects). Keep this tab open.
 
         What happens, in order:
-        1. It measures the plain model on {n_test} test orders, with the same settings as RATION's server
-           (temperature 0, no thinking, the answer forced into RATION's JSON shape), and scores them with the
+        1. It measures the plain model on each feature's test cases, with the same settings as RATION's server
+           (temperature 0, no thinking, the answer forced into the feature's JSON shape), and scores them with the
            same rules as `ai-assist/eval.ts`.
-        2. If the plain model already scores **95% or more**, it stops: no fine-tuning needed.
-        3. Otherwise it fine-tunes the model (LoRA) on up to {n_train} example orders, about 1 to 2 hours on a free T4.
-        4. It measures the fine-tuned model on the same test orders.
-        5. Only if the fine-tuned model scores better, it makes one file, `ration-assistant-q4_k_m.gguf`
-           (about 2.7 GB), offers it as a download and copies it to your Google Drive.
+        2. If every feature already scores **95% or more**, it stops: no fine-tuning needed.
+        3. Otherwise it fine-tunes the model (LoRA) on all features together (the mix is a setting), so it stays
+           good at the features that were already fine.
+        4. It measures the fine-tuned model on the same test cases.
+        5. Only if the fine-tuned model is **not worse on any feature and better overall**, it makes one file,
+           `ration-assistant-q4_k_m.gguf` (about 2.7 GB), offers it as a download and copies it to Google Drive.
 
-        The data contains no personal details: the orders are made up from RATION's product words.
-        The fine-tuned model still only suggests: customers see what it understood and confirm it, as before.
+        The data contains no personal details: everything in it is made up from RATION's product words and
+        everyday situations. The fine-tuned model still only suggests; people decide, as before.
         """),
         md("""
         ## 1. Settings
@@ -79,20 +93,26 @@ def cells() -> list[tuple[str, str, dict]]:
         code(
             """
             MODEL_ID = "unsloth/Qwen3.5-4B"    # Qwen 3.5 4B (the model behind Ollama's qwen3.5:4b), as Unsloth trains it
-            GOOD_ENOUGH_PERCENT = 95.0          # the plain model at or above this score: no fine-tuning needed
+            GOOD_ENOUGH_PERCENT = 95.0          # every feature at or above this with the plain model: no fine-tuning needed
             EPOCHS = 1                          # passes over the training examples (1 or 2)
-            TRAIN_EXAMPLES = "auto"             # "auto": 1500 on a free T4 (it trains slowly there), all on faster GPUs; or a number
-            MAX_TRAINING_MINUTES = 120          # training stops after this long and keeps what it learned
+            TRAIN_EXAMPLES = "auto"             # all features together. "auto": 1000 on a free T4 (it trains slowly there), all on faster GPUs; or a number
+            TRAIN_MIX = {                       # share of the training examples per feature; a feature not listed gets 0.1
+                "assistant": 0.45, "smart_search": 0.10, "list_to_cart": 0.10,
+                "support_reply_draft": 0.12, "ask_data": 0.10, "report_digest": 0.13,
+            }
+            MAX_TRAINING_MINUTES = 150          # training stops after this long and keeps what it learned
             LOAD_IN_4BIT = False                # Unsloth advises 16-bit LoRA for Qwen 3.5; True only if the GPU runs out of memory
             LORA_RANK = 16
             LEARNING_RATE = 2e-4
-            MAX_LENGTH = 1024                   # tokens per training example (prompt + answer); longer ones are left out
-            EVAL_BATCH = 8                      # test orders answered at once
-            TEST_LIMIT = None                   # e.g. 40 for a quick trial run; None = all test orders
+            MAX_LENGTH = 3072                   # tokens per training example (prompt + answer); longer ones are left out
+            EVAL_BATCH = 8                      # test cases answered at once
+            MAX_NEW_TOKENS = 1200               # the longest answer measured (the server allows 1000 to 3000 per feature)
+            TEST_LIMIT = None                   # per feature, e.g. 15 for a quick trial run; None = all test cases
+            NOT_WORSE_BY = 0.0                  # points a feature may drop and still count as "not worse"
             SAVE_TO_DRIVE = True                # keep measurements, training progress and the file in Google Drive
             DRIVE_FOLDER = "/content/drive/MyDrive/ration_finetune"
             OUTPUT_NAME = "ration-assistant"    # the file is called ration-assistant-q4_k_m.gguf
-            FINE_TUNE_ANYWAY = False            # True: fine-tune even when the plain model is good enough (testing)
+            FINE_TUNE_ANYWAY = False            # True: fine-tune even when every feature is good enough (testing)
             """,
             tags=["no-gpu"],
         ),
@@ -110,7 +130,7 @@ def cells() -> list[tuple[str, str, dict]]:
         md("""
         ## 3. Install Unsloth (5 to 10 minutes)
         Versions are pinned to ones that support Qwen 3.5 (Unsloth 2026.10.11, transformers 5.2.0, TRL 0.22.2,
-        as in Unsloth's own Qwen 3.5 notebooks), plus `lm-format-enforcer`, which keeps answers in RATION's
+        as in Unsloth's own Qwen 3.5 notebooks), plus `lm-format-enforcer`, which keeps answers in each feature's
         JSON shape the way Ollama's `format` does on your server.
         """),
         code(
@@ -140,7 +160,7 @@ def cells() -> list[tuple[str, str, dict]]:
         md("""
         ## 4. Connect Google Drive (keeps your work if Colab disconnects)
         Click **Connect to Google Drive** and choose your account when asked. If Colab disconnects later,
-        reconnect and **Run all** again: it picks up the saved measurement and training where they stopped.
+        reconnect and **Run all** again: it picks up the saved measurements and training where they stopped.
         """),
         code(
             """
@@ -162,29 +182,30 @@ def cells() -> list[tuple[str, str, dict]]:
         md("## 5. Unpack RATION's data (inside this notebook)"),
         code(
             f'''
-            # @title Unpack the training and test orders (the data is inside this cell)
+            # @title Unpack the training and test examples (the data is inside this cell)
             import base64, gzip, hashlib, json, os
             from pathlib import Path
             WORK = os.environ.get("RATION_WORK", globals().get("WORK", "/content/ration_finetune"))
             DATA_DIR = Path(WORK) / "data"
-            DATA_DIR.mkdir(parents=True, exist_ok=True)
             _BLOB = """
             @@BLOB@@
             """
             _files = json.loads(gzip.decompress(base64.b64decode("".join(_BLOB.split()))).decode("utf-8"))
             for _name, _text in _files.items():
+                (DATA_DIR / _name).parent.mkdir(parents=True, exist_ok=True)
                 (DATA_DIR / _name).write_text(_text, encoding="utf-8")
             MANIFEST = json.loads(_files["manifest.json"])
-            for _name in ["train.jsonl", "test.jsonl"]:
-                _sha = hashlib.sha256(_files[_name].encode("utf-8")).hexdigest()
-                if _sha != MANIFEST["files"][_name]["sha256"]:
+            for _name, _text in _files.items():
+                if _name != "manifest.json" and hashlib.sha256(_text.encode("utf-8")).hexdigest() != MANIFEST["files"][_name]["sha256"]:
                     raise RuntimeError(f"{{_name}} is damaged inside the notebook; get the notebook again")
-            SCHEMA = MANIFEST["order_schema"]
-            GROUP_LABELS = MANIFEST["groups"]
-            TEST_SHA = MANIFEST["files"]["test.jsonl"]["sha256"]
-            TRAIN_SHA = MANIFEST["files"]["train.jsonl"]["sha256"]
-            print(f"Training orders: {{MANIFEST['counts']['train']}}, test orders: {{MANIFEST['counts']['test']}} ({{MANIFEST['counts']['test_from_evals']}} from eval.ts)")
-            print("Training orders by language:", {{GROUP_LABELS.get(k, k): v for k, v in MANIFEST["train_by_group"].items()}})
+            FEATURES = list(MANIFEST["features"])
+            SCHEMAS = {{f: MANIFEST["features"][f]["schema"] for f in FEATURES}}
+            FEATURE_LABELS = {{f: MANIFEST["features"][f]["label"] for f in FEATURES}}
+            GROUP_LABELS = MANIFEST["group_labels"]
+            print(f"{{'Feature':22}} {{'train':>6}} {{'test':>5}}  card on the AI features page")
+            for _f in FEATURES:
+                _m = MANIFEST["features"][_f]
+                print(f"{{_f:22}} {{_m['counts']['train']:6}} {{_m['counts']['test']:5}}  {{_m['card']}}")
             ''',
             tags=["no-gpu"],
             cellView="form",
@@ -203,7 +224,7 @@ def cells() -> list[tuple[str, str, dict]]:
             tags=["no-gpu"],
         ),
         md("""
-        ## 7. Helpers: the prompt exactly as Ollama builds it
+        ## 7. Helpers: the prompt exactly as Ollama builds it, the training mix, the decision
         RATION's server calls Ollama's `/api/chat` with `think: false`. For Qwen 3.5, Ollama then writes the
         system and user messages in Qwen's chat format and starts the answer with an empty thinking block.
         Training and testing here use exactly that text.
@@ -239,16 +260,48 @@ def cells() -> list[tuple[str, str, dict]]:
             class StopHere(Exception):
                 \"\"\"Stops Run all on purpose (the message says why).\"\"\"
 
-            TEST_CASES = load_jsonl(DATA_DIR / "test.jsonl")
-            if TEST_LIMIT:
-                _evals = [c for c in TEST_CASES if c["source"] == "eval"]
-                _rest = [c for c in TEST_CASES if c["source"] != "eval"]
-                random.Random(7).shuffle(_rest)
-                TEST_CASES = (_evals + _rest)[: int(TEST_LIMIT)]
-            for _c in TEST_CASES:
-                _c["prompt"] = render_prompt(_c["messages"][0]["content"], _c["messages"][1]["content"])
-            print(f"{len(TEST_CASES)} test orders ready")
-            print("Example prompt ending:", repr(TEST_CASES[0]["prompt"][-120:]))
+            def mix_counts(total, available, mix):
+                \"\"\"Training examples per feature: the mix's shares of the total (a feature not in the mix gets 0.1), never more than a feature has.\"\"\"
+                w = {f: float(mix.get(f, 0.1)) for f in available}
+                s = sum(w.values()) or 1.0
+                want = {f: min(available[f], int(round(total * w[f] / s))) for f in available}
+                return {f: n for f, n in want.items() if n > 0}
+
+            def decide(base, tuned, not_worse_by=0.0):
+                \"\"\"Export only when no feature got worse and the average of the features got better.\"\"\"
+                worse = [f for f in base if tuned[f]["percent"] < base[f]["percent"] - not_worse_by]
+                ob, ot = score.overall(base), score.overall(tuned)
+                return {"export": not worse and ot > ob, "worse": worse, "overall_base": ob, "overall_tuned": ot}
+
+            def json_alphabet():
+                \"\"\"Characters an answer may hold inside JSON strings: Latin, the Indian scripts, Urdu, punctuation and the rupee sign,
+                plus every character in RATION's data. (lm-format-enforcer allows only plain ASCII unless told; Ollama allows all.)\"\"\"
+                from string import printable
+                chars = set(printable) - set("\\t\\n\\r\\x0b\\x0c")
+                for lo, hi in [(0xA0, 0x24F), (0x600, 0x6FF), (0x900, 0xDFF), (0x2000, 0x206F), (0x20A0, 0x20CF)]:
+                    chars.update(chr(c) for c in range(lo, hi + 1))
+                for _f in FEATURES:
+                    for _s in ("train", "test"):
+                        chars.update((DATA_DIR / _f / f"{_s}.jsonl").read_text(encoding="utf-8"))
+                return "".join(sorted(c for c in chars if ord(c) >= 0x20 and ord(c) != 0x7F))
+
+            TEST_CASES = {}
+            for _f in FEATURES:
+                _cases = load_jsonl(DATA_DIR / _f / "test.jsonl")
+                if TEST_LIMIT:
+                    _evals = [c for c in _cases if c["source"] == "eval"]
+                    _rest = [c for c in _cases if c["source"] != "eval"]
+                    random.Random(7).shuffle(_rest)
+                    _cases = (_evals + _rest)[: int(TEST_LIMIT)]
+                for _c in _cases:
+                    _c["prompt"] = render_prompt(_c["messages"][0]["content"], _c["messages"][1]["content"])
+                    _c["max_new"] = min(MANIFEST["features"][_f]["max_tokens"], MAX_NEW_TOKENS)
+                TEST_CASES[_f] = _cases
+            TEST_SHA = {f: MANIFEST["files"][f"{f}/test.jsonl"]["sha256"] for f in FEATURES}
+            TRAIN_SHA = {f: MANIFEST["files"][f"{f}/train.jsonl"]["sha256"] for f in FEATURES}
+            ALPHABET = json_alphabet()
+            print(f"{sum(len(v) for v in TEST_CASES.values())} test cases ready: " + ", ".join(f"{f} {len(v)}" for f, v in TEST_CASES.items()))
+            print("Example prompt ending:", repr(TEST_CASES[FEATURES[0]][0]["prompt"][-120:]))
             """,
             tags=["no-gpu"],
         ),
@@ -260,7 +313,7 @@ def cells() -> list[tuple[str, str, dict]]:
             """
             import gc, torch
             from unsloth import FastModel, is_bfloat16_supported
-            MAX_SEQ = 2048
+            MAX_SEQ = 8192                      # as the server's Ollama context (num_ctx)
             try:
                 model, processor = FastModel.from_pretrained(model_name=MODEL_ID, max_seq_length=MAX_SEQ, load_in_4bit=LOAD_IN_4BIT, full_finetuning=False)
             except Exception as e:
@@ -280,7 +333,7 @@ def cells() -> list[tuple[str, str, dict]]:
             print(f"Loaded {MODEL_ID}; bfloat16 on this GPU: {BF16} (a T4 has none, so Unsloth trains Qwen 3.5 in float32 there: slower)")
 
             # The prompt above must be what the model's own chat template makes with thinking off.
-            _c = TEST_CASES[0]
+            _c = TEST_CASES[FEATURES[0]][0]
             _msgs = [{"role": "system", "content": _c["messages"][0]["content"]}, {"role": "user", "content": _c["messages"][1]["content"]}]
             try:
                 _hf = tok.apply_chat_template(_msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
@@ -295,15 +348,17 @@ def cells() -> list[tuple[str, str, dict]]:
             """
         ),
         md("""
-        ## 9. Measuring: answers in RATION's JSON shape, scored like `eval.ts`
-        Ollama's `format` forces the answer into RATION's JSON shape; `lm-format-enforcer` does the same here.
-        Greedy decoding is temperature 0.
+        ## 9. Measuring: answers in each feature's JSON shape, scored like `eval.ts`
+        Ollama's `format` forces the answer into the feature's JSON shape, keys in order; `lm-format-enforcer`
+        does the same here. Greedy decoding is temperature 0. Each feature's measurement is saved as soon as it
+        is done, so a disconnect loses at most one feature's.
         """),
         code(
             """
             from transformers import LogitsProcessor, LogitsProcessorList
             try:
                 from lmformatenforcer import JsonSchemaParser, TokenEnforcer
+                from lmformatenforcer.characterlevelparser import CharacterLevelParserConfig
                 from lmformatenforcer.tokenenforcer import TokenEnforcerTokenizerData
                 CONSTRAINED = True
             except Exception as e:
@@ -324,14 +379,14 @@ def cells() -> list[tuple[str, str, dict]]:
             if CONSTRAINED:
                 _t = time.time()
                 ENF_DATA = _enforcer_data()
+                ENF_CONFIG = CharacterLevelParserConfig(alphabet=ALPHABET, force_json_field_order=True, max_json_array_length=60)
                 print(f"JSON shape enforcer ready ({time.time() - _t:.0f} s)")
 
             class SchemaLogits(LogitsProcessor):
-                \"\"\"Allows only tokens that keep each answer valid for RATION's schema (like Ollama's format).\"\"\"
-                def __init__(self, prompt_len):
-                    self.enforcer = TokenEnforcer(ENF_DATA, JsonSchemaParser(SCHEMA))
+                \"\"\"Allows only tokens that keep each answer valid for the feature's schema (like Ollama's format).\"\"\"
+                def __init__(self, prompt_len, schema):
+                    self.enforcer = TokenEnforcer(ENF_DATA, JsonSchemaParser(schema, config=ENF_CONFIG))
                     self.prompt_len = prompt_len
-                    self.errors = 0
                 def __call__(self, input_ids, scores):
                     mask = torch.full_like(scores, float("-inf"))
                     for row, ids in enumerate(input_ids.tolist()):
@@ -341,7 +396,6 @@ def cells() -> list[tuple[str, str, dict]]:
                         try:
                             allowed = list(self.enforcer.get_allowed_tokens(ids).allowed_tokens)
                         except Exception:
-                            self.errors += 1
                             allowed = []
                         if allowed:
                             mask[row, allowed] = 0
@@ -349,10 +403,8 @@ def cells() -> list[tuple[str, str, dict]]:
                             mask[row] = 0
                     return scores + mask
 
-            MAX_NEW_TOKENS = 1024
-
             @torch.inference_mode()
-            def generate_answers(cases, batch_size):
+            def generate_answers(cases, schema, batch_size):
                 FastModel.for_inference(model)
                 tok.padding_side = "left"
                 order = sorted(range(len(cases)), key=lambda i: len(cases[i]["prompt"]))
@@ -362,13 +414,14 @@ def cells() -> list[tuple[str, str, dict]]:
                     idx = order[b : b + batch_size]
                     enc = tok([cases[i]["prompt"] for i in idx], return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
                     plen = enc["input_ids"].shape[1]
-                    procs = LogitsProcessorList([SchemaLogits(plen)]) if CONSTRAINED else None
-                    gen = model.generate(**enc, max_new_tokens=MAX_NEW_TOKENS, do_sample=False, logits_processor=procs,
+                    procs = LogitsProcessorList([SchemaLogits(plen, schema)]) if CONSTRAINED else None
+                    max_new = max(cases[i]["max_new"] for i in idx)
+                    gen = model.generate(**enc, max_new_tokens=max_new, do_sample=False, logits_processor=procs,
                                          eos_token_id=EOS_IDS, pad_token_id=PAD_ID, use_cache=True)
                     for j, i in enumerate(idx):
                         new = gen[j, plen:].tolist()
                         stop = next((k for k, t in enumerate(new) if t in EOS_SET), None)
-                        out[i] = {"id": cases[i]["id"], "answer": tok.decode(new[:stop], skip_special_tokens=True), "cut_off": stop is None}
+                        out[i] = {"id": cases[i]["id"], "answer": tok.decode(new[:stop], skip_special_tokens=True), "cut_off": stop is None or stop > cases[i]["max_new"]}
                     done = min(b + batch_size, len(order))
                     rate = (time.time() - started) / done
                     print(f"\\r  {done}/{len(cases)} answered, about {rate * (len(cases) - done) / 60:.0f} min left   ", end="")
@@ -376,90 +429,104 @@ def cells() -> list[tuple[str, str, dict]]:
                 return out
 
             def check_batching():
-                \"\"\"Answers to a few orders must not change when they are answered together (padding). If they do, answer one at a time.\"\"\"
+                \"\"\"Answers must not change when they are answered together (padding). If they do, answer one at a time.\"\"\"
                 global EVAL_BATCH
                 if EVAL_BATCH <= 1:
                     return
-                sample = TEST_CASES[:4]
-                together = generate_answers(sample, len(sample))
-                alone = [generate_answers([c], 1)[0] for c in sample]
-                parsed = lambda a: score.score_answer({"id": "x", "expect": {"items": []}}, a["answer"], SCHEMA).get("answer")
-                if any(parsed(a) != parsed(b) for a, b in zip(together, alone)):
+                f = FEATURES[0]
+                sample = TEST_CASES[f][:4]
+                together = generate_answers(sample, SCHEMAS[f], len(sample))
+                alone = [generate_answers([c], SCHEMAS[f], 1)[0] for c in sample]
+                if any(a["answer"] != b["answer"] for a, b in zip(together, alone)):
                     EVAL_BATCH = 1
-                    print("Answers changed when several orders were answered together: measuring one at a time (slower, about 1 hour).")
+                    print("Answers changed when several cases were answered together: measuring one at a time (slower).")
                 else:
-                    print(f"Batching check passed: answering {EVAL_BATCH} orders at a time.")
+                    print(f"Batching check passed: answering {EVAL_BATCH} cases at a time.")
 
             def measure(title, key, extra=None):
-                \"\"\"Answers every test order, scores it, saves the result (reused after a disconnect).\"\"\"
-                fp = fingerprint(MODEL_ID, TEST_SHA, TEST_LIMIT, CONSTRAINED, LOAD_IN_4BIT, extra)
-                path = f"{SAVE_DIR}/{key}_results.json"
-                saved = read_json(path)
-                if saved and saved.get("fingerprint") == fp:
-                    print(f"(using the saved measurement from {path})")
-                    score.print_summary(title, saved["summary"])
-                    return saved["summary"]
-                started = time.time()
-                answers = generate_answers(TEST_CASES, EVAL_BATCH)
-                results = [score.score_answer(c, a["answer"], SCHEMA, a["cut_off"]) for c, a in zip(TEST_CASES, answers)]
-                summary = score.summarize(TEST_CASES, results, GROUP_LABELS)
-                summary["minutes"] = round((time.time() - started) / 60, 1)
-                summary["constrained"] = CONSTRAINED
-                write_json(path, {"fingerprint": fp, "summary": summary, "answers": answers, "results": results})
-                score.print_summary(title, summary)
-                fails = [(c, r) for c, r in zip(TEST_CASES, results) if not r["passed"]]
-                for c, r in fails[:6]:
-                    said = c["messages"][1]["content"].replace("<said>\\n", "").replace("\\n</said>", "")
-                    print(f"  failed: {said[:90]!r}: {r['problems'][0][:140]}")
-                return summary
+                \"\"\"Answers every test case of every feature, scores it, saves each feature's result (reused after a disconnect).\"\"\"
+                summaries = {}
+                for f in FEATURES:
+                    fp = fingerprint(MODEL_ID, TEST_SHA[f], TEST_LIMIT, MAX_NEW_TOKENS, CONSTRAINED, LOAD_IN_4BIT, extra)
+                    path = f"{SAVE_DIR}/{key}_{f}_results.json"
+                    saved = read_json(path)
+                    if saved and saved.get("fingerprint") == fp:
+                        summaries[f] = saved["summary"]
+                        score.print_summary(f"{title}, {f} (saved earlier)", saved["summary"], detail=False)
+                        continue
+                    print(f"{title}: {f} ({len(TEST_CASES[f])} cases)")
+                    started = time.time()
+                    answers = generate_answers(TEST_CASES[f], SCHEMAS[f], EVAL_BATCH)
+                    results = [score.score_answer(c, a["answer"], SCHEMAS[f], a["cut_off"]) for c, a in zip(TEST_CASES[f], answers)]
+                    summary = score.summarize(TEST_CASES[f], results, GROUP_LABELS)
+                    summary["minutes"] = round((time.time() - started) / 60, 1)
+                    summary["constrained"] = CONSTRAINED
+                    write_json(path, {"fingerprint": fp, "summary": summary, "answers": answers, "results": results})
+                    score.print_summary(f"{title}, {f}", summary, detail=False)
+                    for c, r in [(c, r) for c, r in zip(TEST_CASES[f], results) if not r["passed"]][:4]:
+                        print(f"  failed {c['name'][:60]!r}: {r['problems'][0][:140]}")
+                    summaries[f] = summary
+                return summaries
             """
         ),
         md("""
         ## 10. Measure the plain model
-        About 10 to 20 minutes on a T4.
+        About 30 to 50 minutes on a T4 for all features.
         """),
         code(
             """
             check_batching()
             BASE = measure("Plain Qwen 3.5 4B", "base")
+            print()
+            score.print_table(BASE, None, FEATURE_LABELS)
+            if "assistant" in BASE:
+                print()
+                score.print_intents(BASE["assistant"])
             """
         ),
-        md("## 11. Stop here if the plain model is already good enough"),
+        md("## 11. Stop here if every feature is already good enough"),
         code(
             """
-            if BASE["percent"] >= GOOD_ENOUGH_PERCENT and not FINE_TUNE_ANYWAY:
+            BELOW = [f for f in FEATURES if BASE[f]["percent"] < GOOD_ENOUGH_PERCENT]
+            if not BELOW and not FINE_TUNE_ANYWAY:
                 print("=" * 70)
-                print(f"NO FINE-TUNING NEEDED: the plain model scored {BASE['percent']}% (at least {GOOD_ENOUGH_PERCENT}%).")
+                print(f"NO FINE-TUNING NEEDED: every feature scored at least {GOOD_ENOUGH_PERCENT}% with the plain model.")
                 print("Keep qwen3.5:4b as it is on your PC. Nothing to download.")
                 print("=" * 70)
                 raise StopHere("No fine-tuning needed. The notebook stops here on purpose.")
-            print(f"The plain model scored {BASE['percent']}% (below {GOOD_ENOUGH_PERCENT}%): fine-tuning.")
+            print(f"Under {GOOD_ENOUGH_PERCENT}%: " + ", ".join(f"{f} ({BASE[f]['percent']}%)" for f in BELOW) + ". Fine-tuning on all features together.")
             """
         ),
         md("""
-        ## 12. Prepare the training orders
-        Each example is the prompt above plus the right answer. The model learns only from the answers
-        (the prompt part is not graded).
+        ## 12. Prepare the training examples (all features together)
+        Each example is the prompt above plus the right answer. The model learns only from the answers (the
+        prompt part is not graded). `TRAIN_MIX` decides how many examples each feature gets.
         """),
         code(
             """
             from datasets import Dataset
-            _rows = load_jsonl(DATA_DIR / "train.jsonl")
+            _pool = {f: load_jsonl(DATA_DIR / f / "train.jsonl") for f in FEATURES}
+            N_TRAIN = (1000 if not BF16 else sum(len(v) for v in _pool.values())) if TRAIN_EXAMPLES == "auto" else int(TRAIN_EXAMPLES)
+            COUNTS = mix_counts(N_TRAIN, {f: len(v) for f, v in _pool.items()}, TRAIN_MIX)
+            _rows = []
+            for f, n in COUNTS.items():
+                _r = list(_pool[f])
+                random.Random(3407).shuffle(_r)
+                _rows += _r[:n]
             random.Random(3407).shuffle(_rows)
-            N_TRAIN = (1500 if not BF16 else len(_rows)) if TRAIN_EXAMPLES == "auto" else int(TRAIN_EXAMPLES)
-            _rows = _rows[:N_TRAIN]
-            _examples, _skipped = [], 0
+            _examples, _skipped = [], {}
             for r in _rows:
                 prompt_ids = tok(render_prompt(r["messages"][0]["content"], r["messages"][1]["content"]), add_special_tokens=False)["input_ids"]
                 answer_ids = tok(r["messages"][2]["content"] + "<|im_end|>", add_special_tokens=False)["input_ids"]
                 ids = prompt_ids + answer_ids
                 if len(ids) > MAX_LENGTH:
-                    _skipped += 1
+                    _skipped[r["feature"]] = _skipped.get(r["feature"], 0) + 1
                     continue
                 _examples.append({"input_ids": ids, "labels": [-100] * len(prompt_ids) + answer_ids})
             TRAIN_DS = Dataset.from_list(_examples)
             _lens = sorted(len(e["input_ids"]) for e in _examples)
-            print(f"{len(_examples)} training examples ({_skipped} longer than {MAX_LENGTH} tokens left out); "
+            print("Training examples per feature:", ", ".join(f"{f} {n}" for f, n in COUNTS.items()))
+            print(f"{len(_examples)} in all ({sum(_skipped.values())} longer than {MAX_LENGTH} tokens left out: {_skipped}); "
                   f"tokens per example: median {_lens[len(_lens) // 2]}, longest {_lens[-1]}")
 
             def collate(batch):
@@ -470,7 +537,7 @@ def cells() -> list[tuple[str, str, dict]]:
                     "attention_mask": torch.tensor([pad([1] * len(x["input_ids"]), 0) for x in batch]),
                     "labels": torch.tensor([pad(x["labels"], -100) for x in batch]),
                 }
-            TRAIN_FP = fingerprint(MODEL_ID, TRAIN_SHA, N_TRAIN, EPOCHS, LORA_RANK, LEARNING_RATE, MAX_LENGTH, LOAD_IN_4BIT)
+            TRAIN_FP = fingerprint(MODEL_ID, TRAIN_SHA, COUNTS, EPOCHS, LORA_RANK, LEARNING_RATE, MAX_LENGTH, LOAD_IN_4BIT)
             """
         ),
         md("""
@@ -492,7 +559,7 @@ def cells() -> list[tuple[str, str, dict]]:
             else:
                 model = FastModel.get_peft_model(
                     model,
-                    finetune_vision_layers=False,   # orders are text only
+                    finetune_vision_layers=False,   # every trained feature is text only
                     finetune_language_layers=True,
                     finetune_attention_modules=True,
                     finetune_mlp_modules=True,
@@ -504,8 +571,9 @@ def cells() -> list[tuple[str, str, dict]]:
         ),
         md("""
         ## 14. Fine-tune
-        On a free T4 this takes 1 to 2 hours (the estimate appears after the first steps). Progress is saved
-        to Drive every 25 steps; after a disconnect, **Run all** continues from the last save.
+        On a free T4 this takes 1.5 to 2.5 hours (the estimate appears after the first steps; it stops at
+        `MAX_TRAINING_MINUTES` and keeps what it learned). Progress is saved to Drive every 25 steps; after a
+        disconnect, **Run all** continues from the last save.
         """),
         code(
             """
@@ -569,34 +637,41 @@ def cells() -> list[tuple[str, str, dict]]:
                 processor.save_pretrained(ADAPTER_DIR)
                 write_json(f"{ADAPTER_DIR}/training_done.json", {
                     "fingerprint": TRAIN_FP, "steps": trainer.state.global_step, "minutes": round((time.time() - _t) / 60, 1),
-                    "loss": _stats.training_loss, "stopped_by_time_limit": _limit.hit, "examples": len(TRAIN_DS),
+                    "loss": _stats.training_loss, "stopped_by_time_limit": _limit.hit, "examples": len(TRAIN_DS), "per_feature": COUNTS,
                 })
                 print(f"Training done: {trainer.state.global_step} steps, loss {_stats.training_loss:.3f}"
                       + (" (stopped at the time limit; what it learned so far is kept)" if _limit.hit else ""))
             """
         ),
-        md("## 15. Measure the fine-tuned model (same test orders, same settings)"),
+        md("## 15. Measure the fine-tuned model (same test cases, same settings)"),
         code(
             """
             TUNED = measure("Fine-tuned model", "tuned", extra=TRAIN_FP)
             """
         ),
-        md("## 16. Compare"),
+        md("""
+        ## 16. Compare, feature by feature
+        The file is made only if no feature got worse and the average over the features got better.
+        """),
         code(
             """
-            print(f"{'':40} {'plain':>8} {'fine-tuned':>11}")
-            print(f"{'All test orders':40} {BASE['percent']:7.1f}% {TUNED['percent']:10.1f}%")
-            for _name, _g in TUNED["by_language"].items():
-                _b = BASE["by_language"].get(_name, {}).get("percent", 0.0)
-                print(f"  {_name:38} {_b:7.1f}% {_g['percent']:10.1f}%  ({_g['total']} orders)")
-            BETTER = TUNED["percent"] > BASE["percent"]
-            write_json(f"{SAVE_DIR}/comparison.json", {"base": BASE, "tuned": TUNED, "better": BETTER, "train_fingerprint": TRAIN_FP})
-            if not BETTER:
+            score.print_table(BASE, TUNED, FEATURE_LABELS)
+            if "assistant" in TUNED:
+                print()
+                score.print_intents(BASE["assistant"], TUNED["assistant"])
+            DECISION = decide(BASE, TUNED, NOT_WORSE_BY)
+            write_json(f"{SAVE_DIR}/comparison.json", {"base": BASE, "tuned": TUNED, "decision": DECISION, "train_fingerprint": TRAIN_FP})
+            print()
+            if not DECISION["export"]:
                 print("=" * 70)
-                print("The fine-tuned model is NOT better than the plain one. Keep qwen3.5:4b on your PC; nothing to install.")
+                if DECISION["worse"]:
+                    print("The fine-tuned model is WORSE on: " + ", ".join(f"{f} ({BASE[f]['percent']}% -> {TUNED[f]['percent']}%)" for f in DECISION["worse"]))
+                else:
+                    print(f"The fine-tuned model is NOT better overall ({DECISION['overall_base']}% -> {DECISION['overall_tuned']}%).")
+                print("Keep qwen3.5:4b on your PC; nothing to install.")
                 print("=" * 70)
-                raise StopHere("Fine-tuned model not better. The notebook stops here on purpose.")
-            print(f"Better by {TUNED['percent'] - BASE['percent']:.1f} points: making the GGUF file.")
+                raise StopHere("Fine-tuned model not better on every feature. The notebook stops here on purpose.")
+            print(f"Better overall by {DECISION['overall_tuned'] - DECISION['overall_base']:.1f} points and not worse on any feature: making the GGUF file.")
             """
         ),
         md("""
@@ -660,15 +735,14 @@ def cells() -> list[tuple[str, str, dict]]:
         md("## 19. Summary"),
         code(
             """
-            print(f"Plain model:      {BASE['percent']}%")
-            print(f"Fine-tuned model: {TUNED['percent']}%")
-            for _name, _g in TUNED["by_language"].items():
-                print(f"  {_name:38} {BASE['by_language'].get(_name, {}).get('percent', 0.0):5.1f}% -> {_g['percent']:5.1f}%")
+            score.print_table(BASE, TUNED, FEATURE_LABELS)
             print(f"File: {os.path.basename(GGUF_FILE)} ({GGUF_GB:.2f} GB), sha256 {GGUF_SHA256}")
             print()
             print("Next, on your Windows PC (README: Install it on your PC):")
             print(f"  node scripts\\\\ai\\\\install-tuned-model.mjs <where you saved it>\\\\{os.path.basename(GGUF_FILE)} --name {OUTPUT_NAME}")
-            print(f"Then Business Console > AI features > Voice ordering > Local model: {OUTPUT_NAME}")
+            print(f"Then Business Console > AI features > Local model: {OUTPUT_NAME} on each of these cards (test system first):")
+            for _card in sorted({MANIFEST["features"][f]["card"] for f in FEATURES}):
+                print("  -", _card)
             """
         ),
     ]
@@ -757,17 +831,65 @@ def check() -> None:
         for c in code_cells:
             if "no-gpu" in c["metadata"].get("tags", []):
                 exec(compile(python_of("".join(c["source"])), c["id"], "exec"), ns)
-        for name in DATA_FILES:
+        for name in data_files():
             ok((Path(tmp) / "data" / name).read_bytes() == (DATA / name).read_bytes(), f"{name} inside the notebook differs from data/{name}")
+        sc = ns["score"]
         cases = ns["TEST_CASES"]
-        expected_start = "<|im_start|>system\nYou read what a customer said or typed to RATION's shopping assistant,"
-        ok(all(c["prompt"].startswith(expected_start) and c["prompt"].endswith("</said><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n") for c in cases), "prompt format")
-        gold = [c for c in cases if c.get("answer")]
-        results = [ns["score"].score_answer(c, json.dumps(c["answer"], ensure_ascii=False), ns["SCHEMA"]) for c in gold]
-        ok(all(r["passed"] for r in results), "gold answers must pass inside the notebook too")
-        summary = ns["score"].summarize(gold, results, ns["GROUP_LABELS"])
-        print(f"no-GPU cells ran: data unpacked and identical to data/, score.py self-test passed, {len(cases)} prompts in Ollama's format, "
-              f"{summary['percent']}% on {summary['total']} gold answers; languages: {', '.join(summary['by_language'])}")
+        end = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+        lines = []
+        for f, fc in cases.items():
+            ok(all(c["prompt"].startswith("<|im_start|>system\n") and c["prompt"].endswith(end) and "<|im_end|>\n<|im_start|>user\n" in c["prompt"] for c in fc), f"{f}: prompt format")
+            gold = [c for c in fc if c.get("answer") is not None]
+            results = [sc.score_answer(c, json.dumps(c["answer"], ensure_ascii=False), ns["SCHEMAS"][f]) for c in gold]
+            ok(all(r["passed"] for r in results), f"{f}: gold answers must pass inside the notebook too")
+            missing = {ch for c in gold for ch in json.dumps(c["answer"], ensure_ascii=False) if ch not in ns["ALPHABET"] and ch not in "\"\\"}
+            ok(not missing, f"{f}: characters of right answers that the JSON enforcer would refuse: {sorted(missing)[:10]}")
+            lines.append(f"{f} {len(fc)} prompts, {len(gold)} gold answers pass")
+        # The training mix and the export decision.
+        mix, mc, decide = ns["TRAIN_MIX"], ns["mix_counts"], ns["decide"]
+        avail = {f: ns["MANIFEST"]["features"][f]["counts"]["train"] for f in ns["FEATURES"]}
+        t4 = mc(1000, avail, mix)
+        ok(990 <= sum(t4.values()) <= 1010 and set(t4) == set(avail), f"the T4 mix: {t4}")
+        ok(mc(10**6, avail, mix) == avail, "a large total takes every example")
+        ok(mc(100, {**avail, "admin_assistant": 500}, mix).get("admin_assistant", 0) > 0, "a feature not in TRAIN_MIX still gets examples")
+        b = {"a": {"percent": 90.0}, "b": {"percent": 80.0}}
+        ok(decide(b, {"a": {"percent": 95.0}, "b": {"percent": 80.0}})["export"], "better on one, same on the other: export")
+        ok(not decide(b, {"a": {"percent": 99.0}, "b": {"percent": 79.5}})["export"], "worse on one feature: no export")
+        ok(decide(b, {"a": {"percent": 99.0}, "b": {"percent": 79.5}}, 1.0)["export"], "NOT_WORSE_BY allows a small drop")
+        ok(not decide(b, {"a": {"percent": 90.0}, "b": {"percent": 80.0}})["export"], "the same: no export")
+        print("no-GPU cells ran: data unpacked and identical to data/, score.py self-test passed; " + "; ".join(lines))
+        print(f"training mix on a T4: {t4}; export decision rules checked")
+
+        # The JSON-shape enforcer, when it is installed here (pip install lm-format-enforcer==0.11.3).
+        try:
+            from lmformatenforcer import JsonSchemaParser
+            from lmformatenforcer.characterlevelparser import CharacterLevelParserConfig
+        except ImportError:
+            print("lm-format-enforcer is not installed here: the enforcer check was skipped")
+            return
+        config = CharacterLevelParserConfig(alphabet=ns["ALPHABET"], force_json_field_order=True, max_json_array_length=60)
+
+        def accepts(schema, s):
+            p = JsonSchemaParser(schema, config=config)
+            for ch in s:
+                if ch not in p.get_allowed_characters():
+                    return False
+                p = p.add_character(ch)
+            return p.can_end()
+
+        n = 0
+        for f, fc in cases.items():
+            schema = ns["SCHEMAS"][f]
+            gold = [c["answer"] for c in fc if c.get("answer") is not None]
+            ok(all(accepts(schema, json.dumps(a, ensure_ascii=False)) for a in gold), f"{f}: the enforcer refuses a right answer")
+            ok(all(accepts(schema, json.dumps(a, ensure_ascii=False, separators=(",", ":"))) for a in gold), f"{f}: the enforcer refuses a compact right answer")
+            g = gold[0]
+            ok(not accepts(schema, json.dumps({k: v for k, v in g.items() if k != list(g)[-1]})), f"{f}: the enforcer allows a missing key")
+            ok(not accepts(schema, json.dumps({**g, "extra": 1})), f"{f}: the enforcer allows an extra key")
+            if len(g) > 1:
+                ok(not accepts(schema, json.dumps(dict(reversed(list(g.items()))), ensure_ascii=False)), f"{f}: the enforcer allows keys out of order")
+            n += len(gold)
+        print(f"lm-format-enforcer: accepts all {n} right answers (Hindi, Telugu, ₹ included) and refuses wrong shapes and key order")
 
 
 if __name__ == "__main__":

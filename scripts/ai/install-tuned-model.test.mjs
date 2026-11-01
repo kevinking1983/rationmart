@@ -1,9 +1,14 @@
 // The Modelfile rewriting of install-tuned-model.mjs, without Ollama.
 // Run: node --test scripts/ai/install-tuned-model.test.mjs
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
-import { checkTestAnswer, MODELFILE_HEADER, ollamaUrl, parseModelfile, rewriteModelfile } from "./install-tuned-model.mjs";
+import { cardsOf, checkTestAnswer, MODELFILE_HEADER, ollamaUrl, parseModelfile, rewriteModelfile, testRequests } from "./install-tuned-model.mjs";
+
+const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../ai/finetune/data");
 
 // What `ollama show qwen3.5:4b --modelfile` prints (shape of Ollama's server/images.go Model.String):
 // the weights, a vision projector as a second FROM, renderer and parser, capabilities, parameters,
@@ -101,7 +106,8 @@ test("Ollama's address", () => {
 });
 
 test("the test answer is checked like eval.ts (first search word, quantity, unit)", () => {
-  const good = { intent: "add", items: [
+  const slots = { cart_action: null, order_ref: null, order_number: null, dish: null, servings: null, amount_rupees: null, period: null, people: null, problem: null, rating: null, coupon_code: null, address_hint: null, payment_method: null, substitution: null, help_topic: null, language: null };
+  const good = { intent: "add_items", slots, items: [
     { as_said: "1 tomato", quantity: 1, unit: null, search_terms: ["tomato"] },
     { as_said: "1 aloo", quantity: 1, unit: null, search_terms: ["potato", "aloo"] },
   ], search: null, unclear: [] };
@@ -110,4 +116,27 @@ test("the test answer is checked like eval.ts (first search word, quantity, unit
   bad.items[1].search_terms = ["aloo", "potato"];
   bad.items[0].unit = "kg";
   assert.deepEqual(checkTestAnswer(bad), ["tomato: 1 kg, expected 1 (no unit)", "no item whose first search word is potato"]);
+});
+
+test("one test request per trained feature, from the kit's own test cases", () => {
+  const manifest = JSON.parse(readFileSync(path.join(KIT, "manifest.json"), "utf8"));
+  const tests = (f) => readFileSync(path.join(KIT, f, "test.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const reqs = testRequests(manifest, tests);
+  assert.deepEqual(reqs.map((r) => r.feature), Object.keys(manifest.features), "every feature in the data is tested");
+  const voice = reqs.find((r) => r.feature === "assistant");
+  assert.equal(voice.user, "<said>\nadd 1 tomato and 1 aloo\n</said>", "the voice-order test is the classic one");
+  assert.ok(voice.system.startsWith("You read what a customer said or typed to RATION's shopping assistant"));
+  assert.deepEqual(voice.schema.required, ["intent", "items", "search", "slots", "unclear"], "the assistant's intent-and-slots shape");
+  assert.equal(voice.maxTokens, 2000, "production's answer limit for the assistant");
+  for (const r of reqs) {
+    assert.ok(r.system.length > 200 && r.user.length > 2 && r.schema.type === "object" && r.maxTokens >= 1000, `${r.feature}: a full request`);
+    assert.ok(r.card, `${r.feature}: names its card`);
+  }
+  assert.deepEqual(cardsOf(manifest).sort(), ["AI search", "Ask your data", "Shopping list to cart", "Support reply drafts", "Voice ordering"], "every text feature's card, once");
+});
+
+test("a feature added to the kit is tested too (made-up manifest)", () => {
+  const manifest = { features: { admin_assistant: { card: "Admin assistant", label: "x", schema: { type: "object" }, max_tokens: 1500 } } };
+  const reqs = testRequests(manifest, () => [{ id: "a-1", messages: [{ content: "sys" }, { content: "<q>\nhi\n</q>" }], answer: { ok: true } }]);
+  assert.deepEqual(reqs, [{ feature: "admin_assistant", card: "Admin assistant", label: "x", system: "sys", user: "<q>\nhi\n</q>", schema: { type: "object" }, maxTokens: 1500, id: "a-1" }]);
 });

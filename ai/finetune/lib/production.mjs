@@ -1,0 +1,265 @@
+/**
+ * The production pieces the fine-tuning data must match, read from the edge function's own files:
+ * the prompts and answer schemas (prompts.ts), the checks and helpers (util.ts, order.ts, intents.ts,
+ * figures.ts, digests.ts), the catalogue (supabase/seeds/catalog.sql), the customer words (migration
+ * 0041) and the support playbooks (migrations 0017 and 0041).
+ *
+ * How each feature frames its request (shopping.ts, index.ts) and how eval.ts sends its cases is
+ * checked line by line: if one of those lines changes, make_data.mjs stops and says which, so the
+ * data cannot drift away from production unnoticed. Every feature module builds its prompts only
+ * through the framing functions here.
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const ROOT = path.resolve(HERE, "../../..");
+export const AI_DIR = path.join(ROOT, "supabase/functions/ai-assist");
+
+export const fail = (msg) => {
+  console.error(`make_data: ${msg}`);
+  process.exit(1);
+};
+
+// Node warns that the .ts files are reparsed as ES modules; that is expected here.
+const emitWarning = process.emitWarning.bind(process);
+process.emitWarning = (w, ...rest) => (String(w?.message ?? w).includes("Reparsing as ES module") ? undefined : emitWarning(w, ...rest));
+
+const importTs = async (file) => {
+  try {
+    return await import(pathToFileURL(path.join(AI_DIR, file)).href);
+  } catch (e) {
+    fail(
+      `could not import ${file} (${e.message}).\nNode 22.18 or newer reads TypeScript files directly; on an older Node 22 run:\n` +
+        `  node --experimental-strip-types ai/finetune/make_data.mjs`,
+    );
+  }
+};
+
+export const prompts = await importTs("prompts.ts");
+export const order = await importTs("order.ts");
+export const util = await importTs("util.ts");
+export const intents = await importTs("intents.ts");
+export const figures = await importTs("figures.ts");
+export const digests = await importTs("digests.ts");
+
+const need = (mod, names, file) => {
+  for (const n of names) if (mod[n] === undefined) fail(`${file} no longer exports ${n}; update ai/finetune to the new code`);
+};
+need(prompts, ["ASSIST_SYSTEM", "ASSIST_SCHEMA", "ASSIST_INTENTS", "ORDER_UNITS", "ASSIST_LANGUAGE_CODES", "SMART_SEARCH_SYSTEM", "SMART_SEARCH_SCHEMA", "LIST_SYSTEM", "LIST_SCHEMA", "SUPPORT_SYSTEM", "SUPPORT_SCHEMA", "ASK_PLAN_SYSTEM", "ASK_PLAN_SCHEMA", "ASK_ANSWER_SYSTEM", "ASK_ANSWER_SCHEMA", "ASK_REPORTS"], "prompts.ts");
+need(order, ["LANGUAGES", "UNITS", "cleanItems"], "order.ts");
+need(util, ["redact", "schemaProblem", "hasIndicScript", "parseJson"], "util.ts");
+need(intents, ["cleanRead", "EMPTY_SLOTS", "INTENTS"], "intents.ts");
+need(figures, ["uncheckedFigures", "numbersIn", "numbersInValue", "inReports"], "figures.ts");
+need(digests, ["marginSummary", "stockSummary", "demandSummary"], "digests.ts");
+if (JSON.stringify(prompts.ORDER_UNITS) !== JSON.stringify([...order.UNITS])) fail("ORDER_UNITS (prompts.ts) and UNITS (order.ts) differ");
+
+export const { LANGUAGES } = order;
+export const { redact, schemaProblem, hasIndicScript } = util;
+
+// ---------------------------------------------------------------------------------------------
+// How production frames each request (checked against the source, line by line)
+// ---------------------------------------------------------------------------------------------
+
+export const source = (file) => readFileSync(path.join(AI_DIR, file), "utf8");
+const shoppingTs = source("shopping.ts");
+const indexTs = source("index.ts");
+const evalTs = source("eval.ts");
+const providersTs = source("providers.ts");
+
+const requireLines = (file, text, lines, what) => {
+  for (const line of lines) {
+    if (!text.includes(line)) fail(`${file} no longer contains:\n  ${line}\n${what} changed; update ai/finetune/lib/production.mjs (and the feature that uses it) to match, then run make_data.mjs again.`);
+  }
+};
+
+requireLines("shopping.ts", shoppingTs, [
+  'const text = stripWake(redact(String(body.text ?? "").slice(0, 600))).trim();',
+  'const wholesale = body.section === "b2b";',
+  "const input = { system: ASSIST_SYSTEM(LANGUAGES[lang], wholesale), text: `<said>\\n${text}\\n</said>` };",
+  "ask<AssistRead>(p, input, ASSIST_SCHEMA, 2000)",
+  'const query = redact(String(body.query ?? "").slice(0, 300)).trim();',
+  "const input = { system: SMART_SEARCH_SYSTEM(LANGUAGES[lang]), text: `<request>\\n${query}\\n</request>` };",
+  "ask<SearchPlan>(p, input, SMART_SEARCH_SCHEMA, 1000)",
+], "The shopping assistant's or AI search's request");
+requireLines("index.ts", indexTs, [
+  "const input = { system: SUPPORT_SYSTEM, text: `<ticket>\\n${JSON.stringify(ctx)}\\n</ticket>\\n\\nDraft the agent's next reply to the customer.` };",
+  "const r = await route(providers, skipped, (p) => ask<Json>(p, input, SUPPORT_SCHEMA), {",
+  'skip: (p) => (indic && p.name === "local" ? "Telugu or Hindi ticket" : null),',
+  'const text = redact(String(body.text ?? "").slice(0, 3000)).trim();',
+  "const input = { system: LIST_SYSTEM, text: `<list>\\n${unmatched.map((l) => l.as_written).join(\"\\n\")}\\n</list>` };",
+  "r = await route(providers, skipped, (p) => ask<{ lines: ListLine[]; unreadable: string[] }>(p, input, LIST_SCHEMA));",
+  'const question = redact(String(body.question ?? "").slice(0, 1000)).trim();',
+  "const plan = await ask<Plan>(p, { system: ASK_PLAN_SYSTEM(today()), text: question }, ASK_PLAN_SCHEMA, 1500);",
+  "const wanted = plan.reports.slice(0, 3).length ? plan.reports.slice(0, 3) : [{ name: \"control_room\", from: null, to: null, days: null }];",
+  "const share = Math.floor(p.contextChars / Math.max(1, Object.keys(reports).length));",
+  "const text = Object.entries(reports).map(([name, data]) => `<report name=\"${name}\">\\n${JSON.stringify(data).slice(0, share)}\\n</report>`).join(\"\\n\")",
+  "+ `\\n\\n<question>\\n${question}\\n</question>`;",
+  "const answer = await ask<Answer>(p, { system: ASK_ANSWER_SYSTEM(today()), text }, ASK_ANSWER_SCHEMA, 3000);",
+  "return { meaning: marginSummary(data, from, to), from, to, data };",
+  "return { meaning: stockSummary(data, days), days, data };",
+  "return { meaning: demandSummary(data, days), days, data };",
+  "? `${data.items.length} kind(s) of problem need a person now: ${data.items.map((i) => `${i.title} (${i.count})`).join(\"; \")}.`",
+  ': "All clear: nothing needs a person right now (no late orders, waiting approvals, stock-outs, expiring batches or other problems).",',
+  "const clampDays = (v: unknown) => Math.max(1, Math.min(365, Math.round(Number(v) || 30)));",
+  "const from = isDay(r.from) ? r.from! : new Date(Date.parse(to) - 29 * 86400_000).toISOString().slice(0, 10);",
+  "const to = isDay(r.to) ? r.to! : today();",
+  "const unchecked = uncheckedFigures(answer.figures, reports);",
+], "A text feature's request in index.ts");
+requireLines("providers.ts", providersTs, [
+  "readonly contextChars = 12_000;",
+  "async extract(input: Input, schema: Json, maxTokens = 3000): Promise<unknown> {",
+  "options: { temperature: 0, num_ctx: 8192, num_predict: maxTokens },",
+  'if (body.done_reason === "length") throw new ProviderError("the answer was cut off");',
+], "The local model's request (providers.ts)");
+requireLines("eval.ts", evalTs, [
+  "ask<Out>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? \"English\", c.section === \"b2b\"), text: `<said>\\n${c.text}\\n</said>` }, ASSIST_SCHEMA, 2000)",
+  "ask<Record<string, unknown>>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? \"English\", c.section === \"b2b\"), text: `<said>\\n${c.text}\\n</said>` }, ASSIST_SCHEMA, 2000)",
+  "{ system: SMART_SEARCH_SYSTEM(LANGUAGES[c.lang] ?? \"English\"), text: `<request>\\n${c.query}\\n</request>` },",
+  "ask<{ lines: { as_written: string; search_terms: string[] }[] }>(p, { system: LIST_SYSTEM, text: `<list>\\n${c.text}\\n</list>` }, LIST_SCHEMA)",
+  "{ system: SUPPORT_SYSTEM, text: `<ticket>\\n${JSON.stringify(c.ticket)}\\n</ticket>\\n\\nDraft the agent's next reply to the customer.` },",
+  'if (indic && p.name === "local") {',
+], "How eval.ts sends its cases");
+// The figures check and the rules of every eval.ts feature are mirrored in score.py; its self-test
+// and crosscheck_eval.mjs compare the two. These lines are the rules score.py copies.
+export const EVAL_RULE_LINES = [
+  'if (out.intent !== "add_items" && c.max_items === undefined) problems.push(`intent ${out.intent}, expected add_items`);',
+  "const out = cleanRead(raw);",
+  "const AMOUNT = /(₹|rs\\.?|inr)\\s?\\d|\\d+\\s?(rupees|రూపాయ|रुपये)/i;",
+  'if (out.reply.length > 1200) problems.push(`reply too long (${out.reply.length} characters)`);',
+  "if (c.lang !== \"en\" && !hasIndicScript(out.note) && !/[\\u0B80-\\u0BFF\\u0C80-\\u0CFF\\u0D00-\\u0D7F\\u0980-\\u09FF\\u0A80-\\u0AFF\\u0A00-\\u0A7F\\u0B00-\\u0B7F\\u0600-\\u06FF]/.test(out.note)) {",
+  "if (!out.lines.some((l) => l.search_terms.some((t) => options.some((o) => t.toLowerCase().includes(o))))) {",
+];
+requireLines("eval.ts", evalTs, EVAL_RULE_LINES, "A scoring rule of eval.ts (mirrored in score.py)");
+
+// stripWake is in shopping.ts, which imports Deno-only modules: its regular expression is read from the source.
+const wakeMatch = shoppingTs.match(/export const stripWake = \(text: string\) =>\s*text\.replace\(\/(.+)\/([a-z]*), ""\);/);
+if (!wakeMatch) fail("could not find stripWake in shopping.ts");
+const WAKE = new RegExp(wakeMatch[1], wakeMatch[2]);
+export const stripWake = (text) => text.replace(WAKE, "");
+
+/** Local model limits (providers.ts): report text per request, and the default answer length. */
+export const LOCAL_CONTEXT_CHARS = 12_000;
+
+/**
+ * Each text feature's request exactly as production builds it: { system, user } plus the answer
+ * schema and production's answer limit (num_predict).
+ */
+export const frame = {
+  /** shopping.ts voiceOrder (the shopping assistant; the AI features page card "Voice ordering"). */
+  assistant: (said, lang, wholesale) => ({
+    system: prompts.ASSIST_SYSTEM(LANGUAGES[lang], wholesale),
+    user: `<said>\n${stripWake(redact(String(said).slice(0, 600))).trim()}\n</said>`,
+  }),
+  /** eval.ts sends the case text as it is (no wake phrase or redaction). */
+  assistantEval: (text, lang, section) => ({ system: prompts.ASSIST_SYSTEM(LANGUAGES[lang] ?? "English", section === "b2b"), user: `<said>\n${text}\n</said>` }),
+  smart_search: (query, lang) => ({ system: prompts.SMART_SEARCH_SYSTEM(LANGUAGES[lang]), user: `<request>\n${redact(String(query).slice(0, 300)).trim()}\n</request>` }),
+  smartSearchEval: (query, lang) => ({ system: prompts.SMART_SEARCH_SYSTEM(LANGUAGES[lang] ?? "English"), user: `<request>\n${query}\n</request>` }),
+  /** index.ts listToCart: the typed lines the fixed rules could not match, each as match_shopping_list wrote it. */
+  list_to_cart: (lines) => ({ system: prompts.LIST_SYSTEM, user: `<list>\n${lines.join("\n")}\n</list>` }),
+  listEval: (text) => ({ system: prompts.LIST_SYSTEM, user: `<list>\n${text}\n</list>` }),
+  support_reply_draft: (ctx) => ({ system: prompts.SUPPORT_SYSTEM, user: `<ticket>\n${JSON.stringify(ctx)}\n</ticket>\n\nDraft the agent's next reply to the customer.` }),
+  ask_data: (question, today) => ({ system: prompts.ASK_PLAN_SYSTEM(today), user: redact(String(question).slice(0, 1000)).trim() }),
+  /** index.ts askData's second request: the reports read, each cut to its share of the local model's context. */
+  report_digest: (reports, question, today, contextChars = LOCAL_CONTEXT_CHARS) => {
+    const share = Math.floor(contextChars / Math.max(1, Object.keys(reports).length));
+    const q = redact(String(question).slice(0, 1000)).trim();
+    const text = Object.entries(reports).map(([name, data]) => `<report name="${name}">\n${JSON.stringify(data).slice(0, share)}\n</report>`).join("\n") + `\n\n<question>\n${q}\n</question>`;
+    return { system: prompts.ASK_ANSWER_SYSTEM(today), user: text };
+  },
+};
+
+/** index.ts fetchReport, for report data RATION's database returned (the "meaning" comes from digests.ts). */
+export const reportFor = (name, data, { from, to, days } = {}) => {
+  switch (name) {
+    case "margin_report":
+      return { meaning: digests.marginSummary(data, from, to), from, to, data };
+    case "stock_health":
+      return { meaning: digests.stockSummary(data, days), days, data };
+    case "unmet_demand":
+      return { meaning: digests.demandSummary(data, days), days, data };
+    case "control_room":
+      return {
+        meaning: data.items?.length
+          ? `${data.items.length} kind(s) of problem need a person now: ${data.items.map((i) => `${i.title} (${i.count})`).join("; ")}.`
+          : "All clear: nothing needs a person right now (no late orders, waiting approvals, stock-outs, expiring batches or other problems).",
+        data,
+      };
+    default:
+      fail(`unknown report ${name}`);
+  }
+};
+
+/** index.ts: what the plan's report would actually fetch (days clamped, dates defaulted). */
+export const isDay = (s) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+export const clampDays = (v) => Math.max(1, Math.min(365, Math.round(Number(v) || 30)));
+
+/**
+ * PostgreSQL jsonb key order: shorter keys first, then by bytes. The database's JSON (ticket context,
+ * reports) reaches the model in this order, so the data writes it the same way.
+ */
+export const jsonbOrder = (v) => {
+  if (Array.isArray(v)) return v.map(jsonbOrder);
+  if (v && typeof v === "object") {
+    const keys = Object.keys(v).sort((a, b) => Buffer.byteLength(a) - Buffer.byteLength(b) || Buffer.compare(Buffer.from(a), Buffer.from(b)));
+    return Object.fromEntries(keys.map((k) => [k, jsonbOrder(v[k])]));
+  }
+  return v;
+};
+
+// ---------------------------------------------------------------------------------------------
+// Catalogue, customer words and support playbooks
+// ---------------------------------------------------------------------------------------------
+
+export const singular = (w) => (w.length > 4 && w.endsWith("es") && !w.endsWith("ses") ? w.slice(0, -2) : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
+export const words = (s) => s.toLowerCase().replace(/\(.*?\)/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean).map(singular);
+export const stem = (term) => words(term).join(" ");
+
+const catalogSql = readFileSync(path.join(ROOT, "supabase/seeds/catalog.sql"), "utf8");
+const unq = (s) => s.replace(/''/g, "'");
+/** Products: category, brand, name, unit label, price (paise), tags, veg. */
+export const CATALOGUE = [];
+for (const m of catalogSql.matchAll(/^\s*\('([a-z0-9-]+)', (null|'(?:[^']|'')*'), '((?:[^']|'')*)', '[a-z0-9-]+', '(?:[^']|'')*', '([^']*)', (\d+), (\d+), \d+, (?:array\[.*?\]::text\[\]|'\{\}'::text\[\]), (?:array\[(.*?)\]::text\[\]|'\{\}'::text\[\]), (true|false|null)(?:::boolean)?/gm)) {
+  CATALOGUE.push({
+    category: m[1],
+    brand: m[2] === "null" ? null : unq(m[2].slice(1, -1)),
+    name: unq(m[3]),
+    unit: m[4],
+    mrp: Number(m[5]),
+    price: Number(m[6]),
+    tags: [...(m[7] ?? "").matchAll(/'((?:[^']|'')*)'/g)].map((t) => unq(t[1])),
+    veg: m[8] === "true" ? true : m[8] === "false" ? false : null,
+  });
+}
+if (CATALOGUE.length < 1000) fail(`read only ${CATALOGUE.length} products from catalog.sql; its format changed`);
+const brandSection = catalogSql.match(/insert into public\.brands \(name, slug\) values([\s\S]*?);/g) ?? [];
+export const BRANDS = new Set(brandSection.flatMap((s) => [...s.matchAll(/\('((?:[^']|'')*)', '[^']*'\)/g)].map((m) => unq(m[1]))));
+
+/** Products whose name holds every word of the term, or with the term as a tag (how catalogue search finds them). */
+export const catalogueMatches = (term) => {
+  const t = words(term);
+  return CATALOGUE.filter((p) => t.every((w) => words(p.name).includes(w)) || p.tags.some((tag) => words(tag).join(" ") === t.join(" ")));
+};
+export const inCatalogue = (term) => catalogueMatches(term).length > 0;
+
+/** The Telugu, Hindi and English customer words of migration 0041 (search_words): term, language, meaning. */
+const migration0041 = readFileSync(path.join(ROOT, "supabase/migrations/0041_usp.sql"), "utf8");
+export const SEARCH_WORDS = [...migration0041.matchAll(/\('((?:[^']|'')*)', '(te|hi|en)', '((?:[^']|'')*)', (true|false)\)/g)].map((m) => ({ term: unq(m[1]), lang: m[2], means: unq(m[3]) }));
+if (SEARCH_WORDS.length < 100) fail(`read only ${SEARCH_WORDS.length} search words from 0041_usp.sql; its format changed`);
+
+/** The customer support playbooks (title, remedy, steps) as ai_ticket_context sends them. */
+const pbSources = [readFileSync(path.join(ROOT, "supabase/migrations/0017_support.sql"), "utf8"), migration0041];
+export const PLAYBOOKS = {};
+for (const src of pbSources) {
+  for (const m of src.matchAll(/\('([a-z_]+)', '((?:[^']|'')*)', '((?:[^']|'')*)',\s*(?:true|false),\s*(?:true|false),\s*'(\{[^']*\})',\s*(?:\$md\$([\s\S]*?)\$md\$|E'((?:[^']|'')*)')/g)) {
+    const steps = m[5] !== undefined ? m[5] : unq(m[6]).replace(/\\n/g, "\n");
+    PLAYBOOKS[m[1]] = { title: unq(m[2]), remedy: JSON.parse(m[4]), steps };
+  }
+}
+for (const c of ["missing_item", "damaged_item", "wrong_item", "quality", "late_delivery", "payment", "refund_status", "rider_behaviour", "shop_issue", "other", "freshness"]) {
+  if (!PLAYBOOKS[c]) fail(`support playbook "${c}" not found in migrations 0017/0041; their format changed`);
+}
+
+/** eval.ts cases (evals/cases.json). */
+export const EVAL_CASES = JSON.parse(source("evals/cases.json"));
