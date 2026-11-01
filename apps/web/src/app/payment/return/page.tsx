@@ -20,7 +20,7 @@ function PaymentReturn() {
     const run = async () => {
       if (!orderId) return setMessage("No pending order found.");
       if (error) {
-        await ordersApi.cancel(orderId, error === "PAYMENT_CANCELLED" ? "Payment cancelled" : "Payment failed").catch(() => undefined);
+        await ordersApi.closeUnpaid(orderId, error === "PAYMENT_CANCELLED" ? "Payment cancelled" : "Payment failed").catch(() => undefined);
         sessionStorage.removeItem(PENDING_ORDER_KEY);
         setMessage(error === "PAYMENT_CANCELLED" ? "Payment was cancelled. Your cart is still here." : "Payment failed. Please try again.");
         setTimeout(() => router.replace("/checkout"), 1500);

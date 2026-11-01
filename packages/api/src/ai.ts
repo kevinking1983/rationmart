@@ -1,3 +1,4 @@
+import type { AssistIntent } from "./assistantIntents";
 import type { Client } from "./client";
 import { OrderError } from "./orders";
 
@@ -126,6 +127,8 @@ export interface OrderCandidate {
   size_match: boolean;
   /** The customer bought it here before. */
   usual: boolean;
+  /** Product questions: paise per 1 kg, 1 litre or 1 piece, when the pack size is known. */
+  unit_price?: number | null;
 }
 
 /** One item the customer asked for, matched to the location's products. */
@@ -144,11 +147,42 @@ export interface OrderLine {
   ai: boolean;
 }
 
+/** What the shopping assistant's AI may say the customer wants (the list: assistantIntents.ts ASSIST_INTENTS). */
+export type { AssistIntent };
+
+export type HelpTopic = "how_to_pay" | "cash_on_delivery" | "returns" | "delivery_time" | "contact" | "assistant";
+export type ProblemKind = "missing" | "damaged" | "wrong_item" | "late" | "quality" | "other";
+
+/** The words the AI pulled out of what was said; null when not said. */
+export interface AssistSlots {
+  cart_action: "set" | "remove" | null;
+  order_ref: "last" | "number" | "monthly_list" | null;
+  order_number: string | null;
+  dish: string | null;
+  servings: number | null;
+  amount_rupees: number | null;
+  period: "day" | "week" | "month" | null;
+  people: number | null;
+  problem: ProblemKind | null;
+  rating: number | null;
+  coupon_code: string | null;
+  address_hint: string | null;
+  payment_method: "online" | "cod" | "wallet" | null;
+  substitution: "call_me" | "replace_similar" | "remove" | null;
+  help_topic: HelpTopic | null;
+  language: string | null;
+}
+
 /** What voice_order (or a list photo for the assistant) read. */
 export interface VoiceOrder {
+  /** The first assistant's reading, kept for older app builds: add, search or other. */
   intent: "add" | "search" | "other";
+  /** What the customer wants (older servers: missing, read as add_items or search). */
+  kind?: AssistIntent;
+  slots?: AssistSlots | null;
   /** For intent "search": what to search for. */
   search: string | null;
+  /** The items said, matched to the location's real products (products and prices from the database). */
   lines: OrderLine[];
   unclear: string[];
   /** No AI could answer; fixed rules read it. */

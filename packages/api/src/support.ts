@@ -404,11 +404,6 @@ export const createSupportDeskApi = (client: Client) => ({
     return data as unknown as { status: "paid" | "approval_required"; rules?: string[] };
   },
 
-  cancelOrder: async (ticketId: string, reason: string): Promise<void> => {
-    const { error } = await client.rpc("support_cancel_order", { p_ticket_id: ticketId, p_reason: reason });
-    if (error) throw error;
-  },
-
   approvals: async (status: Approval["status"] = "pending"): Promise<(Approval & { support_tickets: { ticket_number: string; category: string } | null })[]> => {
     const { data, error } = await client.from("support_approvals").select("*, support_tickets(ticket_number, category)").eq("status", status).order("created_at").limit(200);
     if (error) throw error;

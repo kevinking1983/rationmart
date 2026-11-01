@@ -40,7 +40,6 @@ export const stepIndex = (status: OrderStatus): number => {
 };
 
 export const isActiveStatus = (status: OrderStatus): boolean => !["delivered", "cancelled", "refunded"].includes(status);
-export const isCancellableStatus = (status: OrderStatus): boolean => ["awaiting_confirmation", "awaiting_customer", "pending_payment", "placed", "accepted"].includes(status);
 
 /** Store-side progression used by the admin board. */
 export const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {

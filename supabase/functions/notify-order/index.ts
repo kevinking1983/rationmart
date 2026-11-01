@@ -31,6 +31,13 @@ interface SupportPayload {
   record: { ticket_id: string; ticket_number: string; user_id: string };
 }
 
+/** An item a customer asked about is back at their location (trigger stock_alerts_back, migration 0054). Sent once. */
+interface BackInStockPayload {
+  type: "BACK_IN_STOCK";
+  table: "stock_alerts";
+  record: { user_id: string; product_id: string; store_id: string; name: string };
+}
+
 const MESSAGES: Record<string, { title: string; body: string }> = {
   awaiting_customer: { title: "Please review your order", body: "Order #{n} has changes or a bill for you to check. Open it to accept or decline." },
   pending_payment: { title: "Order confirmed: pay now", body: "Order #{n} is confirmed. Complete the payment within 2 hours to keep it." },
@@ -75,7 +82,12 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload;
+    if (raw.type === "BACK_IN_STOCK") {
+      const r = raw.record;
+      const sent = await sendTo(adminClient(), r.user_id, "Back in stock", `${r.name} is back. Open RATION to add it to your cart.`, { product_id: r.product_id, store_id: r.store_id, role: "customer" });
+      return json({ ok: true, sent });
+    }
     // A support agent replied to a customer's ticket (trigger support_messages_notify, migration 0017).
     if (raw.type === "SUPPORT") {
       const t = raw.record;

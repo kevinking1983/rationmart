@@ -5,6 +5,7 @@ import type { StoreCandidate } from "./order.ts";
 import { type Input, NoProviderAnswered, type Provider, ProviderError, type ProviderName } from "./providers.ts";
 import { type Call, listToOrder, photoSearch, smartSearch, stripWake, voiceOrder } from "./shopping.ts";
 import type { Json } from "./util.ts";
+import { EMPTY_SLOTS } from "./intents.ts";
 
 /** A provider that answers with fixed JSON (or fails), and remembers what it was asked. */
 class FakeProvider implements Provider {
@@ -64,18 +65,22 @@ const fakeDb = () => {
 
 const STORE = "11111111-1111-1111-1111-111111111111";
 
+/** An answer in the assistant's schema (ASSIST_SCHEMA): an intent, items, search, every slot, unclear. */
+const said = (intent: string, items: Json[] = [], extra: { search?: string | null; slots?: Json; unclear?: string[] } = {}) => ({
+  intent,
+  items,
+  search: extra.search ?? null,
+  slots: { ...EMPTY_SLOTS, ...(extra.slots ?? {}) },
+  unclear: extra.unclear ?? [],
+});
+
 Deno.test("voice order: the AI reads items; products and prices come only from the catalogue; unclear items ask", async () => {
-  const ai = new FakeProvider("gemini", {
-    intent: "add",
-    items: [
-      { as_said: "ek kilo tamatar", quantity: 1, unit: "kg", search_terms: ["tomato", "tamatar"] },
-      { as_said: "do aloo", quantity: 2, unit: null, search_terms: ["potato", "aloo"] },
-      // An invented product and price in the AI's words change nothing: only search terms are used.
-      { as_said: "saffron ₹1", quantity: 1, unit: "pack", search_terms: ["saffron"] },
-    ],
-    search: null,
-    unclear: [],
-  });
+  const ai = new FakeProvider("gemini", said("add_items", [
+    { as_said: "ek kilo tamatar", quantity: 1, unit: "kg", search_terms: ["tomato", "tamatar"] },
+    { as_said: "do aloo", quantity: 2, unit: null, search_terms: ["potato", "aloo"] },
+    // An invented product and price in the AI's words change nothing: only search terms are used.
+    { as_said: "saffron ₹1", quantity: 1, unit: "pack", search_terms: ["saffron"] },
+  ]));
   const db = fakeDb();
   const out = await voiceOrder({ call: db.call, providers: [ai], skipped: [], body: { store_id: STORE, text: "Hey RATION ek kilo tamatar aur do aloo, call 98480 22338", lang: "hi" } });
   const lines = out.output.lines as { status: string; choice: string | null; candidates: { name: string; price: number; packs: number }[] }[];
@@ -84,7 +89,8 @@ Deno.test("voice order: the AI reads items; products and prices come only from t
   assertEquals(lines[0].candidates[0].price, 3900);
   assertEquals(lines[1].candidates.map((c) => [c.name, c.price, c.packs]), [["Potato", 3000, 2], ["Baby Potato", 4500, 2], ["Potato", 5500, 2]]);
   assertEquals(out.provider?.name, "gemini");
-  assertEquals(out.inputSummary, { characters: 42, lines: 3, language: "hi" });
+  assertEquals(out.inputSummary, { characters: 42, lines: 3, language: "hi", intent: "add_items" });
+  assertEquals([out.output.intent, out.output.kind], ["add", "add_items"]);
   // The prompt: the customer's words without the wake phrase or phone number, and the language.
   assertStringIncludes(ai.seen[0].text, "ek kilo tamatar aur do aloo, call [number]");
   assert(!ai.seen[0].text.includes("98480"));
@@ -94,7 +100,7 @@ Deno.test("voice order: the AI reads items; products and prices come only from t
 });
 
 Deno.test("voice order: an item with no match is searched again with its next term", async () => {
-  const ai = new FakeProvider("local", { intent: "add", items: [{ as_said: "andalu", quantity: 6, unit: "piece", search_terms: ["egg pack", "eggs"] }], search: null, unclear: [] });
+  const ai = new FakeProvider("local", said("add_items", [{ as_said: "andalu", quantity: 6, unit: "piece", search_terms: ["egg pack", "eggs"] }]));
   const db = fakeDb();
   const out = await voiceOrder({ call: db.call, providers: [ai], skipped: [], body: { store_id: STORE, text: "six andalu" } });
   const line = (out.output.lines as { status: string; search_terms: string[]; candidates: { packs: number }[] }[])[0];
@@ -103,7 +109,7 @@ Deno.test("voice order: an item with no match is searched again with its next te
 });
 
 Deno.test("voice order: Indian languages skip the local model when a stronger one is set up; alone, it is used", async () => {
-  const answer = { intent: "add", items: [], search: null, unclear: [] };
+  const answer = said("add_items");
   const local = new FakeProvider("local", answer);
   const gemini = new FakeProvider("gemini", answer);
   const out = await voiceOrder({ call: fakeDb().call, providers: [local, gemini], skipped: [], body: { store_id: STORE, text: "ఒక కిలో టమాటా", lang: "te" } });
@@ -123,9 +129,9 @@ Deno.test("voice order: no AI answers, fixed rules still read the order (nothing
 });
 
 Deno.test("voice order: a search request is passed on; bad requests are refused", async () => {
-  const ai = new FakeProvider("gemini", { intent: "search", items: [], search: "cold drinks", unclear: [] });
+  const ai = new FakeProvider("gemini", said("search", [], { search: "cold drinks" }));
   const out = await voiceOrder({ call: fakeDb().call, providers: [ai], skipped: [], body: { store_id: STORE, text: "show me cold drinks" } });
-  assertEquals([out.output.intent, out.output.search], ["search", "cold drinks"]);
+  assertEquals([out.output.intent, out.output.kind, out.output.search], ["search", "search", "cold drinks"]);
   await assertRejects(() => voiceOrder({ call: fakeDb().call, providers: [ai], skipped: [], body: { store_id: STORE, text: "   " } }), HttpError);
 });
 

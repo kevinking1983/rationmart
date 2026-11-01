@@ -486,26 +486,11 @@ function LinkDuplicate({ ticket, onDone }: { ticket: Ticket; onDone: () => void 
   );
 }
 
-function CancelOrder({ data, onDone }: { data: TicketData; onDone: () => void }) {
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const cancel = useMutation({
-    mutationFn: () => {
-      if (!reason.trim()) throw new Error("Enter the reason for cancelling");
-      return desk.cancelOrder(data.ticket.id, reason.trim());
-    },
-    onSuccess: () => { setReason(""); onDone(); },
-    onError: (e) => setError(describeDeskError(e)),
-  });
+/** Once ordered is ordered: support does not cancel orders; a delivery that failed goes through the failed-delivery request (an admin approves). */
+function NoCancelNote({ data }: { data: TicketData }) {
   const o = data.order;
   if (!o || FINAL_ORDER.includes(o.status)) return null;
-  return (
-    <form className="space-y-2 border-t border-divider pt-3" onSubmit={(e) => { e.preventDefault(); setError(null); if (confirm(`Cancel order #${o.order_number}? This cannot be undone.`)) cancel.mutate(); }}>
-      <Field label="Cancel the order" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason, e.g. Customer asked to cancel" />
-      <Button type="submit" size="sm" variant="danger" loading={cancel.isPending}>Cancel order #{o.order_number}</Button>
-      {error ? <p className="text-xs text-danger">{error}</p> : null}
-    </form>
-  );
+  return <p className="border-t border-divider pt-3 text-xs text-muted">Placed orders are not cancelled from a ticket. If the delivery failed, use Failed delivery (an admin approves it).</p>;
 }
 
 const EDIT_STATUS: Record<string, string> = { pending: "Waiting for an admin", approved: "Approved and made", rejected: "Rejected", withdrawn: "Withdrawn" };
@@ -683,7 +668,7 @@ function ControlsCard({ data, refs, me, onDone }: { data: TicketData; refs: Refs
         </div>
         {error ? <p className="text-xs text-danger">{error}</p> : null}
         <div className="border-t border-divider pt-3"><LinkDuplicate ticket={t} onDone={onDone} /></div>
-        <CancelOrder data={data} onDone={onDone} />
+        <NoCancelNote data={data} />
       </div>
     </Card>
   );

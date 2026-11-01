@@ -37,7 +37,7 @@ export default function OrdersPage() {
           {pending.map((p) => (
             <li key={p.id} className="flex items-center justify-between rounded-card border border-dashed border-primary bg-primary-tint p-4 text-sm">
               <span><b>Photo order</b> · we are building your bill ({formatDate(p.created_at)}). You will be asked to accept it here.</span>
-              <button type="button" className="text-danger underline" onClick={() => confirm("Cancel this photo order?") && cancelPhoto.mutate(p.id)}>Cancel</button>
+              <button type="button" className="text-danger underline" onClick={() => confirm("Withdraw this photo request? The shop has not made a bill from it yet, so nothing was ordered.") && cancelPhoto.mutate(p.id)}>Withdraw</button>
             </li>
           ))}
         </ul>

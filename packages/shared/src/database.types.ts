@@ -1487,6 +1487,18 @@ isOneToOne: false
 "customer_memory":
 { Args: never; Returns: Json
                            },
+"customer_stock_alert":
+{ Args: { "p_store_id": string; "p_product_id": string; "p_on"?: boolean }; Returns: undefined
+                           },
+"customer_stock_alerts":
+{ Args: never; Returns: Json
+                           },
+"customer_rate_order":
+{ Args: { "p_order_id": string; "p_rating": number; "p_note"?: string }; Returns: undefined
+                           },
+"customer_order_rating":
+{ Args: { "p_order_id": string }; Returns: number
+                           },
 "customer_set_pairing":
 { Args: { "p_product_id": string; "p_suggest_id": string; "p_on"?: boolean }; Returns: undefined
                            },
@@ -1702,9 +1714,6 @@ isOneToOne: false
                            },
 "create_support_ticket":
 { Args: { "p_attachments"?: (string)[],"p_body": string,"p_category": string,"p_items"?: Json,"p_order_id": string,"p_refund_preference"?: string }; Returns: string
-                           },
-"support_cancel_order":
-{ Args: { "p_reason": string,"p_ticket_id": string }; Returns: Json
                            },
 "support_customer_reply":
 { Args: { "p_attachments"?: (string)[],"p_body": string,"p_ticket_id": string }; Returns: undefined

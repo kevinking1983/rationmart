@@ -23,7 +23,7 @@ export default function OrdersScreen() {
   const cancelPhoto = useMutation({
     mutationFn: b2bApi.cancelPhotoRequest,
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.photoRequests(userId) }),
-    onError: (e) => Alert.alert("Could not cancel", coerceOrderError(e)),
+    onError: (e) => Alert.alert("Could not withdraw", coerceOrderError(e)),
   });
   // Only the pull gesture shows the spinner (background refetches stay silent).
   const [pulling, setPulling] = useState(false);
@@ -65,16 +65,16 @@ export default function OrdersScreen() {
                     <Pressable
                       hitSlop={12}
                       accessibilityRole="button"
-                      accessibilityLabel="Cancel this photo order"
+                      accessibilityLabel="Withdraw this photo request"
                       disabled={cancelPhoto.isPending}
                       onPress={() =>
-                        Alert.alert("Cancel this photo order?", undefined, [
+                        Alert.alert("Withdraw this photo request?", "The shop has not made a bill from it yet, so nothing was ordered.", [
                           { text: "Keep it", style: "cancel" },
-                          { text: "Cancel order", style: "destructive", onPress: () => cancelPhoto.mutate(p.id) },
+                          { text: "Withdraw", style: "destructive", onPress: () => cancelPhoto.mutate(p.id) },
                         ])
                       }
                     >
-                      <Typography variant="label" tone="danger" weight="semibold">Cancel</Typography>
+                      <Typography variant="label" tone="danger" weight="semibold">Withdraw</Typography>
                     </Pressable>
                   </View>
                 ))}

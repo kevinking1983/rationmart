@@ -25,6 +25,7 @@ export default function MemoryPage() {
   const save = useMutation({ mutationFn: preferencesApi.save, onSuccess: refresh });
   const unpin = useMutation({ mutationFn: (productId: string) => preferencesApi.setNeverSubstitute(productId, false), onSuccess: refresh });
   const unpair = useMutation({ mutationFn: (p: { product_id: string; suggest_id: string }) => preferencesApi.setPairing(p.product_id, p.suggest_id, false), onSuccess: refresh });
+  const unalert = useMutation({ mutationFn: (a: { store_id: string; product_id: string }) => preferencesApi.stockAlert(a.store_id, a.product_id, false), onSuccess: refresh });
   const clear = useMutation({ mutationFn: preferencesApi.clearHistory, onSuccess: refresh });
   const forget = useMutation({ mutationFn: preferencesApi.forget, onSuccess: refresh });
   if (status !== "signed_in") return <div className="py-10"><Card><p>Log in to see what RATION remembers. <Link href="/login" className="text-primary underline">Log in</Link></p></Card></div>;
@@ -68,6 +69,19 @@ export default function MemoryPage() {
         ) : <p className="mt-1 text-sm text-muted">None. When the shopping assistant offers an item with another, you can ask it to suggest it every time.</p>}
       </Card>
       <Card>
+        <h2 className="font-semibold">Tell me when it is back</h2>
+        {m?.stock_alerts?.length ? (
+          <ul className="mt-2 divide-y divide-border text-sm">
+            {m.stock_alerts.map((a) => (
+              <li key={`${a.store_id}-${a.product_id}`} className="flex items-center justify-between gap-2 py-2">
+                <span>{a.name} <span className="text-muted">· {a.unit_label} · {a.store_name} · {a.back ? "back in stock" : "waiting"}</span></span>
+                <button className="text-xs text-danger" onClick={() => unalert.mutate(a)} aria-label={`Stop telling me about ${a.name}`}>Remove</button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-1 text-sm text-muted">None. Ask the shopping assistant to tell you when an item is back; you get one notification.</p>}
+      </Card>
+      <Card>
         <h2 className="font-semibold">Suggestions from your orders</h2>
         <label className="mt-2 flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={current.personal_suggestions !== false} onChange={(e) => save.mutate({ ...current, personal_suggestions: e.target.checked })} />
@@ -84,7 +98,7 @@ export default function MemoryPage() {
           </div>
         ) : null}
       </Card>
-      <Button variant="ghost" loading={forget.isPending} onClick={() => confirm("Forget your preferences? They go back to the defaults, and items to suggest together are removed.") && forget.mutate()}>Forget all my preferences</Button>
+      <Button variant="ghost" loading={forget.isPending} onClick={() => confirm("Forget your preferences? They go back to the defaults, and items to suggest together and back-in-stock alerts are removed.") && forget.mutate()}>Forget all my preferences</Button>
       <p className="text-xs text-muted">Your orders, addresses and payments are kept as the law requires; ask Help and support to delete your account.</p>
     </div>
   );

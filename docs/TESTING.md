@@ -82,8 +82,12 @@ anything wrong (see "Reporting problems").
 - Check: the same item cannot be refunded twice; complaints about items more than 24 hours after
   delivery are refused in the app (support can still log them).
 
-### F. Cancel and refund (customer, staff)
-1. Customer cancels an order before packing. Staff cancels another one later from Orders.
+### F. Once ordered is ordered; staff cancel and refund
+1. Customer: an order page shows no Cancel button ("Placed orders cannot be cancelled"); asking the
+   assistant to cancel gets a polite no and offers to track the order or report a problem.
+2. Customer: cancel the online payment sheet at checkout. The unpaid order is closed and the cart
+   stays (the only cancel left to a customer).
+3. Staff cancels an order from Orders (admin tools).
 - Check: stock is released; anything paid by wallet comes back immediately.
 
 ### G. Stock (staff)

@@ -9,9 +9,10 @@
  * codes removed) and the chosen language, nothing else about the person.
  */
 import { HttpError } from "../_shared/http.ts";
-import { type OrderLine, type ParsedItem, buildLine, cleanItems, interleave, LANGUAGES, languageOf, parseSpoken, type StoreCandidate, toUnit } from "./order.ts";
+import { type OrderLine, type ParsedItem, buildLine, cleanItems, interleave, LANGUAGES, languageOf, type StoreCandidate, toUnit } from "./order.ts";
 import { ask, type Attempt, NoProviderAnswered, type Provider, route } from "./providers.ts";
-import { ORDER_SCHEMA, ORDER_SYSTEM, PHOTO_SEARCH_SCHEMA, PHOTO_SEARCH_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM } from "./prompts.ts";
+import { type AssistRead, cleanRead, legacyIntent, PRODUCT_INTENTS, QUESTION_INTENTS, ruleRead, unitPrice } from "./intents.ts";
+import { ASSIST_SCHEMA, ASSIST_SYSTEM, PHOTO_SEARCH_SCHEMA, PHOTO_SEARCH_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM } from "./prompts.ts";
 import { type Json, redact } from "./util.ts";
 
 /** A read-only database function, run as the AI service's role. */
@@ -52,15 +53,19 @@ const languageSkip = (providers: Provider[], lang: string) => {
   return (p: Provider) => (lang !== "en" && p.name === "local" && stronger ? "weaker at Indian languages" : null);
 };
 
-/** Matches items to the location's products: each item's first search term, then its next ones for items with no match. */
-export const matchItems = async (call: Call, storeId: string, items: ParsedItem[], ai: boolean): Promise<OrderLine[]> => {
+/**
+ * Matches items to the location's products: each item's first search term, then its next ones for
+ * items with no match. For product questions more options are read and each gets its price per kg,
+ * litre or piece; "cheaper" puts the lowest price per kg (or per pack) first.
+ */
+export const matchItems = async (call: Call, storeId: string, items: ParsedItem[], ai: boolean, opts: { question?: boolean; cheapest?: boolean } = {}): Promise<OrderLine[]> => {
   if (!items.length) return [];
   const found: StoreCandidate[][] = items.map(() => []);
   const used: number[] = items.map(() => 0);
   for (let k = 0; k < 3; k++) {
     const todo = items.map((it, i) => (found[i].length === 0 && it.search_terms[k] ? i : -1)).filter((i) => i >= 0);
     if (!todo.length) break;
-    const groups = await call<Groups>("ai_store_candidates", { p_store_id: storeId, p_terms: todo.map((i) => items[i].search_terms[k]), p_per_term: 8 });
+    const groups = await call<Groups>("ai_store_candidates", { p_store_id: storeId, p_terms: todo.map((i) => items[i].search_terms[k]), p_per_term: opts.question ? 10 : 8 });
     todo.forEach((i, j) => {
       found[i] = groups[j]?.candidates ?? [];
       used[i] = k;
@@ -69,7 +74,12 @@ export const matchItems = async (call: Call, storeId: string, items: ParsedItem[
   return items.map((it, i) => {
     // The term that found the products leads (it decides which products are variants of the item).
     const terms = [it.search_terms[used[i]], ...it.search_terms.filter((_, j) => j !== used[i])].filter(Boolean);
-    return buildLine({ ...it, search_terms: terms }, found[i], ai);
+    let products = found[i];
+    if (opts.question) products = products.map((c) => ({ ...c, unit_price: unitPrice(c.price, c.amount, c.base) }));
+    if (opts.cheapest) {
+      products = [...products].sort((a, b) => Number(b.available) - Number(a.available) || (a.unit_price ?? a.price) - (b.unit_price ?? b.price) || a.price - b.price);
+    }
+    return buildLine({ ...it, search_terms: terms }, products, ai);
   });
 };
 
@@ -77,12 +87,16 @@ export const matchItems = async (call: Call, storeId: string, items: ParsedItem[
 // Voice ordering (spoken or typed)
 // ---------------------------------------------------------------------------------------------
 
-type ReadOrder = { intent: "add" | "search" | "other"; items: ParsedItem[]; search: string | null; unclear: string[] };
-
 /** Strips a leading wake phrase ("Hey RATION, add milk") in any script. */
 export const stripWake = (text: string) =>
   text.replace(/^\s*(hey|hi|ok|okay|hello|हे|ए|హే|ఏయ్|ஹே|ಹೇ|ഹേ|হেই|હે|ਹੇ|ହେ|ہے)?[\s,]*(ration|राशन|रेशन|రేషన్|ரேஷன்|ರೇಷನ್|റേഷൻ|রেশন|રેશન|ਰਾਸ਼ਨ|ରାସନ|ରାଶନ|راشن)[\s,.!:]*/iu, "");
 
+/**
+ * The shopping assistant: what the customer said or typed becomes an intent and its slots (the AI),
+ * and for intents about products, lines of real products at the location (these rules). The output
+ * keeps the first assistant's shape (intent add/search/other, lines, search, unclear) and adds
+ * `kind` (the intent) and `slots`. Nothing about the customer is read or sent here.
+ */
 export const voiceOrder = async ({ call, providers, skipped, body }: ShopCtx): Promise<Outcome> => {
   const storeId = String(body.store_id ?? "");
   const lang = languageOf(body.lang);
@@ -90,26 +104,40 @@ export const voiceOrder = async ({ call, providers, skipped, body }: ShopCtx): P
   const text = stripWake(redact(String(body.text ?? "").slice(0, 600))).trim();
   if (!storeId || !text) throw new HttpError(400, "BAD_REQUEST");
   const subject = { subjectType: "cart", subjectId: storeId };
-  const input = { system: ORDER_SYSTEM(LANGUAGES[lang], wholesale), text: `<said>\n${text}\n</said>` };
+  const input = { system: ASSIST_SYSTEM(LANGUAGES[lang], wholesale), text: `<said>\n${text}\n</said>` };
+  let read: AssistRead;
   let r;
   try {
-    r = await route(providers, skipped, (p) => ask<ReadOrder>(p, input, ORDER_SCHEMA, 2000), { skip: languageSkip(providers, lang) });
+    r = await route(providers, skipped, (p) => ask<AssistRead>(p, input, ASSIST_SCHEMA, 2000), { skip: languageSkip(providers, lang) });
+    read = cleanRead(r.value as AssistRead & Record<string, unknown>);
   } catch (e) {
     if (!(e instanceof NoProviderAnswered)) throw e;
-    // No AI: fixed rules read the order (English and common Latin-letter words), so the customer still gets matches.
-    const lines = await matchItems(call, storeId, parseSpoken(text), false);
-    return { ...subject, inputSummary: {}, output: { intent: "add", search: null, lines, unclear: [], ai_unavailable: true }, provider: null, attempts: e.attempts };
+    // No AI: fixed phrases choose a few intents, and fixed rules read items, so the customer still gets an answer.
+    const rules = ruleRead(text);
+    const lines = PRODUCT_INTENTS.has(rules.intent) ? await matchItems(call, storeId, rules.items, false) : [];
+    return {
+      ...subject,
+      inputSummary: {},
+      output: { intent: legacyIntent(rules.intent, lines.length), kind: rules.intent, slots: rules.slots, search: null, lines, unclear: [], ai_unavailable: true },
+      provider: null,
+      attempts: e.attempts,
+    };
   }
-  const read = r.value;
-  const lines = read.intent === "add" || read.items.length ? await matchItems(call, storeId, cleanItems(read.items), true) : [];
+  // "unknown" with items read is an order ("tomatoes 2 kg").
+  const kind = read.intent === "unknown" && read.items.length ? "add_items" : read.intent;
+  const lines = PRODUCT_INTENTS.has(kind)
+    ? await matchItems(call, storeId, read.items, true, { question: QUESTION_INTENTS.has(kind), cheapest: kind === "cheaper_option" || kind === "substitute" })
+    : [];
   return {
     ...subject,
-    inputSummary: { characters: text.length, lines: lines.length, language: lang, ...(wholesale ? { wholesale: true } : {}) },
+    inputSummary: { characters: text.length, lines: lines.length, language: lang, intent: kind, ...(wholesale ? { wholesale: true } : {}) },
     output: {
-      intent: lines.length ? "add" : read.intent,
-      search: read.intent === "search" ? (read.search ?? text).slice(0, 120) : null,
+      intent: legacyIntent(kind, lines.length),
+      kind,
+      slots: read.slots,
+      search: kind === "search" ? (read.search ?? text).slice(0, 120) : null,
       lines,
-      unclear: read.unclear.slice(0, 10),
+      unclear: read.unclear,
     },
     provider: r.provider,
     attempts: r.attempts,
@@ -190,5 +218,5 @@ type ListLine = { as_written: string; quantity: number | null; unit: string | nu
 
 export const listToOrder = async (call: Call, storeId: string, read: { lines: ListLine[]; unreadable: string[] }): Promise<Json> => {
   const items = cleanItems(read.lines.slice(0, 25).map((l) => ({ as_said: l.as_written, quantity: l.quantity, unit: toUnit(l.unit), search_terms: l.search_terms })));
-  return { intent: "add", search: null, lines: await matchItems(call, storeId, items, true), unclear: read.unreadable.slice(0, 10) };
+  return { intent: "add", kind: "add_items", slots: null, search: null, lines: await matchItems(call, storeId, items, true), unclear: read.unreadable.slice(0, 10) };
 };

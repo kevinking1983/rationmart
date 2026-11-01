@@ -15,7 +15,7 @@
  *   { feature: "list_to_cart", store_id, text?, image?: { media_type, data }, assistant?: true }
  *   { feature: "bill_reader", purchase_order_id, image: { media_type, data } }
  *   { feature: "ask_data", question }
- *   { feature: "voice_order", store_id, text, lang?, section? }     the shopping assistant (shopping.ts)
+ *   { feature: "voice_order", store_id, text, lang?, section? }     the shopping assistant: intent + slots (intents.ts, shopping.ts)
  *   { feature: "smart_search", store_id, query, lang? }
  *   { feature: "photo_search", store_id, image, lang? }
  *
@@ -59,7 +59,7 @@ import {
 import { listToOrder, type Outcome, photoSearch, readImage, smartSearch, voiceOrder } from "./shopping.ts";
 import { hasIndicScript, type Json, redact } from "./util.ts";
 
-const SERVICE_VERSION = "ai-assist 3";
+const SERVICE_VERSION = "ai-assist 4";
 
 type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search";
 type Ctx = { db: SupabaseClient; providers: Provider[]; skipped: Attempt[]; body: Json };

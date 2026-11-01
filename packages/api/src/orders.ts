@@ -158,8 +158,24 @@ export const createOrdersApi = (client: Client) => ({
     return data as OrderStatus;
   },
 
-  cancel: (order_id: string, reason?: string) =>
+  /**
+   * Once ordered is ordered: customers cannot cancel an order. This only closes an order whose
+   * online payment never completed (the payment sheet was cancelled or failed at checkout), so its
+   * stock is free again at once; anything else is refused (ORDER_CANNOT_BE_CANCELLED).
+   */
+  closeUnpaid: (order_id: string, reason: "Payment cancelled" | "Payment failed") =>
     invoke<{ order_id: string; status: OrderStatus; refund_online: number }>(client, "cancel-order", { order_id, reason }),
+
+  /** The customer's rating of a delivered order (1 to 5), within 14 days of delivery. */
+  rate: async (orderId: string, rating: number, note?: string): Promise<void> => {
+    const { error } = await client.rpc("customer_rate_order", { p_order_id: orderId, p_rating: rating, p_note: note ?? undefined });
+    if (error) throw new OrderError(error.message.split(":")[0], error.message);
+  },
+  rating: async (orderId: string): Promise<number | null> => {
+    const { data, error } = await client.rpc("customer_order_rating", { p_order_id: orderId });
+    if (error) throw error;
+    return (data as number | null) ?? null;
+  },
 
   list: async (): Promise<Order[]> => {
     const uid = await sessionUserId(client);
@@ -203,6 +219,12 @@ export const describeOrderError = (e: unknown): string => {
   if ((e instanceof OrderError && e.code === "ORDERING_PAUSED") || errorMessage(e).startsWith("ORDERING_PAUSED")) return "Ordering is not open yet.";
   if (e instanceof OrderError) {
     switch (e.code) {
+      case "ORDER_CANNOT_BE_CANCELLED":
+        return "A placed order cannot be cancelled. If something is wrong with it, get help from the order page.";
+      case "ORDER_NOT_DELIVERED":
+        return "You can rate an order once it is delivered.";
+      case "RATING_CLOSED":
+        return "Orders can be rated within 14 days of delivery.";
       case "PRICE_CHANGED": {
         const total = priceChangedTotal(e);
         return `Prices have changed since you added these items${total === null ? "" : `: the new total is ${formatInr(total)}`}. Check your cart and place the order again.`;

@@ -43,7 +43,14 @@ begin
   if public.confirm_payment(v_order, 'order_test', 'pay_test', 'upi', null) <> 'placed' then raise exception 'confirm failed'; end if;
   if public.confirm_payment(v_order, 'order_test', 'pay_test', 'upi', null) <> 'placed' then raise exception 'confirm not idempotent'; end if;
 
-  v_cancel := public.cancel_order(v_order, v_user, 'test', true);
+  -- Once ordered is ordered (0054): the customer cannot cancel a paid order; the store's tools can.
+  begin
+    perform public.cancel_order(v_order, v_user, 'test', true);
+    raise exception 'expected ORDER_CANNOT_BE_CANCELLED';
+  exception when others then
+    if sqlerrm <> 'ORDER_CANNOT_BE_CANCELLED' then raise; end if;
+  end;
+  v_cancel := public.cancel_order(v_order, null, 'test', false);
   if (v_cancel->>'refund_online')::bigint <> 18400 then raise exception 'refund amount wrong'; end if;
   if (select count(*) from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = v_order and r.status = 'pending' and r.amount = 18400) <> 1 then
     raise exception 'cancelling a paid order should queue one refund';
@@ -252,7 +259,7 @@ begin
       if sqlerrm not like 'INVALID_TRANSITION%' then raise; end if;
     end;
 
-    -- a payment that arrives after the order was cancelled is refunded
+    -- a payment that arrives after the order was closed (the customer cancelled the payment sheet) is refunded
     v_o := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'upi', null, 0, null)->>'order_id')::uuid;
     perform public.attach_provider_order(v_o, 'order_late');
     perform public.cancel_order(v_o, v_user, 'changed my mind', true);
