@@ -226,8 +226,8 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
     `stock_movements.ticket_id`. Returns of every kind go back to the batches the order took from.
   - *Tickets no longer change orders.* `support_propose_order_edit`, `support_withdraw_order_edit`
     and `admin_decide_order_edit` are dropped; `support_order_edits` and `order_customer_copies` stay
-    for reading (old customers' orders keep showing as placed). `record_ticket_change` stays for
-    Console 2's own edits.
+    for reading (old customers' orders keep showing as placed). `record_ticket_change` is no longer
+    called (Console 2 has no ticket edits either); it stays only so old installs keep working.
   - *Requests from a ticket* (`support_approvals.kind`: `refund`, `failed_delivery`, `missing_items`,
     `stock_left`; `details` jsonb, with `movement_ids` once made). `support_request_failed_delivery`,
     `support_request_missing_items`, `support_request_stock_left` file them; an admin decides with
