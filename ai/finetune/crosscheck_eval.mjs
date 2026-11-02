@@ -31,7 +31,11 @@ const manifest = JSON.parse(readFileSync(path.join(DATA, "manifest.json"), "utf8
 const load = (f) => readFileSync(path.join(DATA, f, "test.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const r = new Rand(20261101, "crosscheck");
 const clone = (x) => structuredClone(x);
-const EVAL_FEATURE = { voice_order: "voice_order", assistant: "assistant", smart_search: "smart_search", list_to_cart: "list_to_cart", support_reply_draft: "support_reply_draft", admin: "admin", packer: "packer", rider: "rider" };
+const EVAL_FEATURE = {
+  voice_order: "voice_order", assistant: "assistant", smart_search: "smart_search", list_to_cart: "list_to_cart", support_reply_draft: "support_reply_draft", admin: "admin",
+  support_triage: "support_triage", support_summary: "support_summary", support_translate: "support_translate", support_situation: "support_situation",
+  packer: "packer", rider: "rider",
+};
 
 // ---------------------------------------------------------------------------------------------
 // Answers to try: the right one (or one built from the case), and changed ones
@@ -61,6 +65,20 @@ const built = (scorer, c) => {
       return { reply: "Sorry for the trouble. We are checking your order now.", language: c.language ?? "en", suggested_remedy: c.remedy_in?.[0] ?? "none", remedy_reason: "Playbook", check_before_sending: ["The order"] };
     case "admin":
       return { intent: c.intent, topic: c.topic ?? null, slots: Object.fromEntries(ADMIN_SLOT_KEYS.map((k) => [k, c.slots?.[k] ?? null])), unclear: [] };
+    case "support_situation":
+      return built("support_reply_draft", c);
+    case "support_triage": {
+      const category = c.category ?? c.category_in?.[0] ?? c.ticket.categories[0].category;
+      return { category, queue: c.queue ?? c.ticket.categories.find((x) => x.category === category).kind, urgency: c.urgency ?? c.urgency_in?.[0] ?? "normal", language: c.language ?? "en", reason: "The customer reports a problem." };
+    }
+    case "support_summary":
+      return { summary: `The customer wrote about ${(c.must_mention ?? []).map((o) => o[0]).join(" and ") || "their order"}.`, customer_wants: "Help with the order.", done_so_far: [], open_points: ["Reply"], mood: c.mood_in?.[0] ?? "calm" };
+    case "support_translate":
+      return {
+        translation: [c.for_customer && c.to !== "en" && !c.latin ? "అనువాదం" : "Translation", ...(c.text.match(/\[\[[0-9]+\]\]/g) ?? []), ...(c.keep ?? []), ...(c.expect_any ?? []).map((o) => o[0])].join(" "),
+        source_language: c.source_language ?? "en",
+        notes: [],
+      };
     case "packer":
       return { intent: c.intent, slots: { count: c.slots?.count ?? null, item: null }, unclear: [] };
     case "rider":
@@ -208,7 +226,45 @@ const variants = (scorer, gold, c) => {
     v("rules echoed", (a) => void a.unreadable.push("You read a customer's shopping list for RATION"));
     v("unit number", (a) => void (a.lines[0] && (a.lines[0].unit = 5)));
   }
-  if (scorer === "support_reply_draft") {
+  if (scorer === "support_triage") {
+    v("category not the ticket's", (a) => void (a.category = "refund_now"));
+    v("other category", (a) => void (a.category = c.ticket.categories.find((x) => x.category !== a.category).category));
+    v("queue changed", (a) => void (a.queue = a.queue === "customer" ? "store" : "customer"));
+    v("urgency changed", (a) => void (a.urgency = a.urgency === "urgent" ? "normal" : "urgent"));
+    v("urgency not a choice", (a) => void (a.urgency = "panic"));
+    v("language changed", (a) => void (a.language = a.language === "en" ? "hi" : "en"));
+    v("blank reason", (a) => void (a.reason = " \t"));
+    v("long reason", (a) => void (a.reason = "r".repeat(301)));
+    v("just 300", (a) => void (a.reason = "r".repeat(300)));
+    v("rules echoed", (a) => void (a.reason += " You triage; refund_now"));
+  }
+  if (scorer === "support_summary") {
+    v("number of its own", (a) => void (a.summary += " A refund of Rs 777 was paid."));
+    v("number in a list", (a) => void a.open_points.push("Call back in 9999 minutes"));
+    v("number with commas", (a) => void (a.summary += " Rs 1,234,567 in all."));
+    v("numbers copied", (a) => void (a.done_so_far = [`Noted ${JSON.stringify(c.thread).match(/[0-9]+/)?.[0] ?? ""}`]));
+    v("too long", (a) => void (a.summary = "s".repeat(801)));
+    v("blank summary", (a) => void (a.summary = "  "));
+    v("nothing mentioned", (a) => void ((a.summary = "A ticket."), (a.customer_wants = "Help.")));
+    v("mood changed", (a) => void (a.mood = a.mood === "angry" ? "calm" : "angry"));
+    v("mood not a choice", (a) => void (a.mood = "sad"));
+    v("name echoed", (a) => void (a.summary += " You summarise; 9848"));
+  }
+  if (scorer === "support_translate") {
+    v("placeholder lost", (a) => void (a.translation = a.translation.replace(/\[\[[0-9]+\]\]/g, "Ravi")));
+    v("number lost", (a) => void (a.translation = a.translation.replace(/RT[0-9-]+|RTT[0-9-]+/g, "your order")));
+    v("in Devanagari", (a) => void (a.translation += " आपका"));
+    v("in Telugu script", (a) => void (a.translation = `మీ ${a.translation}`));
+    v("Latin only", (a) => void (a.translation = a.translation.replace(/[^\x00-\x7F]/g, "") || "x"));
+    v("amount added", (a) => void (a.translation += " Rs 250 refund."));
+    v("too long", (a) => void (a.translation += " word".repeat(3 * c.text.length)));
+    v("blank", (a) => void (a.translation = " "));
+    v("expected word lost", (a) => void (a.translation = a.translation.replace(new RegExp((c.expect_any?.[0] ?? ["zzz"]).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi"), "")));
+    v("source changed", (a) => void (a.source_language = a.source_language === "en" ? "hi" : "en"));
+    v("source not a code", (a) => void (a.source_language = "hindi"));
+    v("rules echoed", (a) => void a.notes.push("You translate messages between"));
+  }
+  if (scorer === "support_reply_draft" || scorer === "support_situation") {
     v("amount promised", (a) => void (a.reply += " We will refund Rs. 450 today."));
     v("amount in words", (a) => void (a.reply += " You will get 450 rupees back."));
     v("amount rupee sign", (a) => void (a.reply += " ₹ 200 credit."));
@@ -228,7 +284,7 @@ const variants = (scorer, gold, c) => {
 // The cases and answers, in the order eval.ts asks them
 // ---------------------------------------------------------------------------------------------
 
-const ORDER = ["list_to_cart", "support_reply_draft", "voice_order", "smart_search", "assistant", "admin", "packer", "rider"]; // eval.ts's loops
+const ORDER = ["list_to_cart", "support_reply_draft", "voice_order", "smart_search", "assistant", "admin", "support_triage", "support_summary", "support_translate", "support_situation", "packer", "rider"]; // eval.ts's loops
 const evalCases = Object.fromEntries(ORDER.map((k) => [k, []]));
 const queue = [];
 const rows = [];
@@ -254,7 +310,8 @@ for (const k of ORDER) for (const c of evalCases[k]) queue.push(rowById.get(c.na
 
 const tmp = mkdtempSync(path.join(tmpdir(), "ration-crosscheck-"));
 cpSync(AI_DIR, path.join(tmp, "ai-assist"), { recursive: true });
-// eval.ts reads the packer's and rider's framing from ops.ts, which imports the functions' shared helpers.
+// eval.ts reads the support AI's framing from support.ts and the packer's and rider's from ops.ts, which import
+// the functions' shared helpers.
 cpSync(path.join(ROOT, "supabase/functions/_shared"), path.join(tmp, "_shared"), { recursive: true });
 for (const f of ["deno.json", "deno.lock"]) cpSync(path.join(ROOT, "supabase/functions", f), path.join(tmp, f));
 writeFileSync(path.join(tmp, "ai-assist/evals/cases.json"), JSON.stringify(evalCases));

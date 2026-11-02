@@ -90,3 +90,9 @@ infra/*/apps/
 systems.local.json
 .active-system
 .switching
+
+# AI training candidates exported from a system (npm run prod -- ai-export: real, reviewed usage)
+# and the fine-tuning kit's real examples and notebook made from them: never committed.
+infra/*/ai-export/
+ai/finetune/real/
+ai/finetune/*_real.ipynb

@@ -31,6 +31,12 @@
 //   npm run prod -- refresh-extension after a console extension was attached or taken out: only the
 //                                     Consoles that change are built again (production keeps running);
 //                                     a part's attach and detach run it themselves
+//   npm run prod -- ai-export [--since DATE] [--feature NAME] [--all]
+//                                     decided AI suggestions as training candidates for the fine-tuning kit
+//                                     (infra/production/ai-export/<date-time>/, git-ignored; by default since
+//                                     the last export); RUNBOOK "Improving the AI from real usage"
+//   npm run prod -- ai-export keep [<feature> on|off]
+//                                     which AI features keep real usage as training data (the owner's switch)
 //
 // Until market launch only one system runs at a time on this computer: change over with
 // npm run switch -- <name> (scripts/systems.mjs), which saves and stops the running system first.
@@ -181,13 +187,14 @@ const USAGE = `Use: npm run prod -- <command>
   start [--build]   stop   status   backup   restore [name]   watch   update
   owner <phone>     event-code <code> [--seats N] [--from <time>] [--until <time>] | status | close
   app-keys   app-env   publish-app customer|delivery <link or .apk file>   refresh-extension
+  ai-export [--since <date>] [--feature <name>] [--all] | keep [<feature> on|off]
 See the list at the top of scripts/prod.mjs and infra/production/README.md.`;
 
 if (isMain(import.meta.url)) {
   await main(async () => {
     const [command, ...flags] = process.argv.slice(2);
     if (!command) return console.log(USAGE);
-    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension"].includes(command))
+    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export"].includes(command))
       fail(`Unknown command "${command}".\n${USAGE}`);
     const sys = openSystem(production);
     // Everything but update is the shared runner's (owner and event-code too: every system has them).

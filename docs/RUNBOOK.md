@@ -733,7 +733,64 @@ budget, route (the local model is fine for English requests; photos need Gemini 
 models first: `FEATURE=admin` with `ai-assist/eval.ts` (section 18) prints how often each intent and
 topic was read right, in English and in Hindi-English and Telugu-English.
 
-## 23. Packer and rider assistants (the AI reads a command; the person confirms)
+## 23. Support AI for agents (triage, summaries, translation, situation replies)
+
+Console 1's ticket page offers four AI helpers for agents. All start **Off**; admins try them with
+**Admins only** (AI features page), then **On** opens them to support agents. Every one is labelled **AI**
+and nothing happens until the agent acts (company rule, CLAUDE.md):
+
+| Helper | Feature (own switch, budget, route) | What the agent does |
+|---|---|---|
+| **Triage** (card "Triage" on a ticket): category, urgency and queue for a new ticket, with a reason | `support_triage` | **Accept** sets the category and priority through the ticket's own controls (`support_update_ticket`, in the audit trail under the agent); they can change both first (recorded as edited), or **Reject**. Tickets never move between the customer and store queues: a suggestion of the other queue is only shown |
+| **Thread summary** ("Summarise this thread (AI)" above the conversation) | `support_summary` | Reads it, marks it **Helpful** or **Not helpful**. Any number in it must be in the conversation, or the next provider is asked; otherwise a warning shows |
+| **Translation** ("Translate to English (AI)" under a customer's message; "Translate my reply into" under the reply box, 12 languages, optionally in Latin letters as the customer types) | `support_translate` | Sees the English and the translation side by side, **uses** it in the reply box, edits it and sends it with **Send reply**, or rejects it. A customer's message translation can be corrected or marked wrong |
+| **Reply for a situation** (missing item, late, damaged, refund status, payment, B2B shop issue) | `support_reply_draft` | With reply drafts on: an AI draft for that situation, used like the other drafts. With them off, or when no AI answers: RATION's fixed template (English, Hindi or Telugu in Latin letters), marked as a template, not AI |
+
+Privacy: the AI reads tickets only through the AI role's functions (migration 0057), which take phone
+numbers, e-mail addresses and PIN codes out and replace the customer's and agents' names with "Customer",
+"Agent A"... An agent's own reply is masked before translation (names, phone numbers, e-mails and PIN
+codes become [[1]], [[2]]...) and put back afterwards, so they never reach a model. Addresses a customer
+types into a message are not detected: agents should not paste addresses into replies.
+
+Routes: the local model handles English and Hindi or Telugu in Latin letters; tickets in Telugu or Hindi
+script, and translations from or into any Indian script, skip it (Gemini or Claude; use a paid key or
+Claude for real customers' tickets). With no AI, triage falls back to fixed rules (priority from lateness,
+repeat contact and payment problems), and the agent can always do everything by hand.
+
+Check the models before switching on: in `supabase/functions`,
+`FEATURE=support_triage` (or `support_summary`, `support_translate`, `support_situation`) with
+`deno run --allow-env --allow-net --allow-read ai-assist/eval.ts` (section 18): English, Hindi-English and
+Telugu-English cases, Telugu and Hindi script ones on Gemini only.
+
+## 24. Improving the AI from real usage (monthly)
+
+Real decisions (accepted, edited, rejected suggestions) can become training data for the local model,
+only where the owner switches it on per feature (DPDP: off everywhere until the privacy notice says that
+support conversations and customers' requests may be used, redacted, to improve RATION's own AI).
+
+1. **Switch on** (owner, on the server; as the database owner, no Console can do it):
+   `npm run prod -- ai-export keep` lists the features; `npm run prod -- ai-export keep support_triage on`.
+   From then on production keeps, with each suggestion of that feature, the request as the model saw it
+   (redacted, names as labels) and the person's final version. Today the support helpers and the reply
+   drafts keep it. Kept text is deleted automatically: of suggestions not used after 30 days, of used ones
+   after 180 days (the daily housekeeping).
+2. **Export, once a month** (rejected texts are gone after 30 days): `npm run prod -- ai-export`
+   (a test system: `node test-system/run.mjs ai-export`). It writes the suggestions decided since the last
+   export to `infra/production/ai-export/<date-time>/<feature>.jsonl` (never committed), redacted again
+   and with names as labels by the database (`ai_training_candidates`, owner only, never the AI role), and
+   prints accepted, edited and rejected per feature. `--since 2026-10-01`, `--feature support_triage` and
+   `--all` change what is exported.
+3. **Review**: a person reads each line and sets `"reviewed": true`; Hindi, Telugu and other Indian
+   languages also need `"native_checked": true` from a native speaker. Accepted lines train on the model's
+   answer, edited ones on the person's version; rejected ones are hard cases, never training answers
+   (good ones become `evals/cases.json` cases).
+4. **Merge and train**: `node ai/finetune/make_data.mjs --real infra/production/ai-export`, then
+   `python3 ai/finetune/build_notebook.py --real`, and run `ration_assistant_finetune_real.ipynb` in Colab
+   as `ai/finetune/README.md` says. Real examples stay in `ai/finetune/real/` and that notebook (both
+   git-ignored: never commit or share them), apart from the made-up data, and never in the test cases, so
+   the scores stay comparable. Install the result only if the notebook says it is better.
+
+## 25. Packer and rider assistants (the AI reads a command; the person confirms)
 
 Two AI features, both **Off** until switched on in AI features: **Packer assistant** (`packer_assistant`)
 and **Rider assistant** (`rider_assistant`), migration 0058, code in `supabase/functions/ai-assist/ops.ts`.
@@ -784,7 +841,7 @@ not admins, so the rider side needs **On**). Check the models first: `FEATURE=pa
 voice need a new build (`expo-speech`, `expo-speech-recognition`, microphone permission); older builds show
 the buttons and the typed command only.
 
-## 24. Forecasts, delivery-time estimates, alerts and price sensitivity (AI serves; a person decides)
+## 26. Forecasts, delivery-time estimates, alerts and price sensitivity (AI serves; a person decides)
 
 Migration 0059. Forecasting and analytics models count as AI under the company rule (CLAUDE.md), so
 each is its own feature on **AI features**, all **Off** until you switch them on. They run inside

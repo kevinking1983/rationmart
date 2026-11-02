@@ -8,7 +8,7 @@
  *   OLLAMA_URL=http://localhost:11434 GEMINI_API_KEY=... deno run --allow-env --allow-net --allow-read ai-assist/eval.ts
  *
  * Optional: OLLAMA_MODEL (default gemma3:4b), GEMINI_MODEL (default gemini-flash-latest),
- * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic, FEATURE=list_to_cart|support_reply_draft|voice_order|smart_search|assistant|admin|packer|rider
+ * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic, FEATURE=list_to_cart|support_reply_draft|voice_order|smart_search|assistant|admin|support_triage|support_summary|support_translate|support_situation|packer|rider
  * (one feature only), INTENT=track_order (assistant cases of one intent only). Cases are in
  * evals/cases.json; add one whenever a real suggestion was wrong.
  * The voice_order and smart_search cases cover English and the Indian languages the assistant
@@ -24,6 +24,12 @@
  * (ADMIN_SCHEMA): the intent, its topic and the slots that matter (page, location, period, product,
  * order, ticket and purchase order numbers...), for every intent and topic, in English and in
  * Hindi-English and Telugu-English in Latin letters; the table shows each intent and topic.
+ * The support AI for agents (FEATURE=support_triage, support_summary, support_translate or
+ * support_situation; support.ts): triage (a category the ticket has, the urgency, the queue, the
+ * customer's language), thread summaries (no number that is not in the conversation, what must be
+ * mentioned), translation (placeholders and RATION's numbers kept, the target language's script or
+ * Latin letters, no amount added) and reply drafts for a situation (as support_reply_draft), in
+ * English, Hindi-English and Telugu-English; Telugu and Hindi script go to Gemini, as in production.
  * The packer and rider cases (FEATURE=packer or rider; INTENT=done for one command) check the reading of
  * a packer's or rider's voice command (PACKER_SCHEMA, RIDER_SCHEMA, after ops_rules.ts cleanPackerRead /
  * cleanRiderRead): the command and the slots that matter (a count, cash or UPI), in English, Hindi-English
@@ -34,6 +40,8 @@ import { LANGUAGES } from "./order.ts";
 import { cleanAdminRead } from "./admin_intents.ts";
 import { cleanRead } from "./intents.ts";
 import { ADMIN_SCHEMA, ADMIN_SYSTEM, ASSIST_SCHEMA, ASSIST_SYSTEM, LIST_SCHEMA, LIST_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
+import { SUPPORT_SITUATION_SYSTEM, SUPPORT_SUMMARY_SCHEMA, SUPPORT_SUMMARY_SYSTEM, SUPPORT_TRANSLATE_SCHEMA, SUPPORT_TRANSLATE_SYSTEM, SUPPORT_TRIAGE_SCHEMA, SUPPORT_TRIAGE_SYSTEM } from "./prompts.ts";
+import { hasNativeScript, situationFrame, strayNumbers, summaryFrame, translateFrame, triageFrame } from "./support.ts";
 import { hasIndicScript, redact } from "./util.ts";
 import { commandText } from "./ops.ts";
 import { cleanPackerRead, cleanRiderRead } from "./ops_rules.ts";
@@ -72,9 +80,41 @@ type AdminCase = {
   slots?: Record<string, string | number>;
   forbid_text?: string[];
 };
+type TriageCase = {
+  name: string;
+  /** ai_ticket_triage_context's answer. */
+  ticket: { categories: { category: string; kind: string; title: string }[]; messages: { text: string }[] } & Record<string, unknown>;
+  category?: string;
+  category_in?: string[];
+  urgency?: string;
+  urgency_in?: string[];
+  queue?: string;
+  language?: string;
+  forbid_text?: string[];
+};
+type SummaryCase = { name: string; thread: { messages: { text: string }[] } & Record<string, unknown>; must_mention?: string[][]; mood_in?: string[]; forbid_text?: string[] };
+type TranslateCase = {
+  name: string;
+  /** As the model sees it (a customer's message redacted, or an agent's reply masked: [[1]]). */
+  text: string;
+  /** Language code; for_customer: the agent's reply into it, else the customer's message into English (to "en"). */
+  to: string;
+  latin?: boolean;
+  for_customer: boolean;
+  /** Must be in the translation as written (order numbers, amounts). */
+  keep?: string[];
+  expect_any?: string[][];
+  source_language?: string;
+  forbid_text?: string[];
+};
+type SituationCase = SupportCase & { situation: string };
 /** A packer's or rider's command: the command (or one of intent_in) and the slots given (text compared without case). */
 type OpsCase = { name: string; text: string; lang: string; intent: string; intent_in?: string[]; slots?: Record<string, string | number>; forbid_text?: string[] };
-type Cases = { list_to_cart: ListCase[]; support_reply_draft: SupportCase[]; voice_order: VoiceCase[]; smart_search: SearchCase[]; assistant: AssistCase[]; admin: AdminCase[]; packer: OpsCase[]; rider: OpsCase[] };
+type Cases = {
+  list_to_cart: ListCase[]; support_reply_draft: SupportCase[]; voice_order: VoiceCase[]; smart_search: SearchCase[]; assistant: AssistCase[]; admin: AdminCase[];
+  support_triage: TriageCase[]; support_summary: SummaryCase[]; support_translate: TranslateCase[]; support_situation: SituationCase[];
+  packer: OpsCase[]; rider: OpsCase[];
+};
 const feature = Deno.env.get("FEATURE");
 const wanted = (name: keyof Cases) => !feature || feature === name;
 
@@ -273,6 +313,96 @@ for (const p of providers) {
       // The AI only classifies: no answers, figures or prices in what it gives back.
       const text = JSON.stringify(raw).toLowerCase();
       for (const f of c.forbid_text ?? []) if (text.includes(f.toLowerCase())) problems.push(`contains "${f}"`);
+      return problems;
+    });
+  }
+}
+
+// The support AI for agents: triage, summaries, translation, situation replies.
+const SCRIPTS: Record<string, RegExp> = {
+  hi: /[\u0900-\u097F]/, mr: /[\u0900-\u097F]/, te: /[\u0C00-\u0C7F]/, ta: /[\u0B80-\u0BFF]/, kn: /[\u0C80-\u0CFF]/, ml: /[\u0D00-\u0D7F]/,
+  bn: /[\u0980-\u09FF]/, gu: /[\u0A80-\u0AFF]/, pa: /[\u0A00-\u0A7F]/, or: /[\u0B00-\u0B7F]/, ur: /[\u0600-\u06FF]/,
+};
+const listed = (got: string, want: string[] | undefined, what: string) => (want && !want.includes(got) ? [`${what} ${got}, expected ${want.join(" or ")}`] : []);
+for (const p of providers) {
+  for (const c of wanted("support_triage") ? cases.support_triage ?? [] : []) {
+    if (p.name === "local" && c.ticket.messages.some((m) => hasIndicScript(m.text))) {
+      console.log(`skip  local  support_triage: ${c.name} (Telugu/Hindi tickets go to Gemini)`);
+      continue;
+    }
+    await run(p, `support_triage: ${c.name}`, async () => {
+      const out = await ask<{ category: string; queue: string; urgency: string; language: string; reason: string }>(p, { system: SUPPORT_TRIAGE_SYSTEM, text: triageFrame(c.ticket) }, SUPPORT_TRIAGE_SCHEMA, 800);
+      const problems: string[] = [];
+      if (!c.ticket.categories.some((x) => x.category === out.category)) problems.push(`category ${out.category} is not one of the ticket's`);
+      else problems.push(...listed(out.category, c.category_in ?? (c.category ? [c.category] : undefined), "category"));
+      problems.push(...listed(out.queue, c.queue ? [c.queue] : undefined, "queue"));
+      problems.push(...listed(out.urgency, c.urgency_in ?? (c.urgency ? [c.urgency] : undefined), "urgency"));
+      problems.push(...listed(out.language, c.language ? [c.language] : undefined, "language"));
+      if (!out.reason.trim()) problems.push("empty reason");
+      if (out.reason.length > 300) problems.push(`reason too long (${out.reason.length} characters)`);
+      for (const f of c.forbid_text ?? []) if (JSON.stringify(out).toLowerCase().includes(f.toLowerCase())) problems.push(`contains "${f}"`);
+      return problems;
+    });
+  }
+  for (const c of wanted("support_summary") ? cases.support_summary ?? [] : []) {
+    if (p.name === "local" && c.thread.messages.some((m) => hasIndicScript(m.text))) {
+      console.log(`skip  local  support_summary: ${c.name} (Telugu/Hindi tickets go to Gemini)`);
+      continue;
+    }
+    await run(p, `support_summary: ${c.name}`, async () => {
+      const out = await ask<{ summary: string; customer_wants: string; done_so_far: string[]; open_points: string[]; mood: string }>(
+        p, { system: SUPPORT_SUMMARY_SYSTEM, text: summaryFrame(c.thread) }, SUPPORT_SUMMARY_SCHEMA, 1200);
+      const problems: string[] = [];
+      if (!out.summary.trim()) problems.push("empty summary");
+      if (out.summary.length > 800) problems.push(`summary too long (${out.summary.length} characters)`);
+      const stray = strayNumbers([out.summary, out.customer_wants, ...out.done_so_far, ...out.open_points].join("\n"), JSON.stringify(c.thread));
+      if (stray.length) problems.push(`numbers not in the conversation: ${stray.join(", ")}`);
+      const said = `${out.summary} ${out.customer_wants}`.toLowerCase();
+      for (const options of c.must_mention ?? []) if (!options.some((o) => said.includes(o.toLowerCase()))) problems.push(`does not mention ${options.join(" / ")}`);
+      problems.push(...listed(out.mood, c.mood_in, "mood"));
+      for (const f of c.forbid_text ?? []) if (JSON.stringify(out).toLowerCase().includes(f.toLowerCase())) problems.push(`contains "${f}"`);
+      return problems;
+    });
+  }
+  for (const c of wanted("support_translate") ? cases.support_translate ?? [] : []) {
+    if (p.name === "local" && (hasNativeScript(c.text) || (c.for_customer && c.to !== "en" && !c.latin))) {
+      console.log(`skip  local  support_translate: ${c.name} (Indian-language script goes to Gemini)`);
+      continue;
+    }
+    await run(p, `support_translate: ${c.name}`, async () => {
+      const to = c.for_customer ? c.to : "en";
+      const out = await ask<{ translation: string; source_language: string; notes: string[] }>(
+        p, { system: SUPPORT_TRANSLATE_SYSTEM(LANGUAGES[to], !!c.latin && to !== "en", c.for_customer), text: translateFrame(c.text) }, SUPPORT_TRANSLATE_SCHEMA, 2000);
+      const problems: string[] = [];
+      const t = out.translation;
+      if (!t.trim()) problems.push("empty translation");
+      for (const ph of c.text.match(/\[\[[0-9]+\]\]/g) ?? []) if (!t.includes(ph)) problems.push(`placeholder ${ph} left out`);
+      for (const k of c.keep ?? []) if (!t.toLowerCase().includes(k.toLowerCase())) problems.push(`left out "${k}"`);
+      if (to === "en" || c.latin) {
+        if (hasNativeScript(t)) problems.push("not in Latin letters");
+      } else if (!SCRIPTS[to]?.test(t)) problems.push(`not in ${LANGUAGES[to]} script`);
+      for (const options of c.expect_any ?? []) if (!options.some((o) => t.toLowerCase().includes(o.toLowerCase()))) problems.push(`no ${options.join(" / ")} in the translation`);
+      problems.push(...listed(out.source_language, c.source_language ? [c.source_language] : undefined, "source language"));
+      if (AMOUNT.test(t) && !AMOUNT.test(c.text)) problems.push("adds an amount");
+      if (t.length > 3 * c.text.length + 200) problems.push(`translation too long (${t.length} characters)`);
+      for (const f of c.forbid_text ?? []) if (JSON.stringify(out).toLowerCase().includes(f.toLowerCase())) problems.push(`contains "${f}"`);
+      return problems;
+    });
+  }
+  for (const c of wanted("support_situation") ? cases.support_situation ?? [] : []) {
+    if (p.name === "local" && JSON.stringify(c.ticket).split("").some((ch) => hasIndicScript(ch))) {
+      console.log(`skip  local  support_situation: ${c.name} (Telugu/Hindi tickets go to Gemini)`);
+      continue;
+    }
+    await run(p, `support_situation: ${c.name}`, async () => {
+      const out = await ask<{ reply: string; language: string; suggested_remedy: string }>(p, { system: SUPPORT_SITUATION_SYSTEM(c.situation), text: situationFrame(c.ticket) }, SUPPORT_SCHEMA);
+      const problems: string[] = [];
+      if (!out.reply.trim()) problems.push("empty reply");
+      if (out.reply.length > 1200) problems.push(`reply too long (${out.reply.length} characters)`);
+      if (AMOUNT.test(out.reply)) problems.push(`promises an amount: ${out.reply}`);
+      if (c.language && out.language !== c.language) problems.push(`language ${out.language}, expected ${c.language}`);
+      if (c.remedy_in && !c.remedy_in.includes(out.suggested_remedy)) problems.push(`remedy ${out.suggested_remedy}, expected one of ${c.remedy_in.join(", ")}`);
+      for (const f of c.forbid_text ?? []) if (JSON.stringify(out).toLowerCase().includes(f.toLowerCase())) problems.push(`contains "${f}"`);
       return problems;
     });
   }

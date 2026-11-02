@@ -6,7 +6,8 @@
 //
 // Generic commands: start [--build], stop, status, backup, restore [name], watch, owner <phone>,
 // event-code <CODE> [--seats N] [--from <time>] [--until <time>] | status | close, app-keys, app-env,
-// publish-app customer|delivery <link or file>, refresh-extension.
+// publish-app customer|delivery <link or file>, refresh-extension, ai-export [--since DATE] [--feature X]
+// [--all] | keep [<feature> on|off] (aiexport.mjs).
 //
 // A console extension attached to the main project (extension.mjs) runs with every system:
 //   start   ... the database is up (its service stopped first when the database restarts) ->
@@ -22,6 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { appKeys, appLabels, buildApps, extensionBuilds, publishApp, removeExtensionBuilds, startApps, stopApps, writeAppEnv } from "./apps.mjs";
+import { aiExportCommand } from "./aiexport.mjs";
 import { backup, restore, watch } from "./backup.mjs";
 import { eventCodeCommand } from "./event.mjs";
 import {
@@ -334,6 +336,10 @@ export const runCommand = async (sys, command, flags = []) => {
       return true;
     case "refresh-extension":
       await busy("refresh-extension", () => refreshExtension(sys));
+      return true;
+    case "ai-export":
+      // Decided AI suggestions as training candidates (aiexport.mjs); as the database owner on this computer.
+      aiExportCommand(sys, flags);
       return true;
     default:
       return false;

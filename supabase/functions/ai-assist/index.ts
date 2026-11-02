@@ -18,6 +18,8 @@
  *   { feature: "voice_order", store_id, text, lang?, section? }     the shopping assistant: intent + slots (intents.ts, shopping.ts)
  *   { feature: "smart_search", store_id, query, lang? }
  *   { feature: "photo_search", store_id, image, lang? }
+ *   { feature: "support_triage" | "support_summary" | "support_translate", ... }    support AI for agents (support.ts)
+ *   { feature: "support_reply_draft", ticket_id, situation }        a reply draft for a situation the agent picks (support.ts)
  *   { feature: "admin_assistant", text?, image?, document?, purchase_order_id?, supplier? }   the Business Console's assistant (admin.ts):
  *     intent + topic + slots by the AI; answers, drafts and suggestions from RATION's read functions. Suggestions with their own
  *     owner and budget are recorded under admin_reorder, admin_pricing, admin_documents or bill_reader.
@@ -59,11 +61,13 @@ import {
   SUPPORT_SYSTEM,
 } from "./prompts.ts";
 import { listToOrder, type Outcome, photoSearch, readImage, smartSearch, voiceOrder } from "./shopping.ts";
+import { type ModelInput, supportSituationReply, supportSummary, supportTranslate, supportTriage } from "./support.ts";
 import { hasIndicScript, type Json, redact } from "./util.ts";
 
 const SERVICE_VERSION = "ai-assist 5";
 
-type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search" | "admin_assistant" | "packer_assistant" | "rider_assistant";
+type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search" | "admin_assistant"
+  | "support_triage" | "support_summary" | "support_translate" | "packer_assistant" | "rider_assistant";
 type Begin = (feature: string) => Promise<{ providers: Provider[]; skipped: Attempt[] }>;
 type Ctx = { db: SupabaseClient; providers: Provider[]; skipped: Attempt[]; body: Json; begin: Begin };
 
@@ -86,7 +90,9 @@ const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0,
 // Support reply drafts: the local model for English tickets, Gemini (or Claude) for Telugu and Hindi
 // ---------------------------------------------------------------------------------------------
 
-const supportReplyDraft = async ({ db, providers, skipped, body }: Ctx): Promise<Outcome> => {
+const supportReplyDraft = async ({ db, providers, skipped, body }: Ctx): Promise<Outcome & { modelInput?: ModelInput }> => {
+  // A situation the agent picked (missing item, late, damaged...): its own guidance (support.ts).
+  if (body.situation !== undefined && body.situation !== null) return supportSituationReply({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body });
   const ticketId = String(body.ticket_id ?? "");
   if (!ticketId) throw new HttpError(400, "BAD_REQUEST");
   const ctx = await rpc<Json & { ticket_number: string; messages: { text: string }[] }>(db, "ai_ticket_context", { p_ticket_id: ticketId });
@@ -102,6 +108,7 @@ const supportReplyDraft = async ({ db, providers, skipped, body }: Ctx): Promise
     output: r.value,
     provider: r.provider,
     attempts: r.attempts,
+    modelInput: { prompt: "SUPPORT_SYSTEM", params: [], user: input.text, answer: r.value },
   };
 };
 
@@ -220,9 +227,12 @@ const billReader = async ({ db, providers, skipped, body }: Ctx): Promise<Outcom
 };
 
 /** The shopping assistant's features read the database through the AI role's functions only. */
+/** Support AI for agents (support.ts), through the AI role's read functions. */
+const support = (f: typeof supportTriage) => ({ db, providers, skipped, body }: Ctx) => f({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body });
+
 const shop = (f: typeof voiceOrder) => ({ db, providers, skipped, body }: Ctx) => f({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body });
 
-const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome>> = {
+const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome & { modelInput?: ModelInput }>> = {
   support_reply_draft: supportReplyDraft,
   list_to_cart: listToCart,
   bill_reader: billReader,
@@ -231,6 +241,9 @@ const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome>> = {
   smart_search: shop(smartSearch),
   photo_search: shop(photoSearch),
   admin_assistant: ({ db, providers, skipped, body, begin }: Ctx) => adminAssistant({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body, begin, today: today() }),
+  support_triage: support(supportTriage),
+  support_summary: support(supportSummary),
+  support_translate: support(supportTranslate),
   packer_assistant: shop(packerAssistant),
   rider_assistant: shop(riderAssistant),
 };
@@ -275,13 +288,14 @@ Deno.serve(async (req) => {
       output: all.reduce((n, p) => n + p.usage.output, 0),
       cost: Math.round(all.reduce((n, p) => n + p.costUsd(), 0) * 1_000_000) / 1_000_000,
     });
-    const record = (status: "pending" | "failed", outcome: Partial<Outcome>, error: string | null, attempts: Attempt[]) => {
+    const record = (status: "pending" | "failed", outcome: Partial<Outcome & { modelInput?: ModelInput }>, error: string | null, attempts: Attempt[]) => {
       const u = used();
       return rpc<string>(db, "ai_record_recommendation", {
         p_feature: outcome.feature ?? feature,
         p_subject_type: outcome.subjectType ?? null,
         p_subject_id: outcome.subjectId ?? null,
-        p_input_summary: outcome.inputSummary ?? null,
+        // The request as the model saw it goes with it; the database keeps it only where the owner allows (0057).
+        p_input_summary: outcome.modelInput ? { ...(outcome.inputSummary ?? {}), model_input: outcome.modelInput } : outcome.inputSummary ?? null,
         p_output: outcome.output ?? null,
         p_model: outcome.provider?.model ?? null,
         p_service_version: SERVICE_VERSION,
@@ -296,7 +310,7 @@ Deno.serve(async (req) => {
       });
     };
 
-    let outcome: Outcome;
+    let outcome: Outcome & { modelInput?: ModelInput };
     try {
       outcome = await FEATURES[feature]({ db, providers, skipped, body, begin });
     } catch (e) {

@@ -13,8 +13,8 @@
  * writes that Modelfile next to the file, and runs `ollama create <name> -f Modelfile`.
  * Afterwards the same model is set on every text feature's card: Business Console > AI features >
  * (Voice ordering, AI search, Shopping list to cart, Support reply drafts, Ask your data, Admin assistant,
- * Assistant: purchase orders to place, Assistant: price cuts and price changes, Packer assistant,
- * Rider assistant) > Local model: <name>.
+ * Assistant: purchase orders to place, Assistant: price cuts and price changes, Ticket triage, Ticket
+ * thread summary, Ticket translation, Packer assistant, Rider assistant) > Local model: <name>.
  */
 import { spawnSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -156,6 +156,7 @@ export const cardsOf = (manifest) => [...new Set(Object.values(manifest.features
 export const SCHEMA_OF = {
   assistant: "ASSIST_SCHEMA", smart_search: "SMART_SEARCH_SCHEMA", list_to_cart: "LIST_SCHEMA", support_reply_draft: "SUPPORT_SCHEMA", ask_data: "ASK_PLAN_SCHEMA",
   report_digest: "ASK_ANSWER_SCHEMA", admin_intents: "ADMIN_SCHEMA", admin_summary: "ADMIN_SUMMARY_SCHEMA", admin_themes: "ADMIN_THEMES_SCHEMA", admin_drafts: "ADMIN_DRAFT_SCHEMA",
+  support_triage: "SUPPORT_TRIAGE_SCHEMA", support_summary: "SUPPORT_SUMMARY_SCHEMA", support_translate: "SUPPORT_TRANSLATE_SCHEMA", support_situation: "SUPPORT_SCHEMA",
   packer_command: "PACKER_SCHEMA", rider_command: "RIDER_SCHEMA",
 };
 
@@ -371,7 +372,10 @@ const main = async () => {
   console.log(`Created "${opts.name}".`);
 
   const tested = await testRequest(url, opts.name);
-  let cards = ["Voice ordering", "AI search", "Shopping list to cart", "Support reply drafts", "Ask your data", "Admin assistant", "Assistant: purchase orders to place", "Assistant: price cuts and price changes", "Packer assistant", "Rider assistant"];
+  let cards = [
+    "Voice ordering", "AI search", "Shopping list to cart", "Support reply drafts", "Ask your data", "Admin assistant", "Assistant: purchase orders to place", "Assistant: price cuts and price changes",
+    "Ticket triage", "Ticket thread summary", "Ticket translation", "Packer assistant", "Rider assistant",
+  ];
   try {
     cards = cardsOf(readManifest());
   } catch {
@@ -385,7 +389,8 @@ Leave "Assistant: delivery slips and supplier price lists" and "Supplier bill re
 Then try each feature with its card on "Admins only". The old model stays available as ${opts.base}: to go
 back on a card, set its local model to ${opts.base} again. Note: requests in Indian languages skip the
 local model when Gemini or Claude is also on that card's route, and so do the admin assistant's Telugu
-and Hindi drafts (RUNBOOK section 18).`);
+and Hindi drafts (RUNBOOK section 18). Tickets in Telugu or Hindi script, and translations from or into an
+Indian script, never go to the local model (RUNBOOK "Support AI for agents").`);
   process.exit(tested ? 0 : 1);
 };
 

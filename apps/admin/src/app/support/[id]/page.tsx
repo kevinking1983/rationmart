@@ -23,6 +23,9 @@ import {
   AI_PROVIDER_LABEL,
   describeAiError,
   type SupportReplyDraft,
+  SITUATIONS,
+  type SituationKey,
+  situationTemplate,
 } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -30,6 +33,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { AiSuggestion, useAiFeature } from "@/components/ai";
+import { MessageTranslation, ReplyTranslation, ThreadSummary, TriageCard } from "@/components/support-ai";
 import { DESTINATION_LABEL, MAX_PHOTO_BYTES, PHOTO_TYPES, PRIORITY_LABEL, SOURCE_LABEL, TicketPhoto, requestSummary, textarea, useDeskRefs } from "@/components/support";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { CHANNEL_LABEL, KIND_LABEL, PAYMENT_LABEL, admin as adminApi, ai, describeDeskError, desk, qk, supportApi } from "@/lib/api";
@@ -79,6 +83,7 @@ function Conversation({ data, refs }: { data: TicketData; refs: Refs }) {
             </p>
             <p className="whitespace-pre-wrap">{m.body}</p>
             {m.attachments.length ? <div className="mt-2 flex flex-wrap gap-2">{m.attachments.map((p) => <TicketPhoto key={p} path={p} />)}</div> : null}
+            {!agent && !m.internal ? <MessageTranslation messageId={m.id} /> : null}
           </li>
         );
       })}
@@ -96,7 +101,7 @@ const REMEDY_LABEL: Record<SupportReplyDraft["suggested_remedy"], string> = {
 };
 
 /** Reply to the customer (the first reply stops the response clock) or leave an internal note. */
-function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }) {
+function Composer({ ticketId, onSent, orderNumber = null, customerText = "" }: { ticketId: string; onSent: () => void; orderNumber?: string | null; customerText?: string }) {
   const [internal, setInternal] = useState(false);
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -106,11 +111,33 @@ function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }
   const aiOn = useAiFeature("support_reply_draft");
   const [draft, setDraft] = useState<{ id: string; output: SupportReplyDraft; provider: string } | null>(null);
   const [usedDraft, setUsedDraft] = useState<{ id: string; text: string } | null>(null);
+  // The reply translated into the customer's language (AI), put in the box by the agent.
+  const [usedTranslation, setUsedTranslation] = useState<{ id: string | null; text: string } | null>(null);
+  // Suggested replies by situation: an AI draft when reply drafts are on, else RATION's fixed template.
+  const [templateLang, setTemplateLang] = useState<"en" | "hi" | "te">("en");
+  const [templateNote, setTemplateNote] = useState<string | null>(null);
   const askDraft = useMutation({
     mutationFn: () => ai.supportReplyDraft(ticketId),
     onSuccess: (r) => setDraft({ id: r.recommendation_id ?? "", output: r.output, provider: AI_PROVIDER_LABEL[r.provider] }),
     onError: (e) => setError(describeAiError(e)),
   });
+  const applyTemplate = (key: SituationKey, why: string) => {
+    setBody(situationTemplate(key, templateLang, orderNumber));
+    setUsedDraft(null);
+    setTemplateNote(why);
+  };
+  const askSituation = useMutation({
+    mutationFn: (key: SituationKey) => ai.supportSituationReply(ticketId, key),
+    onSuccess: (r) => setDraft({ id: r.recommendation_id ?? "", output: r.output, provider: `${AI_PROVIDER_LABEL[r.provider]} · ${SITUATIONS.find((x) => x.key === r.output.situation)?.title ?? ""}` }),
+    // No AI answered: the fixed template, so the agent is never stuck.
+    onError: (e, key) => applyTemplate(key, `${describeAiError(e)} RATION's fixed template is in the box instead (no AI).`),
+  });
+  const pickSituation = (key: SituationKey) => {
+    setError(null);
+    setTemplateNote(null);
+    if (aiOn) askSituation.mutate(key);
+    else applyTemplate(key, "RATION's fixed template for this situation (no AI). Edit it before sending.");
+  };
   const rejectDraft = () => {
     if (draft?.id) void ai.decide(draft.id, "rejected").catch(() => {});
     setDraft(null);
@@ -126,9 +153,13 @@ function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }
       return desk.reply(ticketId, body.trim(), internal, files.map((f) => ({ body: f, contentType: f.type })));
     },
     onSuccess: () => {
-      // The agent sent it: record whether the AI draft went out as written or edited.
-      if (usedDraft?.id && !internal) void ai.decide(usedDraft.id, body.trim() === usedDraft.text.trim() ? "accepted" : "edited").catch(() => {});
+      // The agent sent it: record whether the AI draft went out as written or edited (with what was sent).
+      const same = (t: string) => body.trim() === t.trim();
+      if (usedDraft?.id && !internal) void ai.decideFinal(usedDraft.id, same(usedDraft.text) ? "accepted" : "edited", same(usedDraft.text) ? null : { reply: body.trim() }).catch(() => {});
+      if (usedTranslation?.id && !internal) void ai.decideFinal(usedTranslation.id, same(usedTranslation.text) ? "accepted" : "edited", same(usedTranslation.text) ? null : { translation: body.trim() }).catch(() => {});
       setUsedDraft(null);
+      setUsedTranslation(null);
+      setTemplateNote(null);
       setBody("");
       setFiles([]);
       setInputKey((k) => k + 1);
@@ -171,6 +202,22 @@ function Composer({ ticketId, onSent }: { ticketId: string; onSent: () => void }
         </AiSuggestion>
       ) : null}
       {usedDraft && !internal ? <p className="text-xs text-gold-text">Using the AI draft. Edit it as needed; it is sent only when you press Send reply.</p> : null}
+      {!internal ? (
+        <div className="flex flex-wrap items-end gap-2">
+          <Select label="Reply for a situation" value="" disabled={askSituation.isPending} onChange={(e) => e.target.value && pickSituation(e.target.value as SituationKey)} className="w-56">
+            <option value="">{askSituation.isPending ? "Drafting…" : aiOn ? "Choose (AI draft)…" : "Choose (template)…"}</option>
+            {SITUATIONS.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}
+          </Select>
+          <Select label="Template language" value={templateLang} onChange={(e) => setTemplateLang(e.target.value as "en" | "hi" | "te")} className="w-36">
+            <option value="en">English</option>
+            <option value="hi">Hindi (Latin)</option>
+            <option value="te">Telugu (Latin)</option>
+          </Select>
+        </div>
+      ) : null}
+      {templateNote && !internal ? <p className="text-xs text-muted">{templateNote}</p> : null}
+      {!internal ? <ReplyTranslation ticketId={ticketId} body={body} customerText={customerText} onUse={(r) => { setBody(r.text); setUsedTranslation(r); }} /> : null}
+      {usedTranslation && !internal ? <p className="text-xs text-gold-text">Using the AI translation. Check it against your English; it is sent only when you press Send reply.</p> : null}
       <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} className={`${textarea} ${internal ? "bg-accent-tint" : ""}`} placeholder={internal ? "Only agents and admins see internal notes" : "The customer sees this in the app and gets a notification"} />
       <div className="flex flex-wrap items-center gap-3">
         <input
@@ -957,8 +1004,14 @@ export default function SupportTicketPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_440px]">
         <Card title="Conversation">
           <div className="space-y-4">
+            <ThreadSummary ticketId={t.id} messages={data.messages.filter((m) => m.author_kind !== "system").length} />
             <Conversation data={data} refs={refs} />
-            <Composer ticketId={t.id} onSent={refresh} />
+            <Composer
+              ticketId={t.id}
+              onSent={refresh}
+              orderNumber={data.order?.order_number ?? null}
+              customerText={[...data.messages].reverse().find((m) => m.author_kind === "customer")?.body ?? ""}
+            />
           </div>
         </Card>
         <div className="space-y-4">
@@ -975,6 +1028,7 @@ export default function SupportTicketPage() {
               <OldOrderChanges data={data} refs={refs} />
             </>
           ) : null}
+          <TriageCard ticket={t} playbooks={refs.playbooks.data ?? []} onDone={refresh} />
           <ControlsCard data={data} refs={refs} me={me} onDone={refresh} />
           <AuditTrail data={data} refs={refs} />
         </div>

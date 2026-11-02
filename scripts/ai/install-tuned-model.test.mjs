@@ -138,7 +138,8 @@ test("one test request per trained feature, from the kit's own test cases", () =
   }
   assert.deepEqual(Object.keys(SCHEMA_OF).sort(), Object.keys(manifest.features).sort(), "every trained feature's schema is compared with prompts.ts");
   assert.deepEqual(cardsOf(manifest).sort(), [
-    "AI search", "Admin assistant", "Ask your data", "Assistant: price cuts and price changes", "Assistant: purchase orders to place", "Packer assistant", "Rider assistant", "Shopping list to cart", "Support reply drafts", "Voice ordering",
+    "AI search", "Admin assistant", "Ask your data", "Assistant: price cuts and price changes", "Assistant: purchase orders to place", "Packer assistant", "Rider assistant", "Shopping list to cart", "Support reply drafts",
+    "Ticket thread summary", "Ticket translation", "Ticket triage", "Voice ordering",
   ], "every text feature's card, once");
 });
 

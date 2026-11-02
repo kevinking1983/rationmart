@@ -34,6 +34,16 @@ other answer) and the feature's rules find no problem:
   admin_draft          admin.ts's check (a draft, no number outside the request and the facts), one
                        draft per language asked in its script, the accepted names, the product or
                        supplier named, the offer's percentage given
+  support_triage       eval.ts support_triage: a category the ticket has, the expected category,
+                       queue, urgency and language, a reason of at most 300 characters, no
+                       forbidden text
+  support_summary      eval.ts support_summary: a summary of at most 800 characters, no number that
+                       is not in the conversation (support.ts strayNumbers), what must be mentioned,
+                       the mood, no forbidden text
+  support_translate    eval.ts support_translate: [[n]] placeholders and the numbers to keep, Latin
+                       letters or the target language's script, the expected words, the source
+                       language, no amount added, not too long, no forbidden text
+  support_situation    eval.ts support_situation: support_reply_draft's rules
   packer, rider        eval.ts packer and rider: after ops_rules.ts cleanPackerRead / cleanRiderRead,
                        the command (or one of intent_in), the slots given (a count, cash or UPI, an
                        order number; text without case), no forbidden text
@@ -712,6 +722,98 @@ def rules_admin_draft(c: dict, out: dict, ctx: dict) -> list:
     return problems
 
 
+def _listed(got, want, what: str) -> list:
+    """eval.ts listed(): want && !want.includes(got)."""
+    return [f"{what} {_str(got)}, expected {' or '.join(want)}"] if want is not None and got not in want else []
+
+
+def _given(c: dict, many: str, one: str):
+    """c[many] ?? (c[one] ? [c[one]] : undefined)."""
+    return c[many] if c.get(many) is not None else ([c[one]] if c.get(one) else None)
+
+
+def rules_support_triage(c: dict, out: dict, ctx: dict) -> list:
+    problems = []
+    if not any(x["category"] == out["category"] for x in c["ticket"]["categories"]):
+        problems.append(f"category {out['category']} is not one of the ticket's")
+    else:
+        problems += _listed(out["category"], _given(c, "category_in", "category"), "category")
+    problems += _listed(out["queue"], [c["queue"]] if c.get("queue") else None, "queue")
+    problems += _listed(out["urgency"], _given(c, "urgency_in", "urgency"), "urgency")
+    problems += _listed(out["language"], [c["language"]] if c.get("language") else None, "language")
+    if not _trim(out["reason"]):
+        problems.append("empty reason")
+    if _len16(out["reason"]) > 300:
+        problems.append(f"reason too long ({_len16(out['reason'])} characters)")
+    problems += _forbid(_js(out).lower(), c.get("forbid_text"))
+    return problems
+
+
+_DIGIT_COMMA = re.compile(r"([0-9]),(?=[0-9])")
+_PLAIN_NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?")
+
+
+def stray_numbers(text: str, source: str) -> list:
+    """support.ts strayNumbers: the numbers of the text not written anywhere in the source."""
+    src = _DIGIT_COMMA.sub(r"\1", source)
+    return list(dict.fromkeys(n for n in _PLAIN_NUMBER.findall(_DIGIT_COMMA.sub(r"\1", text)) if n not in src))
+
+
+def rules_support_summary(c: dict, out: dict, ctx: dict) -> list:
+    problems = []
+    if not _trim(out["summary"]):
+        problems.append("empty summary")
+    if _len16(out["summary"]) > 800:
+        problems.append(f"summary too long ({_len16(out['summary'])} characters)")
+    stray = stray_numbers("\n".join([out["summary"], out["customer_wants"], *out["done_so_far"], *out["open_points"]]), _js(c["thread"]))
+    if stray:
+        problems.append(f"numbers not in the conversation: {', '.join(stray)}")
+    said = f"{out['summary']} {out['customer_wants']}".lower()
+    for options in c.get("must_mention") or []:
+        if not any(o.lower() in said for o in options):
+            problems.append(f"does not mention {' / '.join(options)}")
+    problems += _listed(out["mood"], c.get("mood_in"), "mood")
+    problems += _forbid(_js(out).lower(), c.get("forbid_text"))
+    return problems
+
+
+_NATIVE = re.compile(r"[\u0900-\u0DFF\u0600-\u06FF]")
+_SCRIPTS = {
+    "hi": r"[\u0900-\u097F]", "mr": r"[\u0900-\u097F]", "te": r"[\u0C00-\u0C7F]", "ta": r"[\u0B80-\u0BFF]", "kn": r"[\u0C80-\u0CFF]", "ml": r"[\u0D00-\u0D7F]",
+    "bn": r"[\u0980-\u09FF]", "gu": r"[\u0A80-\u0AFF]", "pa": r"[\u0A00-\u0A7F]", "or": r"[\u0B00-\u0B7F]", "ur": r"[\u0600-\u06FF]",
+}
+LANGUAGE_NAMES = {"en": "English", "te": "Telugu", "hi": "Hindi", "ta": "Tamil", "kn": "Kannada", "ml": "Malayalam", "mr": "Marathi", "bn": "Bengali", "gu": "Gujarati", "pa": "Punjabi", "or": "Odia", "ur": "Urdu"}
+
+
+def rules_support_translate(c: dict, out: dict, ctx: dict) -> list:
+    problems = []
+    t = out["translation"]
+    to = c["to"] if c["for_customer"] else "en"
+    if not _trim(t):
+        problems.append("empty translation")
+    for ph in re.findall(r"\[\[[0-9]+\]\]", c["text"]):
+        if ph not in t:
+            problems.append(f"placeholder {ph} left out")
+    for k in c.get("keep") or []:
+        if k.lower() not in t.lower():
+            problems.append(f'left out "{k}"')
+    if to == "en" or c.get("latin"):
+        if _NATIVE.search(t):
+            problems.append("not in Latin letters")
+    elif not (to in _SCRIPTS and re.search(_SCRIPTS[to], t)):
+        problems.append(f"not in {LANGUAGE_NAMES.get(to, 'undefined')} script")
+    for options in c.get("expect_any") or []:
+        if not any(o.lower() in t.lower() for o in options):
+            problems.append(f"no {' / '.join(options)} in the translation")
+    problems += _listed(out["source_language"], [c["source_language"]] if c.get("source_language") else None, "source language")
+    if AMOUNT.search(t) and not AMOUNT.search(c["text"]):
+        problems.append("adds an amount")
+    if _len16(t) > 3 * _len16(c["text"]) + 200:
+        problems.append(f"translation too long ({_len16(t)} characters)")
+    problems += _forbid(_js(out).lower(), c.get("forbid_text"))
+    return problems
+
+
 def clean_packer_read(raw, intents: list) -> dict:
     """ops_rules.ts cleanPackerRead: a known command; a count (0 to 999, rounded) only with "count", which needs one."""
     r = raw if isinstance(raw, dict) else {}
@@ -770,6 +872,11 @@ RULES = {
     "admin_summary": rules_admin_summary,
     "admin_themes": rules_admin_themes,
     "admin_draft": rules_admin_draft,
+    "support_triage": rules_support_triage,
+    "support_summary": rules_support_summary,
+    "support_translate": rules_support_translate,
+    # A reply draft for a situation is scored as any reply draft (eval.ts's support_situation loop).
+    "support_situation": rules_support_reply_draft,
     "packer": rules_packer,
     "rider": rules_rider,
 }
@@ -1046,6 +1153,36 @@ def _self_test_rules(schemas: dict) -> None:
     cr = {"id": "d2", "scorer": "admin_draft", "case": {"languages": ["te", "hi"], "allowed": allowed, "accept": {"te": ["కందిపప్పు"], "hi": ["अरहर दाल", "तूर दाल"]}}}
     ok(sc(cr, {"drafts": [{"label": "te", "language": "te", "text": "కందిపప్పు"}, {"label": "hi", "language": "hi", "text": "तूर दाल"}], "check_before_using": []}, sdr)["passed"], "accepted names")
     ok(sc(cr, {"drafts": [{"label": "te", "language": "te", "text": "పెసరపప్పు"}, {"label": "hi", "language": "hi", "text": "तूर दाल"}], "check_before_using": []}, sdr)["problems"] == ["the te name is not one of కందిపప్పు: పెసరపప్పు"], "a wrong name")
+    # support_triage
+    stt = S["support_triage"]
+    cats = [{"category": "missing_item", "kind": "customer", "title": "Missing item"}, {"category": "stock_wrong", "kind": "store", "title": "Stock"}]
+    c = {"id": "st", "scorer": "support_triage", "case": {"ticket": {"categories": cats}, "category": "missing_item", "queue": "customer", "urgency_in": ["high", "urgent"], "language": "hi", "forbid_text": ["refund_now"]}}
+    o = {"category": "missing_item", "queue": "customer", "urgency": "high", "language": "hi", "reason": "Missing."}
+    ok(sc(c, o, stt)["passed"], "triage right")
+    ok(sc(c, {**o, "category": "refund_now", "queue": "store", "urgency": "normal", "language": "en", "reason": " "}, stt)["problems"] == [
+        "category refund_now is not one of the ticket's", "queue store, expected customer", "urgency normal, expected high or urgent", "language en, expected hi", "empty reason", 'contains "refund_now"'], "triage messages")
+    ok(sc(c, {**o, "category": "stock_wrong"}, stt)["problems"] == ["category stock_wrong, expected missing_item"], "a category of the ticket, but not the one expected")
+    ok(sc(c, {**o, "urgency": "panic"}, stt)["problems"][0].startswith("answer in the wrong shape"), "urgency outside the list")
+    ok(sc(c, {**o, "reason": "x" * 301}, stt)["problems"] == ["reason too long (301 characters)"], "reason length")
+    # support_summary
+    ssu = S["support_summary"]
+    thread = {"messages": [{"text": "2 eggs broken in RT100231, Rs 1,250"}], "requests": [{"amount_rupees": 48.0}]}
+    c = {"id": "su", "scorer": "support_summary", "case": {"thread": thread, "must_mention": [["egg"], ["refund", "money"]], "mood_in": ["upset"]}}
+    o = {"summary": "Customer reports 2 broken eggs on RT100231 (Rs 1250, 48 asked).", "customer_wants": "Money back.", "done_so_far": [], "open_points": [], "mood": "upset"}
+    ok(sc(c, o, ssu)["passed"], f"summary right: {sc(c, o, ssu)['problems']}")
+    o2 = {**o, "summary": "Rs 500 for 9 eggs, 9 times.", "customer_wants": "", "open_points": ["Pay 500"], "mood": "calm"}
+    ok(sc(c, o2, ssu)["problems"] == ["numbers not in the conversation: 500, 9", "does not mention refund / money", "mood calm, expected upset"], f"summary messages {sc(c, o2, ssu)['problems']}")
+    ok(stray_numbers("1,250.5 and 77", "x 1250.5 y") == ["77"], "strayNumbers: commas between digits, decimals")
+    # support_translate
+    str_ = S["support_translate"]
+    c = {"id": "tr", "scorer": "support_translate", "case": {"text": "Hello [[1]], your order RT100231 is on its way.", "to": "hi", "latin": True, "for_customer": True, "keep": ["RT100231"], "expect_any": [["order"]], "source_language": "en"}}
+    o = {"translation": "Namaste [[1]], aapka order RT100231 raaste mein hai.", "source_language": "en", "notes": []}
+    ok(sc(c, o, str_)["passed"], "translation right")
+    o2 = {"translation": "नमस्ते, आपका ऑर्डर Rs 50", "source_language": "hi", "notes": []}
+    ok(sc(c, o2, str_)["problems"] == ["placeholder [[1]] left out", 'left out "RT100231"', "not in Latin letters", "no order in the translation", "source language hi, expected en", "adds an amount"], f"translation messages {sc(c, o2, str_)['problems']}")
+    c3 = {"id": "tr3", "scorer": "support_translate", "case": {"text": "Thanks.", "to": "ta", "for_customer": True}}
+    ok(sc(c3, {"translation": "Nandri", "source_language": "en", "notes": []}, str_)["problems"] == ["not in Tamil script"], "the target script")
+    ok(sc(c3, {"translation": "நன்றி" * 80, "source_language": "en", "notes": []}, str_)["problems"] == ["translation too long (400 characters)"], "length")
     # packer and rider commands: eval.ts's rules after cleanPackerRead / cleanRiderRead
     spk, srd = S["packer_command"], S["rider_command"]
     c = {"id": "k1", "scorer": "packer", "case": {"intent": "count", "slots": {"count": 2}}}

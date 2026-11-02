@@ -121,6 +121,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/admin-assistant.sql
       - name: Redaction keeps RATION's own numbers (ai_redact, as util.ts redact)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/redact.sql
+      - name: Support AI for agents and training data from real usage (0057)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/support-ai.sql
       - name: Packer and rider assistants (pick list, substitutes, rider's next stop and cash, AI role reads only)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ops-assistants.sql
       - name: Demand forecast, delivery estimates, alerts and price sensitivity (serve; nothing applied automatically)

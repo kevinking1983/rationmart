@@ -5,5 +5,5 @@
 *.png binary
 *.jpg binary
 *.ico binary
-# The review sheet keeps the Windows line endings Excel expects (the kit checks it byte for byte).
-ai/finetune/data/samples_for_review.csv -text
+# The review sheet keeps the Windows line endings Excel expects in every checkout (the kit checks it byte for byte).
+ai/finetune/data/samples_for_review.csv text eol=crlf

@@ -2,6 +2,7 @@ import type { Json } from "@ration/shared";
 import type { AssistIntent } from "./assistantIntents";
 import type { Client } from "./client";
 import { OrderError } from "./orders";
+import type { SituationKey, SupportSummary, SupportTranslation, SupportTriage } from "./supportAi";
 
 /**
  * AI suggestions (company rule: AI recommends and serves; people decide). Every suggestion is
@@ -12,6 +13,8 @@ export type AiFeature =
   | "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search"
   // The Business Console's assistant, and the suggestions with an owner and budget of their own.
   | "admin_assistant" | "admin_reorder" | "admin_pricing" | "admin_documents"
+  // Support AI for agents (supportAi.ts): triage, thread summaries, translation.
+  | "support_triage" | "support_summary" | "support_translate"
   // The packer's assistant (Console, packing) and the rider's (delivery app): commands, substitutes, stock checks.
   | "packer_assistant" | "rider_assistant"
   // Forecasting and analytics models in RATION's database (0059): they serve and feed suggestions.
@@ -396,6 +399,24 @@ export const createAiApi = (client: Client) => ({
   /** The Business Console's assistant: typed or spoken words, optionally a photo of a bill, delivery slip or price list. */
   adminAssist: (input: { text?: string; image?: AiImage; document?: AdminDocument; purchase_order_id?: string; supplier?: string }) =>
     assist<AdminAnswer>(client, { feature: "admin_assistant", ...input }),
+
+  // Support AI for agents (supportAi.ts). Triage is a recommendation: Accept sets the fields through
+  // desk.update as the agent, then decideFinal(). Summaries and translations are served.
+  supportTriage: (ticketId: string) => assist<SupportTriage>(client, { feature: "support_triage", ticket_id: ticketId }),
+  supportSummary: (ticketId: string) => assist<SupportSummary>(client, { feature: "support_summary", ticket_id: ticketId }),
+  /** A customer's message into English for the agent. */
+  translateMessage: (messageId: string) => assist<SupportTranslation>(client, { feature: "support_translate", message_id: messageId }),
+  /** The agent's reply into the customer's language (latin: in Latin letters); the agent sends it themselves. */
+  translateReply: (ticketId: string, text: string, to: string, latin = false) => assist<SupportTranslation>(client, { feature: "support_translate", ticket_id: ticketId, text, to, latin }),
+  /** A reply draft for a situation the agent picked (support_reply_draft). */
+  supportSituationReply: (ticketId: string, situation: SituationKey) => assist<SupportReplyDraft & { situation: SituationKey }>(client, { feature: "support_reply_draft", ticket_id: ticketId, situation }),
+  /**
+   * A decision with the person's final version (the reply as sent, the triage as set). The version is
+   * kept for training only where the owner allows it (migration 0057).
+   */
+  decideFinal: async (id: string, status: AiDecision, final: Record<string, unknown> | null, note?: string, applied?: Record<string, unknown>): Promise<void> => {
+    await ok(client.rpc("ai_decide_final", { p_id: id, p_status: status, p_final: final as Json | null, p_note: note ?? null, p_applied: (applied ?? null) as Json | null }));
+  },
 
   // The shopping assistant. lang: the assistant's language (en, hi, te, ...). Nothing here changes
   // the cart: the customer confirms, the app adds through the normal path, then decide().

@@ -240,6 +240,7 @@ export default {
   name: "support_reply_draft",
   card: "Support reply drafts",
   production: "support_reply_draft",
+  prompt: "SUPPORT_SYSTEM",
   label: "Support reply drafts (English, Hindi and Telugu in Latin letters)",
   schema: SUPPORT_SCHEMA,
   maxTokens: 3000,
@@ -351,6 +352,9 @@ export default {
     return null;
   },
 
+  /** A real (reviewed) draft: no amount promised, not too long (make_data.mjs --real). */
+  realProblem: (a) => (AMOUNT.test(a.reply) ? "the reply promises an amount" : a.reply.length > 1200 ? "reply too long" : null),
+
   testProblem(t) {
     const { system, user } = frame.support_reply_draft(t.case.ticket);
     return system === t.messages[0].content && user === t.messages[1].content ? null : "eval.ts would send a different request for this case";
@@ -365,3 +369,7 @@ export default {
     };
   },
 };
+
+// The support AI for agents (support_triage, support_summary, support_translate, support_situation)
+// make their tickets from the same phrases, products and drafts.
+export { CATEGORIES, DRAFT, INJECT, ITEM_CATEGORIES, ITEMS, PHONE, PREF, productFor, REMEDY_IN, SAY, ts, word };
