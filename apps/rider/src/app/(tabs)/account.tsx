@@ -37,7 +37,7 @@ export default function AccountScreen() {
       {summary.isError ? (
         <Button title="Could not load your numbers. Try again" variant="ghost" fullWidth onPress={() => void summary.refetch()} />
       ) : null}
-      <Typography variant="caption" tone="muted" style={{ marginTop: spacing.lg }}>Payouts are settled weekly to your registered bank account by the store.</Typography>
+      <Typography variant="caption" tone="muted" style={{ marginTop: spacing.lg }}>RATION pays you in person from your tab (My tab): per delivery and per km, plus tips.</Typography>
       <Button
         title="Log out"
         variant="secondary"

@@ -52,7 +52,7 @@ export default function PhoneScreen() {
       <View style={styles.hero}>
         <Typography variant="display" tone="onDark">RATION Delivery</Typography>
         <Typography variant="body" tone="onDark" style={styles.tagline}>
-          Deliver orders, earn per drop and tips. Log in with your registered partner number.
+          Deliver orders, earn per delivery and per km, plus tips. Log in with your registered partner number.
         </Typography>
       </View>
       <View style={styles.sheet}>

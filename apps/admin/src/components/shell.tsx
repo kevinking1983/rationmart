@@ -36,6 +36,7 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/stores", "Stores"],
       ["/sections", "Sections"],
       ["/people", "People"],
+      ["/riders", "Riders and tabs"],
     ],
   },
   {

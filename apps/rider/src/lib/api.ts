@@ -1,4 +1,4 @@
-import { createAiApi, createLaunchApi, createOpsApi, createRiderApi, createTrackingApi } from "@ration/api";
+import { createAiApi, createLaunchApi, createOpsApi, createRiderApi, createRiderTabsApi, createTrackingApi } from "@ration/api";
 
 import { supabase } from "@/lib/supabase";
 
@@ -12,3 +12,5 @@ export { updateNeed, type AppStatus } from "@ration/api";
 export const opsApi = createOpsApi(supabase);
 /** AI feature switches and decisions on what the AI read (company rule: the rider decides). */
 export const aiApi = createAiApi(supabase);
+/** The rider's own tab (0060): deliveries earned and pending, payments; paid in person by RATION. */
+export const tabApi = createRiderTabsApi(supabase);

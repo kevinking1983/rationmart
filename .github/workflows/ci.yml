@@ -127,6 +127,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ops-assistants.sql
       - name: Demand forecast, delivery estimates, alerts and price sensitivity (serve; nothing applied automatically)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/forecast.sql
+      - name: Rider tabs (pay per drop and km, earned on delivery, payments under the admin, admins and the rider only)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rider-tabs.sql
 
   e2e:
     name: End-to-end on the open-source stack

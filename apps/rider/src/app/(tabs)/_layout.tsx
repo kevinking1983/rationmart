@@ -28,6 +28,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="route" options={tab("Route", "map-outline", "map")} />
       <Tabs.Screen name="pool" options={tab("Available", "layers-outline", "layers")} />
       <Tabs.Screen name="history" options={tab("History", "time-outline", "time")} />
+      <Tabs.Screen name="tab" options={tab("My tab", "wallet-outline", "wallet")} />
       <Tabs.Screen name="account" options={tab("Account", "person-outline", "person")} />
     </Tabs>
   );
