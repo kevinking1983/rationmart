@@ -514,6 +514,7 @@ def rules_ask_data_answer(c: dict, out: dict, ctx: dict) -> list:
 ADMIN_TOPIC_INTENT = {
     "sales": "ask_data", "orders": "ask_data", "margin": "ask_data", "stock": "ask_data", "low_stock": "ask_data", "expiring_batches": "ask_data",
     "unmet_demand": "ask_data", "failed_deliveries": "ask_data", "register_mismatches": "ask_data", "rider_performance": "ask_data", "tickets": "ask_data",
+    "forecast": "ask_data",
     "register_mismatch": "explain", "margin_drop": "explain", "week_change": "explain",
     "daily_brief": "summarise", "ticket_themes": "summarise", "supplier_performance": "summarise", "stock_lost": "summarise", "review_themes": "summarise",
     "support_reply": "draft", "product_description": "draft", "regional_names": "draft", "offer_text": "draft", "announcement": "draft", "supplier_message": "draft",

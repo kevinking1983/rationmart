@@ -13,7 +13,7 @@ every text feature's card.
 | Support reply drafts for made-up tickets of every problem type (missing, damaged, wrong, stale, near expiry, late, payment, refund, rider, B2B shop, other) | Support reply drafts | English, Hindi-English, Telugu-English |
 | Ask your data, step 1: which reports answer a manager's question, with dates or days | Ask your data | English, some Hindi-English and Telugu-English |
 | Ask your data, step 2 (the report digests): the answer from the reports' summaries, using only figures that are in them | Ask your data | English |
-| The admin assistant's reading: which of its 9 intents and 35 topics a manager means and the details (page, location such as HYD01 or Kondapur, period or dates, product, supplier, order number, days, percentage, budget). Help, requests it does not handle, and instructions to the AI inside a request | Admin assistant | English, Hindi-English and Telugu-English in Latin letters |
+| The admin assistant's reading: which of its 9 intents and 36 topics a manager means and the details (page, location such as HYD01 or Kondapur, period or dates, product, supplier, order number, days, percentage, budget). Help, requests it does not handle, and instructions to the AI inside a request | Admin assistant | English, Hindi-English and Telugu-English in Latin letters |
 | The admin assistant's summaries: two to four sentences about figures RATION worked out (sales, margins, stock, expiring batches, failed deliveries, riders, tickets, the daily brief, why the margin fell, what changed, suggestions), using only those figures | Admin assistant, Assistant: purchase orders to place, Assistant: price cuts and price changes | English |
 | The admin assistant's themes: made-up ticket messages and rating notes grouped into themes, with a summary that has no numbers | Admin assistant | English (the texts mix in Hindi and Telugu words) |
 | The admin assistant's drafts: product descriptions, Telugu and Hindi product names, offer texts, announcements, messages to suppliers | Admin assistant | English, and Telugu and Hindi in their own scripts where asked |
@@ -86,7 +86,7 @@ ways. All three are normal:
 A score is the share of a feature's test cases the model got completely right, with the rules of
 RATION's own check (`supabase/functions/ai-assist/eval.ts`; see "How it is scored" below). The test
 cases include every eval.ts case the local model is asked (140 for the assistant, 5 for AI search, 7 for
-lists, 2 English support tickets, 122 for the admin assistant) and generated ones written differently from
+lists, 2 English support tickets, 125 for the admin assistant) and generated ones written differently from
 anything in the training data.
 
 If Colab disconnects, reconnect and choose **Run all** again. It reuses each feature's saved measurement
@@ -177,7 +177,7 @@ words (`OTHER_SCRIPTS` in `lexicon.mjs`) deserve a check by a Tamil and a Kannad
 | `features/index.mjs` | The list of features the kit trains and measures. |
 | `features/assistant.mjs` | The shopping assistant (card Voice ordering): all 35 intents, spoken orders, B2B, small talk, cancel, instructions to the AI. |
 | `features/smart_search.mjs`, `list_to_cart.mjs`, `support_reply_draft.mjs`, `ask_data.mjs`, `report_digest.mjs` | The other features, one module each. |
-| `features/admin_intents.mjs` | The admin assistant's reading (card Admin assistant): 9 intents, 35 topics, slots; managers' phrasings in three languages; eval.ts's 122 admin cases as test cases. |
+| `features/admin_intents.mjs` | The admin assistant's reading (card Admin assistant): 9 intents, 36 topics, slots; managers' phrasings in three languages; eval.ts's 125 admin cases as test cases. |
 | `features/packer_command.mjs`, `rider_command.mjs` | The packer's and the rider's spoken commands (cards Packer assistant, Rider assistant), made by `lib/ops_feature.mjs` from the phrasings in `lib/ops_world.mjs`; eval.ts's 33 packer and 33 rider cases as test cases. |
 | `features/admin_summary.mjs`, `admin_themes.mjs`, `admin_drafts.mjs` | The admin assistant's summaries, themes and drafts: each request is captured from production's own `admin.ts` as it answers a made-up request. |
 | `lib/production.mjs` | Everything taken from production: prompts and schemas, how each feature frames its request (checked line by line), catalogue, customer words, support playbooks, report summaries; it also loads `admin.ts` itself (below). |
@@ -205,7 +205,7 @@ Data in this version (seed 20261101):
 | support_reply_draft | 400 | 40 (2) | English 191, Hindi-English 118, Telugu-English 91 |
 | ask_data | 420 | 50 | English 319, Hindi-English 53, Telugu-English 48 |
 | report_digest | 420 | 50 | English 420 |
-| admin_intents | 1,500 | 232 (122) | English 725, Hindi-English 416, Telugu-English 359 |
+| admin_intents | 1,500 | 235 (125) | English 731, Hindi-English 399, Telugu-English 370 |
 | admin_summary | 450 | 50 | English 450 |
 | admin_themes | 200 | 30 | English 200 (ticket texts 118, rating notes 82) |
 | admin_drafts | 350 | 40 | English only 187, with Telugu 54, with Hindi 40, Telugu and Hindi names 69 |
@@ -219,9 +219,9 @@ The assistant's 2,400 cover every intent (spoken orders about 42%, every other i
 B2B shop owners 6%, instructions to the AI 1% (plus some among the support tickets and lists). Its 170 generated test cases have every intent at least once besides eval.ts's 121
 assistant and 19 voice-order cases.
 
-The admin assistant's 1,500 cover every intent and topic (opening a page about 13%, every topic 19 to 76
+The admin assistant's 1,500 cover every intent and topic (opening a page about 11%, every topic 20 to 63
 examples), dates said in words ("from 3 to 10 October", "5 October ko") 7%, instructions to the AI 4%.
-Its 110 generated test cases ask for every intent and topic about equally often, besides eval.ts's 122.
+Its 110 generated test cases ask for every intent and topic about equally often, besides eval.ts's 125.
 Ask your data now also covers the seven reports the admin assistant added to it (sales, failed deliveries,
 expiring batches, low stock, register mismatches, riders, tickets).
 

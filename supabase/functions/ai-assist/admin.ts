@@ -127,7 +127,7 @@ const PAGE_LABEL = (page: string) => ADMIN_PAGES[page]?.replace(/^the /, "").rep
 export const HELP: Record<string, string[]> = {
   admin: [
     "Open a page with filters: \"show today's failed deliveries at RC01\"",
-    "Figures: sales, orders, margins, stock, low stock, expiring batches, unmet demand, failed deliveries, register mismatches, riders, tickets",
+    "Figures: sales, orders, margins, stock, low stock, expiring batches, unmet demand, failed deliveries, register mismatches, riders, tickets, demand forecasts",
     "Explain: why an item's register does not match, why the margin fell, what changed versus last week",
     "Summaries: a daily brief, ticket themes, supplier performance, stock lost per store, customer ratings",
     "Drafts to edit: support replies, product descriptions, Telugu and Hindi names, offer and announcement texts, supplier messages",
@@ -455,13 +455,43 @@ export const figuresFor = async (call: Call, topic: string, read: AdminRead, sto
         links: [{ label: "Open the inbox", href: "/support" }],
       };
     }
+    case "forecast": {
+      // The demand forecast (its own AI feature, demand_forecast): served information, worked out by RATION each night.
+      const data = await call<Row>("ai_admin_forecast", { p_store_id: store?.id ?? null, p_product: read.slots.product, p_limit: 30 });
+      const link = { label: "Open Forecast", href: `/reports/forecast${store ? `?store=${store.id}` : ""}` };
+      if (data.off) {
+        return { facts: { title: "Demand forecast", figures: [], sentences: ["The demand forecast is switched off (AI features > Demand forecast)."], tables: [] }, links: [{ label: "Open AI features", href: "/ai" }] };
+      }
+      const items = rows(data.items);
+      const one = (x: unknown) => Math.round(num(x) * 10) / 10;
+      const total = one(items.reduce((n, i) => n + num(i.next_7), 0));
+      const what = read.slots.product ? ` for "${read.slots.product}"` : "";
+      return {
+        facts: {
+          title: `Demand forecast, next 7 days${at}${what}`,
+          figures: items.length
+            ? [{ label: "Items forecast", value: String(items.length) }, { label: "Units expected in the next 7 days", value: String(total) },
+               ...items.slice(0, 3).map((i) => ({ label: `${i.name} at ${i.store_code}, next 7 days`, value: String(one(i.next_7)) }))]
+            : [],
+          sentences: items.length
+            ? [`${items.length} item(s)${at}${what} have a forecast (as of ${data.as_of}): about ${total} units in the next 7 days.`,
+               `Most expected: ${items.slice(0, 3).map((i) => `${i.name} at ${i.store_code} (${one(i.next_7)})`).join(", ")}.`,
+               "Forecasts are estimates from order history; their error over the last two weeks is in the table."]
+            : [`No forecast${at}${what} yet: forecasts are made each night for items that sold in the last 8 weeks.`],
+          tables: [{ title: "Forecast", columns: ["Location", "Item", "Next 7 days", "Next 14 days", "A day", "Error %", "Bias %"],
+                     rows: items.map((i) => [String(i.store_code), `${i.name} ${i.unit_label ?? ""}`.trim(), one(i.next_7), one(i.next_14), one(i.per_day),
+                                             i.wape === null || i.wape === undefined ? null : Math.round(num(i.wape) * 100), i.bias === null || i.bias === undefined ? null : Math.round(num(i.bias) * 100)]) }],
+        },
+        links: [link],
+      };
+    }
     default:
       throw new HttpError(400, "BAD_REQUEST");
   }
 };
 
 const askData = async (ctx: AdminCtx, read: AdminRead, store: Store | null): Promise<Step> => {
-  if (!read.topic) return { output: { ...blank(read), kind: "unknown", title: "Which figures?", reply: "Which figures do you want: sales, orders, margin, stock, expiring batches, failed deliveries, riders or tickets?" } };
+  if (!read.topic) return { output: { ...blank(read), kind: "unknown", title: "Which figures?", reply: "Which figures do you want: sales, orders, margin, stock, expiring batches, failed deliveries, riders, tickets or the demand forecast?" } };
   const { facts, links } = await figuresFor(ctx.call, read.topic, read, store, ctx.today);
   const said = await phrase(ctx.providers, ctx.skipped, facts);
   return { output: { ...fromFacts(read, facts, links), reply: said.reply, summary_by_ai: said.by_ai }, provider: said.provider, attempts: said.attempts };
@@ -796,6 +826,14 @@ const recommend = async (ctx: AdminCtx, who: Who, read: AdminRead, store: Store 
       const direction = /\b(raise|increase|up|higher|badha|badhao|penchu|perugu)/i.test(said) ? 1 : -1;
       const changes = priceChanges(list, s, { percent: read.slots.percent, direction, product: read.slots.product });
       facts = priceFacts(`Price changes at ${s.code}`, changes.items, read.slots.percent === null ? [`Margins below ${8}% are raised to about 12%; items with no sales in 28 days and stock over 20 are lowered 5%.`] : []);
+      // Price sensitivity (its own AI feature): how units moved after past price changes, as information beside the suggestion. It changes nothing.
+      const sensitivity = await call<Row[]>("ai_admin_price_sensitivity", { p_store_id: s.id, p_query: read.slots.product }).catch(() => [] as Row[]);
+      if (sensitivity.length) {
+        facts.tables.push({ title: "How units changed after past price changes (information only)", columns: ["Item", "Changed on", "Price before", "Price after", "Units a day before", "Units a day after", "Change in units %", "Confidence"],
+                            rows: sensitivity.map((c) => [String(c.name), String(c.changed_on), rs(c.price_before), rs(c.price_after), num(c.units_before), num(c.units_after),
+                                                          c.units_change_pct === null || c.units_change_pct === undefined ? null : num(c.units_change_pct), String(c.confidence)]) });
+        facts.notes = [...(facts.notes ?? []), "Past price changes are shown as information only; they did not change these suggestions."];
+      }
       recommendation = rec("price_change", changes);
       subjectId = s.id;
       links = [{ label: "Open Inventory", href: `/inventory?store=${s.id}` }];

@@ -13,7 +13,9 @@ export type AiFeature =
   // The Business Console's assistant, and the suggestions with an owner and budget of their own.
   | "admin_assistant" | "admin_reorder" | "admin_pricing" | "admin_documents"
   // The packer's assistant (Console, packing) and the rider's (delivery app): commands, substitutes, stock checks.
-  | "packer_assistant" | "rider_assistant";
+  | "packer_assistant" | "rider_assistant"
+  // Forecasting and analytics models in RATION's database (0059): they serve and feed suggestions.
+  | "demand_forecast" | "delivery_time_estimate" | "analytics_alerts" | "price_sensitivity";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */

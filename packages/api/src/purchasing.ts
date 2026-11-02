@@ -110,6 +110,10 @@ export interface ReorderSuggestion {
   cost: number;
   within_budget: boolean;
   reason: string;
+  /** "forecast": sized from the demand forecast (AI, feature demand_forecast); "average": the fixed 28-day formula. */
+  basis?: "forecast" | "average";
+  /** The forecast's error (WAPE, a fraction) over the last 14 days, when sized from it. */
+  forecast_wape?: number | null;
 }
 
 export interface SupplierScorecard {

@@ -3,6 +3,7 @@
 import { createAdminApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 import { createOpsApi } from "@ration/api";
+import { createAnalyticsApi } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -28,6 +29,8 @@ export const defaultLists = createDefaultListsApi(supabase);
 export const ownerSettings = createOwnerSettingsApi(supabase);
 /** The packer's assistant (order page while packing): picking list, commands, substitutes, stock checks. */
 export const ops = createOpsApi(supabase);
+/** Forecasts, delivery-time estimates, alerts and price sensitivity (AI features that run in the database; they serve, people decide). */
+export const analytics = createAnalyticsApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

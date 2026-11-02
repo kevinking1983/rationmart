@@ -783,3 +783,76 @@ not admins, so the rider side needs **On**). Check the models first: `FEATURE=pa
 `ai-assist/eval.ts` (section 18) prints how often each command was read right. The rider app's microphone and
 voice need a new build (`expo-speech`, `expo-speech-recognition`, microphone permission); older builds show
 the buttons and the typed command only.
+
+## 24. Forecasts, delivery-time estimates, alerts and price sensitivity (AI serves; a person decides)
+
+Migration 0059. Forecasting and analytics models count as AI under the company rule (CLAUDE.md), so
+each is its own feature on **AI features**, all **Off** until you switch them on. They run inside
+RATION's database: no outside AI provider and no cost, so the route and model fields are hidden on
+their cards. Nothing they work out changes stock, orders, prices or accounts.
+
+| Feature | What it serves | Where | When it is off |
+|---|---|---|---|
+| Demand forecast | Units a day for the next 14 days per item and RATION location, with its accuracy | Reports > **Forecast (AI)**; Reorder suggestions; the assistant's purchase orders and "forecast" questions | Reorder suggestions use the 28-day average |
+| Delivery-time estimate | Expected minutes from order to delivery per dark store and hour | Control room card (admins); customers' order page when **On** | Customers see the promised time only |
+| Unusual-pattern alerts | Claims per customer, stock lost per location, failed deliveries per rider and area, sudden demand | Reports > **Alerts (AI)** (admins only) | No alerts |
+| Price sensitivity | How units a day changed after past price changes | Beside the assistant's price-change suggestions | Not shown |
+
+**How the forecast works ("ses_dow_v1").** From units ordered per day (India time; orders waiting
+for payment, cancelled or refunded do not count; a failed delivery still does). Each weekday gets an
+index (its average against the overall average, eased towards 1 while a weekday has fewer than 3 days
+of data); the deseasonalised level is smoothed exponentially (alpha 0.3) over the last 56 days; the
+forecast is level x weekday index. Stock-outs: a day out of stock for half of it or more is left out
+(it is not read as no demand); a day partly out counts its units scaled to the hours in stock, or its
+units plus the people who looked at the item while it was out, whichever is more. **Accuracy**: the
+same method fitted on the 56 days before the last 14 forecasts those 14 days; the page shows the
+weighted error (WAPE), MAPE on days with sales and the bias (+ forecast too much, - too little) beside
+each item. Past days keep the forecast made for them the night before, so the chart shows forecast
+against what was ordered.
+
+**Reorder suggestions with the forecast.** When Demand forecast is not Off, an item with a forecast is
+sized from it: the units forecast over the supplier's lead time plus the cover days, plus safety stock
+(the larger of the safety days at the forecast rate and 1.65 x the forecast's error x the square root
+of the lead time), less stock held and on order, rounded to case size and minimum order. Those lines
+are marked **AI** on Buying > Reorder suggestions and say so in "Why"; items without a forecast keep the
+28-day formula. They stay suggestions: a person ticks lines and creates draft purchase orders, and the
+assistant's purchase orders (Assistant: purchase orders to place) are stored recommendations accepted
+through the human path, as before.
+
+**Delivery-time estimates.** Median and 80th percentile of minutes from order to delivery for 10-minute
+orders in the last 28 days, per dark store and hour the order was placed, blended with the store's own
+while an hour has fewer than 8 deliveries (the promise while a store has fewer than 5). Accuracy: the
+estimates of the 28 days before the last 7 against each delivery of the last 7 days (average minutes
+off, share within 5 minutes), shown in the control room card.
+
+**Alerts** (information only; nothing is blocked, refunded or changed). Thresholds are fixed rules you
+set at the bottom of Reports > Alerts (defaults): claims per customer over 90 days, at least 3 and at
+least 3 x the usual rate and 20 % of their delivered orders; stock lost in the last 7 days at least
+Rs 500 and 2 x the location's usual week (previous 56 days); failed deliveries per rider and per area
+(location and PIN code) at least 3 and 2 x the expected (their own or the overall rate, whichever is
+higher); an item's units yesterday at least 5 above and 2.5 x its forecast for that day (or its 28-day
+average). **Mark as seen** keeps who looked and a note for 7 days. Customers' names and phone numbers
+appear only on this admins' page, as elsewhere in the Console, and are never sent to an AI model (the
+AI role cannot run the alerts at all).
+
+**When it runs.** Nightly at 01:37 India time (pg_cron job `ration-analytics-nightly`, a fixed schedule:
+allowed automation), for the features that are not Off; it writes only the forecast and estimate tables.
+**Refresh now** on Reports > Forecast does the same at once (use it right after switching a feature on).
+If pg_cron was enabled after the migrations ran, schedule it once in the SQL editor:
+`select public.schedule_analytics_jobs();`. Alerts and price sensitivity are worked out when their page
+or suggestion is opened.
+
+**Console 2's real-numbers filter.** The figures have cores that take order lists (`p_exclude`,
+`p_only`), as the other reports: `report_demand_history_core`, `report_demand_forecast_core`,
+`report_demand_forecast_report_core` (the Forecast page's data), `report_delivery_times_core`,
+`report_delivery_accuracy_core`, `report_analytics_alerts_core`, `report_price_sensitivity_core` and
+`report_admin_reorder_suggestions_core` (which works the forecast out with the same lists). Only the
+database owner and services with database access run them. The Forecast page asks a built-in
+extension for the report `forecast` while its filter is on (src/extension StatsReports).
+
+**Switching on.** AI features > each card: owner, then **Admins only**; press **Refresh now** on
+Reports > Forecast; check the forecasts' error and the alerts for a week or two. Delivery-time estimate
+**On** shows customers their order's estimate ("an estimate from recent deliveries (AI)"); the others
+are for admins whatever their mode. The admin assistant also answers "how much toor dal will we sell
+next week at RC01" (ask_data topic `forecast`; the assistant now has 36 topics, and the fine-tuning
+kit's data was regenerated for it). CI: `supabase/tests/forecast.sql`.

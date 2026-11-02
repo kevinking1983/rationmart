@@ -123,6 +123,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/redact.sql
       - name: Packer and rider assistants (pick list, substitutes, rider's next stop and cash, AI role reads only)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ops-assistants.sql
+      - name: Demand forecast, delivery estimates, alerts and price sensitivity (serve; nothing applied automatically)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/forecast.sql
 
   e2e:
     name: End-to-end on the open-source stack

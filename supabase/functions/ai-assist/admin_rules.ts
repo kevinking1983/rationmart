@@ -33,7 +33,8 @@ export const percentForPrice = (mrp: number, price: number): number => {
 // ---------------------------------------------------------------------------------------------
 // 1. Purchase orders to place (from the reorder formula, admin_reorder_suggestions)
 // ---------------------------------------------------------------------------------------------
-export type ReorderLine = { product_id: string; name: string; unit_label: string; quantity: number; unit_price: number | null; cost: number; why: string };
+/** basis "forecast": sized from the demand forecast (AI feature demand_forecast); otherwise the 28-day formula. */
+export type ReorderLine = { product_id: string; name: string; unit_label: string; quantity: number; unit_price: number | null; cost: number; why: string; basis?: string };
 export type ReorderOrder = { supplier_id: string; supplier: string; store_id: string; store_code: string; lines: ReorderLine[]; total: number };
 export type ReorderPlan = { type: "reorder"; orders: ReorderOrder[]; without_supplier: { store_code: string; product_id: string; name: string; quantity: number; why: string }[] };
 
@@ -46,6 +47,7 @@ export const planReorder = (perStore: { store: { id: string; code: string }; row
       const line: ReorderLine = {
         product_id: String(r.product_id), name: String(r.name), unit_label: String(r.unit_label ?? ""), quantity: num(r.suggested),
         unit_price: r.unit_price === null || r.unit_price === undefined ? null : num(r.unit_price), cost: num(r.cost), why: String(r.reason ?? ""),
+        ...(r.basis === "forecast" ? { basis: "forecast" } : {}),
       };
       if (!r.supplier_id) {
         without.push({ store_code: store.code, product_id: line.product_id, name: line.name, quantity: line.quantity, why: line.why });
@@ -61,6 +63,8 @@ export const planReorder = (perStore: { store: { id: string; code: string }; row
   return { type: "reorder", orders: [...orders.values()].sort((a, b) => b.total - a.total), without_supplier: without };
 };
 
+const forecastLines = (plan: ReorderPlan) => plan.orders.reduce((n, o) => n + o.lines.filter((l) => l.basis === "forecast").length, 0);
+
 export const reorderFacts = (plan: ReorderPlan): Facts => ({
   title: "Purchase orders to place",
   figures: [
@@ -71,7 +75,8 @@ export const reorderFacts = (plan: ReorderPlan): Facts => ({
   ],
   sentences: plan.orders.length
     ? [`${plan.orders.length} purchase order(s) to place: ${plan.orders.map((o) => `${o.supplier} for ${o.store_code} (${o.lines.length} items, ${rs(o.total)})`).join("; ")}.`,
-       "Quantities come from the reorder formula: sales on days in stock, stock and orders on the way, the supplier's lead time, a safety buffer, case sizes."]
+       "Quantities come from the reorder formula: sales on days in stock, stock and orders on the way, the supplier's lead time, a safety buffer, case sizes.",
+       ...(forecastLines(plan) ? [`${forecastLines(plan)} item(s) are sized from the demand forecast (AI) over the lead time and cover days, with safety stock from its error.`] : [])]
     : ["Nothing needs ordering now by the reorder formula."],
   tables: [],
   notes: plan.without_supplier.length ? [`${plan.without_supplier.length} item(s) need ordering but have no preferred supplier: set one in Buying > Suppliers.`] : [],

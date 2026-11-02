@@ -1448,6 +1448,30 @@ isOneToOne: false
 "admin_failed_deliveries":
 { Args: { "p_from": string; "p_to": string; "p_store_id"?: string }; Returns: Json
                            },
+"admin_demand_forecast":
+{ Args: { "p_store_id": string; "p_product_id"?: string }; Returns: Json
+                           },
+"admin_refresh_analytics":
+{ Args: never; Returns: Json
+                           },
+"admin_delivery_estimates":
+{ Args: never; Returns: Json
+                           },
+"order_delivery_estimate":
+{ Args: { "p_order_id": string }; Returns: Json
+                           },
+"admin_analytics_alerts":
+{ Args: { "p_as_of"?: string }; Returns: Json
+                           },
+"admin_review_alert":
+{ Args: { "p_key": string; "p_note"?: string }; Returns: undefined
+                           },
+"admin_update_alert_settings":
+{ Args: { "p_patch": Json }; Returns: undefined
+                           },
+"admin_price_sensitivity":
+{ Args: { "p_store_id": string; "p_product_id"?: string }; Returns: Json
+                           },
 "admin_purchase_receipts":
 { Args: { "p_po_id": string }; Returns: Json
                            },

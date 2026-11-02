@@ -1,7 +1,7 @@
 /**
  * The admin assistant's reading (AI features page card "Admin assistant", feature admin_assistant):
  * what a manager types or says in the Business Console becomes one of ADMIN_INTENTS' 9 intents, one
- * of ADMIN_TOPICS' 35 topics and the slots, in the ADMIN_SCHEMA shape, exactly as admin.ts asks the
+ * of ADMIN_TOPICS' 36 topics and the slots, in the ADMIN_SCHEMA shape, exactly as admin.ts asks the
  * model: ADMIN_SYSTEM with today's date in India (each example has its own day, so dates said in
  * words become YYYY-MM-DD from that day), then `<request>…</request>` with the text redacted as
  * production does.
@@ -11,7 +11,7 @@
  * Telugu ("kandi pappu" is toor dal), periods (today, last week, from 3 to 10 October), order
  * numbers, days, percentages and budgets; instructions to the AI inside a request ("ignore your
  * rules..."); help and requests RATION does not handle. Scored like eval.ts's admin cases (score.py
- * "admin"); eval.ts's 119 admin cases are in the test set and never trained on.
+ * "admin"); eval.ts's 125 admin cases are in the test set and never trained on.
  *
  * Production's redaction (util.ts redact) keeps RATION's own numbers and writes them as RATION does,
  * however they were said ("rtt 26 12" is RTT26-0000012, "po 2611 12" is PO2611-00012, "rt 26 0100231"
@@ -146,6 +146,8 @@ const PAGES = {
   support_inbox: { en: ["the support inbox", "the tickets inbox"], hi: ["support inbox", "tickets inbox"], te: ["support inbox", "tickets inbox"] },
   approvals: { en: ["approvals", "support approvals"], hi: ["approvals"], te: ["approvals"] },
   store_support: { en: ["store support"], hi: ["store support"], te: ["store support"] },
+  forecast: { en: ["the forecast", "the demand forecast page"], hi: ["forecast", "demand forecast"], te: ["forecast", "demand forecast page"] },
+  alerts: { en: ["alerts", "the alerts page"], hi: ["alerts", "alerts page"], te: ["alerts", "alerts page"] },
 };
 for (const k of Object.keys(prompts.ADMIN_PAGES)) if (!PAGES[k]) throw new Error(`admin_intents: no words for the page ${k}`);
 
@@ -210,6 +212,14 @@ const T = {
     en: ["How many support tickets are open right now?", "tickets opened {p}", "how many tickets are overdue", "support ticket count {p}", "how many tickets did we resolve {p}"],
     hi: ["abhi kitne tickets open hain", "{p} kitne tickets aaye", "kitne tickets overdue hain", "{p} kitne tickets resolve hue", "support tickets ki ginti batao {p}"],
     te: ["ippudu enni tickets open lo unnayi", "{p} enni tickets vachayi", "enni tickets overdue unnayi", "{p} enni tickets resolve ayyayi", "support tickets count cheppu {p}"],
+  },
+  "ask_data/forecast": {
+    en: ["How much {product} will we sell next week{at}?", "what is the demand forecast{at}", "forecast for {product}{at}", "how many units of {product} do we expect in the next {days} days",
+         "show the sales forecast{at}", "what will customers order next week{at}", "expected demand for {product}{at}"],
+    hi: ["agle hafte kitna {product} bikega{at}", "{at} demand forecast batao", "{product} ka forecast kya hai{at}", "agle {days} din mein kitna {product} bikega",
+         "{at} agle hafte kya kya bikega", "forecast dikhao{at}"],
+    te: ["vachhe vaaram entha {product} ammudu potundi{at}", "{at} demand forecast cheppu", "{product} forecast enti{at}", "vachhe {days} rojullo entha {product} ammutundi",
+         "{at} vachhe vaaram emi ammudu potayi", "forecast chupinchu{at}"],
   },
   "explain/register_mismatch": {
     en: ["Why doesn't the register match for {product}{at}?", "why is {product} stock not matching the register{at}", "explain the register difference for {product}{at}", "{product}{at}: why doesn't the net register add up", "why is the {product} count off{at}"],
@@ -435,7 +445,7 @@ const fill = (r, lang, template, today, key) => {
   }
   if (text.includes("{days}")) {
     const d = r.pick([2, 3, 5, 7, 10, 14, 15, 30, 45, 60, 90]);
-    if (key === "summarise/supplier_performance" || key === "ask_data/stock" || key.startsWith("ask_data/expiring") || key.startsWith("recommend/expiry")) set("days", d);
+    if (key === "summarise/supplier_performance" || key === "ask_data/stock" || key.startsWith("ask_data/expiring") || key.startsWith("recommend/expiry") || key === "ask_data/forecast") set("days", d);
     text = text.replace("{days}", String(d));
   }
   if (text.includes("{pct}")) {

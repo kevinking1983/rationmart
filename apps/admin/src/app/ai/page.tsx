@@ -25,7 +25,13 @@ const ROUTE_HINT: Record<AiFeature, string> = {
   admin_documents: "Photos of delivery slips and supplier price lists: needs a provider that reads images (Gemini or Claude). A person checks every line before Accept.",
   packer_assistant: "Packers' short commands (\"next\", \"done\", \"out of stock\") in English and Indian languages: fixed rules read most of them without any AI; the local model is fine for English, Indian languages skip it when a stronger provider is set up. Substitutes and stock checks come from RATION's data; the packer accepts each.",
   rider_assistant: "Riders' short commands (\"picked up\", \"mark delivered, cash\", \"customer not answering\"): fixed rules read most of them without any AI. Every action is confirmed on a card in the delivery app. The next stop and the call script are fixed sentences, never sent to an AI.",
+  demand_forecast: "Runs in RATION's database every night (no outside provider, no cost). Off: reorder suggestions use the 28-day average. Reports > Forecast shows it with its accuracy.",
+  delivery_time_estimate: "Runs in RATION's database every night. Admins only: the control room shows it. On: customers also see their order's estimate.",
+  analytics_alerts: "Worked out in RATION's database when Reports > Alerts opens. Information only: nothing is blocked or changed. Customers' details stay on the admins' screen, never sent to an AI model.",
+  price_sensitivity: "Worked out in RATION's database from past price changes. Shown beside the assistant's price-change suggestions as information.",
 };
+/** Models that run in RATION's database: no provider route or model to choose. */
+const IN_DATABASE = new Set<AiFeature>(["demand_forecast", "delivery_time_estimate", "analytics_alerts", "price_sensitivity"]);
 
 /** Which providers the server has, from the AI service itself. */
 function ProviderStatus({ status }: { status: AiProvidersStatus | undefined }) {
@@ -156,7 +162,7 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
           <Field label="Uses per person a day (empty: 30)" value={allowance} onChange={(e) => setAllowance(e.target.value.replace(/\D/g, ""))} inputMode="numeric" />
         </div>
         <p className="text-xs text-muted">Also at most 12 requests a minute per person, for every feature.</p>
-        <div className="grid gap-3 md:grid-cols-2">
+        {IN_DATABASE.has(f.key) ? null : <div className="grid gap-3 md:grid-cols-2">
           <RouteEditor route={f.route} disabled={save.isPending} onChange={(route) => save.mutate({ route })} />
           <div className="space-y-2">
             <ModelPicker
@@ -182,7 +188,7 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
               onType={setGeminiModel}
             />
           </div>
-        </div>
+        </div>}
         <p className="text-xs text-muted">{ROUTE_HINT[f.key]}</p>
         <Field label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <div className="flex flex-wrap gap-2">

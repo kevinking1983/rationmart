@@ -12,7 +12,7 @@ import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
 /**
- * What to order, from a fixed formula (not AI): average daily sales over 28 days counted only on
+ * What to order, from a fixed formula: the demand forecast (AI, when it is on; lines marked AI) or average daily sales over 28 days counted only on
  * days the item was in stock, lead time, cover days and a safety buffer, rounded to case size and
  * minimum order, optionally within a budget. A person reviews and creates the orders.
  */
@@ -61,7 +61,7 @@ export default function ReorderSuggestionsPage() {
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <h1 className="text-2xl font-bold">Reorder suggestions</h1>
-          <p className="text-sm text-muted">Suggestions from a fixed formula, not decisions: change quantities, untick lines, then create draft purchase orders (one per supplier) to review and send.</p>
+          <p className="text-sm text-muted">Suggestions from a fixed formula, not decisions: change quantities, untick lines, then create draft purchase orders (one per supplier) to review and send. Lines marked AI are sized from the demand forecast (Reports &gt; Forecast) when it is on.</p>
         </div>
         <ExtensionStatsFilter report="reorder" />
       </div>
@@ -91,7 +91,7 @@ export default function ReorderSuggestionsPage() {
                 <td className={`px-3 py-2 ${r.days_left !== null && r.days_left <= r.lead_days ? "font-semibold text-danger" : ""}`}>{r.days_left ?? "—"}</td>
                 <td className="px-3 py-2"><input value={qty[r.product_id] ?? String(r.suggested)} onChange={(e) => setQty({ ...qty, [r.product_id]: e.target.value.replace(/\D/g, "") })} className="h-8 w-16 rounded border border-border px-2" inputMode="numeric" aria-label={`Quantity of ${r.name}`} /></td>
                 <td className="px-3 py-2">{r.unit_price ? formatInr(r.unit_price * qtyOf(r)) : "—"}{out ? <span className="block text-xs">over budget</span> : null}</td>
-                <td className="max-w-xs px-3 py-2 text-xs text-muted">{r.reason}</td>
+                <td className="max-w-xs px-3 py-2 text-xs text-muted">{r.basis === "forecast" ? <span className="mr-1 rounded bg-accent px-1 font-bold text-ink" title="Sized from the demand forecast (AI). Check it: you decide.">AI</span> : null}{r.reason}</td>
               </tr>
             );
           })}

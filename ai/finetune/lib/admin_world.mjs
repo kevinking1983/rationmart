@@ -419,6 +419,8 @@ export const readFunctions = (r, today, opts = {}) => {
         };
       }).sort((a, b) => b.sold_28d - a.sold_28d || (a.name < b.name ? -1 : 1));
     },
+    // Past price changes beside a price-change suggestion (information; a table only, not in the summary's facts).
+    ai_admin_price_sensitivity: () => [],
     ai_admin_ticket_queue: () => {
       if (quiet) return [];
       return Array.from({ length: r.int(1, 14) }, () => {
