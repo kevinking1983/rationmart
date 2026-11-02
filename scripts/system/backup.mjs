@@ -240,7 +240,7 @@ export const restoreCommands = (db) => ({
  * before. Logins keep working only with the same .workdir/secrets.json as when the backup was made
  * (copy it too when moving to another computer). `start` restarts the system afterwards.
  */
-export const restore = async (sys, nameArg, { start, stopServing = () => {} }) => {
+export const restore = async (sys, nameArg, { start, stopServing = () => {}, yes = false }) => {
   const { profile } = sys;
   const dir = profile.dirs.backups;
   const { db, storage } = profile.containers;
@@ -263,7 +263,8 @@ export const restore = async (sys, nameArg, { start, stopServing = () => {} }) =
     run("docker", cmd.cleanup, { check: false, quiet: true });
     fail(`${base} cannot be restored here. ${why} Nothing was changed.`);
   }
-  const answer = await ask(`This replaces all current data of ${profile.title} with ${base}. The current data is saved first. Type RESTORE to continue: `);
+  // --yes: the caller has asked already (a test set's clear).
+  const answer = yes ? "RESTORE" : await ask(`This replaces all current data of ${profile.title} with ${base}. The current data is saved first. Type RESTORE to continue: `);
   if (answer !== "RESTORE") {
     run("docker", cmd.cleanup, { check: false, quiet: true });
     fail("Nothing was changed.");

@@ -311,7 +311,7 @@ export const runCommand = async (sys, command, flags = []) => {
       await busy("backup", () => backup(sys));
       return true;
     case "restore":
-      await busy("restore", () => restore(sys, flags.find((f) => !f.startsWith("--")), { start: () => start(sys), stopServing: () => stopServing(sys) }));
+      await busy("restore", () => restore(sys, flags.find((f) => !f.startsWith("--")), { start: () => start(sys), stopServing: () => stopServing(sys), yes: flags.includes("--yes") }));
       return true;
     case "watch":
       // It takes the busy mark itself, and leaves the system alone while another command holds it.
