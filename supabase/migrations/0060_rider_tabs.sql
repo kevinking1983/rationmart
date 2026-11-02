@@ -37,7 +37,7 @@ create table public.rider_pay_rates (
   company_minimum bigint not null default 3000 check (company_minimum between 0 and 100000),
   road_factor numeric(3, 2) not null default 1.40 check (road_factor between 1 and 3),
   updated_at timestamptz not null default now(),
-  updated_by uuid references public.profiles (id)
+  updated_by uuid references public.profiles (id) on delete set null
 );
 insert into public.rider_pay_rates (id) values (true);
 
@@ -46,15 +46,15 @@ create table public.rider_vehicles (
   rider_id uuid primary key references public.profiles (id) on delete cascade,
   vehicle text not null check (vehicle in ('own', 'company')),
   updated_at timestamptz not null default now(),
-  updated_by uuid references public.profiles (id)
+  updated_by uuid references public.profiles (id) on delete set null
 );
 
 create table public.rider_tab_lines (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null,                 -- no foreign key: the line outlives a void (test system)
   order_number text not null,
-  rider_id uuid not null references public.profiles (id),
-  store_id uuid,
+  rider_id uuid not null,                 -- people and stores without links: a push or pull that
+  store_id uuid,                          -- replaces people leaves the tabs as they are
   status text not null check (status in ('pending', 'earned', 'void')),
   void_reason text check (void_reason in ('cancelled', 'reassigned', 'unassigned', 'order_removed', 'no_tab')),
   vehicle text not null check (vehicle in ('own', 'company')),
@@ -75,16 +75,16 @@ create index rider_tab_lines_rider_idx on public.rider_tab_lines (rider_id, coal
 
 create table public.rider_tab_entries (
   id uuid primary key default gen_random_uuid(),
-  rider_id uuid not null references public.profiles (id),
+  rider_id uuid not null,
   kind text not null check (kind in ('payment', 'bonus', 'deduction')),
   amount bigint not null check (amount > 0 and amount <= 100000000),
   method text check (method in ('cash', 'upi', 'bank')),
   paid_on date not null default ((now() at time zone 'Asia/Kolkata')::date),
   note text check (char_length(note) <= 300),
-  created_by uuid not null references public.profiles (id),
+  created_by uuid not null,
   created_at timestamptz not null default now(),
   cancelled_at timestamptz,
-  cancelled_by uuid references public.profiles (id),
+  cancelled_by uuid,
   cancel_reason text check (char_length(cancel_reason) <= 300),
   check ((kind = 'payment') = (method is not null)),
   check ((cancelled_at is null) = (cancelled_by is null))
