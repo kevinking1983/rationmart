@@ -23,6 +23,9 @@ const ROUTE_HINT: Record<AiFeature, string> = {
   admin_reorder: "Purchase orders the assistant suggests (from the reorder formula). Accept creates a draft purchase order as the person who accepts.",
   admin_pricing: "Price cuts near expiry and price changes the assistant suggests. Accept sets the price through Inventory's own action.",
   admin_documents: "Photos of delivery slips and supplier price lists: needs a provider that reads images (Gemini or Claude). A person checks every line before Accept.",
+  support_triage: "A new ticket's category, urgency and queue for the agent; Accept sets them as the agent. The local model is fine for English and Hinglish/Tenglish; Telugu and Hindi script skip it. With no AI, fixed rules suggest the urgency.",
+  support_summary: "A short summary of a long thread for the agent; any number not in the conversation sends it to the next provider. Telugu and Hindi script skip the local model.",
+  support_translate: "Customers' messages into English and agents' replies into the customer's language (12 languages). The local model only handles English and Latin letters (Hinglish, Tenglish); scripts go to Gemini or Claude. Names and phone numbers are hidden before translating.",
 };
 
 /** Which providers the server has, from the AI service itself. */

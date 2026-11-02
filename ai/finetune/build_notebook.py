@@ -8,6 +8,10 @@ scoring rules inside it (the repository is private, so nothing is downloaded fro
                                                   prompt format, training mix, export decision);
                                                   with lm-format-enforcer installed, also that the
                                                   JSON-shape enforcer accepts every right answer
+  python3 ai/finetune/build_notebook.py --real    the same notebook with the reviewed real examples of
+                                                  ai/finetune/real/ (make_data.mjs --real) inside too,
+                                                  as ration_assistant_finetune_real.ipynb (git-ignored:
+                                                  real customers' words, redacted, never committed)
 
 Run node ai/finetune/make_data.mjs first when the data should change. Plain Python 3, no packages.
 """
@@ -26,6 +30,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DATA = HERE / "data"
 NOTEBOOK = HERE / "ration_assistant_finetune.ipynb"
+REAL = HERE / "real"
+REAL_NOTEBOOK = HERE / "ration_assistant_finetune_real.ipynb"
+WITH_REAL = False  # --real: the reviewed real examples go into the notebook too
 
 
 def data_files() -> list[str]:
@@ -43,8 +50,17 @@ def code(text: str, blob: bool = False, **meta) -> tuple[str, str, dict]:
     return ("code", src.replace("@@BLOB@@", data_blob()) if blob else src, meta)
 
 
+def real_files() -> list[str]:
+    """real/manifest.json and each feature's real training examples (make_data.mjs --real), for --real only."""
+    if not WITH_REAL:
+        return []
+    manifest = json.loads((REAL / "manifest.json").read_text(encoding="utf-8"))
+    return ["real/manifest.json"] + [f"real/{f}/train.jsonl" for f, m in manifest["features"].items() if m["train"]]
+
+
 def data_blob() -> str:
     files = {name: (DATA / name).read_text(encoding="utf-8") for name in data_files()}
+    files.update({name: (HERE / name).read_text(encoding="utf-8") for name in real_files()})
     raw = json.dumps(files, ensure_ascii=False, sort_keys=True).encode("utf-8")
     b64 = base64.b64encode(gzip.compress(raw, 9, mtime=0)).decode("ascii")
     return "\n".join(b64[i : i + 4000] for i in range(0, len(b64), 4000))
@@ -98,10 +114,12 @@ def cells() -> list[tuple[str, str, dict]]:
             EPOCHS = 1                          # passes over the training examples (1 or 2)
             TRAIN_EXAMPLES = "auto"             # all features together. "auto": 1000 on a free T4 (it trains slowly there), all on faster GPUs; or a number
             TRAIN_MIX = {                       # share of the training examples per feature; a feature not listed gets 0.1
-                "assistant": 0.34, "smart_search": 0.07, "list_to_cart": 0.07, "support_reply_draft": 0.09,
-                "ask_data": 0.07, "report_digest": 0.09,
-                "admin_intents": 0.15, "admin_summary": 0.06, "admin_themes": 0.02, "admin_drafts": 0.04,
+                "assistant": 0.30, "smart_search": 0.06, "list_to_cart": 0.06, "support_reply_draft": 0.07,
+                "ask_data": 0.06, "report_digest": 0.08,
+                "admin_intents": 0.14, "admin_summary": 0.05, "admin_themes": 0.02, "admin_drafts": 0.04,
+                "support_triage": 0.04, "support_summary": 0.03, "support_translate": 0.03, "support_situation": 0.02,
             }
+            USE_REAL_EXAMPLES = True            # a notebook built with --real: train on every reviewed real example too, besides the mix
             MAX_TRAINING_MINUTES = 150          # training stops after this long and keeps what it learned
             LOAD_IN_4BIT = False                # Unsloth advises 16-bit LoRA for Qwen 3.5; True only if the GPU runs out of memory
             LORA_RANK = 16
@@ -197,17 +215,23 @@ def cells() -> list[tuple[str, str, dict]]:
                 (DATA_DIR / _name).parent.mkdir(parents=True, exist_ok=True)
                 (DATA_DIR / _name).write_text(_text, encoding="utf-8")
             MANIFEST = json.loads(_files["manifest.json"])
+            # Real examples (reviewed, from RATION's own use; only in a notebook built with --real), kept apart from the made-up ones.
+            REAL_MANIFEST = json.loads(_files["real/manifest.json"]) if "real/manifest.json" in _files else {{"features": {{}}, "files": {{}}}}
             for _name, _text in _files.items():
-                if _name != "manifest.json" and hashlib.sha256(_text.encode("utf-8")).hexdigest() != MANIFEST["files"][_name]["sha256"]:
+                _sums = REAL_MANIFEST["files"] if _name.startswith("real/") else MANIFEST["files"]
+                if _name not in ("manifest.json", "real/manifest.json") and hashlib.sha256(_text.encode("utf-8")).hexdigest() != _sums[_name]["sha256"]:
                     raise RuntimeError(f"{{_name}} is damaged inside the notebook; get the notebook again")
             FEATURES = list(MANIFEST["features"])
             SCHEMAS = {{f: MANIFEST["features"][f]["schema"] for f in FEATURES}}
             FEATURE_LABELS = {{f: MANIFEST["features"][f]["label"] for f in FEATURES}}
             GROUP_LABELS = MANIFEST["group_labels"]
-            print(f"{{'Feature':22}} {{'train':>6}} {{'test':>5}}  card on the AI features page")
+            REAL_COUNTS = {{f: REAL_MANIFEST["features"].get(f, {{}}).get("train", 0) for f in FEATURES}}
+            print(f"{{'Feature':22}} {{'made-up':>8}} {{'real':>5}} {{'test':>5}}  card on the AI features page")
             for _f in FEATURES:
                 _m = MANIFEST["features"][_f]
-                print(f"{{_f:22}} {{_m['counts']['train']:6}} {{_m['counts']['test']:5}}  {{_m['card']}}")
+                print(f"{{_f:22}} {{_m['counts']['train']:8}} {{REAL_COUNTS[_f]:5}} {{_m['counts']['test']:5}}  {{_m['card']}}")
+            print("Real examples: " + (f"{{sum(REAL_COUNTS.values())}} reviewed ones from RATION's own use, trained on as well; never in the test cases."
+                                       if any(REAL_COUNTS.values()) else "none in this notebook (only made-up examples)."))
             ''',
             tags=["no-gpu"],
             cellView="form",
@@ -516,6 +540,10 @@ def cells() -> list[tuple[str, str, dict]]:
                 _r = list(_pool[f])
                 random.Random(3407).shuffle(_r)
                 _rows += _r[:n]
+            # Reviewed real examples, all of them, on top of the made-up ones (counted apart).
+            _real = {f: load_jsonl(DATA_DIR / "real" / f / "train.jsonl") for f in FEATURES if USE_REAL_EXAMPLES and REAL_COUNTS.get(f)}
+            for f, rows in _real.items():
+                _rows += rows
             random.Random(3407).shuffle(_rows)
             _examples, _skipped = [], {}
             for r in _rows:
@@ -528,7 +556,8 @@ def cells() -> list[tuple[str, str, dict]]:
                 _examples.append({"input_ids": ids, "labels": [-100] * len(prompt_ids) + answer_ids})
             TRAIN_DS = Dataset.from_list(_examples)
             _lens = sorted(len(e["input_ids"]) for e in _examples)
-            print("Training examples per feature:", ", ".join(f"{f} {n}" for f, n in COUNTS.items()))
+            print("Training examples per feature (made-up):", ", ".join(f"{f} {n}" for f, n in COUNTS.items()))
+            print("Real examples (reviewed):", ", ".join(f"{f} {len(v)}" for f, v in _real.items()) if _real else "none")
             print(f"{len(_examples)} in all ({sum(_skipped.values())} longer than {MAX_LENGTH} tokens left out: {_skipped}); "
                   f"tokens per example: median {_lens[len(_lens) // 2]}, longest {_lens[-1]}")
 
@@ -540,7 +569,8 @@ def cells() -> list[tuple[str, str, dict]]:
                     "attention_mask": torch.tensor([pad([1] * len(x["input_ids"]), 0) for x in batch]),
                     "labels": torch.tensor([pad(x["labels"], -100) for x in batch]),
                 }
-            TRAIN_FP = fingerprint(MODEL_ID, TRAIN_SHA, COUNTS, EPOCHS, LORA_RANK, LEARNING_RATE, MAX_LENGTH, LOAD_IN_4BIT)
+            TRAIN_FP = fingerprint(MODEL_ID, TRAIN_SHA, COUNTS, EPOCHS, LORA_RANK, LEARNING_RATE, MAX_LENGTH, LOAD_IN_4BIT,
+                                   *([{f: REAL_MANIFEST["files"][f"real/{f}/train.jsonl"]["sha256"] for f in _real}] if _real else []))
             """
         ),
         md("""
@@ -780,8 +810,14 @@ def build() -> dict:
 
 def write() -> None:
     nb = build()
-    NOTEBOOK.write_text(json.dumps(nb, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {NOTEBOOK.relative_to(HERE.parent.parent)} ({NOTEBOOK.stat().st_size / 1e6:.1f} MB, {len(nb['cells'])} cells)")
+    out = REAL_NOTEBOOK if WITH_REAL else NOTEBOOK
+    if WITH_REAL:
+        nb["metadata"]["colab"]["name"] = REAL_NOTEBOOK.name
+    out.write_text(json.dumps(nb, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {out.relative_to(HERE.parent.parent)} ({out.stat().st_size / 1e6:.1f} MB, {len(nb['cells'])} cells)")
+    if WITH_REAL:
+        real = json.loads((REAL / "manifest.json").read_text(encoding="utf-8"))["features"]
+        print("with real examples: " + ", ".join(f"{f} {m['train']}" for f, m in real.items() if m["train"]) + " (git-ignored: never commit this notebook)")
 
 
 def python_of(cell_source: str) -> str:
@@ -901,5 +937,10 @@ def check() -> None:
 if __name__ == "__main__":
     if sys.argv[1:] == ["--check"]:
         check()
+    elif sys.argv[1:] == ["--real"]:
+        if not (REAL / "manifest.json").exists():
+            raise SystemExit("ai/finetune/real/ is empty: run node ai/finetune/make_data.mjs --real <export folder> first")
+        WITH_REAL = True
+        write()
     else:
         write()

@@ -17,5 +17,9 @@ import listToCart from "./list_to_cart.mjs";
 import reportDigest from "./report_digest.mjs";
 import smartSearch from "./smart_search.mjs";
 import supportReplyDraft from "./support_reply_draft.mjs";
+import supportSituation from "./support_situation.mjs";
+import supportSummary from "./support_summary.mjs";
+import supportTranslate from "./support_translate.mjs";
+import supportTriage from "./support_triage.mjs";
 
-export const FEATURES = [assistant, smartSearch, listToCart, supportReplyDraft, askData, reportDigest, adminIntents, adminSummary, adminThemes, adminDrafts];
+export const FEATURES = [assistant, smartSearch, listToCart, supportReplyDraft, askData, reportDigest, adminIntents, adminSummary, adminThemes, adminDrafts, supportTriage, supportSummary, supportTranslate, supportSituation];

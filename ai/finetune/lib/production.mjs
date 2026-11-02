@@ -75,12 +75,16 @@ export const adminRules = await importTs("admin_rules.ts");
 /** Ask your data (ask_data.ts: fetchReport) and the labels people's names get before a model sees them (names.ts). */
 export const askDataTs = await importTs("ask_data.ts");
 export const names = await importTs("names.ts");
+/** Support AI for agents (support.ts): how triage, summaries, translation and situation replies frame their requests. */
+export const supportTs = await importTs("support.ts");
 
 const need = (mod, names, file) => {
   for (const n of names) if (mod[n] === undefined) fail(`${file} no longer exports ${n}; update ai/finetune to the new code`);
 };
 need(prompts, ["ASSIST_SYSTEM", "ASSIST_SCHEMA", "ASSIST_INTENTS", "ORDER_UNITS", "ASSIST_LANGUAGE_CODES", "SMART_SEARCH_SYSTEM", "SMART_SEARCH_SCHEMA", "LIST_SYSTEM", "LIST_SCHEMA", "SUPPORT_SYSTEM", "SUPPORT_SCHEMA", "ASK_PLAN_SYSTEM", "ASK_PLAN_SCHEMA", "ASK_ANSWER_SYSTEM", "ASK_ANSWER_SCHEMA", "ASK_REPORTS"], "prompts.ts");
 need(prompts, ["ADMIN_INTENTS", "ADMIN_TOPICS", "ADMIN_PAGES", "ADMIN_PERIODS", "ADMIN_LANGUAGES", "ADMIN_SYSTEM", "ADMIN_SCHEMA", "ADMIN_SUMMARY_SYSTEM", "ADMIN_SUMMARY_SCHEMA", "ADMIN_THEMES_SYSTEM", "ADMIN_THEMES_SCHEMA", "ADMIN_DRAFT_SYSTEM", "ADMIN_DRAFT_SCHEMA"], "prompts.ts");
+need(prompts, ["SUPPORT_TRIAGE_SYSTEM", "SUPPORT_TRIAGE_SCHEMA", "SUPPORT_SUMMARY_SYSTEM", "SUPPORT_SUMMARY_SCHEMA", "SUPPORT_TRANSLATE_SYSTEM", "SUPPORT_TRANSLATE_SCHEMA", "SUPPORT_SITUATIONS", "SUPPORT_SITUATION_SYSTEM"], "prompts.ts");
+need(supportTs, ["triageFrame", "summaryFrame", "translateFrame", "situationFrame", "strayNumbers", "hasNativeScript", "cleanTriage"], "support.ts");
 need(admin, ["adminAssistant", "figuresFor", "phrase"], "admin.ts");
 need(askDataTs, ["askData", "fetchReport"], "ask_data.ts");
 need(names, ["NameLabels"], "names.ts");
@@ -172,6 +176,32 @@ requireLines("eval.ts", evalTs, [
   "{ system: SUPPORT_SYSTEM, text: `<ticket>\\n${JSON.stringify(c.ticket)}\\n</ticket>\\n\\nDraft the agent's next reply to the customer.` },",
   'if (indic && p.name === "local") {',
 ], "How eval.ts sends its cases");
+// Support AI for agents (support.ts): each request built with its frame function, which the kit uses
+// itself; the lines that send them, and how eval.ts sends and skips its cases.
+requireLines("support.ts", source("support.ts"), [
+  "const input = { system: SUPPORT_TRIAGE_SYSTEM, text: triageFrame(ctx) };",
+  "r = await route(providers, skipped, (p) => ask<Json>(p, input, SUPPORT_TRIAGE_SCHEMA, 800), { skip: indicSkip(indic) });",
+  "const input = { system: SUPPORT_SUMMARY_SYSTEM, text: summaryFrame(thread) };",
+  "const r = await route(providers, skipped, (p) => ask<Summary>(p, input, SUPPORT_SUMMARY_SCHEMA, 1200), {",
+  "const input = { system: SUPPORT_TRANSLATE_SYSTEM(LANGUAGES[to], latin, forCustomer), text: translateFrame(text) };",
+  "const r = await route(providers, skipped, (p) => ask<Translation>(p, input, SUPPORT_TRANSLATE_SCHEMA, 2000), {",
+  'skip: (p) => (native && p.name === "local" ? "Indian-language script" : null),',
+  "const input = { system: SUPPORT_SITUATION_SYSTEM(situation), text: situationFrame(ctx) };",
+  "const r = await route(providers, skipped, (p) => ask<Json>(p, input, SUPPORT_SCHEMA), { skip: indicSkip(indic) });",
+  'const indicSkip = (indic: boolean) => (p: Provider) => (indic && p.name === "local" ? "Telugu or Hindi ticket" : null);',
+], "A support AI request (support.ts)");
+export const SUPPORT_EVAL_LINES = [
+  "const out = await ask<{ category: string; queue: string; urgency: string; language: string; reason: string }>(p, { system: SUPPORT_TRIAGE_SYSTEM, text: triageFrame(c.ticket) }, SUPPORT_TRIAGE_SCHEMA, 800);",
+  "p, { system: SUPPORT_SUMMARY_SYSTEM, text: summaryFrame(c.thread) }, SUPPORT_SUMMARY_SCHEMA, 1200);",
+  'p, { system: SUPPORT_TRANSLATE_SYSTEM(LANGUAGES[to], !!c.latin && to !== "en", c.for_customer), text: translateFrame(c.text) }, SUPPORT_TRANSLATE_SCHEMA, 2000);',
+  "const out = await ask<{ reply: string; language: string; suggested_remedy: string }>(p, { system: SUPPORT_SITUATION_SYSTEM(c.situation), text: situationFrame(c.ticket) }, SUPPORT_SCHEMA);",
+  'if (p.name === "local" && (hasNativeScript(c.text) || (c.for_customer && c.to !== "en" && !c.latin))) {',
+  "if (!c.ticket.categories.some((x) => x.category === out.category)) problems.push(`category ${out.category} is not one of the ticket's`);",
+  "if (stray.length) problems.push(`numbers not in the conversation: ${stray.join(\", \")}`);",
+  "if (t.length > 3 * c.text.length + 200) problems.push(`translation too long (${t.length} characters)`);",
+];
+requireLines("eval.ts", evalTs, SUPPORT_EVAL_LINES, "How eval.ts sends or scores the support AI cases (mirrored in score.py)");
+
 // The figures check and the rules of every eval.ts feature are mirrored in score.py; its self-test
 // and crosscheck_eval.mjs compare the two. These lines are the rules score.py copies.
 export const EVAL_RULE_LINES = [
@@ -254,6 +284,12 @@ export const frame = {
   list_to_cart: (lines) => ({ system: prompts.LIST_SYSTEM, user: `<list>\n${lines.join("\n")}\n</list>` }),
   listEval: (text) => ({ system: prompts.LIST_SYSTEM, user: `<list>\n${text}\n</list>` }),
   support_reply_draft: (ctx) => ({ system: prompts.SUPPORT_SYSTEM, user: `<ticket>\n${JSON.stringify(ctx)}\n</ticket>\n\nDraft the agent's next reply to the customer.` }),
+  /** support.ts: triage (ai_ticket_triage_context's JSON), summaries (ai_ticket_thread's), translation, situation replies (ai_ticket_context's). */
+  support_triage: (ctx) => ({ system: prompts.SUPPORT_TRIAGE_SYSTEM, user: supportTs.triageFrame(ctx) }),
+  support_summary: (thread) => ({ system: prompts.SUPPORT_SUMMARY_SYSTEM, user: supportTs.summaryFrame(thread) }),
+  /** to: the language code it is translated into ("en" for a customer's message); latin only for a reply in Latin letters. */
+  support_translate: (text, to, latin, forCustomer) => ({ system: prompts.SUPPORT_TRANSLATE_SYSTEM(LANGUAGES[to], !!latin && to !== "en", forCustomer), user: supportTs.translateFrame(text) }),
+  support_situation: (ctx, situation) => ({ system: prompts.SUPPORT_SITUATION_SYSTEM(situation), user: supportTs.situationFrame(ctx) }),
   ask_data: (question, today) => ({ system: prompts.ASK_PLAN_SYSTEM(today), user: redact(String(question).slice(0, 1000)).trim() }),
   /**
    * ask_data.ts askData's second request: the reports read, each cut to its share of the local
@@ -391,6 +427,18 @@ for (const src of pbSources) {
 for (const c of ["missing_item", "damaged_item", "wrong_item", "quality", "late_delivery", "payment", "refund_status", "rider_behaviour", "shop_issue", "other", "freshness"]) {
   if (!PLAYBOOKS[c]) fail(`support playbook "${c}" not found in migrations 0017/0041; their format changed`);
 }
+
+/**
+ * Every support category with its queue (kind) and title, as ai_ticket_triage_context lists them (by
+ * sort order): the customer playbooks of 0017 and 0041 (PLAYBOOKS, in that order), then the store
+ * topics of 0021.
+ */
+const migration0021 = readFileSync(path.join(ROOT, "supabase/migrations/0021_support_queues.sql"), "utf8");
+export const SUPPORT_CATEGORIES = [
+  ...Object.entries(PLAYBOOKS).map(([category, p]) => ({ category, kind: "customer", title: p.title })),
+  ...[...(migration0021.match(/insert into public\.support_playbooks[\s\S]*?\);\n/)?.[0] ?? "").matchAll(/\('([a-z_]+)', 'store', '((?:[^']|'')*)'/g)].map((m) => ({ category: m[1], kind: "store", title: unq(m[2]) })),
+];
+if (SUPPORT_CATEGORIES.filter((c) => c.kind === "store").length < 5) fail("read fewer than 5 store support topics from 0021_support_queues.sql; its format changed");
 
 /** eval.ts cases (evals/cases.json). */
 export const EVAL_CASES = JSON.parse(source("evals/cases.json"));

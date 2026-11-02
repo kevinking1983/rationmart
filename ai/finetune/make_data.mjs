@@ -7,6 +7,9 @@
  *   node ai/finetune/make_data.mjs --check    checks that the files on disk are exactly what this
  *                                            script makes now (same seed, same prompts): exit 1 if not
  *   options: --seed 20261101
+ *   node ai/finetune/make_data.mjs --real <folder> [--real-out <folder>]
+ *                                            reviewed real examples (an export of npm run prod -- ai-export)
+ *                                            into ai/finetune/real/ (git-ignored), apart from data/: see lib/real.mjs
  *
  * Each feature is one module in features/ (listed in features/index.mjs). A module makes one
  * example at a time in the exact production format: the system prompt, the framing of the user
@@ -28,6 +31,7 @@ import { fileURLToPath } from "node:url";
 import { FEATURES } from "./features/index.mjs";
 import { fail, LANGUAGES, ROOT, schemaProblem } from "./lib/production.mjs";
 import { Rand } from "./lib/rand.mjs";
+import { mergeReal } from "./lib/real.mjs";
 import { GROUPS, normal } from "./lib/words.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -67,6 +71,29 @@ const schemaOrderProblem = (schema, value, at = "answer") => {
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const jsonl = (rows) => rows.map((r) => JSON.stringify(r)).join("\n") + "\n";
 const count = (rows, key) => rows.reduce((m, r) => (r[key] === undefined ? m : ((m[r[key]] = (m[r[key]] ?? 0) + 1), m)), {});
+
+// Reviewed real examples: merged apart from the made-up data, which is not made again.
+const realAt = args.indexOf("--real");
+if (realAt >= 0) {
+  const folder = args[realAt + 1];
+  if (!folder || folder.startsWith("--")) fail("Use: node ai/finetune/make_data.mjs --real <export folder> [--real-out <folder>]");
+  const outAt = args.indexOf("--real-out");
+  const out = outAt >= 0 ? path.resolve(args[outAt + 1]) : path.join(HERE, "real");
+  let m;
+  try {
+    m = mergeReal({ folder: path.resolve(folder), out, features: FEATURES, dataDir: DATA_DIR });
+  } catch (e) {
+    fail(e.message);
+  }
+  console.log(`wrote ${path.relative(ROOT, out) || out} (real examples, kept apart from data/; git-ignored):`);
+  for (const [k, f] of Object.entries(m.features)) {
+    const skipped = Object.entries(f.skipped).map(([why, n]) => `${n} ${why}`).join("; ");
+    console.log(`  ${k.padEnd(20)} train ${String(f.train).padStart(5)}  hard cases ${String(f.hard).padStart(4)}${skipped ? `  left out: ${skipped}` : ""}`);
+  }
+  if (!Object.keys(m.features).length) console.log("  nothing: no candidates in that folder");
+  console.log("Next: python3 ai/finetune/build_notebook.py --real (a notebook with them, ration_assistant_finetune_real.ipynb; never commit it)");
+  process.exit(0);
+}
 
 const files = {};
 const manifestFeatures = {};

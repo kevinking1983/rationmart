@@ -5,3 +5,7 @@
 *.png binary
 *.jpg binary
 *.ico binary
+
+# The native speakers' review sheet is written with Windows line endings (Excel); keep them in checkouts,
+# so make_data.mjs --check matches it everywhere.
+ai/finetune/data/*.csv text eol=crlf

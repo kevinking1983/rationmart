@@ -17,6 +17,10 @@ every text feature's card.
 | The admin assistant's summaries: two to four sentences about figures RATION worked out (sales, margins, stock, expiring batches, failed deliveries, riders, tickets, the daily brief, why the margin fell, what changed, suggestions), using only those figures | Admin assistant, Assistant: purchase orders to place, Assistant: price cuts and price changes | English |
 | The admin assistant's themes: made-up ticket messages and rating notes grouped into themes, with a summary that has no numbers | Admin assistant | English (the texts mix in Hindi and Telugu words) |
 | The admin assistant's drafts: product descriptions, Telugu and Hindi product names, offer texts, announcements, messages to suppliers | Admin assistant | English, and Telugu and Hindi in their own scripts where asked |
+| Ticket triage: a new ticket's category (one of the 16 customer and store topics), its queue, the urgency and the customer's language, with a one-line reason; instructions to the AI inside a ticket | Ticket triage | English, Hindi-English, Telugu-English |
+| Ticket thread summaries: what happened, what was done, what is open and the customer's mood, with no number that is not in the conversation | Ticket thread summary | conversations in English, Hindi-English, Telugu-English; summaries in English |
+| Ticket translation: a customer's message into English for the agent, and an agent's reply into Hindi or Telugu in Latin letters, keeping order numbers and the hidden names and phone numbers ([[1]]) | Ticket translation | Hindi-English, Telugu-English, English |
+| Support reply drafts for a situation the agent picks (missing item, late, damaged, refund status, payment, B2B shop issue) | Support reply drafts | English, Hindi-English, Telugu-English |
 
 **Not trained:** the photo features (supplier bill reader, product photos, photos of shopping lists, and the
 admin assistant's delivery slips and supplier price lists, card "Assistant: delivery slips and supplier price
@@ -63,9 +67,9 @@ does not lose work. Keep the tab open. Roughly:
 | Step | Time on a free T4 |
 |---|---|
 | Install and load the model | 10 to 15 min |
-| Measure the plain model (895 test cases over 10 features) | 45 to 75 min |
+| Measure the plain model (1,089 test cases over 14 features) | 55 to 90 min |
 | Fine-tune (1,000 examples of all features; the estimate shows after a few steps; it stops after 2.5 hours at most) | 1.5 to 2.5 hours |
-| Measure the fine-tuned model | 45 to 75 min |
+| Measure the fine-tuned model | 55 to 90 min |
 | Make the GGUF file | 15 to 25 min |
 
 ### 5. Read the result
@@ -84,8 +88,8 @@ ways. All three are normal:
 A score is the share of a feature's test cases the model got completely right, with the rules of
 RATION's own check (`supabase/functions/ai-assist/eval.ts`; see "How it is scored" below). The test
 cases include every eval.ts case the local model is asked (140 for the assistant, 5 for AI search, 7 for
-lists, 2 English support tickets, 122 for the admin assistant) and generated ones written differently from
-anything in the training data.
+lists, 2 English support tickets, 122 for the admin assistant, 10 triage, 4 summaries, 6 translations and 6
+situation replies) and generated ones written differently from anything in the training data.
 
 If Colab disconnects, reconnect and choose **Run all** again. It reuses each feature's saved measurement
 and carries on training from the last save, which happens every 25 steps. If the free GPU is not
@@ -120,7 +124,7 @@ Ollama. To run the test again later:
 
 ### 8. Use it on every text feature (test system first)
 In the Test Console go to **AI features**. The same model serves all text features, but each card has its
-own "Local model (Ollama name)" field. On each of these eight cards type `ration-assistant` in **Local model
+own "Local model (Ollama name)" field. On each of these eleven cards type `ration-assistant` in **Local model
 (Ollama name)** and click **Save**:
 
 1. **Voice ordering**
@@ -131,6 +135,10 @@ own "Local model (Ollama name)" field. On each of these eight cards type `ration
 6. **Admin assistant**
 7. **Assistant: purchase orders to place** (its summaries of the suggested orders)
 8. **Assistant: price cuts and price changes** (its summaries of the suggested prices)
+9. **Ticket triage**
+10. **Ticket thread summary**
+11. **Ticket translation** (Latin letters only: Hindi and Telugu in their own scripts, and the other ten
+    languages, keep Gemini or Claude)
 
 Leave **Supplier bill reader**, **Find a product from a photo** and **Assistant: delivery slips and supplier
 price lists** as they are (photos). Keep each feature on **Admins only** and try it: some orders and searches
@@ -149,14 +157,17 @@ card at a time and compare with the old model.
   `cd supabase\functions` then
   `$env:OLLAMA_URL="http://localhost:11434"; $env:OLLAMA_MODEL="ration-assistant"; $env:ONLY="local"; deno run --allow-env --allow-net --allow-read ai-assist/eval.ts`
   (add `$env:FEATURE="assistant"` or `voice_order`, `smart_search`, `list_to_cart`, `support_reply_draft`, `admin` for one feature).
-- **Going back:** set the card's local model to `qwen3.5:4b` again (card by card, or all eight). To delete the
+- **Going back:** set the card's local model to `qwen3.5:4b` again (card by card, or all eleven). To delete the
   new model, run `ollama rm ration-assistant`.
 
 ## Native speaker check
 `data/samples_for_review.csv` holds 120 phrases: 34 Hindi-English, 34 Telugu-English, 26 Hindi script and
 26 Telugu script, half for the voice-ordering assistant and the rest for AI search, typed lists, support
-replies, Ask your data and the admin assistant (managers' requests in Hinglish and Tenglish, and its
-Telugu and Hindi drafts: product names, offers, announcements, product texts, supplier messages). Each row
+replies, Ask your data, the admin assistant (managers' requests in Hinglish and Tenglish, and its
+Telugu and Hindi drafts: product names, offers, announcements, product texts, supplier messages) and the
+support AI for agents (tickets to triage, conversations to summarise, and customers' messages and agents'
+replies with their Hinglish and Tenglish translations, which `features/support_translate.mjs` writes
+itself and a native speaker should check first). Each row
 shows what the customer or manager says or writes, what RATION should understand, and, where the AI writes
 a sentence (an AI search note, a support reply in Hinglish or Tenglish, a Telugu or Hindi draft), that
 sentence. Open the file in Excel or Google Sheets. The reviewer marks each row **yes** or
@@ -175,6 +186,9 @@ words (`OTHER_SCRIPTS` in `lexicon.mjs`) deserve a check by a Tamil and a Kannad
 | `features/smart_search.mjs`, `list_to_cart.mjs`, `support_reply_draft.mjs`, `ask_data.mjs`, `report_digest.mjs` | The other features, one module each. |
 | `features/admin_intents.mjs` | The admin assistant's reading (card Admin assistant): 9 intents, 35 topics, slots; managers' phrasings in three languages; eval.ts's 122 admin cases as test cases. |
 | `features/admin_summary.mjs`, `admin_themes.mjs`, `admin_drafts.mjs` | The admin assistant's summaries, themes and drafts: each request is captured from production's own `admin.ts` as it answers a made-up request. |
+| `features/support_triage.mjs`, `support_summary.mjs`, `support_translate.mjs`, `support_situation.mjs` | The support AI for agents (`support.ts`, migration 0057): triage, thread summaries, translation and reply drafts for a situation, framed with `support.ts`'s own frame functions; tickets and drafts reuse `support_reply_draft.mjs`'s phrases. |
+| `lib/real.mjs` | `make_data.mjs --real`: reviewed real examples from RATION's own use into `real/` (below). |
+| `real/` (git-ignored) | Real examples: `<feature>/train.jsonl`, `<feature>/hard.jsonl` (rejected suggestions) and `manifest.json`. Never committed. |
 | `lib/production.mjs` | Everything taken from production: prompts and schemas, how each feature frames its request (checked line by line), catalogue, customer words, support playbooks, report summaries; it also loads `admin.ts` itself (below). |
 | `lib/admin_world.mjs` | The admin assistant's made-up world (locations RC01, HYD01, GD01 and more, suppliers, riders, ticket and rating texts), the read functions' data in migration 0055's shapes, and `runAdmin`, which runs `admin.ts` with them and a stand-in model. |
 | `lib/admin_summaries.mjs` | The right summaries and themes, written from the facts RATION worked out. |
@@ -204,9 +218,13 @@ Data in this version (seed 20261101):
 | admin_summary | 450 | 50 | English 450 |
 | admin_themes | 200 | 30 | English 200 (ticket texts 118, rating notes 82) |
 | admin_drafts | 350 | 40 | English only 187, with Telugu 54, with Hindi 40, Telugu and Hindi names 69 |
+| support_triage | 450 | 55 (10) | English 218, Hindi-English 124, Telugu-English 108 |
+| support_summary | 300 | 34 (4) | English 143, Hindi-English 77, Telugu-English 80 |
+| support_translate | 500 | 56 (6) | English 32, Hindi-English 224, Telugu-English 244 (half each way) |
+| support_situation | 360 | 42 (6) | English 181, Hindi-English 91, Telugu-English 88 |
 
-In all 7,090 training examples and 902 test cases; `data/` is about 32 MB (most of it the system prompts,
-repeated in every example), the notebook 1.8 MB.
+In all 8,700 training examples and 1,089 test cases; `data/` is about 37 MB (most of it the system prompts,
+repeated in every example), the notebook 2.1 MB.
 
 The assistant's 2,400 cover every intent (spoken orders about 42%, every other intent 20 to 70 examples),
 B2B shop owners 6%, instructions to the AI 1% (plus some among the support tickets and lists). Its 170 generated test cases have every intent at least once besides eval.ts's 121
@@ -322,6 +340,10 @@ A case passes only when the answer is JSON in the feature's shape (production re
 - **Admin assistant, drafts:** production's check (no number that is not in the request or the facts), one
   draft per language asked in its own script, the accepted Telugu and Hindi names, the product or supplier
   named, the offer's percentage given.
+- **Ticket triage, summaries, translation, situation replies** (`support_triage`, `support_summary`,
+  `support_translate`, `support_situation` cases): eval.ts's rules for them (a category the ticket has and
+  the expected category, queue, urgency and language; no number that is not in the conversation and what
+  must be mentioned; placeholders and numbers kept, the right script, no amount added; the reply rules).
 
 The notebook prints each feature's score, overall (the average of the features) and per language; for
 the assistant and the admin assistant also per intent.
@@ -342,21 +364,61 @@ remade when production changes:
   say HYD02 (staffing, unmet demand): RATION's own sentences are shown instead. The right answers leave such
   a code out.
 
+## Improving it from real use (monthly)
+
+The made-up data teaches the model RATION's formats; real decisions teach it what RATION's people want.
+Once a month (rejected suggestions' texts are deleted after 30 days, so do not wait longer):
+
+1. **Keep real usage for a feature** (once, the owner's decision; DPDP: the privacy notice must say that
+   support conversations and customers' requests may be used, redacted, to improve RATION's own AI). On the
+   server: `npm run prod -- ai-export keep` lists the features, `npm run prod -- ai-export keep support_triage on`
+   switches one on. Only then does production keep the request as the model saw it (already redacted:
+   phone numbers, e-mails and PIN codes out, names as "Customer" and "Agent A") and people's final versions.
+2. **Export:** `npm run prod -- ai-export` (a test system: `node test-system/run.mjs ai-export`, or its own
+   run script). It writes the suggestions decided since the last export into the system's data folder,
+   `infra/production/ai-export/<date-time>/<feature>.jsonl` (git-ignored), redacted again with names as
+   labels by the database, and prints the counts per feature. Options: `--since 2026-10-01`, `--feature
+   support_triage`, `--all`.
+3. **Review** each line (a text editor, or open the JSONL in a spreadsheet): read the request and the
+   `answer`; set `"reviewed": true` when it is right and has no personal details left; for Hindi, Telugu
+   and other Indian languages a native speaker also sets `"native_checked": true`. Accepted suggestions
+   train on the model's answer, edited ones on the person's version; rejected ones (`"use": "negative"`)
+   are hard cases, never training answers: turn the instructive ones into `evals/cases.json` cases.
+4. **Merge:** `node ai/finetune/make_data.mjs --real infra/production/ai-export` (all exports, or one
+   folder). It writes `ai/finetune/real/` (git-ignored): per feature the real training examples and the
+   hard cases, deduplicated (the latest decision wins), and leaves out with a reason anything not reviewed,
+   waiting for a native speaker, in the wrong shape, failing the feature's check (an amount promised, a
+   number not in the conversation, a placeholder lost), or the same request as a test case. `data/` and the
+   committed notebook do not change, and `make_data.mjs --check` still passes.
+5. **Notebook:** `python3 ai/finetune/build_notebook.py --real` makes `ration_assistant_finetune_real.ipynb`
+   (git-ignored; never commit or share it). It trains on every reviewed real example on top of the made-up
+   mix (`USE_REAL_EXAMPLES`), shows made-up and real counts per feature apart, and measures on the same
+   made-up and eval.ts test cases as always, so scores stay comparable month to month. Run it in Colab as
+   in "Your steps"; install the result only if the notebook says so.
+
+Only the support AI's features and the plain reply drafts keep their requests today (`support.ts`,
+`index.ts`: `modelInput`); a feature's module needs a `prompt` name (and may add `realProblem`) for its real
+examples to be merged.
+
 ## What has been checked, and what only Colab can show
 
 Checked here, without a GPU:
 - The data is deterministic: two runs give byte-identical files.
 - Every answer fits its schema with keys in order; the assistant's are unchanged by `cleanRead`.
 - No test case is in the training data.
-- `score.py` gives the same results and the same messages as eval.ts on about 22,700 varied answers
+- `score.py` gives the same results and the same messages as eval.ts on about 24,200 varied answers
   (`crosscheck_eval.mjs` runs the real eval.ts against a stand-in Ollama; 8,700 of them admin assistant
-  readings), the same figures check as `figures.ts`, the same plan rule as `ask_data.ts` (400 plans), and the
+  readings, 3,300 of the support AI's triage, summaries, translations and situation replies), the same figures check as `figures.ts`, the same plan rule as `ask_data.ts` (400 plans), and the
   same verdict as production's own checks on 1,130 admin assistant summaries, themes and drafts.
 - The notebook is valid, every code cell compiles, and the cells that need no GPU run, with the embedded
   data identical to `data/`; the training mix and the export decision work as described.
-- The JSON-shape enforcer (lm-format-enforcer 0.11.3) accepts all 626 right test answers and refuses
+- The JSON-shape enforcer (lm-format-enforcer 0.11.3) accepts all 787 right test answers and refuses
   missing keys, extra keys and keys out of order.
-- The install script was tested end to end against a stand-in Ollama (all ten requests).
+- The install script was tested end to end against a stand-in Ollama (the ten requests of the features
+  before the support AI; its four requests come from the same code path, but were not run against Ollama).
+- `make_data.mjs --real` (with `scripts/system/aiexport.mjs`'s export format) in
+  `scripts/ai/finetune-real.test.mjs`; `build_notebook.py --real` was built and its no-GPU cells run once
+  by hand with a few real examples.
 
 Only a real run in Colab shows the following:
 - That Unsloth loads and trains Qwen 3.5 4B with the pinned versions. Unsloth's own Qwen 3.5 notebooks

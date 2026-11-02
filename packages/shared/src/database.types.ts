@@ -1436,6 +1436,9 @@ isOneToOne: false
 "ai_decide":
 { Args: { "p_id": string; "p_status": string; "p_note"?: string; "p_applied"?: Json }; Returns: undefined
                            },
+"ai_decide_final":
+{ Args: { "p_id": string; "p_status": string; "p_final": Json | null; "p_note"?: string | null; "p_applied"?: Json | null }; Returns: undefined
+                           },
 "ai_feature_modes":
 { Args: never; Returns: Json
                            },

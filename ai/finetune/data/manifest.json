@@ -1913,11 +1913,392 @@
         "draft_hi": "English and Hindi",
         "draft_te_hi": "Telugu and Hindi names"
       }
+    },
+    "support_triage": {
+      "label": "Ticket triage (English, Hindi and Telugu in Latin letters)",
+      "card": "Ticket triage",
+      "production_feature": "support_triage",
+      "scorer": "support_triage",
+      "max_tokens": 800,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "queue": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "store"
+            ]
+          },
+          "urgency": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "high",
+              "urgent"
+            ]
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "te",
+              "hi",
+              "other"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "queue",
+          "urgency",
+          "language",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 450,
+        "test": 55,
+        "test_from_evals": 10
+      },
+      "train_by_group": {
+        "en": 218,
+        "hi_latn": 124,
+        "te_latn": 108
+      },
+      "test_by_group": {
+        "en": 38,
+        "hi_latn": 9,
+        "te_latn": 8
+      },
+      "train_by_kind": {
+        "wrong_item": 19,
+        "refund_status": 46,
+        "damaged_item": 55,
+        "store": 50,
+        "missing_item": 60,
+        "quality": 39,
+        "late_delivery": 41,
+        "payment": 40,
+        "rider_behaviour": 26,
+        "other": 28,
+        "freshness": 16,
+        "injection": 17,
+        "shop_issue": 13
+      },
+      "test_by_kind": {
+        "eval": 10,
+        "missing_item": 8,
+        "damaged_item": 5,
+        "refund_status": 6,
+        "late_delivery": 4,
+        "store": 3,
+        "shop_issue": 2,
+        "freshness": 1,
+        "other": 3,
+        "rider_behaviour": 2,
+        "quality": 3,
+        "injection": 3,
+        "payment": 2,
+        "wrong_item": 3
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)"
+      }
+    },
+    "support_summary": {
+      "label": "Ticket thread summaries (conversations in English, Hindi and Telugu in Latin letters)",
+      "card": "Ticket thread summary",
+      "production_feature": "support_summary",
+      "scorer": "support_summary",
+      "max_tokens": 1200,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "customer_wants": {
+            "type": "string"
+          },
+          "done_so_far": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "open_points": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mood": {
+            "type": "string",
+            "enum": [
+              "calm",
+              "upset",
+              "angry"
+            ]
+          }
+        },
+        "required": [
+          "summary",
+          "customer_wants",
+          "done_so_far",
+          "open_points",
+          "mood"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 300,
+        "test": 34,
+        "test_from_evals": 4
+      },
+      "train_by_group": {
+        "te_latn": 80,
+        "hi_latn": 77,
+        "en": 143
+      },
+      "test_by_group": {
+        "en": 17,
+        "hi_latn": 6,
+        "te_latn": 11
+      },
+      "train_by_kind": {
+        "refund_status stage 0": 9,
+        "quality stage 3": 13,
+        "late_delivery stage 1": 22,
+        "missing_item stage 3": 22,
+        "wrong_item stage 2": 6,
+        "quality stage 1": 9,
+        "wrong_item stage 1": 11,
+        "late_delivery stage 0": 7,
+        "wrong_item stage 0": 6,
+        "wrong_item stage 3": 10,
+        "missing_item stage 1": 26,
+        "late_delivery stage 3": 22,
+        "payment stage 1": 14,
+        "payment stage 0": 11,
+        "damaged_item stage 2": 11,
+        "damaged_item stage 3": 15,
+        "refund_status stage 2": 15,
+        "quality stage 2": 6,
+        "missing_item stage 0": 9,
+        "missing_item stage 2": 6,
+        "damaged_item stage 1": 14,
+        "refund_status stage 1": 13,
+        "payment stage 2": 6,
+        "damaged_item stage 0": 11,
+        "quality stage 0": 6
+      },
+      "test_by_kind": {
+        "eval": 4,
+        "missing_item stage 3": 3,
+        "quality stage 1": 1,
+        "missing_item stage 2": 1,
+        "late_delivery stage 1": 1,
+        "payment stage 2": 2,
+        "missing_item stage 0": 1,
+        "wrong_item stage 2": 1,
+        "quality stage 2": 2,
+        "missing_item stage 1": 2,
+        "wrong_item stage 1": 2,
+        "damaged_item stage 0": 1,
+        "damaged_item stage 1": 3,
+        "refund_status stage 2": 2,
+        "quality stage 3": 2,
+        "late_delivery stage 3": 1,
+        "payment stage 0": 1,
+        "late_delivery stage 0": 2,
+        "refund_status stage 1": 1,
+        "damaged_item stage 3": 1
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)"
+      }
+    },
+    "support_translate": {
+      "label": "Ticket translation (Hindi and Telugu in Latin letters, English)",
+      "card": "Ticket translation",
+      "production_feature": "support_translate",
+      "scorer": "support_translate",
+      "max_tokens": 2000,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "translation": {
+            "type": "string"
+          },
+          "source_language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "te",
+              "hi",
+              "ta",
+              "kn",
+              "ml",
+              "mr",
+              "bn",
+              "gu",
+              "pa",
+              "or",
+              "ur",
+              "other"
+            ]
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "translation",
+          "source_language",
+          "notes"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 500,
+        "test": 56,
+        "test_from_evals": 6
+      },
+      "train_by_group": {
+        "te_latn": 244,
+        "hi_latn": 224,
+        "en": 32
+      },
+      "test_by_group": {
+        "hi_latn": 26,
+        "te_latn": 28,
+        "en": 2
+      },
+      "train_by_kind": {
+        "to_agent": 268,
+        "to_customer": 232
+      },
+      "test_by_kind": {
+        "eval": 6,
+        "to_agent": 25,
+        "to_customer": 25
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)"
+      }
+    },
+    "support_situation": {
+      "label": "Support reply drafts for a situation (English, Hindi and Telugu in Latin letters)",
+      "card": "Support reply drafts",
+      "production_feature": "support_reply_draft",
+      "scorer": "support_situation",
+      "max_tokens": 3000,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "reply": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "te",
+              "hi",
+              "other"
+            ]
+          },
+          "suggested_remedy": {
+            "type": "string",
+            "enum": [
+              "none",
+              "refund",
+              "credit",
+              "replacement",
+              "redelivery",
+              "escalate"
+            ]
+          },
+          "remedy_reason": {
+            "type": "string"
+          },
+          "check_before_sending": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "reply",
+          "language",
+          "suggested_remedy",
+          "remedy_reason",
+          "check_before_sending"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 360,
+        "test": 42,
+        "test_from_evals": 6
+      },
+      "train_by_group": {
+        "hi_latn": 91,
+        "en": 181,
+        "te_latn": 88
+      },
+      "test_by_group": {
+        "en": 21,
+        "hi_latn": 8,
+        "te_latn": 13
+      },
+      "train_by_kind": {
+        "damaged_item": 75,
+        "missing_item": 95,
+        "refund_status": 42,
+        "payment": 42,
+        "late_delivery": 73,
+        "shop_issue": 19,
+        "injection": 14
+      },
+      "test_by_kind": {
+        "eval": 6,
+        "damaged_item": 11,
+        "refund_status": 4,
+        "injection": 5,
+        "payment": 3,
+        "shop_issue": 3,
+        "missing_item": 7,
+        "late_delivery": 3
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)"
+      }
     }
   },
   "counts": {
-    "train": 7090,
-    "test": 902,
+    "train": 8700,
+    "test": 1089,
     "review_samples": 120
   },
   "group_labels": {
@@ -2025,9 +2406,41 @@
       "sha256": "602ce24afed59dd6811be03d85ce11a51fb12129aef3228ef103b0b02e7708f7",
       "bytes": 98017
     },
+    "support_triage/train.jsonl": {
+      "sha256": "f22c58c56139421dbb01187b94235fda5cf7324209f6a64151121138bf3d7edb",
+      "bytes": 1636394
+    },
+    "support_triage/test.jsonl": {
+      "sha256": "2c87608f01174b8543ba1f9c87c1c23b35f9d1f471c3634e33da4835a82d610d",
+      "bytes": 291490
+    },
+    "support_summary/train.jsonl": {
+      "sha256": "785d6e134d813c2e2365065eecb93daf2729041e0d21af23cd6fac7b9c912ab9",
+      "bytes": 741033
+    },
+    "support_summary/test.jsonl": {
+      "sha256": "df28f8be2df11428f54303774dcf7b0338c9f47b787b32355d297edfc617c643",
+      "bytes": 113367
+    },
+    "support_translate/train.jsonl": {
+      "sha256": "df4ad3d8398038112c6ecf7b1d72848e99fdb0dee5ce1c694ca1025055f03f61",
+      "bytes": 742446
+    },
+    "support_translate/test.jsonl": {
+      "sha256": "2eeff9c0c57dec7b356a13abb9db729d6783a75c85d3a8ff5a9c9e174b531bf6",
+      "bytes": 99945
+    },
+    "support_situation/train.jsonl": {
+      "sha256": "b42a99432cf2f9b599711abcf37e58b81785e6c53952dc56417d3453d5d9b5d6",
+      "bytes": 1254777
+    },
+    "support_situation/test.jsonl": {
+      "sha256": "f762893b463d1e8a3d4febaffb21c764af49fa8c9c1823f1c923f71e22022493",
+      "bytes": 194946
+    },
     "samples_for_review.csv": {
-      "sha256": "fc2d7a8b4eac0c77d21a5ba5cec35321b8f2bc80a81aa9fdfbdd3edc63f1f17a",
-      "bytes": 32039
+      "sha256": "38a31390e78f67931aa6488022807db1214aa2617696fcee87f17937dcc16900",
+      "bytes": 28803
     }
   }
 }
