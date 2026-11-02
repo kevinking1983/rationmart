@@ -11,7 +11,9 @@ import { OrderError } from "./orders";
 export type AiFeature =
   | "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search"
   // The Business Console's assistant, and the suggestions with an owner and budget of their own.
-  | "admin_assistant" | "admin_reorder" | "admin_pricing" | "admin_documents";
+  | "admin_assistant" | "admin_reorder" | "admin_pricing" | "admin_documents"
+  // Forecasting and analytics models in RATION's database (0059): they serve and feed suggestions.
+  | "demand_forecast" | "delivery_time_estimate" | "analytics_alerts" | "price_sensitivity";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */

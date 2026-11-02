@@ -302,7 +302,7 @@ export const PHOTO_SEARCH_SCHEMA = object({
 /** What a person may ask the admin assistant: one of these intents. */
 export const ADMIN_INTENTS: Record<string, string> = {
   navigate: "open a page or report, with filters if said (location, dates): \"show today's failed deliveries at HYD01\", \"open purchase orders\"",
-  ask_data: "a question about figures (topic says which): sales, orders, margins, stock, low stock, expiring batches, unmet demand, failed deliveries, register mismatches, rider performance, tickets",
+  ask_data: "a question about figures (topic says which): sales, orders, margins, stock, low stock, expiring batches, unmet demand, failed deliveries, register mismatches, rider performance, tickets, demand forecasts",
   explain: "asks why something happened (topic): the net register not adding up for an item at a location, the margin falling, what changed versus last week",
   summarise: "wants a summary (topic): a daily brief, ticket trends and themes, supplier performance, stock lost per store, customer reviews and ratings",
   draft: "wants a text written to edit and use (topic): a support reply, a product description, Telugu and Hindi product names, an offer or announcement text, a message to a supplier",
@@ -326,6 +326,7 @@ export const ADMIN_TOPICS: Record<string, Record<string, string>> = {
     register_mismatches: "items whose stock register does not match the stock held",
     rider_performance: "riders' deliveries, on time, failed",
     tickets: "support ticket counts, open, overdue",
+    forecast: "how much of items customers are expected to order in the coming days (the demand forecast)",
   },
   explain: {
     register_mismatch: "why the net register does not match for an item at a location",
@@ -397,6 +398,8 @@ export const ADMIN_PAGES: Record<string, string> = {
   support_inbox: "the support inbox (tickets)",
   approvals: "support approvals",
   store_support: "store support",
+  forecast: "the demand forecast",
+  alerts: "unusual-pattern alerts",
 };
 
 export const ADMIN_PERIODS = ["today", "yesterday", "this_week", "last_week", "last_7_days", "this_month", "last_month", "last_30_days", "custom"] as const;

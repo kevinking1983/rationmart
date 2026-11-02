@@ -21,6 +21,7 @@ import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 
 const LiveMap = dynamic(() => import("@/components/tracking/LiveMap").then((m) => m.LiveMap), { ssr: false });
+const DeliveryEstimate = dynamic(() => import("@/components/tracking/DeliveryEstimate").then((m) => m.DeliveryEstimate), { ssr: false });
 import { formatInr, type Bill } from "@ration/shared";
 
 const toBill = (o: Order): Bill => ({
@@ -160,6 +161,7 @@ function OrderDetail() {
           <p className="text-sm text-muted">
             {isActiveStatus(o.status) && o.slot_start && o.slot_end ? `Delivery slot: ${formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end })}` : isActiveStatus(o.status) && o.promised_at ? `Arriving by ${formatTime(o.promised_at)}` : o.delivered_at ? `Delivered at ${formatTime(o.delivered_at)}` : o.cancel_reason ?? ""}
           </p>
+          {isActiveStatus(o.status) && o.channel === "ten_min" ? <DeliveryEstimate orderId={o.id} /> : null}
           {isActiveStatus(o.status) || o.status === "delivered" ? (
             <ol className="mt-4 grid grid-cols-4 gap-2">
               {STATUS_STEPS.map((s, i) => {

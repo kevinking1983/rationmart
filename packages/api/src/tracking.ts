@@ -1,4 +1,5 @@
 import type { Client } from "./client";
+import { orderDeliveryEstimate, type OrderDeliveryEstimate } from "./forecast";
 
 export interface RiderPosition {
   rider_id: string;
@@ -58,6 +59,9 @@ export const createTrackingApi = (client: Client) => ({
     const { error } = await client.rpc("rider_update_location", { p_lat: lat, p_lng: lng, p_heading: heading ?? undefined });
     if (error) throw error;
   },
+
+  /** The served delivery-time estimate for the customer's active 10-minute order (AI feature delivery_time_estimate; null when it is not On). */
+  deliveryEstimate: (orderId: string): Promise<OrderDeliveryEstimate | null> => orderDeliveryEstimate(client, orderId),
 });
 
 /** Haversine distance in metres. */

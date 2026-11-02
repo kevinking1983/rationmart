@@ -5,8 +5,30 @@ import Link from "next/link";
 
 import { Card, Spinner, fmtDate } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
-import { describeError, reports } from "@/lib/api";
+import { analytics, describeError, reports } from "@/lib/api";
+import { isOff } from "@ration/api";
 import { isAdmin, useAuth } from "@/stores/auth";
+
+/** Expected minutes from order to delivery for orders placed now, per dark store (AI estimate from recent deliveries; information). */
+function DeliveryEstimatesCard() {
+  const est = useQuery({ queryKey: ["delivery-estimates"], queryFn: analytics.deliveryEstimates, refetchInterval: 5 * 60_000 });
+  const d = est.data && !isOff(est.data) ? est.data : null;
+  if (!d || !d.stores.length) return null;
+  return (
+    <Card title="Delivery time now (AI estimate)">
+      <p className="mb-2 text-xs text-muted">From the last 28 days&apos; 10-minute deliveries at this hour ({d.hour}:00, India time). Information only. Last 7 days&apos; average miss shown beside it.</p>
+      <ul className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-3">
+        {d.stores.map((s) => (
+          <li key={s.store_id} className="rounded-lg border border-border p-2">
+            <span className="font-semibold">{s.name}</span> <span className="text-xs text-muted">{s.code}</span>
+            <span className={`block text-lg font-bold ${s.minutes_now > s.promised_minutes ? "text-danger" : ""}`}>{s.minutes_now} min <span className="text-xs font-normal text-muted">most within {s.p80_now} · promise {s.promised_minutes}</span></span>
+            <span className="block text-xs text-muted">{s.basis_now === "promise" ? "Too few deliveries yet: the promise" : `${s.orders_now} deliveries at this hour`}{s.mae_minutes !== null ? ` · off by ${s.mae_minutes} min on average` : ""}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
 /** What needs a person now, across all three sections. Refreshes every 30 seconds. */
 export default function ControlRoomPage() {
@@ -45,6 +67,7 @@ export default function ControlRoomPage() {
           ))}
         </div>
       )}
+      <DeliveryEstimatesCard />
     </div>
   );
 }

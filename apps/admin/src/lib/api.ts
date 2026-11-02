@@ -2,6 +2,7 @@
 
 import { createAdminApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
+import { createAnalyticsApi } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -25,6 +26,8 @@ export const usp = createUspApi(supabase);
 export const defaultLists = createDefaultListsApi(supabase);
 /** The company owner's switches (Settings > Owner settings): customer ordering and the app versions. */
 export const ownerSettings = createOwnerSettingsApi(supabase);
+/** Forecasts, delivery-time estimates, alerts and price sensitivity (AI features that run in the database; they serve, people decide). */
+export const analytics = createAnalyticsApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

@@ -148,7 +148,7 @@ export const PAGE_PATHS: Record<string, string> = {
   reorder_suggestions: "/buying/suggestions", purchase_orders: "/buying/orders", suppliers: "/buying/suppliers", supplier_claims: "/buying/claims",
   supplier_scorecard: "/buying/scorecard", control_room: "/control-room", margin: "/reports/margin", stock_health: "/reports/stock-health",
   unmet_demand: "/reports/unmet-demand", ask_data: "/reports/ask", ai_features: "/ai", settings: "/settings", support_inbox: "/support",
-  approvals: "/support/approvals", store_support: "/store-support",
+  approvals: "/support/approvals", store_support: "/store-support", forecast: "/reports/forecast", alerts: "/reports/alerts",
 };
 /** Pages that take ?from=&to= (and the location). */
 export const DATED_PAGES = new Set(["failed_deliveries", "margin", "registers"]);
@@ -196,6 +196,7 @@ const RULES: [string, string | null, RegExp][] = [
   ["explain", "register_mismatch", /\b(register|stock) (does not|doesn'?t|not) (match|add up)\b/],
   ["explain", "margin_drop", /\bwhy (did|has|is) (the )?margin\b|\bmargin (fell|drop|down)\b/],
   ["explain", "week_change", /\bwhat changed\b|\bversus last week\b|\bvs last week\b/],
+  ["ask_data", "forecast", /\b(forecast|expected (sales|demand)|how much will (we|it) sell|kitna bikega|entha ammudu)/],
   ["ask_data", "failed_deliveries", /\bfailed deliver/],
   ["ask_data", "expiring_batches", /\bexpir/],
   ["ask_data", "low_stock", /\blow stock|running (low|out)|stock thakkuva|stock kam\b/],
@@ -205,7 +206,7 @@ const RULES: [string, string | null, RegExp][] = [
   ["ask_data", "orders", /\b(how many orders|orders (today|aaj|ivala|yesterday|kal))\b|\bkitne orders\b|\bentha orders\b/],
 ];
 const PAGE_WORDS: [string, RegExp][] = [
-  ["failed_deliveries", /failed deliver/], ["control_room", /control room/], ["margin", /margin|profit/], ["registers", /register/],
+  ["failed_deliveries", /failed deliver/], ["forecast", /forecast/], ["alerts", /alerts?\b/], ["control_room", /control room/], ["margin", /margin|profit/], ["registers", /register/],
   ["batches", /batch|expiry/], ["purchase_orders", /purchase orders?/], ["reorder_suggestions", /reorder/], ["suppliers", /suppliers?/],
   ["support_inbox", /tickets?|inbox/], ["approvals", /approvals?/], ["inventory", /inventory/], ["products", /products?/],
   ["orders", /orders?/], ["dashboard", /dashboard|home/],

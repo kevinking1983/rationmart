@@ -248,6 +248,8 @@ const DATA: Record<string, unknown> = {
   ai_admin_rider_performance: { riders: [{ rider_id: "r1", name: "Ravi Kumar", delivered: 9, on_time: 8, avg_minutes: 14, failed: 1 }], totals: { riders: 1, delivered: 9, on_time: 8, failed: 1 } },
   ai_admin_tickets: { opened: 12, resolved: 5, open_now: 7, overdue_now: 2, avg_first_response_minutes: 11, by_category: [{ category: "missing_item", tickets: 6 }], by_status: [], by_priority: [], by_day: [{ day: TODAY, tickets: 12 }],
                       snippets: [{ n: 1, category: "missing_item", text: "Milk was missing. Call me on [number]" }, { n: 2, category: "late_delivery", text: "Order came very late" }, { n: 3, category: "missing_item", text: "Dal packet missing" }] },
+  ai_admin_forecast: { as_of: "2026-10-31", items: [{ store_code: "RC01", product_id: "p-dal", name: "Toor Dal", unit_label: "1 kg", next_7: 140, next_14: 280, per_day: 20, wape: 0.12, bias: -0.05 },
+                                                    { store_code: "RC01", product_id: "p-milk", name: "Toned Milk", unit_label: "500 ml", next_7: 63.5, next_14: 127, per_day: 9.1, wape: null, bias: null }] },
 };
 
 Deno.test("ask_data: every topic is answered with RATION's figures and a table, and a link", async () => {
@@ -261,6 +263,23 @@ Deno.test("ask_data: every topic is answered with RATION's figures and a table, 
     // The summary prompt carries RATION's figures only: no rider's name.
     assert(!ai.prompts().includes("Ravi Kumar"), `${topic}: a rider's name reached the AI`);
   }
+});
+
+Deno.test("ask_data forecast: RATION's stored forecast with its error; says when it is off", async () => {
+  const { output, db } = await run({ text: "how much toor dal will we sell next week at RC01", classify: read("ask_data", "forecast", { location: "RC01", product: "toor dal" }), data: DATA,
+                                     answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")]] });
+  assertEquals(db.calls[1], { fn: "ai_admin_forecast", args: { p_store_id: RC.id, p_product: "toor dal", p_limit: 30 } });
+  assertEquals(output.figures.find((f) => f.label === "Units expected in the next 7 days")?.value, "203.5");
+  assertStringIncludes(output.reply, "2 item(s) at RC01 for \"toor dal\" have a forecast (as of 2026-10-31): about 203.5 units in the next 7 days.");
+  assertEquals(output.tables[0].rows[0], ["RC01", "Toor Dal 1 kg", 140, 280, 20, 12, -5]);
+  assertEquals(output.links[0].href, `/reports/forecast?store=${RC.id}`);
+  const off = await run({ classify: read("ask_data", "forecast"), data: { ai_admin_forecast: { off: true } } });
+  assertEquals([off.output.figures.length, off.output.summary_by_ai], [0, false]);
+  assertStringIncludes(off.output.reply, "switched off");
+  assertEquals(off.ai.seen.filter((x) => x.schema === ADMIN_SUMMARY_SCHEMA).length, 0, "nothing to phrase when it is off");
+  // Fixed phrases read it too; store staff do not get it.
+  assertEquals(adminRuleRead("what is the forecast for atta at RC01").topic, "forecast");
+  assertEquals((await run({ who: STAFF, classify: read("ask_data", "forecast") })).output.kind, "refusal");
 });
 
 Deno.test("ask_data: the AI's summary is used only when every number is RATION's", async () => {
@@ -460,6 +479,15 @@ Deno.test("recommend price cuts near expiry and price changes, under admin_prici
   const c = (recOf(change.output).items as Record<string, unknown>[])[0];
   assertEquals([c.price_now, c.new_price, priceOffMrp(18000, c.percent_off_mrp as number)], [16500, 17300, 17300]);
   assertEquals(change.out.feature, "admin_pricing");
+  // Past price changes (price_sensitivity) are shown beside it as information; the suggestion is the same.
+  const sensitivity = [{ name: "Toor Dal", changed_on: "2026-10-10", price_before: 15000, price_after: 16500, units_before: 3, units_after: 2.4, units_change_pct: -20, confidence: "medium" }];
+  const informed = await run({ text: "RC01 lo toor dal price 5% penchu", classify: read("recommend", "price_change", { location: "RC01", product: "toor dal", percent: 5 }),
+    data: { ai_admin_price_facts: [{ product_id: "p-dal", name: "Toor Dal", unit_label: "1 kg", mrp: 18000, price: 16500, unit_cost: 9000, sold_28d: 8, available: 66 }], ai_admin_price_sensitivity: sensitivity },
+    answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")]] });
+  assertEquals(recOf(informed.output), recOf(change.output));
+  assertEquals(informed.output.tables.at(-1)?.rows, [["Toor Dal", "2026-10-10", "Rs 150", "Rs 165", 3, 2.4, -20, "medium"]]);
+  assert(informed.output.notes.some((n) => n.includes("information only")));
+  assertEquals(change.output.tables.length, 0, "no table when the read is refused or empty");
   assertEquals((await run({ classify: read("recommend", "price_change") })).output.kind, "refusal", "a location is needed");
 });
 
