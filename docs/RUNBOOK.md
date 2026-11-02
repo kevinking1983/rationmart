@@ -562,7 +562,7 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   text feature with the `eval.ts` rules: the shopping assistant's 35 intents (Voice ordering), AI search,
   typed shopping lists, support reply drafts, both steps of Ask your data (with its seven reports from the
   admin assistant's figures), and the admin assistant (section 22): its reading of a request (9 intents,
-  35 topics and the details), its summaries of RATION's figures, the themes of tickets and rating notes,
+  36 topics and the details), its summaries of RATION's figures, the themes of tickets and rating notes,
   and its drafts (product texts, Telugu and Hindi names, offers, announcements, supplier messages). 895 test
   cases: every eval.ts case the local model gets (119 of them admin), plus new English, Hindi-English,
   Telugu-English, Hindi and Telugu ones. It stops if every feature scores 95% or more; otherwise it
