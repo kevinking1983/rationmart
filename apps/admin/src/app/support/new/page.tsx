@@ -8,6 +8,7 @@ import { useState } from "react";
 import { textarea, useDeskRefs } from "@/components/support";
 import { Button, Card, Field, Select, Spinner } from "@/components/ui";
 import { describeDeskError, desk, qk } from "@/lib/api";
+import { TEST_NUMBERS } from "@/lib/env";
 
 /**
  * Log a ticket for a customer who phoned, messaged on WhatsApp or emailed. It opens like any other
@@ -24,7 +25,7 @@ export default function NewTicketPage() {
   const log = useMutation({
     mutationFn: () => {
       const digits = f.phone.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
-      if (!/^[6-9]\d{9}$/.test(digits)) throw new Error("Enter the customer's 10-digit mobile number");
+      if (!(TEST_NUMBERS ? /^[5-9]\d{9}$/ : /^[6-9]\d{9}$/).test(digits)) throw new Error("Enter the customer's 10-digit mobile number");
       if (!book) throw new Error("Choose what the problem is about");
       if (book.item_issue && !f.order.trim()) throw new Error("Enter the order number: this kind of problem is about an order");
       if (!f.body.trim()) throw new Error("Write down what the customer said");

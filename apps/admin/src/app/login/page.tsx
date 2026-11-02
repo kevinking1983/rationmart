@@ -7,11 +7,12 @@ import { useEffect, useState } from "react";
 import { Button, Field } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { homeFor, useAuth } from "@/stores/auth";
+import { TEST_NUMBERS } from "@/lib/env";
 
 const normalise = (input: string) => {
   const d = input.replace(/\D/g, "");
   const local = d.length === 12 && d.startsWith("91") ? d.slice(2) : d;
-  return /^[6-9]\d{9}$/.test(local) ? `91${local}` : null;
+  return (TEST_NUMBERS ? /^[5-9]\d{9}$/ : /^[6-9]\d{9}$/).test(local) ? `91${local}` : null;
 };
 
 export default function LoginPage() {

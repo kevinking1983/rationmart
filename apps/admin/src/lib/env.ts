@@ -1,4 +1,7 @@
 const strip = (v: string | undefined, fallback: string) => (v ?? fallback).replace(/\/$/, "");
+/** Test builds only (the test system's test sets): fake numbers in the 5-series, which no Indian mobile uses. */
+export const TEST_NUMBERS = process.env.NEXT_PUBLIC_TEST_NUMBERS === "on";
+
 export const env = {
   supabaseUrl: strip(process.env.NEXT_PUBLIC_SUPABASE_URL, "http://127.0.0.1:54321"),
   supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "local-dev-anon-key",

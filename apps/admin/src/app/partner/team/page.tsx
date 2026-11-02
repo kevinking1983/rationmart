@@ -9,6 +9,7 @@ import { Badge, Button, Card, Field, Spinner, Table, fmtDate } from "@/component
 import { describeWorkError, partner } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
 import { isAdmin, useAuth } from "@/stores/auth";
+import { TEST_NUMBERS } from "@/lib/env";
 
 const showPhone = (phone: string | null | undefined) => (phone ? `+${phone.slice(0, 2)} ${phone.slice(2)}` : "—");
 
@@ -32,7 +33,7 @@ export default function ShopTeamPage() {
   const add = useMutation({
     mutationFn: () => {
       const digits = f.phone.replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
-      if (!/^[6-9]\d{9}$/.test(digits)) throw new Error("INVALID_PHONE");
+      if (!(TEST_NUMBERS ? /^[5-9]\d{9}$/ : /^[6-9]\d{9}$/).test(digits)) throw new Error("INVALID_PHONE");
       if (!f.name.trim()) throw new Error("Enter their name");
       return partner.addTeamMember(storeId, digits, f.name.trim());
     },

@@ -25,6 +25,8 @@ export const appEnv = (sys, st) => {
     NEXT_PUBLIC_ONLINE_PAYMENTS: f.onlinePayments ? "on" : "off",
     NEXT_PUBLIC_MAPS_PROVIDER: f.olaMaps ? "ola" : "osm",
     NEXT_PUBLIC_OLA_MAPS_API_KEY: S.OLA_MAPS_API_KEY ?? "",
+    // The test system only: its test sets' fake numbers (5-series) can log in.
+    NEXT_PUBLIC_TEST_NUMBERS: profile.testNumbers ? "on" : "off",
     NEXT_DIST_DIR: profile.distDir,
     // The website's /download page serves the APKs from here, under the system's own names (publish-app puts them there).
     RATION_APPS_DIR: profile.dirs.apps,
