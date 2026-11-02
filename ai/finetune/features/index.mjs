@@ -14,8 +14,10 @@ import adminThemes from "./admin_themes.mjs";
 import askData from "./ask_data.mjs";
 import assistant from "./assistant.mjs";
 import listToCart from "./list_to_cart.mjs";
+import packerCommand from "./packer_command.mjs";
 import reportDigest from "./report_digest.mjs";
+import riderCommand from "./rider_command.mjs";
 import smartSearch from "./smart_search.mjs";
 import supportReplyDraft from "./support_reply_draft.mjs";
 
-export const FEATURES = [assistant, smartSearch, listToCart, supportReplyDraft, askData, reportDigest, adminIntents, adminSummary, adminThemes, adminDrafts];
+export const FEATURES = [assistant, smartSearch, listToCart, supportReplyDraft, askData, reportDigest, adminIntents, adminSummary, adminThemes, adminDrafts, packerCommand, riderCommand];

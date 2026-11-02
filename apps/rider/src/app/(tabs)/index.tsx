@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, Swi
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OrderTile } from "@/components/OrderTile";
+import { TodayCard } from "@/components/TodayCard";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { riderApi } from "@/lib/api";
@@ -102,6 +103,7 @@ export default function DeliveriesScreen() {
             </View>
           ))}
         </View>
+        <TodayCard refreshKey={active.dataUpdatedAt} />
         <Typography variant="heading" style={{ marginTop: spacing.lg, marginBottom: spacing.sm }} accessibilityRole="header">Your deliveries</Typography>
         {active.isLoading ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />

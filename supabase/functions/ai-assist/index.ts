@@ -21,6 +21,8 @@
  *   { feature: "admin_assistant", text?, image?, document?, purchase_order_id?, supplier? }   the Business Console's assistant (admin.ts):
  *     intent + topic + slots by the AI; answers, drafts and suggestions from RATION's read functions. Suggestions with their own
  *     owner and budget are recorded under admin_reorder, admin_pricing, admin_documents or bill_reader.
+ *   { feature: "packer_assistant", action: "command" | "substitutes" | "stock_check", ... }   the packer's assistant (ops.ts)
+ *   { feature: "rider_assistant", action: "command", text, lang? }                             the rider's assistant (ops.ts)
  *
  * Each feature has a mode in the AI feature register (off / admins only / on), a monthly budget, a
  * daily allowance per person, and a route: the providers it tries in order (providers.ts). Photos
@@ -36,6 +38,7 @@ import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.t
 import { requireUser } from "../_shared/supabase.ts";
 import { adminAssistant } from "./admin.ts";
 import { askData } from "./ask_data.ts";
+import { packerAssistant, riderAssistant } from "./ops.ts";
 import {
   ask,
   type Attempt,
@@ -60,7 +63,7 @@ import { hasIndicScript, type Json, redact } from "./util.ts";
 
 const SERVICE_VERSION = "ai-assist 5";
 
-type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search" | "admin_assistant";
+type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search" | "admin_assistant" | "packer_assistant" | "rider_assistant";
 type Begin = (feature: string) => Promise<{ providers: Provider[]; skipped: Attempt[] }>;
 type Ctx = { db: SupabaseClient; providers: Provider[]; skipped: Attempt[]; body: Json; begin: Begin };
 
@@ -228,6 +231,8 @@ const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome>> = {
   smart_search: shop(smartSearch),
   photo_search: shop(photoSearch),
   admin_assistant: ({ db, providers, skipped, body, begin }: Ctx) => adminAssistant({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body, begin, today: today() }),
+  packer_assistant: shop(packerAssistant),
+  rider_assistant: shop(riderAssistant),
 };
 
 /** Which providers are set up here (for the AI features page). */

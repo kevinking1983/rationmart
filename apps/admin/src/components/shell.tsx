@@ -43,6 +43,7 @@ const CONSOLE_NAV: NavGroup[] = [
     items: [
       ["/ops/photo-orders", "Photo orders"],
       ["/ops/cash", "Cash and UPI"],
+      ["/ops/packing", "Packing"],
     ],
   },
 ];
@@ -58,6 +59,7 @@ const STAFF_NAV: NavGroup[] = [
       ["/ops/cash", "Cash and UPI"],
       ["/store-support", "Store support"],
       ["/assistant", "Assistant (AI)"],
+      ["/ops/packing", "Packing"],
     ],
   },
 ];

@@ -732,3 +732,54 @@ budget, route (the local model is fine for English requests; photos need Gemini 
 **Admins only**; try it; **On** also opens it to store staff and support within their role. Check the
 models first: `FEATURE=admin` with `ai-assist/eval.ts` (section 18) prints how often each intent and
 topic was read right, in English and in Hindi-English and Telugu-English.
+
+## 23. Packer and rider assistants (the AI reads a command; the person confirms)
+
+Two AI features, both **Off** until switched on in AI features: **Packer assistant** (`packer_assistant`)
+and **Rider assistant** (`rider_assistant`), migration 0058, code in `supabase/functions/ai-assist/ops.ts`.
+The AI only reads a short spoken or typed command (`PACKER_SCHEMA`, `RIDER_SCHEMA` in `prompts.ts`); fixed
+rules (`ops_rules.ts`, the same file as `packages/api/src/opsRules.ts`) read the common phrases first in
+English, Hindi-English, Telugu-English and the 12 app languages' own scripts, so most commands use no AI at all.
+Nothing changes until the person confirms on a card; then the normal function runs as them.
+
+**Packer assistant** (Console > **Packing**, or an order's page while it is placed, accepted or packing; store
+staff see only their own locations):
+
+| What | Where it comes from | What a confirmation runs |
+|---|---|---|
+| Picking list read aloud: item, rack, quantity, the batch to take first | `packer_pick_list` (database; the same batch order the stock register uses: first to expire first, batches that would break the freshness promise last) | — |
+| "next", "previous", "repeat" | rules or AI | nothing changes |
+| "done" | rules or AI | ticks the item on this computer (RATION keeps no per-item pick record) |
+| "order ready", "start packing" | rules or AI | Mark Packing / Ready (`staff_advance_order`) |
+| "can't find" | rules or AI | `report_pick_failure` (goes to Stock checks; stock does not change) |
+| "out of stock" | rules or AI | **Substitutes** (labelled AI, Accept / Reject): the customer's choice first, as before; then similar items in stock (same category, a name word in common), which need "The customer agreed on the phone". Accept runs `staff_substitute_item` |
+| "only 2 here" (a count) | rules or AI | **Stock check** (labelled AI, Accept / Edit / Reject): when the count differs from what RATION expects on the shelf (stock less units packed for other orders), Accept sends a store ticket "Stock shown is wrong" (`create_store_ticket`); the stock left then goes the 0052 way (agent records it, an admin approves) |
+
+**Rider assistant** (delivery app, an order's screen; needs the new app build with the microphone):
+
+| Command | Card, then |
+|---|---|
+| "picked up" (at the store, order ready) | `rider_advance_order` → picked up |
+| "on my way"; "reached" after pickup | `rider_advance_order` → out for delivery |
+| "reached" at the door | nothing changes; the amount to collect is read out |
+| "mark delivered, cash" / "UPI" | `rider_complete_delivery` with cash or UPI (asked when not said) |
+| "customer not answering" | the call and message script in the customer's language (fixed sentences for all 12 languages; the language is guessed from the delivery city and can be changed), Call / Message / WhatsApp buttons, then **Ask support (failed delivery)**: `rider_ask_failed_delivery` opens one urgent ticket on the order (category "The delivery partner could not reach me", the rider's note for agents only); support calls the customer and files **Failed delivery** if needed, an admin approves it (section 17). The order does not change from the app |
+| "next stop", "cash today" | read aloud from `rider_next_stop` and `rider_cash_today` (no AI) |
+| "call the customer", "directions" | the phone's dialer or maps |
+
+The Deliveries tab also shows the next stop and today's cash (collected by cash and UPI, still to collect,
+handed over, in hand; India's day) for every rider, with or without the AI feature.
+
+Privacy: only the words said reach a model (phone numbers removed, at most 300 characters); never an
+address, a name, a phone number or the order's contents. The next-stop summary (area = the address's
+second line or the city, items, payment, cash, the customer's note) and the call script are fixed
+sentences in the app, read by the phone's own voice. Every AI reading and every suggestion is recorded
+(AI features > the feature's records), with the person's decision and what it did.
+
+Switching on: AI features > **Packer assistant** / **Rider assistant**: owner, budget (US$5 a month each to
+start; the rules answer most commands for free), route (the local model is fine for English; Indian
+languages skip it when Gemini or Claude is on the route), **Admins only** to try the packer side (riders are
+not admins, so the rider side needs **On**). Check the models first: `FEATURE=packer` or `FEATURE=rider` with
+`ai-assist/eval.ts` (section 18) prints how often each command was read right. The rider app's microphone and
+voice need a new build (`expo-speech`, `expo-speech-recognition`, microphone permission); older builds show
+the buttons and the typed command only.

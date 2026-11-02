@@ -98,9 +98,10 @@ def cells() -> list[tuple[str, str, dict]]:
             EPOCHS = 1                          # passes over the training examples (1 or 2)
             TRAIN_EXAMPLES = "auto"             # all features together. "auto": 1000 on a free T4 (it trains slowly there), all on faster GPUs; or a number
             TRAIN_MIX = {                       # share of the training examples per feature; a feature not listed gets 0.1
-                "assistant": 0.34, "smart_search": 0.07, "list_to_cart": 0.07, "support_reply_draft": 0.09,
+                "assistant": 0.30, "smart_search": 0.07, "list_to_cart": 0.07, "support_reply_draft": 0.09,
                 "ask_data": 0.07, "report_digest": 0.09,
                 "admin_intents": 0.15, "admin_summary": 0.06, "admin_themes": 0.02, "admin_drafts": 0.04,
+                "packer_command": 0.02, "rider_command": 0.02,
             }
             MAX_TRAINING_MINUTES = 150          # training stops after this long and keeps what it learned
             LOAD_IN_4BIT = False                # Unsloth advises 16-bit LoRA for Qwen 3.5; True only if the GPU runs out of memory

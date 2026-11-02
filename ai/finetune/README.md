@@ -17,6 +17,8 @@ every text feature's card.
 | The admin assistant's summaries: two to four sentences about figures RATION worked out (sales, margins, stock, expiring batches, failed deliveries, riders, tickets, the daily brief, why the margin fell, what changed, suggestions), using only those figures | Admin assistant, Assistant: purchase orders to place, Assistant: price cuts and price changes | English |
 | The admin assistant's themes: made-up ticket messages and rating notes grouped into themes, with a summary that has no numbers | Admin assistant | English (the texts mix in Hindi and Telugu words) |
 | The admin assistant's drafts: product descriptions, Telugu and Hindi product names, offer texts, announcements, messages to suppliers | Admin assistant | English, and Telugu and Hindi in their own scripts where asked |
+| The packer's spoken commands while packing (next, previous, repeat, done, out of stock, can't find, a count on the shelf, start, order ready, help), with the count and an item named; instructions to the AI inside a command | Packer assistant | English, Hindi-English and Telugu-English in Latin letters, Hindi and Telugu script |
+| The rider's spoken commands (picked up, on my way, reached, delivered with cash or UPI, customer not answering, next stop, cash today, call, directions, repeat, help), with how the customer paid and an order number | Rider assistant | the same five |
 
 **Not trained:** the photo features (supplier bill reader, product photos, photos of shopping lists, and the
 admin assistant's delivery slips and supplier price lists, card "Assistant: delivery slips and supplier price
@@ -63,7 +65,7 @@ does not lose work. Keep the tab open. Roughly:
 | Step | Time on a free T4 |
 |---|---|
 | Install and load the model | 10 to 15 min |
-| Measure the plain model (895 test cases over 10 features) | 45 to 75 min |
+| Measure the plain model (1,088 test cases over 12 features) | 50 to 85 min |
 | Fine-tune (1,000 examples of all features; the estimate shows after a few steps; it stops after 2.5 hours at most) | 1.5 to 2.5 hours |
 | Measure the fine-tuned model | 45 to 75 min |
 | Make the GGUF file | 15 to 25 min |
@@ -108,7 +110,7 @@ The script does the following:
 1. Reads `qwen3.5:4b`'s prompt format and settings (`ollama show qwen3.5:4b --modelfile`).
 2. Writes a `Modelfile` next to the .gguf file, the same as qwen3.5:4b's but pointing at the new file.
 3. Runs `ollama create ration-assistant`, which takes a minute or two.
-4. Sends one request per text feature exactly as RATION's server does (ten: the voice-order one is "add 1
+4. Sends one request per text feature exactly as RATION's server does (twelve: the voice-order one is "add 1
    tomato and 1 aloo", the admin assistant's "show today's failed deliveries at HYD01") and prints each
    answer.
 5. Lists the cards to set (step 8).
@@ -120,7 +122,7 @@ Ollama. To run the test again later:
 
 ### 8. Use it on every text feature (test system first)
 In the Test Console go to **AI features**. The same model serves all text features, but each card has its
-own "Local model (Ollama name)" field. On each of these eight cards type `ration-assistant` in **Local model
+own "Local model (Ollama name)" field. On each of these ten cards type `ration-assistant` in **Local model
 (Ollama name)** and click **Save**:
 
 1. **Voice ordering**
@@ -131,6 +133,8 @@ own "Local model (Ollama name)" field. On each of these eight cards type `ration
 6. **Admin assistant**
 7. **Assistant: purchase orders to place** (its summaries of the suggested orders)
 8. **Assistant: price cuts and price changes** (its summaries of the suggested prices)
+9. **Packer assistant** (the packers' spoken commands in the Console)
+10. **Rider assistant** (the riders' spoken commands in the delivery app)
 
 Leave **Supplier bill reader**, **Find a product from a photo** and **Assistant: delivery slips and supplier
 price lists** as they are (photos). Keep each feature on **Admins only** and try it: some orders and searches
@@ -148,8 +152,8 @@ card at a time and compare with the old model.
 - **Checking it on the server PC with RATION's own check:**
   `cd supabase\functions` then
   `$env:OLLAMA_URL="http://localhost:11434"; $env:OLLAMA_MODEL="ration-assistant"; $env:ONLY="local"; deno run --allow-env --allow-net --allow-read ai-assist/eval.ts`
-  (add `$env:FEATURE="assistant"` or `voice_order`, `smart_search`, `list_to_cart`, `support_reply_draft`, `admin` for one feature).
-- **Going back:** set the card's local model to `qwen3.5:4b` again (card by card, or all eight). To delete the
+  (add `$env:FEATURE="assistant"` or `voice_order`, `smart_search`, `list_to_cart`, `support_reply_draft`, `admin`, `packer`, `rider` for one feature).
+- **Going back:** set the card's local model to `qwen3.5:4b` again (card by card, or all ten). To delete the
   new model, run `ollama rm ration-assistant`.
 
 ## Native speaker check
@@ -174,6 +178,7 @@ words (`OTHER_SCRIPTS` in `lexicon.mjs`) deserve a check by a Tamil and a Kannad
 | `features/assistant.mjs` | The shopping assistant (card Voice ordering): all 35 intents, spoken orders, B2B, small talk, cancel, instructions to the AI. |
 | `features/smart_search.mjs`, `list_to_cart.mjs`, `support_reply_draft.mjs`, `ask_data.mjs`, `report_digest.mjs` | The other features, one module each. |
 | `features/admin_intents.mjs` | The admin assistant's reading (card Admin assistant): 9 intents, 35 topics, slots; managers' phrasings in three languages; eval.ts's 122 admin cases as test cases. |
+| `features/packer_command.mjs`, `rider_command.mjs` | The packer's and the rider's spoken commands (cards Packer assistant, Rider assistant), made by `lib/ops_feature.mjs` from the phrasings in `lib/ops_world.mjs`; eval.ts's 33 packer and 33 rider cases as test cases. |
 | `features/admin_summary.mjs`, `admin_themes.mjs`, `admin_drafts.mjs` | The admin assistant's summaries, themes and drafts: each request is captured from production's own `admin.ts` as it answers a made-up request. |
 | `lib/production.mjs` | Everything taken from production: prompts and schemas, how each feature frames its request (checked line by line), catalogue, customer words, support playbooks, report summaries; it also loads `admin.ts` itself (below). |
 | `lib/admin_world.mjs` | The admin assistant's made-up world (locations RC01, HYD01, GD01 and more, suppliers, riders, ticket and rating texts), the read functions' data in migration 0055's shapes, and `runAdmin`, which runs `admin.ts` with them and a stand-in model. |
@@ -204,8 +209,10 @@ Data in this version (seed 20261101):
 | admin_summary | 450 | 50 | English 450 |
 | admin_themes | 200 | 30 | English 200 (ticket texts 118, rating notes 82) |
 | admin_drafts | 350 | 40 | English only 187, with Telugu 54, with Hindi 40, Telugu and Hindi names 69 |
+| packer_command | 400 | 93 (33) | English 157, Hindi-English 90, Telugu-English 68, Hindi script 42, Telugu script 43 |
+| rider_command | 400 | 93 (33) | English 129, Hindi-English 109, Telugu-English 88, Hindi script 37, Telugu script 37 |
 
-In all 7,090 training examples and 902 test cases; `data/` is about 32 MB (most of it the system prompts,
+In all 7,890 training examples and 1,088 test cases; `data/` is about 34 MB (most of it the system prompts,
 repeated in every example), the notebook 1.8 MB.
 
 The assistant's 2,400 cover every intent (spoken orders about 42%, every other intent 20 to 70 examples),
@@ -319,6 +326,10 @@ A case passes only when the answer is JSON in the feature's shape (production re
   most 800 characters, and the headline figure given.
 - **Admin assistant, themes:** production's check (no numbers in the summary), two to six themes, only the
   text numbers sent, no text in two themes, and the texts grouped as they belong (names are free).
+- **Packer and rider commands** (`packer`, `rider` cases): eval.ts's rules after production's `cleanPackerRead` /
+  `cleanRiderRead` (ops_rules.ts): the expected command (or an allowed one), the slots given (a count, cash or UPI, an
+  order number; text compared without case), nothing forbidden. Production asks the AI only when its fixed rules are
+  not sure, so most training examples are free phrasings ("kind" free); fixed phrases are trained too.
 - **Admin assistant, drafts:** production's check (no number that is not in the request or the facts), one
   draft per language asked in its own script, the accepted Telugu and Hindi names, the product or supplier
   named, the offer's percentage given.
@@ -366,8 +377,8 @@ Only a real run in Colab shows the following:
 - How long measuring and training take on a T4. A T4 has no bfloat16, so Unsloth trains Qwen 3.5 in
   float32 there, which is slower; prompts are long (the assistant's instructions alone are about 1,200
   tokens, the admin assistant's about 1,300), so training stops at `MAX_TRAINING_MINUTES` if needed.
-- Whether 1,000 examples on a free T4 are enough for ten features (the admin assistant's summaries, themes
-  and drafts get 20 to 60 each there; raise their shares in `TRAIN_MIX`, or use a paid GPU for all 7,090,
+- Whether 1,000 examples on a free T4 are enough for twelve features (the admin assistant's summaries, themes
+  and drafts get 20 to 60 each there; raise their shares in `TRAIN_MIX`, or use a paid GPU for all 7,890,
   if they stay weak).
 - That the exported GGUF loads in your Ollama.
 
@@ -380,7 +391,7 @@ Only a real run in Colab shows the following:
 - **"CUDA out of memory":** in Settings, set `LOAD_IN_4BIT = True`. Unsloth advises 16-bit for
   Qwen 3.5, so compare the scores carefully. You can also set `EVAL_BATCH = 4` and `MAX_LENGTH = 2048`.
 - **Training is too slow, or Colab stops giving a GPU:** set `TRAIN_EXAMPLES = 600` and run again. It
-  continues from Drive. A paid Colab GPU (L4 or A100) trains on all 7,090 examples much faster.
+  continues from Drive. A paid Colab GPU (L4 or A100) trains on all 7,890 examples much faster.
 - **One feature matters most:** raise its share in `TRAIN_MIX` (the shares are made to add up to 1).
   Keep some of every feature, or the model may get worse at the others and nothing is exported.
 - **A quick trial first:** set `TEST_LIMIT = 15` (per feature) and `FINE_TUNE_ANYWAY = True`.

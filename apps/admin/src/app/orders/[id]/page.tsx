@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Fragment, useState } from "react";
 
+import { useAiFeature } from "@/components/ai";
+import { PackerAssistant } from "@/components/packer-assistant";
 import { SubstitutePanel, prefText } from "@/components/substitute";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
 import { ExtensionOrderPanel } from "@/extension";
@@ -58,6 +60,8 @@ export default function AdminOrderPage() {
     },
     enabled: canAct && packing,
   });
+  // The packer's assistant (AI feature packer_assistant): shown while packing, to staff who can act, when the feature is open to them.
+  const packerAssistant = useAiFeature("packer_assistant");
   const [reported, setReported] = useState<Record<string, boolean>>({});
   const [replacing, setReplacing] = useState<string | null>(null);
   const cantFind = useMutation({
@@ -95,6 +99,7 @@ export default function AdminOrderPage() {
             {failed.data.note ? <p className="text-muted">“{failed.data.note}”</p> : null}
           </div>
         ) : null}
+        {packing && canAct && packerAssistant ? <PackerAssistant orderId={id} status={o.status as OrderStatus} onChanged={refresh} /> : null}
         <Card title="Items">
           <ul className="divide-y divide-divider text-sm">
             {(o.order_items as { id: string; product_id: string; name: string; unit_label: string; quantity: number; line_total: number }[])

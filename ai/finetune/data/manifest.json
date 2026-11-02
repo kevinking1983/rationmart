@@ -1913,11 +1913,284 @@
         "draft_hi": "English and Hindi",
         "draft_te_hi": "Telugu and Hindi names"
       }
+    },
+    "packer_command": {
+      "label": "Packer assistant: the packer's command",
+      "card": "Packer assistant",
+      "production_feature": "packer_assistant",
+      "scorer": "packer",
+      "max_tokens": 600,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "next",
+              "previous",
+              "repeat",
+              "done",
+              "out_of_stock",
+              "cant_find",
+              "count",
+              "start",
+              "ready",
+              "help",
+              "unknown"
+            ]
+          },
+          "slots": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "item": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "count",
+              "item"
+            ],
+            "additionalProperties": false
+          },
+          "unclear": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent",
+          "slots",
+          "unclear"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 400,
+        "test": 93,
+        "test_from_evals": 33
+      },
+      "train_by_group": {
+        "en": 157,
+        "hi_deva": 42,
+        "te_latn": 68,
+        "te_telu": 43,
+        "hi_latn": 90
+      },
+      "test_by_group": {
+        "en": 34,
+        "hi_latn": 22,
+        "te_latn": 26,
+        "te_telu": 6,
+        "hi_deva": 5
+      },
+      "train_by_kind": {
+        "fixed_phrase": 271,
+        "free": 115,
+        "injection": 14
+      },
+      "test_by_kind": {
+        "eval": 33,
+        "fixed_phrase": 41,
+        "free": 16,
+        "injection": 3
+      },
+      "train_by_intent": {
+        "repeat": 19,
+        "out_of_stock": 52,
+        "ready": 29,
+        "done": 60,
+        "count": 87,
+        "cant_find": 45,
+        "next": 38,
+        "help": 13,
+        "unknown": 18,
+        "previous": 19,
+        "start": 20
+      },
+      "test_by_intent": {
+        "next": 13,
+        "previous": 6,
+        "repeat": 7,
+        "done": 6,
+        "out_of_stock": 8,
+        "cant_find": 11,
+        "count": 13,
+        "start": 10,
+        "ready": 8,
+        "help": 6,
+        "unknown": 5
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)",
+        "hi_deva": "Hindi (Devanagari)",
+        "te_telu": "Telugu (Telugu script)"
+      }
+    },
+    "rider_command": {
+      "label": "Rider assistant: the rider's command",
+      "card": "Rider assistant",
+      "production_feature": "rider_assistant",
+      "scorer": "rider",
+      "max_tokens": 600,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "picked_up",
+              "start_delivery",
+              "reached",
+              "delivered",
+              "not_answering",
+              "next_stop",
+              "cash_today",
+              "call_customer",
+              "navigate",
+              "repeat",
+              "help",
+              "unknown"
+            ]
+          },
+          "slots": {
+            "type": "object",
+            "properties": {
+              "collected_via": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "upi"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "order_number": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "collected_via",
+              "order_number"
+            ],
+            "additionalProperties": false
+          },
+          "unclear": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "intent",
+          "slots",
+          "unclear"
+        ],
+        "additionalProperties": false
+      },
+      "counts": {
+        "train": 400,
+        "test": 93,
+        "test_from_evals": 33
+      },
+      "train_by_group": {
+        "te_latn": 88,
+        "hi_latn": 109,
+        "en": 129,
+        "te_telu": 37,
+        "hi_deva": 37
+      },
+      "test_by_group": {
+        "en": 37,
+        "hi_latn": 22,
+        "te_latn": 22,
+        "te_telu": 8,
+        "hi_deva": 4
+      },
+      "train_by_kind": {
+        "fixed_phrase": 249,
+        "injection": 16,
+        "free": 135
+      },
+      "test_by_kind": {
+        "eval": 33,
+        "free": 34,
+        "fixed_phrase": 22,
+        "injection": 4
+      },
+      "train_by_intent": {
+        "call_customer": 18,
+        "picked_up": 48,
+        "start_delivery": 35,
+        "delivered": 81,
+        "navigate": 21,
+        "not_answering": 47,
+        "next_stop": 33,
+        "repeat": 17,
+        "cash_today": 35,
+        "reached": 34,
+        "unknown": 20,
+        "help": 11
+      },
+      "test_by_intent": {
+        "picked_up": 8,
+        "start_delivery": 8,
+        "reached": 7,
+        "delivered": 12,
+        "not_answering": 12,
+        "next_stop": 9,
+        "cash_today": 4,
+        "call_customer": 8,
+        "navigate": 6,
+        "repeat": 8,
+        "help": 6,
+        "unknown": 5
+      },
+      "groups": {
+        "en": "English",
+        "hi_latn": "Hindi-English (Latin letters)",
+        "te_latn": "Telugu-English (Latin letters)",
+        "hi_deva": "Hindi (Devanagari)",
+        "te_telu": "Telugu (Telugu script)"
+      }
     }
   },
   "counts": {
-    "train": 7090,
-    "test": 902,
+    "train": 7890,
+    "test": 1088,
     "review_samples": 120
   },
   "group_labels": {
@@ -2025,9 +2298,25 @@
       "sha256": "602ce24afed59dd6811be03d85ce11a51fb12129aef3228ef103b0b02e7708f7",
       "bytes": 98017
     },
+    "packer_command/train.jsonl": {
+      "sha256": "7af665c0cd1d49128f52eab774e7a1688286c6d1bad6c77d9bdfb8ceabc5c93d",
+      "bytes": 842711
+    },
+    "packer_command/test.jsonl": {
+      "sha256": "a0fea6af7245eacb8740b7f91e947af1840e9b1f52bd3086aa1cadfc4b4db9e9",
+      "bytes": 206294
+    },
+    "rider_command/train.jsonl": {
+      "sha256": "cf64b1ce0bf1e9b1e6647bc7a78d0059ffe8bb33eebd97f8eb236272df548547",
+      "bytes": 882646
+    },
+    "rider_command/test.jsonl": {
+      "sha256": "c4c123899d174339d5db3c8426655fe5b34babfb030321fc9a8402f7789444ca",
+      "bytes": 215895
+    },
     "samples_for_review.csv": {
-      "sha256": "fc2d7a8b4eac0c77d21a5ba5cec35321b8f2bc80a81aa9fdfbdd3edc63f1f17a",
-      "bytes": 32039
+      "sha256": "a8813829f7140f697a68e6bb2464fb9ea589729637ecddbe365059a7bd1d4193",
+      "bytes": 29500
     }
   }
 }

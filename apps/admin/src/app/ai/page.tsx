@@ -23,6 +23,8 @@ const ROUTE_HINT: Record<AiFeature, string> = {
   admin_reorder: "Purchase orders the assistant suggests (from the reorder formula). Accept creates a draft purchase order as the person who accepts.",
   admin_pricing: "Price cuts near expiry and price changes the assistant suggests. Accept sets the price through Inventory's own action.",
   admin_documents: "Photos of delivery slips and supplier price lists: needs a provider that reads images (Gemini or Claude). A person checks every line before Accept.",
+  packer_assistant: "Packers' short commands (\"next\", \"done\", \"out of stock\") in English and Indian languages: fixed rules read most of them without any AI; the local model is fine for English, Indian languages skip it when a stronger provider is set up. Substitutes and stock checks come from RATION's data; the packer accepts each.",
+  rider_assistant: "Riders' short commands (\"picked up\", \"mark delivered, cash\", \"customer not answering\"): fixed rules read most of them without any AI. Every action is confirmed on a card in the delivery app. The next stop and the call script are fixed sentences, never sent to an AI.",
 };
 
 /** Which providers the server has, from the AI service itself. */

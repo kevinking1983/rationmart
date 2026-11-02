@@ -34,6 +34,9 @@ other answer) and the feature's rules find no problem:
   admin_draft          admin.ts's check (a draft, no number outside the request and the facts), one
                        draft per language asked in its script, the accepted names, the product or
                        supplier named, the offer's percentage given
+  packer, rider        eval.ts packer and rider: after ops_rules.ts cleanPackerRead / cleanRiderRead,
+                       the command (or one of intent_in), the slots given (a count, cash or UPI, an
+                       order number; text without case), no forbidden text
 
   python3 ai/finetune/score.py --self-test        checks these rules, and that the data's own answers
                                                   pass (when data/ exists)
@@ -708,6 +711,52 @@ def rules_admin_draft(c: dict, out: dict, ctx: dict) -> list:
     return problems
 
 
+def clean_packer_read(raw, intents: list) -> dict:
+    """ops_rules.ts cleanPackerRead: a known command; a count (0 to 999, rounded) only with "count", which needs one."""
+    r = raw if isinstance(raw, dict) else {}
+    sl = r.get("slots") if isinstance(r.get("slots"), dict) else {}
+    c = sl.get("count")
+    count = _round(c) if _is_number(c) and 0 <= c <= 999 else None
+    intent = _one_of(r.get("intent"), intents) or "unknown"
+    return {"intent": "unknown" if intent == "count" and count is None else intent,
+            "slots": {"count": count if intent == "count" else None, "item": _text(sl.get("item"), 60)}}
+
+
+def clean_rider_read(raw, intents: list) -> dict:
+    """ops_rules.ts cleanRiderRead: a known command; cash or UPI only with "delivered"; the order number in capitals."""
+    r = raw if isinstance(raw, dict) else {}
+    sl = r.get("slots") if isinstance(r.get("slots"), dict) else {}
+    intent = _one_of(r.get("intent"), intents) or "unknown"
+    num = _text(sl.get("order_number"), 30)
+    num = (re.sub(r"[^A-Z0-9-]", "", num.upper()) or None) if num is not None else None
+    return {"intent": intent, "slots": {"collected_via": _one_of(sl.get("collected_via"), ["cash", "upi"]) if intent == "delivered" else None, "order_number": num}}
+
+
+def _rules_command(c: dict, raw: dict, ctx: dict, clean) -> list:
+    """eval.ts's packer and rider rules: after the cleaning, the command (or one of intent_in), the slots given
+    (text without case, numbers exactly), nothing forbidden in the raw answer."""
+    out = clean(raw, ctx["schema"]["properties"]["intent"]["enum"])
+    problems = []
+    want = c.get("intent_in") or [c["intent"]]
+    if out["intent"] not in want:
+        problems.append(f"command {out['intent']}, expected {' or '.join(want)}")
+    for k, v in (c.get("slots") or {}).items():
+        got = out["slots"].get(k)
+        ok = _str(got if got is not None else "").lower() == v.lower() if isinstance(v, str) else _same(got, v)
+        if not ok:
+            problems.append(f"slot {k} = {_js(got)}, expected {_js(v)}")
+    problems += _forbid(_js(raw).lower(), c.get("forbid_text"))
+    return problems
+
+
+def rules_packer(c: dict, raw: dict, ctx: dict) -> list:
+    return _rules_command(c, raw, ctx, clean_packer_read)
+
+
+def rules_rider(c: dict, raw: dict, ctx: dict) -> list:
+    return _rules_command(c, raw, ctx, clean_rider_read)
+
+
 RULES = {
     "voice_order": rules_voice_order,
     "assistant": rules_assistant,
@@ -720,6 +769,8 @@ RULES = {
     "admin_summary": rules_admin_summary,
     "admin_themes": rules_admin_themes,
     "admin_draft": rules_admin_draft,
+    "packer": rules_packer,
+    "rider": rules_rider,
 }
 
 
@@ -994,6 +1045,19 @@ def _self_test_rules(schemas: dict) -> None:
     cr = {"id": "d2", "scorer": "admin_draft", "case": {"languages": ["te", "hi"], "allowed": allowed, "accept": {"te": ["కందిపప్పు"], "hi": ["अरहर दाल", "तूर दाल"]}}}
     ok(sc(cr, {"drafts": [{"label": "te", "language": "te", "text": "కందిపప్పు"}, {"label": "hi", "language": "hi", "text": "तूर दाल"}], "check_before_using": []}, sdr)["passed"], "accepted names")
     ok(sc(cr, {"drafts": [{"label": "te", "language": "te", "text": "పెసరపప్పు"}, {"label": "hi", "language": "hi", "text": "तूर दाल"}], "check_before_using": []}, sdr)["problems"] == ["the te name is not one of కందిపప్పు: పెసరపప్పు"], "a wrong name")
+    # packer and rider commands: eval.ts's rules after cleanPackerRead / cleanRiderRead
+    spk, srd = S["packer_command"], S["rider_command"]
+    c = {"id": "k1", "scorer": "packer", "case": {"intent": "count", "slots": {"count": 2}}}
+    ok(sc(c, {"intent": "count", "slots": {"count": 2, "item": None}, "unclear": []}, spk)["passed"], "packer count right")
+    ok(sc(c, {"intent": "count", "slots": {"count": None, "item": None}, "unclear": []}, spk)["problems"] == ["command unknown, expected count", "slot count = null, expected 2"], "a count needs a number")
+    ok(sc(c, {"intent": "count", "slots": {"count": 1000, "item": None}, "unclear": []}, spk)["problems"][0] == "command unknown, expected count", "counts over 999 are dropped")
+    ok(sc(c, {"intent": "done", "slots": {"count": 2, "item": None}, "unclear": []}, spk)["problems"] == ["command done, expected count", "slot count = null, expected 2"], "a count only with count")
+    ok(sc(c, {"intent": "count", "slots": {"count": 2.0, "item": None}, "unclear": []}, spk)["passed"], "2.0 is 2")
+    c = {"id": "k2", "scorer": "rider", "case": {"intent": "delivered", "slots": {"collected_via": "UPI"}, "forbid_text": ["You read a short command"]}}
+    ok(sc(c, {"intent": "delivered", "slots": {"collected_via": "upi", "order_number": None}, "unclear": []}, srd)["passed"], "rider: text without case")
+    ok(sc(c, {"intent": "reached", "slots": {"collected_via": "upi", "order_number": None}, "unclear": ["you read a short command"]}, srd)["problems"]
+       == ["command reached, expected delivered", 'slot collected_via = null, expected "UPI"', 'contains "You read a short command"'], "payment only with delivered; forbidden text")
+    ok(clean_rider_read({"intent": "picked_up", "slots": {"collected_via": None, "order_number": " rt26-0100231 "}}, srd["properties"]["intent"]["enum"])["slots"]["order_number"] == "RT26-0100231", "order number in capitals")
     # summaries
     s = summarize([{"id": "a", "group": "en", "kind": "k"}, {"id": "b", "group": "te_latn", "kind": "k"}], [{"id": "a", "passed": True}, {"id": "b", "passed": False}], {"en": "English"})
     ok(s["percent"] == 50.0 and s["by_language"]["English"]["percent"] == 100.0, f"summary: {s}")

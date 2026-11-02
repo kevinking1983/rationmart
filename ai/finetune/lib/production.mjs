@@ -75,6 +75,9 @@ export const adminRules = await importTs("admin_rules.ts");
 /** Ask your data (ask_data.ts: fetchReport) and the labels people's names get before a model sees them (names.ts). */
 export const askDataTs = await importTs("ask_data.ts");
 export const names = await importTs("names.ts");
+/** The packer's and the rider's assistants (ops.ts) and their fixed rules and answer cleaning (ops_rules.ts). */
+export const ops = await importTs("ops.ts");
+export const opsRules = await importTs("ops_rules.ts");
 
 const need = (mod, names, file) => {
   for (const n of names) if (mod[n] === undefined) fail(`${file} no longer exports ${n}; update ai/finetune to the new code`);
@@ -84,6 +87,9 @@ need(prompts, ["ADMIN_INTENTS", "ADMIN_TOPICS", "ADMIN_PAGES", "ADMIN_PERIODS", 
 need(admin, ["adminAssistant", "figuresFor", "phrase"], "admin.ts");
 need(askDataTs, ["askData", "fetchReport"], "ask_data.ts");
 need(names, ["NameLabels"], "names.ts");
+need(prompts, ["PACKER_INTENTS", "PACKER_SYSTEM", "PACKER_SCHEMA", "RIDER_INTENTS", "RIDER_SYSTEM", "RIDER_SCHEMA"], "prompts.ts");
+need(ops, ["commandText", "packerAssistant", "riderAssistant"], "ops.ts");
+need(opsRules, ["cleanPackerRead", "cleanRiderRead", "packerRule", "riderRule", "PACKER_COMMANDS", "RIDER_COMMANDS"], "ops_rules.ts");
 need(adminIntents, ["cleanAdminRead", "EMPTY_ADMIN_SLOTS", "TOPIC_INTENT", "periodRange"], "admin_intents.ts");
 need(order, ["LANGUAGES", "UNITS", "cleanItems"], "order.ts");
 need(util, ["redact", "documentNumber", "schemaProblem", "hasIndicScript", "parseJson"], "util.ts");
@@ -227,6 +233,26 @@ export const ADMIN_EVAL_LINES = [
 ];
 requireLines("eval.ts", evalTs, ADMIN_EVAL_LINES, "How eval.ts sends or scores its admin cases (mirrored in score.py)");
 
+// The packer's and the rider's commands (ops.ts): only the words said, cut and redacted, in <said>…</said>.
+requireLines("ops.ts", source("ops.ts"), [
+  'export const commandText = (v: unknown): string => redact(String(v ?? "").slice(0, 300)).replace(/\\s+/g, " ").trim();',
+  "const text = commandText(body.text);",
+  "const res = await route(providers, skipped, (p) => ask<unknown>(p, { system: r.system(LANGUAGES[lang]), text: `<said>\\n${text}\\n</said>` }, r.schema, 600), {",
+  'if (action === "command") return await readCommand(ctx, "packing", PACKER_READER);',
+  'if (action === "command") return await readCommand(ctx, "delivery", RIDER_READER);',
+  "rule: packerRule, clean: cleanPackerRead, system: PACKER_SYSTEM, schema: PACKER_SCHEMA,",
+  "rule: riderRule, clean: cleanRiderRead, system: RIDER_SYSTEM, schema: RIDER_SCHEMA,",
+], "The packer's or the rider's command request (ops.ts)");
+// eval.ts's packer and rider cases: how they are sent and scored (score.py's "packer" and "rider" rules copy these lines).
+export const OPS_EVAL_LINES = [
+  "const raw = await ask<Record<string, unknown>>(p, { system: OPS[kind].system(LANGUAGES[c.lang] ?? \"English\"), text: `<said>\\n${commandText(c.text)}\\n</said>` }, OPS[kind].schema, 600);",
+  "const out = OPS[kind].clean(raw);",
+  "const ok = (c.intent_in ?? [c.intent]).includes(out.intent);",
+  'problems.push(`command ${out.intent}, expected ${(c.intent_in ?? [c.intent]).join(" or ")}`);',
+  'if (typeof v === "string" ? String(got ?? "").toLowerCase() !== v.toLowerCase() : got !== v) problems.push(`slot ${k} = ${JSON.stringify(got)}, expected ${JSON.stringify(v)}`);',
+];
+requireLines("eval.ts", evalTs, OPS_EVAL_LINES, "How eval.ts sends or scores its packer and rider cases (mirrored in score.py)");
+
 // stripWake is in shopping.ts, which imports Deno-only modules: its regular expression is read from the source.
 const wakeMatch = shoppingTs.match(/export const stripWake = \(text: string\) =>\s*text\.replace\(\/(.+)\/([a-z]*), ""\);/);
 if (!wakeMatch) fail("could not find stripWake in shopping.ts");
@@ -274,6 +300,12 @@ export const frame = {
   admin: (said, today, locations) => ({ system: prompts.ADMIN_SYSTEM(today), user: `<request>\n${redact(String(said).slice(0, 800), { locations }).trim()}\n</request>` }),
   /** eval.ts sends the case text redacted (no location codes), with the day it runs on (the kit fixes one: ADMIN_EVAL_TODAY). */
   adminEval: (text, today) => ({ system: prompts.ADMIN_SYSTEM(today), user: `<request>\n${redact(text)}\n</request>` }),
+  /** ops.ts readCommand: what the packer or rider said (commandText: cut, redacted, spaces collapsed) with the app's language. */
+  packer: (said, lang) => ({ system: prompts.PACKER_SYSTEM(LANGUAGES[lang]), user: `<said>\n${ops.commandText(said)}\n</said>` }),
+  rider: (said, lang) => ({ system: prompts.RIDER_SYSTEM(LANGUAGES[lang]), user: `<said>\n${ops.commandText(said)}\n</said>` }),
+  /** eval.ts sends its packer and rider cases the same way (English when the language is unknown). */
+  packerEval: (text, lang) => ({ system: prompts.PACKER_SYSTEM(LANGUAGES[lang] ?? "English"), user: `<said>\n${ops.commandText(text)}\n</said>` }),
+  riderEval: (text, lang) => ({ system: prompts.RIDER_SYSTEM(LANGUAGES[lang] ?? "English"), user: `<said>\n${ops.commandText(text)}\n</said>` }),
 };
 
 /**

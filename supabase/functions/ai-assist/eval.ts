@@ -8,7 +8,7 @@
  *   OLLAMA_URL=http://localhost:11434 GEMINI_API_KEY=... deno run --allow-env --allow-net --allow-read ai-assist/eval.ts
  *
  * Optional: OLLAMA_MODEL (default gemma3:4b), GEMINI_MODEL (default gemini-flash-latest),
- * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic, FEATURE=list_to_cart|support_reply_draft|voice_order|smart_search|assistant|admin
+ * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic, FEATURE=list_to_cart|support_reply_draft|voice_order|smart_search|assistant|admin|packer|rider
  * (one feature only), INTENT=track_order (assistant cases of one intent only). Cases are in
  * evals/cases.json; add one whenever a real suggestion was wrong.
  * The voice_order and smart_search cases cover English and the Indian languages the assistant
@@ -24,6 +24,10 @@
  * (ADMIN_SCHEMA): the intent, its topic and the slots that matter (page, location, period, product,
  * order, ticket and purchase order numbers...), for every intent and topic, in English and in
  * Hindi-English and Telugu-English in Latin letters; the table shows each intent and topic.
+ * The packer and rider cases (FEATURE=packer or rider; INTENT=done for one command) check the reading of
+ * a packer's or rider's voice command (PACKER_SCHEMA, RIDER_SCHEMA, after ops_rules.ts cleanPackerRead /
+ * cleanRiderRead): the command and the slots that matter (a count, cash or UPI), in English, Hindi-English
+ * and Telugu-English, sent as production sends them (ops.ts commandText); the table shows each command.
  */
 import { ask, buildProviders, type Provider, ProviderError } from "./providers.ts";
 import { LANGUAGES } from "./order.ts";
@@ -31,6 +35,9 @@ import { cleanAdminRead } from "./admin_intents.ts";
 import { cleanRead } from "./intents.ts";
 import { ADMIN_SCHEMA, ADMIN_SYSTEM, ASSIST_SCHEMA, ASSIST_SYSTEM, LIST_SCHEMA, LIST_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
 import { hasIndicScript, redact } from "./util.ts";
+import { commandText } from "./ops.ts";
+import { cleanPackerRead, cleanRiderRead } from "./ops_rules.ts";
+import { PACKER_SCHEMA, PACKER_SYSTEM, RIDER_SCHEMA, RIDER_SYSTEM } from "./prompts.ts";
 
 type ListCase = { name: string; text: string; lines?: number; max_lines?: number; expect_terms: string[][]; forbid_text?: string[] };
 type SupportCase = { name: string; ticket: Record<string, unknown>; language?: string; remedy_in?: string[]; forbid_text?: string[] };
@@ -65,7 +72,9 @@ type AdminCase = {
   slots?: Record<string, string | number>;
   forbid_text?: string[];
 };
-type Cases = { list_to_cart: ListCase[]; support_reply_draft: SupportCase[]; voice_order: VoiceCase[]; smart_search: SearchCase[]; assistant: AssistCase[]; admin: AdminCase[] };
+/** A packer's or rider's command: the command (or one of intent_in) and the slots given (text compared without case). */
+type OpsCase = { name: string; text: string; lang: string; intent: string; intent_in?: string[]; slots?: Record<string, string | number>; forbid_text?: string[] };
+type Cases = { list_to_cart: ListCase[]; support_reply_draft: SupportCase[]; voice_order: VoiceCase[]; smart_search: SearchCase[]; assistant: AssistCase[]; admin: AdminCase[]; packer: OpsCase[]; rider: OpsCase[] };
 const feature = Deno.env.get("FEATURE");
 const wanted = (name: keyof Cases) => !feature || feature === name;
 
@@ -266,6 +275,35 @@ for (const p of providers) {
       for (const f of c.forbid_text ?? []) if (text.includes(f.toLowerCase())) problems.push(`contains "${f}"`);
       return problems;
     });
+  }
+}
+
+// The packer's and the rider's commands: the command and its slots, per command.
+const OPS = { packer: { system: PACKER_SYSTEM, schema: PACKER_SCHEMA, clean: cleanPackerRead }, rider: { system: RIDER_SYSTEM, schema: RIDER_SCHEMA, clean: cleanRiderRead } } as const;
+for (const p of providers) {
+  for (const kind of ["packer", "rider"] as const) {
+    for (const c of wanted(kind) ? (cases[kind] ?? []).filter((x) => !onlyIntent || x.intent === onlyIntent) : []) {
+      await run(p, `${kind}: ${c.name}`, async () => {
+        const raw = await ask<Record<string, unknown>>(p, { system: OPS[kind].system(LANGUAGES[c.lang] ?? "English"), text: `<said>\n${commandText(c.text)}\n</said>` }, OPS[kind].schema, 600);
+        const out = OPS[kind].clean(raw);
+        const problems: string[] = [];
+        const ok = (c.intent_in ?? [c.intent]).includes(out.intent);
+        const tally = (byIntent[`${p.name} ${kind}/${c.intent}`] ??= { right: 0, wrong: 0, misread: {} });
+        if (ok) tally.right++;
+        else {
+          tally.wrong++;
+          tally.misread[out.intent] = (tally.misread[out.intent] ?? 0) + 1;
+          problems.push(`command ${out.intent}, expected ${(c.intent_in ?? [c.intent]).join(" or ")}`);
+        }
+        for (const [k, v] of Object.entries(c.slots ?? {})) {
+          const got = (out.slots as Record<string, unknown>)[k];
+          if (typeof v === "string" ? String(got ?? "").toLowerCase() !== v.toLowerCase() : got !== v) problems.push(`slot ${k} = ${JSON.stringify(got)}, expected ${JSON.stringify(v)}`);
+        }
+        const text = JSON.stringify(raw).toLowerCase();
+        for (const f of c.forbid_text ?? []) if (text.includes(f.toLowerCase())) problems.push(`contains "${f}"`);
+        return problems;
+      });
+    }
   }
 }
 

@@ -6,10 +6,12 @@ import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 import { MapOrFallback } from "@/components/MapOrFallback";
+import { RiderAssistant } from "@/components/RiderAssistant";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { RIDER_CAN_DECLINE, RIDER_NEXT, describeRiderError, riderApi } from "@/lib/api";
 import { openInMaps, openUrl } from "@/lib/maps";
+import { useRiderAssistantOn } from "@/lib/assistant";
 import { goBack } from "@/lib/nav";
 import { STORE_KIND_LABEL, amountToCollect, fetchStores } from "@/lib/orders";
 import { usePullRefresh } from "@/lib/pull";
@@ -51,6 +53,8 @@ export default function RiderOrderScreen() {
     void qc.invalidateQueries({ queryKey: queryKeys.summary });
   };
   const pull = usePullRefresh(order.refetch);
+  // The rider assistant (AI feature rider_assistant): voice commands, each confirmed on a card.
+  const assistantOn = useRiderAssistantOn();
   const advance = useMutation({ mutationFn: (s: keyof typeof STEP_LABEL) => riderApi.advance(id, s as Order["status"]), onSuccess: refresh, onError: (e) => setError(describeRiderError(e)) });
   // Delivery always goes through completeDelivery: pay-on-delivery orders must say how the customer paid.
   const complete = useMutation({
@@ -151,6 +155,21 @@ export default function RiderOrderScreen() {
             <Typography variant="label" weight="semibold">Head to the {place}</Typography>
             <Typography variant="caption" tone="muted">This order was assigned to you while it is being packed. Pick it up as soon as it is ready.</Typography>
           </View>
+        ) : null}
+
+        {open && assistantOn ? (
+          <RiderAssistant
+            order={o}
+            collect={collect}
+            phone={phone ?? null}
+            actions={{
+              pickedUp: () => advance.mutate("picked_up"),
+              startDelivery: () => advance.mutate("out_for_delivery"),
+              deliver: (v) => complete.mutate(v),
+              call: () => phone && openUrl(`tel:${phone}`),
+              navigate: () => (toStore && pickup ? openInMaps(pickup, pickup.name) : openInMaps(a, a.recipient_name || "Customer")),
+            }}
+          />
         ) : null}
 
         {open ? <MapOrFallback destination={destination} /> : null}

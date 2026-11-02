@@ -1,0 +1,54 @@
+"use client";
+
+import { STATUS_LABEL } from "@ration/api";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+
+import { useAiFeature } from "@/components/ai";
+import { Badge, Card, Spinner, fmtTime } from "@/components/ui";
+import { admin, qk } from "@/lib/api";
+import { useAuth } from "@/stores/auth";
+
+/**
+ * Orders to pack at the locations this person works at (store staff see only theirs), the earliest
+ * promised first. Each opens the order page, where packing happens: the racks, "can't find", the
+ * substitutes within the customer's choice and, when the AI feature is on, the packer assistant.
+ */
+export default function PackingPage() {
+  const storeId = useAuth((s) => s.storeId);
+  const assistant = useAiFeature("packer_assistant");
+  const orders = useQuery({ queryKey: qk.orders(storeId, true), queryFn: () => admin.orders.list({ storeId: storeId ?? undefined, active: true }), refetchInterval: 20_000 });
+  const toPack = (orders.data ?? [])
+    .filter((o) => ["placed", "accepted", "packing"].includes(o.status))
+    .sort((a, b) => (a.promised_at ?? a.created_at).localeCompare(b.promised_at ?? b.created_at));
+  const now = orders.dataUpdatedAt;
+  return (
+    <div className="max-w-3xl space-y-4">
+      <h1 className="text-2xl font-bold">Packing</h1>
+      <p className="text-sm text-muted">
+        Open an order to pack it: items in rack order, the batch to take first, and what to do when one is out.
+        {assistant ? " The packer assistant (AI) reads the list aloud and takes spoken commands; you confirm every step." : ""}
+      </p>
+      {orders.isLoading ? <Spinner /> : (
+        <Card title={`To pack (${toPack.length})`}>
+          {toPack.length ? (
+            <ul className="divide-y divide-divider text-sm">
+              {toPack.map((o) => {
+                const late = o.promised_at ? new Date(o.promised_at).getTime() < now : false;
+                return (
+                  <li key={o.id} className="flex flex-wrap items-center gap-3 py-2">
+                    <Link href={`/orders/${o.id}`} className="font-bold text-primary">#{o.order_number}</Link>
+                    <Badge value={o.status} label={STATUS_LABEL[o.status]} />
+                    <span className="text-muted">{o.order_items.length} items · {o.order_items.reduce((n, i) => n + i.quantity, 0)} units</span>
+                    <span className={`ml-auto ${late ? "font-semibold text-danger" : "text-muted"}`}>{o.promised_at ? `by ${fmtTime(o.promised_at)}` : fmtTime(o.created_at)}</span>
+                    <Link href={`/orders/${o.id}`} className="font-semibold text-primary">Pack</Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p className="text-sm text-muted">Nothing to pack right now.</p>}
+        </Card>
+      )}
+    </div>
+  );
+}
