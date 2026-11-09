@@ -45,6 +45,40 @@ time, everything works on this computer only. Once it has had its address, produ
 if Tailscale is slow to connect later (no internet yet after a power cut), the website and apps
 stay built for that address and work again by themselves when Tailscale connects.
 
+### Or: the company domain through Cloudflare (rationmart.in)
+
+Instead of the Tailscale address, production can answer on the company domain. The domain's DNS
+must already be on Cloudflare (Active).
+
+1. **dash.cloudflare.com** > **Zero Trust** (left menu). The first time it asks for a team name
+   (e.g. `rationmart`) and a plan: choose **Free**.
+2. **Networks** > **Tunnels** > **Create a tunnel** > **Cloudflared**, name it `rationmart-prod`,
+   **Save**. On the install page pick **Windows** and copy only the long token at the end of the
+   command shown (after `--token` or `service install`). Do **not** run that command: the start
+   runs cloudflared itself.
+3. Open `infra\production\production.env` in Notepad and set, typing the token yourself:
+   ```
+   TUNNEL=cloudflare
+   CLOUDFLARE_TUNNEL_TOKEN=<the token>
+   PROD_WEB_URL=https://rationmart.in
+   PROD_CONSOLE_URL=https://console.rationmart.in
+   PROD_API_URL=https://api.rationmart.in
+   ```
+4. Back in Cloudflare, **Next**, then add three **public hostnames** (each: Service type **HTTP**):
+   | Subdomain | Domain | URL |
+   |---|---|---|
+   | (empty) | rationmart.in | `localhost:3300` (website) |
+   | `console` | rationmart.in | `localhost:3400` (Console 1) |
+   | `api` | rationmart.in | `localhost:56321` (API) |
+5. `www`: **DNS** > **Records** > **Add record**: type `AAAA`, name `www`, IPv6 `100::`, Proxied
+   on. Then **Rules** > **Redirect Rules** > **Create rule** from the template **Redirect from WWW
+   to root**, and deploy it.
+6. Install cloudflared once: `winget install --id Cloudflare.cloudflared`, then start (step 2).
+   Until production runs, the addresses show a Cloudflare error page (1033); that is normal.
+
+Console 2 is never put on the internet. Build the production apps only after this is set: they
+remember the API address.
+
 ## Step 2. Start
 
 ```

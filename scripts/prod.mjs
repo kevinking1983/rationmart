@@ -88,10 +88,14 @@ export const production = defineProfile({
   // Until real SMS (MSG91) works, fixed login codes for named people only (for example the owner):
   // FIXED_LOGIN_CODES=919876543210:483920 (comma-separated pairs) in production.env.
   testOtp: (sys) => loginCodes(sys.settings.FIXED_LOGIN_CODES),
-  tunnel: (S) =>
-    (S.TUNNEL || "").toLowerCase() === "none"
-      ? { kind: "none" }
-      : { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" },
+  // Its own Tailscale machine by default; TUNNEL=cloudflare serves the PROD_*_URL addresses (the
+  // company domain) through a Cloudflare Tunnel; TUNNEL=none keeps it on this computer.
+  tunnel: (S) => {
+    const kind = (S.TUNNEL || "").toLowerCase();
+    if (kind === "none") return { kind: "none" };
+    if (kind === "cloudflare") return { kind, token: S.CLOUDFLARE_TUNNEL_TOKEN, urls: { web: S.PROD_WEB_URL, console: S.PROD_CONSOLE_URL, api: S.PROD_API_URL } };
+    return { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" };
+  },
   backupPrefix: "ration-prod",
   // A failed migration stops the start: production never runs new code on an old database.
   failOnMigrationError: true,

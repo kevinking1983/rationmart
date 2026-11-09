@@ -65,6 +65,15 @@ test("production's tunnel: its own Tailscale container by default (ration-prod),
   assert.deepEqual(production.tunnel({ TUNNEL: "None" }), { kind: "none" });
 });
 
+test("production's tunnel: TUNNEL=cloudflare serves the PROD_*_URL addresses with the tunnel's token", () => {
+  const S = { TUNNEL: "Cloudflare", CLOUDFLARE_TUNNEL_TOKEN: "t", PROD_WEB_URL: "https://rationmart.in", PROD_CONSOLE_URL: "https://console.rationmart.in", PROD_API_URL: "https://api.rationmart.in/" };
+  assert.deepEqual(production.tunnel(S), { kind: "cloudflare", token: "t", urls: { web: "https://rationmart.in", console: "https://console.rationmart.in", api: "https://api.rationmart.in/" } });
+  const t = createTunnel({ profile: production, settings: S });
+  assert.equal(t.kind, "cloudflare");
+  assert.equal(t.problem(), null);
+  assert.deepEqual(t.urls(), { web: "https://rationmart.in", console: "https://console.rationmart.in", api: "https://api.rationmart.in" });
+});
+
 test("tunnel kinds: none stays on this computer; Cloudflare takes its addresses from the settings", () => {
   const p = fakeProfile({ tunnel: (S) => (S.TUNNEL === "cloudflare" ? { kind: "cloudflare", token: S.TOKEN, urls: { web: S.WEB, console: S.CONSOLE, api: S.API } } : { kind: "none" }) });
   const none = createTunnel({ profile: p, settings: {} });
