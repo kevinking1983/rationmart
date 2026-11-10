@@ -35,6 +35,10 @@
 //                                     decided AI suggestions as training candidates for the fine-tuning kit
 //                                     (infra/production/ai-export/<date-time>/, git-ignored; by default since
 //                                     the last export); RUNBOOK "Improving the AI from real usage"
+//   npm run prod -- cloudflare-setup [--domain rationmart.in] [--name NAME] [--replace-dns]
+//                                     put production on the company domain through a Cloudflare Tunnel made on this
+//                                     computer: one browser login, then the tunnel, the addresses (domain, www, console,
+//                                     api), its config file and production.env; no Zero Trust pages or token
 //   npm run prod -- ai-export keep [<feature> on|off]
 //                                     which AI features keep real usage as training data (the owner's switch)
 //
@@ -49,8 +53,9 @@ import { fileURLToPath } from "node:url";
 
 import { readBuilt, stopApps } from "./system/apps.mjs";
 import { backup } from "./system/backup.mjs";
-import { fail, isMain, main, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
-import { defineProfile, normalisePhone } from "./system/profile.mjs";
+import { cloudflareSetup } from "./system/cloudflare.mjs";
+import { fail, has, isMain, main, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
+import { defineProfile, loadSettings, normalisePhone } from "./system/profile.mjs";
 import { openSystem, runCommand } from "./system/runner.mjs";
 import { dbRunning } from "./system/stack.mjs";
 import { MAIN, guardFor, recordStarted } from "./system/systems.mjs";
@@ -93,7 +98,8 @@ export const production = defineProfile({
   tunnel: (S) => {
     const kind = (S.TUNNEL || "").toLowerCase();
     if (kind === "none") return { kind: "none" };
-    if (kind === "cloudflare") return { kind, token: S.CLOUDFLARE_TUNNEL_TOKEN, urls: { web: S.PROD_WEB_URL, console: S.PROD_CONSOLE_URL, api: S.PROD_API_URL } };
+    if (kind === "cloudflare")
+      return { kind, config: S.CLOUDFLARE_TUNNEL_CONFIG || null, token: S.CLOUDFLARE_TUNNEL_CONFIG ? null : S.CLOUDFLARE_TUNNEL_TOKEN, urls: { web: S.PROD_WEB_URL, console: S.PROD_CONSOLE_URL, api: S.PROD_API_URL } };
     return { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" };
   },
   backupPrefix: "ration-prod",
@@ -187,19 +193,46 @@ const update = async (sys) => {
   if (res.status !== 0) fail(`The new version did not start (see above).${saved ? ` Production's data from just before the update is in backup ${saved}.` : ""}`);
 };
 
+/** npm run prod -- cloudflare-setup [--domain rationmart.in] [--name NAME] [--replace-dns] */
+const setupCloudflare = async (flags) => {
+  loadSettings(production); // makes production.env from the example the first time
+  const res = await cloudflareSetup({
+    profile: production,
+    flags,
+    deps: {
+      exec: (args, { interactive = false } = {}) =>
+        interactive ? spawnSync("cloudflared", args, { stdio: "inherit", shell: process.platform === "win32" }) : runStatus("cloudflared", args, { quiet: true }),
+      say,
+      fail,
+      has,
+    },
+  });
+  console.log(`
+The tunnel ${res.name} is ready, and production.env now uses it:
+${res.routes.map((r) => `  https://${r.host.padEnd(28)} -> ${r.part} (port ${r.port})`).join("\n")}
+
+Next:
+  1. Start production: npm run prod -- start  (the addresses work once it is running)
+  2. A few clicks in dash.cloudflare.com > ${res.domain} (free, no card): the www redirect, the padlock,
+     the login-code rate limit and the photo cache. infra/production/README.md, "Cloudflare settings".
+  3. Build the production apps only now: they remember https://api.${res.domain}.`);
+};
+
 const USAGE = `Use: npm run prod -- <command>
   start [--build]   stop   status   backup   restore [name]   watch   update
   owner <phone>     event-code <code> [--seats N] [--from <time>] [--until <time>] | status | close
   app-keys   app-env   publish-app customer|delivery <link or .apk file>   refresh-extension
   ai-export [--since <date>] [--feature <name>] [--all] | keep [<feature> on|off]
+  cloudflare-setup [--domain rationmart.in] [--name <tunnel>] [--replace-dns]
 See the list at the top of scripts/prod.mjs and infra/production/README.md.`;
 
 if (isMain(import.meta.url)) {
   await main(async () => {
     const [command, ...flags] = process.argv.slice(2);
     if (!command) return console.log(USAGE);
-    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export"].includes(command))
+    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "cloudflare-setup"].includes(command))
       fail(`Unknown command "${command}".\n${USAGE}`);
+    if (command === "cloudflare-setup") return setupCloudflare(flags);
     const sys = openSystem(production);
     // Everything but update is the shared runner's (owner and event-code too: every system has them).
     if (await runCommand(sys, command, flags)) return;

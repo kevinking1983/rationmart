@@ -48,36 +48,53 @@ stay built for that address and work again by themselves when Tailscale connects
 ### Or: the company domain through Cloudflare (rationmart.in)
 
 Instead of the Tailscale address, production can answer on the company domain. The domain's DNS
-must already be on Cloudflare (Active).
+must already be on Cloudflare (Active). Everything happens on this computer:
 
-1. **dash.cloudflare.com** > **Zero Trust** (left menu). The first time it asks for a team name
-   (e.g. `rationmart`) and a plan: choose **Free**.
-2. **Networks** > **Tunnels** > **Create a tunnel** > **Cloudflared**, name it `rationmart-prod`,
-   **Save**. On the install page pick **Windows** and copy only the long token at the end of the
-   command shown (after `--token` or `service install`). Do **not** run that command: the start
-   runs cloudflared itself.
-3. Open `infra\production\production.env` in Notepad and set, typing the token yourself:
+1. Install cloudflared once: `winget install --id Cloudflare.cloudflared`, then open a new window.
+2. Run:
    ```
-   TUNNEL=cloudflare
-   CLOUDFLARE_TUNNEL_TOKEN=<the token>
-   PROD_WEB_URL=https://rationmart.in
-   PROD_CONSOLE_URL=https://console.rationmart.in
-   PROD_API_URL=https://api.rationmart.in
+   npm run prod -- cloudflare-setup
    ```
-4. Back in Cloudflare, **Next**, then add three **public hostnames** (each: Service type **HTTP**):
-   | Subdomain | Domain | URL |
-   |---|---|---|
-   | (empty) | rationmart.in | `localhost:3300` (website) |
-   | `console` | rationmart.in | `localhost:3400` (Console 1) |
-   | `api` | rationmart.in | `localhost:56321` (API) |
-5. `www`: **DNS** > **Records** > **Add record**: type `AAAA`, name `www`, IPv6 `100::`, Proxied
-   on. Then **Rules** > **Redirect Rules** > **Create rule** from the template **Redirect from WWW
-   to root**, and deploy it.
-6. Install cloudflared once: `winget install --id Cloudflare.cloudflared`, then start (step 2).
-   Until production runs, the addresses show a Cloudflare error page (1033); that is normal.
+   The first time a browser opens: log in to Cloudflare with the company Gmail and click
+   **rationmart.in**. The command then makes the tunnel `rationmart-prod`, points `rationmart.in`,
+   `www`, `console` and `api` at it, writes its config file and fills `production.env` (TUNNEL,
+   CLOUDFLARE_TUNNEL_CONFIG and the three addresses). The tunnel's key file stays in your
+   `.cloudflared` folder (C:\Users\<you>\.cloudflared): never share or commit it. Running the
+   command again is safe.
+3. Start production (step 2). Until it runs, the addresses show a Cloudflare error page (1033).
+
+If the command says Cloudflare wants its Zero Trust sign-up first: dash.cloudflare.com > **Zero
+Trust**, a team name (e.g. `rationmart`), the **Free** plan (it may ask for a card; the Free plan
+costs nothing), then run it again. If it says an address already has a DNS record: delete that
+record in **DNS** > **Records**, or run it again with `--replace-dns`.
+
+The other way, from the Zero Trust pages: a tunnel there, its token typed into `production.env` as
+`CLOUDFLARE_TUNNEL_TOKEN` with `TUNNEL=cloudflare` and the three `PROD_*_URL` addresses, and four
+public hostnames to `127.0.0.1:3300` (domain and www), `127.0.0.1:3400` (console) and
+`127.0.0.1:56321` (api).
 
 Console 2 is never put on the internet. Build the production apps only after this is set: they
 remember the API address.
+
+### Cloudflare settings (once, in dash.cloudflare.com > rationmart.in; free, no card)
+
+1. **www to the plain address:** **Rules** > **Redirect Rules** > **Create rule** > template
+   **Redirect from WWW to root** > **Deploy**.
+2. **Always the padlock:** **SSL/TLS** > **Edge Certificates**: **Always Use HTTPS** on, **Minimum
+   TLS Version** 1.2.
+3. **Login codes not hammered:** **Security** > **WAF** > **Rate limiting rules** > **Create rule**:
+   name `Login codes`; when **Hostname** equals `api.rationmart.in` and **URI Path** equals
+   `/auth/v1/otp`; counted per **IP**; **5** requests per **10 seconds**; action **Block** for 10
+   seconds; **Deploy**. (The free plan has one such rule; the SMS hook also limits each number.)
+4. **Photos kept at Cloudflare:** **Caching** > **Cache Rules** > **Create rule**: name `Photos`;
+   when **Hostname** equals `api.rationmart.in` and **URI Path** starts with
+   `/storage/v1/object/public/`; **Eligible for cache**; **Edge TTL**: ignore the origin, 1 month;
+   **Browser TTL**: 1 day; **Deploy**. Website files (`/_next/static/`) are kept by Cloudflare
+   without a rule.
+5. Leave **Bot Fight Mode** off: it can block the Android apps and Cashfree's payment confirmations,
+   which do not look like browsers. The rate limit and the login checks cover the login codes.
+6. Later, optional: **Cloudflare Access** in front of `console.rationmart.in` (an email code before
+   Console 1's own login). It needs the Zero Trust sign-up (Free plan, up to 50 people).
 
 ## Step 2. Start
 

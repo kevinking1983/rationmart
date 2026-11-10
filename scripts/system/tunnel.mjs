@@ -353,15 +353,22 @@ const cloudflareTunnel = (sys, t) => {
     label: "the Cloudflare Tunnel",
     prepare: async () => {},
     open() {
-      if (!t.token) fail(`The Cloudflare tunnel needs CLOUDFLARE_TUNNEL_TOKEN in ${file}.`);
+      if (!t.config && !t.token) fail(`The Cloudflare tunnel needs CLOUDFLARE_TUNNEL_CONFIG (made by cloudflare-setup) or CLOUDFLARE_TUNNEL_TOKEN in ${file}.`);
       if (!has("cloudflared")) fail("cloudflared is not installed: winget install --id Cloudflare.cloudflared");
       say("Connecting the Cloudflare Tunnel");
+      if (t.config) {
+        // Made on this computer (cloudflare-setup): the config file names the tunnel and its key file.
+        if (!fs.existsSync(t.config)) fail(`The tunnel's config file ${t.config} is missing. Run cloudflare-setup again.`);
+        startProcess(profile, "tunnel", "cloudflared", ["tunnel", "--no-autoupdate", "--config", t.config, "run"]);
+        return;
+      }
       // The token goes in through the environment (cloudflared reads TUNNEL_TOKEN), never into the log.
       startProcess(profile, "tunnel", "cloudflared", ["tunnel", "--no-autoupdate", "run"], { TUNNEL_TOKEN: t.token });
     },
     close: () => stopProcess(profile, "tunnel"),
     urls: () => Object.fromEntries(Object.keys(local).map((part) => [part, (t.urls?.[part] || local[part]).replace(/\/$/, "")])),
-    problem: () => (t.urls?.api ? null : `The public addresses for the Cloudflare tunnel are not set in ${file}.`),
+    problem: () =>
+      !t.urls?.api ? `The public addresses for the Cloudflare tunnel are not set in ${file}.` : !t.config && !t.token ? `The Cloudflare tunnel is not set up yet: run cloudflare-setup (or set CLOUDFLARE_TUNNEL_TOKEN in ${file}).` : null,
     healthy: () => true,
     liveUrls: () => Object.fromEntries(Object.keys(local).map((part) => [part, (t.urls?.[part] || local[part]).replace(/\/$/, "")])),
   };

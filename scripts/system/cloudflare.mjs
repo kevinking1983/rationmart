@@ -1,0 +1,240 @@
+// Cloudflare from this computer (npm run prod -- cloudflare-setup): a Cloudflare Tunnel made and
+// run by cloudflared on this computer, with no Zero Trust pages and no token to copy.
+//
+//   1. cloudflared tunnel login        once: a browser opens, you log in and pick the domain
+//                                      (saves cert.pem in your .cloudflared folder)
+//   2. cloudflared tunnel create NAME  the tunnel; its key file (<id>.json) stays in .cloudflared
+//   3. cloudflared tunnel route dns    one address each: the domain, www, console and api
+//   4. a config file in the work folder: which address goes to which part on this computer
+//   5. the settings: TUNNEL=cloudflare, CLOUDFLARE_TUNNEL_CONFIG and the three addresses
+//
+// The start then runs `cloudflared tunnel --config <file> run` (tunnel.mjs). Running it again is
+// safe: an existing tunnel and existing addresses are kept.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+/** The addresses for a domain: the website on the domain and www, Console 1 and the API on their own names. */
+export const domainRoutes = (domain, ports) => [
+  { host: domain, port: ports.web, part: "website" },
+  { host: `www.${domain}`, port: ports.web, part: "website (www)" },
+  { host: `console.${domain}`, port: ports.console, part: "Console 1" },
+  { host: `api.${domain}`, port: ports.api, part: "API" },
+];
+
+/** A plain domain such as rationmart.in (no scheme, no path, no www), or null. */
+export const cleanDomain = (raw) => {
+  const d = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "")
+    .replace(/^www\./, "");
+  return /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(
+    d,
+  )
+    ? d
+    : null;
+};
+
+const yamlText = (s) => JSON.stringify(String(s));
+
+/** cloudflared's config file: the tunnel, its key file, and each address to a part on this computer. */
+export const tunnelConfig = ({ tunnelId, credentialsFile, routes }) =>
+  [
+    "# Made by npm run prod -- cloudflare-setup. Which address goes to which part on this computer.",
+    `tunnel: ${tunnelId}`,
+    `credentials-file: ${yamlText(credentialsFile)}`,
+    "ingress:",
+    ...routes.flatMap((r) => [
+      `  # ${r.part}`,
+      `  - hostname: ${r.host}`,
+      `    service: http://127.0.0.1:${r.port}`,
+    ]),
+    "  # Anything else: not found.",
+    "  - service: http_status:404",
+    "",
+  ].join("\n");
+
+/** A settings file's text with these KEY=value lines set (replaced where present, added at the end otherwise); comments kept. */
+export const setEnvValues = (text, values) => {
+  const lines = text.split(/\r?\n/);
+  const left = new Map(Object.entries(values));
+  const out = lines.map((line) => {
+    const m = /^\s*([A-Z0-9_]+)\s*=/.exec(line);
+    if (m && left.has(m[1])) {
+      const v = left.get(m[1]);
+      left.delete(m[1]);
+      return `${m[1]}=${v}`;
+    }
+    return line;
+  });
+  while (out.length && out.at(-1) === "") out.pop();
+  if (left.size)
+    out.push(
+      "",
+      "# Set by cloudflare-setup",
+      ...[...left].map(([k, v]) => `${k}=${v}`),
+    );
+  return `${out.join("\n")}\n`;
+};
+
+/** The tunnel id in cloudflared's answer to `tunnel create` (JSON or text). */
+export const createdTunnelId = (stdout) => {
+  try {
+    const j = JSON.parse(stdout);
+    if (j?.id) return j.id;
+  } catch {
+    // text output
+  }
+  return (
+    /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i.exec(
+      stdout ?? "",
+    )?.[1] ?? null
+  );
+};
+
+/** Why a cloudflared answer failed, in words for the person at the computer. */
+export const explainFailure = (step, text) => {
+  const t = String(text ?? "");
+  if (/zero trust|onboard|payment|subscription|plan/i.test(t))
+    return `${step}: Cloudflare wants its Zero Trust sign-up finished first. Open dash.cloudflare.com > Zero Trust, choose a team name and the Free plan (it may ask for a card; the Free plan costs nothing), then run cloudflare-setup again.`;
+  if (/already exists|record with that host/i.test(t))
+    return `${step}: that address already has a DNS record in Cloudflare. Delete it in dash.cloudflare.com > your domain > DNS > Records (or run cloudflare-setup again with --replace-dns), then run it again.`;
+  if (/cert\.pem|login/i.test(t))
+    return `${step}: cloudflared is not logged in to Cloudflare. Run cloudflare-setup again; it opens the browser login.`;
+  return `${step} did not work:\n  ${t.trim().split(/\r?\n/).slice(-6).join("\n  ")}`;
+};
+
+/**
+ * The setup. deps: { exec(args, { interactive }) → { status, stdout, stderr }, say, fail, has,
+ * home (the folder holding .cloudflared), read/write of the settings file }.
+ */
+export const cloudflareSetup = async ({ profile, flags, deps }) => {
+  const { exec, say, fail, has, home = os.homedir() } = deps;
+  const flag = (name) => {
+    const i = flags.indexOf(name);
+    return i >= 0 && flags[i + 1] && !flags[i + 1].startsWith("--")
+      ? flags[i + 1]
+      : (flags.find((f) => f.startsWith(`${name}=`))?.slice(name.length + 1) ??
+          null);
+  };
+  const domain = cleanDomain(flag("--domain") ?? "rationmart.in");
+  if (!domain) fail("--domain takes a domain such as rationmart.in.");
+  const name =
+    flag("--name") ??
+    `${domain.split(".")[0]}-${profile.name === "production" ? "prod" : profile.name}`;
+  const replace = flags.includes("--replace-dns");
+
+  if (!has("cloudflared"))
+    fail(
+      "cloudflared is not installed. Install it with: winget install --id Cloudflare.cloudflared\nThen open a new window and run cloudflare-setup again.",
+    );
+  const dir = path.join(home, ".cloudflared");
+
+  // 1. The login (once).
+  if (!fs.existsSync(path.join(dir, "cert.pem"))) {
+    say(
+      "Logging cloudflared in to Cloudflare: a browser opens. Log in with the company Gmail and click your domain",
+    );
+    const res = exec(["tunnel", "login"], { interactive: true });
+    if (res.status !== 0 || !fs.existsSync(path.join(dir, "cert.pem")))
+      fail(
+        explainFailure(
+          "The Cloudflare login",
+          `${res.stderr ?? ""}${res.stdout ?? ""}`,
+        ),
+      );
+  }
+
+  // 2. The tunnel (kept when it is there already).
+  let tunnelId = null;
+  const list = exec(["tunnel", "list", "--output", "json"]);
+  if (list.status === 0) {
+    try {
+      tunnelId =
+        JSON.parse(list.stdout || "[]").find(
+          (t) => t.name === name && !t.deleted_at,
+        )?.id ?? null;
+    } catch {
+      tunnelId = null;
+    }
+  }
+  if (tunnelId) {
+    say(`Using the tunnel ${name} made before`);
+  } else {
+    say(`Making the tunnel ${name}`);
+    const res = exec(["tunnel", "create", "--output", "json", name]);
+    if (res.status !== 0)
+      fail(
+        explainFailure(
+          "Making the tunnel",
+          `${res.stderr ?? ""}${res.stdout ?? ""}`,
+        ),
+      );
+    tunnelId = createdTunnelId(res.stdout);
+    if (!tunnelId)
+      fail(
+        `cloudflared made the tunnel but its id was not in the answer:\n${res.stdout}`,
+      );
+  }
+  const credentialsFile = path.join(dir, `${tunnelId}.json`);
+  if (!fs.existsSync(credentialsFile))
+    fail(
+      `The tunnel ${name} exists in Cloudflare, but its key file ${credentialsFile} is not on this computer (it was made elsewhere). Delete it (cloudflared tunnel delete ${name}) and run cloudflare-setup again.`,
+    );
+
+  // 3. The addresses.
+  const routes = domainRoutes(domain, profile.ports);
+  for (const r of routes) {
+    say(`Pointing ${r.host} at the tunnel (${r.part})`);
+    const res = exec([
+      "tunnel",
+      "route",
+      "dns",
+      ...(replace ? ["--overwrite-dns"] : []),
+      tunnelId,
+      r.host,
+    ]);
+    if (res.status !== 0)
+      fail(
+        explainFailure(
+          `Pointing ${r.host} at the tunnel`,
+          `${res.stderr ?? ""}${res.stdout ?? ""}`,
+        ),
+      );
+  }
+
+  // 4. The config file, checked by cloudflared itself.
+  const configFile = path.join(profile.dirs.work, "cloudflared.yml");
+  fs.mkdirSync(path.dirname(configFile), { recursive: true });
+  fs.writeFileSync(
+    configFile,
+    tunnelConfig({ tunnelId, credentialsFile, routes }),
+  );
+  const check = exec(["tunnel", "--config", configFile, "ingress", "validate"]);
+  if (check.status !== 0)
+    fail(
+      explainFailure(
+        "Checking the tunnel's config file",
+        `${check.stderr ?? ""}${check.stdout ?? ""}`,
+      ),
+    );
+
+  // 5. The settings.
+  const settings = fs.existsSync(profile.settings)
+    ? fs.readFileSync(profile.settings, "utf8")
+    : "";
+  fs.writeFileSync(
+    profile.settings,
+    setEnvValues(settings, {
+      TUNNEL: "cloudflare",
+      CLOUDFLARE_TUNNEL_CONFIG: configFile,
+      CLOUDFLARE_TUNNEL_TOKEN: "",
+      PROD_WEB_URL: `https://${domain}`,
+      PROD_CONSOLE_URL: `https://console.${domain}`,
+      PROD_API_URL: `https://api.${domain}`,
+    }),
+  );
+  return { domain, name, tunnelId, configFile, routes };
+};
