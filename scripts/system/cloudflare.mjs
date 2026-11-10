@@ -103,6 +103,18 @@ export const createdTunnelId = (stdout) => {
   );
 };
 
+/** A tunnel in cloudflared's list that is not deleted (an active one has deleted_at "0001-01-01T00:00:00Z"). */
+export const liveTunnel = (t) => !t?.deleted_at || /^0001-/.test(String(t.deleted_at));
+
+/** The id of the tunnel called `name` in cloudflared's `tunnel list --output json` answer, or null. */
+export const tunnelIdByName = (stdout, name) => {
+  try {
+    return JSON.parse(stdout || "[]").find((t) => t.name === name && liveTunnel(t))?.id ?? null;
+  } catch {
+    return null;
+  }
+};
+
 /** Why a cloudflared answer failed, in words for the person at the computer. */
 export const explainFailure = (step, text) => {
   const t = String(text ?? "");
@@ -166,31 +178,33 @@ export const cloudflareSetup = async ({ profile, flags, deps }) => {
   }
 
   // 2. The tunnel (kept when it is there already).
-  let tunnelId = null;
-  const list = exec(["tunnel", "list", "--output", "json"]);
-  if (list.status === 0) {
-    try {
-      tunnelId =
-        JSON.parse(list.stdout || "[]").find(
-          (t) => t.name === name && !t.deleted_at,
-        )?.id ?? null;
-    } catch {
-      tunnelId = null;
-    }
-  }
+  const findTunnel = () => {
+    const list = exec(["tunnel", "list", "--output", "json"]);
+    return list.status === 0 ? tunnelIdByName(list.stdout, name) : null;
+  };
+  let tunnelId = findTunnel();
   if (tunnelId) {
     say(`Using the tunnel ${name} made before`);
   } else {
     say(`Making the tunnel ${name}`);
     const res = exec(["tunnel", "create", "--output", "json", name]);
-    if (res.status !== 0)
+    const said = `${res.stderr ?? ""}${res.stdout ?? ""}`;
+    // Made by an earlier run that the list did not show: use it.
+    if (res.status !== 0 && /already exists/i.test(said) && !/record/i.test(said)) {
+      tunnelId = findTunnel();
+      if (!tunnelId)
+        fail(
+          `A tunnel called ${name} already exists in Cloudflare, but cloudflared does not list it. Run \`cloudflared tunnel list\` and send what it prints.`,
+        );
+      say(`Using the tunnel ${name} made before`);
+    } else if (res.status !== 0)
       fail(
         explainFailure(
           "Making the tunnel",
           `${res.stderr ?? ""}${res.stdout ?? ""}`,
         ),
       );
-    tunnelId = createdTunnelId(res.stdout);
+    if (!tunnelId) tunnelId = createdTunnelId(res.stdout);
     if (!tunnelId)
       fail(
         `cloudflared made the tunnel but its id was not in the answer:\n${res.stdout}`,
@@ -214,7 +228,8 @@ export const cloudflareSetup = async ({ profile, flags, deps }) => {
       tunnelId,
       r.host,
     ]);
-    if (res.status !== 0)
+    // An address that already points at this tunnel (a second run) is fine.
+    if (res.status !== 0 && !/already configured to route to your tunnel/i.test(`${res.stderr ?? ""}${res.stdout ?? ""}`))
       fail(
         explainFailure(
           `Pointing ${r.host} at the tunnel`,

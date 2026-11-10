@@ -9,6 +9,7 @@ import { test } from "node:test";
 import {
   cleanDomain,
   privateConsoleUrl,
+  tunnelIdByName,
   cloudflareSetup,
   createdTunnelId,
   domainRoutes,
@@ -318,4 +319,26 @@ test("production: PROD_CONSOLE_ACCESS=tailscale keeps Console 1 off the tunnel",
   assert.equal(t.privateConsole, true);
   assert.equal(t.urls.console, "https://ration-pc.tail1234.ts.net:9443");
   assert.equal(production.tunnel({ TUNNEL: "cloudflare", CLOUDFLARE_TUNNEL_CONFIG: "x.yml", PROD_CONSOLE_ACCESS: "public" }).privateConsole, false);
+});
+
+test("a second run: the tunnel cloudflared lists as active (deleted_at 0001-01-01) is used, and one it does not list but Cloudflare knows is found again", async () => {
+  const home = tmpDir();
+  const live = [{ id: ID, name: "rationmart-prod", deleted_at: "0001-01-01T00:00:00Z" }];
+  assert.equal(tunnelIdByName(JSON.stringify(live), "rationmart-prod"), ID);
+  assert.equal(tunnelIdByName(JSON.stringify([{ id: ID, name: "rationmart-prod", deleted_at: "2026-11-01T10:00:00Z" }]), "rationmart-prod"), null, "a really deleted one is not used");
+  const first = fakeCloudflared(home);
+  await cloudflareSetup({ profile: fakeProfile(), flags: [], deps: deps(first.exec, home) });
+  const again = fakeCloudflared(home, { existing: live });
+  await cloudflareSetup({ profile: fakeProfile(), flags: [], deps: deps(again.exec, home) });
+  assert.ok(!again.calls.some((c) => c.args[1] === "create"), "no second tunnel");
+  // cloudflared's list missed it the first time, create says it exists: listed on the second ask.
+  let asked = 0;
+  const flaky = (args, o) => {
+    if (args[1] === "list") return { status: 0, stdout: JSON.stringify(asked++ ? live : []), stderr: "" };
+    if (args[1] === "create") return { status: 1, stdout: "", stderr: "failed to create tunnel: Create Tunnel API call failed: tunnel with name already exists" };
+    if (args[1] === "route") return { status: 1, stdout: "", stderr: "rationmart.in is already configured to route to your tunnel" };
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  const res = await cloudflareSetup({ profile: fakeProfile(), flags: [], deps: deps(flaky, home) });
+  assert.equal(res.tunnelId, ID);
 });
