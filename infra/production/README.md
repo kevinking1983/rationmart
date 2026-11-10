@@ -83,9 +83,11 @@ remember the API address.
 2. **Always the padlock:** **SSL/TLS** > **Edge Certificates**: **Always Use HTTPS** on, **Minimum
    TLS Version** 1.2.
 3. **Login codes not hammered:** **Security** > **WAF** > **Rate limiting rules** > **Create rule**:
-   name `Login codes`; when **Hostname** equals `api.rationmart.in` and **URI Path** equals
-   `/auth/v1/otp`; counted per **IP**; **5** requests per **10 seconds**; action **Block** for 10
-   seconds; **Deploy**. (The free plan has one such rule; the SMS hook also limits each number.)
+   name `Login codes`; click **Edit expression** and paste
+   `(http.host eq "api.rationmart.in" and http.request.uri.path in {"/auth/v1/otp" "/auth/v1/verify"})`;
+   counted per **IP**; **5** requests per **10 seconds**; action **Block** for 10 seconds; **Deploy**.
+   It covers asking for a code and trying one (so nobody can guess a fixed login code quickly). The
+   free plan has one such rule; the SMS hook also limits each number.
 4. **Photos kept at Cloudflare:** **Caching** > **Cache Rules** > **Create rule**: name `Photos`;
    when **Hostname** equals `api.rationmart.in` and **URI Path** starts with
    `/storage/v1/object/public/`; **Eligible for cache**; **Edge TTL**: ignore the origin, 1 month;
