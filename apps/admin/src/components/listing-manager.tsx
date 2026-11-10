@@ -4,6 +4,7 @@ import type { BulkAction, ListingImportRow, ListingRow, ProductRow, ShopCategory
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 
+import { CategoryPathPicker, emptyPath, pathProblem, resolvePath, type CategoryNode, type PathChoice } from "@/components/category-path";
 import { DefaultListPanel } from "@/components/default-list-panel";
 import { useListing } from "@/components/listing";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
@@ -187,41 +188,60 @@ const shelfOptions = (categories: ShopCategory[]): Shelf[] => {
   return categories.filter((c) => !c.hidden && !parents.has(c.id)).map((c) => ({ id: c.id, label: path(c) })).sort((a, b) => a.label.localeCompare(b.label));
 };
 
-/** The shop's own item: not in the RATION catalogue, sold only in this shop, live at once. */
-function AddOwnItem({ storeId, keepsStock, shelves, onSaved }: { storeId: string; keepsStock: boolean; shelves: Shelf[]; onSaved: () => void }) {
-  const empty = { name: "", unit: "", shelf: "", mrp: "", price: "", gst: "0", qty: "", description: "" };
+/**
+ * A new item for this location: a shop's own item (sold only there, live at once), or for a dark
+ * store or godown a brand-new RATION product (joins the catalogue, offered here). Either way it
+ * goes on a department › category › sub category, and any of them can be new.
+ */
+function AddNewItem({ storeId, mode, keepsStock, tree, onSaved }: { storeId: string; mode: "shop" | "ration"; keepsStock: boolean; tree: CategoryNode[]; onSaved: () => void }) {
+  const empty = { name: "", unit: "", mrp: "", price: "", gst: "0", qty: "", description: "" };
   const [f, setF] = useState(empty);
+  const [path, setPath] = useState<PathChoice>(emptyPath);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const add = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       if (!f.name.trim() || !f.unit.trim()) throw new Error("Enter the name and the unit (e.g. 1 kg)");
-      if (!f.shelf) throw new Error("Choose the category and sub category it belongs on");
+      const problem = pathProblem(path);
+      if (problem) throw new Error(problem);
       const prices = parsePrices(f.mrp, f.price);
-      return partner.addItem(storeId, { name: f.name.trim(), unit_label: f.unit.trim(), category_id: f.shelf, ...prices, tax_rate: Number(f.gst), quantity: Number(f.qty || 0), description: f.description.trim() });
+      const create = mode === "shop" ? (parentId: string | null, name: string) => partner.addCategory(storeId, parentId, name) : (parentId: string | null, name: string) => admin.categories.add(parentId, name);
+      const category_id = await resolvePath(path, create);
+      const item = { name: f.name.trim(), unit_label: f.unit.trim(), category_id, ...prices, tax_rate: Number(f.gst), quantity: Number(f.qty || 0), description: f.description.trim() };
+      return mode === "shop" ? partner.addItem(storeId, item) : admin.addProductAt(storeId, item);
     },
-    onSuccess: () => { setDone(`${f.name.trim()} is now on sale in your shop.`); setError(null); setF(empty); onSaved(); },
-    onError: (e) => { setDone(null); setError(describeWorkError(e)); },
+    onSuccess: () => {
+      setDone(mode === "shop" ? `${f.name.trim()} is now on sale in your shop.` : `${f.name.trim()} is in the RATION catalogue and offered here.`);
+      setError(null);
+      setF(empty);
+      setPath(emptyPath);
+      onSaved();
+    },
+    onError: (e) => { setDone(null); setError(e instanceof Error && !/^[A-Z_]+/.test(e.message) ? e.message : describeWorkError(e)); },
   });
   return (
-    <Card title="Add your own item">
-      <p className="mb-3 text-sm text-muted">For products that are not in the RATION catalogue. Your own items are sold only in your shop and go on sale straight away.</p>
-      <div className="grid gap-3 md:grid-cols-4">
-        <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Fresh paneer" />
-        <Field label="Unit" value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} placeholder="1 kg, 500 ml, 12 pcs" />
-        <div className="md:col-span-2">
-          <Select label="Category › sub category (your own categories too: Categories)" value={f.shelf} onChange={(e) => setF({ ...f, shelf: e.target.value })}>
-            <option value="">Choose the category › sub category…</option>
-            {shelves.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </Select>
+    <Card title={mode === "shop" ? "Add your own item" : "Add a new product"}>
+      <p className="mb-3 text-sm text-muted">
+        {mode === "shop"
+          ? "For products that are not in the RATION catalogue. Your own items are sold only in your shop and go on sale straight away."
+          : "For a product that is not in the RATION catalogue yet: it joins the catalogue (other locations can add it too) and is offered here."}{" "}
+        Every item sits on a department › category › sub category; choose them, or add a new one with &ldquo;+ New&rdquo;.
+      </p>
+      <div className="space-y-3">
+        <div className="grid gap-3 md:grid-cols-4">
+          <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Fresh paneer" />
+          <Field label="Unit" value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })} placeholder="1 kg, 500 ml, 12 pcs" />
+          <Field label="MRP (₹)" value={f.mrp} onChange={(e) => setF({ ...f, mrp: e.target.value })} inputMode="decimal" />
+          <Field label="Selling price (₹)" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} inputMode="decimal" />
         </div>
-        <Field label="MRP (₹)" value={f.mrp} onChange={(e) => setF({ ...f, mrp: e.target.value })} inputMode="decimal" />
-        <Field label="Selling price (₹)" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} inputMode="decimal" />
-        <Select label="GST" value={f.gst} onChange={(e) => setF({ ...f, gst: e.target.value })}>
-          {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
-        </Select>
-        {keepsStock ? <Field label="Opening stock" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value.replace(/\D/g, "") })} inputMode="numeric" placeholder="0" /> : <div />}
-        <div className="md:col-span-4"><Field label="Description (optional)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
+        <CategoryPathPicker tree={tree} value={path} onChange={setPath} />
+        <div className="grid gap-3 md:grid-cols-4">
+          <Select label="GST" value={f.gst} onChange={(e) => setF({ ...f, gst: e.target.value })}>
+            {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
+          </Select>
+          {keepsStock ? <Field label="Opening stock" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value.replace(/\D/g, "") })} inputMode="numeric" placeholder="0" /> : <div />}
+          <div className="md:col-span-2"><Field label="Description (optional)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
+        </div>
       </div>
       <div className="mt-3"><Button loading={add.isPending} onClick={() => add.mutate()}>Add item</Button></div>
       {error ? <p className="mt-2 text-sm text-danger">{error}</p> : done ? <p className="mt-2 text-sm text-success">{done}</p> : null}
@@ -330,6 +350,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("");
   const [cat, setCat] = useState("");
+  const [sub, setSub] = useState("");
   const [show, setShow] = useState<Show>("all");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(50);
@@ -363,6 +384,10 @@ export function ListingManager({ store }: { store: ListingStore }) {
     () => (categories.data ?? []).filter((c) => c.parent_id && (dept ? c.parent_id === dept : departments.some((d) => d.id === c.parent_id))).sort((a, b) => a.name.localeCompare(b.name)),
     [categories.data, dept, departments],
   );
+  const subOptions = useMemo(
+    () => (categories.data ?? []).filter((c) => c.parent_id && (cat ? c.parent_id === cat : catOptions.some((x) => x.id === c.parent_id))).sort((a, b) => a.name.localeCompare(b.name)),
+    [categories.data, cat, catOptions],
+  );
   const keepsStock = !shop || store.order_mode === "auto";
   const matches = (r: ListingRow, s: Show) => {
     const p = r.products!;
@@ -384,10 +409,11 @@ export function ListingManager({ store }: { store: ListingStore }) {
       const path = pathOf(r.products!.category_id);
       if (dept && path[0]?.id !== dept) return false;
       if (cat && path[1]?.id !== cat) return false;
+      if (sub && path[2]?.id !== sub) return false;
       return matches(r, show);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, search, dept, cat, show, pathOf, storeId]);
+  }, [all, search, dept, cat, sub, show, pathOf, storeId]);
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages - 1);
   const pageRows = filtered.slice(current * pageSize, (current + 1) * pageSize);
@@ -499,12 +525,13 @@ export function ListingManager({ store }: { store: ListingStore }) {
             : `You check every order: customers see your offered products without quantities, and you confirm each order within ${Math.round((store.confirm_minutes / 60) * 10) / 10} hours. Keeping stock here is optional.`}
         </p>
       ) : (
-        <p className="text-sm">Customers of this {store.kind === "godown" ? "godown" : "dark store"} see every product here; those with no free stock (or not offered) show as out of stock, in black and white. Store price empty = RATION&apos;s price.</p>
+        <p className="text-sm">Customers of this {store.kind === "godown" ? "godown" : "dark store"} see every offered product here (with no free stock it shows as out of stock, in black and white); products not offered are not shown. Customers see only the departments, categories and sub categories that hold an offered product here. Store price empty = RATION&apos;s price.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant={adding === "catalogue" ? "primary" : "secondary"} onClick={() => setAdding(adding === "catalogue" ? "" : "catalogue")}>+ Add a RATION product</Button>
         {shop ? <Button size="sm" variant={adding === "own" ? "primary" : "secondary"} onClick={() => setAdding(adding === "own" ? "" : "own")}>+ Add your own item</Button> : null}
+        {!shop && adminUser ? <Button size="sm" variant={adding === "own" ? "primary" : "secondary"} onClick={() => setAdding(adding === "own" ? "" : "own")}>+ Add a new product</Button> : null}
         {missing > 0 ? (
           <Button size="sm" variant="secondary" loading={fill.isPending} onClick={() => confirm(`Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory (including any removed before)? They are offered at RATION's price with no stock.`) && fill.mutate()}>
             + Add all {missing} RATION products not here
@@ -525,7 +552,9 @@ export function ListingManager({ store }: { store: ListingStore }) {
 
       {adding === "catalogue" ? <AddProduct storeId={storeId} listed={listed} onSaved={refresh} /> : null}
       {adding === "list" ? <DefaultListPanel storeId={storeId} storeName={store.name} adminUser={adminUser} onDone={(text, tone) => { setMessage({ text, tone }); setSelected(new Set()); refresh(); }} /> : null}
-      {adding === "own" && shop ? <AddOwnItem storeId={storeId} keepsStock={keepsStock} shelves={shelves} onSaved={refresh} /> : null}
+      {adding === "own" && (shop || adminUser) ? (
+        <AddNewItem storeId={storeId} mode={shop ? "shop" : "ration"} keepsStock={keepsStock} tree={categories.data ?? []} onSaved={() => { refresh(); void qc.invalidateQueries({ queryKey: ["store-categories", storeId] }); }} />
+      ) : null}
 
       {message ? (
         <div className={`rounded-card border p-3 text-sm ${message.tone === "success" ? "border-success bg-success-tint" : "border-danger bg-danger-tint"}`}>
@@ -551,18 +580,22 @@ export function ListingManager({ store }: { store: ListingStore }) {
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1"><Field label="Search" value={search} onChange={(e) => { setSearch(e.target.value); resetView(); }} placeholder="Product name" /></div>
-        <Select label="Department" value={dept} onChange={(e) => { setDept(e.target.value); setCat(""); resetView(); }}>
+        <Select label="Department" value={dept} onChange={(e) => { setDept(e.target.value); setCat(""); setSub(""); resetView(); }}>
           <option value="">All departments</option>
           {departments.map((d) => <option key={d.id} value={d.id}>{d.name}{d.hidden ? " (hidden)" : ""}</option>)}
         </Select>
-        <Select label="Category" value={cat} onChange={(e) => { setCat(e.target.value); resetView(); }}>
+        <Select label="Category" value={cat} onChange={(e) => { setCat(e.target.value); setSub(""); resetView(); }}>
           <option value="">All categories</option>
           {catOptions.map((c) => <option key={c.id} value={c.id}>{c.name}{c.hidden ? " (hidden)" : ""}</option>)}
+        </Select>
+        <Select label="Sub category" value={sub} onChange={(e) => { setSub(e.target.value); resetView(); }}>
+          <option value="">All sub categories</option>
+          {subOptions.map((c) => <option key={c.id} value={c.id}>{c.name}{c.hidden ? " (hidden)" : ""}</option>)}
         </Select>
         <Select label="Per page" value={String(pageSize)} onChange={(e) => { setPageSize(Number(e.target.value)); resetView(); }}>
           {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
         </Select>
-        {search || dept || cat || show !== "all" ? <Button size="sm" variant="ghost" onClick={() => { setSearch(""); setDept(""); setCat(""); setShow("all"); resetView(); }}>Clear filters</Button> : null}
+        {search || dept || cat || sub || show !== "all" ? <Button size="sm" variant="ghost" onClick={() => { setSearch(""); setDept(""); setCat(""); setSub(""); setShow("all"); resetView(); }}>Clear filters</Button> : null}
       </div>
 
       {selectedIds.length ? <BulkBar storeId={storeId} ids={selectedIds} keepsStock={keepsStock} onClear={() => setSelected(new Set())} onDone={(text) => { setMessage({ text, tone: "success" }); setSelected(new Set()); refresh(); }} /> : null}

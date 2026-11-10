@@ -168,6 +168,9 @@ export const describeWorkError = (e: unknown): string => {
     NOT_FOUND: "This request is no longer available. Refresh the queue.",
     ORDER_NOT_FOUND: "This order is no longer available. Refresh the list.",
     ADDRESS_NOT_FOUND: "The customer has deleted the delivery address for this request.",
+    NEEDS_SUB_CATEGORY: "Choose a sub category (the last level) for the product, or add a new one.",
+    TOO_DEEP: "Categories go three levels deep: department › category › sub category.",
+    PRICE_ABOVE_MRP: "The selling price must be above zero and not more than the MRP.",
   };
   const code = m.split(":")[0];
   const reserved = /^STOCK_BELOW_RESERVED:(\d+)$/.exec(m);

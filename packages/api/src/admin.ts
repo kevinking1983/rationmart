@@ -3,6 +3,9 @@ import type { Json, OrderStatus } from "@ration/shared";
 import type { Client } from "./client";
 import { ORDER_COLUMNS, type Order } from "./orders";
 
+
+/** For database functions newer than the generated types. */
+type UntypedRpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
 export interface StoreRow {
   id: string;
   name: string;
@@ -422,6 +425,33 @@ export const createAdminApi = (client: Client) => ({
       const { error } = await client.from("categories").upsert(row);
       if (error) throw error;
     },
+    /** A new RATION department (no parent), category or sub category; the same name under the same parent is that one. */
+    add: async (parentId: string | null, name: string): Promise<string> => {
+      // 0064 is not in the generated database types yet: a narrow untyped call.
+      const { data, error } = await (client as unknown as { rpc: UntypedRpc }).rpc("admin_add_category", { p_parent_id: parentId, p_name: name });
+      if (error) throw error;
+      return data as string;
+    },
+  },
+
+  /** A brand-new RATION product, on a sub category, offered at a dark store or godown (opening stock through the register). */
+  addProductAt: async (
+    storeId: string,
+    item: { name: string; unit_label: string; category_id: string; mrp: number; price: number; tax_rate: number; quantity: number; description?: string },
+  ): Promise<string> => {
+    const { data, error } = await (client as unknown as { rpc: UntypedRpc }).rpc("admin_add_product", {
+      p_store_id: storeId,
+      p_name: item.name,
+      p_unit_label: item.unit_label,
+      p_category_id: item.category_id,
+      p_mrp: item.mrp,
+      p_price: item.price,
+      p_tax_rate: item.tax_rate,
+      p_quantity: item.quantity,
+      p_description: item.description || null,
+    });
+    if (error) throw error;
+    return data as string;
   },
 
   coupons: {

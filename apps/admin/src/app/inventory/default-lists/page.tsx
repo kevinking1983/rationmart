@@ -149,6 +149,21 @@ export default function DefaultListsPage() {
   };
 
   const byId = useMemo(() => new Map((products.data ?? []).map((p) => [p.id, p])), [products.data]);
+  // Department › category › sub category of each product (RATION's tree).
+  const tree = useQuery({ queryKey: ["ration-categories"], queryFn: admin.categories.list, staleTime: 5 * 60_000 });
+  const [dept, setDept] = useState("");
+  const [cat, setCat] = useState("");
+  const [sub, setSub] = useState("");
+  const pathOf = useMemo(() => {
+    const byCat = new Map((tree.data ?? []).map((c) => [c.id, c]));
+    return (id: string | null | undefined) => {
+      const path: { id: string; name: string }[] = [];
+      for (let c = id ? byCat.get(id) : undefined; c && path.length < 4; c = c.parent_id ? byCat.get(c.parent_id) : undefined) path.unshift(c);
+      return path;
+    };
+  }, [tree.data]);
+  const levelOptions = (parent: string, level: number) =>
+    (tree.data ?? []).filter((c) => (level === 0 ? !c.parent_id : parent ? c.parent_id === parent : false)).sort((a, b) => a.name.localeCompare(b.name));
   const rows = useMemo(
     () => (items.data ?? []).map((i) => ({ ...i, product: byId.get(i.product_id) })).filter((r): r is typeof r & { product: ProductRow } => !!r.product).sort((a, b) => a.product.name.localeCompare(b.product.name)),
     [items.data, byId],
@@ -164,7 +179,14 @@ export default function DefaultListsPage() {
       default: return true;
     }
   };
-  const filtered = rows.filter((r) => (!search.trim() || r.product.name.toLowerCase().includes(search.trim().toLowerCase())) && matchesShow(r, show));
+  const filtered = rows.filter((r) => {
+    if (search.trim() && !r.product.name.toLowerCase().includes(search.trim().toLowerCase())) return false;
+    const path = pathOf(r.product.category_id);
+    if (dept && path[0]?.id !== dept) return false;
+    if (cat && path[1]?.id !== cat) return false;
+    if (sub && path[2]?.id !== sub) return false;
+    return matchesShow(r, show);
+  });
   const PAGE = 50;
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
   const current = Math.min(page, pages - 1);
@@ -190,8 +212,11 @@ export default function DefaultListsPage() {
   };
   const download = () => {
     downloadCsv(`default-list-${section}-${slot}.csv`, [
-      ["product_id", "name", "unit", "mrp", "ration_price", "list_price", "offered", "active_in_catalogue"],
-      ...rows.map((r) => [r.product_id, r.product.name, r.product.unit_label, rupees(r.product.mrp), rupees(r.product.price), r.price_override === null ? "" : rupees(r.price_override), r.listed ? "yes" : "no", r.product.is_active ? "yes" : "no"]),
+      ["product_id", "name", "unit", "department", "category", "sub_category", "mrp", "ration_price", "list_price", "offered", "active_in_catalogue"],
+      ...rows.map((r) => {
+        const path = pathOf(r.product.category_id);
+        return [r.product_id, r.product.name, r.product.unit_label, path[0]?.name ?? "", path[1]?.name ?? "", path[2]?.name ?? "", rupees(r.product.mrp), rupees(r.product.price), r.price_override === null ? "" : rupees(r.price_override), r.listed ? "yes" : "no", r.product.is_active ? "yes" : "no"];
+      }),
     ]);
   };
 
@@ -257,6 +282,18 @@ export default function DefaultListsPage() {
           <Select label="Show" value={show} onChange={(e) => { setShow(e.target.value as Show); setPage(0); }}>
             {(Object.keys(SHOW_LABEL) as Show[]).map((s) => <option key={s} value={s}>{SHOW_LABEL[s]} ({rows.filter((r) => matchesShow(r, s)).length})</option>)}
           </Select>
+          <Select label="Department" value={dept} onChange={(e) => { setDept(e.target.value); setCat(""); setSub(""); setPage(0); }}>
+            <option value="">All departments</option>
+            {levelOptions("", 0).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+          <Select label="Category" value={cat} disabled={!dept} onChange={(e) => { setCat(e.target.value); setSub(""); setPage(0); }}>
+            <option value="">All categories</option>
+            {levelOptions(dept, 1).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+          <Select label="Sub category" value={sub} disabled={!cat} onChange={(e) => { setSub(e.target.value); setPage(0); }}>
+            <option value="">All sub categories</option>
+            {levelOptions(cat, 2).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
         </div>
 
         {selectedIds.length ? (
@@ -280,7 +317,7 @@ export default function DefaultListsPage() {
                 <thead className="text-xs text-muted">
                   <tr>
                     <th className="py-1 pr-2"><input type="checkbox" className="h-4 w-4 accent-primary" aria-label="Select every product on this page" checked={pageAllSelected} onChange={(e) => { const next = new Set(selected); for (const r of pageRows) { if (e.target.checked) next.add(r.product_id); else next.delete(r.product_id); } setSelected(next); }} /></th>
-                    <th>Product</th><th>MRP</th><th>RATION price</th><th>List price</th><th>Offered</th>
+                    <th>Product</th><th>Category</th><th>Sub category</th><th>MRP</th><th>RATION price</th><th>List price</th><th>Offered</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-divider">
@@ -288,6 +325,8 @@ export default function DefaultListsPage() {
                     <tr key={r.product_id} className={r.product.is_active ? "" : "opacity-60"}>
                       <td className="py-1 pr-2"><input type="checkbox" className="h-4 w-4 accent-primary" aria-label={`Select ${r.product.name}`} checked={selected.has(r.product_id)} onChange={(e) => { const next = new Set(selected); if (e.target.checked) next.add(r.product_id); else next.delete(r.product_id); setSelected(next); }} /></td>
                       <td>{r.product.name} <span className="text-muted">· {r.product.unit_label}</span>{r.product.is_active ? null : <span className="ml-1 text-xs text-danger">inactive in catalogue (skipped)</span>}</td>
+                      <td className="text-xs text-muted">{pathOf(r.product.category_id)[1]?.name ?? pathOf(r.product.category_id)[0]?.name ?? "—"}</td>
+                      <td className="text-xs text-muted">{pathOf(r.product.category_id)[2]?.name ?? "—"}</td>
                       <td>₹{rupees(r.product.mrp)}</td>
                       <td>₹{rupees(r.product.price)}</td>
                       <td>{r.price_override === null ? <span className="text-muted">RATION price</span> : `₹${rupees(r.price_override)}`}</td>

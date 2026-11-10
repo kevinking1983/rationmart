@@ -133,6 +133,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rider-tabs.sql
       - name: Nothing but the catalogue without a login (S-C1)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/no-login.sql
+      - name: Categories follow each location's inventory
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/category-inventory.sql
 
   e2e:
     name: End-to-end on the open-source stack

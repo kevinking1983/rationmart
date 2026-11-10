@@ -117,7 +117,8 @@ export const createCatalogApi = (client: Client) => ({
    */
   products: async (storeId: string, categoryIds?: string[], limit = 200): Promise<Product[]> => {
     if (!categoryIds?.length) {
-      const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).eq("inventory.store_id", storeId).limit(limit).order("name");
+      // Only what this location offers (a not-offered product is not shown at all).
+      const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).eq("inventory.store_id", storeId).eq("inventory.listed", true).limit(limit).order("name");
       if (error) throw error;
       return inStockFirst((data as unknown as ProductRow[]).map(toProduct));
     }
@@ -127,6 +128,7 @@ export const createCatalogApi = (client: Client) => ({
       .in("category_id", categoryIds)
       .eq("products.is_active", true)
       .eq("products.inventory.store_id", storeId)
+      .eq("products.inventory.listed", true)
       .order("sort_order")
       .limit(limit * 2);
     if (error) throw error;

@@ -1275,9 +1275,16 @@ begin
       if not (select hidden from public.store_categories(v_shop, true) where id = v_dept) then raise exception 'console should list hidden categories'; end if;
       v_own := public.partner_add_category(v_shop, null, 'House Specials');
       v_own := public.partner_add_category(v_shop, v_own, 'Masalas');
-      if not exists (select 1 from public.store_categories(v_shop) where id = v_own and own) then raise exception 'own category missing'; end if;
-      if exists (select 1 from public.store_categories((select id from public.stores where code = 'RTS1')) where id = v_own) then raise exception 'own category leaked to another shop'; end if;
+      -- An empty category is for the Console only; customers see it once an offered item is in it (0064).
+      if not exists (select 1 from public.store_categories(v_shop, true) where id = v_own and own) then raise exception 'own category missing'; end if;
+      if exists (select 1 from public.store_categories(v_shop) where id = v_own) then raise exception 'empty own category shown to customers'; end if;
+      if exists (select 1 from public.store_categories((select id from public.stores where code = 'RTS1'), true) where id = v_own) then raise exception 'own category leaked to another shop'; end if;
       perform public.partner_move_item(v_item, v_own);
+      if exists (select 1 from public.store_categories(v_shop) where id = v_own) is distinct from exists (
+           select 1 from public.inventory i join public.products p on p.id = i.product_id and p.is_active and not p.admin_hidden
+            where i.store_id = v_shop and i.product_id = v_item and i.listed) then
+        raise exception 'own category shown to customers does not follow its offered item';
+      end if;
       begin
         perform public.partner_delete_category(v_shop, v_own);
         raise exception 'expected NOT_EMPTY';
