@@ -36,6 +36,9 @@ New-Item -Path $wu -Force | Out-Null
 Set-ItemProperty -Path $wu -Name ActiveHoursStart -Value 7 -Type DWord
 Set-ItemProperty -Path $wu -Name ActiveHoursEnd -Value 23 -Type DWord
 
+Write-Host "`n==> The database, API and Consoles answer only on this computer (Windows Firewall)" -ForegroundColor Green
+& (Join-Path $PSScriptRoot "firewall.ps1")
+
 Write-Host "`n==> Scheduled tasks" -ForegroundColor Green
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 2)
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited

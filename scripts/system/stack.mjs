@@ -344,7 +344,30 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
   if (!st?.ANON_KEY || !st?.SERVICE_ROLE_KEY) fail(`Could not read the stack's keys. Run: npx supabase status --workdir "${profile.dirs.work}"`);
   say("Connecting order notifications and background jobs");
   connectNotifications(profile, st);
+  tuneDatabase(profile);
   return st;
+};
+
+/**
+ * PostgreSQL settings for a 16 GB computer that also runs Windows, the website and Console 1 (only
+ * ones that take effect on a reload, so nothing restarts): memory per sort and per index build, how
+ * much file cache the planner may count on, and an SSD's cheap random reads. The database's own
+ * memory (shared buffers) stays as the image sets it: memory, not the processor, is what this
+ * computer runs short of first (the load test reached 16 GB at 800 people at once).
+ */
+export const DB_SETTINGS = { work_mem: "8MB", maintenance_work_mem: "256MB", effective_cache_size: "2GB", random_page_cost: "1.1", effective_io_concurrency: "200" };
+export const dbSettingsSql = (settings = DB_SETTINGS) =>
+  `${Object.entries(settings)
+    .map(([k, v]) => `alter system set ${k} = ${sqlText(v)};`)
+    .join("\n")}\nselect pg_reload_conf();\n`;
+
+/** Applies DB_SETTINGS (as the database's superuser); a refusal only warns. */
+export const tuneDatabase = (profile) => {
+  try {
+    psql(profile, dbSettingsSql(), { user: "supabase_admin" });
+  } catch {
+    console.log("  (The database memory settings could not be applied; it runs with its defaults.)");
+  }
 };
 
 export const stopStack = (sys) => supabase(sys, ["stop"], { check: false });

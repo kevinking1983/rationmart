@@ -219,8 +219,10 @@ Once, in PowerShell **as Administrator**, in this folder:
 powershell -ExecutionPolicy Bypass -File infra\production\server-setup.ps1
 ```
 
-It keeps the computer awake while plugged in, lets Windows Update restart only at night, and
-creates three scheduled tasks: **RATION start** (2 minutes after Windows signs in), **RATION
+It keeps the computer awake while plugged in, lets Windows Update restart only at night, blocks
+other devices from the database, API and Console ports (`firewall.ps1`; the tunnel and this
+computer's browser are not affected; on its own: `... -File infra\production\firewall.ps1`, undo
+with `-Remove`), and creates three scheduled tasks: **RATION start** (2 minutes after Windows signs in), **RATION
 watch** (every 10 minutes: restarts what is down, unless it was stopped on purpose with `stop`)
 and **RATION backup** (every night at 03:30). They act on the active system (production, or the
 system chosen with `npm run switch -- <name>`), and on production as well once it stays on. They
@@ -236,6 +238,25 @@ Also, once:
 4. Alerts on your phone when it is down: a free **uptimerobot.com** account with three HTTP(s)
    monitors every 5 minutes: the website address + `/terms`, the Console 1 address + `/login`, and
    the API address + `/auth/v1/health`.
+
+5. Memory: Docker's Linux machine should not hold on to memory Windows needs. In Notepad, create
+   `C:\Users\<you>\.wslconfig` with:
+   ```
+   [wsl2]
+   memory=8GB
+
+   [experimental]
+   autoMemoryReclaim=gradual
+   ```
+   then in PowerShell `wsl --shutdown` and start Docker Desktop again. (The load test used about
+   3 GB inside Docker at 800 people at once; the rest of the 16 GB is for Windows, the website and
+   Console 1.)
+6. Check from your phone on the same Wi-Fi that `http://<this computer's IP>:3300` and `:56321` do
+   **not** open (`ipconfig` shows the IP). Through rationmart.in they do.
+
+The database gets memory settings for this computer at every start (work memory, index builds, file
+cache, SSD reads; `DB_SETTINGS` in scripts/system/stack.mjs), and the Supabase tools are pinned to
+one exact version (package.json), so an install never brings other database components by surprise.
 
 What the tasks did is in `infra\production\.logs\server.log` (and each system's `watch.log`).
 An attached system's own output goes to its own log in its folder; `server.log` only notes
