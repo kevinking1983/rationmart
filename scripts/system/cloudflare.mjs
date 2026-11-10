@@ -4,9 +4,12 @@
 //   1. cloudflared tunnel login        once: a browser opens, you log in and pick the domain
 //                                      (saves cert.pem in your .cloudflared folder)
 //   2. cloudflared tunnel create NAME  the tunnel; its key file (<id>.json) stays in .cloudflared
-//   3. cloudflared tunnel route dns    one address each: the domain, www, console and api
+//   3. cloudflared tunnel route dns    one address each: the domain, www and api (and console only
+//                                      with --public-console: by default Console 1 is on your private
+//                                      Tailscale network, https://<this PC>.<tailnet>.ts.net:9443)
 //   4. a config file in the work folder: which address goes to which part on this computer
-//   5. the settings: TUNNEL=cloudflare, CLOUDFLARE_TUNNEL_CONFIG and the three addresses
+//   5. the settings: TUNNEL=cloudflare, CLOUDFLARE_TUNNEL_CONFIG, the three addresses and
+//      PROD_CONSOLE_ACCESS (tailscale, or public with --public-console)
 //
 // The start then runs `cloudflared tunnel --config <file> run` (tunnel.mjs). Running it again is
 // safe: an existing tunnel and existing addresses are kept.
@@ -14,13 +17,19 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-/** The addresses for a domain: the website on the domain and www, Console 1 and the API on their own names. */
-export const domainRoutes = (domain, ports) => [
+/** Tailscale Serve's port for Console 1 on the private network (Funnel, which is public, uses 443, 8443 and 10000). */
+export const PRIVATE_CONSOLE_PORT = 9443;
+
+/** The addresses for a domain: the website on the domain and www, the API, and Console 1 only when it is public. */
+export const domainRoutes = (domain, ports, { publicConsole = false } = {}) => [
   { host: domain, port: ports.web, part: "website" },
   { host: `www.${domain}`, port: ports.web, part: "website (www)" },
-  { host: `console.${domain}`, port: ports.console, part: "Console 1" },
+  ...(publicConsole ? [{ host: `console.${domain}`, port: ports.console, part: "Console 1" }] : []),
   { host: `api.${domain}`, port: ports.api, part: "API" },
 ];
+
+/** Console 1's private address on this PC's Tailscale name ("ration-pc.tail1234.ts.net."). */
+export const privateConsoleUrl = (dnsName) => `https://${String(dnsName).replace(/\.$/, "")}:${PRIVATE_CONSOLE_PORT}`;
 
 /** A plain domain such as rationmart.in (no scheme, no path, no www), or null. */
 export const cleanDomain = (raw) => {
@@ -125,12 +134,21 @@ export const cloudflareSetup = async ({ profile, flags, deps }) => {
     flag("--name") ??
     `${domain.split(".")[0]}-${profile.name === "production" ? "prod" : profile.name}`;
   const replace = flags.includes("--replace-dns");
+  const publicConsole = flags.includes("--public-console");
 
   if (!has("cloudflared"))
     fail(
       "cloudflared is not installed. Install it with: winget install --id Cloudflare.cloudflared\nThen open a new window and run cloudflare-setup again.",
     );
   const dir = path.join(home, ".cloudflared");
+  // Console 1 on the private network: this PC's Tailscale name (Tailscale already serves the test system).
+  let consoleUrl = `https://console.${domain}`;
+  if (!publicConsole) {
+    const dns = deps.tailscaleDns?.();
+    if (!dns)
+      fail("Console 1 goes on your private Tailscale network, but Tailscale is not running on this PC (or has no name). Open Tailscale and log in, then run cloudflare-setup again. (To put Console 1 on the internet instead: --public-console.)");
+    consoleUrl = privateConsoleUrl(dns);
+  }
 
   // 1. The login (once).
   if (!fs.existsSync(path.join(dir, "cert.pem"))) {
@@ -185,7 +203,7 @@ export const cloudflareSetup = async ({ profile, flags, deps }) => {
     );
 
   // 3. The addresses.
-  const routes = domainRoutes(domain, profile.ports);
+  const routes = domainRoutes(domain, profile.ports, { publicConsole });
   for (const r of routes) {
     say(`Pointing ${r.host} at the tunnel (${r.part})`);
     const res = exec([
@@ -232,9 +250,10 @@ export const cloudflareSetup = async ({ profile, flags, deps }) => {
       CLOUDFLARE_TUNNEL_CONFIG: configFile,
       CLOUDFLARE_TUNNEL_TOKEN: "",
       PROD_WEB_URL: `https://${domain}`,
-      PROD_CONSOLE_URL: `https://console.${domain}`,
+      PROD_CONSOLE_URL: consoleUrl,
+      PROD_CONSOLE_ACCESS: publicConsole ? "public" : "tailscale",
       PROD_API_URL: `https://api.${domain}`,
     }),
   );
-  return { domain, name, tunnelId, configFile, routes };
+  return { domain, name, tunnelId, configFile, routes, consoleUrl, publicConsole };
 };

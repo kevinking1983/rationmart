@@ -8,6 +8,7 @@ import { test } from "node:test";
 
 import {
   cleanDomain,
+  privateConsoleUrl,
   cloudflareSetup,
   createdTunnelId,
   domainRoutes,
@@ -26,13 +27,14 @@ test("addresses, domain, config file and settings", () => {
   assert.equal(cleanDomain("not a domain"), null);
   assert.deepEqual(
     domainRoutes("rationmart.in", PORTS).map((r) => `${r.host}:${r.port}`),
-    [
-      "rationmart.in:3300",
-      "www.rationmart.in:3300",
-      "console.rationmart.in:3400",
-      "api.rationmart.in:56321",
-    ],
+    ["rationmart.in:3300", "www.rationmart.in:3300", "api.rationmart.in:56321"],
+    "Console 1 is not on the internet by default",
   );
+  assert.deepEqual(
+    domainRoutes("rationmart.in", PORTS, { publicConsole: true }).map((r) => r.host),
+    ["rationmart.in", "www.rationmart.in", "console.rationmart.in", "api.rationmart.in"],
+  );
+  assert.equal(privateConsoleUrl("ration-pc.tail1234.ts.net."), "https://ration-pc.tail1234.ts.net:9443");
   const yml = tunnelConfig({
     tunnelId: ID,
     credentialsFile: "C:\\Users\\me\\.cloudflared\\x.json",
@@ -124,9 +126,10 @@ const fakeProfile = () => {
     settings: path.join(root, "production.env"),
   };
 };
-const deps = (exec, home) => ({
+const deps = (exec, home, dns = "ration-pc.tail1234.ts.net") => ({
   exec,
   home,
+  tailscaleDns: () => dns,
   has: () => true,
   say: () => {},
   fail: (m) => {
@@ -163,13 +166,10 @@ test("the setup: login once, the tunnel, four addresses, the config file checked
   ]);
   assert.deepEqual(
     cf.calls.filter((c) => c.args[1] === "route").map((c) => c.args.at(-1)),
-    [
-      "rationmart.in",
-      "www.rationmart.in",
-      "console.rationmart.in",
-      "api.rationmart.in",
-    ],
+    ["rationmart.in", "www.rationmart.in", "api.rationmart.in"],
+    "no public address for Console 1",
   );
+  assert.ok(!fs.readFileSync(res.configFile, "utf8").includes("3400"), "the tunnel never reaches Console 1");
   assert.ok(
     cf.calls.some(
       (c) =>
@@ -198,6 +198,9 @@ test("the setup: login once, the tunnel, four addresses, the config file checked
     "an old token no longer used",
   );
   assert.match(env, /^PROD_API_URL=https:\/\/api\.rationmart\.in$/m);
+  assert.match(env, /^PROD_CONSOLE_URL=https:\/\/ration-pc\.tail1234\.ts\.net:9443$/m, "Console 1 on the private network");
+  assert.match(env, /^PROD_CONSOLE_ACCESS=tailscale$/m);
+  assert.equal(res.consoleUrl, "https://ration-pc.tail1234.ts.net:9443");
   assert.match(
     env,
     /^FIXED_LOGIN_CODES=919876543210:483920$/m,
@@ -295,4 +298,24 @@ test("production with the config file: the tunnel runs from it, a token is not n
   });
   assert.equal(t.config, "C:\\r\\cloudflared.yml");
   assert.equal(t.token, null, "the config file wins over an old token");
+});
+
+test("--public-console puts Console 1 on the domain; without Tailscale the private setup says what to do", async () => {
+  const home = tmpDir();
+  const profile = fakeProfile();
+  const cf = fakeCloudflared(home);
+  const res = await cloudflareSetup({ profile, flags: ["--public-console"], deps: deps(cf.exec, home, null) });
+  assert.ok(cf.calls.some((c) => c.args[1] === "route" && c.args.at(-1) === "console.rationmart.in"));
+  const env = fs.readFileSync(profile.settings, "utf8");
+  assert.match(env, /^PROD_CONSOLE_URL=https:\/\/console\.rationmart\.in$/m);
+  assert.match(env, /^PROD_CONSOLE_ACCESS=public$/m);
+  assert.equal(res.publicConsole, true);
+  await assert.rejects(cloudflareSetup({ profile: fakeProfile(), flags: [], deps: deps(fakeCloudflared(home).exec, home, null) }), /Tailscale is not running/);
+});
+
+test("production: PROD_CONSOLE_ACCESS=tailscale keeps Console 1 off the tunnel", () => {
+  const t = production.tunnel({ TUNNEL: "cloudflare", CLOUDFLARE_TUNNEL_CONFIG: "x.yml", PROD_CONSOLE_ACCESS: "tailscale", PROD_WEB_URL: "https://rationmart.in", PROD_CONSOLE_URL: "https://ration-pc.tail1234.ts.net:9443", PROD_API_URL: "https://api.rationmart.in" });
+  assert.equal(t.privateConsole, true);
+  assert.equal(t.urls.console, "https://ration-pc.tail1234.ts.net:9443");
+  assert.equal(production.tunnel({ TUNNEL: "cloudflare", CLOUDFLARE_TUNNEL_CONFIG: "x.yml", PROD_CONSOLE_ACCESS: "public" }).privateConsole, false);
 });

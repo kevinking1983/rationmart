@@ -35,10 +35,12 @@
 //                                     decided AI suggestions as training candidates for the fine-tuning kit
 //                                     (infra/production/ai-export/<date-time>/, git-ignored; by default since
 //                                     the last export); RUNBOOK "Improving the AI from real usage"
-//   npm run prod -- cloudflare-setup [--domain rationmart.in] [--name NAME] [--replace-dns]
+//   npm run prod -- cloudflare-setup [--domain rationmart.in] [--name NAME] [--replace-dns] [--public-console]
 //                                     put production on the company domain through a Cloudflare Tunnel made on this
-//                                     computer: one browser login, then the tunnel, the addresses (domain, www, console,
-//                                     api), its config file and production.env; no Zero Trust pages or token
+//                                     computer: one browser login, then the tunnel, the addresses (domain, www, api),
+//                                     its config file and production.env; no Zero Trust pages or token. Console 1 stays
+//                                     on your private Tailscale network (https://<PC>.<tailnet>.ts.net:9443) unless
+//                                     --public-console
 //   npm run prod -- ai-export keep [<feature> on|off]
 //                                     which AI features keep real usage as training data (the owner's switch)
 //
@@ -54,6 +56,7 @@ import { fileURLToPath } from "node:url";
 import { readBuilt, stopApps } from "./system/apps.mjs";
 import { backup } from "./system/backup.mjs";
 import { cloudflareSetup } from "./system/cloudflare.mjs";
+import { tailscaleDns } from "./system/tunnel.mjs";
 import { fail, has, isMain, main, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
 import { defineProfile, loadSettings, normalisePhone } from "./system/profile.mjs";
 import { openSystem, runCommand } from "./system/runner.mjs";
@@ -99,7 +102,14 @@ export const production = defineProfile({
     const kind = (S.TUNNEL || "").toLowerCase();
     if (kind === "none") return { kind: "none" };
     if (kind === "cloudflare")
-      return { kind, config: S.CLOUDFLARE_TUNNEL_CONFIG || null, token: S.CLOUDFLARE_TUNNEL_CONFIG ? null : S.CLOUDFLARE_TUNNEL_TOKEN, urls: { web: S.PROD_WEB_URL, console: S.PROD_CONSOLE_URL, api: S.PROD_API_URL } };
+      return {
+        kind,
+        config: S.CLOUDFLARE_TUNNEL_CONFIG || null,
+        token: S.CLOUDFLARE_TUNNEL_CONFIG ? null : S.CLOUDFLARE_TUNNEL_TOKEN,
+        // Console 1 on the private Tailscale network (cloudflare-setup's default), not through the tunnel.
+        privateConsole: (S.PROD_CONSOLE_ACCESS || "").toLowerCase() === "tailscale",
+        urls: { web: S.PROD_WEB_URL, console: S.PROD_CONSOLE_URL, api: S.PROD_API_URL },
+      };
     return { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" };
   },
   backupPrefix: "ration-prod",
@@ -205,12 +215,15 @@ const setupCloudflare = async (flags) => {
       say,
       fail,
       has,
+      tailscaleDns,
     },
   });
   console.log(`
 The tunnel ${res.name} is ready, and production.env now uses it:
 ${res.routes.map((r) => `  https://${r.host.padEnd(28)} -> ${r.part} (port ${r.port})`).join("\n")}
-
+${res.publicConsole ? "" : `  Console 1, private: ${res.consoleUrl}  (only devices on your Tailscale network)
+  If an earlier setup made console.${res.domain}: delete that record in dash.cloudflare.com > ${res.domain} > DNS > Records.
+`}
 Next:
   1. Start production: npm run prod -- start  (the addresses work once it is running)
   2. A few clicks in dash.cloudflare.com > ${res.domain} (free, no card): the www redirect, the padlock,
@@ -223,7 +236,7 @@ const USAGE = `Use: npm run prod -- <command>
   owner <phone>     event-code <code> [--seats N] [--from <time>] [--until <time>] | status | close
   app-keys   app-env   publish-app customer|delivery <link or .apk file>   refresh-extension
   ai-export [--since <date>] [--feature <name>] [--all] | keep [<feature> on|off]
-  cloudflare-setup [--domain rationmart.in] [--name <tunnel>] [--replace-dns]
+  cloudflare-setup [--domain rationmart.in] [--name <tunnel>] [--replace-dns] [--public-console]
 See the list at the top of scripts/prod.mjs and infra/production/README.md.`;
 
 if (isMain(import.meta.url)) {

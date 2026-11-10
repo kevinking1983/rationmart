@@ -57,8 +57,10 @@ must already be on Cloudflare (Active). Everything happens on this computer:
    ```
    The first time a browser opens: log in to Cloudflare with the company Gmail and click
    **rationmart.in**. The command then makes the tunnel `rationmart-prod`, points `rationmart.in`,
-   `www`, `console` and `api` at it, writes its config file and fills `production.env` (TUNNEL,
-   CLOUDFLARE_TUNNEL_CONFIG and the three addresses). The tunnel's key file stays in your
+   `www` and `api` at it, writes its config file and fills `production.env` (TUNNEL,
+   CLOUDFLARE_TUNNEL_CONFIG, the three addresses and PROD_CONSOLE_ACCESS). Console 1 is **not** put
+   on the internet: it stays on your private Tailscale network (below). Tailscale must be running
+   and logged in on this computer when you run the command. The tunnel's key file stays in your
    `.cloudflared` folder (C:\Users\<you>\.cloudflared): never share or commit it. Running the
    command again is safe.
 3. Start production (step 2). Until it runs, the addresses show a Cloudflare error page (1033).
@@ -75,6 +77,23 @@ public hostnames to `127.0.0.1:3300` (domain and www), `127.0.0.1:3400` (console
 
 Console 2 is never put on the internet. Build the production apps only after this is set: they
 remember the API address.
+
+### Console 1 on your private Tailscale network
+
+Console 1 (prices, stock, orders, settings) answers only to devices on your own Tailscale network,
+at `https://<this PC's Tailscale name>:9443` (cloudflare-setup prints it; for example
+`https://ration-pc.tail1234.ts.net:9443`). Nobody on the internet can even see its login page. The
+start puts it there (Tailscale Serve, port 9443), the stop takes it away; the test system's own
+Funnel ports (443, 8443, 10000) are not touched.
+
+- **Your phone or another laptop:** install Tailscale, log in with the same account as this PC,
+  open the address above.
+- **A staff member:** in login.tailscale.com > **Users** > **Invite**, add their email; they install
+  Tailscale on their device, accept, and open the address. Remove them there when they leave.
+- If an earlier cloudflare-setup made `console.rationmart.in`, delete that record in
+  dash.cloudflare.com > rationmart.in > **DNS** > **Records** (the tunnel no longer answers on it).
+- Later, to open Console 1 on the internet with a second lock instead (Cloudflare Access): see the
+  TODO, "Think about it later". It needs `cloudflare-setup --public-console` and the Access rule.
 
 ### Cloudflare settings (once, in dash.cloudflare.com > rationmart.in; free, no card)
 
@@ -95,8 +114,8 @@ remember the API address.
    without a rule.
 5. Leave **Bot Fight Mode** off: it can block the Android apps and Cashfree's payment confirmations,
    which do not look like browsers. The rate limit and the login checks cover the login codes.
-6. Later, optional: **Cloudflare Access** in front of `console.rationmart.in` (an email code before
-   Console 1's own login). It needs the Zero Trust sign-up (Free plan, up to 50 people).
+6. Console 1 is not on Cloudflare (it is on your Tailscale network, above), so there is nothing to
+   set for it here.
 
 ## Step 2. Start
 

@@ -23,6 +23,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { PRIVATE_CONSOLE_PORT } from "./cloudflare.mjs";
 import { shown } from "./profile.mjs";
 import { fail, has, isWindows, run, runStatus, say, sleep, startProcess, stopProcess } from "./procs.mjs";
 
@@ -278,11 +279,26 @@ put it after TS_AUTHKEY= in ${settingsFile}, and start again.`;
 // ---------------------------------------------------------------------------
 // This computer's own Tailscale (the CLI on the computer)
 // ---------------------------------------------------------------------------
+/** This computer's Tailscale command: on PATH after installing; on Windows also the default install folder. */
+const WIN_TAILSCALE = "C:\\Program Files\\Tailscale\\tailscale.exe";
+export const tailscaleCli = () => (has("tailscale") ? "tailscale" : isWindows && fs.existsSync(WIN_TAILSCALE) ? WIN_TAILSCALE : null);
+
+/** This computer's Tailscale name ("ration-pc.tail1234.ts.net"), or null when Tailscale does not run. */
+export const tailscaleDns = () => {
+  const cli = tailscaleCli();
+  if (!cli) return null;
+  try {
+    const out = runStatus(cli, ["status", "--json"], { quiet: true }).stdout ?? "";
+    const st = JSON.parse(out.slice(out.indexOf("{")));
+    return st.BackendState === "Running" ? (st.Self?.DNSName?.replace(/\.$/, "") ?? null) : null;
+  } catch {
+    return null;
+  }
+};
+
 const hostTunnel = (sys) => {
   const { profile } = sys;
-  // The CLI is on PATH after installing; on Windows also look in the default install folder.
-  const WIN_TAILSCALE = "C:\\Program Files\\Tailscale\\tailscale.exe";
-  const cli = has("tailscale") ? "tailscale" : isWindows && fs.existsSync(WIN_TAILSCALE) ? WIN_TAILSCALE : null;
+  const cli = tailscaleCli();
   const memory = tunnelMemory(profile, { kind: "tailscale-host" });
   /** Tailscale right now: { dns } when it runs, or { problem }. */
   const readLive = () => {
@@ -356,6 +372,15 @@ const cloudflareTunnel = (sys, t) => {
       if (!t.config && !t.token) fail(`The Cloudflare tunnel needs CLOUDFLARE_TUNNEL_CONFIG (made by cloudflare-setup) or CLOUDFLARE_TUNNEL_TOKEN in ${file}.`);
       if (!has("cloudflared")) fail("cloudflared is not installed: winget install --id Cloudflare.cloudflared");
       say("Connecting the Cloudflare Tunnel");
+      if (t.privateConsole) {
+        // Console 1 only on the private Tailscale network (Serve, not Funnel: nothing on the internet).
+        const cli = tailscaleCli();
+        if (!cli) console.log("  Tailscale is not installed or not on PATH, so Console 1 is on this computer only for now.");
+        else {
+          const res = runStatus(cli, ["serve", "--bg", `--https=${PRIVATE_CONSOLE_PORT}`, `http://127.0.0.1:${profile.ports.console}`], { quiet: true });
+          if (res.status !== 0) console.log(`  Could not put Console 1 on Tailscale (port ${PRIVATE_CONSOLE_PORT}): ${(res.stderr || res.stdout || "").trim().split(/\r?\n/)[0]}. Open Tailscale and log in, then start again.`);
+        }
+      }
       if (t.config) {
         // Made on this computer (cloudflare-setup): the config file names the tunnel and its key file.
         if (!fs.existsSync(t.config)) fail(`The tunnel's config file ${t.config} is missing. Run cloudflare-setup again.`);
@@ -365,7 +390,11 @@ const cloudflareTunnel = (sys, t) => {
       // The token goes in through the environment (cloudflared reads TUNNEL_TOKEN), never into the log.
       startProcess(profile, "tunnel", "cloudflared", ["tunnel", "--no-autoupdate", "run"], { TUNNEL_TOKEN: t.token });
     },
-    close: () => stopProcess(profile, "tunnel"),
+    close: () => {
+      stopProcess(profile, "tunnel");
+      const cli = t.privateConsole && tailscaleCli();
+      if (cli) runStatus(cli, ["serve", `--https=${PRIVATE_CONSOLE_PORT}`, "off"], { quiet: true });
+    },
     urls: () => Object.fromEntries(Object.keys(local).map((part) => [part, (t.urls?.[part] || local[part]).replace(/\/$/, "")])),
     problem: () =>
       !t.urls?.api ? `The public addresses for the Cloudflare tunnel are not set in ${file}.` : !t.config && !t.token ? `The Cloudflare tunnel is not set up yet: run cloudflare-setup (or set CLOUDFLARE_TUNNEL_TOKEN in ${file}).` : null,
