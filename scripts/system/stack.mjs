@@ -13,7 +13,7 @@ const toml = (s) => JSON.stringify(String(s)); // a TOML basic string
 export const SIGNING_KEYS = "signing_keys.json";
 
 /** The Supabase project settings of a system, written to <work>/supabase/config.toml on every start. */
-export const configToml = ({ profile, urls, secrets, otps = [], smsOn = false }) => {
+export const configToml = ({ profile, urls, secrets, otps = [], smsOn = false, smsPerHour = 300 }) => {
   const { ports } = profile;
   const settingsFile = path.basename(profile.settings);
   const seeds = profile.seeds.map((s) => `./seeds/${path.basename(s)}`);
@@ -83,6 +83,14 @@ enable_anonymous_sign_ins = true
 # Up to 100 event guests sign up from one venue network (one address) within the hour.
 [auth.rate_limit]
 anonymous_users = 300
+# Login codes sent in an hour, to everyone together (the default is only 30); the SMS hook also
+# limits each number (send-sms, 0063). SMS_PER_HOUR in the settings.
+sms_sent = ${Number(smsPerHour) || 300}
+# Per address, every 5 minutes. Through the tunnel and on mobile networks many people share one
+# address, so these are wide; Cloudflare's rate limit and the SMS hook stop abuse.
+sign_in_sign_ups = 300
+token_verifications = 300
+token_refresh = 1800
 
 [auth.sms]
 enable_signup = true
@@ -146,6 +154,7 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f }) => 
   SMS_SENDING: f.smsOn ? "on" : "off",
   MSG91_AUTH_KEY: S.MSG91_AUTH_KEY ?? "",
   MSG91_OTP_TEMPLATE_ID: S.MSG91_OTP_TEMPLATE_ID ?? "",
+  SMS_PER_HOUR: String(Number(S.SMS_PER_HOUR) || 300),
   PUSH_PROVIDER: "expo",
   EXPO_ACCESS_TOKEN: S.EXPO_ACCESS_TOKEN ?? "",
   ...(f.ollamaUrl ? { OLLAMA_URL: f.ollamaUrl, OLLAMA_IMAGES: S.OLLAMA_IMAGES === "on" ? "on" : "off" } : {}),
@@ -174,7 +183,7 @@ export const writeWorkdir = (sys) => {
   fs.mkdirSync(path.join(sb, "seeds"), { recursive: true });
   for (const seed of profile.seeds) fs.copyFileSync(path.resolve(profile.root, seed), path.join(sb, "seeds", path.basename(seed)));
   const otps = profile.testOtp(sys);
-  fs.writeFileSync(path.join(sb, "config.toml"), configToml({ profile, urls: sys.urls(), secrets, otps, smsOn: sys.features.smsOn }));
+  fs.writeFileSync(path.join(sb, "config.toml"), configToml({ profile, urls: sys.urls(), secrets, otps, smsOn: sys.features.smsOn, smsPerHour: sys.settings.SMS_PER_HOUR }));
   fs.writeFileSync(path.join(sb, SIGNING_KEYS), `${JSON.stringify([secrets.signingKey], null, 2)}\n`, { mode: 0o600 });
   fs.writeFileSync(profile.files.functionsEnv, envLines(functionsEnv({ profile, settings, secrets, features: sys.features })), { mode: 0o600 });
 };

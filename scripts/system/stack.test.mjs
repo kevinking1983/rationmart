@@ -175,6 +175,7 @@ test("functions.env: the hook secret, SMS and push settings; optional keys only 
     SMS_SENDING: "off",
     MSG91_AUTH_KEY: "",
     MSG91_OTP_TEMPLATE_ID: "",
+    SMS_PER_HOUR: "300",
     PUSH_PROVIDER: "expo",
     EXPO_ACCESS_TOKEN: "",
     RATION_SYSTEM: "unit",
@@ -253,4 +254,15 @@ test("migrations: the code's versions, those applied, and those a start is about
     delete process.env.FAKE_APPLIED;
     tools.restore();
   }
+});
+
+test("config.toml: login codes up to SMS_PER_HOUR an hour (300 by default), wide per-address limits for shared mobile networks", () => {
+  const urls = funnelUrls("ration-prod.tail1234.ts.net");
+  const text = configToml({ profile: production, urls, secrets, otps: [], smsOn: true });
+  assertTomlShape(text);
+  assert.equal(tomlValue(text, "auth.rate_limit", "sms_sent"), "300");
+  assert.equal(tomlValue(text, "auth.rate_limit", "token_verifications"), "300");
+  assert.equal(tomlValue(text, "auth.rate_limit", "sign_in_sign_ups"), "300");
+  assert.equal(tomlValue(configToml({ profile: production, urls, secrets, otps: [], smsOn: true, smsPerHour: "120" }), "auth.rate_limit", "sms_sent"), "120");
+  assert.equal(functionsEnv({ profile: production, settings: { SMS_PER_HOUR: "120" }, secrets, features: { smsOn: true } }).SMS_PER_HOUR, "120");
 });

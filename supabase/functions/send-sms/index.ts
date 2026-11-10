@@ -7,10 +7,16 @@
  * SMS_SENDING=off (before MSG91 is set up): nothing is sent. People with a fixed login code log in
  * with it ([auth.sms.test_otp], from the system's settings), which Auth checks without calling this
  * hook; everyone else simply never receives a code.
+ *
+ * Every SMS is paid, so before sending (smsGuard.ts): Indian mobile numbers only, and the limits in
+ * public.sms_send_check (0063): 3 codes to a number in 10 minutes, 10 in a day, SMS_PER_HOUR to
+ * everyone in an hour. A refusal goes back to Auth as a hook error, which the app shows.
  */
 import { Webhook } from "npm:standardwebhooks@1";
 
 import { json } from "../_shared/http.ts";
+import { adminClient } from "../_shared/supabase.ts";
+import { guardSms, hookError } from "./smsGuard.ts";
 
 interface SendSmsPayload {
   user: { phone: string };
@@ -37,6 +43,19 @@ Deno.serve(async (req) => {
   if (sendingOff) {
     console.log(`send-sms: sending is off; no code sent to a number ending ${payload.user.phone.slice(-4)}`);
     return json({});
+  }
+
+  const verdict = await guardSms(payload.user.phone, {
+    perHour: Number(Deno.env.get("SMS_PER_HOUR")) || 300,
+    check: async (args) => {
+      const { data, error } = await adminClient().rpc("sms_send_check", args);
+      if (error) throw new Error(error.message);
+      return String(data);
+    },
+  });
+  if (verdict !== "ok") {
+    console.log(`send-sms: refused (${verdict}) for a number ending ${payload.user.phone.slice(-4)}`);
+    return json(hookError(verdict));
   }
 
   // MSG91 OTP API with a DLT-approved template that contains the ##OTP## variable.
