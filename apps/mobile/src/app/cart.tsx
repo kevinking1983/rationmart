@@ -26,7 +26,7 @@ import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { OrderError, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, deliveryPromise, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise } from "@ration/api";
+import { OrderError, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". */
@@ -178,20 +178,23 @@ export default function CartScreen() {
 
 
   const soldOut = lines.some((l) => l.available <= 0);
+  const closed = closedNotice(store);
   // Why the order cannot be placed yet, shown next to the button (a saved address is asked for on tap).
   const blockReason = !serviceable
     ? "We do not deliver to this location right now. Change the delivery address."
-    : soldOut
-      ? "Remove the items that are out of stock."
-      : twoDay && !slot
-        ? "Choose a delivery slot."
-        : sectionStatus?.has_access === false
-          ? "This section is invite-only for now."
-          : b2b && !business.data?.gstin
-            ? "Add your business name and GSTIN above."
-            : b2bBlocked
-              ? (bill.coupon_error ?? "This order cannot be sent yet.")
-              : null;
+    : closed
+      ? `${closed}. Your cart is saved: order when the store is open.`
+      : soldOut
+        ? "Remove the items that are out of stock."
+        : twoDay && !slot
+          ? "Choose a delivery slot."
+          : sectionStatus?.has_access === false
+            ? "This section is invite-only for now."
+            : b2b && !business.data?.gstin
+              ? "Add your business name and GSTIN above."
+              : b2bBlocked
+                ? (bill.coupon_error ?? "This order cannot be sent yet.")
+                : null;
   const canPlace = !blockReason && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= payable);
 
   const confirmPlace = () => {

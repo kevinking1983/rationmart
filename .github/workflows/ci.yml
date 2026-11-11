@@ -139,6 +139,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/category-inventory.sql
       - name: Payments and refund rules (Cashfree beside Razorpay, refund coupons, agent limits, problem-report windows, short-pick refunds)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/money-rules.sql
+      - name: Store control (open, closed by hours, closed now; the open/close log) and the admins' two-step login
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/store-control.sql
 
   e2e:
     name: End-to-end on the open-source stack

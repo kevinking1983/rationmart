@@ -1,5 +1,7 @@
 "use client";
 
+import { closedNotice } from "@ration/api";
+
 import { Button, Spinner } from "@/components/ui";
 import { useLocationModal } from "@/components/location/LocationModal";
 import { RetailerPicker } from "@/components/sections/RetailerPicker";
@@ -44,7 +46,21 @@ export function StoreGate({ children }: { children: (storeId: string) => React.R
         <p className="mt-4 text-sm text-muted">Shopping at <b className="text-ink">{store.name}</b> · <button type="button" className="text-primary underline" onClick={() => chooseRetailer(null)}>Change shop</button></p>
       ) : null}
       {sectionStatus.has_access ? null : <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>}
+      <StoreClosedNotice />
       {children(store.id)}
     </>
+  );
+}
+
+/** A location that is not taking orders now: "Closed for now" or "Closed, opens at 7 am" (0066). */
+export function StoreClosedNotice({ className = "mt-4" }: { className?: string }) {
+  const store = useLocation((s) => s.store);
+  const notice = closedNotice(store);
+  if (!notice) return null;
+  return (
+    <div className={`${className} rounded-xl border border-danger/30 bg-danger-tint px-4 py-3`} role="status">
+      <p className="font-semibold text-danger">{notice}</p>
+      <p className="text-sm text-muted">You can look around and fill your cart; ordering opens {store?.open_state === "closed_hours" ? "then" : "when the store opens again"}.</p>
+    </div>
   );
 }

@@ -283,3 +283,12 @@ test("every start switches on the database's timetable: refunds, unpaid-order sw
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_background_jobs\(\);/);
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_analytics_jobs\(\);/);
 });
+
+test("config.toml: authenticator apps on for the admins' two-step login, no SMS second step", () => {
+  const text = configToml({ profile: production, urls: localUrls(production.ports), secrets, otps: [] });
+  assertTomlShape(text);
+  assert.equal(tomlValue(text, "auth.mfa.totp", "enroll_enabled"), "true");
+  assert.equal(tomlValue(text, "auth.mfa.totp", "verify_enabled"), "true");
+  assert.equal(tomlValue(text, "auth.mfa", "max_enrolled_factors"), "10");
+  assert.doesNotMatch(text, /\[auth\.mfa\.phone\]/);
+});

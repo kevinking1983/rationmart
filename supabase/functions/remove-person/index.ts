@@ -17,6 +17,8 @@ Deno.serve(async (req) => {
     const { user_id } = await req.json();
     if (typeof user_id !== "string" || !user_id) throw new HttpError(400, "BAD_REQUEST");
 
+    // Admin work with the service key: the login must have passed the second step.
+    if (!user.twoStepOk) throw new HttpError(403, "TWO_STEP_REQUIRED");
     const db = adminClient();
     const { error } = await db.rpc("admin_remove_person", { p_actor: user.id, p_user_id: user_id });
     if (error) throw new Error(error.message);

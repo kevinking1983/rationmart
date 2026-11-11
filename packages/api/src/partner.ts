@@ -15,6 +15,10 @@ export interface PartnerStore {
   order_mode: "auto" | "review";
   confirm_minutes: number;
   is_open: boolean;
+  /** Closed now by a RATION admin ("admin": only an admin opens it again) or by the shop itself (0066). */
+  closed_by?: "admin" | "shop" | null;
+  opens_at?: string;
+  closes_at?: string;
   min_order_amount: number;
   contact_phone: string | null;
   gstin: string | null;
@@ -144,7 +148,7 @@ export interface PhotoQueueItem extends PhotoRequest {
 export const createPartnerApi = (client: Client) => ({
   /** Shops the signed-in partner belongs to. */
   myStores: async (userId: string): Promise<PartnerStore[]> => {
-    const { data, error } = await client.from("store_members").select("stores(id, name, code, kind, delivery_mode, order_mode, confirm_minutes, is_open, min_order_amount, contact_phone, gstin)").eq("user_id", userId);
+    const { data, error } = await client.from("store_members").select("stores(id, name, code, kind, delivery_mode, order_mode, confirm_minutes, is_open, closed_by, opens_at, closes_at, min_order_amount, contact_phone, gstin)").eq("user_id", userId);
     if (error) throw error;
     return ((data ?? []) as unknown as { stores: PartnerStore | null }[]).map((r) => r.stores).filter((s): s is PartnerStore => !!s);
   },
@@ -392,6 +396,7 @@ export const describePartnerError = (e: unknown): string => {
   const code = m.split(":")[0];
   const map: Record<string, string> = {
     FORBIDDEN: "You do not have access to this shop.",
+    CLOSED_BY_RATION: "Closed by RATION. Contact RATION to reopen.",
     INVALID_TRANSITION: "This order has already moved on. Refresh to see its current state.",
     INVALID_CHANGE: "You can only reduce or remove items, or suggest substitutes for items in the order.",
     OUT_OF_STOCK: `Not enough stock of ${m.slice(code.length + 1)} in your listing.`,

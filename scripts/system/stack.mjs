@@ -92,6 +92,15 @@ sign_in_sign_ups = 300
 token_verifications = 300
 token_refresh = 1800
 
+# Two-step login for admins (Business Console): authenticator apps (TOTP). The database refuses
+# admin work to an admin with an authenticator until the session has passed it (aal2, 0067).
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
 [auth.sms]
 enable_signup = true
 enable_confirmations = true

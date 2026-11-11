@@ -3,6 +3,7 @@ export * from "./errors";
 export * from "./catalog";
 export * from "./catalogTree";
 export * from "./stores";
+export * from "./storeControl";
 export * from "./addresses";
 export * from "./coupons";
 export * from "./orders";

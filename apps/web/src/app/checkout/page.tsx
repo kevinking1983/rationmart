@@ -1,11 +1,12 @@
 "use client";
 
-import { GSTIN_PATTERN, OrderError, PAYMENT_FAILED_MESSAGE, PaymentFailedError, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise, type PlaceOrderResult } from "@ration/api";
+import { GSTIN_PATTERN, OrderError, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { StoreClosedNotice } from "@/components/catalog/StoreGate";
 import { useLocationModal } from "@/components/location/LocationModal";
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
@@ -294,10 +295,11 @@ export default function CheckoutPage() {
           <h2 className="mb-3 font-semibold">Bill details</h2>
           <BillRows bill={bill} />
           {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+          <StoreClosedNotice className="mt-3" />
           {sectionStatus && !sectionStatus.has_access ? (
             <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>
           ) : (
-            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot) || b2bBlocked} onClick={() => { setError(null); place.mutate(); }}>
+            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot) || b2bBlocked || !!closedNotice(store)} onClick={() => { setError(null); place.mutate(); }}>
               {b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"} · {formatInr(payable)}
             </Button>
           )}

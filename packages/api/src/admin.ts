@@ -17,6 +17,11 @@ export interface StoreRow {
   auto_assign_riders: boolean;
   assign_radius_m: number;
   is_open: boolean;
+  /** Closed now (0066): by a RATION admin or by the shop itself; reason and note from Close now. Set only by the database. */
+  closed_by?: "admin" | "shop" | null;
+  closed_reason?: string | null;
+  closed_note?: string | null;
+  closed_at?: string | null;
   opens_at: string;
   closes_at: string;
   min_order_amount: number;
@@ -375,12 +380,14 @@ export const createAdminApi = (client: Client) => ({
 
   stores: {
     list: async (): Promise<StoreRow[]> => {
-      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, kind, slot_lead_days, slot_days, delivery_mode, order_mode, confirm_minutes, contact_phone, gstin").order("kind").order("name");
+      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, closed_by, closed_reason, closed_note, closed_at, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, kind, slot_lead_days, slot_days, delivery_mode, order_mode, confirm_minutes, contact_phone, gstin").order("kind").order("name");
       if (error) throw error;
-      return (data ?? []) as StoreRow[];
+      return (data ?? []) as unknown as StoreRow[];
     },
+    /** The closed_* fields are the database's (Close now / Open now); they are not sent. */
     upsert: async (row: Partial<StoreRow> & Pick<StoreRow, "name" | "code" | "address" | "lat" | "lng">): Promise<void> => {
-      const { error } = await client.from("stores").upsert(row);
+      const { closed_by: _by, closed_reason: _reason, closed_note: _note, closed_at: _at, ...fields } = row;
+      const { error } = await client.from("stores").upsert(fields);
       if (error) throw error;
     },
   },

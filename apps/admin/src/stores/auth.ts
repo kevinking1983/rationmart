@@ -38,9 +38,25 @@ interface AuthState {
   /** Admins only: work in the support view while showing as offline (no tickets handed out to them). */
   supportOffline: boolean;
   setSupportOffline: (on: boolean) => void;
+  /**
+   * Admins' two-step login (0067): "ok" once the session passed the authenticator (aal2), "verify"
+   * when they have one and must enter its code, "setup" when they have none yet. Others: "ok".
+   */
+  twoStep: "checking" | "ok" | "verify" | "setup";
+  /** Reads the session's assurance level again (after setting up or entering a code). */
+  refreshTwoStep: () => Promise<void>;
   initialise: () => () => void;
   signOut: () => Promise<void>;
 }
+
+/** Where an admin's session stands with the second step. */
+const twoStepOf = async (profile: Profile | null): Promise<AuthState["twoStep"]> => {
+  if (profile?.role !== "admin") return "ok";
+  const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error || !data) return "verify";
+  if (data.currentLevel === "aal2") return "ok";
+  return data.nextLevel === "aal2" ? "verify" : "setup";
+};
 
 export const useAuth = create<AuthState>((set, get) => ({
   status: "loading",
@@ -87,6 +103,8 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
     set({ supportOffline });
   },
+  twoStep: "checking",
+  refreshTwoStep: async () => set({ twoStep: await twoStepOf(get().profile) }),
   initialise: () => {
     const load = async (session: Session | null) => {
       const profile = session ? await profileApi.get(session.user.id).catch(() => undefined) : null;
@@ -96,7 +114,8 @@ export const useAuth = create<AuthState>((set, get) => ({
         set({ session: null, profile: null, status: "signed_out" });
         return;
       }
-      set({ session, profile: profile ?? null, status: session ? "signed_in" : "signed_out" });
+      const twoStep = session ? await twoStepOf(profile ?? null) : "ok";
+      set({ session, profile: profile ?? null, twoStep, status: session ? "signed_in" : "signed_out" });
     };
     supabase.auth.getSession().then(({ data }) => load(data.session));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
@@ -106,7 +125,7 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
   signOut: async () => {
     await supabase.auth.signOut();
-    set({ session: null, profile: null, storeId: null, status: "signed_out" });
+    set({ session: null, profile: null, storeId: null, twoStep: "checking", status: "signed_out" });
   },
 }));
 

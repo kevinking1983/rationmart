@@ -1,4 +1,4 @@
-import { SECTION_LABEL, SECTIONS } from "@ration/api";
+import { SECTION_LABEL, SECTIONS, closedNotice } from "@ration/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -80,6 +80,19 @@ export function InviteOnlyNotice({ status }: { status: SectionStatus }) {
   );
 }
 
+/** A location that is not taking orders now: "Closed for now" or "Closed, opens at 7 am" (0066). */
+export function StoreClosedNotice() {
+  const store = useLocation((s) => s.store);
+  const notice = closedNotice(store);
+  if (!notice) return null;
+  return (
+    <View style={styles.closed} accessibilityRole="alert">
+      <Typography variant="label" weight="bold" style={{ color: colors.danger }}>{notice}</Typography>
+      <Typography variant="caption" tone="muted">You can look around and fill your cart; ordering opens {store?.open_state === "closed_hours" ? "then" : "when the store opens again"}.</Typography>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   // Three equal tabs in one rounded track (fixed height, so it never stretches down the screen).
   switcher: { flexDirection: "row", marginHorizontal: spacing.lg, marginBottom: spacing.md, padding: 4, gap: 4, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.12)" },
@@ -87,5 +100,6 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: colors.accent },
   tabPressed: { backgroundColor: "rgba(255,255,255,0.08)" },
   notice: { marginTop: spacing.xxxl, alignItems: "center", gap: spacing.md, padding: spacing.lg },
+  closed: { margin: spacing.lg, marginBottom: 0, padding: spacing.md, gap: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.dangerTint },
   invite: { margin: spacing.lg, marginBottom: 0, padding: spacing.md, gap: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.accentTint },
 });

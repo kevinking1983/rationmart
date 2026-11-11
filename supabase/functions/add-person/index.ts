@@ -33,7 +33,9 @@ Deno.serve(async (req) => {
       const { data: member } = await db.from("store_members").select("role").eq("store_id", store_id).eq("user_id", user.id).in("role", shopAddsStaff ? ["owner"] : ["owner", "staff"]).maybeSingle();
       if (!member) throw new HttpError(403, "FORBIDDEN");
     } else {
-      // Only the company owner adds people with roles: asked before any login is made.
+      // Only the company owner adds people with roles: asked before any login is made. An admin
+      // login must have passed the second step (the database cannot see it: this uses the service key).
+      if (!user.twoStepOk) throw new HttpError(403, "TWO_STEP_REQUIRED");
       const { data: owner, error: ownerError } = await db.rpc("is_owner", { p_uid: user.id });
       if (ownerError) throw new Error(ownerError.message);
       if (owner !== true) throw new HttpError(403, "FORBIDDEN");

@@ -1,7 +1,7 @@
 import type { PaymentMethod } from "@ration/shared";
 
 import type { Client } from "./client";
-import type { ServingStore } from "./stores";
+import { withOpenStates, type OpenState, type ServingStore } from "./stores";
 
 export interface Retailer {
   id: string;
@@ -18,6 +18,9 @@ export interface Retailer {
   order_mode: "auto" | "review";
   /** How long the shop has to confirm stock (review shops). */
   confirm_minutes: number;
+  /** Whether it takes orders now (withOpenStates). */
+  open_state?: OpenState;
+  opens_next?: string | null;
   distance_m: number;
 }
 
@@ -48,7 +51,7 @@ export const createB2bApi = (client: Client) => ({
   retailers: async (lat: number, lng: number): Promise<Retailer[]> => {
     const { data, error } = await client.rpc("b2b_retailers", { p_lat: lat, p_lng: lng });
     if (error) throw error;
-    return (data ?? []) as Retailer[];
+    return withOpenStates(client, (data ?? []) as Retailer[]);
   },
 
   businessProfile: async (userId: string): Promise<BusinessProfile | null> => {
@@ -127,5 +130,7 @@ export const retailerAsStore = (r: Retailer): ServingStore => ({
   distance_m: r.distance_m,
   confirm_minutes: r.confirm_minutes,
   delivery_mode: r.delivery_mode,
+  open_state: r.open_state,
+  opens_next: r.opens_next,
   order_mode: r.order_mode,
 });
