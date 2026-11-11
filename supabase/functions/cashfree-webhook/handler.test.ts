@@ -1,0 +1,125 @@
+import { assertEquals } from "jsr:@std/assert@1";
+
+import { cashfreeWebhookSignature } from "../_shared/cashfree.ts";
+import { eventIdOf, handleCashfreeWebhook, type WebhookStore } from "./handler.ts";
+
+const SECRET = "cf_test_secret";
+const ORDER = "2f6c1f6e-6a59-4c86-9a1e-0d0f1b2c3d4e";
+
+/** A fake database: what was recorded, what was called, and a switch to make calls fail. */
+const fakeStore = () => {
+  const events = new Set<string>();
+  const calls: { fn: string; args: Record<string, unknown> }[] = [];
+  const state = { failRpc: false, failRemember: false };
+  const store: WebhookStore = {
+    seen: (id) => Promise.resolve(events.has(id)),
+    remember: (id) => {
+      if (state.failRemember) return Promise.reject(new Error("db down"));
+      events.add(id);
+      return Promise.resolve();
+    },
+    orderFor: (cf) => Promise.resolve(cf === "RT100001_abc" ? ORDER : null),
+    rpc: (fn, args) => {
+      calls.push({ fn, args });
+      return state.failRpc ? Promise.reject(new Error("confirm failed")) : Promise.resolve();
+    },
+  };
+  return { store, events, calls, state };
+};
+
+const paymentSuccess = (paymentId = 5114910001) => JSON.stringify({
+  type: "PAYMENT_SUCCESS_WEBHOOK",
+  event_time: "2026-11-11T10:00:00+05:30",
+  data: {
+    order: { order_id: "RT100001_abc", order_amount: 245.5, order_tags: { ration_order_id: ORDER } },
+    payment: { cf_payment_id: paymentId, payment_status: "SUCCESS", payment_amount: 245.5, payment_group: "upi" },
+  },
+});
+
+const signed = async (raw: string, idempotencyKey: string | null = null) => {
+  const timestamp = "1762835400000";
+  return { raw, timestamp, signature: await cashfreeWebhookSignature(SECRET, timestamp, raw), idempotencyKey };
+};
+
+Deno.test("signature: the right one passes; a changed body, timestamp or secret does not", async () => {
+  const { store, calls } = fakeStore();
+  const req = await signed(paymentSuccess());
+  assertEquals((await handleCashfreeWebhook(store, "another_secret", req)).status, 400);
+  assertEquals((await handleCashfreeWebhook(store, SECRET, { ...req, raw: req.raw.replace("245.5", "1") })).status, 400);
+  assertEquals((await handleCashfreeWebhook(store, SECRET, { ...req, timestamp: "1762835400001" })).status, 400);
+  assertEquals((await handleCashfreeWebhook(store, SECRET, { ...req, signature: null })).status, 400);
+  assertEquals((await handleCashfreeWebhook(store, "", req)).status, 400, "no secret set: nothing is trusted");
+  assertEquals(calls.length, 0);
+  assertEquals((await handleCashfreeWebhook(store, SECRET, req)).status, 200);
+  assertEquals(calls.length, 1);
+});
+
+Deno.test("a payment is recorded with the gateway, in paise, as UPI", async () => {
+  const { store, calls } = fakeStore();
+  await handleCashfreeWebhook(store, SECRET, await signed(paymentSuccess()));
+  assertEquals(calls[0].fn, "confirm_payment");
+  assertEquals(calls[0].args.p_order_id, ORDER);
+  assertEquals(calls[0].args.p_provider, "cashfree");
+  assertEquals(calls[0].args.p_provider_payment_id, "5114910001");
+  assertEquals(calls[0].args.p_amount, 24550);
+  assertEquals(calls[0].args.p_method, "upi");
+});
+
+Deno.test("the same event twice is handled once", async () => {
+  const { store, calls } = fakeStore();
+  const req = await signed(paymentSuccess(), "idem-1");
+  assertEquals((await handleCashfreeWebhook(store, SECRET, req)).body, { ok: true });
+  assertEquals((await handleCashfreeWebhook(store, SECRET, req)).body, { ok: true, duplicate: true });
+  assertEquals(calls.length, 1);
+});
+
+Deno.test("an event that fails is not recorded, answers 500 and is handled when Cashfree sends it again", async () => {
+  const { store, calls, events, state } = fakeStore();
+  const req = await signed(paymentSuccess());
+  state.failRpc = true;
+  assertEquals((await handleCashfreeWebhook(store, SECRET, req)).status, 500);
+  assertEquals(events.size, 0);
+  state.failRpc = false;
+  assertEquals((await handleCashfreeWebhook(store, SECRET, req)).status, 200);
+  assertEquals(calls.length, 2);
+  assertEquals(events.size, 1);
+});
+
+Deno.test("when the event cannot be recorded after handling, Cashfree retries (handling again is harmless)", async () => {
+  const { store, state } = fakeStore();
+  state.failRemember = true;
+  assertEquals((await handleCashfreeWebhook(store, SECRET, await signed(paymentSuccess()))).status, 500);
+});
+
+Deno.test("failed and dropped payments change nothing: the same Cashfree order can still be paid", async () => {
+  const { store, calls, events } = fakeStore();
+  const raw = JSON.stringify({ type: "PAYMENT_FAILED_WEBHOOK", data: { order: { order_id: "RT100001_abc" }, payment: { cf_payment_id: 9, payment_status: "FAILED" } } });
+  assertEquals((await handleCashfreeWebhook(store, SECRET, await signed(raw))).status, 200);
+  assertEquals(calls.length, 0);
+  assertEquals(events.has("PAYMENT_FAILED_WEBHOOK:9:FAILED"), true);
+});
+
+Deno.test("an order found by its Cashfree id when the tags are missing", async () => {
+  const { store, calls } = fakeStore();
+  const raw = JSON.stringify({ type: "PAYMENT_SUCCESS_WEBHOOK", data: { order: { order_id: "RT100001_abc" }, payment: { cf_payment_id: 7, payment_status: "SUCCESS", payment_amount: 10 } } });
+  await handleCashfreeWebhook(store, SECRET, await signed(raw));
+  assertEquals(calls[0].args.p_order_id, ORDER);
+  assertEquals(calls[0].args.p_amount, 1000);
+});
+
+Deno.test("refunds: done or cancelled are recorded against our refund id; pending waits", async () => {
+  const { store, calls } = fakeStore();
+  const refund = (status: string) =>
+    JSON.stringify({ type: "REFUND_STATUS_WEBHOOK", data: { refund: { cf_refund_id: 77, refund_id: ORDER, order_id: "RT100001_abc", refund_status: status, refund_amount: 80 } } });
+  await handleCashfreeWebhook(store, SECRET, await signed(refund("PENDING")));
+  assertEquals(calls.length, 0);
+  await handleCashfreeWebhook(store, SECRET, await signed(refund("SUCCESS")));
+  assertEquals(calls[0], { fn: "record_refund_event", args: { p_provider_refund_id: "77", p_refund_id: ORDER, p_processed: true, p_error: null } });
+  await handleCashfreeWebhook(store, SECRET, await signed(refund("CANCELLED")));
+  assertEquals(calls[1].args.p_processed, false);
+});
+
+Deno.test("event ids: Cashfree's idempotency key, else the event's own identity", () => {
+  assertEquals(eventIdOf({ type: "X" }, "key-1"), "key-1");
+  assertEquals(eventIdOf({ type: "PAYMENT_SUCCESS_WEBHOOK", data: { payment: { cf_payment_id: 5, payment_status: "SUCCESS" } } }, null), "PAYMENT_SUCCESS_WEBHOOK:5:SUCCESS");
+});

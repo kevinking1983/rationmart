@@ -3,11 +3,12 @@
  * Called with Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY> by the database: when a refund
  * is queued (trigger refunds_kick) and every 5 minutes (pg_cron job ration-payments-worker),
  * both through pg_net with the settings from set_notify_config (migration 0008).
- * Sends due refunds to Razorpay and settles online orders left unpaid. Deploy with --no-verify-jwt.
+ * Sends due refunds to the gateway that took the money (Cashfree or Razorpay) and settles online
+ * orders left unpaid. Deploy with --no-verify-jwt.
  */
+import { gatewayConfigs } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
-import { processDueRefunds, reconcileUnpaidOrders } from "../_shared/payments.ts";
-import { razorpayConfigFromEnv } from "../_shared/razorpay.ts";
+import { type Db, processDueRefunds, reconcileUnpaidOrders } from "../_shared/payments.ts";
 import { adminClient } from "../_shared/supabase.ts";
 
 Deno.serve(async (req) => {
@@ -17,8 +18,8 @@ Deno.serve(async (req) => {
     if (req.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED");
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
-    const db = adminClient();
-    const cfg = razorpayConfigFromEnv(Deno.env);
+    const db = adminClient() as unknown as Db;
+    const cfg = gatewayConfigs(Deno.env);
     const refunds = await processDueRefunds(db, cfg);
     const orders = await reconcileUnpaidOrders(db, cfg);
     return json({ refunds, orders });

@@ -3,12 +3,18 @@
  * Once ordered is ordered (migration 0054): a customer cannot cancel an order. This only closes an
  * order whose online payment never completed at checkout (the payment sheet was cancelled or
  * failed), so its stock is free again at once; cancel_order refuses anything else with
- * ORDER_CANNOT_BE_CANCELLED. Should a refund still be queued, it is worked here straight away, and
- * by payments-worker if Razorpay does not answer.
+ * ORDER_CANNOT_BE_CANCELLED.
+ *
+ * Cashfree first: a payment that went through after all places the order instead (answers status
+ * "placed"); one still waiting (UPI) refuses with PAYMENT_PENDING, so the customer never pays for
+ * a second order while the first may still be charged. Otherwise the Cashfree order is stopped
+ * before RATION's order closes. Should a refund still be queued, it is worked here straight away,
+ * and by payments-worker if the gateway does not answer.
  */
+import { cashfreeConfigFromEnv, cashfreeConfigured, terminateCashfreeOrder } from "../_shared/cashfree.ts";
+import { gatewayConfigs } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
-import { processDueRefunds } from "../_shared/payments.ts";
-import { razorpayConfigFromEnv } from "../_shared/razorpay.ts";
+import { type Db, processDueRefunds, settleCashfreeOrder } from "../_shared/payments.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 
 Deno.serve(async (req) => {
@@ -21,6 +27,26 @@ Deno.serve(async (req) => {
     if (!order_id) throw new HttpError(400, "BAD_REQUEST");
 
     const db = adminClient();
+    const { data: order } = await db.from("orders").select("id, user_id, status").eq("id", order_id).maybeSingle();
+    if (!order || order.user_id !== user.id) throw new HttpError(404, "ORDER_NOT_FOUND");
+
+    const { data: open } = await db
+      .from("payments")
+      .select("provider_order_id")
+      .eq("order_id", order_id)
+      .eq("provider", "cashfree")
+      .not("provider_order_id", "is", null);
+    if (open?.length && order.status === "pending_payment" && cashfreeConfigured(Deno.env)) {
+      const cfg = cashfreeConfigFromEnv(Deno.env);
+      for (const p of open) {
+        const cf = p.provider_order_id as string;
+        const state = await settleCashfreeOrder(db as unknown as Db, cfg, order_id, cf);
+        if (state === "paid") return json({ order_id, status: "placed", refund_online: 0 });
+        if (state === "pending") throw new HttpError(409, "PAYMENT_PENDING", "Your payment is still being confirmed");
+        await terminateCashfreeOrder(cfg, cf);
+      }
+    }
+
     const { data, error } = await db.rpc("cancel_order", {
       p_order_id: order_id,
       p_actor: user.id,
@@ -32,7 +58,7 @@ Deno.serve(async (req) => {
 
     if (result.refund_online > 0) {
       try {
-        await processDueRefunds(db, razorpayConfigFromEnv(Deno.env));
+        await processDueRefunds(db as unknown as Db, gatewayConfigs(Deno.env));
       } catch (e) {
         console.error("refund will be retried by payments-worker:", e instanceof Error ? e.message : e);
       }

@@ -188,6 +188,16 @@ test("functions.env: the hook secret, SMS and push settings; optional keys only 
   assert.equal(full.GEMINI_API_KEY, "g");
   assert.equal(full.OLLAMA_URL, "http://host.docker.internal:11434");
   assert.equal(full.OLLAMA_IMAGES, "off");
+  assert.equal(full.PAYMENT_PROVIDER, "razorpay");
+  assert.equal(full.CASHFREE_APP_ID, undefined);
+  // Cashfree: its keys, sandbox unless production, and the addresses its pages and webhook need.
+  const C = { CASHFREE_APP_ID: "TEST123", CASHFREE_SECRET_KEY: "cfsk_test" };
+  const cf = functionsEnv({ profile: p, settings: C, secrets, features: features(C), urls: { web: "https://w.example", api: "https://api.example" } });
+  assert.equal(cf.PAYMENT_PROVIDER, "cashfree");
+  assert.equal(cf.CASHFREE_ENV, "sandbox");
+  assert.equal(cf.SITE_URL, "https://w.example");
+  assert.equal(cf.CASHFREE_NOTIFY_URL, "https://api.example/functions/v1/cashfree-webhook");
+  assert.equal(cf.RAZORPAY_KEY_ID, undefined);
   assert.equal(envLines({ A: "1", B: "x=y" }), "A=1\nB=x=y\n");
 });
 
