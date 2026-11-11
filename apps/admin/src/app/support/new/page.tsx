@@ -67,6 +67,7 @@ export default function NewTicketPage() {
           <Select label="Refund preference, if a refund is due" value={f.refund} onChange={(e) => setF({ ...f, refund: e.target.value as Ticket["refund_preference"] })}>
             <option value="wallet">RATION wallet (instant)</option>
             <option value="original">Original payment method</option>
+            <option value="coupon">Coupon (one use, 90 days, any store, no minimum order)</option>
           </Select>
           {book?.item_issue ? <p className="text-xs text-muted">Item problems: choose the affected items in the refund form on the ticket.</p> : null}
           {error ? <p className="text-sm text-danger">{error}</p> : null}

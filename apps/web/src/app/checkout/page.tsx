@@ -1,6 +1,6 @@
 "use client";
 
-import { GSTIN_PATTERN, OrderError, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, shopOrderPromise, type PlaceOrderResult } from "@ration/api";
+import { GSTIN_PATTERN, OrderError, PAYMENT_FAILED_MESSAGE, PaymentFailedError, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,14 +14,15 @@ import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sectio
 import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { analytics } from "@/lib/analytics";
 import { b2bApi, catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
-import { env } from "@/lib/env";
-import { PaymentCancelled, openCheckout } from "@/lib/payments";
+import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
-type PayChoice = "online" | "cod" | "ration_wallet";
+/** UPI first; cards and netbanking under "More ways to pay". */
+type PayChoice = "upi" | "card" | "netbanking" | "cod" | "ration_wallet";
+const ONLINE: PayChoice[] = ["upi", "card", "netbanking"];
 const TIPS = [0, 1000, 2000, 3000];
 const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -46,11 +47,15 @@ export default function CheckoutPage() {
   const authStatus = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id ?? "");
+  // Online payment only when the server has a gateway's keys (payment-options), never from the build.
+  const paymentOptions = usePaymentOptions();
+  const onlineOk = paymentOptions.online;
   // The assistant may have opened checkout with the method the customer said; they still choose and pay.
-  const [pay, setPay] = useState<PayChoice>(() => {
+  const [chosenPay, setPay] = useState<PayChoice | null>(() => {
     const asked = useCart.getState().prefillPay;
-    return asked && (asked !== "online" || env.onlinePayments) ? asked : env.onlinePayments ? "online" : "cod";
+    return asked === "online" ? "upi" : asked;
   });
+  const [moreWays, setMoreWays] = useState(false);
   useEffect(() => {
     if (useCart.getState().prefillPay) useCart.getState().setPrefillPay(null);
   }, []);
@@ -105,46 +110,46 @@ export default function CheckoutPage() {
   const slots = useQuery({ queryKey: queryKeys.slots(store?.id ?? ""), queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
   const addressId = location?.addressId ?? null;
   const wallet = profile?.wallet_balance ?? 0;
+  const pay: PayChoice = chosenPay && (!ONLINE.includes(chosenPay) || onlineOk) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : onlineOk ? "upi" : "cod";
+  const online = ONLINE.includes(pay);
 
   const place = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
       if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
-      const method: PaymentMethod = pay === "online" ? "upi" : pay;
+      const method: PaymentMethod = pay;
       const result: PlaceOrderResult = await ordersApi.place(
         { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note: note.trim() || null, expected_total: payable, slot_start: twoDay ? slot : null, section },
         key.current,
       );
       if (result.checkout) {
-        try {
-          const success = await openCheckout(result.order_id, result.checkout);
-          await ordersApi.verifyPayment({ order_id: result.order_id, ...success });
-        } catch (e) {
-          if (e instanceof PaymentCancelled) {
-            await ordersApi.closeUnpaid(result.order_id, "Payment cancelled").catch(() => undefined);
-            key.current = newKey();
-            throw new Error("Payment was cancelled. Your order was not placed.");
-          }
-          throw e;
-        }
+        // The order exists now. Paid: done. Failed or cancelled: the server closed it (nothing was
+        // taken) and the cart stays for another try. Not sure yet: never place it again from here;
+        // the order page shows its payment state (audit X-H3).
+        const sheet = await openCheckout(result.order_id, result.checkout);
+        const outcome = await settlePayment(ordersApi, result.order_id, sheet);
+        if (outcome === "failed") throw new PaymentFailedError();
+        return { orderId: result.order_id, paid: outcome === "paid" };
       }
-      return result.order_id;
+      return { orderId: result.order_id, paid: true };
     },
-    onSuccess: (orderId) => {
+    onSuccess: ({ orderId, paid }) => {
       clear();
       void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
       void useAuth.getState().refreshProfile();
-      router.replace(`/account/orders/${orderId}?placed=1`);
+      router.replace(`/account/orders/${orderId}?${paid ? "placed=1" : "checking=1"}`);
     },
     onError: (e) => {
       analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof OrderError ? e.code : "other" } });
-      setError(describeOrderError(e));
+      setError(e instanceof PaymentFailedError ? PAYMENT_FAILED_MESSAGE : describeOrderError(e));
       const total = priceChangedTotal(e);
       if (total !== null) {
         setQuoted({ total, shape: orderShape });
         void prices.refetch();
       }
-      if (!(e instanceof Error && /cancelled/i.test(e.message))) key.current = newKey();
+      // A new attempt is a new order only when this one was refused or closed. A lost answer keeps
+      // the key, so trying again gets the same order back instead of a second one.
+      if (e instanceof PaymentFailedError || (e instanceof OrderError && e.code !== "INTERNAL")) key.current = newKey();
     },
   });
 
@@ -233,17 +238,25 @@ export default function CheckoutPage() {
           <div className="mt-2 space-y-2">
             {((b2b ? [
               ["cod", "Pay on delivery", "Cash or UPI when the order arrives", true],
-              ["online", "Pay online after the shop confirms", "We will ask you to pay once your order is confirmed", true],
+              ...(onlineOk ? [["upi", "Pay online after the shop confirms", "We will ask you to pay once your order is confirmed", true]] : []),
             ] : [
-              ["online", "Pay online", "UPI, cards, netbanking and wallets via Razorpay", true],
+              ...(onlineOk ? [["upi", "UPI", "Google Pay, PhonePe, Paytm, BHIM or any UPI app", true]] : []),
               ["cod", "Cash on delivery", "Pay the delivery partner when your order arrives", true],
               ["ration_wallet", "RATION wallet", `Balance ${formatInr(wallet)}${wallet < payable ? " · not enough for this order" : ""}`, wallet >= payable],
-            ]) as [PayChoice, string, string, boolean][]).filter(([v]) => env.onlinePayments || v !== "online").map(([v, t, s, ok]) => (
-              <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${pay === v ? "border-primary bg-primary-tint" : "border-border"} ${ok ? "" : "opacity-50"}`}>
-                <input type="radio" name="pay" value={v} checked={pay === v} disabled={!ok} onChange={() => setPay(v)} className="accent-primary" />
-                <span><span className="block text-sm font-semibold">{t}</span><span className="block text-xs text-muted">{s}</span></span>
-              </label>
+            ]) as [PayChoice, string, string, boolean][]).map(([v, t, sub, ok]) => (
+              <PayOption key={v} value={v} title={t} subtitle={sub} ok={ok} checked={pay === v} onChoose={setPay} />
             ))}
+            {!b2b && onlineOk ? (
+              moreWays || pay === "card" || pay === "netbanking" ? (
+                <div className="space-y-2 rounded-xl border border-dashed border-border p-2">
+                  <p className="px-1 text-xs font-semibold text-muted">More ways to pay</p>
+                  <PayOption value="card" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" ok checked={pay === "card"} onChoose={setPay} />
+                  <PayOption value="netbanking" title="Netbanking" subtitle="All major banks" ok checked={pay === "netbanking"} onChoose={setPay} />
+                </div>
+              ) : (
+                <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => setMoreWays(true)}>More ways to pay</button>
+              )
+            ) : null}
           </div>
         </Card>
 
@@ -285,12 +298,21 @@ export default function CheckoutPage() {
             <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>
           ) : (
             <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot) || b2bBlocked} onClick={() => { setError(null); place.mutate(); }}>
-              {b2b ? "Send order to the shop" : pay === "online" ? "Pay and place order" : "Place order"} · {formatInr(payable)}
+              {b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"} · {formatInr(payable)}
             </Button>
           )}
           {!addressId ? <p className="mt-2 text-center text-xs text-muted">Add a delivery address to continue.</p> : null}
         </Card>
       </aside>
     </div>
+  );
+}
+
+function PayOption({ value, title, subtitle, ok, checked, onChoose }: { value: PayChoice; title: string; subtitle: string; ok: boolean; checked: boolean; onChoose: (v: PayChoice) => void }) {
+  return (
+    <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${checked ? "border-primary bg-primary-tint" : "border-border"} ${ok ? "" : "opacity-50"}`}>
+      <input type="radio" name="pay" value={value} checked={checked} disabled={!ok} onChange={() => onChoose(value)} className="accent-primary" />
+      <span><span className="block text-sm font-semibold">{title}</span><span className="block text-xs text-muted">{subtitle}</span></span>
+    </label>
   );
 }

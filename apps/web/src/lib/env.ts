@@ -4,8 +4,7 @@ const strip = (v: string | undefined, fallback: string) => (v ?? fallback).repla
 export const env = {
   supabaseUrl: strip(process.env.NEXT_PUBLIC_SUPABASE_URL, "http://127.0.0.1:54321"),
   supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "local-dev-anon-key",
-  /** "off" hides online payment (test environment before Razorpay test keys); pay on delivery only. */
-  onlinePayments: process.env.NEXT_PUBLIC_ONLINE_PAYMENTS !== "off",
+  /** Whether online payment is offered comes from the server (payment-options). "mock": the open-source stack's gateway. */
   paymentProvider: (process.env.NEXT_PUBLIC_PAYMENT_PROVIDER ?? "razorpay") as "razorpay" | "mock",
   mockGatewayUrl: strip(process.env.NEXT_PUBLIC_MOCK_GATEWAY_URL, "http://127.0.0.1:4010"),
   mapsProvider: (process.env.NEXT_PUBLIC_MAPS_PROVIDER ?? (process.env.NEXT_PUBLIC_OLA_MAPS_API_KEY ? "ola" : "osm")) as "ola" | "osm",

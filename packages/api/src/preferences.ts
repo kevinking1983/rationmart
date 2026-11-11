@@ -10,9 +10,16 @@ export interface CustomerPreferences {
   same_brand_only: boolean;
   /** Suggestions from the customer's own orders (usual items, monthly plan). Off: only general ones. */
   personal_suggestions?: boolean;
+  /** Money back for items not delivered (short picks, cheaper replacements) on prepaid orders. */
+  refund_to?: "original" | "wallet";
 }
 
-export const DEFAULT_PREFERENCES: CustomerPreferences = { substitution_mode: "call_me", max_price_increase_pct: 10, same_brand_only: false, personal_suggestions: true };
+export const DEFAULT_PREFERENCES: CustomerPreferences = { substitution_mode: "call_me", max_price_increase_pct: 10, same_brand_only: false, personal_suggestions: true, refund_to: "original" };
+
+export const REFUND_TO_LABEL: Record<"original" | "wallet", string> = {
+  original: "Back to how I paid",
+  wallet: "To my RATION wallet (instant)",
+};
 
 export const SUBSTITUTION_LABEL: Record<SubstitutionMode, string> = {
   call_me: "Call me first",
@@ -98,13 +105,22 @@ export const createPreferencesApi = (client: Client) => ({
   get: async (): Promise<CustomerPreferences> => {
     const uid = await sessionUserId(client);
     if (!uid) return DEFAULT_PREFERENCES;
-    const data = await ok(client.from("customer_preferences").select("substitution_mode, max_price_increase_pct, same_brand_only, personal_suggestions").eq("user_id", uid).maybeSingle());
-    return (data as unknown as CustomerPreferences | null) ?? DEFAULT_PREFERENCES;
+    // refund_to (0070) is not in the generated types yet.
+    const data = await ok(client.from("customer_preferences").select("*").eq("user_id", uid).maybeSingle());
+    const row = data as unknown as (CustomerPreferences & { user_id?: string; updated_at?: string }) | null;
+    if (!row) return DEFAULT_PREFERENCES;
+    return {
+      substitution_mode: row.substitution_mode,
+      max_price_increase_pct: row.max_price_increase_pct,
+      same_brand_only: row.same_brand_only,
+      personal_suggestions: row.personal_suggestions,
+      refund_to: row.refund_to ?? "original",
+    };
   },
   save: async (prefs: CustomerPreferences): Promise<void> => {
     const uid = await sessionUserId(client);
     if (!uid) throw new Error("Log in first");
-    await ok(client.from("customer_preferences").upsert({ user_id: uid, ...prefs }));
+    await ok(client.from("customer_preferences").upsert({ user_id: uid, ...prefs } as never));
   },
   neverSubstitute: async (productId: string): Promise<boolean> => {
     const uid = await sessionUserId(client);
@@ -146,4 +162,11 @@ export const createSubstitutionsApi = (client: Client) => ({
   options: async (orderItemId: string): Promise<SubstitutionOption[]> => ((await ok(client.rpc("substitution_options", { p_order_item_id: orderItemId }))) ?? []) as unknown as SubstitutionOption[],
   substitute: (orderItemId: string, productId: string, agreedByCall = false) =>
     ok(client.rpc("staff_substitute_item", { p_order_item_id: orderItemId, p_substitute_product_id: productId, p_agreed_by_call: agreedByCall })),
+  /** Fewer units found than ordered (0: none). A prepaid order gets the difference back at once. */
+  shortPick: async (orderItemId: string, found: number): Promise<{ total: number; refunded: number }> => {
+    const { data, error } = await (client as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> })
+      .rpc("staff_short_pick", { p_order_item_id: orderItemId, p_found: found });
+    if (error) throw error;
+    return data as { total: number; refunded: number };
+  },
 });

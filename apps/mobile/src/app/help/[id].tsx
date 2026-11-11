@@ -36,7 +36,9 @@ const refundLine = (r: SupportRefund) =>
     ? "to your RATION wallet"
     : r.destination === "original"
       ? "to your original payment method (5 to 7 working days)"
-      : `by bank or UPI transfer${r.reference ? ` (reference ${r.reference})` : ""}`;
+      : r.destination === "coupon"
+        ? "as a coupon (its code is in the messages; one use within 90 days, any store, no minimum order)"
+        : `by bank or UPI transfer${r.reference ? ` (reference ${r.reference})` : ""}`;
 
 function Bubble({ message }: { message: TicketMessage }) {
   if (message.author_kind === "system") {
@@ -213,7 +215,7 @@ export default function HelpRequestScreen() {
               ) : null}
               <Typography variant="caption" tone="muted">
                 Raised {stamp(t.created_at)}
-                {playbook?.remedy.kind === "refund" ? ` · Refunds to ${t.refund_preference === "original" ? "your original payment method" : "your RATION wallet"}` : ""}
+                {playbook?.remedy.kind === "refund" ? ` · Refunds to ${t.refund_preference === "original" ? "your original payment method" : t.refund_preference === "coupon" ? "a coupon" : "your RATION wallet"}` : ""}
               </Typography>
               {refunds.length ? (
                 <View style={styles.refunds}>

@@ -1,4 +1,4 @@
-import { DEFAULT_PREFERENCES, SUBSTITUTION_LABEL, type CustomerPreferences, type SubstitutionMode } from "@ration/api";
+import { DEFAULT_PREFERENCES, REFUND_TO_LABEL, SUBSTITUTION_LABEL, type CustomerPreferences, type SubstitutionMode } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { StyleSheet, View } from "react-native";
 
@@ -29,13 +29,17 @@ export function SubstitutionChoice({ title = "If an item runs out" }: { title?: 
   if (!userId) return null;
   const subtitle = (m: SubstitutionMode) =>
     m === "call_me" ? "The store calls you before changing anything"
-      : m === "replace_similar" ? `Same item in another size or brand, up to ${current.max_price_increase_pct} % more${current.same_brand_only ? ", same brand only" : ""}`
+      : m === "replace_similar" ? `Same item in another size or brand${current.same_brand_only ? ", same brand only" : ""}. You never pay more than for the original`
         : "You are not charged for it";
   return (
     <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={title}>
       <Typography variant="heading">{title}</Typography>
       {(Object.keys(SUBSTITUTION_LABEL) as SubstitutionMode[]).map((m) => (
         <OptionCard key={m} icon={ICON[m]} title={SUBSTITUTION_LABEL[m]} subtitle={subtitle(m)} selected={current.substitution_mode === m} onPress={() => save.mutate({ ...current, substitution_mode: m })} />
+      ))}
+      <Typography variant="label" weight="semibold" style={{ marginTop: spacing.sm }}>Money back for items we could not deliver (paid orders)</Typography>
+      {(["original", "wallet"] as const).map((r) => (
+        <OptionCard key={r} icon={r === "wallet" ? "wallet-outline" : "card-outline"} title={REFUND_TO_LABEL[r]} subtitle={r === "wallet" ? "Use it on your next order" : "Back to the UPI, card or bank you paid with"} selected={(current.refund_to ?? "original") === r} onPress={() => save.mutate({ ...current, refund_to: r })} />
       ))}
       {save.isError ? <Typography variant="caption" tone="danger">Could not save your choice. Check your connection.</Typography> : null}
     </View>

@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Button, Card, TextField } from "@/components/ui";
 import { b2bApi, queryKeys, sectionsApi } from "@/lib/api";
-import { env } from "@/lib/env";
+import { usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 import { usePendingPhoto } from "@/stores/pendingPhoto";
@@ -28,6 +28,7 @@ function PhotoOrder({ storeId }: { storeId: string }) {
   useEffect(() => () => usePendingPhoto.getState().set(null), []);
   const [note, setNote] = useState("");
   const [pay, setPay] = useState<"cod" | "upi">("cod");
+  const onlineOk = usePaymentOptions().online;
   const [slot, setSlot] = useState<string | null>(null);
   const twoDay = section === "two_day";
   const slots = useQuery({ queryKey: queryKeys.slots(storeId), queryFn: () => sectionsApi.slots(storeId), enabled: twoDay });
@@ -79,7 +80,7 @@ function PhotoOrder({ storeId }: { storeId: string }) {
       <Card>
         <h2 className="font-semibold">Payment</h2>
         <div className="mt-2 flex flex-wrap gap-2 text-sm">
-          {(["cod", "upi"] as const).filter((m) => env.onlinePayments || m === "cod").map((m) => (
+          {(["cod", "upi"] as const).filter((m) => onlineOk || m === "cod").map((m) => (
             <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 ${pay === m ? "border-primary bg-primary-tint" : "border-border"}`}>
               <input type="radio" name="pay" checked={pay === m} onChange={() => setPay(m)} className="accent-primary" />
               {m === "cod" ? "Pay on delivery (cash or UPI)" : "Pay online when I accept the bill"}

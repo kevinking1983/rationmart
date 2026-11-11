@@ -1,6 +1,6 @@
 "use client";
 
-import { STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, describeOrderError, formatSlot, isActiveStatus, stepIndex, type Order } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, describeOrderError, formatSlot, isActiveStatus, settlePayment, stepIndex, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -12,8 +12,7 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { Button, Card, Empty, Spinner, formatTime } from "@/components/ui";
 import { b2bApi, ordersApi, queryKeys, supportApi } from "@/lib/api";
-import { env } from "@/lib/env";
-import { PaymentCancelled, openCheckout } from "@/lib/payments";
+import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { isOpenTicket } from "@/lib/support";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
@@ -40,7 +39,11 @@ const toBill = (o: Order): Bill => ({
 
 function OrderDetail() {
   const { id } = useParams<{ id: string }>();
-  const placed = useSearchParams().get("placed") === "1";
+  const search = useSearchParams();
+  const placed = search.get("placed") === "1";
+  // Back from checkout with the payment not confirmed yet: say so, and never offer to order again.
+  const checking = search.get("checking") === "1";
+  const onlineOk = usePaymentOptions().online;
   const qc = useQueryClient();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const order = useQuery({ queryKey: queryKeys.order(id), queryFn: () => ordersApi.get(id), enabled: !!id && !!userId });
@@ -73,21 +76,22 @@ function OrderDetail() {
     void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
   };
   // Pay online for an order waiting for payment (B2B after confirmation, an accepted photo bill).
+  // An open Cashfree checkout is reopened, so trying another UPI app or a card never charges twice.
+  const [payNote, setPayNote] = useState<string | null>(null);
   const pay = useMutation({
     mutationFn: async () => {
+      setPayNote(null);
       const result = await ordersApi.pay(id);
       if (!result.checkout) return;
-      try {
-        const success = await openCheckout(id, result.checkout);
-        await ordersApi.verifyPayment({ order_id: id, ...success });
-      } catch (e) {
-        if (e instanceof PaymentCancelled) return;
-        throw e;
-      }
+      const outcome = await settlePayment(ordersApi, id, await openCheckout(id, result.checkout), { closeOnFailure: false });
+      if (outcome === "failed") setPayNote(PAYMENT_FAILED_MESSAGE);
+      if (outcome === "checking") setPayNote(PAYMENT_CHECKING_MESSAGE);
     },
     onSettled: refresh,
     onError: (e) => alert(describeOrderError(e)),
   });
+  // Money given back without a ticket: "₹80 refunded: Amul Butter was out of stock".
+  const adjustments = useQuery({ queryKey: ["order-adjustments", id], queryFn: () => ordersApi.adjustments(id), enabled: !!id && !!userId });
   const [payBy, setPayBy] = useState<"cod" | "upi" | null>(null);
   const respond = useMutation({
     mutationFn: async (accept: boolean) => {
@@ -121,6 +125,14 @@ function OrderDetail() {
     <div className="grid gap-6 py-6 lg:grid-cols-[1fr_360px]">
       <div className="space-y-4">
         {placed ? <div className="rounded-xl bg-success-tint p-3 text-sm"><b className="text-success">Order placed.</b> We have sent it to the store.</div> : null}
+        {checking && o.status === "pending_payment" ? <div className="rounded-xl bg-accent-tint p-3 text-sm"><b>Checking your payment.</b> {PAYMENT_CHECKING_MESSAGE}</div> : null}
+        {adjustments.data?.length ? (
+          <div className="space-y-1 rounded-xl bg-success-tint p-3 text-sm">
+            {adjustments.data.map((a) => (
+              <p key={a.id}><b className="text-success">{a.note}</b> <span className="text-muted">{a.destination === "wallet" ? "To your RATION wallet." : "To your original payment."}</span></p>
+            ))}
+          </div>
+        ) : null}
         <h1 className="text-2xl font-bold">Order #{o.order_number}</h1>
         {o.status === "awaiting_confirmation" ? (
           <div className="rounded-xl bg-accent-tint p-3 text-sm">The shop is checking stock{o.respond_by ? ` (by ${formatTime(o.respond_by)})` : ""}. If anything changes, you will review it here before the order is final.</div>
@@ -136,7 +148,7 @@ function OrderDetail() {
               </a>
             ) : null}
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              {(["cod", "upi"] as const).filter((m) => env.onlinePayments || m === "cod").map((m) => (
+              {(["cod", "upi"] as const).filter((m) => onlineOk || m === "cod").map((m) => (
                 <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 ${(payBy ?? (o.payment_method === "cod" ? "cod" : "upi")) === m ? "border-primary bg-primary-tint" : "border-border"}`}>
                   <input type="radio" name="payBy" checked={(payBy ?? (o.payment_method === "cod" ? "cod" : "upi")) === m} onChange={() => setPayBy(m)} className="accent-primary" />
                   {m === "cod" ? "Pay on delivery (cash or UPI)" : "Pay online now"}
@@ -153,7 +165,8 @@ function OrderDetail() {
           <Card className="border-accent">
             <h2 className="font-semibold">Payment due</h2>
             <p className="mt-1 text-sm text-muted">Your order is confirmed. Pay {formatInr(o.total)}{o.respond_by ? ` by ${formatTime(o.respond_by)}` : ""} to keep it.</p>
-            <Button className="mt-3" variant="accent" loading={pay.isPending} onClick={() => pay.mutate()}>Pay now · {formatInr(o.total)}</Button>
+            {payNote ? <p className="mt-2 text-sm text-danger">{payNote}</p> : null}
+            <Button className="mt-3" variant="accent" loading={pay.isPending} onClick={() => pay.mutate()}>{payNote ? "Try again" : "Pay now"} · {formatInr(o.total)}</Button>
           </Card>
         ) : null}
         <Card>

@@ -49,7 +49,7 @@ type Refs = ReturnType<typeof useDeskRefs>;
 
 const AGENT_STATUSES: TicketStatus[] = ["open", "waiting_customer", "resolved", "closed"];
 const FINAL_ORDER: string[] = ["delivered", "cancelled", "refunded"];
-const PAID_TO: Record<RefundDestination, string> = { wallet: "to the customer's RATION wallet", original: "to the original payment method", manual: "by manual transfer" };
+const PAID_TO: Record<RefundDestination, string> = { wallet: "to the customer's RATION wallet", original: "to the original payment method", manual: "by manual transfer", coupon: "as a coupon (the customer gets its code in the messages)" };
 const rulesText = (rules: string[] | undefined) => (rules ?? []).map((r) => APPROVAL_RULE_LABEL[r] ?? r).join(", ");
 
 /** Invalidate everything a change on a ticket can move: the ticket, the inbox and the approvals. */
@@ -358,10 +358,16 @@ function PlaybookCard({ playbook, suggested }: { playbook: Playbook | undefined;
 }
 
 /** The approval rules this refund would meet, as the database applies them (admins are paid at once). */
-const predictedRules = (amount: number, offPolicy: boolean, data: TicketData, s: SupportSettings | undefined) => {
+// Refunds on one ticket count together against approval_above; goodwill (no items named) against
+// goodwill_limit (the database counts every ticket on the order; this sees this ticket's).
+const predictedRules = (amount: number, offPolicy: boolean, data: TicketData, s: SupportSettings | undefined, goodwill = false) => {
   if (!s || amount <= 0) return [];
   const rules: string[] = [];
-  if (amount > s.approval_above) rules.push("above_amount");
+  const waiting = data.approvals.filter((a) => a.status === "pending" && (a.kind === "refund" || a.kind === "missing_items"));
+  const soFar = data.refunds.reduce((n, r) => n + r.amount, 0) + waiting.reduce((n, a) => n + a.amount, 0);
+  if (soFar + amount > s.approval_above) rules.push("above_amount");
+  const goodwillSoFar = data.refunds.filter((r) => !r.items.length).reduce((n, r) => n + r.amount, 0);
+  if (goodwill && goodwillSoFar + amount > (s.goodwill_limit ?? 5000)) rules.push("goodwill_limit");
   if (s.approve_full_order && data.order && amount >= data.order.total) rules.push("full_order");
   if (data.customer && data.customer.refunded_tickets_30d + 1 >= s.repeat_claims) rules.push("repeat_claimant");
   if (offPolicy) rules.push("off_policy");
@@ -371,18 +377,19 @@ const predictedRules = (amount: number, offPolicy: boolean, data: TicketData, s:
 function RefundForm({ data, suggested, settings, admin, onDone }: { data: TicketData; suggested: number; settings: SupportSettings | undefined; admin: boolean; onDone: () => void }) {
   const o = data.order;
   const lines = o?.order_items ?? [];
-  // 'original' needs an online (Razorpay) payment that can still be refunded.
-  const canOriginal = data.payments.some((p) => p.provider === "razorpay" && (p.status === "captured" || p.status === "partially_refunded"));
+  // 'original' needs an online (Cashfree or Razorpay) payment that can still be refunded.
+  const canOriginal = data.payments.some((p) => (p.provider === "razorpay" || p.provider === "cashfree") && (p.status === "captured" || p.status === "partially_refunded"));
   const [amount, setAmount] = useState(suggested > 0 ? rupees(suggested) : "");
   const [qty, setQty] = useState<Record<string, string>>(() => Object.fromEntries(lines.map((i) => [i.id, String(data.items.find((t) => t.order_item_id === i.id)?.quantity ?? 0)])));
-  const [destination, setDestination] = useState<RefundDestination>(data.ticket.refund_preference === "original" && canOriginal ? "original" : "wallet");
+  const [destination, setDestination] = useState<RefundDestination>(data.ticket.refund_preference === "original" && canOriginal ? "original" : data.ticket.refund_preference === "coupon" ? "coupon" : "wallet");
   const [reference, setReference] = useState("");
   const [offPolicy, setOffPolicy] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const itemsValue = lines.reduce((sum, i) => sum + i.unit_price * (Number(qty[i.id]) || 0), 0);
-  const rules = admin ? [] : predictedRules(toPaise(amount), offPolicy, data, settings);
+  const chosenItems = lines.some((i) => (Number(qty[i.id]) || 0) > 0);
+  const rules = admin ? [] : predictedRules(toPaise(amount), offPolicy, data, settings, !chosenItems);
   const pending = data.approvals.some((a) => a.status === "pending");
 
   const pay = useMutation({
@@ -435,6 +442,7 @@ function RefundForm({ data, suggested, settings, admin, onDone }: { data: Ticket
         <Select label="Refund to" value={destination} onChange={(e) => setDestination(e.target.value as RefundDestination)}>
           <option value="wallet">RATION wallet (instant)</option>
           <option value="original" disabled={!canOriginal}>Original payment method{canOriginal ? "" : " (not paid online)"}</option>
+          <option value="coupon">Coupon (one use, 90 days, any store; only if the customer chose it)</option>
           <option value="manual">Manual transfer (bank/UPI)</option>
         </Select>
         {destination === "manual" ? <Field label="Transfer reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Bank or UPI transaction reference" /> : null}
@@ -622,9 +630,9 @@ function FailedDeliveryCard({ data, admin, onDone }: { data: TicketData; admin: 
 function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: boolean; onDone: () => void }) {
   const o = data.order;
   const lines = (o?.order_items ?? []).filter((i) => i.quantity > 0);
-  const canOriginal = data.payments.some((p) => p.provider === "razorpay" && (p.status === "captured" || p.status === "partially_refunded"));
+  const canOriginal = data.payments.some((p) => (p.provider === "razorpay" || p.provider === "cashfree") && (p.status === "captured" || p.status === "partially_refunded"));
   const [qty, setQty] = useState<Record<string, string>>(() => Object.fromEntries(lines.map((i) => [i.id, data.ticket.category === "missing_item" ? String(data.items.find((t) => t.order_item_id === i.id)?.quantity ?? "") : ""])));
-  const [destination, setDestination] = useState<RefundDestination>(data.ticket.refund_preference === "original" && canOriginal ? "original" : "wallet");
+  const [destination, setDestination] = useState<RefundDestination>(data.ticket.refund_preference === "original" && canOriginal ? "original" : data.ticket.refund_preference === "coupon" ? "coupon" : "wallet");
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -668,6 +676,7 @@ function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: bo
             <Select label="Refund to" value={destination} onChange={(e) => setDestination(e.target.value as RefundDestination)}>
               <option value="wallet">RATION wallet (instant)</option>
               <option value="original" disabled={!canOriginal}>Original payment method{canOriginal ? "" : " (not paid online)"}</option>
+              <option value="coupon">Coupon (one use, 90 days, any store; only if the customer chose it)</option>
               <option value="manual">Manual transfer (bank/UPI)</option>
             </Select>
             {destination === "manual" ? <Field label="Transfer reference" value={reference} onChange={(e) => setReference(e.target.value)} /> : null}

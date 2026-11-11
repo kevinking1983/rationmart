@@ -16,21 +16,22 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { useBusinessProfile } from "@/lib/api/b2b";
 import { catalogApi } from "@/lib/api/catalog";
 import { couponsApi } from "@/lib/api/coupons";
-import { env } from "@/lib/env";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
 import { InviteOnlyNotice } from "@/components/sections/Sections";
 import { coerceOrderError, ordersApi, type PlaceOrderResult } from "@/lib/api/orders";
 import { analytics } from "@/lib/analytics";
 import { goBack } from "@/lib/nav";
-import { openRazorpayCheckout, PaymentCancelled } from "@/lib/payments";
+import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { OrderError, deliveryPromise, formatSlot, priceChangedTotal, shopOrderPromise } from "@ration/api";
+import { OrderError, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, deliveryPromise, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
-type PayChoice = "online" | "cod" | "ration_wallet";
+/** UPI first; cards and netbanking under "More ways to pay". */
+type PayChoice = "upi" | "card" | "netbanking" | "cod" | "ration_wallet";
+const ONLINE: PayChoice[] = ["upi", "card", "netbanking"];
 const TIPS = [0, 1000, 2000, 3000];
 
 const newIdempotencyKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -56,10 +57,13 @@ export default function CartScreen() {
   const userId = useAuth((s) => s.session?.user.id ?? "");
 
   // The assistant may have opened the cart with the method the customer said; they still choose and pay.
-  const [chosenPay, setPay] = useState<PayChoice>(() => {
+  // Online payment only when the server has a gateway's keys (payment-options), never from the build.
+  const onlineOk = usePaymentOptions().online;
+  const [askedPay, setPay] = useState<PayChoice | null>(() => {
     const asked = useCart.getState().prefillPay;
-    return asked && (asked !== "online" || env.onlinePayments) ? asked : env.onlinePayments ? "online" : "cod";
+    return asked === "online" ? "upi" : asked;
   });
+  const [moreWays, setMoreWays] = useState(false);
   useEffect(() => {
     if (useCart.getState().prefillPay) useCart.getState().setPrefillPay(null);
   }, []);
@@ -101,8 +105,10 @@ export default function CartScreen() {
   const slots = useQuery({ queryKey: queryKeys.slots(store?.id ?? ""), queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
 
   const walletBalance = profile?.wallet_balance ?? 0;
+  const chosenPay: PayChoice = askedPay && (!ONLINE.includes(askedPay) || onlineOk) && (!b2b || askedPay === "upi" || askedPay === "cod") ? askedPay : onlineOk ? "upi" : "cod";
   // The wallet cannot pay a total above its balance: then it is pay on delivery.
   const pay: PayChoice = chosenPay === "ration_wallet" && walletBalance < payable ? "cod" : chosenPay;
+  const online = ONLINE.includes(pay);
   const addressId = location?.addressId ?? null;
   const serviceable = status === "ready" && !!store;
   const belowMinimum = store ? bill.subtotal < store.min_order_amount : false;
@@ -111,7 +117,7 @@ export default function CartScreen() {
     mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
       if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
-      const method: PaymentMethod = pay === "online" ? "upi" : pay;
+      const method: PaymentMethod = pay;
       const result: PlaceOrderResult = await ordersApi.place(
         {
           store_id: store.id,
@@ -128,20 +134,12 @@ export default function CartScreen() {
         idempotencyKey.current,
       );
       if (result.checkout) {
-        try {
-          const success = await openRazorpayCheckout(result.checkout);
-          await ordersApi.verifyPayment({ order_id: result.order_id, ...success });
-          return { orderId: result.order_id, paid: true };
-        } catch (e) {
-          if (e instanceof PaymentCancelled) {
-            await ordersApi.closeUnpaid(result.order_id, "Payment cancelled").catch(() => undefined);
-            idempotencyKey.current = newIdempotencyKey();
-            throw new Error("Payment was cancelled. Your order was not placed.");
-          }
-          // The order exists and money may have been taken: never place it again from here. The
-          // order page shows its payment state (and "Pay now" if it really is unpaid).
-          return { orderId: result.order_id, paid: false };
-        }
+        // Paid: done. Failed or cancelled: the server closed the order (nothing was taken) and the
+        // cart stays for another try. Not sure yet: never place it again from here; the order page
+        // shows its payment state (and "Pay now" if it really is unpaid).
+        const outcome = await settlePayment(ordersApi, result.order_id, await openCheckout(result.checkout));
+        if (outcome === "failed") throw new PaymentFailedError();
+        return { orderId: result.order_id, paid: outcome === "paid" };
       }
       return { orderId: result.order_id, paid: true };
     },
@@ -151,22 +149,21 @@ export default function CartScreen() {
       void useAuth.getState().refreshProfile();
       router.replace({ pathname: "/order/[id]", params: { id: orderId, placed: "1" } });
       if (!paid) {
-        Alert.alert(
-          "Checking your payment",
-          "Your order is saved, but we could not confirm the payment yet. If money was taken it will show as paid shortly; otherwise you can pay from the order page. Do not place the order again.",
-        );
+        Alert.alert("Checking your payment", PAYMENT_CHECKING_MESSAGE);
       }
     },
     onError: (e) => {
       analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof OrderError ? e.code : "other" } });
-      const message = coerceOrderError(e);
+      const message = e instanceof PaymentFailedError ? PAYMENT_FAILED_MESSAGE : coerceOrderError(e);
       setError(message);
       const total = priceChangedTotal(e);
       if (total !== null) {
         setQuoted({ total, shape: orderShape });
         void prices.refetch();
       }
-      if (!(e instanceof Error && /cancelled/i.test(e.message))) idempotencyKey.current = newIdempotencyKey();
+      // A new attempt is a new order only when this one was refused or closed. A lost answer keeps
+      // the key, so trying again gets the same order back instead of a second one.
+      if (e instanceof PaymentFailedError || (e instanceof OrderError && e.code !== "INTERNAL")) idempotencyKey.current = newIdempotencyKey();
     },
   });
 
@@ -336,11 +333,11 @@ export default function CartScreen() {
         {b2b ? (
           <View style={styles.options}>
             <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
-            {env.onlinePayments ? <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "online"} onPress={() => setPay("online")} /> : null}
+            {onlineOk ? <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
           </View>
         ) : (
           <View style={styles.options}>
-            {env.onlinePayments ? <OptionCard icon="phone-portrait-outline" title="Pay online" subtitle="UPI, cards, netbanking and wallets via Razorpay" selected={pay === "online"} onPress={() => setPay("online")} /> : null}
+            {onlineOk ? <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
             <OptionCard icon="cash-outline" title="Cash on delivery" subtitle="Pay the delivery partner when your order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
             <OptionCard
               icon="wallet-outline"
@@ -350,6 +347,17 @@ export default function CartScreen() {
               disabled={walletBalance < payable}
               onPress={() => setPay("ration_wallet")}
             />
+            {onlineOk ? (
+              moreWays || pay === "card" || pay === "netbanking" ? (
+                <>
+                  <Typography variant="caption" tone="muted">More ways to pay</Typography>
+                  <OptionCard icon="card-outline" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" selected={pay === "card"} onPress={() => setPay("card")} />
+                  <OptionCard icon="business-outline" title="Netbanking" subtitle="All major banks" selected={pay === "netbanking"} onPress={() => setPay("netbanking")} />
+                </>
+              ) : (
+                <Button title="More ways to pay" variant="ghost" onPress={() => setMoreWays(true)} />
+              )
+            ) : null}
           </View>
         )}
 
@@ -394,7 +402,7 @@ export default function CartScreen() {
           <Typography variant="heading">{formatInr(payable)}</Typography>
         </View>
         <Button
-          title={b2b ? "Send order to the shop" : pay === "online" ? "Pay and place order" : "Place order"}
+          title={b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"}
           variant="accent"
           size="lg"
           loading={place.isPending}

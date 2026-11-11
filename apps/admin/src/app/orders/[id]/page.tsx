@@ -124,7 +124,7 @@ export default function AdminOrderPage() {
                   {changes.length ? <span className="ml-auto rounded-full bg-accent-tint px-2 py-0.5 text-xs text-gold-text">{changes.map((c) => `${c.from} → ${c.to} · ticket ${c.ticket}`).join("; ")}</span> : null}
                   <span>{formatInr(i.line_total)}</span>
                 </li>
-                {replacing === i.id ? <li><SubstitutePanel orderId={id} itemId={i.id} name={i.name} pref={o.substitution_pref as never} onClose={() => setReplacing(null)} /></li> : null}
+                {replacing === i.id ? <li><SubstitutePanel orderId={id} itemId={i.id} name={i.name} quantity={i.quantity} pref={o.substitution_pref as never} onClose={() => setReplacing(null)} /></li> : null}
                 </Fragment>
               );
             })}

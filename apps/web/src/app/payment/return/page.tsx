@@ -1,44 +1,54 @@
 "use client";
 
+import { PAYMENT_FAILED_MESSAGE, settlePayment, type SheetResult } from "@ration/api";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { Spinner } from "@/components/ui";
 import { ordersApi } from "@/lib/api";
-import { PENDING_ORDER_KEY } from "@/lib/payments";
+import { APP_RETURN_KEY, PENDING_ORDER_KEY } from "@/lib/payments";
 import { useCart } from "@/stores/cart";
 
-/** Landing page for the mock gateway's hosted checkout (open-source test stack). */
+/**
+ * Where a payment that left the page comes back: Cashfree (?cf_order=..., when a bank or card took
+ * the customer away) or the open-source stack's mock gateway (Razorpay's fields). The server says
+ * what happened; a payment started from the app goes back to the app.
+ */
 function PaymentReturn() {
   const router = useRouter();
   const params = useSearchParams();
-  const [message, setMessage] = useState("Confirming your payment…");
+  const [message, setMessage] = useState("Checking your payment…");
 
   useEffect(() => {
-    const orderId = sessionStorage.getItem(PENDING_ORDER_KEY);
-    const error = params.get("error");
     const run = async () => {
-      if (!orderId) return setMessage("No pending order found.");
-      if (error) {
-        await ordersApi.closeUnpaid(orderId, error === "PAYMENT_CANCELLED" ? "Payment cancelled" : "Payment failed").catch(() => undefined);
-        sessionStorage.removeItem(PENDING_ORDER_KEY);
-        setMessage(error === "PAYMENT_CANCELLED" ? "Payment was cancelled. Your cart is still here." : "Payment failed. Please try again.");
-        setTimeout(() => router.replace("/checkout"), 1500);
+      const back = sessionStorage.getItem(APP_RETURN_KEY);
+      if (back) {
+        sessionStorage.removeItem(APP_RETURN_KEY);
+        window.location.replace(back);
         return;
       }
-      try {
-        await ordersApi.verifyPayment({
-          order_id: orderId,
-          razorpay_order_id: params.get("razorpay_order_id") ?? "",
-          razorpay_payment_id: params.get("razorpay_payment_id") ?? "",
-          razorpay_signature: params.get("razorpay_signature") ?? "",
-        });
-        sessionStorage.removeItem(PENDING_ORDER_KEY);
-        useCart.getState().clear();
-        router.replace(`/account/orders/${orderId}?placed=1`);
-      } catch (e) {
-        setMessage(e instanceof Error ? e.message : "Could not verify the payment.");
+      const orderId = sessionStorage.getItem(PENDING_ORDER_KEY);
+      if (!orderId) return setMessage("No payment is waiting here. Your orders show what was paid.");
+      const error = params.get("error");
+      const sheet: SheetResult = params.get("cf_order")
+        ? { kind: "cashfree_done" }
+        : error
+          ? { kind: "closed" }
+          : {
+              kind: "razorpay_success",
+              razorpay_order_id: params.get("razorpay_order_id") ?? "",
+              razorpay_payment_id: params.get("razorpay_payment_id") ?? "",
+              razorpay_signature: params.get("razorpay_signature") ?? "",
+            };
+      const outcome = await settlePayment(ordersApi, orderId, sheet);
+      sessionStorage.removeItem(PENDING_ORDER_KEY);
+      if (outcome === "failed") {
+        setMessage(`${PAYMENT_FAILED_MESSAGE} Your cart is still here.`);
+        setTimeout(() => router.replace("/checkout"), 2000);
+        return;
       }
+      useCart.getState().clear();
+      router.replace(`/account/orders/${orderId}?${outcome === "paid" ? "placed=1" : "checking=1"}`);
     };
     void run();
   }, [params, router]);

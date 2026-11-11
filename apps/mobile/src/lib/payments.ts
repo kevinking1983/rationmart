@@ -1,25 +1,20 @@
 /**
- * Razorpay Checkout wrapper. The native SDK is only available in a development/production
- * build (not Expo Go); we load it lazily so the rest of the app runs without it.
+ * Online payment in the app. Cashfree (the main gateway) opens the website's payment page in the
+ * phone's browser, which shows Cashfree's checkout with the customer's UPI apps first and comes
+ * back to the app; the server then says what happened. Razorpay (the switchable backup) uses its
+ * native SDK, only in a development or production build (not Expo Go), loaded lazily so the rest
+ * of the app runs without it. Whether online payment is offered at all comes from the server.
  */
+import { useQuery } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
-import type { RazorpayCheckout } from "@/lib/api/orders";
+import { NO_ONLINE_PAYMENTS, isCashfree, type CashfreeCheckout, type PaymentCheckout, type RazorpayCheckout, type SheetResult } from "@ration/api";
+
+import { ordersApi } from "@/lib/api/orders";
 import { env } from "@/lib/env";
 
-export interface RazorpaySuccess {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
-}
-
-export class PaymentCancelled extends Error {
-  constructor() {
-    super("Payment was cancelled");
-  }
-}
-
+type RazorpaySuccess = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RazorpayModule = { open(options: Record<string, unknown>): Promise<RazorpaySuccess> };
 
 const loadRazorpay = (): RazorpayModule | null => {
@@ -32,30 +27,36 @@ const loadRazorpay = (): RazorpayModule | null => {
   }
 };
 
+/** What checkout may offer, from the server's keys (not from the build). */
+export const usePaymentOptions = () => {
+  const q = useQuery({ queryKey: ["payment-options"], queryFn: ordersApi.paymentOptions, staleTime: 60_000 });
+  const options = q.data ?? NO_ONLINE_PAYMENTS;
+  // The app can pay only where the server says so (Cashfree needs the website's payment page).
+  return { ...options, online: options.online && options.app };
+};
+
 /**
- * Open-source test stack: the mock gateway's hosted checkout page returns through the
- * app's deep link with the same three fields Razorpay's SDK resolves with.
+ * Open-source test stack: the mock gateway's hosted checkout page returns through the app's deep
+ * link with the same three fields Razorpay's SDK resolves with.
  */
-const openMockCheckout = async (checkout: RazorpayCheckout): Promise<RazorpaySuccess> => {
+const openMockCheckout = async (checkout: RazorpayCheckout): Promise<SheetResult> => {
   const redirect = Linking.createURL("payment");
   const url = `${env.mockGatewayUrl}/checkout?order_id=${encodeURIComponent(checkout.razorpay_order_id)}&redirect=${encodeURIComponent(redirect)}`;
   const result = await WebBrowser.openAuthSessionAsync(url, redirect);
-  if (result.type !== "success") throw new PaymentCancelled();
+  if (result.type !== "success") return { kind: "closed" };
   const params = Linking.parse(result.url).queryParams ?? {};
   const read = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : "");
-  if (read("error") === "PAYMENT_CANCELLED") throw new PaymentCancelled();
-  if (read("error")) throw new Error("Payment failed (mock)");
-  const success = { razorpay_order_id: read("razorpay_order_id"), razorpay_payment_id: read("razorpay_payment_id"), razorpay_signature: read("razorpay_signature") };
-  if (!success.razorpay_payment_id || !success.razorpay_signature) throw new Error("Mock checkout returned no payment");
-  return success;
+  if (read("error")) return { kind: "closed" };
+  if (!read("razorpay_payment_id") || !read("razorpay_signature")) return { kind: "error" };
+  return { kind: "razorpay_success", razorpay_order_id: read("razorpay_order_id"), razorpay_payment_id: read("razorpay_payment_id"), razorpay_signature: read("razorpay_signature") };
 };
 
-export const openRazorpayCheckout = async (checkout: RazorpayCheckout): Promise<RazorpaySuccess> => {
+const openRazorpay = async (checkout: RazorpayCheckout): Promise<SheetResult> => {
   if (env.paymentProvider === "mock") return openMockCheckout(checkout);
   const Razorpay = loadRazorpay();
-  if (!Razorpay) throw new Error("Online payments need a development build of the app (react-native-razorpay is a native module).");
+  if (!Razorpay) return { kind: "closed" }; // nothing could be paid without the SDK
   try {
-    return await Razorpay.open({
+    const success = await Razorpay.open({
       key: checkout.key_id,
       order_id: checkout.razorpay_order_id,
       amount: checkout.amount,
@@ -66,10 +67,28 @@ export const openRazorpayCheckout = async (checkout: RazorpayCheckout): Promise<
       theme: checkout.theme,
       retry: { enabled: true, max_count: 3 },
     });
+    return { kind: "razorpay_success", ...success };
   } catch (e) {
     const err = e as { code?: number | string; description?: string };
     // Razorpay rejects with code 0 / "PAYMENT_CANCELLED" style payloads on user dismissal.
-    if (err?.code === 0 || err?.code === 2 || /cancel/i.test(err?.description ?? "")) throw new PaymentCancelled();
-    throw new Error(err?.description ?? "Payment failed");
+    if (err?.code === 0 || err?.code === 2 || /cancel/i.test(err?.description ?? "")) return { kind: "closed" };
+    return { kind: "error" };
   }
 };
+
+/** Cashfree: the website's payment page in the browser, back through the app's link. */
+const openCashfree = async (checkout: CashfreeCheckout): Promise<SheetResult> => {
+  if (checkout.hosted_url) {
+    const back = Linking.createURL("payment");
+    const url = `${checkout.hosted_url}?session=${encodeURIComponent(checkout.payment_session_id)}&mode=${checkout.mode}&back=${encodeURIComponent(back)}`;
+    try {
+      await WebBrowser.openAuthSessionAsync(url, back);
+    } catch {
+      // The server is asked either way.
+    }
+  }
+  return { kind: "cashfree_done" };
+};
+
+/** Opens the gateway's checkout and answers what happened there (never throws). */
+export const openCheckout = (checkout: PaymentCheckout): Promise<SheetResult> => (isCashfree(checkout) ? openCashfree(checkout) : openRazorpay(checkout));
