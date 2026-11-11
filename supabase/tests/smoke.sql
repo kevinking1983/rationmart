@@ -102,11 +102,14 @@ begin
     if (select rider_id from public.orders where id = v_order) is distinct from v_c then raise exception 'going online should pick up the waiting order'; end if;
     perform set_config('request.jwt.claim.sub', '', true);
 
-    -- a rider with a stale location is skipped; a busy rider (c) is skipped
+    -- a rider with a stale location is skipped; a busy rider (c) is skipped (with grouping off:
+    -- grouping, 0071, would put this order on c's trip; supabase/tests/rider-trips.sql tests that)
+    update public.delivery_rules set group_on = false where id;
     update public.rider_locations set updated_at = now() - interval '20 minutes' where rider_id = v_a;
     v_cancel := public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod', null, 0, null);
     perform public.advance_order((v_cancel->>'order_id')::uuid, 'packing', null, null);
     if (select rider_id from public.orders where id = (v_cancel->>'order_id')::uuid) is distinct from v_b then raise exception 'stale or busy riders must be skipped'; end if;
+    update public.delivery_rules set group_on = true where id;
 
     if has_function_privilege('authenticated', 'public.auto_assign_rider(uuid)', 'execute') then
       raise exception 'auto_assign_rider must not be callable by authenticated';

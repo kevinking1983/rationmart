@@ -26,7 +26,7 @@ import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { OrderError, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise } from "@ration/api";
+import { OrderError, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise, slotLabel } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". */
@@ -374,7 +374,7 @@ export default function CartScreen() {
                   key={s.slot_start}
                   icon="calendar-outline"
                   title={formatSlot(s)}
-                  subtitle={s.remaining < 1 ? "Full" : s.remaining <= 5 ? `${s.remaining} left` : "Available"}
+                  subtitle={slotLabel(s)}
                   selected={slot === s.slot_start}
                   disabled={s.remaining < 1}
                   onPress={() => setSlot(s.slot_start)}

@@ -20,7 +20,7 @@ import { usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 import { usePendingPhoto } from "@/stores/pendingPhoto";
-import { formatSlot } from "@ration/api";
+import { formatSlot, slotLabel } from "@ration/api";
 import { goBack } from "@/lib/nav";
 
 const MAX_PHOTOS = 5;
@@ -189,7 +189,7 @@ export default function PhotoOrderScreen() {
                   key={s.slot_start}
                   icon="calendar-outline"
                   title={formatSlot(s)}
-                  subtitle={s.remaining < 1 ? "Full" : s.remaining <= 5 ? `${s.remaining} left` : "Available"}
+                  subtitle={slotLabel(s)}
                   selected={slot === s.slot_start}
                   disabled={s.remaining < 1}
                   onPress={() => setSlot(s.slot_start)}

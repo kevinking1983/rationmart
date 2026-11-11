@@ -17,6 +17,10 @@ export interface DeliverySlot {
   slot_start: string;
   slot_end: string;
   remaining: number;
+  /** Drops the slot takes (0068); remaining counts down from it. */
+  capacity?: number;
+  /** open, few_left (under 20% left) or full. */
+  level?: "open" | "few_left" | "full";
 }
 
 export const createSectionsApi = (client: Client) => ({

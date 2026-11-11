@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { RiderWorkCard } from "@/components/rider-work";
 import { Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -257,6 +258,7 @@ export default function RidersPage() {
         </p>
       </div>
       <RatesCard />
+      <RiderWorkCard />
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger">{tabError(list.error)}</p> : (
         <Table head={["Rider", "Bike", "Pending", "Earned", "Paid", "Owed now", "Last paid", ""]}>
