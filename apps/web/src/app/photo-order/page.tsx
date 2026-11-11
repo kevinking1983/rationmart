@@ -1,6 +1,6 @@
 "use client";
 
-import { describeOrderError, formatSlot } from "@ration/api";
+import { describeOrderError, formatSlot, slotLabel } from "@ration/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -71,6 +71,7 @@ function PhotoOrder({ storeId }: { storeId: string }) {
               <button key={s.slot_start} type="button" disabled={s.remaining < 1} onClick={() => setSlot(s.slot_start)} aria-pressed={slot === s.slot_start}
                 className={`rounded-xl border p-3 text-left text-sm ${slot === s.slot_start ? "border-primary bg-primary-tint" : "border-border"} disabled:opacity-50`}>
                 {formatSlot(s)}
+                <span className="block text-xs text-muted">{slotLabel(s)}</span>
               </button>
             ))}
           </div>

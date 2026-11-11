@@ -37,6 +37,8 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/sections", "Sections"],
       ["/people", "People"],
       ["/riders", "Riders and tabs"],
+      ["/riders/roster", "Roster (2 day)"],
+      ["/riders/rules", "Delivery rules"],
     ],
   },
   {
@@ -45,6 +47,7 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/ops/photo-orders", "Photo orders"],
       ["/ops/cash", "Cash and UPI"],
       ["/ops/packing", "Packing"],
+      ["/ops/two-day", "2-day plan"],
     ],
   },
 ];
@@ -61,6 +64,7 @@ const STAFF_NAV: NavGroup[] = [
       ["/store-support", "Store support"],
       ["/assistant", "Assistant (AI)"],
       ["/ops/packing", "Packing"],
+      ["/ops/two-day", "2-day plan"],
     ],
   },
 ];

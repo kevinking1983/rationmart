@@ -27,7 +27,7 @@ import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { OrderError, deliveryPromise, formatSlot, priceChangedTotal, shopOrderPromise } from "@ration/api";
+import { OrderError, deliveryPromise, formatSlot, priceChangedTotal, shopOrderPromise, slotLabel } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 type PayChoice = "online" | "cod" | "ration_wallet";
@@ -363,7 +363,7 @@ export default function CartScreen() {
                   key={s.slot_start}
                   icon="calendar-outline"
                   title={formatSlot(s)}
-                  subtitle={s.remaining < 1 ? "Full" : s.remaining <= 5 ? `${s.remaining} left` : "Available"}
+                  subtitle={slotLabel(s)}
                   selected={slot === s.slot_start}
                   disabled={s.remaining < 1}
                   onPress={() => setSlot(s.slot_start)}

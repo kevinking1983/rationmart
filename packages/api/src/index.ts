@@ -41,3 +41,5 @@ export * from "./opsPhrases";
 export * from "./forecast";
 /** Rider tabs: pay per delivery (own bike or RATION's), what each rider has earned and been paid (riderTabs.ts). */
 export * from "./riderTabs";
+/** 2-day delivery: rider types, delivery rules, the roster, slot capacity, the nightly plan and the rider's schedule (twoDay.ts). */
+export * from "./twoDay";

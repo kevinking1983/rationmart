@@ -1,6 +1,6 @@
 "use client";
 
-import { GSTIN_PATTERN, OrderError, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, shopOrderPromise, type PlaceOrderResult } from "@ration/api";
+import { GSTIN_PATTERN, OrderError, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, shopOrderPromise, slotLabel, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -263,7 +263,7 @@ export default function CheckoutPage() {
                   className={`rounded-xl border p-3 text-left text-sm ${slot === s.slot_start ? "border-primary bg-primary-tint" : "border-border"} disabled:opacity-50`}
                 >
                   <span className="block font-semibold">{formatSlot(s)}</span>
-                  <span className="text-xs text-muted">{s.remaining < 1 ? "Full" : s.remaining <= 5 ? `${s.remaining} left` : "Available"}</span>
+                  <span className="text-xs text-muted">{slotLabel(s)}</span>
                 </button>
               ))}
             </div>
