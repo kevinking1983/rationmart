@@ -10,7 +10,7 @@ import { production } from "../prod.mjs";
 import { fakeProfile, fakeTools, tmpDir, write } from "./fixtures.mjs";
 import { isWindows } from "./procs.mjs";
 import { features, loadSecrets, newSigningKey, signJwt } from "./profile.mjs";
-import { SIGNING_KEYS, appliedMigrations, codeMigrations, configToml, envLines, functionsEnv, keyProblems, pendingMigrations, writeWorkdir } from "./stack.mjs";
+import { SCHEDULE_JOBS_SQL, SIGNING_KEYS, appliedMigrations, codeMigrations, configToml, envLines, functionsEnv, keyProblems, pendingMigrations, writeWorkdir } from "./stack.mjs";
 import { funnelUrls, localUrls } from "./tunnel.mjs";
 
 const secrets = {
@@ -265,4 +265,11 @@ test("config.toml: login codes up to SMS_PER_HOUR an hour (300 by default), wide
   assert.equal(tomlValue(text, "auth.rate_limit", "sign_in_sign_ups"), "300");
   assert.equal(tomlValue(configToml({ profile: production, urls, secrets, otps: [], smsOn: true, smsPerHour: "120" }), "auth.rate_limit", "sms_sent"), "120");
   assert.equal(functionsEnv({ profile: production, settings: { SMS_PER_HOUR: "120" }, secrets, features: { smsOn: true } }).SMS_PER_HOUR, "120");
+});
+
+test("every start switches on the database's timetable: refunds, unpaid-order sweeps and the nightly estimates", () => {
+  assert.match(SCHEDULE_JOBS_SQL, /create extension if not exists pg_cron;/);
+  assert.match(SCHEDULE_JOBS_SQL, /create extension if not exists pg_net with schema extensions;/);
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_background_jobs\(\);/);
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_analytics_jobs\(\);/);
 });

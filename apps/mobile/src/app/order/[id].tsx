@@ -9,6 +9,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } fro
 import { BillSummary } from "@/components/checkout/BillSummary";
 import { OptionCard } from "@/components/checkout/OptionCard";
 import { ProductImage } from "@/components/catalog/ProductImage";
+import { DeliveryEstimate } from "@/components/orders/DeliveryEstimate";
 import { MapOrFallback } from "@/components/orders/MapOrFallback";
 import { RateItem } from "@/components/orders/RateItem";
 import { isActive, STATUS_LABEL, STATUS_STEPS, stepIndex } from "@/components/orders/status";
@@ -236,7 +237,10 @@ export default function OrderScreen() {
             {isActive(o.status) && o.slot_start && o.slot_end ? (
               <Typography tone="muted">Delivery slot: {formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end })}</Typography>
             ) : isActive(o.status) && o.promised_at ? (
-              <Typography tone="muted">Arriving by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</Typography>
+              <>
+                <Typography tone="muted">Arriving by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</Typography>
+                <DeliveryEstimate orderId={o.id} />
+              </>
             ) : o.delivered_at ? (
               <Typography tone="muted">Delivered at {new Date(o.delivered_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</Typography>
             ) : o.cancel_reason ? (

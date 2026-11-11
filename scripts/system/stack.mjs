@@ -354,7 +354,27 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
   say("Connecting order notifications and background jobs");
   connectNotifications(profile, st);
   tuneDatabase(profile);
+  scheduleJobs(profile);
   return st;
+};
+
+/**
+ * The database's own timetable (pg_cron, with pg_net for calling functions), switched on at every
+ * start: the payments worker and refund retries, sweeping unpaid orders and stale proposals, the
+ * nightly housekeeping, and the nightly forecasts and delivery-time estimates. Scheduling again
+ * replaces the jobs of the same name, so a start never doubles them.
+ */
+export const SCHEDULE_JOBS_SQL = `create extension if not exists pg_cron;
+create extension if not exists pg_net with schema extensions;
+select public.schedule_background_jobs();
+select public.schedule_analytics_jobs();
+`;
+export const scheduleJobs = (profile) => {
+  try {
+    psql(profile, SCHEDULE_JOBS_SQL, { user: "supabase_admin" });
+  } catch {
+    console.log("  (The background jobs could not be scheduled: refunds, unpaid-order sweeps and the nightly estimates run only when started by hand.)");
+  }
 };
 
 /**
