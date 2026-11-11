@@ -58,7 +58,7 @@ const sendRefund = async (r: DueRefund, cfg: GatewayConfigs, f: Fetch): Promise<
     if (!cfg.cashfree) throw new Error("CASHFREE_NOT_CONFIGURED");
     if (!r.provider_order_id) throw new Error("CASHFREE_ORDER_MISSING");
     const refund = await createCashfreeRefund(cfg.cashfree, r.provider_order_id, r.amount, r.refund_id, `RATION refund ${r.refund_id.slice(0, 8)}`, f);
-    if (refund.refund_status === "CANCELLED") return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: null, p_error: "Refund cancelled at Cashfree" };
+    if (refund.refund_status === "CANCELLED" || refund.refund_status === "REJECTED") return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: null, p_error: "Refund cancelled at Cashfree" };
     return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: refund.refund_status === "SUCCESS" ? "processed" : "pending", p_error: null };
   }
   if (!cfg.razorpay) throw new Error("RAZORPAY_NOT_CONFIGURED");

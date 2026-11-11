@@ -82,12 +82,12 @@ const handle = async (store: WebhookStore, event: CashfreeEvent): Promise<void> 
     }
     case "REFUND_STATUS_WEBHOOK": {
       const refund = d.refund;
-      if (!refund?.cf_refund_id || (refund.refund_status !== "SUCCESS" && refund.refund_status !== "CANCELLED")) return;
+      if (!refund?.cf_refund_id || (refund.refund_status !== "SUCCESS" && refund.refund_status !== "CANCELLED" && refund.refund_status !== "REJECTED")) return;
       await store.rpc("record_refund_event", {
         p_provider_refund_id: String(refund.cf_refund_id),
         p_refund_id: refund.refund_id && UUID.test(refund.refund_id) ? refund.refund_id : null,
         p_processed: refund.refund_status === "SUCCESS",
-        p_error: refund.refund_status === "CANCELLED" ? "Refund cancelled at Cashfree" : null,
+        p_error: refund.refund_status === "CANCELLED" || refund.refund_status === "REJECTED" ? `Refund ${refund.refund_status === "REJECTED" ? "rejected" : "cancelled"} at Cashfree` : null,
       });
       return;
     }

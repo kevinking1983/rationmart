@@ -117,7 +117,7 @@ export interface CashfreeRefund {
   refund_id: string;
   order_id: string;
   refund_amount: number;
-  refund_status: "SUCCESS" | "PENDING" | "CANCELLED" | "ONHOLD";
+  refund_status: "SUCCESS" | "PENDING" | "PENDING_APPROVAL" | "CANCELLED" | "ONHOLD" | "REJECTED";
 }
 
 const fail = async (code: string, res: Response): Promise<never> => {
