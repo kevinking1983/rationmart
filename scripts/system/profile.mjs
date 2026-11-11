@@ -204,7 +204,7 @@ export const loadSecrets = (profile) => {
   return s;
 };
 
-/** What the settings switch on: SMS, online payments, AI providers, Ola Maps. */
+/** What the settings switch on: SMS, online payments, AI providers, Ola Maps, the road map. */
 export const features = (S) => {
   // AI providers (all optional): the local model through Ollama on this computer, Google Gemini, Claude.
   const ollamaUrl = S.OLLAMA_URL || (S.LOCAL_AI === "on" ? "http://host.docker.internal:11434" : "");
@@ -215,5 +215,7 @@ export const features = (S) => {
     ollamaUrl,
     aiProviders: [ollamaUrl && "local model", S.GEMINI_API_KEY && "Gemini", S.ANTHROPIC_API_KEY && "Claude"].filter(Boolean),
     olaMaps: !!S.OLA_MAPS_API_KEY,
+    // The road map for the 2-day plan's travel times (osrm.mjs).
+    roadMap: String(S.ROAD_MAP ?? "").toLowerCase() === "on",
   };
 };

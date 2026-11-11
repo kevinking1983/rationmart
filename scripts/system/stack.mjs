@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { osrmUrl } from "./osrm.mjs";
 import { loadSecrets, shown } from "./profile.mjs";
 import { fail, run, runHidingSecrets, runStatus, say, sleep } from "./procs.mjs";
 
@@ -161,6 +162,8 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f }) => 
   ...(S.GEMINI_API_KEY ? { GEMINI_API_KEY: S.GEMINI_API_KEY } : {}),
   ...(S.GEMINI_PRICES ? { GEMINI_PRICES: S.GEMINI_PRICES } : {}),
   ...(S.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: S.ANTHROPIC_API_KEY } : {}),
+  // The road map (osrm.mjs) for the 2-day planner; without it the planner uses straight lines.
+  ...(osrmUrl(S) ? { OSRM_URL: osrmUrl(S) } : {}),
   ...(f.onlinePayments ? { RAZORPAY_KEY_ID: S.RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET: S.RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET: S.RAZORPAY_WEBHOOK_SECRET ?? "" } : {}),
   ...profile.functionsEnv(S),
 });

@@ -160,7 +160,7 @@ test("secrets of a system made before its own API keys: the keys are added, the 
 });
 
 test("features: what the settings switch on", () => {
-  assert.deepEqual(features({}), { smsOn: false, onlinePayments: false, liveKeys: false, ollamaUrl: "", aiProviders: [], olaMaps: false });
+  assert.deepEqual(features({}), { smsOn: false, onlinePayments: false, liveKeys: false, ollamaUrl: "", aiProviders: [], olaMaps: false, roadMap: false });
   const f = features({ MSG91_AUTH_KEY: "k", MSG91_OTP_TEMPLATE_ID: "t", RAZORPAY_KEY_ID: "rzp_live_x", RAZORPAY_KEY_SECRET: "s", LOCAL_AI: "on", GEMINI_API_KEY: "g", OLA_MAPS_API_KEY: "o" });
   assert.equal(f.smsOn, true);
   assert.equal(f.onlinePayments, true);
@@ -168,6 +168,7 @@ test("features: what the settings switch on", () => {
   assert.equal(f.ollamaUrl, "http://host.docker.internal:11434");
   assert.deepEqual(f.aiProviders, ["local model", "Gemini"]);
   assert.equal(f.olaMaps, true);
+  assert.equal(features({ ROAD_MAP: "on" }).roadMap, true);
 });
 
 test("paths in messages: relative inside the system's folder, absolute outside it", () => {
