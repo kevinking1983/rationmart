@@ -1,14 +1,15 @@
 "use client";
 
-import type { BulkAction, ListingImportRow, ListingRow, ProductRow, ShopCategory } from "@ration/api";
+import type { BulkAction, ListingImportRow, ListingRow, ProductPlacement, ProductRow, ShopCategory } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import { CategoryPathPicker, emptyPath, pathProblem, resolvePath, type CategoryNode, type PathChoice } from "@/components/category-path";
 import { DefaultListPanel } from "@/components/default-list-panel";
+import { ListFollowing, followingKey, listChangesKey } from "@/components/list-following";
 import { useListing } from "@/components/listing";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
-import { admin, describeWorkError, partner, qk } from "@/lib/api";
+import { KIND_LABEL, admin, defaultLists, describeWorkError, partner, qk } from "@/lib/api";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -111,6 +112,7 @@ function ListingLine({ storeId, row, category, subCategory, shelves, keepsStock,
           <span className="font-medium">{p?.name}</span>
           <span className="block text-xs text-muted">{p?.unit_label}</span>
           {own ? <span className="mt-0.5 block"><Badge value="approved" label={p?.admin_hidden ? "Your item · hidden by RATION" : "Your item"} /></span> : null}
+          {row.waiting_for_stock ? <span className="mt-0.5 block" title="Not offered until its first stock comes in (an intake, opening stock or transfer, or stock entered here). Tick Offered to offer it now."><Badge value="placed" label="Waiting for first stock" /></span> : null}
         </td>
         <td className="px-3 py-2 text-xs text-muted">{category}</td>
         <td className="px-3 py-2 text-xs text-muted">{subCategory}</td>
@@ -190,41 +192,69 @@ const shelfOptions = (categories: ShopCategory[]): Shelf[] => {
 
 /**
  * A new item for this location: a shop's own item (sold only there, live at once), or for a dark
- * store or godown a brand-new RATION product (joins the catalogue, offered here). Either way it
- * goes on a department › category › sub category, and any of them can be new.
+ * store or godown a brand-new RATION product (joins the catalogue) placed at this store only, at
+ * the stores ticked, or everywhere (on the default list, so every store following it gets it).
+ * Either way it goes on a department › category › sub category, and any of them can be new.
  */
-function AddNewItem({ storeId, mode, keepsStock, tree, onSaved }: { storeId: string; mode: "shop" | "ration"; keepsStock: boolean; tree: CategoryNode[]; onSaved: () => void }) {
+function AddNewItem({ store, mode, keepsStock, tree, onSaved }: { store: ListingStore; mode: "shop" | "ration"; keepsStock: boolean; tree: CategoryNode[]; onSaved: () => void }) {
+  const storeId = store.id;
   const empty = { name: "", unit: "", mrp: "", price: "", gst: "0", qty: "", description: "" };
   const [f, setF] = useState(empty);
   const [path, setPath] = useState<PathChoice>(emptyPath);
+  const [placement, setPlacement] = useState<ProductPlacement["placement"]>("store");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [lists, setLists] = useState<Set<"dark_store" | "godown">>(new Set(store.kind === "retailer" ? [] : [store.kind]));
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: mode === "ration" });
+  const others = (stores.data ?? []).filter((s) => s.kind !== "retailer" && s.id !== storeId);
   const add = useMutation({
     mutationFn: async () => {
       if (!f.name.trim() || !f.unit.trim()) throw new Error("Enter the name and the unit (e.g. 1 kg)");
       const problem = pathProblem(path);
       if (problem) throw new Error(problem);
       const prices = parsePrices(f.mrp, f.price);
+      if (mode === "ration" && placement === "stores" && !picked.size) throw new Error("Tick at least one other store, or choose This store only");
+      if (mode === "ration" && placement === "everywhere" && !lists.size) throw new Error("Tick the dark stores, the godowns or both");
       const create = mode === "shop" ? (parentId: string | null, name: string) => partner.addCategory(storeId, parentId, name) : (parentId: string | null, name: string) => admin.categories.add(parentId, name);
       const category_id = await resolvePath(path, create);
       const item = { name: f.name.trim(), unit_label: f.unit.trim(), category_id, ...prices, tax_rate: Number(f.gst), quantity: Number(f.qty || 0), description: f.description.trim() };
-      return mode === "shop" ? partner.addItem(storeId, item) : admin.addProductAt(storeId, item);
+      if (mode === "shop") return partner.addItem(storeId, item);
+      const place: ProductPlacement = placement === "stores" ? { placement, storeIds: [...picked] } : placement === "everywhere" ? { placement, lists: [...lists] } : { placement: "store" };
+      return admin.addProductAt(storeId, item, place);
     },
     onSuccess: () => {
-      setDone(mode === "shop" ? `${f.name.trim()} is now on sale in your shop.` : `${f.name.trim()} is in the RATION catalogue and offered here.`);
+      const name = f.name.trim();
+      const here = Number(f.qty || 0) > 0 ? "offered here with its opening stock" : "waits here, not offered, until its first stock comes in";
+      setDone(
+        mode === "shop"
+          ? `${name} is now on sale in your shop.`
+          : placement === "everywhere"
+            ? `${name} is in the RATION catalogue and on the ${[...lists].map((l) => (l === "dark_store" ? "10-minute" : "2-day")).join(" and ")} default list: every store following it has it, waiting for its first stock. It ${here}.`
+            : placement === "stores"
+              ? `${name} is in the RATION catalogue, at this store and ${picked.size} other${picked.size === 1 ? "" : "s"} (waiting for their first stock). It ${here}.`
+              : `${name} is in the RATION catalogue and at this store only. It ${here}.`,
+      );
       setError(null);
       setF(empty);
       setPath(emptyPath);
+      setPicked(new Set());
       onSaved();
     },
     onError: (e) => { setDone(null); setError(e instanceof Error && !/^[A-Z_]+/.test(e.message) ? e.message : describeWorkError(e)); },
   });
+  const radio = (value: ProductPlacement["placement"], label: string, help: string) => (
+    <label className="flex items-start gap-2 text-sm">
+      <input type="radio" name="placement" className="mt-1 accent-primary" checked={placement === value} onChange={() => setPlacement(value)} />
+      <span><span className="font-semibold">{label}</span><span className="block text-xs text-muted">{help}</span></span>
+    </label>
+  );
   return (
     <Card title={mode === "shop" ? "Add your own item" : "Add a new product"}>
       <p className="mb-3 text-sm text-muted">
         {mode === "shop"
           ? "For products that are not in the RATION catalogue. Your own items are sold only in your shop and go on sale straight away."
-          : "For a product that is not in the RATION catalogue yet: it joins the catalogue (other locations can add it too) and is offered here."}{" "}
+          : "For a product that is not in the RATION catalogue yet: it joins the catalogue and goes where you choose below."}{" "}
         Every item sits on a department › category › sub category; choose them, or add a new one with &ldquo;+ New&rdquo;.
       </p>
       <div className="space-y-3">
@@ -239,9 +269,34 @@ function AddNewItem({ storeId, mode, keepsStock, tree, onSaved }: { storeId: str
           <Select label="GST" value={f.gst} onChange={(e) => setF({ ...f, gst: e.target.value })}>
             {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
           </Select>
-          {keepsStock ? <Field label="Opening stock" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value.replace(/\D/g, "") })} inputMode="numeric" placeholder="0" /> : <div />}
+          {keepsStock ? <Field label="Opening stock (this store)" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value.replace(/\D/g, "") })} inputMode="numeric" placeholder="0" /> : <div />}
           <div className="md:col-span-2"><Field label="Description (optional)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
         </div>
+        {mode === "ration" ? (
+          <fieldset className="space-y-2 rounded-lg border border-border p-3">
+            <legend className="px-1 text-sm font-semibold">Where it goes</legend>
+            {radio("store", "This store only", `${store.name} only. This store becomes Customised: it stops taking default-list changes by itself.`)}
+            {radio("stores", "Selected stores", "This store and the stores you tick. Each of them becomes Customised.")}
+            {placement === "stores" ? (
+              <div className="ml-6 grid gap-1 sm:grid-cols-2">
+                {stores.isLoading ? <Spinner /> : !others.length ? <p className="text-xs text-muted">There are no other dark stores or godowns.</p> : others.map((s) => (
+                  <Checkbox key={s.id} label={`${s.name} (${s.code}) · ${KIND_LABEL[s.kind]}`} checked={picked.has(s.id)}
+                    onChange={(e) => setPicked((prev) => { const next = new Set(prev); if (e.target.checked) next.add(s.id); else next.delete(s.id); return next; })} />
+                ))}
+              </div>
+            ) : null}
+            {radio("everywhere", "Everywhere", "Adds it to the default list, offered at RATION's price. Every store following that list gets it; customised stores see it as a new change to review.")}
+            {placement === "everywhere" ? (
+              <div className="ml-6 flex flex-wrap gap-4">
+                {(["dark_store", "godown"] as const).map((k) => (
+                  <Checkbox key={k} label={k === "dark_store" ? "Every 10-minute dark store" : "Every 2-day godown"} checked={lists.has(k)}
+                    onChange={(e) => setLists((prev) => { const next = new Set(prev); if (e.target.checked) next.add(k); else next.delete(k); return next; })} />
+                ))}
+              </div>
+            ) : null}
+            <p className="text-xs text-muted">Wherever it goes, it waits, not offered, until its first stock comes in. The opening stock goes in at this store.</p>
+          </fieldset>
+        ) : null}
       </div>
       <div className="mt-3"><Button loading={add.isPending} onClick={() => add.mutate()}>Add item</Button></div>
       {error ? <p className="mt-2 text-sm text-danger">{error}</p> : done ? <p className="mt-2 text-sm text-success">{done}</p> : null}
@@ -249,11 +304,12 @@ function AddNewItem({ storeId, mode, keepsStock, tree, onSaved }: { storeId: str
   );
 }
 
-type Show = "all" | "offered" | "not_offered" | "out" | "own_price" | "ration_price" | "own_items";
+type Show = "all" | "offered" | "not_offered" | "waiting" | "out" | "own_price" | "ration_price" | "own_items";
 const SHOW_LABEL: Record<Show, string> = {
   all: "All",
   offered: "Offered",
   not_offered: "Not offered",
+  waiting: "Waiting for first stock",
   out: "Offered, out of stock",
   own_price: "Your price",
   ration_price: "RATION price",
@@ -263,6 +319,8 @@ const PAGE_SIZES = [50, 100, 200];
 
 const yes = (v: string) => /^(yes|y|true|1)$/i.test(v.trim());
 const no = (v: string) => /^(no|n|false|0)$/i.test(v.trim());
+/** "waiting" (waiting for first stock, as downloaded): leaves offered as it is. */
+const waiting = (v: string) => /^waiting$/i.test(v.trim());
 const IMPORT_ERROR: Record<string, string> = {
   UNKNOWN_PRODUCT: "product not found (keep the product_id column as downloaded)",
   PRICE_ABOVE_MRP: "price above the MRP",
@@ -332,7 +390,7 @@ function BulkBar({ storeId, ids, keepsStock, onDone, onClear }: { storeId: strin
 export type ListingStore = { id: string; name: string; code: string; kind: "dark_store" | "godown" | "retailer"; order_mode: "auto" | "review"; confirm_minutes: number };
 
 const SAMPLE_HELP =
-  "product_id: keep it for products already listed (from Download), or leave it empty and give the name (and unit) of a catalogue product. your_price: empty = RATION's price. stock: empty = unchanged. offered: yes or no.";
+  "product_id: keep it for products already listed (from Download), or leave it empty and give the name (and unit) of a catalogue product. your_price: empty = RATION's price. stock: empty = unchanged. offered: yes or no (waiting, as downloaded, leaves it as it is).";
 
 /**
  * A location's inventory and prices: every product it sells, with filters, bulk changes, a
@@ -346,6 +404,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
   const shop = store.kind === "retailer";
   const listing = useListing(storeId);
   const products = useQuery({ queryKey: qk.products, queryFn: admin.products.list });
+  const following = useQuery({ queryKey: followingKey(storeId), queryFn: () => defaultLists.following(storeId), enabled: !shop && adminUser });
   const categories = useQuery({ queryKey: ["store-categories", storeId], queryFn: () => partner.categories(storeId), staleTime: 5 * 60_000 });
   const [search, setSearch] = useState("");
   const [dept, setDept] = useState("");
@@ -364,6 +423,8 @@ export function ListingManager({ store }: { store: ListingStore }) {
     void qc.invalidateQueries({ queryKey: qk.stockMovements(storeId) });
     void qc.invalidateQueries({ queryKey: qk.inventory(storeId) });
     void qc.invalidateQueries({ queryKey: ["location-default-list", storeId] });
+    void qc.invalidateQueries({ queryKey: followingKey(storeId) });
+    void qc.invalidateQueries({ queryKey: listChangesKey(storeId) });
   };
 
   // Department › category › sub category of every product, in this location's names.
@@ -395,6 +456,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
     switch (s) {
       case "offered": return r.listed && p.is_active;
       case "not_offered": return !r.listed || !p.is_active;
+      case "waiting": return !!r.waiting_for_stock;
       case "out": return r.listed && p.is_active && r.quantity - r.reserved <= 0;
       case "own_price": return !own && r.price_override !== null;
       case "ration_price": return !own && r.price_override === null;
@@ -426,7 +488,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
 
   const fill = useMutation({
     mutationFn: () => partner.fillCatalogue(storeId),
-    onSuccess: (n) => { setMessage({ text: `${n} RATION product${n === 1 ? "" : "s"} added at RATION's price, with no stock.`, tone: "success" }); refresh(); },
+    onSuccess: (n) => { setMessage({ text: `${n} RATION product${n === 1 ? "" : "s"} added at RATION's price, with no stock${shop ? "" : ": they wait, not offered, until their first stock comes in"}.`, tone: "success" }); refresh(); },
     onError: (e) => setMessage({ text: describeWorkError(e), tone: "danger" }),
   });
   const clear = useMutation({
@@ -446,7 +508,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
         const p = r.products!;
         const own = p.owner_store_id === storeId;
         const path = pathOf(p.category_id);
-        return [r.product_id, p.name, p.unit_label, path[0]?.name ?? "", path[1]?.name ?? "", path[2]?.name ?? "", rupees(p.mrp), own ? "" : rupees(p.price), own ? rupees(p.price) : r.price_override === null ? "" : rupees(r.price_override), r.quantity, r.reserved, r.listed ? "yes" : "no", own ? "yes" : "no"];
+        return [r.product_id, p.name, p.unit_label, path[0]?.name ?? "", path[1]?.name ?? "", path[2]?.name ?? "", rupees(p.mrp), own ? "" : rupees(p.price), own ? rupees(p.price) : r.price_override === null ? "" : rupees(r.price_override), r.quantity, r.reserved, r.listed ? "yes" : r.waiting_for_stock ? "waiting" : "no", own ? "yes" : "no"];
       }),
     ]);
   };
@@ -486,7 +548,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
         if (priceText && !(Number(priceText) > 0)) return void local.push(`Line ${line}: your_price must be a number in rupees, or empty for RATION's price`);
         if (mrpText && !(Number(mrpText) > 0)) return void local.push(`Line ${line}: mrp must be a number in rupees`);
         if (stockText && !/^\d+$/.test(stockText)) return void local.push(`Line ${line}: stock must be a whole number`);
-        if (offeredText && !yes(offeredText) && !no(offeredText)) return void local.push(`Line ${line}: offered must be yes or no`);
+        if (offeredText && !yes(offeredText) && !no(offeredText) && !waiting(offeredText)) return void local.push(`Line ${line}: offered must be yes or no`);
         rows.push({
           line,
           product_id: id || undefined,
@@ -497,7 +559,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
           mrp: mrpText ? toPaise(mrpText) : null,
           price: priceText ? toPaise(priceText) : null,
           stock: stockText ? Number(stockText) : null,
-          offered: offeredText ? yes(offeredText) : null,
+          offered: offeredText && !waiting(offeredText) ? yes(offeredText) : null,
         });
       });
       if (!rows.length) return { added: 0, updated: 0, created: 0, errors: local };
@@ -515,6 +577,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
   if (listing.isLoading || categories.isLoading) return <Spinner />;
   const countOf = (s: Show) => all.filter((r) => matches(r, s)).length;
   const shows: Show[] = (keepsStock ? ["all", "offered", "not_offered", "out", "own_price", "ration_price"] : ["all", "offered", "not_offered", "own_price", "ration_price"]).concat(shop ? ["own_items"] : []) as Show[];
+  if (!shop) shows.splice(3, 0, "waiting");
   const priceHead = shop ? "Your price (₹)" : "Store price (₹)";
   return (
     <div className="space-y-4">
@@ -525,7 +588,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
             : `You check every order: customers see your offered products without quantities, and you confirm each order within ${Math.round((store.confirm_minutes / 60) * 10) / 10} hours. Keeping stock here is optional.`}
         </p>
       ) : (
-        <p className="text-sm">Customers of this {store.kind === "godown" ? "godown" : "dark store"} see every offered product here (with no free stock it shows as out of stock, in black and white); products not offered are not shown. Customers see only the departments, categories and sub categories that hold an offered product here. Store price empty = RATION&apos;s price.</p>
+        <p className="text-sm">Customers of this {store.kind === "godown" ? "godown" : "dark store"} see every offered product here (with no free stock it shows as out of stock, in black and white); products not offered are not shown. Customers see only the departments, categories and sub categories that hold an offered product here. A product that arrives here with no stock waits, not offered, until its first stock comes in (an intake, opening stock or transfer, or stock you enter here). Store price empty = RATION&apos;s price.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -533,11 +596,11 @@ export function ListingManager({ store }: { store: ListingStore }) {
         {shop ? <Button size="sm" variant={adding === "own" ? "primary" : "secondary"} onClick={() => setAdding(adding === "own" ? "" : "own")}>+ Add your own item</Button> : null}
         {!shop && adminUser ? <Button size="sm" variant={adding === "own" ? "primary" : "secondary"} onClick={() => setAdding(adding === "own" ? "" : "own")}>+ Add a new product</Button> : null}
         {missing > 0 ? (
-          <Button size="sm" variant="secondary" loading={fill.isPending} onClick={() => confirm(`Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory (including any removed before)? They are offered at RATION's price with no stock.`) && fill.mutate()}>
+          <Button size="sm" variant="secondary" loading={fill.isPending} onClick={() => confirm(shop ? `Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory (including any removed before)? They are offered at RATION's price with no stock.` : `Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory (including any removed before)? They wait, not offered, until their first stock comes in.${following.data?.follows ? " Products not on the default list make this store Customised." : ""}`) && fill.mutate()}>
             + Add all {missing} RATION products not here
           </Button>
         ) : null}
-        <Button size="sm" variant={adding === "list" ? "primary" : "secondary"} onClick={() => setAdding(adding === "list" ? "" : "list")}>Use the default list</Button>
+        {shop ? <Button size="sm" variant={adding === "list" ? "primary" : "secondary"} onClick={() => setAdding(adding === "list" ? "" : "list")}>Use the default list</Button> : null}
         <Button size="sm" variant="danger" loading={clear.isPending} disabled={!all.length} onClick={askClear}>Clear all</Button>
         <span className="ml-auto" />
         <Button size="sm" variant="secondary" onClick={downloadSample}>Sample CSV</Button>
@@ -550,10 +613,11 @@ export function ListingManager({ store }: { store: ListingStore }) {
         {shop ? " A name that is not in the catalogue, with mrp, your_price, category and sub_category, becomes your own item on that sub category." : ""}
       </p>
 
+      {!shop && adminUser ? <ListFollowing storeId={storeId} onFollowAgain={() => setAdding("list")} onDone={(text, tone) => { setMessage({ text, tone }); refresh(); }} /> : null}
       {adding === "catalogue" ? <AddProduct storeId={storeId} listed={listed} onSaved={refresh} /> : null}
       {adding === "list" ? <DefaultListPanel storeId={storeId} storeName={store.name} adminUser={adminUser} onDone={(text, tone) => { setMessage({ text, tone }); setSelected(new Set()); refresh(); }} /> : null}
       {adding === "own" && (shop || adminUser) ? (
-        <AddNewItem storeId={storeId} mode={shop ? "shop" : "ration"} keepsStock={keepsStock} tree={categories.data ?? []} onSaved={() => { refresh(); void qc.invalidateQueries({ queryKey: ["store-categories", storeId] }); }} />
+        <AddNewItem store={store} mode={shop ? "shop" : "ration"} keepsStock={keepsStock} tree={categories.data ?? []} onSaved={() => { refresh(); void qc.invalidateQueries({ queryKey: ["store-categories", storeId] }); }} />
       ) : null}
 
       {message ? (

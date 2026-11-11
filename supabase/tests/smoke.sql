@@ -1219,14 +1219,18 @@ begin
     v_sub record;
     v_res jsonb;
   begin
+    -- 0069: a new dark store starts from its section's active default list (empty here, so with
+    -- nothing), and a new catalogue product no longer goes into every dark store and godown.
     insert into public.stores (name, code, address, lat, lng, kind) values ('Smoke Dark Store', 'DSX1', 'Lane 1', 12.9, 77.5, 'dark_store') returning id into v_dark;
-    if (select count(*) from public.inventory where store_id = v_dark and quantity = 0)
-       <> (select count(*) from public.products where owner_store_id is null and is_active) then
-      raise exception 'a new dark store should start with the whole catalogue, out of stock';
+    if exists (select 1 from public.default_list_items where section = 'dark_store' and slot = 'active') then
+      raise exception 'this test expects the 10-minute active list to be empty here';
+    end if;
+    if exists (select 1 from public.inventory where store_id = v_dark) then
+      raise exception 'a new dark store with an empty default list should start with nothing';
     end if;
     insert into public.products (category_id, name, slug, unit_label, mrp, price)
     values ((select category_id from public.products where id = v_dal), 'Smoke New Product', 'smoke-new-product', '1 kg', 10000, 9000) returning id into v_new;
-    if not exists (select 1 from public.inventory where store_id = v_dark and product_id = v_new) then raise exception 'new catalogue products should reach dark stores'; end if;
+    if exists (select 1 from public.inventory where product_id = v_new) then raise exception 'new catalogue products must not be pushed into any location (0069)'; end if;
     if exists (select 1 from public.inventory where store_id = v_shop and product_id = v_new) then raise exception 'new catalogue products must not be pushed into shops'; end if;
     -- shown, not hidden: unlisted products come back from search with nothing available
     update public.inventory set listed = false where store_id = v_dark and product_id = v_new;
@@ -1245,7 +1249,8 @@ begin
     v_res := public.partner_import_listing(v_dark, jsonb_build_array(
       jsonb_build_object('line', 2, 'name', 'Smoke New Product', 'unit', '1 KG', 'stock', 4),
       jsonb_build_object('line', 3, 'name', 'Not A Real Product', 'mrp', 1000, 'price', 900, 'sub_category', 'Anything')));
-    if (v_res->>'updated')::int <> 1 or v_res->'errors'->0->>'error' <> 'NOT_IN_CATALOGUE' then raise exception 'dark store import: %', v_res; end if;
+    if (v_res->>'added')::int <> 1 or v_res->'errors'->0->>'error' <> 'NOT_IN_CATALOGUE' then raise exception 'dark store import: %', v_res; end if;
+    if (select not listed or quantity <> 4 from public.inventory where store_id = v_dark and product_id = v_new) then raise exception 'an imported product with stock should be offered'; end if;
     v_res := public.partner_clear_listing(v_dark);
     if exists (select 1 from public.inventory where store_id = v_dark) then raise exception 'clear all left products: %', v_res; end if;
 

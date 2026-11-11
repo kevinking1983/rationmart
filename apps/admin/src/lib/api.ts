@@ -171,6 +171,7 @@ export const describeWorkError = (e: unknown): string => {
     NEEDS_SUB_CATEGORY: "Choose a sub category (the last level) for the product, or add a new one.",
     TOO_DEEP: "Categories go three levels deep: department › category › sub category.",
     PRICE_ABOVE_MRP: "The selling price must be above zero and not more than the MRP.",
+    LIST_EMPTY: "The default list is empty. Fill it in Inventory › Default lists first.",
   };
   const code = m.split(":")[0];
   const reserved = /^STOCK_BELOW_RESERVED:(\d+)$/.exec(m);
