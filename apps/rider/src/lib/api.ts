@@ -1,4 +1,4 @@
-import { createAiApi, createLaunchApi, createOpsApi, createRiderApi, createRiderTabsApi, createTrackingApi } from "@ration/api";
+import { createAiApi, createLaunchApi, createOpsApi, createRiderApi, createRiderTabsApi, createTrackingApi, createTwoDayApi } from "@ration/api";
 
 import { supabase } from "@/lib/supabase";
 
@@ -14,3 +14,5 @@ export const opsApi = createOpsApi(supabase);
 export const aiApi = createAiApi(supabase);
 /** The rider's own tab (0060): deliveries earned and pending, payments; paid in person by RATION. */
 export const tabApi = createRiderTabsApi(supabase);
+/** 2-day work (0068): the rider's shifts and, once the plan is released, their stops in order with times. */
+export const twoDayApi = createTwoDayApi(supabase);
