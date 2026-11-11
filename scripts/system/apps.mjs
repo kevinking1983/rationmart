@@ -22,7 +22,6 @@ export const appEnv = (sys, st) => {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY,
     NEXT_PUBLIC_SITE_URL: urls.web,
     NEXT_PUBLIC_PAYMENT_PROVIDER: "razorpay",
-    NEXT_PUBLIC_ONLINE_PAYMENTS: f.onlinePayments ? "on" : "off",
     NEXT_PUBLIC_MAPS_PROVIDER: f.olaMaps ? "ola" : "osm",
     NEXT_PUBLIC_OLA_MAPS_API_KEY: S.OLA_MAPS_API_KEY ?? "",
     // The test system only: its test sets' fake numbers (5-series) can log in.

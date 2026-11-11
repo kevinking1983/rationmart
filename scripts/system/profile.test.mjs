@@ -160,7 +160,9 @@ test("secrets of a system made before its own API keys: the keys are added, the 
 });
 
 test("features: what the settings switch on", () => {
-  assert.deepEqual(features({}), { smsOn: false, onlinePayments: false, liveKeys: false, ollamaUrl: "", aiProviders: [], olaMaps: false });
+  assert.deepEqual(features({}), {
+    smsOn: false, cashfree: false, razorpay: false, paymentProvider: null, onlinePayments: false, liveKeys: false, ollamaUrl: "", aiProviders: [], olaMaps: false,
+  });
   const f = features({ MSG91_AUTH_KEY: "k", MSG91_OTP_TEMPLATE_ID: "t", RAZORPAY_KEY_ID: "rzp_live_x", RAZORPAY_KEY_SECRET: "s", LOCAL_AI: "on", GEMINI_API_KEY: "g", OLA_MAPS_API_KEY: "o" });
   assert.equal(f.smsOn, true);
   assert.equal(f.onlinePayments, true);
@@ -168,6 +170,13 @@ test("features: what the settings switch on", () => {
   assert.equal(f.ollamaUrl, "http://host.docker.internal:11434");
   assert.deepEqual(f.aiProviders, ["local model", "Gemini"]);
   assert.equal(f.olaMaps, true);
+  // Cashfree is the main gateway when its keys are set; Razorpay stays a switchable backup.
+  const both = { CASHFREE_APP_ID: "TEST123", CASHFREE_SECRET_KEY: "cfsk_test", RAZORPAY_KEY_ID: "rzp_test_x", RAZORPAY_KEY_SECRET: "s" };
+  assert.equal(features(both).paymentProvider, "cashfree");
+  assert.equal(features(both).liveKeys, false);
+  assert.equal(features({ ...both, CASHFREE_ENV: "production" }).liveKeys, true);
+  assert.equal(features({ ...both, PAYMENT_PROVIDER: "razorpay" }).paymentProvider, "razorpay");
+  assert.equal(features({ CASHFREE_APP_ID: "TEST123", CASHFREE_SECRET_KEY: "s", PAYMENT_PROVIDER: "razorpay" }).onlinePayments, false);
 });
 
 test("paths in messages: relative inside the system's folder, absolute outside it", () => {

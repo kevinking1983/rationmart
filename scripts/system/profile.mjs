@@ -204,14 +204,29 @@ export const loadSecrets = (profile) => {
   return s;
 };
 
+/** The payment gateway the settings choose (as supabase/functions/_shared/gateway.ts): PAYMENT_PROVIDER, else Cashfree when its keys are set, else Razorpay. */
+export const gatewayFor = (S) => {
+  const cashfree = !!(S.CASHFREE_APP_ID && S.CASHFREE_SECRET_KEY);
+  const razorpay = !!(S.RAZORPAY_KEY_ID && S.RAZORPAY_KEY_SECRET);
+  const wanted = (S.PAYMENT_PROVIDER ?? "").trim().toLowerCase();
+  if (wanted === "razorpay") return razorpay ? "razorpay" : null;
+  if (wanted === "cashfree") return cashfree ? "cashfree" : null;
+  return cashfree ? "cashfree" : razorpay ? "razorpay" : null;
+};
+
 /** What the settings switch on: SMS, online payments, AI providers, Ola Maps. */
 export const features = (S) => {
   // AI providers (all optional): the local model through Ollama on this computer, Google Gemini, Claude.
   const ollamaUrl = S.OLLAMA_URL || (S.LOCAL_AI === "on" ? "http://host.docker.internal:11434" : "");
   return {
     smsOn: !!(S.MSG91_AUTH_KEY && S.MSG91_OTP_TEMPLATE_ID),
-    onlinePayments: !!(S.RAZORPAY_KEY_ID && S.RAZORPAY_KEY_SECRET),
-    liveKeys: /^rzp_live_/.test(S.RAZORPAY_KEY_ID ?? ""),
+    // Online payments: Cashfree, with Razorpay as a switchable backup (PAYMENT_PROVIDER). The server
+    // tells the website and the apps whether to offer them (payment-options).
+    cashfree: !!(S.CASHFREE_APP_ID && S.CASHFREE_SECRET_KEY),
+    razorpay: !!(S.RAZORPAY_KEY_ID && S.RAZORPAY_KEY_SECRET),
+    paymentProvider: gatewayFor(S),
+    onlinePayments: gatewayFor(S) !== null,
+    liveKeys: gatewayFor(S) === "cashfree" ? S.CASHFREE_ENV === "production" : /^rzp_live_/.test(S.RAZORPAY_KEY_ID ?? ""),
     ollamaUrl,
     aiProviders: [ollamaUrl && "local model", S.GEMINI_API_KEY && "Gemini", S.ANTHROPIC_API_KEY && "Claude"].filter(Boolean),
     olaMaps: !!S.OLA_MAPS_API_KEY,

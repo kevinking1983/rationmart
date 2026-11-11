@@ -97,6 +97,8 @@ export interface PlaceOrderInput {
 }
 
 export interface RazorpayCheckout {
+  /** Missing on answers from before Cashfree: Razorpay. */
+  provider?: "razorpay";
   key_id: string;
   razorpay_order_id: string;
   amount: number;
@@ -107,12 +109,75 @@ export interface RazorpayCheckout {
   theme: { color: string };
 }
 
+/** Cashfree's checkout: the payment session the website opens, or the website's payment page the app opens. */
+export interface CashfreeCheckout {
+  provider: "cashfree";
+  cf_order_id: string;
+  payment_session_id: string;
+  mode: "sandbox" | "production";
+  /** The website's payment page for the app (null when the server has no website address). */
+  hosted_url: string | null;
+  amount: number;
+  order_number: string;
+}
+
+export type PaymentCheckout = RazorpayCheckout | CashfreeCheckout;
+
+export const isCashfree = (c: PaymentCheckout): c is CashfreeCheckout => c.provider === "cashfree";
+
 export interface PlaceOrderResult {
   order_id: string;
   order_number: string;
   status: OrderStatus;
   total: number;
-  checkout: RazorpayCheckout | null;
+  checkout: PaymentCheckout | null;
+}
+
+/** What checkout may offer, from the server's own settings (payment-options). */
+export interface PaymentOptions {
+  online: boolean;
+  provider: "cashfree" | "razorpay" | null;
+  /** UPI first; cards and netbanking under "More ways to pay". */
+  methods: ("upi" | "card" | "netbanking")[];
+  /** The app can pay online (Razorpay's SDK, or Cashfree through the website's payment page). */
+  app: boolean;
+}
+
+export const NO_ONLINE_PAYMENTS: PaymentOptions = { online: false, provider: null, methods: [], app: false };
+
+/** Shown after a payment that failed or was cancelled. */
+export const PAYMENT_FAILED_MESSAGE = "Payment did not go through. Try another UPI app or card.";
+/** Shown when the order is saved but the payment is not confirmed yet: never place it again. */
+export class PaymentFailedError extends Error {
+  constructor() {
+    super(PAYMENT_FAILED_MESSAGE);
+  }
+}
+export const PAYMENT_CHECKING_MESSAGE =
+  "Your order is saved, but we could not confirm the payment yet. If money was taken it will show as paid shortly; otherwise you can pay from the order page. Do not place the order again.";
+
+/** What happened in the gateway's checkout, as the website or app saw it. */
+export type SheetResult =
+  | { kind: "razorpay_success"; razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }
+  /** The customer closed the checkout (Razorpay) without paying. */
+  | { kind: "closed" }
+  /** Cashfree's checkout closed: the server says what happened. */
+  | { kind: "cashfree_done" }
+  /** Something went wrong and we cannot tell whether money was taken. */
+  | { kind: "error" };
+
+/** paid: the order is placed. failed: nothing was taken and the order is closed, so the customer may try again. checking: do not place again. */
+export type PaymentOutcome = "paid" | "failed" | "checking";
+
+export interface OrderAdjustment {
+  id: string;
+  kind: "short_pick" | "cheaper_substitute";
+  item_name: string;
+  amount: number;
+  destination: "original" | "wallet";
+  /** "₹80 refunded: Amul Butter was out of stock" */
+  note: string;
+  created_at: string;
 }
 
 export class OrderError extends Error {
@@ -145,8 +210,17 @@ export const createOrdersApi = (client: Client) => ({
   place: (input: PlaceOrderInput, idempotencyKey: string) =>
     invoke<PlaceOrderResult>(client, "place-order", { ...input }, { "Idempotency-Key": idempotencyKey }),
 
-  verifyPayment: (input: { order_id: string; razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) =>
-    invoke<{ order_id: string; status: OrderStatus }>(client, "verify-payment", { ...input }),
+  verifyPayment: (input: { order_id: string; razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string } | { order_id: string; provider: "cashfree" }) =>
+    invoke<{ order_id: string; status: OrderStatus; payment?: "paid" | "pending" | "failed" | "none" }>(client, "verify-payment", { ...input }),
+
+  /** Whether online payment is offered: the server answers from its own keys, not the build. */
+  paymentOptions: async (): Promise<PaymentOptions> => {
+    try {
+      return { ...NO_ONLINE_PAYMENTS, ...(await invoke<PaymentOptions>(client, "payment-options", {})) };
+    } catch {
+      return NO_ONLINE_PAYMENTS;
+    }
+  },
 
   /** Online payment for an order waiting for it (B2B after confirmation, an accepted photo bill). */
   pay: (order_id: string) => invoke<PlaceOrderResult>(client, "pay-order", { order_id }),
@@ -165,6 +239,14 @@ export const createOrdersApi = (client: Client) => ({
    */
   closeUnpaid: (order_id: string, reason: "Payment cancelled" | "Payment failed") =>
     invoke<{ order_id: string; status: OrderStatus; refund_online: number }>(client, "cancel-order", { order_id, reason }),
+
+  /** Money given back on the order without a ticket: short picks and cheaper replacements. */
+  adjustments: async (orderId: string): Promise<OrderAdjustment[]> => {
+    const { data, error } = await (client as unknown as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { order: (c: string) => PromiseLike<{ data: unknown; error: unknown }> } } } })
+      .from("order_adjustments").select("id, kind, item_name, amount, destination, note, created_at").eq("order_id", orderId).order("created_at");
+    if (error) throw error;
+    return (data ?? []) as OrderAdjustment[];
+  },
 
   /** The customer's rating of a delivered order (1 to 5), within 14 days of delivery. */
   rate: async (orderId: string, rating: number, note?: string): Promise<void> => {
@@ -275,6 +357,11 @@ export const describeOrderError = (e: unknown): string => {
         return "This coupon is only for first orders.";
       case "INSUFFICIENT_WALLET":
         return "Your RATION wallet does not have enough balance.";
+      case "PAYMENT_PENDING":
+        return "Your payment is still being confirmed. Do not pay again: check the order in a few minutes.";
+      case "PHONE_REQUIRED":
+        return "Add your mobile number to your account to pay online, or choose cash on delivery.";
+      case "CASHFREE_NOT_CONFIGURED":
       case "RAZORPAY_NOT_CONFIGURED":
         return "Online payment is not set up yet. Choose cash on delivery.";
       case "UNAUTHENTICATED":
@@ -284,4 +371,37 @@ export const describeOrderError = (e: unknown): string => {
     }
   }
   return e instanceof Error ? e.message : "Could not place the order.";
+};
+
+type OrdersApi = ReturnType<typeof createOrdersApi>;
+
+/**
+ * After the gateway's checkout closes: the order is paid, or it failed and is closed (the cart is
+ * kept and the customer may try another UPI app or card), or we cannot tell yet ("checking": the
+ * order is kept and must never be placed again). The same for the website and the app (audit X-H3).
+ * closeOnFailure false (pay-order: B2B, a photo bill): a failed payment leaves the order waiting.
+ */
+export const settlePayment = async (api: OrdersApi, orderId: string, sheet: SheetResult, opts: { closeOnFailure?: boolean } = {}): Promise<PaymentOutcome> => {
+  const close = opts.closeOnFailure ?? true;
+  try {
+    if (sheet.kind === "razorpay_success") {
+      const { kind: _kind, ...fields } = sheet;
+      await api.verifyPayment({ order_id: orderId, ...fields });
+      return "paid";
+    }
+    if (sheet.kind === "error") return "checking";
+    if (sheet.kind === "cashfree_done") {
+      const v = await api.verifyPayment({ order_id: orderId, provider: "cashfree" });
+      if (v.payment === "paid" || v.status !== "pending_payment") return "paid";
+      if (v.payment === "pending") return "checking";
+    }
+    // Paying for an order that waits for payment (B2B, a photo bill): it stays open for another try.
+    if (!close) return "failed";
+    // Nothing was taken: close the order so its stock is free and no second charge can follow. The
+    // server asks Cashfree first and places the order instead if a payment went through after all.
+    const closed = await api.closeUnpaid(orderId, sheet.kind === "closed" ? "Payment cancelled" : "Payment failed");
+    return closed.status === "placed" ? "paid" : "failed";
+  } catch {
+    return "checking";
+  }
 };

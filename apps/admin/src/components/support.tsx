@@ -10,7 +10,7 @@ import { Spinner } from "./ui";
 
 export const SOURCE_LABEL: Record<Ticket["source"], string> = { app: "App", web: "Website", phone: "Phone", whatsapp: "WhatsApp", email: "Email" };
 export const PRIORITY_LABEL: Record<Ticket["priority"], string> = { normal: "Normal", high: "High", urgent: "Urgent" };
-export const DESTINATION_LABEL: Record<string, string> = { wallet: "RATION wallet", original: "Original payment method", manual: "Manual transfer (bank/UPI)" };
+export const DESTINATION_LABEL: Record<string, string> = { wallet: "RATION wallet", original: "Original payment method", manual: "Manual transfer (bank/UPI)", coupon: "Coupon (one use, 90 days)" };
 
 /** What a request asks for, in a line (refunds show their amount and destination). */
 export const requestSummary = (a: Pick<Approval, "kind" | "details" | "destination">): string => {

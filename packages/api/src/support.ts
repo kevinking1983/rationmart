@@ -6,7 +6,9 @@ import { ORDER_COLUMNS, type Order } from "./orders";
 import { errorMessage } from "./errors";
 
 export type TicketStatus = "new" | "open" | "waiting_customer" | "waiting_approval" | "resolved" | "closed";
-export type RefundDestination = "wallet" | "original" | "manual";
+export type RefundDestination = "wallet" | "original" | "manual" | "coupon";
+/** Where a customer wants a refund: wallet (instant), original payment, or a coupon (one use, 90 days, any store, no minimum). */
+export type RefundPreference = "wallet" | "original" | "coupon";
 
 export type TicketKind = "customer" | "store";
 
@@ -25,11 +27,16 @@ export interface Playbook {
 }
 
 export interface SupportSettings {
+  /** Refunds on one ticket, in all, an agent may pay alone (paise); above it an admin approves. */
   approval_above: number;
+  /** Goodwill (money not for items) on one order an agent may pay alone (paise). */
+  goodwill_limit?: number;
   approve_full_order: boolean;
   repeat_claims: number;
   repeat_claims_days: number;
   complaint_window_hours: number;
+  /** Item problems on fresh departments (dairy, vegetables and fruits, meat and fish). */
+  fresh_complaint_window_hours?: number;
   first_response_minutes: number;
   resolution_hours: number;
   refund_settlement_text: string;
@@ -48,7 +55,7 @@ export interface Ticket {
   status: TicketStatus;
   priority: "normal" | "high" | "urgent";
   source: "app" | "web" | "phone" | "whatsapp" | "email";
-  refund_preference: "wallet" | "original";
+  refund_preference: RefundPreference;
   assignee_id: string | null;
   linked_ticket_id: string | null;
   first_response_due: string;
@@ -70,6 +77,26 @@ export interface TicketMessage {
   attachments: string[];
   created_at: string;
 }
+
+/** For database functions newer than the generated types. */
+type UntypedRpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+
+export interface ComplaintWindow {
+  order_item_id: string;
+  fresh: boolean;
+  hours: number;
+  closes_at: string;
+}
+
+/** Why an item can no longer be reported (null while it can). */
+export const itemWindowClosed = (w: ComplaintWindow | undefined, now = Date.now()): string | null =>
+  w && Date.parse(w.closes_at) < now ? (w.fresh ? `Fresh items can be reported within ${w.hours} hours of delivery.` : `Items can be reported within ${w.hours} hours of delivery.`) : null;
+
+export const REFUND_PREFERENCE_LABEL: Record<RefundPreference, string> = {
+  wallet: "RATION wallet",
+  original: "Original payment method",
+  coupon: "Coupon",
+};
 
 export interface TicketItem {
   order_item_id: string;
@@ -179,7 +206,8 @@ export const TICKET_STATUS_CUSTOMER: Record<TicketStatus, string> = {
 };
 
 export const APPROVAL_RULE_LABEL: Record<string, string> = {
-  above_amount: "Above the approval amount",
+  above_amount: "Above the refund limit for one ticket (₹200)",
+  goodwill_limit: "Goodwill above the limit for one order (₹50)",
   full_order: "Refunds the whole order",
   repeat_claimant: "Repeat claimant",
   off_policy: "Outside policy",
@@ -212,15 +240,23 @@ export const createSupportApi = (client: Client) => ({
   },
 
   settings: async (): Promise<SupportSettings> => {
-    const { data, error } = await client.from("support_settings").select("approval_above, approve_full_order, repeat_claims, repeat_claims_days, complaint_window_hours, first_response_minutes, resolution_hours, refund_settlement_text").single();
+    // goodwill_limit and fresh_complaint_window_hours (0070) are not in the generated types yet.
+    const { data, error } = await client.from("support_settings").select("*").single();
     if (error) throw error;
-    return data as SupportSettings;
+    return data as unknown as SupportSettings;
+  },
+
+  /** When item problems on each line of a delivered order can no longer be reported (24 hours for fresh items, else 48). */
+  complaintWindows: async (orderId: string): Promise<ComplaintWindow[]> => {
+    const { data, error } = await (client as unknown as { rpc: UntypedRpc }).rpc("customer_complaint_windows", { p_order_id: orderId });
+    if (error) throw error;
+    return (data ?? []) as ComplaintWindow[];
   },
 
   /** Raise a ticket; photos go to the customer's own folder in the private photos bucket. */
   create: async (
     userId: string,
-    input: { order_id: string | null; category: string; body: string; items?: TicketItem[]; refund_preference?: "wallet" | "original" },
+    input: { order_id: string | null; category: string; body: string; items?: TicketItem[]; refund_preference?: RefundPreference },
     photos: { body: Blob | ArrayBuffer; contentType: string }[] = [],
   ): Promise<string> => {
     const attachments = await uploadAll(client, `${userId}/support`, photos);
@@ -371,7 +407,7 @@ export const createSupportDeskApi = (client: Client) => ({
   },
 
   /** Log a ticket for a phone call, WhatsApp message or email. */
-  logTicket: async (input: { phone: string; order_number?: string; category: string; body: string; source: "phone" | "whatsapp" | "email"; refund_preference?: "wallet" | "original" }): Promise<string> => {
+  logTicket: async (input: { phone: string; order_number?: string; category: string; body: string; source: "phone" | "whatsapp" | "email"; refund_preference?: RefundPreference }): Promise<string> => {
     const { data, error } = await client.rpc("support_log_ticket", {
       p_phone: input.phone,
       p_order_number: input.order_number ?? "",
@@ -596,9 +632,9 @@ export const describeSupportError = (e: unknown): string => {
   const m = errorMessage(e);
   const code = m.split(":")[0];
   const map: Record<string, string> = {
-    COMPLAINT_WINDOW_CLOSED: `Item problems can be reported within ${m.split(":")[1] ?? "24"} hours of delivery. For anything else, choose "Something else".`,
+    COMPLAINT_WINDOW_CLOSED: `${m.split(":")[1] === "24" ? "Fresh items" : "Item problems"} can be reported within ${m.split(":")[1] ?? "48"} hours of delivery. For anything else, choose "Something else".`,
     ITEMS_REQUIRED: "Choose the items that had the problem.",
-    PHOTO_REQUIRED: "Add a photo of the problem.",
+    PHOTO_REQUIRED: "Add a photo of the problem. It is needed for every problem with items, a missing item too (a photo of what arrived).",
     TICKET_ALREADY_OPEN: "You already have an open request about this. Open it from Help to add a message.",
     ORDER_REQUIRED: "Choose the order this is about.",
     ORDER_NOT_FOUND: "That order was not found for this customer.",

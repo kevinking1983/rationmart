@@ -2,21 +2,28 @@
 
 | Function | Auth | Purpose |
 |---|---|---|
-| `place-order` | user JWT | Transactional order placement; creates the Razorpay order for online methods |
-| `verify-payment` | user JWT | Verifies the checkout signature and marks the order placed |
-| `razorpay-webhook` | Razorpay signature | Authoritative payment capture / failure / refund events (`payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`) |
+| `place-order` | user JWT | Transactional order placement; opens the gateway's order for online methods (Cashfree, or Razorpay as the backup) |
+| `pay-order` | user JWT | Pays for an order waiting for payment; reopens an open Cashfree checkout instead of making a second one |
+| `verify-payment` | user JWT | On return from checkout: Cashfree, asks Cashfree and records what went through (paid, pending, failed); Razorpay, verifies the checkout signature |
+| `payment-options` | user JWT | What checkout may offer, from the server's keys (online on or off, which gateway); never a key |
+| `cashfree-webhook` | Cashfree signature | Authoritative Cashfree payment and refund events; recorded only after they are handled |
+| `razorpay-webhook` | Razorpay signature | Backup gateway: payment capture / failure / refund events (`payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`) |
 | `cancel-order` | user JWT | Once ordered is ordered: only closes the customer's own order whose online payment never completed at checkout (stock released); anything else is refused with ORDER_CANNOT_BE_CANCELLED |
-| `payments-worker` | service role key | Sends queued refunds to Razorpay with retries, and settles online orders left unpaid for 30 minutes; called by the database |
+| `payments-worker` | service role key | Sends queued refunds to the gateway that took the money (Cashfree or Razorpay) with retries, and settles online orders left unpaid for 30 minutes; called by the database |
 | `send-sms` | hook secret | Supabase Auth Send-SMS hook delivering OTPs through MSG91 |
 | `notify-order` | service role key | Order status pushes to customers and assignment alerts to riders, called by the database |
 | `ai-assist` | user JWT | The AI features (support reply drafts, shopping list to cart, supplier bill reader, ask your data, and the shopping assistant: what the customer wants as one intent with its slots, voice ordering, AI search, product photos). Suggestions only; tries the local model (Ollama), Gemini and Claude in each feature's order; runs as the database role `ai_service`, never with the service key |
 
-Secrets (set with `supabase secrets set`): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
+Secrets (set with `supabase secrets set`): `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` (`sandbox` or
+`production`; Cashfree signs webhooks with the secret key, there is no separate webhook secret), `SITE_URL` (the
+website, for Cashfree's return page and the app's payment page), `CASHFREE_NOTIFY_URL` (optional: this project's
+`cashfree-webhook` address, sent with each order), `PAYMENT_PROVIDER` (optional: `cashfree` or `razorpay`; without it
+Cashfree when its keys are set), `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
 `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`, and for `ai-assist` (all optional):
 `OLLAMA_URL`, `OLLAMA_IMAGES`, `GEMINI_API_KEY`, `GEMINI_PRICES`, `ANTHROPIC_API_KEY`.
 
-Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order add-person remove-person ai-assist` and
-`supabase functions deploy razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
+Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order payment-options add-person remove-person ai-assist` and
+`supabase functions deploy cashfree-webhook razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
 
 Order notifications: run this once in the SQL editor of each project. It stores both values in
 Supabase Vault, and the `orders_notify` trigger starts calling `notify-order`. Do not also add a

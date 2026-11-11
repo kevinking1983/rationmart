@@ -37,11 +37,13 @@ jobs:
         with:
           deno-version: v2.x
       - working-directory: supabase/functions
-        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts
+        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts
       - working-directory: supabase/functions
         run: deno test --allow-net=127.0.0.1 --allow-env ai-assist/
       - working-directory: supabase/functions
         run: deno test --allow-env send-sms/
+      - working-directory: supabase/functions
+        run: deno test --allow-env _shared/ cashfree-webhook/
 
   database:
     name: Migrations
@@ -135,6 +137,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/no-login.sql
       - name: Categories follow each location's inventory
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/category-inventory.sql
+      - name: Payments and refund rules (Cashfree beside Razorpay, refund coupons, agent limits, problem-report windows, short-pick refunds)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/money-rules.sql
 
   e2e:
     name: End-to-end on the open-source stack

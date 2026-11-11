@@ -18,6 +18,7 @@ const REFUNDED_TO: Record<RefundDestination, string> = {
   wallet: "refunded to your RATION wallet",
   original: "refunded to your original payment method",
   manual: "refunded by transfer",
+  coupon: "refunded as a coupon (its code is in the messages; one use within 90 days, any store, no minimum order)",
 };
 
 const when = (iso: string) => `${formatDate(iso)}, ${formatTime(iso)}`;

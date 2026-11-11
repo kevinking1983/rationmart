@@ -1,0 +1,73 @@
+import { assertEquals } from "jsr:@std/assert@1";
+
+import type { CashfreeConfig } from "./cashfree.ts";
+import { type Db, processDueRefunds, reconcileUnpaidOrders, settleCashfreeOrder } from "./payments.ts";
+
+const cashfree: CashfreeConfig = { appId: "app", secretKey: "secret", env: "sandbox", baseUrl: "https://cf.test/pg", returnUrl: null, hostedUrl: null, notifyUrl: null };
+
+/** A fake database answering the functions the worker calls, and remembering every call. */
+const fakeDb = (answers: Record<string, unknown>) => {
+  const calls: { fn: string; args: Record<string, unknown> }[] = [];
+  const db: Db = {
+    rpc: (fn, args = {}) => {
+      calls.push({ fn, args });
+      return Promise.resolve({ data: answers[fn] ?? null, error: null });
+    },
+  };
+  return { db, calls };
+};
+
+Deno.test("refunds go to the gateway that took the money; one without keys is retried later", async () => {
+  const due = [
+    { refund_id: "11111111-1111-4111-8111-111111111111", payment_id: "p1", provider: "cashfree", provider_order_id: "RT1_x", provider_payment_id: "511", amount: 8000, order_id: "o1", attempts: 1 },
+    { refund_id: "22222222-2222-4222-8222-222222222222", payment_id: "p2", provider: "razorpay", provider_order_id: "order_1", provider_payment_id: "pay_1", amount: 500, order_id: "o2", attempts: 1 },
+  ];
+  const { db, calls } = fakeDb({ claim_due_refunds: due, record_refund_attempt: "submitted" });
+  const urls: string[] = [];
+  const f = ((url: string) => {
+    urls.push(url);
+    return Promise.resolve(Response.json({ cf_refund_id: 900, refund_id: due[0].refund_id, order_id: "RT1_x", refund_amount: 80, refund_status: "PENDING" }));
+  }) as typeof fetch;
+  const result = await processDueRefunds(db, { cashfree, razorpay: null }, 10, f);
+  assertEquals(result, { sent: 1, failed: 1 });
+  assertEquals(urls, ["https://cf.test/pg/orders/RT1_x/refunds"]);
+  const recorded = calls.filter((c) => c.fn === "record_refund_attempt");
+  assertEquals(recorded[0].args, { p_refund_id: due[0].refund_id, p_provider_refund_id: "900", p_provider_status: "pending", p_error: null });
+  assertEquals(recorded[1].args.p_error, "RAZORPAY_NOT_CONFIGURED");
+});
+
+const payments = (statuses: string[]) =>
+  Response.json(statuses.map((s, i) => ({ cf_payment_id: 700 + i, order_id: "RT1_x", payment_amount: 120.5, payment_status: s, payment_group: "upi" })));
+
+Deno.test("a Cashfree order: each successful payment is confirmed (the database records it once)", async () => {
+  const { db, calls } = fakeDb({ confirm_payment: "placed" });
+  const f = (() => Promise.resolve(payments(["FAILED", "SUCCESS"]))) as unknown as typeof fetch;
+  assertEquals(await settleCashfreeOrder(db, cashfree, "o1", "RT1_x", f), "paid");
+  assertEquals(calls.length, 1);
+  assertEquals(calls[0].args, { p_order_id: "o1", p_provider_order_id: "RT1_x", p_provider_payment_id: "701", p_method: "upi", p_raw: { cf_payment_id: 701, order_id: "RT1_x", payment_amount: 120.5, payment_status: "SUCCESS", payment_group: "upi" }, p_amount: 12050, p_provider: "cashfree" });
+  const pending = fakeDb({});
+  assertEquals(await settleCashfreeOrder(pending.db, cashfree, "o1", "RT1_x", (() => Promise.resolve(payments(["PENDING"]))) as unknown as typeof fetch), "pending");
+  assertEquals(pending.calls.length, 0);
+});
+
+Deno.test("unpaid Cashfree orders: paid ones placed, a young pending one waits, the rest stopped at Cashfree and expired", async () => {
+  const now = new Date().toISOString();
+  const old = new Date(Date.now() - 5 * 3600_000).toISOString();
+  const stale = [
+    { order_id: "paid", provider: "cashfree", provider_order_id: "cf_paid", created_at: now },
+    { order_id: "waiting", provider: "cashfree", provider_order_id: "cf_waiting", created_at: now },
+    { order_id: "gone", provider: "cashfree", provider_order_id: "cf_gone", created_at: old },
+  ];
+  const { db, calls } = fakeDb({ stale_unpaid_orders: stale, expire_unpaid_order: true, confirm_payment: "placed" });
+  const seen: string[] = [];
+  const f = ((url: string, init?: RequestInit) => {
+    seen.push(`${init?.method ?? "GET"} ${url}`);
+    if (url.includes("cf_paid")) return Promise.resolve(payments(["SUCCESS"]));
+    if (url.includes("cf_waiting")) return Promise.resolve(payments(["PENDING"]));
+    if (init?.method === "PATCH") return Promise.resolve(Response.json({ order_status: "TERMINATED" }));
+    return Promise.resolve(payments(["USER_DROPPED"]));
+  }) as typeof fetch;
+  assertEquals(await reconcileUnpaidOrders(db, { cashfree, razorpay: null }, f), { placed: 1, expired: 1 });
+  assertEquals(calls.filter((c) => c.fn === "expire_unpaid_order").map((c) => c.args.p_order_id), ["gone"]);
+  assertEquals(seen.includes("PATCH https://cf.test/pg/orders/cf_gone"), true);
+});

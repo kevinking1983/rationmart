@@ -1,6 +1,6 @@
 "use client";
 
-import { STATUS_LABEL, describeSupportError, type Order, type Playbook } from "@ration/api";
+import { STATUS_LABEL, describeSupportError, itemWindowClosed, type Order, type Playbook, type RefundPreference } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -40,12 +40,15 @@ function NewRequest() {
   const [items, setItems] = useState<Record<string, number>>({});
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [preference, setPreference] = useState<"wallet" | "original">("wallet");
+  const [preference, setPreference] = useState<RefundPreference>("wallet");
   const [now] = useState(() => Date.now());
 
   const orderId = orderParam ?? chosenOrder;
   const order: Order | null = orderParam ? fixedOrder.data ?? null : orders.data?.find((o) => o.id === chosenOrder) ?? null;
-  const windowHours = settings.data?.complaint_window_hours ?? 24;
+  const windowHours = settings.data?.complaint_window_hours ?? 48;
+  // Each line's window: 24 hours after delivery for fresh items, 48 for the rest.
+  const windows = useQuery({ queryKey: ["complaint-windows", order?.id], queryFn: () => supportApi.complaintWindows(order!.id), enabled: !!order && order.status === "delivered" });
+  const lineClosed = (itemId: string) => itemWindowClosed(windows.data?.find((w) => w.order_item_id === itemId), now);
 
   // Why an issue cannot be chosen for the current order (null when it can).
   const blocked = (p: Playbook): string | null => {
@@ -60,6 +63,8 @@ function NewRequest() {
   const refundable = playbook?.remedy.kind === "refund" && !!order;
   const online = !!order && paidOnline(order);
   const lines = (order?.order_items ?? []).filter((i) => i.quantity > 0 && i.change !== "removed");
+  // Every problem with items needs a photo, a missing item too (a photo of what arrived).
+  const photoNeeded = !!playbook && (playbook.item_issue || playbook.photo_required);
   const existing = playbook && order ? (tickets.data ?? []).find((t) => t.order_id === order.id && t.category === playbook.category && isOpenTicket(t)) : undefined;
 
   const chooseOrder = (id: string) => {
@@ -80,11 +85,11 @@ function NewRequest() {
       if (!playbook) throw new Error("Choose what went wrong.");
       const chosen = itemIssue ? Object.entries(items).map(([order_item_id, quantity]) => ({ order_item_id, quantity })) : [];
       if (itemIssue && !chosen.length) throw new Error("ITEMS_REQUIRED");
-      if (playbook.photo_required && !files.length) throw new Error("PHOTO_REQUIRED");
+      if (photoNeeded && !files.length) throw new Error("PHOTO_REQUIRED");
       if (!body.trim()) throw new Error("Tell us what happened.");
       return supportApi.create(
         userId,
-        { order_id: order?.id ?? null, category: playbook.category, body: body.trim(), items: chosen, refund_preference: refundable && online ? preference : "wallet" },
+        { order_id: order?.id ?? null, category: playbook.category, body: body.trim(), items: chosen, refund_preference: refundable && (online || preference !== "original") ? preference : "wallet" },
         toUploads(files),
       );
     },
@@ -170,13 +175,15 @@ function NewRequest() {
                 {lines.map((i) => {
                   const qty = items[i.id];
                   const checked = qty !== undefined;
+                  const closed = lineClosed(i.id);
                   return (
                     <li key={i.id} className="flex items-center gap-3 py-2">
-                      <input type="checkbox" id={`item-${i.id}`} checked={checked} onChange={() => toggleItem(i.id, i.quantity)} className="h-4 w-4 accent-primary" />
+                      <input type="checkbox" id={`item-${i.id}`} checked={checked} disabled={!!closed && !checked} onChange={() => toggleItem(i.id, i.quantity)} className="h-4 w-4 accent-primary" />
                       <ProductImage uri={i.image_url} alt={i.name} size={40} />
                       <label htmlFor={`item-${i.id}`} className="flex-1 cursor-pointer text-sm">
                         <span className="block font-medium">{i.name}</span>
                         <span className="text-xs text-muted">{i.unit_label} × {i.quantity} · {formatInr(i.unit_price)} each</span>
+                        {closed ? <span className="block text-xs text-danger">{closed}</span> : null}
                       </label>
                       {checked ? (
                         <span className="flex items-center rounded-xl border border-primary text-primary">
@@ -199,28 +206,29 @@ function NewRequest() {
                 placeholder={itemIssue ? "For example: the milk packet was leaking when it arrived." : "Give us the details so we can help quickly."}
                 className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary" />
             </label>
-            <PhotoPicker id="photos" files={files} onChange={setFiles} label={playbook.photo_required ? "Photo of the problem" : "Photos"} required={playbook.photo_required} />
+            <PhotoPicker id="photos" files={files} onChange={setFiles} label={photoNeeded ? "Photo of the problem (needed)" : "Photos"} required={photoNeeded} />
           </Card>
 
           {refundable ? (
             <Card>
               <h2 className="font-semibold">If we refund you</h2>
-              {online ? (
-                <div className="mt-2 space-y-2 text-sm">
-                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === "wallet" ? "border-primary bg-primary-tint" : "border-border"}`}>
-                    <input type="radio" name="preference" checked={preference === "wallet"} onChange={() => setPreference("wallet")} className="mt-1 accent-primary" />
-                    <span><span className="block font-medium">RATION wallet</span><span className="text-xs text-muted">Instant. Use it on your next order.</span></span>
+              <div className="mt-2 space-y-2 text-sm">
+                {([
+                  ["wallet", "RATION wallet", "Instant. Use it on your next order."],
+                  ...(online ? [["original", "Original payment method", `Takes ${settings.data?.refund_settlement_text ?? "5 to 7 working days to the original payment method"}.`]] : []),
+                  ["coupon", "A coupon", "A code worth the refund for one order in the next 90 days, at any store, with no minimum order."],
+                ] as [RefundPreference, string, string][]).map(([v, title, sub]) => (
+                  <label key={v} className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === v ? "border-primary bg-primary-tint" : "border-border"}`}>
+                    <input type="radio" name="preference" checked={preference === v} onChange={() => setPreference(v)} className="mt-1 accent-primary" />
+                    <span><span className="block font-medium">{title}</span><span className="text-xs text-muted">{sub}</span></span>
                   </label>
-                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === "original" ? "border-primary bg-primary-tint" : "border-border"}`}>
-                    <input type="radio" name="preference" checked={preference === "original"} onChange={() => setPreference("original")} className="mt-1 accent-primary" />
-                    <span><span className="block font-medium">Original payment method</span><span className="text-xs text-muted">Takes {settings.data?.refund_settlement_text ?? "5 to 7 working days to the original payment method"}.</span></span>
-                  </label>
-                </div>
-              ) : (
-                <p className="mt-1 text-sm text-muted">
-                  This order was paid {PAID_VIA[order!.payment_method] ?? "offline"}, so refunds go to your RATION wallet instantly. If you need a bank or UPI transfer instead, say so in your message and our support team will arrange it.
+                ))}
+              </div>
+              {!online ? (
+                <p className="mt-2 text-xs text-muted">
+                  This order was paid {PAID_VIA[order!.payment_method] ?? "offline"}, so a refund cannot go back to a card or bank. If you need a bank or UPI transfer instead, say so in your message.
                 </p>
-              )}
+              ) : null}
             </Card>
           ) : null}
 

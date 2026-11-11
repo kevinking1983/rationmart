@@ -1,42 +1,87 @@
 /**
  * Background payment work, run by the payments-worker function (and inline after a
- * cancellation so refunds usually start at once):
+ * cancellation so refunds usually start at once), for whichever gateway took the money:
  *
- *   processDueRefunds    sends queued refunds (public.refunds) to Razorpay; failures are
- *                        retried with backoff by the database, then marked failed.
- *   reconcileUnpaidOrders asks Razorpay about online orders still unpaid after 30 minutes:
- *                        a captured payment places the order (its webhook was lost),
- *                        otherwise the order expires and its stock is released.
+ *   processDueRefunds     sends queued refunds (public.refunds) to Cashfree or Razorpay; failures
+ *                         are retried with backoff by the database, then marked failed.
+ *   reconcileUnpaidOrders asks the gateway about online orders still unpaid after 30 minutes: a
+ *                         payment that went through places the order (its webhook was lost),
+ *                         otherwise the order expires and its stock is released.
+ *   settleCashfreeOrder   records every successful payment on a Cashfree order (idempotent:
+ *                         confirm_payment records each payment once) and says where it stands.
  */
+import {
+  type CashfreeConfig,
+  type CashfreeState,
+  cashfreeState,
+  createCashfreeRefund,
+  fetchCashfreePayments,
+  mapCashfreeGroup,
+  terminateCashfreeOrder,
+  toPaise,
+} from "./cashfree.ts";
 import { createRazorpayRefund, fetchRazorpayOrderPayments, mapRazorpayMethod, type RazorpayConfig } from "./razorpay.ts";
-import type { adminClient } from "./supabase.ts";
 
-type Db = ReturnType<typeof adminClient>;
+/** The part of the Supabase client this needs (the tests pass a fake). */
+export interface Db {
+  rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+}
+
+export interface GatewayConfigs {
+  razorpay: RazorpayConfig | null;
+  cashfree: CashfreeConfig | null;
+}
+
+type Fetch = typeof fetch;
+
+const call = async (db: Db, fn: string, args: Record<string, unknown>): Promise<unknown> => {
+  const { data, error } = await db.rpc(fn, args);
+  if (error) throw new Error(error.message);
+  return data;
+};
 
 interface DueRefund {
   refund_id: string;
   payment_id: string;
+  provider: string;
+  provider_order_id: string | null;
   provider_payment_id: string;
   amount: number;
   order_id: string;
   attempts: number;
 }
 
-export const processDueRefunds = async (db: Db, cfg: RazorpayConfig, limit = 10): Promise<{ sent: number; failed: number }> => {
-  const { data, error } = await db.rpc("claim_due_refunds", { p_limit: limit });
-  if (error) throw new Error(error.message);
+type Attempt = { p_provider_refund_id: string | null; p_provider_status: string | null; p_error: string | null };
+
+const sendRefund = async (r: DueRefund, cfg: GatewayConfigs, f: Fetch): Promise<Attempt> => {
+  if (r.provider === "cashfree") {
+    if (!cfg.cashfree) throw new Error("CASHFREE_NOT_CONFIGURED");
+    if (!r.provider_order_id) throw new Error("CASHFREE_ORDER_MISSING");
+    const refund = await createCashfreeRefund(cfg.cashfree, r.provider_order_id, r.amount, r.refund_id, `RATION refund ${r.refund_id.slice(0, 8)}`, f);
+    if (refund.refund_status === "CANCELLED" || refund.refund_status === "REJECTED") return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: null, p_error: "Refund cancelled at Cashfree" };
+    return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: refund.refund_status === "SUCCESS" ? "processed" : "pending", p_error: null };
+  }
+  if (!cfg.razorpay) throw new Error("RAZORPAY_NOT_CONFIGURED");
+  const refund = await createRazorpayRefund(cfg.razorpay, r.provider_payment_id, r.amount, { order_id: r.order_id, refund_id: r.refund_id }, r.refund_id);
+  return { p_provider_refund_id: refund.id, p_provider_status: refund.status, p_error: null };
+};
+
+export const processDueRefunds = async (db: Db, cfg: GatewayConfigs, limit = 10, f: Fetch = fetch): Promise<{ sent: number; failed: number }> => {
+  const due = (await call(db, "claim_due_refunds", { p_limit: limit })) as DueRefund[] | null;
   let sent = 0;
   let failed = 0;
-  for (const r of (data ?? []) as DueRefund[]) {
-    let result: { p_provider_refund_id: string | null; p_provider_status: string | null; p_error: string | null };
+  for (const r of due ?? []) {
+    let result: Attempt;
     try {
-      const refund = await createRazorpayRefund(cfg, r.provider_payment_id, r.amount, { order_id: r.order_id, refund_id: r.refund_id }, r.refund_id);
-      result = { p_provider_refund_id: refund.id, p_provider_status: refund.status, p_error: null };
-      sent++;
+      result = await sendRefund(r, cfg, f);
     } catch (e) {
       result = { p_provider_refund_id: null, p_provider_status: null, p_error: e instanceof Error ? e.message : String(e) };
+    }
+    if (result.p_error) {
       failed++;
-      console.error(`refund ${r.refund_id} attempt ${r.attempts} failed:`, result.p_error);
+      console.error(`refund ${r.refund_id} (${r.provider}) attempt ${r.attempts} failed:`, result.p_error);
+    } else {
+      sent++;
     }
     const { error: recordError } = await db.rpc("record_refund_attempt", { p_refund_id: r.refund_id, ...result });
     if (recordError) console.error(`refund ${r.refund_id}: could not record the result:`, recordError.message);
@@ -44,45 +89,71 @@ export const processDueRefunds = async (db: Db, cfg: RazorpayConfig, limit = 10)
   return { sent, failed };
 };
 
+/** Records the successful payments on a Cashfree order and says where it stands. */
+export const settleCashfreeOrder = async (db: Db, cfg: CashfreeConfig, orderId: string, cfOrderId: string, f: Fetch = fetch): Promise<CashfreeState> => {
+  const payments = await fetchCashfreePayments(cfg, cfOrderId, f);
+  for (const p of payments.filter((x) => x.payment_status === "SUCCESS")) {
+    await call(db, "confirm_payment", {
+      p_order_id: orderId,
+      p_provider_order_id: cfOrderId,
+      p_provider_payment_id: String(p.cf_payment_id),
+      p_method: mapCashfreeGroup(p.payment_group),
+      p_raw: p,
+      p_amount: toPaise(p.payment_amount),
+      p_provider: "cashfree",
+    });
+  }
+  return cashfreeState(payments);
+};
+
 interface StaleOrder {
   order_id: string;
+  provider: string | null;
   provider_order_id: string | null;
   created_at: string;
 }
 
-/** A payment can sit authorized for a while before Razorpay captures it; wait this long for one. */
-const AUTHORIZED_GRACE_MS = 3 * 60 * 60 * 1000;
+/** A payment can sit authorized (Razorpay) or pending (UPI at Cashfree) for a while; wait this long for one. */
+const PENDING_GRACE_MS = 3 * 60 * 60 * 1000;
 
-export const reconcileUnpaidOrders = async (db: Db, cfg: RazorpayConfig): Promise<{ placed: number; expired: number }> => {
-  const { data, error } = await db.rpc("stale_unpaid_orders", { p_minutes: 30, p_limit: 20 });
-  if (error) throw new Error(error.message);
+export const reconcileUnpaidOrders = async (db: Db, cfg: GatewayConfigs, f: Fetch = fetch): Promise<{ placed: number; expired: number }> => {
+  const stale = (await call(db, "stale_unpaid_orders", { p_minutes: 30, p_limit: 20 })) as StaleOrder[] | null;
   let placed = 0;
   let expired = 0;
-  for (const o of (data ?? []) as StaleOrder[]) {
+  for (const o of stale ?? []) {
     try {
-      if (o.provider_order_id) {
-        const payments = await fetchRazorpayOrderPayments(cfg, o.provider_order_id);
+      const young = Date.now() - Date.parse(o.created_at) < PENDING_GRACE_MS;
+      if (o.provider_order_id && o.provider === "cashfree") {
+        if (!cfg.cashfree) continue; // cannot ask Cashfree: the database's own 24-hour expiry still applies
+        const state = await settleCashfreeOrder(db, cfg.cashfree, o.order_id, o.provider_order_id, f);
+        if (state === "paid") {
+          placed++;
+          continue;
+        }
+        if (state === "pending" && young) continue;
+        await terminateCashfreeOrder(cfg.cashfree, o.provider_order_id, f);
+      } else if (o.provider_order_id) {
+        if (!cfg.razorpay) continue;
+        const payments = await fetchRazorpayOrderPayments(cfg.razorpay, o.provider_order_id);
         const captured = payments.filter((p) => p.status === "captured");
         for (const p of captured) {
-          const { error: confirmError } = await db.rpc("confirm_payment", {
+          await call(db, "confirm_payment", {
             p_order_id: o.order_id,
             p_provider_order_id: o.provider_order_id,
             p_provider_payment_id: p.id,
             p_method: mapRazorpayMethod(p.method),
             p_raw: p,
             p_amount: p.amount,
+            p_provider: "razorpay",
           });
-          if (confirmError) throw new Error(confirmError.message);
         }
         if (captured.length) {
           placed++;
           continue;
         }
-        if (payments.some((p) => p.status === "authorized") && Date.now() - Date.parse(o.created_at) < AUTHORIZED_GRACE_MS) continue;
+        if (payments.some((p) => p.status === "authorized") && young) continue;
       }
-      const { data: done, error: expireError } = await db.rpc("expire_unpaid_order", { p_order_id: o.order_id });
-      if (expireError) throw new Error(expireError.message);
-      if (done) expired++;
+      if (await call(db, "expire_unpaid_order", { p_order_id: o.order_id })) expired++;
     } catch (e) {
       console.error(`unpaid order ${o.order_id}:`, e instanceof Error ? e.message : e);
     }

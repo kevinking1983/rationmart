@@ -27,6 +27,7 @@ import {
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
+import { itemWindowClosed, type RefundPreference } from "@ration/api";
 import { goBack } from "@/lib/nav";
 import { selectionFeedback } from "@/lib/haptics";
 
@@ -37,7 +38,7 @@ const RECENT_ORDERS = 10;
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 /** "Choose" that turns into a − qty + stepper, capped at the quantity delivered. */
-function AffectedItem({ item, quantity, onChange }: { item: OrderItem; quantity: number; onChange: (q: number) => void }) {
+function AffectedItem({ item, quantity, closed, onChange }: { item: OrderItem; quantity: number; closed: string | null; onChange: (q: number) => void }) {
   const tap = (q: number) => () => {
     selectionFeedback();
     onChange(q);
@@ -48,8 +49,9 @@ function AffectedItem({ item, quantity, onChange }: { item: OrderItem; quantity:
       <View style={{ flex: 1 }}>
         <Typography variant="label" numberOfLines={2}>{item.name}</Typography>
         <Typography variant="caption" tone="muted">{item.unit_label} × {item.quantity} · {formatInr(item.line_total)}</Typography>
+        {closed ? <Typography variant="caption" tone="danger">{closed}</Typography> : null}
       </View>
-      {quantity === 0 ? (
+      {quantity === 0 && closed ? null : quantity === 0 ? (
         <Pressable onPress={tap(1)} style={[styles.stepper, styles.choose]} accessibilityRole="button" accessibilityLabel={`Choose ${item.name}`}>
           <Typography variant="label" weight="bold" style={{ color: colors.primary }}>Choose</Typography>
         </Pressable>
@@ -91,16 +93,19 @@ export default function NewHelpScreen() {
   const [category, setCategory] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [body, setBody] = useState("");
-  const [refundTo, setRefundTo] = useState<"wallet" | "original">("wallet");
+  const [refundTo, setRefundTo] = useState<RefundPreference>("wallet");
   const photos = usePhotoPicker();
 
   const orderId = fixedOrderId ?? chosenOrderId;
   const playbooks = usePlaybooks();
-  const windowHours = useSupportSettings().data?.complaint_window_hours ?? 24;
+  const windowHours = useSupportSettings().data?.complaint_window_hours ?? 48;
   const tickets = useSupportTickets();
   const recent = useQuery({ queryKey: queryKeys.orders(userId), queryFn: ordersApi.list, enabled: !fixedOrderId && !!userId });
   const order = useQuery({ queryKey: queryKeys.order(orderId ?? ""), queryFn: () => ordersApi.get(orderId!), enabled: !!orderId });
   const o = orderId ? order.data : null;
+  // Each line's window: 24 hours after delivery for fresh items, 48 for the rest.
+  const windows = useQuery({ queryKey: ["complaint-windows", o?.id], queryFn: () => supportApi.complaintWindows(o!.id), enabled: !!o && o.status === "delivered" });
+  const [now] = useState(() => Date.now());
 
   const playbook = playbooks.data?.find((p) => p.category === category);
   // Without an order only "Something else" applies; the B2B shop issue only fits B2B orders.
@@ -109,7 +114,9 @@ export default function NewHelpScreen() {
   const affectable = (o?.order_items ?? []).filter((i) => i.quantity > 0 && i.change !== "removed");
   const items = Object.entries(quantities).filter(([, q]) => q > 0).map(([order_item_id, quantity]) => ({ order_item_id, quantity }));
   const online = !!o && paidOnline(o);
-  const refundPreference = online ? refundTo : "wallet";
+  const refundPreference: RefundPreference = online || refundTo !== "original" ? refundTo : "wallet";
+  // Every problem with items needs a photo, a missing item too (a photo of what arrived).
+  const photoNeeded = !!playbook && (playbook.item_issue || playbook.photo_required);
   const asksRefund = !!o && playbook?.remedy.kind === "refund";
 
   const chooseOrder = (id: string | null) => {
@@ -130,7 +137,7 @@ export default function NewHelpScreen() {
       if (!playbook) throw new Error("Choose what went wrong.");
       if (!orderId && !noOrder) throw new Error("ORDER_REQUIRED");
       if (playbook.item_issue && !items.length) throw new Error("ITEMS_REQUIRED");
-      if (playbook.photo_required && !photos.photos.length) throw new Error("PHOTO_REQUIRED");
+      if (photoNeeded && !photos.photos.length) throw new Error("PHOTO_REQUIRED");
       // Item issues speak for themselves; anything else needs the customer's words.
       const text = body.trim() || (playbook.item_issue ? playbook.customer_label : "");
       if (!text) throw new Error("Tell us what happened.");
@@ -237,7 +244,7 @@ export default function NewHelpScreen() {
             <Typography variant="caption" tone="muted">Choose each affected item and how many of it.</Typography>
             <View style={styles.items}>
               {affectable.map((i) => (
-                <AffectedItem key={i.id} item={i} quantity={quantities[i.id] ?? 0} onChange={(q) => setQuantities((current) => ({ ...current, [i.id]: Math.max(0, Math.min(q, i.quantity)) }))} />
+                <AffectedItem key={i.id} item={i} quantity={quantities[i.id] ?? 0} closed={itemWindowClosed(windows.data?.find((w) => w.order_item_id === i.id), now)} onChange={(q) => setQuantities((current) => ({ ...current, [i.id]: Math.max(0, Math.min(q, i.quantity)) }))} />
               ))}
             </View>
           </>
@@ -256,10 +263,10 @@ export default function NewHelpScreen() {
             />
 
             <Typography variant="heading" style={styles.section}>
-              Photos {playbook.photo_required ? "(needed)" : "(optional)"}
+              Photos {photoNeeded ? "(needed)" : "(optional)"}
             </Typography>
             <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.sm }}>
-              {playbook.photo_required ? "Add a clear photo of the problem: the item, its pack or the expiry date." : `Add up to ${MAX_PHOTOS} photos if they help explain.`}
+              {photoNeeded ? "Add a clear photo of the problem: the item, its pack or the expiry date. For a missing item, a photo of what arrived." : `Add up to ${MAX_PHOTOS} photos if they help explain.`}
             </Typography>
             <PickedThumbs photos={photos.photos} onRemove={photos.remove} />
             <View style={[styles.pickRow, photos.photos.length ? { marginTop: spacing.sm } : null]}>
@@ -276,11 +283,13 @@ export default function NewHelpScreen() {
               <OptionCard icon="wallet-outline" title="RATION wallet" subtitle="Instant. Use it on your next order." selected={refundPreference === "wallet"} onPress={() => setRefundTo("wallet")} />
               {online ? (
                 <OptionCard icon="card-outline" title="Original payment method" subtitle="Back to the card, UPI or bank you paid with in 5 to 7 working days." selected={refundPreference === "original"} onPress={() => setRefundTo("original")} />
-              ) : (
+              ) : null}
+              <OptionCard icon="pricetag-outline" title="A coupon" subtitle="A code worth the refund for one order in the next 90 days, at any store, with no minimum order." selected={refundPreference === "coupon"} onPress={() => setRefundTo("coupon")} />
+              {!online ? (
                 <Typography variant="caption" tone="muted">
-                  This order was paid {o.payment_method === "cod" ? "on delivery" : "with your RATION wallet"}, so refunds go to your RATION wallet. If you need a bank or UPI transfer instead, say so in your message and support can arrange it.
+                  This order was paid {o.payment_method === "cod" ? "on delivery" : "with your RATION wallet"}, so a refund cannot go back to a card or bank. If you need a bank or UPI transfer instead, say so in your message and support can arrange it.
                 </Typography>
-              )}
+              ) : null}
             </View>
           </>
         ) : null}

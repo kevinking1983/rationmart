@@ -19,7 +19,7 @@ test("production's website and Console 1 are built into .next-prod against produ
   assert.equal(env.NEXT_PUBLIC_SUPABASE_URL, "https://ration-prod.tail1234.ts.net:10000");
   assert.equal(env.NEXT_PUBLIC_SITE_URL, "https://ration-prod.tail1234.ts.net");
   assert.equal(env.NEXT_PUBLIC_SUPABASE_ANON_KEY, "anon-key");
-  assert.equal(env.NEXT_PUBLIC_ONLINE_PAYMENTS, "off");
+  assert.equal(env.NEXT_PUBLIC_ONLINE_PAYMENTS, undefined, "online payment follows the server (payment-options), not the build");
   assert.equal(env.NEXT_PUBLIC_MAPS_PROVIDER, "osm");
   assert.equal(env.NEXT_DIST_DIR, ".next-prod");
   assert.equal(env.RATION_APPS_DIR, path.join(production.root, "infra", "production", "apps"));
@@ -46,7 +46,7 @@ test("app-keys: production prints the EAS production environment and the signed 
   const text = appKeysText(prodSys(), st);
   assert.match(text, /eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value https:\/\/ration-prod\.tail1234\.ts\.net:10000 /);
   assert.match(text, /--name EXPO_PUBLIC_SUPABASE_ANON_KEY --value anon-key /);
-  assert.match(text, /--name EXPO_PUBLIC_ONLINE_PAYMENTS --value off /);
+  assert.doesNotMatch(text, /ONLINE_PAYMENTS/, "online payment follows the server (payment-options), not the build");
   assert.match(text, /--name EXPO_PUBLIC_MAPS_PROVIDER --value osm /);
   assert.match(text, /eas build --profile production-apk --platform android/);
   assert.doesNotMatch(text, /preview|service-role-key/);

@@ -18,14 +18,13 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { b2bApi } from "@/lib/api/b2b";
 import { coerceOrderError, ordersApi, type Order, type OrderItem } from "@/lib/api/orders";
 import { isOpenTicket, isPendingOrder, TICKET_STATUS_CUSTOMER, useSupportTickets } from "@/lib/api/support";
-import { openRazorpayCheckout, PaymentCancelled } from "@/lib/payments";
-import { env } from "@/lib/env";
+import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { formatSlot } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, formatSlot, settlePayment } from "@ration/api";
 import { formatInr, type Bill } from "@ration/shared";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { goBack } from "@/lib/nav";
@@ -86,17 +85,17 @@ export default function OrderScreen() {
     void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
   };
   // Pay online for an order waiting for payment (B2B after confirmation, an accepted photo bill).
+  // An open Cashfree checkout is reopened, so trying another UPI app or a card never charges twice.
+  const onlineOk = usePaymentOptions().online;
   const payOnline = async () => {
     const result = await ordersApi.pay(id);
     if (!result.checkout) return;
-    try {
-      const success = await openRazorpayCheckout(result.checkout);
-      await ordersApi.verifyPayment({ order_id: id, ...success });
-    } catch (e) {
-      if (e instanceof PaymentCancelled) return;
-      throw e;
-    }
+    const outcome = await settlePayment(ordersApi, id, await openCheckout(result.checkout), { closeOnFailure: false });
+    if (outcome === "failed") Alert.alert("Payment did not go through", PAYMENT_FAILED_MESSAGE);
+    if (outcome === "checking") Alert.alert("Checking your payment", PAYMENT_CHECKING_MESSAGE);
   };
+  // Money given back without a ticket: "₹80 refunded: Amul Butter was out of stock".
+  const adjustments = useQuery({ queryKey: ["order-adjustments", id], queryFn: () => ordersApi.adjustments(id), enabled: !!id && !!userId });
   const pay = useMutation({ mutationFn: payOnline, onSettled: refresh, onError: (e) => Alert.alert("Payment failed", coerceOrderError(e)) });
   // The shop's changes (or a bill built from a photo) wait for the customer to accept or decline.
   const [payBy, setPayBy] = useState<"cod" | "upi" | null>(null);
@@ -167,6 +166,20 @@ export default function OrderScreen() {
             </View>
           ) : null}
 
+          {adjustments.data?.length ? (
+            <View style={styles.success}>
+              <Ionicons name="wallet-outline" size={24} color={colors.success} />
+              <View style={{ flex: 1 }}>
+                {adjustments.data.map((a) => (
+                  <Typography key={a.id} variant="label">
+                    <Typography variant="label" weight="semibold" tone="success">{a.note}</Typography>
+                    {a.destination === "wallet" ? " To your RATION wallet." : " To your original payment."}
+                  </Typography>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
           {o.status === "awaiting_confirmation" ? (
             <View style={styles.info}>
               <Ionicons name="hourglass-outline" size={22} color={colors.goldText} />
@@ -188,12 +201,12 @@ export default function OrderScreen() {
                 </Pressable>
               ) : null}
               <View style={styles.options}>
-                {(["cod", "upi"] as const).filter((m) => env.onlinePayments || m === "cod").map((m) => (
+                {(["cod", "upi"] as const).filter((m) => onlineOk || m === "cod").map((m) => (
                   <OptionCard
                     key={m}
                     icon={m === "cod" ? "cash-outline" : "phone-portrait-outline"}
                     title={m === "cod" ? "Pay on delivery" : "Pay online now"}
-                    subtitle={m === "cod" ? "Cash or UPI when the order arrives" : "UPI, cards, netbanking and wallets via Razorpay"}
+                    subtitle={m === "cod" ? "Cash or UPI when the order arrives" : "UPI first; cards and netbanking too"}
                     selected={chosenPay === m}
                     onPress={() => setPayBy(m)}
                   />

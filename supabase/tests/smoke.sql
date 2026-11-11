@@ -643,9 +643,16 @@ begin
     exception when others then
       if sqlerrm not like 'PHOTO_REQUIRED%' then raise; end if;
     end;
-    v_t := public.create_support_ticket(v_o, 'missing_item', 'One packet of dal was missing', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)), '{}', 'wallet');
+    -- a photo is needed for every item problem, a missing item too (0070)
     begin
-      perform public.create_support_ticket(v_o, 'missing_item', 'again', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)));
+      perform public.create_support_ticket(v_o, 'missing_item', 'One packet of dal was missing', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)), '{}', 'wallet');
+      raise exception 'expected PHOTO_REQUIRED for a missing item';
+    exception when others then
+      if sqlerrm not like 'PHOTO_REQUIRED%' then raise; end if;
+    end;
+    v_t := public.create_support_ticket(v_o, 'missing_item', 'One packet of dal was missing', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)), array[v_user::text || '/m.jpg'], 'wallet');
+    begin
+      perform public.create_support_ticket(v_o, 'missing_item', 'again', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)), array[v_user::text || '/m.jpg']);
       raise exception 'expected TICKET_ALREADY_OPEN';
     exception when others then
       if sqlerrm not like 'TICKET_ALREADY_OPEN%' then raise; end if;
@@ -693,7 +700,7 @@ begin
       if sqlerrm not like 'ORIGINAL_NOT_AVAILABLE%' then raise; end if;
     end;
 
-    -- above Rs 500 and off policy: waits for an admin; the agent cannot approve
+    -- above Rs 200 on the ticket and off policy: waits for an admin; the agent cannot approve
     v_res := public.support_refund(v_t, 60000, 'manual', '[]', true, 'Goodwill for a regular', 'UPI ref 123');
     if v_res->>'status' <> 'approval_required' or not (v_res->'rules') ? 'above_amount' or not (v_res->'rules') ? 'off_policy' then
       raise exception 'approval rules not applied: %', v_res;
@@ -731,8 +738,8 @@ begin
     perform set_config('request.jwt.claim.sub', v_user::text, true);
     perform public.support_rate(v_t, 5, 'Quick help');
 
-    -- outside the complaint window: the customer cannot raise an item complaint
-    update public.orders set delivered_at = now() - interval '2 days' where id = v_o;
+    -- outside the complaint window (48 hours, 0070): the customer cannot raise an item complaint
+    update public.orders set delivered_at = now() - interval '3 days' where id = v_o;
     begin
       perform public.create_support_ticket(v_o, 'quality', 'Stale', jsonb_build_array(jsonb_build_object('order_item_id', v_line, 'quantity', 1)), array[v_user::text || '/q.jpg']);
       raise exception 'expected COMPLAINT_WINDOW_CLOSED';
@@ -1309,7 +1316,7 @@ begin
   if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint, timestamptz)', 'execute') then
     raise exception 'place_order must not be callable by authenticated';
   end if;
-  if has_function_privilege('authenticated', 'public.confirm_payment(uuid, text, text, public.payment_method, jsonb, bigint)', 'execute')
+  if has_function_privilege('authenticated', 'public.confirm_payment(uuid, text, text, public.payment_method, jsonb, bigint, text)', 'execute')
      or has_function_privilege('authenticated', 'public.queue_refund(uuid, bigint, text)', 'execute')
      or has_function_privilege('authenticated', 'public.claim_due_refunds(integer)', 'execute') then
     raise exception 'payment functions must not be callable by authenticated';

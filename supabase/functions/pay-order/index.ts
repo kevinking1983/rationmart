@@ -1,12 +1,18 @@
 /**
  * POST /pay-order  Body: { order_id }
  * Pays online for an order already waiting for payment: a B2B order the retailer has confirmed,
- * an accepted photo-order bill, or a checkout the customer left before paying. Creates a Razorpay
- * order for the current total and returns the same checkout parameters as place-order; the app
- * then calls verify-payment as usual.
+ * an accepted photo-order bill, or a checkout the customer left before paying. Returns the same
+ * checkout parameters as place-order; the website or app then calls verify-payment as usual.
+ *
+ * Cashfree: an order whose Cashfree checkout is still open gets the same checkout again (another
+ * UPI app or a card on the same Cashfree order, which takes one payment only), so trying again
+ * never charges twice. A Cashfree order that was paid meanwhile is recorded instead.
  */
+import { cashfreeConfigFromEnv, fetchCashfreeOrder, terminateCashfreeOrder } from "../_shared/cashfree.ts";
+import { startCheckout } from "../_shared/checkout.ts";
+import { chosenGateway } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
-import { createRazorpayOrder, razorpayConfigFromEnv } from "../_shared/razorpay.ts";
+import { type Db, settleCashfreeOrder } from "../_shared/payments.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 
 Deno.serve(async (req) => {
@@ -17,39 +23,52 @@ Deno.serve(async (req) => {
     const user = await requireUser(req);
     const { order_id } = await req.json();
     if (!order_id) throw new HttpError(400, "BAD_REQUEST");
-    const cfg = razorpayConfigFromEnv(Deno.env);
     const db = adminClient();
 
-    const { data: order } = await db.from("orders").select("id, user_id, status, total, order_number").eq("id", order_id).maybeSingle();
+    const { data: order } = await db.from("orders").select("id, user_id, status, total, order_number, payment_method").eq("id", order_id).maybeSingle();
     if (!order || order.user_id !== user.id) throw new HttpError(404, "ORDER_NOT_FOUND");
     if (order.status !== "pending_payment") throw new HttpError(400, "NOT_AWAITING_PAYMENT");
-    const { data: payments } = await db.from("payments").select("id").eq("order_id", order_id).eq("provider", "razorpay").eq("status", "created").limit(1);
+    const { data: payments } = await db
+      .from("payments")
+      .select("id, provider, provider_order_id")
+      .eq("order_id", order_id)
+      .in("provider", ["razorpay", "cashfree"])
+      .eq("status", "created")
+      .limit(1);
     if (!payments?.length) throw new HttpError(400, "NOT_AWAITING_PAYMENT");
+    const open = payments[0] as { provider: string; provider_order_id: string | null };
 
-    const rzp = await createRazorpayOrder(cfg, {
-      amountPaise: order.total,
-      receipt: order.order_number,
-      notes: { order_id: order.id, user_id: user.id },
-    });
-    const { error } = await db.from("payments").update({ provider_order_id: rzp.id }).eq("id", payments[0].id);
-    if (error) throw new Error(error.message);
+    const gateway = chosenGateway(Deno.env);
+    if (!gateway) throw new HttpError(400, "PAYMENT_UNAVAILABLE", "Online payment is not set up yet");
+    const answer = { order_id: order.id, order_number: order.order_number, status: order.status, total: order.total };
 
-    return json({
-      order_id: order.id,
-      order_number: order.order_number,
-      status: order.status,
-      total: order.total,
-      checkout: {
-        key_id: cfg.keyId,
-        razorpay_order_id: rzp.id,
-        amount: rzp.amount,
-        currency: rzp.currency,
-        name: "RATION",
-        description: `Order ${order.order_number}`,
-        prefill: { contact: user.phone ?? undefined },
-        theme: { color: "#20543B" },
-      },
-    });
+    if (open.provider === "cashfree" && open.provider_order_id && gateway === "cashfree") {
+      const cfg = cashfreeConfigFromEnv(Deno.env);
+      const cf = await fetchCashfreeOrder(cfg, open.provider_order_id);
+      if (cf.order_status === "PAID") {
+        await settleCashfreeOrder(db as unknown as Db, cfg, order.id, open.provider_order_id);
+        return json({ ...answer, status: "placed", checkout: null });
+      }
+      if (cf.order_status === "ACTIVE" && Math.round(cf.order_amount * 100) === order.total && cf.payment_session_id) {
+        return json({
+          ...answer,
+          checkout: {
+            provider: "cashfree",
+            cf_order_id: cf.order_id,
+            payment_session_id: cf.payment_session_id,
+            mode: cfg.env,
+            hosted_url: cfg.hostedUrl,
+            amount: order.total,
+            order_number: order.order_number,
+          },
+        });
+      }
+      // The total changed or the checkout closed: the old Cashfree order takes nothing more.
+      await terminateCashfreeOrder(cfg, open.provider_order_id);
+    }
+
+    const checkout = await startCheckout(db, Deno.env, gateway, { id: order.id, order_number: order.order_number, total: order.total }, user, order.payment_method);
+    return json({ ...answer, checkout });
   } catch (e) {
     return errorResponse(e);
   }

@@ -1,0 +1,249 @@
+/**
+ * Minimal Cashfree Payment Gateway client for Edge Functions (Deno/Web APIs only), API version
+ * 2023-08-01. Docs: https://docs.cashfree.com/reference/pg-new-apis-endpoint
+ *
+ * Amounts: Cashfree works in rupees (a number with up to 2 decimals); RATION stores paise.
+ * Every call takes an optional fetch so the tests can answer for Cashfree.
+ */
+export const CASHFREE_API_VERSION = "2023-08-01";
+
+const BASES = { sandbox: "https://sandbox.cashfree.com/pg", production: "https://api.cashfree.com/pg" } as const;
+
+export interface CashfreeConfig {
+  appId: string;
+  secretKey: string;
+  env: "sandbox" | "production";
+  baseUrl: string;
+  /** Where Cashfree sends the customer back after a payment that leaves the page (netbanking, some cards). */
+  returnUrl: string | null;
+  /** The website page the app opens to pay (the app has no Cashfree SDK of its own). */
+  hostedUrl: string | null;
+  /** The cashfree-webhook function's address, sent with each order. */
+  notifyUrl: string | null;
+}
+
+type Env = { get(k: string): string | undefined };
+type Fetch = typeof fetch;
+
+export const cashfreeConfigured = (env: Env): boolean => !!(env.get("CASHFREE_APP_ID") && env.get("CASHFREE_SECRET_KEY"));
+
+export const cashfreeConfigFromEnv = (env: Env): CashfreeConfig => {
+  const appId = env.get("CASHFREE_APP_ID");
+  const secretKey = env.get("CASHFREE_SECRET_KEY");
+  if (!appId || !secretKey) throw new Error("CASHFREE_NOT_CONFIGURED:Set CASHFREE_APP_ID and CASHFREE_SECRET_KEY");
+  const mode = env.get("CASHFREE_ENV") === "production" ? "production" : "sandbox";
+  const site = (env.get("SITE_URL") ?? "").replace(/\/$/, "");
+  const functions = (env.get("CASHFREE_NOTIFY_URL") ?? "").trim();
+  return {
+    appId,
+    secretKey,
+    env: mode,
+    // Override with CASHFREE_BASE_URL to point at a local mock (testing only).
+    baseUrl: (env.get("CASHFREE_BASE_URL") ?? BASES[mode]).replace(/\/$/, ""),
+    returnUrl: site ? `${site}/payment/return?cf_order={order_id}` : null,
+    hostedUrl: site ? `${site}/pay/cashfree` : null,
+    notifyUrl: /^https:\/\//.test(functions) ? functions : null,
+  };
+};
+
+export const toRupees = (paise: number): number => Math.round(paise) / 100;
+export const toPaise = (rupees: number | string): number => Math.round(Number(rupees) * 100);
+
+/** Cashfree order ids: letters, digits, "-" and "_", unique per attempt (a new one for each new Cashfree order). */
+export const cashfreeOrderId = (orderNumber: string, now = Date.now()): string =>
+  `${orderNumber.replace(/[^A-Za-z0-9_-]/g, "")}_${now.toString(36)}`.slice(0, 45);
+
+/** Cashfree needs the customer's 10-digit mobile number. */
+export const customerPhone = (phone: string | null | undefined): string | null => {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  const ten = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  return /^[6-9]\d{9}$/.test(ten) ? ten : null;
+};
+
+/** What Cashfree's checkout offers for the customer's choice. UPI first; cards and netbanking under "More ways to pay". */
+export const paymentMethodsFor = (method: string): string => {
+  switch (method) {
+    case "upi":
+      return "upi";
+    case "card":
+      return "cc,dc";
+    case "netbanking":
+      return "nb";
+    default:
+      return "upi,cc,dc,nb";
+  }
+};
+
+/** Maps Cashfree's payment_group to our payment_method enum. */
+export const mapCashfreeGroup = (group: string | undefined): "upi" | "card" | "netbanking" | "wallet" | null => {
+  if (!group) return null;
+  if (group === "upi") return "upi";
+  if (/card/.test(group)) return "card";
+  if (group === "net_banking") return "netbanking";
+  if (group === "wallet" || group === "pay_later" || group === "cardless_emi") return "wallet";
+  return null;
+};
+
+const headers = (c: CashfreeConfig, extra: Record<string, string> = {}) => ({
+  "x-client-id": c.appId,
+  "x-client-secret": c.secretKey,
+  "x-api-version": CASHFREE_API_VERSION,
+  "Content-Type": "application/json",
+  Accept: "application/json",
+  ...extra,
+});
+
+export interface CashfreeOrder {
+  cf_order_id: string | number;
+  order_id: string;
+  order_amount: number;
+  order_currency: string;
+  order_status: "ACTIVE" | "PAID" | "EXPIRED" | "TERMINATED" | "TERMINATION_REQUESTED";
+  payment_session_id: string;
+  order_expiry_time?: string;
+}
+
+export interface CashfreePayment {
+  cf_payment_id: string | number;
+  order_id: string;
+  payment_amount: number;
+  payment_status: "SUCCESS" | "NOT_ATTEMPTED" | "FAILED" | "USER_DROPPED" | "VOID" | "CANCELLED" | "PENDING";
+  payment_group?: string;
+  payment_message?: string;
+}
+
+export interface CashfreeRefund {
+  cf_refund_id: string | number;
+  refund_id: string;
+  order_id: string;
+  refund_amount: number;
+  refund_status: "SUCCESS" | "PENDING" | "PENDING_APPROVAL" | "CANCELLED" | "ONHOLD" | "REJECTED";
+}
+
+const fail = async (code: string, res: Response): Promise<never> => {
+  throw new Error(`${code}:${res.status} ${(await res.text()).slice(0, 500)}`);
+};
+
+export const createCashfreeOrder = async (
+  c: CashfreeConfig,
+  p: { orderId: string; amountPaise: number; customerId: string; phone: string; methods: string; note: string; tags: Record<string, string>; expiresInMinutes?: number },
+  f: Fetch = fetch,
+): Promise<CashfreeOrder> => {
+  const expiry = new Date(Date.now() + (p.expiresInMinutes ?? 25) * 60_000).toISOString();
+  const res = await f(`${c.baseUrl}/orders`, {
+    method: "POST",
+    headers: headers(c, { "x-idempotency-key": p.orderId }),
+    body: JSON.stringify({
+      order_id: p.orderId,
+      order_amount: toRupees(p.amountPaise),
+      order_currency: "INR",
+      customer_details: { customer_id: p.customerId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 50), customer_phone: p.phone },
+      order_meta: {
+        payment_methods: p.methods,
+        ...(c.returnUrl ? { return_url: c.returnUrl } : {}),
+        ...(c.notifyUrl ? { notify_url: c.notifyUrl } : {}),
+      },
+      order_expiry_time: expiry,
+      order_note: p.note.slice(0, 200),
+      order_tags: p.tags,
+    }),
+  });
+  if (!res.ok) return fail("CASHFREE_ORDER_FAILED", res);
+  return (await res.json()) as CashfreeOrder;
+};
+
+export const fetchCashfreeOrder = async (c: CashfreeConfig, orderId: string, f: Fetch = fetch): Promise<CashfreeOrder> => {
+  const res = await f(`${c.baseUrl}/orders/${encodeURIComponent(orderId)}`, { headers: headers(c) });
+  if (!res.ok) return fail("CASHFREE_LOOKUP_FAILED", res);
+  return (await res.json()) as CashfreeOrder;
+};
+
+/** Every payment attempt made against a Cashfree order. */
+export const fetchCashfreePayments = async (c: CashfreeConfig, orderId: string, f: Fetch = fetch): Promise<CashfreePayment[]> => {
+  const res = await f(`${c.baseUrl}/orders/${encodeURIComponent(orderId)}/payments`, { headers: headers(c) });
+  if (!res.ok) return fail("CASHFREE_LOOKUP_FAILED", res);
+  const body = await res.json();
+  return Array.isArray(body) ? (body as CashfreePayment[]) : [];
+};
+
+/** Stops a Cashfree order from taking any payment (best effort: a paid order cannot be stopped). */
+export const terminateCashfreeOrder = async (c: CashfreeConfig, orderId: string, f: Fetch = fetch): Promise<boolean> => {
+  const res = await f(`${c.baseUrl}/orders/${encodeURIComponent(orderId)}`, {
+    method: "PATCH",
+    headers: headers(c),
+    body: JSON.stringify({ order_status: "TERMINATED" }),
+  });
+  if (!res.ok) await res.body?.cancel();
+  return res.ok;
+};
+
+export const fetchCashfreeRefund = async (c: CashfreeConfig, orderId: string, refundId: string, f: Fetch = fetch): Promise<CashfreeRefund> => {
+  const res = await f(`${c.baseUrl}/orders/${encodeURIComponent(orderId)}/refunds/${encodeURIComponent(refundId)}`, { headers: headers(c) });
+  if (!res.ok) return fail("CASHFREE_REFUND_FAILED", res);
+  return (await res.json()) as CashfreeRefund;
+};
+
+/**
+ * Refunds part or all of a Cashfree order. refundId is our refund's id, so trying again never
+ * refunds twice: Cashfree refuses a refund id it has seen (409), and we read that refund instead.
+ */
+export const createCashfreeRefund = async (
+  c: CashfreeConfig,
+  orderId: string,
+  amountPaise: number,
+  refundId: string,
+  note: string,
+  f: Fetch = fetch,
+): Promise<CashfreeRefund> => {
+  const res = await f(`${c.baseUrl}/orders/${encodeURIComponent(orderId)}/refunds`, {
+    method: "POST",
+    headers: headers(c, { "x-idempotency-key": refundId }),
+    body: JSON.stringify({ refund_amount: toRupees(amountPaise), refund_id: refundId, refund_note: note.slice(0, 100), refund_speed: "STANDARD" }),
+  });
+  if (res.status === 409) {
+    await res.body?.cancel();
+    return fetchCashfreeRefund(c, orderId, refundId, f);
+  }
+  if (!res.ok) return fail("CASHFREE_REFUND_FAILED", res);
+  return (await res.json()) as CashfreeRefund;
+};
+
+// ---------------------------------------------------------------------------
+// Webhook signatures
+// ---------------------------------------------------------------------------
+const hmacSha256Base64 = async (secret: string, message: string): Promise<string> => {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
+  let bin = "";
+  for (const b of sig) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
+
+const timingSafeEqual = (a: string, b: string): boolean => {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+};
+
+/** The signature Cashfree puts in x-webhook-signature: base64(HMAC_SHA256(timestamp + raw body, secret key)). */
+export const cashfreeWebhookSignature = (secretKey: string, timestamp: string, rawBody: string): Promise<string> =>
+  hmacSha256Base64(secretKey, timestamp + rawBody);
+
+export const verifyCashfreeWebhook = async (secretKey: string, timestamp: string | null, rawBody: string, signature: string | null): Promise<boolean> => {
+  if (!secretKey || !timestamp || !signature) return false;
+  return timingSafeEqual(await cashfreeWebhookSignature(secretKey, timestamp, rawBody), signature);
+};
+
+// ---------------------------------------------------------------------------
+// What the payments on a Cashfree order add up to
+// ---------------------------------------------------------------------------
+export type CashfreeState = "paid" | "pending" | "failed" | "none";
+
+/** paid: a payment went through; pending: one may still (UPI waiting); failed: tried and none went through; none: not tried. */
+export const cashfreeState = (payments: CashfreePayment[]): CashfreeState => {
+  if (payments.some((p) => p.payment_status === "SUCCESS")) return "paid";
+  if (payments.some((p) => p.payment_status === "PENDING")) return "pending";
+  if (payments.some((p) => p.payment_status !== "NOT_ATTEMPTED")) return "failed";
+  return "none";
+};

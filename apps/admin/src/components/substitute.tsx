@@ -18,7 +18,7 @@ export const prefText = (p: Pref) => {
 };
 
 /** An out-of-stock line: linked pack sizes and equivalents in stock, within the customer's choice. */
-export function SubstitutePanel({ orderId, itemId, name, pref, onClose }: { orderId: string; itemId: string; name: string; pref: Pref; onClose: () => void }) {
+export function SubstitutePanel({ orderId, itemId, name, quantity, pref, onClose }: { orderId: string; itemId: string; name: string; quantity?: number; pref: Pref; onClose: () => void }) {
   const qc = useQueryClient();
   const options = useQuery({ queryKey: ["sub-options", itemId], queryFn: () => subs.options(itemId) });
   const [agreed, setAgreed] = useState(false);
@@ -26,6 +26,22 @@ export function SubstitutePanel({ orderId, itemId, name, pref, onClose }: { orde
   const replace = useMutation({
     mutationFn: (productId: string) => subs.substitute(itemId, productId, agreed),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.order(orderId) }); onClose(); },
+    onError: (e) => setError(describeError(e)),
+  });
+  // Not enough on the shelf and no replacement: record what was found. The customer pays only for
+  // that; a prepaid order gets the difference back at once (shown on their order).
+  const [found, setFound] = useState("0");
+  const [shortDone, setShortDone] = useState<string | null>(null);
+  const short = useMutation({
+    mutationFn: () => {
+      const n = Number(found);
+      if (!Number.isInteger(n) || n < 0 || (quantity !== undefined && n >= quantity)) throw new Error(`Enter how many were found: 0 to ${(quantity ?? 1) - 1}`);
+      return subs.shortPick(itemId, n);
+    },
+    onSuccess: (r) => {
+      setShortDone(r.refunded > 0 ? `Done. ${formatInr(r.refunded)} goes back to the customer now.` : "Done. The customer pays only for what was found.");
+      void qc.invalidateQueries({ queryKey: qk.order(orderId) });
+    },
     onError: (e) => setError(describeError(e)),
   });
   return (
@@ -44,10 +60,17 @@ export function SubstitutePanel({ orderId, itemId, name, pref, onClose }: { orde
         </ul>
       ) : <p className="text-muted">No linked pack size or equivalent is in stock. Call the customer or ask support to remove the item.</p>}
       <Checkbox label="The customer agreed on the phone" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+      <form className="flex flex-wrap items-center gap-2 border-t border-border pt-2" onSubmit={(e) => { e.preventDefault(); setError(null); short.mutate(); }}>
+        <span>No replacement: found</span>
+        <input value={found} onChange={(e) => setFound(e.target.value.replace(/\D/g, ""))} className="h-8 w-14 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label={`How many ${name} were found`} />
+        <span>of {quantity ?? "the"} ordered</span>
+        <Button size="sm" variant="secondary" type="submit" loading={short.isPending}>Record short pick</Button>
+        {shortDone ? <span className="text-xs text-success">{shortDone}</span> : null}
+      </form>
       {error ? <p className="text-danger">{error}</p> : null}
       <div className="flex items-center gap-2">
         <Button size="sm" variant="ghost" onClick={onClose}>Close</Button>
-        <span className="text-xs text-muted">Prepaid orders are never charged more than the original line. The customer sees the replacement on their order.</span>
+        <span className="text-xs text-muted">A replacement never costs the customer more than the original line. Prepaid orders get any difference back at once. The customer sees it on their order.</span>
       </div>
     </div>
   );

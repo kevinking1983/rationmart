@@ -67,7 +67,7 @@ ${profile.title} is running.
   ${pad(profile.labels.console)}${urls.console}    (local: http://localhost:${profile.ports.console})
   ${pad("API")}${urls.api}        (local: ${profile.localApi})
 ${extra.length ? `\n${extra.map(([label, text]) => `  ${pad(label)}${text}`).join("\n")}\n` : ""}
-  ${pad("Online payments")}${f.onlinePayments ? `on (Razorpay ${f.liveKeys ? "live" : "test"} keys)` : "off: pay on delivery only"}
+  ${pad("Online payments")}${f.onlinePayments ? `on (${f.paymentProvider === "cashfree" ? "Cashfree" : "Razorpay"} ${f.liveKeys ? "live" : "test"} keys)` : "off: pay on delivery only"}
   ${pad("SMS")}${f.smsOn ? "on (MSG91)" : profile.testOtp(sys).length ? "off: only the fixed login codes work" : `off: nobody can log in until MSG91 is set up (${profile.readme})`}
   ${pad("AI features")}${f.aiProviders.length ? `${f.aiProviders.join(", ")}; switch features on in ${profile.labels.console} > AI features` : "no provider set up: AI features stay off"}
 

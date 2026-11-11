@@ -122,11 +122,9 @@ export const production = defineProfile({
     // The signed APK for the /download page (publish-app); the Play Store build is profile "production".
     buildProfile: "production-apk",
     buildEnv: (sys) => ({
-      EXPO_PUBLIC_ONLINE_PAYMENTS: sys.features.onlinePayments ? "on" : "off",
       EXPO_PUBLIC_MAPS_PROVIDER: sys.features.olaMaps ? "ola" : "osm",
     }),
     localEnv: (sys) => ({
-      EXPO_PUBLIC_ONLINE_PAYMENTS: sys.features.onlinePayments ? "on" : "off",
       EXPO_PUBLIC_MAPS_PROVIDER: sys.features.olaMaps ? "ola" : "osm",
       ...(sys.features.olaMaps ? { EXPO_PUBLIC_OLA_MAPS_API_KEY: sys.settings.OLA_MAPS_API_KEY } : {}),
     }),

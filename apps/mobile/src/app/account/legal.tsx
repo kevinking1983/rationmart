@@ -22,7 +22,7 @@ const pages = (legalName: string): Record<string, { title: string; body: string[
       "To improve what we stock and how the app works, we record what you search for, the products you view and what you add to or remove from your cart. We use this only for RATION's own service and keep it for up to 13 months.",
       "We use your past orders to suggest your usual items in the cart and in your monthly ration plan. You can turn this off in What RATION remembers.",
       "If you choose to use \"Shopping list to cart\" and RATION's AI is switched on, the list you type or photograph is read by an AI model on RATION's own computer or by our AI provider (Google Gemini; later possibly Anthropic), only to suggest matching items. Your name, phone number and address are not sent, the photo is not kept unless you send it to the store as a photo order, and you decide what goes in your cart. RATION's AI only suggests; people make every decision.",
-      "Payments are processed by Razorpay. We never see or store your card number, UPI PIN or bank credentials.",
+      "Online payments are processed by Cashfree Payments (or Razorpay as a backup). We never see or store your card number, UPI PIN or bank credentials.",
       "We do not sell your personal data. We share it only with delivery partners, payment and SMS providers as needed to fulfil your order.",
       "You can ask us to delete your account and data from Help and support. We retain invoices as required by Indian tax law.",
     ],

@@ -149,7 +149,7 @@ inspector_port = ${ports.inspector}
 };
 
 /** The edge functions' settings (secrets included), written to <work>/functions.env. */
-export const functionsEnv = ({ profile, settings: S, secrets, features: f }) => ({
+export const functionsEnv = ({ profile, settings: S, secrets, features: f, urls = null }) => ({
   SEND_SMS_HOOK_SECRET: secrets.smsHookSecret,
   SMS_SENDING: f.smsOn ? "on" : "off",
   MSG91_AUTH_KEY: S.MSG91_AUTH_KEY ?? "",
@@ -161,7 +161,19 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f }) => 
   ...(S.GEMINI_API_KEY ? { GEMINI_API_KEY: S.GEMINI_API_KEY } : {}),
   ...(S.GEMINI_PRICES ? { GEMINI_PRICES: S.GEMINI_PRICES } : {}),
   ...(S.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: S.ANTHROPIC_API_KEY } : {}),
-  ...(f.onlinePayments ? { RAZORPAY_KEY_ID: S.RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET: S.RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET: S.RAZORPAY_WEBHOOK_SECRET ?? "" } : {}),
+  // Online payments: Cashfree (it signs webhooks with the secret key) and Razorpay, each only with its keys.
+  ...(f.cashfree
+    ? {
+        CASHFREE_APP_ID: S.CASHFREE_APP_ID,
+        CASHFREE_SECRET_KEY: S.CASHFREE_SECRET_KEY,
+        CASHFREE_ENV: S.CASHFREE_ENV === "production" ? "production" : "sandbox",
+        // The website's return page and the app's payment page; Cashfree's webhook address.
+        SITE_URL: urls?.web ?? "",
+        CASHFREE_NOTIFY_URL: urls?.api ? `${urls.api}/functions/v1/cashfree-webhook` : "",
+      }
+    : {}),
+  ...(f.razorpay ? { RAZORPAY_KEY_ID: S.RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET: S.RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET: S.RAZORPAY_WEBHOOK_SECRET ?? "" } : {}),
+  ...(f.paymentProvider ? { PAYMENT_PROVIDER: f.paymentProvider } : {}),
   ...profile.functionsEnv(S),
 });
 
@@ -185,7 +197,7 @@ export const writeWorkdir = (sys) => {
   const otps = profile.testOtp(sys);
   fs.writeFileSync(path.join(sb, "config.toml"), configToml({ profile, urls: sys.urls(), secrets, otps, smsOn: sys.features.smsOn, smsPerHour: sys.settings.SMS_PER_HOUR }));
   fs.writeFileSync(path.join(sb, SIGNING_KEYS), `${JSON.stringify([secrets.signingKey], null, 2)}\n`, { mode: 0o600 });
-  fs.writeFileSync(profile.files.functionsEnv, envLines(functionsEnv({ profile, settings, secrets, features: sys.features })), { mode: 0o600 });
+  fs.writeFileSync(profile.files.functionsEnv, envLines(functionsEnv({ profile, settings, secrets, features: sys.features, urls: sys.urls() })), { mode: 0o600 });
 };
 
 /** The Supabase CLI for this system, from its code's own packages. */
