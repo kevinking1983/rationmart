@@ -21,7 +21,7 @@
     "android": {
       "package": "com.zrainbowpride.ration.delivery",
       "adaptiveIcon": {
-        "backgroundColor": "#D9A441",
+        "backgroundColor": "#055928",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
