@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createStoreControlApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 import { createOpsApi } from "@ration/api";
 import { createAnalyticsApi } from "@ration/api";
@@ -9,6 +9,8 @@ import { supabase } from "./supabase";
 
 export const admin = createAdminApi(supabase);
 export const profileApi = createProfileApi(supabase);
+/** Admins: Close now / Open now, the store open/close log, and lost authenticators (two-step login). */
+export const storeControl = createStoreControlApi(supabase);
 /** Order work at one location: the Partner area (retailers) and the Ops pages (RATION staff). */
 export const partner = createPartnerApi(supabase);
 /** The Support desk (support agents and admins), and the playbooks and settings it reads. */
@@ -132,6 +134,8 @@ export const describeError = (e: unknown): string => {
     NOT_AN_OPTION: "That item is not a linked option in stock here.",
     SHOP_ITEM: "That item belongs to another shop.",
     INVALID_SETTING: "That setting is not allowed.",
+    CLOSED_BY_RATION: "Closed by RATION. Contact RATION to reopen.",
+    NOT_FOUND: "That is no longer there. Refresh the page.",
   };
   const hasRole = /^ALREADY_HAS_ROLE:(\w+)$/.exec(m);
   if (hasRole) return `That number already has the ${ROLE_LABEL[hasRole[1]] ?? hasRole[1]} role.`;

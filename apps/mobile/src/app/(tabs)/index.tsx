@@ -14,7 +14,7 @@ import { SectionHeader } from "@/components/catalog/SectionHeader";
 import { ShelfRail } from "@/components/catalog/ShelfRail";
 import { DeliveryHeader } from "@/components/home/DeliveryHeader";
 import { RetailerPicker } from "@/components/sections/RetailerPicker";
-import { InviteOnlyNotice, SectionClosed, SectionSwitcher } from "@/components/sections/Sections";
+import { InviteOnlyNotice, SectionClosed, SectionSwitcher, StoreClosedNotice } from "@/components/sections/Sections";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
@@ -137,6 +137,7 @@ export default function HomeScreen() {
               </View>
             ) : null}
             {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
+            <StoreClosedNotice />
             <BannerCarousel banners={banners.data ?? []} />
 
             <Pressable

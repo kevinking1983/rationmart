@@ -31,7 +31,7 @@ export default function ShopDashboardPage() {
       <div>
         <h1 className="text-2xl font-bold">{shop.name}</h1>
         <p className="text-sm text-muted">
-          {shop.is_open ? "Open for orders" : <span className="font-semibold text-danger">Closed: customers cannot order</span>}
+          {shop.is_open ? "Open for orders" : <span className="font-semibold text-danger">{shop.closed_by === "shop" ? "Closed: customers cannot order" : "Closed by RATION. Contact RATION to reopen."}</span>}
           {" · "}
           {shop.order_mode === "auto" ? "Orders for in-stock items are accepted at once" : `You confirm each order within ${Math.round((shop.confirm_minutes / 60) * 10) / 10} hours`}
           {" · "}

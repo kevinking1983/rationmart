@@ -1,6 +1,6 @@
 "use client";
 
-import type { PartnerStore, ShopSettings } from "@ration/api";
+import { hoursLabel, type PartnerStore, type ShopSettings } from "@ration/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -14,6 +14,8 @@ const showPhone = (phone: string | null) => (phone ? phone.replace(/^91(?=\d{10}
 function SettingsForm({ shop }: { shop: PartnerStore }) {
   const qc = useQueryClient();
   const admin = isAdmin(useAuth((s) => s.profile));
+  // A shop RATION closed opens again only through an admin (Stores > Open now).
+  const lockedByRation = !shop.is_open && shop.closed_by !== "shop" && !admin;
   const [f, setF] = useState({
     is_open: shop.is_open,
     min_order: rupees(shop.min_order_amount),
@@ -30,7 +32,7 @@ function SettingsForm({ shop }: { shop: PartnerStore }) {
       const min = toPaise(f.min_order);
       if (!(min >= 0) || Number.isNaN(min)) throw new Error("Enter the minimum order in rupees (0 for none)");
       if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(f.gstin.trim().toUpperCase())) throw new Error("Enter your shop's 15-character GSTIN (for example 29ABCDE1234F1Z5). B2B orders need it");
-      const settings: ShopSettings = { is_open: f.is_open, min_order_amount: min, contact_phone: f.phone.trim() || null, gstin: f.gstin.trim().toUpperCase() };
+      const settings: ShopSettings = { ...(lockedByRation ? {} : { is_open: f.is_open }), min_order_amount: min, contact_phone: f.phone.trim() || null, gstin: f.gstin.trim().toUpperCase() };
       if (admin) {
         const minutes = Math.round(Number(f.confirm_hours) * 60);
         if (!(minutes >= 5 && minutes <= 1440)) throw new Error("Confirmation time must be between 5 minutes and 24 hours");
@@ -52,8 +54,17 @@ function SettingsForm({ shop }: { shop: PartnerStore }) {
       <Card title="Taking orders">
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-1">
-            <Checkbox label="Open for orders" checked={f.is_open} onChange={(e) => set({ is_open: e.target.checked })} />
-            <p className="text-xs text-muted">While closed, customers see your shop but cannot order. Close it while you set up your listing, on holidays, or when you are too busy.</p>
+            {lockedByRation ? (
+              <>
+                <p className="font-semibold text-danger">Closed by RATION. Contact RATION to reopen.</p>
+                <p className="text-xs text-muted">Customers see your shop as closed for now and cannot order.</p>
+              </>
+            ) : (
+              <>
+                <Checkbox label="Open for orders" checked={f.is_open} onChange={(e) => set({ is_open: e.target.checked })} />
+                <p className="text-xs text-muted">While closed, customers see your shop but cannot order. Close it while you set up your listing, on holidays, or when you are too busy.{shop.opens_at && shop.closes_at && shop.opens_at.slice(0, 5) !== shop.closes_at.slice(0, 5) ? ` Open shops take orders ${hoursLabel(shop.opens_at, shop.closes_at)}.` : ""}</p>
+              </>
+            )}
           </div>
           <Field label="Minimum order (₹)" value={f.min_order} onChange={(e) => set({ min_order: e.target.value })} inputMode="decimal" />
         </div>
@@ -109,7 +120,7 @@ export default function ShopSettingsPage() {
         <h1 className="text-2xl font-bold">Shop settings</h1>
         <p className="text-sm text-muted">{shop.name} · {shop.code}</p>
       </div>
-      <SettingsForm key={`${shop.id}:${shop.is_open}:${shop.min_order_amount}:${shop.order_mode}:${shop.delivery_mode}:${shop.confirm_minutes}`} shop={shop} />
+      <SettingsForm key={`${shop.id}:${shop.is_open}:${shop.closed_by ?? ""}:${shop.min_order_amount}:${shop.order_mode}:${shop.delivery_mode}:${shop.confirm_minutes}`} shop={shop} />
     </div>
   );
 }

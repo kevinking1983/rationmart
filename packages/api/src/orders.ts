@@ -2,6 +2,7 @@ import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared"
 
 import { sessionUserId, type Client } from "./client";
 import { errorMessage } from "./errors";
+import { timeLabel } from "./storeControl";
 
 export interface OrderItem {
   id: string;
@@ -217,6 +218,10 @@ export const priceChangedTotal = (e: unknown): number | null =>
 export const describeOrderError = (e: unknown): string => {
   // The launch event: ordering is closed (also from database calls such as a photo list).
   if ((e instanceof OrderError && e.code === "ORDERING_PAUSED") || errorMessage(e).startsWith("ORDERING_PAUSED")) return "Ordering is not open yet.";
+  // Outside the store's opening hours (0066): "STORE_CLOSED_HOURS:07:00", or the code with the time as the message.
+  const hours = (e instanceof OrderError && e.code === "STORE_CLOSED_HOURS" ? `STORE_CLOSED_HOURS:${e.message}` : errorMessage(e)).match(/^STORE_CLOSED_HOURS:\s*(\d{1,2}:\d{2})/);
+  if (hours) return `Closed, opens at ${timeLabel(hours[1])}. Your cart is saved: order then.`;
+  if (!(e instanceof OrderError) && errorMessage(e).startsWith("STORE_CLOSED")) return "Closed for now. Your cart is saved: please try again later.";
   if (e instanceof OrderError) {
     switch (e.code) {
       case "ORDER_CANNOT_BE_CANCELLED":
@@ -261,7 +266,7 @@ export const describeOrderError = (e: unknown): string => {
       case "NOT_ORDERABLE":
         return `${e.message} is coming soon and can't be ordered yet. Remove it to continue.`;
       case "STORE_CLOSED":
-        return "The store is closed right now. Please try again later.";
+        return "Closed for now. Your cart is saved: please try again later.";
       case "ADDRESS_NOT_SERVICEABLE":
         return "This address is outside the delivery area of your store.";
       case "COUPON_INVALID":

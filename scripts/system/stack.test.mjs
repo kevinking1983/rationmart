@@ -266,3 +266,12 @@ test("config.toml: login codes up to SMS_PER_HOUR an hour (300 by default), wide
   assert.equal(tomlValue(configToml({ profile: production, urls, secrets, otps: [], smsOn: true, smsPerHour: "120" }), "auth.rate_limit", "sms_sent"), "120");
   assert.equal(functionsEnv({ profile: production, settings: { SMS_PER_HOUR: "120" }, secrets, features: { smsOn: true } }).SMS_PER_HOUR, "120");
 });
+
+test("config.toml: authenticator apps on for the admins' two-step login, no SMS second step", () => {
+  const text = configToml({ profile: production, urls: localUrls(production.ports), secrets, otps: [] });
+  assertTomlShape(text);
+  assert.equal(tomlValue(text, "auth.mfa.totp", "enroll_enabled"), "true");
+  assert.equal(tomlValue(text, "auth.mfa.totp", "verify_enabled"), "true");
+  assert.equal(tomlValue(text, "auth.mfa", "max_enrolled_factors"), "10");
+  assert.doesNotMatch(text, /\[auth\.mfa\.phone\]/);
+});

@@ -135,6 +135,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/no-login.sql
       - name: Categories follow each location's inventory
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/category-inventory.sql
+      - name: Store control (open, closed by hours, closed now; the open/close log) and the admins' two-step login
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/store-control.sql
 
   e2e:
     name: End-to-end on the open-source stack

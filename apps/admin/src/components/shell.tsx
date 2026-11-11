@@ -11,6 +11,7 @@ import { admin, desk, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
 import { VIEW_AS_LABEL, homeFor, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
 
+import { TwoStepLogin } from "./two-step";
 import { Button, Spinner } from "./ui";
 
 type NavGroup = { title: string | null; items: readonly (readonly [string, string])[] };
@@ -34,6 +35,7 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/coupons", "Coupons"],
       ["/banners", "Banners"],
       ["/stores", "Stores"],
+      ["/stores/log", "Store open/close log"],
       ["/sections", "Sections"],
       ["/people", "People"],
       ["/riders", "Riders and tabs"],
@@ -208,11 +210,14 @@ function StorePicker({ partnerArea }: { partnerArea: boolean }) {
 function Gate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { status, profile, signOut, viewAs, setViewAs, autoTickets, setAutoTickets, supportOffline, setSupportOffline, session } = useAuth();
+  const { status, profile, signOut, viewAs, setViewAs, autoTickets, setAutoTickets, supportOffline, setSupportOffline, session, twoStep } = useAuth();
   const { shops } = useMyShops();
   const extension = useExtension();
   // Admins work in any role's console ("View as"), across every location; in "Admin" they see everything.
-  const adminUser = isAdmin(profile);
+  // An admin's Console waits for the second step (two-step login, 0067): the database refuses
+  // admin work until then anyway.
+  const twoStepDone = !isAdmin(profile) || twoStep === "ok";
+  const adminUser = isAdmin(profile) && twoStepDone;
   const adminView: ViewAs = adminUser ? viewAs : "admin";
   // Partners work only in /partner; staff never do (the database ties that area to a shop's members).
   // Support agents work in /support and may read orders; only support agents and admins open /support.
@@ -228,8 +233,8 @@ function Gate({ children }: { children: React.ReactNode }) {
       : area === "console" ? !inPartnerArea && STAFF_PATHS.test(pathname)
         : area === "support" ? (inSupport && pathname !== "/support/approvals" && pathname !== "/support/agents") || readsOrders || pathname === "/assistant"
           : true;
-  const misplaced = status === "signed_in" && !allowed;
-  const pending = useQuery({ queryKey: qk.supportApprovals("pending"), queryFn: () => desk.approvals("pending"), enabled: status === "signed_in" && isAdmin(profile), refetchInterval: 30_000 });
+  const misplaced = status === "signed_in" && twoStepDone && !allowed;
+  const pending = useQuery({ queryKey: qk.supportApprovals("pending"), queryFn: () => desk.approvals("pending"), enabled: status === "signed_in" && adminUser, refetchInterval: 30_000 });
   // Support agents (and admins working as one) are online while the console is open: the heartbeat
   // also hands them waiting tickets.
   // In the support view an admin is online unless they chose to appear offline; elsewhere only with Receive tickets on.
@@ -269,8 +274,10 @@ function Gate({ children }: { children: React.ReactNode }) {
   }, [status, pathname, router, misplaced, home]);
 
   if (pathname === "/login") return <>{children}</>;
-  if (status === "loading" || misplaced) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
+  if (status === "loading") return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
   if (status === "signed_out") return null;
+  if (!twoStepDone) return <TwoStepLogin />;
+  if (misplaced) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
   if (!area) {
     return (
       <Centered title="Business accounts only">
