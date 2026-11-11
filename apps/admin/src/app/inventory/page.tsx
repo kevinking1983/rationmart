@@ -29,7 +29,7 @@ export default function InventoryPage() {
           <h1 className="text-2xl font-bold">Inventory</h1>
           <p className="text-sm text-muted">
             Each location has its own inventory: what it offers, at what price and with how much stock. Every location starts from its section&apos;s{" "}
-            <Link href="/inventory/default-lists" className="text-primary hover:underline">default list</Link> (the whole RATION catalogue while that list is empty); change it here. Stock changes are recorded in the stock register.
+            <Link href="/inventory/default-lists" className="text-primary hover:underline">default list</Link>; dark stores and godowns keep following it until an admin customises them here. Stock changes are recorded in the stock register.
           </p>
         </div>
         <Select label="Location" value={store.id} onChange={(e) => setPicked(e.target.value)}>

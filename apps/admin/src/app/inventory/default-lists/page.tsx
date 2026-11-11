@@ -19,7 +19,7 @@ type Show = "all" | "offered" | "not_offered" | "own_price" | "ration_price" | "
 const SHOW_LABEL: Record<Show, string> = { all: "All", offered: "Offered", not_offered: "Not offered", own_price: "List price", ration_price: "RATION price", inactive: "Inactive in catalogue" };
 
 /** Replaces the chosen list with a copy: the section's locations, one location, another list, the catalogue, or nothing. */
-function FillList({ section, slot, onDone }: { section: DefaultListSection; slot: DefaultListSlot; onDone: (message: string) => void }) {
+function FillList({ section, slot, following, onDone }: { section: DefaultListSection; slot: DefaultListSlot; following: number; onDone: (message: string) => void }) {
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
   const [source, setSource] = useState<SourceKind>("locations");
   const [storeId, setStoreId] = useState("");
@@ -32,7 +32,7 @@ function FillList({ section, slot, onDone }: { section: DefaultListSection; slot
     onError: (e) => setError(describeError(e)),
   });
   const go = (from: DefaultListSource, what: string) => {
-    if (confirm(`Replace every product on ${listName(section, slot)} with ${what}? What is on the list now is lost${slot === "active" ? " (save it as the backup first if you may want it back)" : ""}. Locations' own listings do not change.`)) run.mutate(from);
+    if (confirm(`Replace every product on ${listName(section, slot)} with ${what}? What is on the list now is lost${slot === "active" ? " (save it as the backup first if you may want it back)" : ""}. ${following ? `The ${following} store${following === 1 ? "" : "s"} following it take the differences at once; products taken off stop being offered there.` : "Locations' own listings do not change."}`)) run.mutate(from);
   };
   const submit = () => {
     if (source === "locations") return go({ source }, `the current listings of every ${KIND_LABEL[section]} location`);
@@ -124,10 +124,10 @@ function AddToList({ onAdd, have, pending }: { onAdd: (ids: string[]) => void; h
 }
 
 /**
- * Admins: the six default lists, an active and a backup list for each section. A new location
- * starts from its section's active list (the whole catalogue while that list is empty), and any
- * location can add what it is missing from it on its Inventory page; each location then edits its
- * own listing. The backup list is a safety copy to restore from.
+ * Admins: the six default lists, an active and a backup list for each section. Every dark store and
+ * godown follows its section's active list (changes here reach it at once) until it is customised;
+ * a new location starts from the active list (a new shop gets the whole catalogue while its list is
+ * empty). Shops never follow. The backup list is a safety copy to restore from.
  */
 export default function DefaultListsPage() {
   const qc = useQueryClient();
@@ -224,15 +224,17 @@ export default function DefaultListsPage() {
   if (lists.isLoading) return <Spinner />;
   const summary = (sec: DefaultListSection, sl: DefaultListSlot): DefaultListSummary | undefined => (lists.data ?? []).find((l) => l.section === sec && l.slot === sl);
   const now = summary(section, slot);
+  const reaches = now?.following ?? 0;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-4">
         <div className="flex-1">
           <h1 className="text-2xl font-bold">Default lists</h1>
           <p className="text-sm text-muted">
-            The starting listing for each section. A new location starts from its section&apos;s <strong>active</strong> list (the whole RATION catalogue while that list is empty),
-            and on a location&apos;s Inventory page, <strong>Use the default list</strong> adds what it is missing, fits it to the list or replaces its inventory with the list.
-            Each location then changes its own listing; changing a list here never changes a location by itself. The <strong>backup</strong> list is a safety copy you can restore from.
+            Every dark store and godown <strong>follows</strong> its section&apos;s <strong>active</strong> list: what you change on it here reaches those stores at once
+            (products they get with no stock wait, not offered, until their first stock comes in). A store becomes <strong>Customised</strong> when an admin offers, stops or prices an item
+            there differently; it then reviews list changes on its Inventory page, or follows the list again. B2B shops never follow: a new shop starts from its list (the whole
+            RATION catalogue while that list is empty) and its owner keeps its own listing. The <strong>backup</strong> list is a safety copy you can restore from.
           </p>
         </div>
         <Select label="List" value={picked} onChange={(e) => { setPicked(e.target.value); setSelected(new Set()); setPage(0); setMessage(null); }}>
@@ -255,7 +257,8 @@ export default function DefaultListsPage() {
                 <button key={sl} type="button" onClick={() => { setPicked(listKey(sec, sl)); setSelected(new Set()); setPage(0); setMessage(null); }}
                   className={`mt-1 block w-full rounded-lg px-2 py-1 text-left text-sm ${on ? "bg-primary-tint font-semibold" : "hover:bg-primary-tint"}`}>
                   {DEFAULT_LIST_SLOT_LABEL[sl]}: {s?.products ?? 0} products{s && s.products !== s.offered ? ` (${s.offered} offered)` : ""}
-                  {sl === "active" && !s?.products ? <span className="block text-xs text-muted">Empty: new locations get the whole catalogue</span> : null}
+                  {sl === "active" && s?.following !== null && s?.following !== undefined ? <span className="block text-xs text-muted">{s.following} store{s.following === 1 ? "" : "s"} following{s.customised ? `, ${s.customised} customised` : ""}</span> : null}
+                  {sl === "active" && !s?.products ? <span className="block text-xs text-muted">{sec === "retailer" ? "Empty: new shops get the whole catalogue" : "Empty: following stores get nothing from it"}</span> : null}
                 </button>
               );
             })}
@@ -265,8 +268,9 @@ export default function DefaultListsPage() {
 
       <h2 className="text-lg font-semibold">{listName(section, slot)}</h2>
       {now ? <p className="-mt-3 text-xs text-muted">{now.note ?? "Not filled yet"} · {fmtDate(now.updated_at)}{now.updated_by ? ` by ${now.updated_by}` : ""}</p> : null}
+      {reaches ? <p className="text-sm">Changes to this list reach the {reaches} store{reaches === 1 ? "" : "s"} following it at once.</p> : null}
 
-      <FillList key={picked} section={section} slot={slot} onDone={(text) => { setMessage({ text, tone: "success" }); setSelected(new Set()); refresh(); }} />
+      <FillList key={picked} section={section} slot={slot} following={reaches} onDone={(text) => { setMessage({ text, tone: "success" }); setSelected(new Set()); refresh(); }} />
 
       {message ? (
         <div className={`flex items-start gap-2 rounded-card border p-3 text-sm ${message.tone === "success" ? "border-success bg-success-tint" : "border-danger bg-danger-tint"}`}>
@@ -301,7 +305,7 @@ export default function DefaultListsPage() {
             <span className="text-sm font-semibold">{selectedIds.length} selected</span>
             <Button size="sm" variant="secondary" loading={change.isPending && change.variables?.action === "offer"} onClick={() => change.mutate({ ids: selectedIds, action: "offer" })}>Offer</Button>
             <Button size="sm" variant="secondary" loading={change.isPending && change.variables?.action === "stop"} onClick={() => change.mutate({ ids: selectedIds, action: "stop" })}>Stop offering</Button>
-            <Button size="sm" variant="danger" loading={change.isPending && change.variables?.action === "remove"} onClick={() => confirm(`Take ${selectedIds.length} product${selectedIds.length === 1 ? "" : "s"} off this list? Locations keep them.`) && change.mutate({ ids: selectedIds, action: "remove" })}>Remove from list</Button>
+            <Button size="sm" variant="danger" loading={change.isPending && change.variables?.action === "remove"} onClick={() => confirm(`Take ${selectedIds.length} product${selectedIds.length === 1 ? "" : "s"} off this list?${reaches ? ` The ${reaches} store${reaches === 1 ? "" : "s"} following it stop offering them (their stock stays).` : " Locations keep them."}`) && change.mutate({ ids: selectedIds, action: "remove" })}>Remove from list</Button>
             <div className="w-36"><Field label="List price (₹)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="RATION price" /></div>
             <Button size="sm" loading={change.isPending && change.variables?.action === "price"} onClick={applyPrice}>Set price</Button>
             <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear selection</Button>
@@ -309,7 +313,7 @@ export default function DefaultListsPage() {
         ) : null}
 
         {items.isLoading || products.isLoading ? <Spinner /> : !rows.length ? (
-          <p className="mt-3 text-sm text-muted">This list is empty.{slot === "active" ? " New locations in this section get the whole RATION catalogue until you fill it." : ""}</p>
+          <p className="mt-3 text-sm text-muted">This list is empty.{slot === "active" ? (section === "retailer" ? " New shops get the whole RATION catalogue until you fill it." : " New stores in this section start with nothing until you fill it.") : ""}</p>
         ) : (
           <>
             <div className="mt-3 overflow-x-auto">

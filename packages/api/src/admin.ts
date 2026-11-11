@@ -6,6 +6,12 @@ import { ORDER_COLUMNS, type Order } from "./orders";
 
 /** For database functions newer than the generated types. */
 type UntypedRpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+
+/** Where a new product goes from a dark store's or godown's inventory (database admin_add_product). */
+export type ProductPlacement =
+  | { placement: "store" }
+  | { placement: "stores"; storeIds: string[] }
+  | { placement: "everywhere"; lists: ("dark_store" | "godown")[] };
 export interface StoreRow {
   id: string;
   name: string;
@@ -441,10 +447,17 @@ export const createAdminApi = (client: Client) => ({
     },
   },
 
-  /** A brand-new RATION product, on a sub category, offered at a dark store or godown (opening stock through the register). */
+  /**
+   * A brand-new RATION product, on a sub category, from a dark store's or godown's inventory. Where it
+   * goes: this store only, this store and the stores ticked (dark stores and godowns), or everywhere
+   * (onto the active default list of each section given, default this store's: every store following
+   * that list gets it). With no stock it waits, not offered, until its first stock comes in; the
+   * opening stock goes in at this store.
+   */
   addProductAt: async (
     storeId: string,
     item: { name: string; unit_label: string; category_id: string; mrp: number; price: number; tax_rate: number; quantity: number; description?: string },
+    place: ProductPlacement = { placement: "store" },
   ): Promise<string> => {
     const { data, error } = await (client as unknown as { rpc: UntypedRpc }).rpc("admin_add_product", {
       p_store_id: storeId,
@@ -456,6 +469,9 @@ export const createAdminApi = (client: Client) => ({
       p_tax_rate: item.tax_rate,
       p_quantity: item.quantity,
       p_description: item.description || null,
+      p_placement: place.placement,
+      p_store_ids: place.placement === "stores" ? place.storeIds : null,
+      p_lists: place.placement === "everywhere" ? place.lists : null,
     });
     if (error) throw error;
     return data as string;

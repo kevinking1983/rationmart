@@ -37,6 +37,8 @@ export interface ListingRow {
   price_override: number | null;
   /** Offered at the location (a shop can take a product off without losing its stock record). */
   listed: boolean;
+  /** Dark stores and godowns: not offered until its first stock comes in (an intake, opening stock or transfer). */
+  waiting_for_stock?: boolean;
   /** What can be ordered (database public.available): free stock, or any offered product at a shop that confirms every order. */
   available: number;
   products: { name: string; unit_label: string; mrp: number; price: number; images: string[]; owner_store_id: string | null; is_active: boolean; admin_hidden: boolean; tax_rate: number; description: string | null; category_id: string } | null;
@@ -195,7 +197,7 @@ export const createPartnerApi = (client: Client) => ({
   listing: async (storeId: string): Promise<ListingRow[]> => {
     const out: ListingRow[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await client.from("inventory").select("product_id, quantity, reserved, price_override, listed, available, products(name, unit_label, mrp, price, images, owner_store_id, is_active, admin_hidden, tax_rate, description, category_id)").eq("store_id", storeId).order("product_id").range(from, from + 999);
+      const { data, error } = await client.from("inventory").select("product_id, quantity, reserved, price_override, listed, waiting_for_stock, available, products(name, unit_label, mrp, price, images, owner_store_id, is_active, admin_hidden, tax_rate, description, category_id)").eq("store_id", storeId).order("product_id").range(from, from + 999);
       if (error) throw error;
       out.push(...((data ?? []) as unknown as ListingRow[]));
       if (!data || data.length < 1000) return out;

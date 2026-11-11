@@ -141,6 +141,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/money-rules.sql
       - name: Store control (open, closed by hours, closed now; the open/close log) and the admins' two-step login
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/store-control.sql
+      - name: Dark stores and godowns follow the default list (customised, review, waiting for first stock)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/default-list-following.sql
 
   e2e:
     name: End-to-end on the open-source stack

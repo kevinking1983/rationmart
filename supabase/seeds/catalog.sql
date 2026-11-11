@@ -4285,7 +4285,7 @@ on conflict (product_id, category_id) do update set sort_order = excluded.sort_o
 
 
 -- Stock: 50 of everything at every store (test stack only)
--- (dark stores and godowns already hold every new product with no stock: migration 0029)
+-- (every store gets every product here; since 0069 a new product reaches no store by itself)
 do $$
 begin
   perform public.set_stock_context('opening');
