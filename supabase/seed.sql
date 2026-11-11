@@ -16,6 +16,9 @@ insert into public.delivery_slot_windows (store_id, start_time, end_time, capaci
 select s.id, w.start_time, w.end_time, 30
   from public.stores s cross join (values (time '09:00', time '13:00'), (time '14:00', time '18:00'), (time '18:00', time '21:00')) as w(start_time, end_time)
  where s.kind = 'godown';
+-- These godowns have no riders on a roster (riders come later, from the tests or the people page),
+-- so their slots keep the windows' own capacity (0068); a real godown's slots follow its roster.
+update public.stores set slots_from_roster = false where kind = 'godown';
 
 -- B2B: a wholesale shop near RATION Central that delivers itself. Link a partner login to it
 -- from the Business Console (Stores, Retailer staff) after that number has logged in once.
