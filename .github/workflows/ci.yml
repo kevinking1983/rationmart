@@ -139,6 +139,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/category-inventory.sql
       - name: 2-day delivery (rider types and limits, roster, slot capacity, the plan's hard limits and release)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/two-day.sql
+      - name: 10-minute trips and riders doing both (grouping, rider types, no clashes with 2-day pickups)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rider-trips.sql
 
   e2e:
     name: End-to-end on the open-source stack

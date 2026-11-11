@@ -91,6 +91,8 @@ export const describeRiderError = (e: unknown): string => {
     ORDER_NOT_FOUND: "This order is no longer assigned to you.",
     ALREADY_PICKED_UP: "You have already picked this order up, so it can't be declined.",
     COLLECTION_REQUIRED: "Choose whether the customer paid by cash or UPI.",
+    NOT_TEN_MIN_RIDER: "You do 2-day work only, so you can't take 10-minute orders.",
+    TWO_DAY_SOON: "Your 2-day pickup at the godown is soon, so you can't take this order.",
   };
   return map[m] ?? m;
 };
