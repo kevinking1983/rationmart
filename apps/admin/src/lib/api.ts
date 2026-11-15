@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createDoorApi, createStoreControlApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createCompanyAdminApi, createDoorApi, createStoreControlApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 import { createOpsApi } from "@ration/api";
 import { createAnalyticsApi } from "@ration/api";
@@ -11,6 +11,8 @@ export const admin = createAdminApi(supabase);
 export const profileApi = createProfileApi(supabase);
 /** Admins: Close now / Open now, the store open/close log, and lost authenticators (two-step login). */
 export const storeControl = createStoreControlApi(supabase);
+/** Admins: the Company page (registrations with their dates, stores' FSSAI, payment accounts). */
+export const company = createCompanyAdminApi(supabase);
 /** Order work at one location: the Partner area (retailers) and the Ops pages (RATION staff). */
 export const partner = createPartnerApi(supabase);
 /** The Support desk (support agents and admins), and the playbooks and settings it reads. */
@@ -98,6 +100,7 @@ export const ROLE_LABEL: Record<string, string> = {
   support: "Support",
   partner: "Retailer staff",
   admin: "Admin",
+  accountant: "Accountant (CA)",
 };
 
 export const CHANNEL_LABEL: Record<string, string> = { ten_min: "10-minute", two_day: "2-day slot", b2b: "B2B" };

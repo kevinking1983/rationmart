@@ -39,8 +39,9 @@ interface AuthState {
   supportOffline: boolean;
   setSupportOffline: (on: boolean) => void;
   /**
-   * Admins' two-step login (0067): "ok" once the session passed the authenticator (aal2), "verify"
-   * when they have one and must enter its code, "setup" when they have none yet. Others: "ok".
+   * Admins' and accountants' two-step login (0067, 0075): "ok" once the session passed the
+   * authenticator (aal2), "verify" when they have one and must enter its code, "setup" when they
+   * have none yet. Others: "ok".
    */
   twoStep: "checking" | "ok" | "verify" | "setup";
   /** Reads the session's assurance level again (after setting up or entering a code). */
@@ -49,9 +50,9 @@ interface AuthState {
   signOut: () => Promise<void>;
 }
 
-/** Where an admin's session stands with the second step. */
+/** Where an admin's (or an accountant's) session stands with the second step. */
 const twoStepOf = async (profile: Profile | null): Promise<AuthState["twoStep"]> => {
-  if (profile?.role !== "admin") return "ok";
+  if (profile?.role !== "admin" && profile?.role !== "accountant") return "ok";
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (error || !data) return "verify";
   if (data.currentLevel === "aal2") return "ok";
@@ -133,6 +134,8 @@ export const isStaff = (p: Profile | null) => !!p && (p.role === "store_staff" |
 /** Can work the Support desk (as the database's is_support): support agents and admins. */
 export const isSupport = (p: Profile | null) => !!p && (p.role === "support" || p.role === "admin");
 export const isAdmin = (p: Profile | null) => p?.role === "admin";
+/** The company's CA (0075): sees only the Books, which are in Console 2 (read and download). */
+export const isAccountant = (p: Profile | null) => p?.role === "accountant";
 /** Retailer owner or staff: sees only the Partner area. (Profile["role"] does not list 'partner' yet.) */
 export const isPartner = (p: Profile | null) => p?.role === "partner";
 

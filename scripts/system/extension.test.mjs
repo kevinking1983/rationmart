@@ -10,10 +10,13 @@ import { appTargets, buildApps, clearOtherTypes, extensionBuilds, readBuilt, rem
 import {
   EXTENSION_DIST_DIR,
   askConsoleEnv,
+  PRIVATE_EXTENSION_PORT,
   backupExtension,
+  closePrivateExtension,
   extensionStatus,
   extensionSummary,
   findExtension,
+  openPrivateExtension,
   partCommand,
   prepareExtension,
   readConsoleEnv,
@@ -21,6 +24,7 @@ import {
   serviceEnv,
   startExtensionService,
   stopExtensionServices,
+  wantsPrivateExtension,
 } from "./extension.mjs";
 import { fakeExtensionPart, fakeProfile, fakeTools, quietly, tmpDir, write } from "./fixtures.mjs";
 import { Failure, PART_LABELS, isWindows, sleep, windowTitle } from "./procs.mjs";
@@ -588,4 +592,42 @@ test("refresh-extension, not running: every build holding the code of an extensi
   write(path.join(p.profile.root, "apps", "admin", ".next-unit", "BUILD_ID"), "x");
   write(p.profile.files.extension, JSON.stringify({ name: "panel", dir: p.part, run: "run.mjs", log: "x.log", mode: "inline", title: "panel" }));
   assert.deepEqual(removeExtensionBuilds(p.profile), [path.join(p.profile.root, "apps", "admin", ".next-unit")]);
+});
+
+test("the extension's own Console on the private Tailscale network: only when asked, with Serve (never Funnel), and taken off at stop", async () => {
+  const calls = [];
+  const deps = (cli = "tailscale", dns = "ration-pc.tail1234.ts.net", status = 0) => ({
+    cli: () => cli,
+    dns: () => dns,
+    run: (cmd, args) => {
+      calls.push([cmd, ...args]);
+      return { status, stdout: "", stderr: status ? "serve failed" : "" };
+    },
+  });
+  const sys = (settings, ext = { ...SEPARATE, name: "panel" }) => ({ settings, extension: ext });
+  // Not asked: nothing happens; it stays on this computer.
+  assert.equal(wantsPrivateExtension(sys({})), false);
+  assert.equal(await quietly(() => openPrivateExtension(sys({}), deps())), null);
+  assert.equal(closePrivateExtension(sys({}), deps()), false);
+  assert.equal(calls.length, 0);
+  // Asked (production's setting): Serve on its own port, to the Console on this computer.
+  const asked = sys({ PROD_CONSOLE2_ACCESS: "Tailscale" });
+  assert.equal(await quietly(() => openPrivateExtension(asked, deps())), `https://ration-pc.tail1234.ts.net:${PRIVATE_EXTENSION_PORT}`);
+  assert.deepEqual(calls.at(-1), ["tailscale", "serve", "--bg", `--https=${PRIVATE_EXTENSION_PORT}`, "http://127.0.0.1:3900"]);
+  assert.ok(!calls.some((c) => c.includes("funnel")), "never Funnel (the internet)");
+  assert.match(extensionSummary(asked)[0][1], /ration-pc\.tail1234\.ts\.net:9444 on your private Tailscale network/);
+  assert.equal(closePrivateExtension(asked, deps()), true);
+  assert.deepEqual(calls.at(-1), ["tailscale", "serve", `--https=${PRIVATE_EXTENSION_PORT}`, "off"]);
+  // An inline extension, no Tailscale, Tailscale not running, or Serve failing: it stays on this computer, said why, never stops the system.
+  assert.equal(await quietly(() => openPrivateExtension(sys({ PROD_CONSOLE2_ACCESS: "tailscale" }, { ...INLINE, name: "panel" }), deps())), null);
+  const noCli = sys({ PROD_CONSOLE2_ACCESS: "tailscale" });
+  assert.equal(await quietly(() => openPrivateExtension(noCli, deps(null))), null);
+  assert.match(noCli.extensionProblem, /not installed/);
+  const noDns = sys({ PROD_CONSOLE2_ACCESS: "tailscale" });
+  assert.equal(await quietly(() => openPrivateExtension(noDns, deps("tailscale", null))), null);
+  assert.match(noDns.extensionProblem, /not running/);
+  const failed = sys({ PROD_CONSOLE2_ACCESS: "tailscale" });
+  assert.equal(await quietly(() => openPrivateExtension(failed, deps("tailscale", "pc.ts.net", 1))), null);
+  assert.match(failed.extensionProblem, /serve failed/);
+  assert.match(extensionSummary(failed)[0][1], /this computer only/);
 });

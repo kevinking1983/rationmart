@@ -28,7 +28,7 @@ function TwoStepAdmins() {
   });
   if (!adminUser) return null;
   return (
-    <Card title="Two-step login (admins)">
+    <Card title="Two-step login (admins and the accountant)">
       <p className="mb-3 text-sm text-muted">Every admin logs in with the phone code and then a code from an authenticator app. If an admin loses their phone, remove their authenticator here; they set up a new one at their next login.</p>
       {people.isLoading ? <Spinner /> : people.error ? <p className="text-sm text-danger">{describeError(people.error)}</p> : (
         <Table head={["Admin", "Phone", "Authenticator", ""]}>

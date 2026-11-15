@@ -7,5 +7,6 @@ export { supabase } from "@/lib/supabase";
 export * from "@/lib/api";
 export * from "@/components/ui";
 export * from "@/components/option-row";
-export { VIEW_AS_LABEL, homeFor, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
+export { CompanyPanel } from "@/components/company";
+export { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
 export type * from "./types";

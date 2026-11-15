@@ -37,9 +37,10 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { Failure, PART_LABELS, check, fail, freePort, green, isWindows, red, say, stopProcess, waitFor, windowTitle } from "./procs.mjs";
+import { Failure, PART_LABELS, check, fail, freePort, green, isWindows, red, runStatus, say, stopProcess, waitFor, windowTitle } from "./procs.mjs";
 import { titlesClash } from "./profile.mjs";
 import { PARTS_FILE, readParts } from "./systems.mjs";
+import { tailscaleCli, tailscaleDns } from "./tunnel.mjs";
 
 export const EXTENSION_KIND = "console-extension";
 /** The build folder of a Console built separately with the extension (beside the system's own build). */
@@ -366,6 +367,62 @@ export const backupExtension = (sys, name, copyDir = null, opts = {}) => {
   return false;
 };
 
+// ---------------------------------------------------------------------------
+// The extension's own Console on the private Tailscale network (opt-in)
+// ---------------------------------------------------------------------------
+/** Tailscale Serve's port for the extension's own Console (Console 1 uses 9443; Funnel 443, 8443, 10000). */
+export const PRIVATE_EXTENSION_PORT = 9444;
+
+/**
+ * Whether the system's settings ask for the extension's own Console (separate) on this computer's
+ * private Tailscale network too: <PREFIX>_CONSOLE2_ACCESS=tailscale (production: PROD_CONSOLE2_ACCESS).
+ * Off by default: it then stays on this computer only. Never on the internet (Serve, not Funnel).
+ */
+export const wantsPrivateExtension = (sys) => {
+  const s = sys.settings ?? {};
+  return String(s.PROD_CONSOLE2_ACCESS || s.CONSOLE2_ACCESS || "").trim().toLowerCase() === "tailscale";
+};
+
+/** Its private address on this computer's Tailscale name. */
+export const privateExtensionUrl = (dns) => `https://${String(dns).replace(/\.$/, "")}:${PRIVATE_EXTENSION_PORT}`;
+
+/**
+ * Puts the extension's own Console on the private Tailscale network (Tailscale Serve, never Funnel),
+ * when the settings ask for it. Its failing never stops the system: it says why and the Console
+ * stays on this computer. Returns the private address, or null.
+ */
+export const openPrivateExtension = (sys, deps = { cli: tailscaleCli, dns: tailscaleDns, run: runStatus }) => {
+  const ext = sys.extension;
+  if (ext?.mode !== "separate" || ext.consoleDown || !wantsPrivateExtension(sys)) return null;
+  const label = extensionLabel(ext);
+  const cli = deps.cli();
+  if (!cli) {
+    problem(sys, `${label} should also be on your private Tailscale network (PROD_CONSOLE2_ACCESS=tailscale), but Tailscale is not installed on this computer: it stays on this computer only.`);
+    return null;
+  }
+  const dns = deps.dns();
+  if (!dns) {
+    problem(sys, `${label} should also be on your private Tailscale network, but this computer's Tailscale is not running or has no name: open Tailscale and log in, then start again.`);
+    return null;
+  }
+  const res = deps.run(cli, ["serve", "--bg", `--https=${PRIVATE_EXTENSION_PORT}`, `http://${ext.host}:${ext.port}`], { quiet: true });
+  if (res.status !== 0) {
+    problem(sys, `Could not put ${label} on Tailscale (port ${PRIVATE_EXTENSION_PORT}): ${String(res.stderr || res.stdout || "").trim().split(/\r?\n/)[0]}. It stays on this computer only.`);
+    return null;
+  }
+  ext.privateUrl = privateExtensionUrl(dns);
+  return ext.privateUrl;
+};
+
+/** Takes the extension's own Console off the private network again (at stop; harmless when it was never on). */
+export const closePrivateExtension = (sys, deps = { cli: tailscaleCli, run: runStatus }) => {
+  if (!wantsPrivateExtension(sys)) return false;
+  const cli = deps.cli();
+  if (!cli) return false;
+  deps.run(cli, ["serve", `--https=${PRIVATE_EXTENSION_PORT}`, "off"], { quiet: true });
+  return true;
+};
+
 /** Waits for the extension's own Console (separate). It not answering never stops the system. */
 export const waitForExtensionConsole = async (sys) => {
   const ext = sys.extension;
@@ -388,6 +445,7 @@ export const extensionSummary = (sys) => {
   const label = extensionLabel(ext);
   const service = ext.serviceDown ? "; its service did not start (see above)" : "";
   if (ext.mode === "inline") return [[label, `built into the ${sys.profile.labels.console}${service}`]];
+  if (ext.privateUrl && !ext.consoleDown) return [[label, `http://${ext.host}:${ext.port}    (this computer; also ${ext.privateUrl} on your private Tailscale network${service})`]];
   return [[label, ext.consoleDown ? "did not start (see above)" : `http://${ext.host}:${ext.port}    (this computer only${service})`]];
 };
 

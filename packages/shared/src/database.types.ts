@@ -1902,7 +1902,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "address_label": "home"|"work"|"other","order_status": "pending_payment"|"awaiting_confirmation"|"awaiting_customer"|"placed"|"accepted"|"packing"|"ready"|"picked_up"|"out_for_delivery"|"delivered"|"cancelled"|"refunded","payment_method": "upi"|"card"|"netbanking"|"wallet"|"cod"|"ration_wallet","payment_status": "created"|"authorized"|"captured"|"failed"|"refunded"|"partially_refunded","user_role": "customer"|"rider"|"store_staff"|"admin"|"partner"|"support"
+            "address_label": "home"|"work"|"other","order_status": "pending_payment"|"awaiting_confirmation"|"awaiting_customer"|"placed"|"accepted"|"packing"|"ready"|"picked_up"|"out_for_delivery"|"delivered"|"cancelled"|"refunded","payment_method": "upi"|"card"|"netbanking"|"wallet"|"cod"|"ration_wallet","payment_status": "created"|"authorized"|"captured"|"failed"|"refunded"|"partially_refunded","user_role": "customer"|"rider"|"store_staff"|"admin"|"partner"|"support"|"accountant"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2018,7 +2018,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "address_label": ["home", "work", "other"],"order_status": ["pending_payment", "awaiting_confirmation", "awaiting_customer", "placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery", "delivered", "cancelled", "refunded"],"payment_method": ["upi", "card", "netbanking", "wallet", "cod", "ration_wallet"],"payment_status": ["created", "authorized", "captured", "failed", "refunded", "partially_refunded"],"user_role": ["customer", "rider", "store_staff", "admin", "partner", "support"]
+            "address_label": ["home", "work", "other"],"order_status": ["pending_payment", "awaiting_confirmation", "awaiting_customer", "placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery", "delivered", "cancelled", "refunded"],"payment_method": ["upi", "card", "netbanking", "wallet", "cod", "ration_wallet"],"payment_status": ["created", "authorized", "captured", "failed", "refunded", "partially_refunded"],"user_role": ["customer", "rider", "store_staff", "admin", "partner", "support", "accountant"]
           }
         }
 } as const

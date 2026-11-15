@@ -36,6 +36,10 @@ export function useExtension(): { on: boolean; checking: boolean; failed: boolea
 export const extensionName = extension.name ?? null;
 /** The extension's menu groups (admin view). */
 export const extensionNav: readonly ExtensionNavGroup[] = extension.nav ?? [];
+/** The accountant's whole menu (pages under /x/books), from the extension. */
+export const extensionAccountantNav: readonly ExtensionNavGroup[] = extension.accountantNav ?? [];
+/** Where an accountant lands: the first page of their menu. */
+export const accountantHome = extensionAccountantNav[0]?.items[0]?.[0] ?? "/x/books";
 /** Whether the extension has tools for the People list (the list then gets a column for them). */
 export const hasPeopleTools = !!extension.PeopleTools;
 
@@ -50,6 +54,7 @@ export function extensionPage(slug: readonly string[]): { Page: ExtensionPage; p
 }
 
 const OrderPanel = extension.OrderPanel;
+const HomeBanner = extension.HomeBanner;
 const SettingsCards = extension.SettingsCards;
 const PeopleTools = extension.PeopleTools;
 const StatsFilter = extension.StatsFilter;
@@ -60,6 +65,12 @@ const useExtensionStats = extension.useStatsSource ?? noStatsSource;
 export function ExtensionOrderPanel(props: OrderPanelProps) {
   const { on } = useExtension();
   return on && OrderPanel ? <OrderPanel {...props} /> : null;
+}
+
+/** On the dashboard, above the tiles. */
+export function ExtensionHomeBanner() {
+  const { on } = useExtension();
+  return on && HomeBanner ? <HomeBanner /> : null;
 }
 
 /** On Settings, after the Console's own cards. */

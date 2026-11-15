@@ -11,6 +11,14 @@ The website (About, Contact, Terms, footer) and the app (Help, legal pages) read
 database through `public.company_details()`. The website picks up changes within an hour; the app
 within a day or on restart.
 
+**Use the Console:** Admin > **Company** (Console 1, and Console 2, the same Console; migration 0075)
+has the legal name, registered address and state, the support phone, email and WhatsApp, the
+grievance officer, the registrations with their dates (GSTIN with its start date, CIN, the company's
+FSSAI licence with its expiry), each dark store's and godown's FSSAI licence, and the payment
+accounts (gateway, merchant ID, test or live, from when: identifiers only, never keys). A new
+registration of the same kind ends the old one the day before; every change is logged. The SQL below
+does the same by hand, for the database owner.
+
 ```sql
 -- Registered office and GST state (29 = Karnataka; use your state's code)
 update core.legal_entities
