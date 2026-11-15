@@ -49,6 +49,19 @@ jobs:
       - working-directory: supabase/functions
         run: deno test --allow-env pay-dues/
 
+  vision:
+    name: Vision service (its logic, with fake models)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # Only what the tests need: the models and their packages are fetched by `vision prepare` on the PC.
+      - run: pip install fastapi==0.115.12 uvicorn==0.34.3 pillow==11.3.0 numpy==1.26.4 httpx==0.28.1
+      - working-directory: services/vision
+        run: python -m unittest -v test_reading
+
   database:
     name: Migrations
     runs-on: ubuntu-latest
@@ -153,6 +166,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rider-trips.sql
       - name: At the door and rider help (radius, wait and calls, penalty, dues and cash on delivery, delivery code, SOS)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/at-the-door.sql
+      - name: Reading photos and Lens (features off, picture fingerprints, cosine search without pgvector)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/lens.sql
 
   e2e:
     name: End-to-end on the open-source stack

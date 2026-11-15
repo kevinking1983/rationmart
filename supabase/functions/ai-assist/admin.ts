@@ -79,6 +79,7 @@ import {
 import { ask, type Attempt, NoProviderAnswered, type Provider, route } from "./providers.ts";
 import { type Call, type Outcome, readImage } from "./shopping.ts";
 import { documentNumber, hasIndicScript, type Json, redact } from "./util.ts";
+import { documentText, forProvider, type Vision, visionFromEnv, withDocumentText } from "./vision.ts";
 
 export type AdminCtx = {
   /** The read functions, run as the AI service's role with the person's login. */
@@ -90,6 +91,8 @@ export type AdminCtx = {
   today: string;
   /** Opens another feature (its own switch, budget, allowance and route): ai_begin. */
   begin: (feature: string) => Promise<{ providers: Provider[]; skipped: Attempt[] }>;
+  /** RATION's vision service (default: VISION_URL), when it is on: the text of document photos goes to the model too (vision.ts). */
+  vision?: Vision | null;
 };
 
 export type Draft = { label: string; language: "en" | "te" | "hi"; text: string };
@@ -929,6 +932,9 @@ const readDocument = async (ctx: AdminCtx, read: AdminRead, image: ReturnType<ty
   const feature = SERVICE_FEATURE[topic];
   const opened = await openFeature(ctx, read, feature);
   if (isStep(opened)) return opened;
+  // With the vision service on, the text read from the photo goes with it: the local model can then
+  // structure a document it cannot see.
+  const printed = await documentText(ctx.vision === undefined ? visionFromEnv(Deno.env) : ctx.vision, image);
   if (topic === "price_list") {
     const query = typeof body.supplier === "string" ? body.supplier : read.slots.supplier ?? "";
     const found = await call<Row[]>("ai_admin_supplier_facts", { p_query: query });
@@ -936,8 +942,8 @@ const readDocument = async (ctx: AdminCtx, read: AdminRead, image: ReturnType<ty
     if (!s || (!query && !body.supplier_id)) return refuse(read, "Which supplier is the price list from? Say it with the photo, for example \"price list from Test Dairy\".");
     const products = rows(s.products);
     const r = await route(opened.providers, opened.skipped, (p) => ask<{ supplier_name: string | null; valid_from: string | null; lines: (DocLine & { product_id: string | null; supplier_code: string | null; case_size: number | null })[]; notes: string | null }>(p,
-      { system: PRICE_LIST_SYSTEM, text: `<supplier_products>\n${JSON.stringify({ supplier: s.name, products: products.map((x) => ({ product_id: x.product_id, supplier_code: x.supplier_code, name: x.name, unit: x.unit_label, case_size: x.case_size })) })}\n</supplier_products>\n\nRead the price list in the photo.`, image },
-      PRICE_LIST_SCHEMA, 4000), { needsImage: true });
+      forProvider(p, withDocumentText({ system: PRICE_LIST_SYSTEM, text: `<supplier_products>\n${JSON.stringify({ supplier: s.name, products: products.map((x) => ({ product_id: x.product_id, supplier_code: x.supplier_code, name: x.name, unit: x.unit_label, case_size: x.case_size })) })}\n</supplier_products>\n\nRead the price list in the photo.`, image }, printed)),
+      PRICE_LIST_SCHEMA, 4000), { needsImage: !printed });
     const byId = new Map(products.map((x) => [String(x.product_id), x]));
     const byCode = new Map(products.filter((x) => x.supplier_code).map((x) => [String(x.supplier_code).toLowerCase(), x]));
     const lines: Row[] = [];
@@ -973,8 +979,8 @@ const readDocument = async (ctx: AdminCtx, read: AdminRead, image: ReturnType<ty
   const system = topic === "delivery_slip" ? SLIP_SYSTEM : BILL_SYSTEM;
   const schema = topic === "delivery_slip" ? SLIP_SCHEMA : BILL_SCHEMA;
   const r = await route(opened.providers, opened.skipped, (p) => ask<{ po_number?: string | null; slip_number?: string | null; bill_number?: string | null; lines: DocLine[]; notes: string | null }>(p,
-    { system, text: `<purchase_order>\n${JSON.stringify(po ?? { lines: [], note: "not known: read the purchase order number from the photo" })}\n</purchase_order>\n\nRead the ${topic === "delivery_slip" ? "delivery slip" : "bill"} in the photo.`, image },
-    schema, 4000), { needsImage: true });
+    forProvider(p, withDocumentText({ system, text: `<purchase_order>\n${JSON.stringify(po ?? { lines: [], note: "not known: read the purchase order number from the photo" })}\n</purchase_order>\n\nRead the ${topic === "delivery_slip" ? "delivery slip" : "bill"} in the photo.`, image }, printed)),
+    schema, 4000), { needsImage: !printed });
   // The purchase order printed on a slip, when none was chosen.
   if (!po && r.value.po_number) po = await call<Row | null>("ai_admin_po_context", { p_po_number: r.value.po_number });
   if (!po) {

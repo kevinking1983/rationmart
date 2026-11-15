@@ -18,7 +18,9 @@ export type AiFeature =
   // The packer's assistant (Console, packing) and the rider's (delivery app): commands, substitutes, stock checks.
   | "packer_assistant" | "rider_assistant"
   // Forecasting and analytics models in RATION's database (0059): they serve and feed suggestions.
-  | "demand_forecast" | "delivery_time_estimate" | "analytics_alerts" | "price_sensitivity";
+  | "demand_forecast" | "delivery_time_estimate" | "analytics_alerts" | "price_sensitivity"
+  // On RATION's computer (the vision service, 0076): list photos read line by line, and Lens product search.
+  | "photo_reading" | "lens_search";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */
@@ -222,6 +224,50 @@ export interface PhotoSearchResult {
   product_ids: string[];
 }
 
+/** A box on the photo: left, top, width, height, each a fraction of the photo (0-1). */
+export type PhotoBox = [number, number, number, number];
+
+/** One line of a list photo, as RATION's text reader read it and RATION matched it (photo_reading). */
+export interface PhotoReadingLine {
+  n: number;
+  box: PhotoBox;
+  /** The text as read (may be empty or wrong for an unread line). */
+  text: string;
+  /** How sure the reader is of the text (0-1). */
+  reading_confidence: number;
+  /** matched: products found; no_match: read but nothing here fits; unread: the customer types it. */
+  status: "matched" | "no_match" | "unread";
+  quantity: number | null;
+  unit: string | null;
+  search_terms: string[];
+  packs: number;
+  candidates: ListCandidate[];
+  /** How sure RATION is of the first product, reading and matching together (0-1). */
+  confidence: number;
+  /** rules: RATION's search matched it; ai: the local model read the words first. */
+  matched_by: "rules" | "ai" | null;
+}
+
+export interface PhotoReading {
+  /** The size the photo was read at (the boxes are fractions of it). */
+  width: number;
+  height: number;
+  lines: PhotoReadingLine[];
+  unread: number;
+  /** Some lines were not matched and the local model could not answer; the customer searches for those. */
+  ai_unavailable?: boolean;
+}
+
+/** Lens: the closest-looking products at the location (ids, best first), the exact pack first. */
+export interface LensSearchResult {
+  product_ids: string[];
+  results: { product_id: string; similarity: number; text_match: number; exact: boolean; score: number }[];
+  /** Words read on the pack (shown to the customer). */
+  read_text: string[];
+  /** No catalogue photo is indexed yet. */
+  not_indexed: boolean;
+}
+
 export interface BillReading {
   bill_number: string | null;
   bill_date: string | null;
@@ -343,6 +389,8 @@ export interface AiProvidersStatus {
   local: { configured: boolean; reachable: boolean; models: string[]; reads_photos: boolean };
   gemini: { configured: boolean; paid_prices: boolean; models: string[] };
   anthropic: { configured: boolean };
+  /** RATION's vision service (reading photos, Lens); missing on older servers. */
+  vision?: { configured: boolean; reachable: boolean; reader: string | null; embedder: string | null };
 }
 
 export interface AiImage {
@@ -363,7 +411,15 @@ const AI_MESSAGES: Record<string, string> = {
   AI_UNAVAILABLE: "No AI could answer right now. Please do it by hand.",
   BAD_IMAGE: "Send a JPEG, PNG or WebP photo.",
   IMAGE_TOO_LARGE: "The photo is too large. Try a smaller one.",
+  VISION_OFF: "Reading photos is not switched on.",
+  VISION_UNAVAILABLE: "The photo reader is not answering right now. Try again in a minute.",
 };
+
+/** How sure a photo line's match is, in words (with the percentage beside it on screen). */
+export const confidenceLabel = (c: number): "Sure" | "Fairly sure" | "Not sure" => (c >= 0.85 ? "Sure" : c >= 0.6 ? "Fairly sure" : "Not sure");
+
+/** The photo reader is off or down: the app goes back to what it does without it. */
+export const isVisionUnavailable = (e: unknown): boolean => e instanceof OrderError && (e.code === "VISION_OFF" || e.code === "VISION_UNAVAILABLE");
 
 /** A readable message for an AI error code. */
 export const describeAiError = (e: unknown): string => {
@@ -426,6 +482,16 @@ export const createAiApi = (client: Client) => ({
   listPhotoToOrder: (storeId: string, image: AiImage) => assist<VoiceOrder>(client, { feature: "list_to_cart", store_id: storeId, image, assistant: true }),
   smartSearch: (storeId: string, query: string, lang: string) => assist<SmartSearchResult>(client, { feature: "smart_search", store_id: storeId, query, lang }),
   photoSearch: (storeId: string, image: AiImage, lang: string) => assist<PhotoSearchResult>(client, { feature: "photo_search", store_id: storeId, image, lang }),
+  /**
+   * A list photo read line by line on RATION's computer: each line's box, text and matched products.
+   * Unread lines are typed by the customer (match them with the fixed-rule list matcher). With
+   * photoRequestId, an executive reading a customer's photo order. Falls back (isVisionUnavailable)
+   * when the reader is off.
+   */
+  photoReading: (storeId: string, image: AiImage, photoRequestId?: string) =>
+    assist<PhotoReading>(client, { feature: "photo_reading", store_id: storeId, image, ...(photoRequestId ? { photo_request_id: photoRequestId } : {}) }),
+  /** Lens: the closest-looking products at the location for a product photo. The photo is not kept. */
+  lensSearch: (storeId: string, image: AiImage) => assist<LensSearchResult>(client, { feature: "lens_search", store_id: storeId, image }),
 
   /**
    * The person's decision on a suggestion. Call after the human action (or on reject), with what that
