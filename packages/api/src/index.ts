@@ -4,6 +4,8 @@ export * from "./catalog";
 export * from "./catalogTree";
 /** Sizes under one product and loose stock from a basin (Console > Sizes, Loose stock leeway). */
 export * from "./sizes";
+/** Real prices and market-price recommendations per store (Inventory > Prices; 0078). */
+export * from "./prices";
 export * from "./stores";
 export * from "./storeControl";
 export * from "./addresses";

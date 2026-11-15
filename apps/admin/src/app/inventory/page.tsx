@@ -5,13 +5,15 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ListingManager } from "@/components/listing-manager";
+import { PricePanel } from "@/components/prices";
 import { Select, Spinner } from "@/components/ui";
 import { KIND_LABEL, admin, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 
 /**
  * Admins: the inventory of any one location (dark store, godown or B2B shop). Each starts from its
- * section's default list; change what it offers, its prices and stock here.
+ * section's default list; change what it offers, its prices and stock here. Prices: its price area,
+ * the price review file, market prices and the AI price suggestions (Accept, Edit or Reject).
  */
 export default function InventoryPage() {
   const globalStore = useAuth((s) => s.storeId);
@@ -41,6 +43,7 @@ export default function InventoryPage() {
         </Select>
       </div>
       <ListingManager key={store.id} store={store} />
+      <PricePanel key={`prices-${store.id}`} store={store} />
     </div>
   );
 }

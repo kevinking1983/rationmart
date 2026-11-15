@@ -172,6 +172,8 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f, urls 
   ...(S.GEMINI_API_KEY ? { GEMINI_API_KEY: S.GEMINI_API_KEY } : {}),
   ...(S.GEMINI_PRICES ? { GEMINI_PRICES: S.GEMINI_PRICES } : {}),
   ...(S.ANTHROPIC_API_KEY ? { ANTHROPIC_API_KEY: S.ANTHROPIC_API_KEY } : {}),
+  // Inventory > Market prices: Agmarknet mandi prices through data.gov.in (a free key); without it only the DCA retail report is read.
+  ...(S.DATA_GOV_IN_API_KEY ? { DATA_GOV_IN_API_KEY: S.DATA_GOV_IN_API_KEY } : {}),
   // Online payments: Cashfree (it signs webhooks with the secret key) and Razorpay, each only with its keys.
   ...(f.cashfree
     ? {

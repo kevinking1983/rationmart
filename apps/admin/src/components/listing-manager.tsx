@@ -1,6 +1,6 @@
 "use client";
 
-import type { BulkAction, ListingImportRow, ListingRow, ProductPlacement, ProductRow, ShopCategory } from "@ration/api";
+import type { BulkAction, ListingImportRow, ListingRow, PriceSuggestionHere, ProductPlacement, ProductRow, ShopCategory } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 
@@ -8,6 +8,7 @@ import { CategoryPathPicker, emptyPath, pathProblem, resolvePath, type CategoryN
 import { DefaultListPanel } from "@/components/default-list-panel";
 import { ListFollowing, followingKey, listChangesKey } from "@/components/list-following";
 import { useListing } from "@/components/listing";
+import { InlineSuggestion, RecommendedPrice, useStoreSuggestions } from "@/components/prices";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, defaultLists, describeWorkError, partner, qk } from "@/lib/api";
 import { downloadCsv, parseCsv } from "@/lib/csv";
@@ -81,7 +82,7 @@ function ItemEditor({ row, shelves, onDone }: { row: ListingRow; shelves: Shelf[
 }
 
 /** One product in the shop: picked for bulk edits, offered or not, its price and its stock. */
-function ListingLine({ storeId, row, category, subCategory, shelves, keepsStock, selected, onSelect, adminUser, onSaved }: { storeId: string; row: ListingRow; category: string; subCategory: string; shelves: Shelf[]; keepsStock: boolean; selected: boolean; onSelect: (on: boolean) => void; adminUser: boolean; onSaved: () => void }) {
+function ListingLine({ storeId, row, category, subCategory, shelves, keepsStock, selected, onSelect, adminUser, onSaved, suggestion }: { storeId: string; row: ListingRow; category: string; subCategory: string; shelves: Shelf[]; keepsStock: boolean; selected: boolean; onSelect: (on: boolean) => void; adminUser: boolean; onSaved: () => void; suggestion?: PriceSuggestionHere }) {
   const p = row.products;
   const own = p?.owner_store_id === storeId;
   const [qty, setQty] = useState(String(row.quantity));
@@ -119,7 +120,10 @@ function ListingLine({ storeId, row, category, subCategory, shelves, keepsStock,
         <td className="px-3 py-2"><Checkbox label="Offered" checked={row.listed} disabled={save.isPending} onChange={(e) => save.mutate(e.target.checked)} /></td>
         <td className="px-3 py-2 text-muted">₹{rupees(p?.mrp)}</td>
         <td className="px-3 py-2 text-muted">{own ? "—" : `₹${rupees(p?.price)}`}</td>
-        <td className="px-3 py-2">{own ? <span className="text-muted">₹{rupees(p?.price)}</span> : <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder={rupees(p?.price)} className="h-8 w-24 rounded border border-border px-2 text-sm" inputMode="decimal" aria-label={`Your price for ${p?.name}`} />}</td>
+        <td className="px-3 py-2">
+          {own ? <span className="text-muted">₹{rupees(p?.price)}</span> : <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder={rupees(p?.price)} className="h-8 w-24 rounded border border-border px-2 text-sm" inputMode="decimal" aria-label={`Your price for ${p?.name}`} />}
+          {adminUser && suggestion ? <InlineSuggestion s={suggestion} storeId={storeId} onDone={onSaved} /> : null}
+        </td>
         <td className="px-3 py-2"><input value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} className="h-8 w-20 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label={`Stock of ${p?.name}`} /></td>
         <td className="px-3 py-2 text-muted">{keepsStock ? row.reserved : "—"}</td>
         <td className="whitespace-nowrap px-3 py-2">
@@ -135,7 +139,7 @@ function ListingLine({ storeId, row, category, subCategory, shelves, keepsStock,
 }
 
 /** Add a catalogue product to the shop's listing with its stock and price. */
-function AddProduct({ storeId, listed, onSaved }: { storeId: string; listed: Set<string>; onSaved: () => void }) {
+function AddProduct({ storeId, listed, onSaved, adminUser }: { storeId: string; listed: Set<string>; onSaved: () => void; adminUser: boolean }) {
   const products = useQuery({ queryKey: qk.products, queryFn: admin.products.list });
   const [search, setSearch] = useState("");
   const [product, setProduct] = useState<ProductRow | null>(null);
@@ -171,7 +175,10 @@ function AddProduct({ storeId, listed, onSaved }: { storeId: string; listed: Set
           ) : search.trim() && !products.isLoading ? <p className="mt-1 text-xs text-muted">No products match, or they are already in your shop. Not in the catalogue? Add it as your own item below.</p> : null}
         </div>
         <Field label="Stock" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="0" />
-        <Field label="Your price (₹)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder={product ? rupees(product.price) : "RATION price"} />
+        <div>
+          <Field label="Your price (₹)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder={product ? rupees(product.price) : "RATION price"} />
+          {adminUser && product ? <RecommendedPrice key={product.id} storeId={storeId} productId={product.id} onDone={() => { setProduct(null); onSaved(); }} /> : null}
+        </div>
         <Button disabled={!product} loading={add.isPending} onClick={() => add.mutate()}>Add</Button>
       </div>
       {product ? <p className="mt-2 text-xs text-muted">MRP ₹{rupees(product.mrp)} · RATION price ₹{rupees(product.price)}. Leave your price empty to sell at RATION&apos;s price.</p> : null}
@@ -403,6 +410,8 @@ export function ListingManager({ store }: { store: ListingStore }) {
   const storeId = store.id;
   const shop = store.kind === "retailer";
   const listing = useListing(storeId);
+  // The latest AI price suggestion per item, beside its price field (admins; Accept, Edit or Reject).
+  const suggestions = useStoreSuggestions(storeId, adminUser);
   const products = useQuery({ queryKey: qk.products, queryFn: admin.products.list });
   const following = useQuery({ queryKey: followingKey(storeId), queryFn: () => defaultLists.following(storeId), enabled: !shop && adminUser });
   const categories = useQuery({ queryKey: ["store-categories", storeId], queryFn: () => partner.categories(storeId), staleTime: 5 * 60_000 });
@@ -614,7 +623,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
       </p>
 
       {!shop && adminUser ? <ListFollowing storeId={storeId} onFollowAgain={() => setAdding("list")} onDone={(text, tone) => { setMessage({ text, tone }); refresh(); }} /> : null}
-      {adding === "catalogue" ? <AddProduct storeId={storeId} listed={listed} onSaved={refresh} /> : null}
+      {adding === "catalogue" ? <AddProduct storeId={storeId} listed={listed} onSaved={refresh} adminUser={adminUser} /> : null}
       {adding === "list" ? <DefaultListPanel storeId={storeId} storeName={store.name} adminUser={adminUser} onDone={(text, tone) => { setMessage({ text, tone }); setSelected(new Set()); refresh(); }} /> : null}
       {adding === "own" && (shop || adminUser) ? (
         <AddNewItem store={store} mode={shop ? "shop" : "ration"} keepsStock={keepsStock} tree={categories.data ?? []} onSaved={() => { refresh(); void qc.invalidateQueries({ queryKey: ["store-categories", storeId] }); }} />
@@ -695,6 +704,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
                   onSelect={(on) => setSelected((prev) => { const next = new Set(prev); if (on) next.add(r.product_id); else next.delete(r.product_id); return next; })}
                   adminUser={adminUser}
                   onSaved={refresh}
+                  suggestion={suggestions.get(r.product_id)}
                 />
               );
             })}

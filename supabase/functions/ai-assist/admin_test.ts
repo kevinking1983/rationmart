@@ -3,7 +3,7 @@ import { assert, assertEquals, assertRejects, assertStringIncludes } from "jsr:@
 import { type AdminOutput, adminAssistant, HELP } from "./admin.ts";
 import { adminRuleRead, cleanAdminRead, EMPTY_ADMIN_SLOTS, findStore, periodRange, previousRange, TOPIC_INTENT, topicAllowed, type Who } from "./admin_intents.ts";
 import {
-  changeFacts, countThemes, duplicateMerges, expiryCuts, percentForPrice, planReorder, priceChanges, priceOffMrp, rankRiders, registerFacts, staffingPlan, ticketOrder,
+  changeFacts, countThemes, duplicateMerges, expiryCuts, percentForPrice, planReorder, priceOffMrp, rankRiders, registerFacts, staffingPlan, ticketOrder,
 } from "./admin_rules.ts";
 import {
   ADMIN_DRAFT_SCHEMA, ADMIN_INTENTS, ASK_PLAN_SCHEMA, ASK_REPORTS, ADMIN_PAGES, ADMIN_SCHEMA, ADMIN_SUMMARY_SCHEMA, ADMIN_SYSTEM, ADMIN_THEMES_SCHEMA, ADMIN_TOPIC_KEYS, ADMIN_TOPICS, BILL_SCHEMA,
@@ -467,6 +467,12 @@ Deno.test("recommend reorder: purchase orders per supplier and location, under a
   assertStringIncludes(off.output.reply, "switched off");
 });
 
+const PRICE_CONTEXT = {
+  store: { id: RC.id, code: "RC01", kind: "dark_store", price_area: "hyderabad" }, today: TODAY,
+  guard: { max_step_pct: 10, min_days_between: 7, profit_floor_pct: 8, clearing_days: 7, staples_never_surged: true },
+  items: [{ product_id: "p-dal", name: "Toor Dal", unit_label: "1 kg", mrp: 18000, price: 16500, unit_cost: 9000, sold_7d: 2, sold_28d: 8, available: 66 }],
+};
+
 Deno.test("recommend price cuts near expiry and price changes, under admin_pricing, as Inventory's percent off MRP", async () => {
   const cut = await run({ text: "expiry wale items ka price kam karo", classify: read("recommend", "expiry_price_cut", { location: "RC01" }), data: DATA, answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")]] });
   assertEquals(cut.begun, ["admin_pricing"]);
@@ -475,19 +481,23 @@ Deno.test("recommend price cuts near expiry and price changes, under admin_prici
   assertEquals([item.percent_off_mrp, item.new_price, item.price_now, item.below_cost], [34, 1800, 2700, true]);
   assertEquals(priceOffMrp(2800, 34), 1800);
   const change = await run({ text: "RC01 lo toor dal price 5% penchu", classify: read("recommend", "price_change", { location: "RC01", product: "toor dal", percent: 5 }),
-    data: { ai_admin_price_facts: [{ product_id: "p-dal", name: "Toor Dal", unit_label: "1 kg", mrp: 18000, price: 16500, unit_cost: 9000, sold_28d: 8, available: 66 }] }, answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")]] });
+    data: { ai_admin_price_context: PRICE_CONTEXT }, answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")]] });
   const c = (recOf(change.output).items as Record<string, unknown>[])[0];
   assertEquals([c.price_now, c.new_price, priceOffMrp(18000, c.percent_off_mrp as number)], [16500, 17300, 17300]);
   assertEquals(change.out.feature, "admin_pricing");
+  // The line is stored as a price suggestion (the database clamps it again and an admin decides it).
+  assertEquals((recOf(change.output).price_lines as Record<string, unknown>[]).map((l) => [l.store_id, l.product_id, l.price, l.source]),
+               [[RC.id, "p-dal", 17300, "RATION (demand, stock, cost and market)"]]);
+  assertStringIncludes(change.output.reply, "Within your limits: at most 10% a step");
   // Past price changes (price_sensitivity) are shown beside it as information; the suggestion is the same.
   const sensitivity = [{ name: "Toor Dal", changed_on: "2026-10-10", price_before: 15000, price_after: 16500, units_before: 3, units_after: 2.4, units_change_pct: -20, confidence: "medium" }];
   const informed = await run({ text: "RC01 lo toor dal price 5% penchu", classify: read("recommend", "price_change", { location: "RC01", product: "toor dal", percent: 5 }),
-    data: { ai_admin_price_facts: [{ product_id: "p-dal", name: "Toor Dal", unit_label: "1 kg", mrp: 18000, price: 16500, unit_cost: 9000, sold_28d: 8, available: 66 }], ai_admin_price_sensitivity: sensitivity },
+    data: { ai_admin_price_context: PRICE_CONTEXT, ai_admin_price_sensitivity: sensitivity },
     answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")]] });
   assertEquals(recOf(informed.output), recOf(change.output));
   assertEquals(informed.output.tables.at(-1)?.rows, [["Toor Dal", "2026-10-10", "Rs 150", "Rs 165", 3, 2.4, -20, "medium"]]);
   assert(informed.output.notes.some((n) => n.includes("information only")));
-  assertEquals(change.output.tables.length, 0, "no table when the read is refused or empty");
+  assertEquals(change.output.tables.map((t) => t.title), ["Suggested prices and why"], "no sensitivity table when the read is refused or empty");
   assertEquals((await run({ classify: read("recommend", "price_change") })).output.kind, "refusal", "a location is needed");
 });
 
@@ -509,6 +519,12 @@ Deno.test("recommend which tickets first, duplicates and staffing, under admin_a
   const plan = recOf(staff.output);
   assertEquals((plan.hours as { hour: number; packers: number; riders: number }[]).map((h) => [h.hour, h.packers, h.riders]), [[18, 3, 7], [9, 1, 1]]);
   assertStringIncludes(staff.output.reply, "RATION keeps no rota");
+  assertStringIncludes(staff.output.reply, "Fixed rates", "no learned rates readable: the fixed 12 and 4");
+  const learned = await run({ text: "staffing for busy hours at RC01", classify: read("recommend", "staffing", { location: "RC01" }), answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")]],
+    data: { ai_admin_busy_hours: { days: 28, store: { id: RC.id, code: "RC01" }, hours: [{ hour: 18, orders_per_day: 9.5, busiest_day: 26 }], staff: 1, riders: 5 },
+            ai_admin_staffing_rates: { learned: true, orders_measured: 64, needed: 50, weeks: 4, packer: 20, rider: 2, pick_minutes: 3, delivery_minutes: 15 } } });
+  assertEquals((recOf(learned.output).hours as { packers: number; riders: number }[]).map((h) => [h.packers, h.riders]), [[2, 13]]);
+  assert(learned.output.figures.some((f) => f.label === "Rates in use" && f.value.includes("(learned)")));
 });
 
 Deno.test("recommend a rider: a suggestion for staff at their own location; riders' names never reach the AI", async () => {
@@ -600,15 +616,6 @@ Deno.test("rules: expiry cuts only for what will not sell in time; expired batch
   assertEquals(expiryCuts([b({ days_left: -1 })]).expired.length, 1);
   // Two batches of one item at a location are one price.
   assertEquals(expiryCuts([b({ sold_28d: 0 }), b({ sold_28d: 0, expiry_date: "2026-11-02", days_left: 1 })]).items.map((i) => [i.quantity_left, i.expiry_date]), [[20, "2026-11-02"]]);
-});
-
-Deno.test("rules: price changes for margins below the floor and items that do not sell", () => {
-  const f = (x: Record<string, unknown>) => ({ product_id: "p", name: "Oil", unit_label: "1 L", mrp: 20000, price: 15000, unit_cost: 14500, sold_28d: 10, available: 5, ...x });
-  const low = priceChanges([f({})], { id: "s", code: "RC01" }, { percent: null, direction: -1, product: null }).items[0];
-  assertEquals([low.new_price, low.below_cost], [16500, false]);
-  const stuck = priceChanges([f({ unit_cost: 10000, sold_28d: 0, available: 30 })], { id: "s", code: "RC01" }, { percent: null, direction: -1, product: null }).items[0];
-  assertEquals(stuck.new_price, 14300);
-  assertEquals(priceChanges([f({ unit_cost: 10000 })], { id: "s", code: "RC01" }, { percent: null, direction: -1, product: null }).items, [], "healthy margin: nothing");
 });
 
 Deno.test("rules: tickets, duplicates, riders, staffing, register, themes, change", () => {

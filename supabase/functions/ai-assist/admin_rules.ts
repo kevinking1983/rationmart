@@ -136,43 +136,8 @@ export const priceFacts = (title: string, items: PriceItem[], extra: string[] = 
 });
 
 // ---------------------------------------------------------------------------------------------
-// 3. Price changes: what the admin asked for, or margins below the floor and items that do not sell
+// 3. Price changes: from each item's context within the owner's guard limits (price_rules.ts)
 // ---------------------------------------------------------------------------------------------
-export const MARGIN_FLOOR_PCT = 8;
-export const MARGIN_TARGET_PCT = 12;
-
-export const priceChanges = (facts: Row[], store: { id: string; code: string }, ask: { percent: number | null; direction: 1 | -1; product: string | null }):
-  { type: "price_change"; items: PriceItem[] } => {
-  const items: PriceItem[] = [];
-  for (const f of facts) {
-    const mrp = num(f.mrp);
-    const now = num(f.price);
-    const cost = f.unit_cost === null || f.unit_cost === undefined ? null : num(f.unit_cost);
-    const margin = cost !== null && now > 0 ? Math.round(((now - cost) * 1000) / now) / 10 : null;
-    let wanted: number | null = null;
-    let why = "";
-    if (ask.percent !== null && ask.product) {
-      wanted = now * (1 + (ask.direction * ask.percent) / 100);
-      why = `${ask.direction > 0 ? "Up" : "Down"} ${ask.percent}% as asked.`;
-    } else if (cost !== null && margin !== null && margin < MARGIN_FLOOR_PCT) {
-      wanted = Math.ceil(cost / (1 - MARGIN_TARGET_PCT / 100) / 100) * 100;
-      why = `Margin ${margin}% is below the ${MARGIN_FLOOR_PCT}% floor (last cost ${rs(cost)}); this price gives about ${MARGIN_TARGET_PCT}%.`;
-    } else if (num(f.sold_28d) === 0 && num(f.available) > 20) {
-      wanted = Math.max(cost !== null ? Math.ceil((cost * 1.02) / 100) * 100 : 0, now * 0.95);
-      why = `Nothing sold in 28 days with ${num(f.available)} in stock: 5% lower${cost !== null ? ", still above cost" : ""}.`;
-    }
-    if (wanted === null) continue;
-    const percent = percentForPrice(mrp, wanted);
-    const newPrice = priceOffMrp(mrp, percent);
-    if (newPrice === now) continue;
-    if (wanted > mrp) why += " Capped at MRP.";
-    items.push({
-      store_id: store.id, store_code: store.code, product_id: String(f.product_id), name: String(f.name), unit_label: String(f.unit_label ?? ""), mrp, price_now: now,
-      new_price: newPrice, percent_off_mrp: percent, unit_cost: cost, below_cost: cost !== null && newPrice < cost, why,
-    });
-  }
-  return { type: "price_change", items: items.slice(0, 15) };
-};
 
 // ---------------------------------------------------------------------------------------------
 // 4. Which tickets first
@@ -248,25 +213,27 @@ export const rankRiders = (options: Row): {
 };
 
 // ---------------------------------------------------------------------------------------------
-// 7. Staffing for busy hours: one packer packs about 12 orders an hour, one rider delivers about 3
+// 7. Staffing for busy hours: fixed rates (a packer packs about 12 orders an hour, a rider delivers
+// about 4), or the store's own rates learned from its order times (staffing_rules.ts)
 // ---------------------------------------------------------------------------------------------
 export const ORDERS_PER_PACKER_HOUR = 12;
 export const ORDERS_PER_RIDER_HOUR = 4;
 
-export const staffingPlan = (busy: Row) => {
+export const staffingPlan = (busy: Row, rates: { packer: number; rider: number; learned: boolean; why?: string } = { packer: ORDERS_PER_PACKER_HOUR, rider: ORDERS_PER_RIDER_HOUR, learned: false }) => {
   const hours = rows(busy.hours).filter((h) => num(h.orders_per_day) > 0).map((h) => {
     const peak = Math.max(num(h.busiest_day), Math.ceil(num(h.orders_per_day)));
     return { hour: num(h.hour), orders_per_day: num(h.orders_per_day), busiest_day: num(h.busiest_day),
-             packers: Math.max(1, Math.ceil(peak / ORDERS_PER_PACKER_HOUR)), riders: Math.max(1, Math.ceil(peak / ORDERS_PER_RIDER_HOUR)) };
+             packers: Math.max(1, Math.ceil(peak / rates.packer)), riders: Math.max(1, Math.ceil(peak / rates.rider)) };
   });
   const top = [...hours].sort((a, b) => b.orders_per_day - a.orders_per_day).slice(0, 3);
   const store = (busy.store ?? {}) as Row;
   return {
     type: "staffing" as const, store_id: String(store.id), store_code: String(store.code), days: num(busy.days), hours, busy_hours: top.map((h) => h.hour),
     staff_now: num(busy.staff), riders_now: num(busy.riders),
+    rates: { packer: rates.packer, rider: rates.rider, learned: rates.learned },
     why: top.length
       ? `Busiest hours (last ${num(busy.days)} days): ${top.map((h) => `${h.hour}:00 (${h.orders_per_day} orders a day on average, ${h.busiest_day} on the busiest day)`).join("; ")}. ` +
-        `Sized for the busiest day, at about ${ORDERS_PER_PACKER_HOUR} orders an hour per packer and ${ORDERS_PER_RIDER_HOUR} per rider.`
+        `Sized for the busiest day, at about ${rates.packer} orders an hour per packer and ${rates.rider} per rider (${rates.learned ? "learned from this store's order times" : "fixed rates"}).`
       : "No orders in this period.",
   };
 };

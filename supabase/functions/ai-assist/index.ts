@@ -27,6 +27,8 @@
  *     owner and budget are recorded under admin_reorder, admin_pricing, admin_documents or bill_reader.
  *   { feature: "packer_assistant", action: "command" | "substitutes" | "stock_check", ... }   the packer's assistant (ops.ts)
  *   { feature: "rider_assistant", action: "command", text, lang? }                             the rider's assistant (ops.ts)
+ *   { feature: "market_prices", store_id }   Inventory's Market prices: today's government rates for the store's price area,
+ *     matched to its unbranded items per size, as price suggestions an admin decides (market_prices.ts; no AI model)
  *
  * Each feature has a mode in the AI feature register (off / admins only / on), a monthly budget, a
  * daily allowance per person, and a route: the providers it tries in order (providers.ts). Photos
@@ -34,7 +36,7 @@
  * order, and customers' list photos only if they send them to the store as a photo order.
  *
  * Secrets: GEMINI_API_KEY, OLLAMA_URL (and OLLAMA_IMAGES=on to let the local model read photos),
- * VISION_URL (RATION's vision service: reading photos, Lens), ANTHROPIC_API_KEY; GEMINI_PRICES="in,out" (US$ per million tokens) once on a paid Gemini key.
+ * VISION_URL (RATION's vision service: reading photos, Lens), ANTHROPIC_API_KEY, DATA_GOV_IN_API_KEY (Agmarknet mandi prices); GEMINI_PRICES="in,out" (US$ per million tokens) once on a paid Gemini key.
  */
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -63,6 +65,7 @@ import {
   SUPPORT_SYSTEM,
 } from "./prompts.ts";
 import { findCandidates, type ListLine, type MatchedLine } from "./lists.ts";
+import { marketPrices } from "./market_prices.ts";
 import { listToOrder, type Outcome, photoSearch, readImage, smartSearch, voiceOrder } from "./shopping.ts";
 import { type ModelInput, supportSituationReply, supportSummary, supportTranslate, supportTriage } from "./support.ts";
 import { hasIndicScript, type Json, redact } from "./util.ts";
@@ -73,7 +76,7 @@ const SERVICE_VERSION = "ai-assist 6";
 const vision = visionFromEnv(Deno.env);
 
 type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search" | "admin_assistant"
-  | "support_triage" | "support_summary" | "support_translate" | "packer_assistant" | "rider_assistant" | "photo_reading" | "lens_search";
+  | "support_triage" | "support_summary" | "support_translate" | "packer_assistant" | "rider_assistant" | "photo_reading" | "lens_search" | "market_prices";
 type Begin = (feature: string) => Promise<{ providers: Provider[]; skipped: Attempt[] }>;
 type Ctx = { db: SupabaseClient; providers: Provider[]; skipped: Attempt[]; body: Json; begin: Begin };
 
@@ -239,6 +242,8 @@ const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome & { modelInput?: M
   // On RATION's computer (vision.ts): list photos read line by line, and Lens product search.
   photo_reading: ({ db, providers, skipped, body }: Ctx) => photoReading({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body }, vision),
   lens_search: ({ db, providers, skipped, body }: Ctx) => lensSearch({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body }, vision),
+  // Government rates fetched here, server-side (market_prices.ts): admins only, through the AI role's read function.
+  market_prices: ({ db, body }: Ctx) => marketPrices({ call: (fn, args) => rpc(db, fn, args), body, fetcher: fetch, apiKey: Deno.env.get("DATA_GOV_IN_API_KEY") ?? null }),
 };
 
 /** Which providers are set up here (for the AI features page). */

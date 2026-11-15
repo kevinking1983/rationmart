@@ -180,12 +180,13 @@ test("functions.env: the hook secret, SMS and push settings; optional keys only 
     EXPO_ACCESS_TOKEN: "",
     RATION_SYSTEM: "unit",
   });
-  const S = { MSG91_AUTH_KEY: "m", MSG91_OTP_TEMPLATE_ID: "t", RAZORPAY_KEY_ID: "rzp_test_1", RAZORPAY_KEY_SECRET: "s", GEMINI_API_KEY: "g", LOCAL_AI: "on" };
+  const S = { MSG91_AUTH_KEY: "m", MSG91_OTP_TEMPLATE_ID: "t", RAZORPAY_KEY_ID: "rzp_test_1", RAZORPAY_KEY_SECRET: "s", GEMINI_API_KEY: "g", LOCAL_AI: "on", DATA_GOV_IN_API_KEY: "dg" };
   const full = functionsEnv({ profile: p, settings: S, secrets, features: features(S) });
   assert.equal(full.SMS_SENDING, "on");
   assert.equal(full.RAZORPAY_KEY_ID, "rzp_test_1");
   assert.equal(full.RAZORPAY_WEBHOOK_SECRET, "");
   assert.equal(full.GEMINI_API_KEY, "g");
+  assert.equal(full.DATA_GOV_IN_API_KEY, "dg");
   assert.equal(full.OLLAMA_URL, "http://host.docker.internal:11434");
   assert.equal(full.OLLAMA_IMAGES, "off");
   assert.equal(full.PAYMENT_PROVIDER, "razorpay");
