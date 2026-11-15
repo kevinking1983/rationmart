@@ -257,6 +257,11 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
     p_product_id)` (support and admins; a shop's people for their shop). Cores revoked from every app
     role. The Console extension may serve `failedDeliveries`, `inward`, `outward` and `net` through
     `useStatsSource`.
+  - *Usage* (0080): `report_usage_core(p_from, p_to, p_store_id, p_channel, p_exclude, p_only)`
+    (Reports > Usage: the funnel by visit and returning customers by week; public wrapper
+    `admin_usage_report`, admins). A visit follows its orders (its `order_placed` events): left out
+    when one of them is excluded, and with `p_only` only visits with an order in the list count;
+    returning customers use the orders through `report_order_passes`. Served as `usage`.
   - *Changing a past line* (`core.stock_line_set_quantity(p_movement_id, p_quantity)`, the database
     owner only): sets a line's quantity (same direction; 0 removes it) and carries it through: the
     `quantity_after` of that line and every later line for the item at the location, the batches

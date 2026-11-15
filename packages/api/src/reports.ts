@@ -189,6 +189,62 @@ export interface StockNetLine {
   matches: boolean;
 }
 
+/** Reports > Usage: the channel filter (a visit that touched the B2B section is B2B). */
+export type UsageChannel = "app" | "web" | "b2b";
+export const USAGE_CHANNEL_LABEL: Record<UsageChannel, string> = { app: "App", web: "Website", b2b: "B2B" };
+export type UsageStep = "opened" | "viewed" | "cart" | "checkout" | "ordered";
+export interface UsageArgs {
+  from: string;
+  to: string;
+  storeId: string | null;
+  channel: UsageChannel | null;
+}
+
+/**
+ * The usage funnel and returning customers (admin_usage_report), from the apps' own usage events
+ * and the orders. Counted by visit (one app or browser session) and person (account or visit); no
+ * personal details.
+ */
+export interface UsageReport {
+  from: string;
+  to: string;
+  channel: UsageChannel | null;
+  /** Visits by the furthest step reached; a visit counts at every step before it too. */
+  funnel: {
+    step: UsageStep;
+    label: string;
+    visits: number;
+    people: number;
+    of_opened_pct: number | null;
+    of_previous_pct: number | null;
+    /** Visits that stopped at this step (null for the last). */
+    dropped: number | null;
+  }[];
+  checkouts: {
+    /** Visits with a checkout that failed, all failures, those that were a failed payment, and failed visits that still ordered. */
+    failed_visits: number;
+    failures: number;
+    payment_failed: number;
+    ordered_after_failing: number;
+    /** Visits that had a cart but never pressed Place order. */
+    carts_left: number;
+    codes: { code: string; times: number }[];
+  };
+  channels: { channel: UsageChannel; visits: number; people: number; carts: number; checkouts: number; ordered: number; ordered_pct: number | null }[];
+  days: { day: string; visits: number; carts: number; ordered: number }[];
+  returning: {
+    weeks_shown: number;
+    /** Orders in the dates: first orders and repeat orders, and the customers who placed them. */
+    orders: number;
+    first_orders: number;
+    repeat_orders: number;
+    customers: number;
+    returning_customers: number;
+    /** By the week (Monday, India time) of each customer's first order; again[k] is week k+1 after (null: not begun yet). */
+    cohorts: { week: string; customers: number; came_back: number; again: (number | null)[] }[];
+  };
+}
+
 export type RegisterView = "inward" | "outward" | "net";
 export interface RegisterArgs {
   from: string;
@@ -208,6 +264,9 @@ export const createReportsApi = (client: Client) => ({
   controlRoom: async (): Promise<ControlRoom> => (await ok(client.rpc("admin_control_room"))) as unknown as ControlRoom,
   failedDeliveries: async (from: string, to: string, storeId?: string | null): Promise<FailedDeliveriesReport> =>
     (await ok(client.rpc("admin_failed_deliveries", { p_from: from, p_to: to, p_store_id: storeId ?? undefined }))) as unknown as FailedDeliveriesReport,
+  /** Reports > Usage: the funnel and returning customers. Dates as YYYY-MM-DD, both included. */
+  usage: async (a: UsageArgs): Promise<UsageReport> =>
+    (await ok(client.rpc("admin_usage_report", { p_from: a.from, p_to: a.to, p_store_id: a.storeId ?? undefined, p_channel: a.channel ?? undefined }))) as unknown as UsageReport,
   /** The stock registers (read-only). Dates as YYYY-MM-DD, both included. */
   inward: async (a: RegisterArgs): Promise<StockRegisterLine[]> =>
     ((await ok(client.rpc("stock_inward_register", { p_from: a.from, p_to: a.to, p_store_id: a.storeId ?? undefined, p_product_id: a.productId ?? undefined }))) ?? []) as unknown as StockRegisterLine[],

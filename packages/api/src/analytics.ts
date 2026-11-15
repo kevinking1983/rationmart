@@ -2,7 +2,16 @@ import type { Json } from "@ration/shared";
 
 import type { Client } from "./client";
 
-export type AnalyticsEventName = "search" | "product_view" | "add_to_cart" | "remove_from_cart" | "checkout_view" | "checkout_error";
+export type AnalyticsEventName =
+  | "app_open"
+  | "search"
+  | "product_view"
+  | "add_to_cart"
+  | "remove_from_cart"
+  | "checkout_view"
+  | "checkout_started"
+  | "checkout_error"
+  | "order_placed";
 
 export interface AnalyticsEvent {
   event: AnalyticsEventName;
@@ -17,16 +26,17 @@ export interface AnalyticsEvent {
   available?: number | null;
   /** cart: units after the change; checkout: lines in the cart. */
   quantity?: number | null;
-  /** Small extras (checkout_view: the cart lines; checkout_error: the code). */
+  /** Small extras (checkout_view: the cart lines; checkout_error: the code; order_placed: the order id). */
   payload?: Record<string, unknown> | null;
 }
 
 const newSessionId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 /**
- * What shoppers search, see and put in their cart, for the "Unmet customer demand" report and
- * later forecasting. Events are queued and sent in batches; failures are dropped silently, so
- * logging never gets in a shopper's way. Nothing here decides anything.
+ * What shoppers search, see and put in their cart, for the "Unmet customer demand" and "Usage"
+ * reports and later forecasting. One instance is one visit (a session, from the app or site
+ * opening). Events are queued and sent in batches; failures are dropped silently, so logging never
+ * gets in a shopper's way. Nothing here decides anything.
  */
 export const createAnalytics = (client: Client, app: "app" | "web") => {
   const session = newSessionId();
