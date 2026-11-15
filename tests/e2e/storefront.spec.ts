@@ -140,6 +140,9 @@ test("customer gets help with a delivered order and sees the ticket", async ({ p
   await page.getByLabel("An item is missing").check();
   await page.getByRole("checkbox").first().check();
   await page.getByPlaceholder(/For example/).fill("One packet was not in the bag.");
+  // Every problem with items needs a photo (0070), a missing item too: a 1x1 PNG stands in for it.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.setInputFiles("#photos", { name: "what-arrived.png", mimeType: "image/png", buffer: png });
   await page.getByRole("button", { name: "Send to RATION support" }).click();
   await page.waitForURL(/\/help\/[0-9a-f-]{36}/, { timeout: 60_000 });
   await expect(page.getByText(/#RTT\d{2}-\d{7}/)).toBeVisible();
