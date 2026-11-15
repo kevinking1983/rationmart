@@ -19,7 +19,7 @@ const pages = (legalName: string): Record<string, { title: string; body: string[
     title: "Privacy policy",
     body: [
       "We collect your phone number to log you in, your addresses and location to deliver, and your order history to serve you better.",
-      "To improve what we stock and how the app works, we record what you search for, the products you view and what you add to or remove from your cart. We use this only for RATION's own service and keep it for up to 13 months.",
+      "To improve what we stock and how the app works, we record when you open the app or website, what you search for, the products you view, what you add to or remove from your cart, and whether checkout went through. We use this only for RATION's own service and keep it for up to 13 months.",
       "We use your past orders to suggest your usual items in the cart and in your monthly ration plan. You can turn this off in What RATION remembers.",
       "If you choose to use \"Shopping list to cart\" and RATION's AI is switched on, the list you type or photograph is read by an AI model on RATION's own computer or by our AI provider (Google Gemini; later possibly Anthropic), only to suggest matching items. Your name, phone number and address are not sent, the photo is not kept unless you send it to the store as a photo order, and you decide what goes in your cart. RATION's AI only suggests; people make every decision.",
       "Online payments are processed by Cashfree Payments (or Razorpay as a backup). We never see or store your card number, UPI PIN or bank credentials.",

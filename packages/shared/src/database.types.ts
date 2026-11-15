@@ -1451,6 +1451,9 @@ isOneToOne: false
 "admin_failed_deliveries":
 { Args: { "p_from": string; "p_to": string; "p_store_id"?: string }; Returns: Json
                            },
+"admin_usage_report":
+{ Args: { "p_from": string; "p_to": string; "p_store_id"?: string; "p_channel"?: string }; Returns: Json
+                           },
 "admin_demand_forecast":
 { Args: { "p_store_id": string; "p_product_id"?: string }; Returns: Json
                            },

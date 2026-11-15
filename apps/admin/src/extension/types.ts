@@ -13,7 +13,7 @@
 // Nothing of an extension shows until canUse says yes for the signed-in person; its service and the
 // database still check every request themselves.
 import type { ControlRoom, CustomerRow, DashboardStats, FailedDeliveriesReport, MarginReport, Profile, RegisterArgs, ReorderSuggestion, StockNetLine, StockRegisterLine } from "@ration/api";
-import type { ForecastReport } from "@ration/api";
+import type { ForecastReport, UsageArgs, UsageReport } from "@ration/api";
 import type { Tables } from "@ration/shared";
 import type { ComponentType } from "react";
 
@@ -74,6 +74,8 @@ export interface StatsReports {
   net: { args: RegisterArgs; result: StockNetLine[] };
   /** Reports > Forecast (admin_demand_forecast; core report_demand_forecast_report_core with p_exclude / p_only). */
   forecast: { args: { storeId: string; productId: string | null }; result: ForecastReport };
+  /** Reports > Usage (admin_usage_report; core report_usage_core with p_exclude / p_only): visits follow their orders. */
+  usage: { args: UsageArgs; result: UsageReport };
 }
 
 export type StatsReport = keyof StatsReports;

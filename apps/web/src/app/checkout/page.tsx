@@ -124,6 +124,8 @@ export default function CheckoutPage() {
       if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       const method: PaymentMethod = pay;
+      // Place order pressed: the Usage report's "started checkout" step.
+      analytics.track({ event: "checkout_started", section, store_id: store.id, quantity: lines.length });
       const result: PlaceOrderResult = await ordersApi.place(
         { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note: note.trim() || null, expected_total: payable, slot_start: twoDay ? slot : null, section },
         key.current,
@@ -140,13 +142,17 @@ export default function CheckoutPage() {
       return { orderId: result.order_id, paid: true };
     },
     onSuccess: ({ orderId, paid }) => {
+      // The Usage report's last step; sent now, as the page changes next.
+      analytics.track({ event: "order_placed", section, store_id: store?.id ?? null, payload: { order_id: orderId } });
+      void analytics.flush();
       clear();
       void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
       void useAuth.getState().refreshProfile();
       router.replace(`/account/orders/${orderId}?${paid ? "placed=1" : "checking=1"}`);
     },
     onError: (e) => {
-      analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof OrderError ? e.code : "other" } });
+      // A payment that failed has its own code, so the Usage report can count failed payments.
+      analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof PaymentFailedError ? "PAYMENT_FAILED" : e instanceof OrderError ? e.code : "other" } });
       setError(e instanceof PaymentFailedError ? PAYMENT_FAILED_MESSAGE : describeOrderError(e));
       const total = priceChangedTotal(e);
       if (total !== null) {

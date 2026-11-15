@@ -123,6 +123,8 @@ export default function CartScreen() {
       if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       const method: PaymentMethod = pay;
+      // Place order pressed: the Usage report's "started checkout" step.
+      analytics.track({ event: "checkout_started", section, store_id: store.id, quantity: lines.length });
       const result: PlaceOrderResult = await ordersApi.place(
         {
           store_id: store.id,
@@ -149,6 +151,9 @@ export default function CartScreen() {
       return { orderId: result.order_id, paid: true };
     },
     onSuccess: ({ orderId, paid }) => {
+      // The Usage report's last step; sent now, as the page changes next.
+      analytics.track({ event: "order_placed", section, store_id: store?.id ?? null, payload: { order_id: orderId } });
+      void analytics.flush();
       clear();
       void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
       void useAuth.getState().refreshProfile();
@@ -158,7 +163,8 @@ export default function CartScreen() {
       }
     },
     onError: (e) => {
-      analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof OrderError ? e.code : "other" } });
+      // A payment that failed has its own code, so the Usage report can count failed payments.
+      analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof PaymentFailedError ? "PAYMENT_FAILED" : e instanceof OrderError ? e.code : "other" } });
       const message = e instanceof PaymentFailedError ? PAYMENT_FAILED_MESSAGE : coerceOrderError(e);
       setError(message);
       const total = priceChangedTotal(e);

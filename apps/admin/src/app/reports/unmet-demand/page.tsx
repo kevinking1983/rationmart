@@ -19,7 +19,8 @@ const ERROR_LABEL: Record<string, string> = {
   ADDRESS_NOT_SERVICEABLE: "Address not served",
   COUPON_INVALID: "Coupon not valid",
   NOT_ORDERABLE: "An item cannot be ordered yet",
-  other: "Other (payment cancelled, connection)",
+  PAYMENT_FAILED: "Payment failed",
+  other: "Other (cancelled, connection)",
 };
 
 /** What customers wanted but could not buy: the basis for buying, listing and expansion decisions. */
