@@ -281,8 +281,11 @@ Recorded from the customer app and website (no AI; nothing here decides anything
 
 - **`analytics_events`**: searches (the query the shopper settled on, how many products were found
   and how many in stock), product views (with the units available), cart additions and removals,
-  carts opened and checkout errors. Written only through `log_events`, read only by admins, kept 400
-  days (`purge_housekeeping`). The privacy policy says so.
+  carts opened and checkout errors; since 0080 also opening the app or site (`app_open`), pressing
+  Place order (`checkout_started`), a failed payment (`checkout_error` with `PAYMENT_FAILED`) and the
+  order placed (`order_placed`, with its order id; kept only for the caller's own order). Written
+  only through `log_events`, read only by admins, kept 400 days (`purge_housekeeping`). The privacy
+  policy says so.
 - **`stock_outages`**: when each listed item was out of stock at each location (dark stores,
   godowns, and shops accepted at once when in stock), so low sales can be told apart from no stock.
 - **Costs**: `inventory_costs` keeps each item's last goods-received cost per location (enter the
@@ -291,6 +294,13 @@ Recorded from the customer app and website (no AI; nothing here decides anything
 - **Business Console > Reports > Unmet customer demand**: searches that found nothing (or nothing
   in stock), items viewed while out of stock and how long they were out, carts opened without an
   order within two hours, why checkouts failed, and waitlist requests, by period and location.
+- **Business Console > Reports > Usage and returning customers** (0080, plain report, no AI): the
+  funnel by visit (one app or browser session): opened > viewed or searched > added to cart > started
+  checkout > ordered, with where visits stop, failed checkouts (failed payments), carts left, by
+  channel (app, website, B2B) and by day; and returning customers by the week of their first order
+  (how many ordered again 1 to 8 weeks later). Dates, location and channel filters. Counted by visit
+  and account; no phones or addresses. Console 2's real-numbers filter applies (a visit follows the
+  orders it placed).
 
 ## 13. Store accuracy: batches, expiry, recalls, racks, barcodes
 
