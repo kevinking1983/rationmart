@@ -57,7 +57,9 @@ declare
   v_n integer;
   v_res jsonb;
   v_id uuid;
-  v_msg text;
+  v_t uuid;
+  v_ap uuid;
+  v_agent uuid := (select id from public.profiles where phone = '919999900096');
 begin
   if v_admin is null or v_user is null or v_addr is null or v_store is null or v_cat is null then
     raise exception 'test data missing (run after smoke.sql)';
@@ -202,10 +204,26 @@ begin
     raise exception 'cancelling should release the basin and the sizes';
   end if;
 
+  -- A failed delivery, goods lost on the way: the held 1 kg leaves the basin on a delivery_lost line
+  v_o2 := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_kg, 'quantity', 1)), 'cod')->>'order_id')::uuid;
+  perform public.advance_order(v_o2, 'picked_up', v_admin, null);
+  insert into public.support_tickets (ticket_number, user_id, order_id, category, first_response_due)
+  values ('TEST-SZ-FD', v_user, v_o2, 'other', now() + interval '1 hour') returning id into v_t;
+  perform set_config('request.jwt.claim.sub', v_agent::text, true);
+  v_ap := (public.support_request_failed_delivery(v_t, 'problem_on_the_way', 'lost', 'Bag lost')->>'approval_id')::uuid;
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  perform public.support_decide_approval(v_ap, true);
+  if (select quantity || '/' || reserved from public.inventory where store_id = v_store and product_id = v_basin) <> '2500/0'
+     or (select count(*) from public.stock_movements where store_id = v_store and product_id = v_basin and kind = 'delivery_lost'
+           and quantity = -1000 and size_product_id = v_kg and size_quantity = -1 and ticket_id = v_t) <> 1
+     or jsonb_array_length((select details->'movement_ids' from public.support_approvals where id = v_ap)) <> 1 then
+    raise exception 'lost loose goods should leave the basin: basin %', (select quantity || '/' || reserved from public.inventory where store_id = v_store and product_id = v_basin);
+  end if;
+
   -- Intake through a size goes to the basin at the cost per gram; counting a size is refused
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   v_n := public.staff_record_stock(v_store, v_kg, 'intake', 2, 'sizes test', 'BILL-S3', 9000);
-  if v_n <> 5 or (select quantity from public.inventory where store_id = v_store and product_id = v_basin) <> 5500 then
+  if v_n <> 4 or (select quantity from public.inventory where store_id = v_store and product_id = v_basin) <> 4500 then
     raise exception 'intake of 2 x 1 kg should add 2000 g (answer %)', v_n;
   end if;
   if (select unit_cost || '/' || size_quantity from public.stock_movements where store_id = v_store and product_id = v_basin and reference = 'BILL-S3') <> '9/2' then
