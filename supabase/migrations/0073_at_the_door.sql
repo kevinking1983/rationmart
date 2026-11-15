@@ -247,7 +247,8 @@ returns boolean language sql stable security definer set search_path = public as
     from public.door_rules r where r.id;
 $$;
 
--- The order's code, made the first time it is asked for.
+-- The order's code, made the first time it is asked for. Drawn from gen_random_uuid() (a strong random source),
+-- not random(), so codes cannot be predicted from earlier ones.
 create or replace function core.door_code(p_order_id uuid)
 returns text language plpgsql security definer set search_path = public as $$
 declare
@@ -255,7 +256,7 @@ declare
 begin
   select code into v from public.order_delivery_codes where order_id = p_order_id;
   if v is null then
-    insert into public.order_delivery_codes (order_id, code) values (p_order_id, lpad((floor(random() * 10000))::int::text, 4, '0'))
+    insert into public.order_delivery_codes (order_id, code) values (p_order_id, lpad(((('x' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8))::bit(32)::bigint) % 10000)::text, 4, '0'))
     on conflict (order_id) do nothing;
     select code into v from public.order_delivery_codes where order_id = p_order_id;
   end if;
