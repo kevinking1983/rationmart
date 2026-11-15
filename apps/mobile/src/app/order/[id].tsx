@@ -6,12 +6,12 @@ import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { BillSummary } from "@/components/checkout/BillSummary";
 import { OptionCard } from "@/components/checkout/OptionCard";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { DeliveryEstimate } from "@/components/orders/DeliveryEstimate";
 import { DoorCode } from "@/components/orders/DoorCode";
 import { MapOrFallback } from "@/components/orders/MapOrFallback";
+import { OrderBill } from "@/components/orders/OrderBill";
 import { PenaltyNote } from "@/components/orders/PenaltyNote";
 import { RateItem } from "@/components/orders/RateItem";
 import { isActive, STATUS_LABEL, STATUS_STEPS, stepIndex } from "@/components/orders/status";
@@ -19,7 +19,7 @@ import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { b2bApi } from "@/lib/api/b2b";
 import { useMyDues } from "@/lib/api/door";
-import { coerceOrderError, ordersApi, type Order, type OrderItem } from "@/lib/api/orders";
+import { coerceOrderError, ordersApi, type OrderItem } from "@/lib/api/orders";
 import { isOpenTicket, isPendingOrder, TICKET_STATUS_CUSTOMER, useSupportTickets } from "@/lib/api/support";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
@@ -28,23 +28,9 @@ import { useAuth } from "@/stores/auth";
 import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, formatSlot, settlePayment } from "@ration/api";
-import { formatInr, type Bill } from "@ration/shared";
+import { formatInr } from "@ration/shared";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { goBack } from "@/lib/nav";
-
-const toBill = (o: Order): Bill => ({
-  subtotal: o.subtotal,
-  mrp_total: o.order_items.reduce((n, i) => n + i.mrp * i.quantity, 0),
-  item_savings: o.order_items.reduce((n, i) => n + (i.mrp - i.unit_price) * i.quantity, 0),
-  discount: o.discount,
-  delivery_fee: o.delivery_fee,
-  small_order_fee: 0,
-  handling_fee: o.handling_fee,
-  tip: o.tip,
-  total: o.total,
-  coupon_code: o.coupon_code,
-  coupon_error: null,
-});
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
@@ -326,10 +312,7 @@ export default function OrderScreen() {
             ))}
           </View>
 
-          <BillSummary bill={toBill(o)} />
-          <Typography variant="caption" tone="muted" style={{ marginTop: spacing.sm }}>
-            {reviewing ? "Pay" : "Paid"} via {o.payment_method === "cod" ? "cash on delivery" : o.payment_method === "ration_wallet" ? "RATION wallet" : "online payment"}
-          </Typography>
+          <OrderBill orderId={o.id} />
 
           <Button title="Reorder these items" variant="primary" fullWidth onPress={reorder} style={{ marginTop: spacing.xl }} />
           {openTickets.map((t) => (

@@ -172,6 +172,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/books.sql
       - name: Sizes under one product and loose stock from a basin (leeway, holds in grams, short picks, propose, OK and Split)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/sizes.sql
+      - name: The bill for every order (items, fees, payments, refunds and net paid, GST by rate as the sales register, who reads it)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/bills.sql
 
   e2e:
     name: End-to-end on the open-source stack

@@ -8,6 +8,7 @@ import { Fragment, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
 import { OrderDoorCard } from "@/components/door";
+import { OrderBillCard } from "@/components/order-bill";
 import { PackerAssistant } from "@/components/packer-assistant";
 import { SubstitutePanel, prefText } from "@/components/substitute";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
@@ -147,14 +148,8 @@ export default function AdminOrderPage() {
             </div>
           ) : null}
           {packing ? <p className="mt-2 text-xs text-muted">If an item is out of stock, the customer chose: <b>{prefText(o.substitution_pref as never)}</b>.</p> : null}
-          <div className="mt-2 space-y-1 border-t border-divider pt-2 text-sm">
-            <p className="flex justify-between text-muted"><span>Subtotal</span><span>{formatInr(o.subtotal)}</span></p>
-            {o.discount > 0 ? <p className="flex justify-between text-muted"><span>Discount {o.coupon_code ?? ""}</span><span>-{formatInr(o.discount)}</span></p> : null}
-            <p className="flex justify-between text-muted"><span>Delivery + handling</span><span>{formatInr(o.delivery_fee + o.handling_fee)}</span></p>
-            {o.tip > 0 ? <p className="flex justify-between text-muted"><span>Tip</span><span>{formatInr(o.tip)}</span></p> : null}
-            <p className="flex justify-between font-bold"><span>Total ({o.payment_method})</span><span>{formatInr(o.total)}</span></p>
-          </div>
         </Card>
+        <OrderBillCard orderId={id} />
         <Card title="Timeline">
           <ol className="space-y-1 text-sm">
             {(o.order_events as { id: string; status: string; note: string | null; created_at: string }[]).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((e) => (
