@@ -97,6 +97,14 @@ export interface ConsoleExtension {
   canUse?: (profile: Profile) => boolean | Promise<boolean>;
   /** Groups of links in the admin menu (admin view only). */
   nav?: readonly ExtensionNavGroup[];
+  /**
+   * The whole menu of an accountant (the company's CA, role accountant): they see only these
+   * pages, which must be under /x/books, and land on the first. Without it (or without the
+   * extension) an accountant sees only a note that the Books are elsewhere.
+   */
+  accountantNav?: readonly ExtensionNavGroup[];
+  /** On the dashboard (the home page), above the tiles: a short note for the person (e.g. a reminder). */
+  HomeBanner?: ComponentType;
   /** Pages by key, shown at /x/<key>. */
   pages?: Readonly<Record<string, ExtensionPage>>;
   /** On an order's page, under its actions. */

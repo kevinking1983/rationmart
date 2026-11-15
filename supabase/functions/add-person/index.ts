@@ -1,5 +1,5 @@
 /**
- * POST /add-person  Body: { phone, name?, role, store_id?, member_role? }
+ * POST /add-person  Body: { phone, name?, role, store_id?, member_role? } (role may be "accountant": the CA, Books only)
  * The company owner adds a person (admin_add_person allows only the owner): creates their phone
  * login if needed and sets their role, name, invite and (retailer or store staff) location. A B2B
  * shop's owner or staff may add delivery partners to their own shop (role "rider" with store_id),
@@ -11,7 +11,7 @@
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 
-const ROLES = ["customer", "rider", "store_staff", "support", "partner", "admin"];
+const ROLES = ["customer", "rider", "store_staff", "support", "partner", "admin", "accountant"];
 
 Deno.serve(async (req) => {
   const options = handleOptions(req);

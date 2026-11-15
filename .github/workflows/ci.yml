@@ -149,6 +149,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/two-day.sql
       - name: 10-minute trips and riders doing both (grouping, rider types, no clashes with 2-day pickups)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rider-trips.sql
+      - name: The CA's Books, the accountant role, the Company page and month filed (0075)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/books.sql
 
   e2e:
     name: End-to-end on the open-source stack

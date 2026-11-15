@@ -38,6 +38,8 @@ import {
   startExtensionService,
   stopExtensionServices,
   waitForExtensionConsole,
+  openPrivateExtension,
+  closePrivateExtension,
 } from "./extension.mjs";
 import { check, dockerUp, ensureDocker, fail, isWindows, logFile, say, startProcess, stopProcess, waitFor, windowTitle, withBusy } from "./procs.mjs";
 import { roadMapCommand, roadMapSettings, startRoadMap, stopRoadMap } from "./osrm.mjs";
@@ -129,7 +131,8 @@ export const start = async (sys, { build = false } = {}) => {
     fail(`not ready.${webUp ? "" : `\n  The website did not start: see ${where("web")}.`}${consoleUp ? "" : `\n  The ${profile.labels.console} did not start: see ${where("console")}.`}`);
   }
   console.log("ready");
-  await waitForExtensionConsole(sys);
+  // Opt-in: the extension's own Console also on the private Tailscale network (never the internet).
+  if (await waitForExtensionConsole(sys)) openPrivateExtension(sys);
   await profile.hooks.started?.(sys);
   printSummary(sys);
 };
@@ -159,6 +162,7 @@ export const stop = async (sys) => {
   fs.writeFileSync(profile.files.stopped, new Date().toISOString());
   await profile.hooks.beforeStop?.(sys);
   sys.tunnel.close();
+  closePrivateExtension(sys);
   // The Consoles (a console extension's own too) and the website, then edge functions and tunnel.
   stopApps(sys);
   for (const name of ["functions", "tunnel"]) stopProcess(profile, name);

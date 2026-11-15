@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { Badge, Card, Spinner, fmtTime } from "@/components/ui";
-import { ExtensionStatsFilter, useStatsSource } from "@/extension";
+import { ExtensionHomeBanner, ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, qk, reports } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { STATUS_LABEL } from "@ration/api";
@@ -36,6 +36,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">Dashboard</h1><ExtensionStatsFilter report="dashboard" /></div>
+      <ExtensionHomeBanner />
       {stats.isLoading ? <Spinner /> : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           {tiles.map(([l, v]) => <div key={l} className="rounded-card border border-border bg-surface p-4"><p className="text-xs uppercase tracking-wide text-muted">{l}</p><p className="mt-1 text-2xl font-bold">{v}</p></div>)}

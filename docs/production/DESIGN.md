@@ -175,8 +175,11 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
   `PeopleTools` (above the People list and at the end of each row), `StatsFilter` (dashboard and
   reports) with `useStatsSource` (while the filter is on, the dashboard, margin, control-room and
   reorder pages load their numbers from the extension, in the public functions' shapes),
-  `canUse(profile)` (nothing shows until it says yes) and an optional `name`. `src/extension/index.tsx`
-  is the Console's side: `useExtension()` and the places the pages show.
+  `canUse(profile)` (nothing shows until it says yes) and an optional `name`; `accountantNav` (the
+  whole menu of the company's accountant, role `accountant`: they reach only those pages, under
+  `/x/books`, and the Console without the extension tells them the Books are in Console 2) and
+  `HomeBanner` (on the dashboard). `src/extension/index.tsx` is the Console's side: `useExtension()`
+  and the places the pages show.
 - Console 1 build: no extension. Console 2 build: `CONSOLE_EXTENSION=owner/console`,
   `CONSOLE_EXTENSION_API=http://127.0.0.1:3501`, `NEXT_DIST_DIR=.next-console2`.
 - Owner-only pages and components move out of this repository into the extension.

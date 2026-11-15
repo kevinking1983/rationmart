@@ -6,10 +6,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { extensionName, extensionNav, useExtension } from "@/extension";
+import { accountantHome, extensionAccountantNav, extensionName, extensionNav, useExtension } from "@/extension";
 import { admin, desk, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
-import { VIEW_AS_LABEL, homeFor, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
+import { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
 
 import { TwoStepLogin } from "./two-step";
 import { Button, Spinner } from "./ui";
@@ -101,6 +101,7 @@ const ADMIN_NAV: NavGroup[] = [
   {
     title: "Admin",
     items: [
+      ["/company", "Company"],
       ["/ai", "AI features"],
       ["/rules", "Words, plan and freshness"],
       ["/settings", "Settings"],
@@ -218,25 +219,28 @@ function Gate({ children }: { children: React.ReactNode }) {
   const { shops } = useMyShops();
   const extension = useExtension();
   // Admins work in any role's console ("View as"), across every location; in "Admin" they see everything.
-  // An admin's Console waits for the second step (two-step login, 0067): the database refuses
-  // admin work until then anyway.
-  const twoStepDone = !isAdmin(profile) || twoStep === "ok";
+  // An admin's (and an accountant's) Console waits for the second step (two-step login, 0067,
+  // 0075): the database refuses their work until then anyway.
+  const twoStepDone = !(isAdmin(profile) || isAccountant(profile)) || twoStep === "ok";
   const adminUser = isAdmin(profile) && twoStepDone;
   const adminView: ViewAs = adminUser ? viewAs : "admin";
   // Partners work only in /partner; staff never do (the database ties that area to a shop's members).
   // Support agents work in /support and may read orders; only support agents and admins open /support.
   const area = adminUser
     ? (adminView === "partner" ? "partner" : adminView === "support" ? "support" : "console")
-    : isPartner(profile) ? "partner" : isStaff(profile) ? "console" : isSupport(profile) ? "support" : null;
+    : isPartner(profile) ? "partner" : isStaff(profile) ? "console" : isSupport(profile) ? "support" : isAccountant(profile) ? "books" : null;
   const inPartnerArea = pathname === "/partner" || pathname.startsWith("/partner/");
   const inSupport = pathname === "/support" || pathname.startsWith("/support/");
   const readsOrders = /^\/orders\/[^/]+$/.test(pathname);
+  // The accountant (the company's CA): only the Books, which Console 2 brings (read and download).
+  const inBooks = pathname === "/x/books" || pathname.startsWith("/x/books/");
   const allowed =
     adminUser && adminView === "admin" ? true
     : area === "partner" ? inPartnerArea
       : area === "console" ? !inPartnerArea && STAFF_PATHS.test(pathname)
         : area === "support" ? (inSupport && pathname !== "/support/approvals" && pathname !== "/support/agents") || readsOrders || pathname === "/assistant"
-          : true;
+          : area === "books" ? inBooks
+            : true;
   const misplaced = status === "signed_in" && twoStepDone && !allowed;
   const pending = useQuery({ queryKey: qk.supportApprovals("pending"), queryFn: () => desk.approvals("pending"), enabled: status === "signed_in" && adminUser, refetchInterval: 30_000 });
   // Support agents (and admins working as one) are online while the console is open: the heartbeat
@@ -260,7 +264,7 @@ function Gate({ children }: { children: React.ReactNode }) {
     if (!on) await desk.goOffline().catch(() => undefined);
     setAutoTickets(on);
   };
-  const home = adminUser ? ({ admin: "/", staff: "/", support: "/support", partner: "/partner/dashboard" } as const)[adminView] : homeFor(profile);
+  const home = adminUser ? ({ admin: "/", staff: "/", support: "/support", partner: "/partner/dashboard" } as const)[adminView] : area === "books" ? accountantHome : homeFor(profile);
   const switchView = async (v: ViewAs) => {
     if (adminView === "support" && v !== "support") await desk.goOffline().catch(() => undefined);
     setViewAs(v);
@@ -281,6 +285,19 @@ function Gate({ children }: { children: React.ReactNode }) {
   if (status === "loading") return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
   if (status === "signed_out") return null;
   if (!twoStepDone) return <TwoStepLogin />;
+  if (area === "books" && !extension.on) {
+    if (extension.checking) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
+    return (
+      <Centered title="The Books are in Console 2">
+        <p className="mt-2 max-w-md text-muted">
+          {extension.failed
+            ? "The Books are not answering right now. This page tries again shortly."
+            : `This account (${profile?.phone}) is the company's accountant: it reads and downloads the Books, which open only in Console 2 on the company's private network. Ask the owner for its address.`}
+        </p>
+        <Button className="mt-4" variant="secondary" onClick={() => logOut()}>Log out</Button>
+      </Centered>
+    );
+  }
   if (misplaced) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
   if (!area) {
     return (
@@ -313,12 +330,12 @@ function Gate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const nav = area === "partner" ? PARTNER_NAV : area === "support" ? SUPPORT_NAV : adminView === "admin" && adminUser ? (extension.on ? ADMIN_NAV_WITH_EXTENSION : ADMIN_NAV) : STAFF_NAV;
+  const nav = area === "books" ? (extensionAccountantNav as NavGroup[]) : area === "partner" ? PARTNER_NAV : area === "support" ? SUPPORT_NAV : adminView === "admin" && adminUser ? (extension.on ? ADMIN_NAV_WITH_EXTENSION : ADMIN_NAV) : STAFF_NAV;
   const badges: Record<string, number> = { "/support/approvals": pending.data?.length ?? 0 };
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-56 shrink-0 flex-col bg-primary-dark text-ivory md:flex">
-        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><Image src="/logo-mark.png" alt="" width={32} height={32} className="mr-2 inline-block h-8 w-8 align-middle" />RATION {area === "partner" ? "Partner" : area === "support" ? "Support" : "Admin"}{extension.on && extensionName ? <span className="ml-2 rounded bg-accent px-1.5 py-0.5 align-middle text-xs font-bold text-ink">{extensionName}</span> : null}</div>
+        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><Image src="/logo-mark.png" alt="" width={32} height={32} className="mr-2 inline-block h-8 w-8 align-middle" />RATION {area === "partner" ? "Partner" : area === "support" ? "Support" : area === "books" ? "Books" : "Admin"}{extension.on && extensionName ? <span className="ml-2 rounded bg-accent px-1.5 py-0.5 align-middle text-xs font-bold text-ink">{extensionName}</span> : null}</div>
         <nav className="flex-1 space-y-0.5 px-3">
           {nav.map((g) => (
             <div key={g.title ?? "main"} className={g.title ? "pt-4" : ""}>
@@ -375,7 +392,7 @@ function Gate({ children }: { children: React.ReactNode }) {
               </Button>
             </div>
           ) : null}
-          {area !== "support" && !(adminUser && area === "partner") ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner" || (adminUser && inPartnerArea)} /></div> : null}
+          {area !== "support" && area !== "books" && !(adminUser && area === "partner") ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner" || (adminUser && inPartnerArea)} /></div> : null}
           {hiddenInSupport ? (
             <div className="ml-auto flex items-center gap-2 text-xs">
               <span className="rounded-full bg-surface-muted px-2 py-0.5 font-semibold text-muted" title="Agents and the desk see you as offline; no tickets are handed to you">Offline (hidden)</span>

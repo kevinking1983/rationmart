@@ -306,7 +306,7 @@ export interface RiderRow {
   phone: string | null;
 }
 
-export type PersonRole = "customer" | "rider" | "store_staff" | "support" | "partner" | "admin";
+export type PersonRole = "customer" | "rider" | "store_staff" | "support" | "partner" | "admin" | "accountant";
 
 export interface AddPersonInput {
   phone: string;

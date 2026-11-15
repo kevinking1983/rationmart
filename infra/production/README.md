@@ -95,6 +95,26 @@ Funnel ports (443, 8443, 10000) are not touched.
 - Later, to open Console 1 on the internet with a second lock instead (Cloudflare Access): see the
   TODO, "Think about it later". It needs `cloudflare-setup --public-console` and the Access rule.
 
+### Console 2 on your private Tailscale network (optional: for you and your CA)
+
+Console 2 (the owner's Console, with the Books) is never on the internet. By default it answers on
+this computer only (`http://127.0.0.1:3500`). To reach it from your own laptop or phone, or to let
+your CA (chartered accountant) read and download the Books:
+
+1. In `production.env` set `PROD_CONSOLE2_ACCESS=tailscale`, then `npm run prod -- start`. The start
+   puts Console 2 on this PC's Tailscale name with Tailscale Serve (not Funnel), port 9444:
+   `https://<this PC's Tailscale name>:9444` (the start's summary prints it); the stop takes it away.
+   This computer's own Tailscale must be installed and logged in.
+2. **Your CA:** in login.tailscale.com > **Users** > **Invite**, add the CA's email; they install
+   Tailscale on their laptop and accept. (To limit them to Console 2 only, add an access rule in
+   login.tailscale.com > **Access controls** allowing their account only `<this PC>:9444`.)
+3. In Console 2 > People (owner only), add the CA's phone number with the role **Accountant (CA)**.
+   At their first login they set up an authenticator app (two-step login, like admins); after that
+   they see only the Books (read and download, nothing else).
+4. Until then, download the month's **CA pack** in Console 2 > Books and send it to your CA.
+
+Remove the CA's device in login.tailscale.com and their role in People when they stop working for you.
+
 ### Cloudflare settings (once, in dash.cloudflare.com > rationmart.in; free, no card)
 
 1. **www to the plain address:** **Rules** > **Redirect Rules** > **Create rule** > template
