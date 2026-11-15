@@ -170,6 +170,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/lens.sql
       - name: The CA's Books, the accountant role, the Company page and month filed (0075)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/books.sql
+      - name: Sizes under one product and loose stock from a basin (leeway, holds in grams, short picks, propose, OK and Split)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/sizes.sql
 
   e2e:
     name: End-to-end on the open-source stack

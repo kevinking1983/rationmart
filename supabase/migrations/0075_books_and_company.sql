@@ -125,9 +125,10 @@ $$;
 -- ---------------------------------------------------------------------------
 alter table core.brands add column support_whatsapp text check (support_whatsapp is null or support_whatsapp ~ '^[0-9]{10,13}$');
 
--- Each store's FSSAI licence (14 digits) and when it expires.
+-- Each store's FSSAI licence (14 digits) and when it expires. The number may already be there
+-- (0072 added it for loose items' labels).
 alter table public.stores
-  add column fssai_number text check (fssai_number is null or fssai_number ~ '^[0-9]{14}$'),
+  add column if not exists fssai_number text check (fssai_number is null or fssai_number ~ '^[0-9]{14}$'),
   add column fssai_valid_to date;
 
 -- Cashfree is the main gateway (0065): its merchant account goes here too. Identifiers only.

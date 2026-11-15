@@ -859,6 +859,7 @@ declare
   v_ids jsonb := '[]'::jsonb;
   v_id uuid;
   v_have integer;
+  v_size record;  -- a loose size draws on its basin (0072)
   v_rows jsonb;
   r record;
   v_pen jsonb;
@@ -938,13 +939,20 @@ begin
       if r.sold > 0 then
         -- The goods left stock as sold; they were lost instead.
         update public.stock_movements set kind = 'delivery_lost', ticket_id = v_ticket.id, note = 'Lost · ' || v_note
-         where reference = v_order.order_number and store_id = v_order.store_id and product_id = r.product_id and kind = 'sale';
+         where reference = v_order.order_number and store_id = v_order.store_id
+           and (product_id = r.product_id or size_product_id = r.product_id) and kind = 'sale';
         select v_ids || coalesce(jsonb_agg(to_jsonb(id::text)), '[]'::jsonb) into v_ids from public.stock_movements
-         where reference = v_order.order_number and store_id = v_order.store_id and product_id = r.product_id and kind = 'delivery_lost';
+         where reference = v_order.order_number and store_id = v_order.store_id
+           and (product_id = r.product_id or size_product_id = r.product_id) and kind = 'delivery_lost';
       end if;
       if r.ordered > r.sold then
         -- Only held for the order: the goods leave stock now, as lost.
-        select quantity into v_have from public.inventory where store_id = v_order.store_id and product_id = r.product_id;
+        select * into v_size from public.loose_size_of(r.product_id);
+        if v_size.group_id is not null then
+          select quantity / v_size.amount into v_have from public.inventory where store_id = v_order.store_id and product_id = v_size.basin_product_id;
+        else
+          select quantity into v_have from public.inventory where store_id = v_order.store_id and product_id = r.product_id;
+        end if;
         if least(r.ordered - r.sold, coalesce(v_have, 0)) > 0 then
           v_id := public.ticket_stock_line(v_ticket.id, v_order.store_id, r.product_id, -least(r.ordered - r.sold, v_have), 'delivery_lost', v_order.order_number, 'Lost · ' || v_note);
           v_ids := v_ids || to_jsonb(v_id::text);

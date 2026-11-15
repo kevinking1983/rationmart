@@ -114,6 +114,8 @@ export default function AdminOrderPage() {
                   <span className={i.quantity === 0 ? "text-muted line-through" : ""}>
                     {packing && bins.data?.get(i.product_id) ? <span className="mr-2 rounded bg-surface-muted px-1.5 font-mono text-xs">{bins.data.get(i.product_id)}</span> : null}
                     {i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span>
+                    {/* A loose size: packed for this order from the item's one basin. */}
+                    {packing && (i as { basin_amount?: number | null }).basin_amount ? <span className="ml-2 rounded bg-accent-tint px-1.5 text-xs font-semibold text-gold-text">Weigh {i.unit_label} from the basin{i.quantity > 1 ? `, ${i.quantity} packs` : ""}</span> : null}
                   </span>
                   {packing && canAct && i.quantity > 0 ? (
                     <span className="flex gap-2">

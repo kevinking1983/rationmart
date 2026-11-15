@@ -8,6 +8,8 @@ import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { AddButton } from "@/components/catalog/AddButton";
 import { NeverReplace } from "@/components/preferences/NeverReplace";
 import { ProductImage } from "@/components/catalog/ProductImage";
+import { ProductDetailsBlock, SizeRows } from "@/components/catalog/Sizes";
+import { hasSizes } from "@ration/api";
 import { discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -75,8 +77,14 @@ export default function ProductScreen() {
                 </View>
                 {discountPercent(p) > 0 ? <Typography variant="label" weight="bold" tone="success">{discountPercent(p)}% OFF · inclusive of all taxes</Typography> : <Typography variant="caption" tone="muted">Inclusive of all taxes</Typography>}
               </View>
-              <AddButton product={p} />
+              {hasSizes(p) ? null : <AddButton product={p} />}
             </View>
+            {hasSizes(p) ? (
+              <View style={styles.section} accessibilityLabel="Sizes">
+                <Typography variant="heading">Choose a size</Typography>
+                <SizeRows product={p} />
+              </View>
+            ) : null}
             {p.orderable === false ? <Typography variant="caption" tone="muted">We are getting this ready for delivery. It will be available to order soon.</Typography> : null}
             {isOutOfStock(p) ? <Typography variant="label" tone="danger">Out of stock at this store right now. Check back soon.</Typography> : null}
             {fresh.data ? (
@@ -99,6 +107,7 @@ export default function ProductScreen() {
                 <Typography variant="label" tone="muted">{p.is_veg ? "Vegetarian" : "Non-vegetarian"}</Typography>
               </View>
             ) : null}
+            <ProductDetailsBlock storeId={storeId} productId={p.id} />
             {p.description ? (
               <View style={styles.section}>
                 <Typography variant="heading">About this product</Typography>
