@@ -150,12 +150,19 @@ begin
 
   -- Customer not answering: one urgent ticket for support, the rider's note for agents only; the order is unchanged.
   perform set_config('request.jwt.claim.sub', v_rider::text, true);
+  -- At the door (0073): arrived at the pin, the calls logged and the wait over.
+  insert into public.rider_locations (rider_id, lat, lng)
+  select v_rider, (address_snapshot->>'lat')::float8, (address_snapshot->>'lng')::float8 from public.orders where id = v_order
+  on conflict (rider_id) do update set lat = excluded.lat, lng = excluded.lng, updated_at = now(), hold_until = null;
+  perform public.rider_arrived(v_order);
+  update public.order_door set arrived_at = now() - interval '20 minutes' where order_id = v_order;
+  perform public.rider_log_call(v_order) from generate_series(1, 7);
   v := public.rider_ask_failed_delivery(v_order, 3, 'Gate locked');
   if (v->>'existing')::boolean or (select priority || '/' || category || '/' || created_by::text from public.support_tickets where id = (v->>'ticket_id')::uuid)
        <> 'urgent/delivery_not_reached/' || v_rider::text then
     raise exception 'ticket wrong: %', v;
   end if;
-  if (select count(*) from public.support_messages where ticket_id = (v->>'ticket_id')::uuid and internal and body like '%called 3 times%Gate locked%') <> 1 then
+  if (select count(*) from public.support_messages where ticket_id = (v->>'ticket_id')::uuid and internal and body like '%7 calls since arriving%Gate locked%') <> 1 then
     raise exception 'rider note missing';
   end if;
   if (public.rider_ask_failed_delivery(v_order, 5, null)->>'existing')::boolean is not true then raise exception 'a second ticket was opened'; end if;

@@ -4,6 +4,7 @@
 |---|---|---|
 | `place-order` | user JWT | Transactional order placement; opens the gateway's order for online methods (Cashfree, or Razorpay as the backup) |
 | `pay-order` | user JWT | Pays for an order waiting for payment; reopens an open Cashfree checkout instead of making a second one |
+| `pay-dues` | user JWT | Dues (a penalty for a failed delivery the refund did not cover): opens or reopens the Cashfree checkout (`start`) and records what went through (`check`); Cashfree only |
 | `verify-payment` | user JWT | On return from checkout: Cashfree, asks Cashfree and records what went through (paid, pending, failed); Razorpay, verifies the checkout signature |
 | `payment-options` | user JWT | What checkout may offer, from the server's keys (online on or off, which gateway); never a key |
 | `cashfree-webhook` | Cashfree signature | Authoritative Cashfree payment and refund events; recorded only after they are handled |
@@ -11,7 +12,7 @@
 | `cancel-order` | user JWT | Once ordered is ordered: only closes the customer's own order whose online payment never completed at checkout (stock released); anything else is refused with ORDER_CANNOT_BE_CANCELLED |
 | `payments-worker` | service role key | Sends queued refunds to the gateway that took the money (Cashfree or Razorpay) with retries, and settles online orders left unpaid for 30 minutes; called by the database |
 | `send-sms` | hook secret | Supabase Auth Send-SMS hook delivering OTPs through MSG91 |
-| `notify-order` | service role key | Order status pushes to customers and assignment alerts to riders, called by the database |
+| `notify-order` | service role key | Order status pushes to customers (and "Your delivery partner is here" on arrival) and assignment alerts to riders, called by the database |
 | `ai-assist` | user JWT | The AI features (support reply drafts, shopping list to cart, supplier bill reader, ask your data, and the shopping assistant: what the customer wants as one intent with its slots, voice ordering, AI search, product photos). Suggestions only; tries the local model (Ollama), Gemini and Claude in each feature's order; runs as the database role `ai_service`, never with the service key |
 
 Secrets (set with `supabase secrets set`): `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` (`sandbox` or
@@ -22,7 +23,7 @@ Cashfree when its keys are set), `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZO
 `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`, and for `ai-assist` (all optional):
 `OLLAMA_URL`, `OLLAMA_IMAGES`, `GEMINI_API_KEY`, `GEMINI_PRICES`, `ANTHROPIC_API_KEY`.
 
-Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order payment-options add-person remove-person ai-assist` and
+Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order pay-dues payment-options add-person remove-person ai-assist` and
 `supabase functions deploy cashfree-webhook razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
 
 Order notifications: run this once in the SQL editor of each project. It stores both values in

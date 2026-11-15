@@ -10,12 +10,15 @@ import { BillSummary } from "@/components/checkout/BillSummary";
 import { OptionCard } from "@/components/checkout/OptionCard";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { DeliveryEstimate } from "@/components/orders/DeliveryEstimate";
+import { DoorCode } from "@/components/orders/DoorCode";
 import { MapOrFallback } from "@/components/orders/MapOrFallback";
+import { PenaltyNote } from "@/components/orders/PenaltyNote";
 import { RateItem } from "@/components/orders/RateItem";
 import { isActive, STATUS_LABEL, STATUS_STEPS, stepIndex } from "@/components/orders/status";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { b2bApi } from "@/lib/api/b2b";
+import { useMyDues } from "@/lib/api/door";
 import { coerceOrderError, ordersApi, type Order, type OrderItem } from "@/lib/api/orders";
 import { isOpenTicket, isPendingOrder, TICKET_STATUS_CUSTOMER, useSupportTickets } from "@/lib/api/support";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
@@ -99,9 +102,11 @@ export default function OrderScreen() {
   const pay = useMutation({ mutationFn: payOnline, onSettled: refresh, onError: (e) => Alert.alert("Payment failed", coerceOrderError(e)) });
   // The shop's changes (or a bill built from a photo) wait for the customer to accept or decline.
   const [payBy, setPayBy] = useState<"cod" | "upi" | null>(null);
+  // Open dues turn cash on delivery off (0073): accepting a bill then switches it to online.
+  const codOff = !!useMyDues().data?.cod_blocked;
   const respond = useMutation({
     mutationFn: async (accept: boolean) => {
-      const status = await ordersApi.respond(id, accept, accept && payBy ? payBy : undefined);
+      const status = await ordersApi.respond(id, accept, accept ? (payBy ?? (codOff && order.data?.payment_method === "cod" ? "upi" : undefined)) : undefined);
       if (status === "pending_payment") await payOnline();
     },
     onSettled: refresh,
@@ -115,7 +120,7 @@ export default function OrderScreen() {
   const tickets = useSupportTickets(!!o && !isPendingOrder(o));
   const openTickets = (tickets.data ?? []).filter((t) => t.order_id === id && isOpenTicket(t));
   const reviewing = !!o && (o.status === "pending_payment" || o.status.startsWith("awaiting"));
-  const chosenPay = payBy ?? (o?.payment_method === "cod" ? "cod" : "upi");
+  const chosenPay = payBy ?? (o?.payment_method === "cod" && !codOff ? "cod" : "upi");
   const back = () => goBack("/(tabs)/orders");
   const insets = useSafeAreaInsets();
 
@@ -201,7 +206,7 @@ export default function OrderScreen() {
                 </Pressable>
               ) : null}
               <View style={styles.options}>
-                {(["cod", "upi"] as const).filter((m) => onlineOk || m === "cod").map((m) => (
+                {(["cod", "upi"] as const).filter((m) => (onlineOk || m === "cod") && !(m === "cod" && codOff)).map((m) => (
                   <OptionCard
                     key={m}
                     icon={m === "cod" ? "cash-outline" : "phone-portrait-outline"}
@@ -291,6 +296,9 @@ export default function OrderScreen() {
               </View>
             ) : null}
           </View>
+
+          {isActive(o.status) && !reviewing ? <DoorCode orderId={o.id} status={o.status} /> : null}
+          {o.status === "cancelled" ? <PenaltyNote orderId={o.id} /> : null}
 
           {isActive(o.status) && !reviewing ? (
             <MapOrFallback orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />

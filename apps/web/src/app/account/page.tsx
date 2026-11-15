@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { useAiFeature } from "@/components/ai";
 import { Button, Card, Spinner, TextField, formatDate } from "@/components/ui";
 import { launchApi, profileApi, queryKeys } from "@/lib/api";
+import { useMyDues } from "@/lib/door";
 import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
 import { useAuth } from "@/stores/auth";
 import { useNameLang, type NameLang } from "@/stores/language";
@@ -36,7 +37,7 @@ function NameLanguage() {
   );
 }
 
-const KIND: Record<string, string> = { refund: "Refund", referral: "Referral reward", cashback: "Cashback", order_debit: "Order payment", adjustment: "Adjustment" };
+const KIND: Record<string, string> = { refund: "Refund", referral: "Referral reward", cashback: "Cashback", order_debit: "Order payment", adjustment: "Adjustment", penalty: "Penalty: failed delivery", dues: "Dues paid" };
 
 function ProfileForm({ userId, initialName, initialEmail, onSaved }: { userId: string; initialName: string; initialEmail: string; onSaved: () => void }) {
   const [name, setName] = useState(initialName);
@@ -126,6 +127,7 @@ export default function AccountPage() {
   }, [status, router]);
 
   const wallet = useQuery({ queryKey: queryKeys.wallet(userId), queryFn: profileApi.walletTransactions, enabled: !!userId });
+  const dues = useMyDues();
   const apply = useMutation({
     mutationFn: () => profileApi.applyReferral(referral),
     onSuccess: (ok) => setMsg(ok ? "Referral applied. You both get ₹50 after your first delivered order." : "That code is not valid or you already used one."),
@@ -161,6 +163,13 @@ export default function AccountPage() {
         </div>
       </div>
       <div className="space-y-6">
+        {dues.data?.dues.length ? (
+          <Card className={dues.data.open_total > 0 ? "border-danger" : ""}>
+            <h2 className="font-semibold">Dues</h2>
+            <p className="mt-1 text-sm text-muted">{dues.data.open_total > 0 ? `${formatInr(dues.data.open_total)} is due. Cash on delivery is off until it is paid.` : "Nothing is due."}</p>
+            <Link href="/account/dues" className="mt-2 inline-block text-sm font-semibold text-primary">{dues.data.open_total > 0 ? "Pay dues" : "See dues"}</Link>
+          </Card>
+        ) : null}
         <Card className="bg-primary-dark text-ivory">
           <p className="text-xs uppercase tracking-wide text-accent">RATION wallet</p>
           <p className="text-3xl font-bold">{formatInr(profile.wallet_balance)}</p>

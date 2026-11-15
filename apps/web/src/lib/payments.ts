@@ -96,3 +96,16 @@ const openRazorpay = async (orderId: string, checkout: RazorpayCheckout): Promis
 /** Opens the gateway's checkout for an order and answers what happened there (never throws). */
 export const openCheckout = (orderId: string, checkout: PaymentCheckout): Promise<SheetResult> =>
   isCashfree(checkout) ? openCashfree(orderId, checkout) : openRazorpay(orderId, checkout);
+
+/**
+ * Dues (0073) through Cashfree's window. Not an order, so nothing is kept for /payment/return: the
+ * Dues page asks the server afterwards (pay-dues check), and the webhook records it either way.
+ */
+export const openDuesCheckout = async (checkout: CashfreeCheckout): Promise<void> => {
+  try {
+    await loadCashfree();
+    await window.Cashfree!({ mode: checkout.mode }).checkout({ paymentSessionId: checkout.payment_session_id, redirectTarget: "_modal" });
+  } catch {
+    // Whatever happened in the window, the server asks Cashfree.
+  }
+};

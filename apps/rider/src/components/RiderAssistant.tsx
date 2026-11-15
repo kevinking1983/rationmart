@@ -32,10 +32,12 @@ export interface RiderActions {
   deliver: (via?: CollectedVia) => void;
   call: () => void;
   navigate: () => void;
+  /** At the door (0073): Arrived, within the radius of the pin. */
+  arrived?: () => void;
 }
 
 type Pending =
-  | { kind: "picked_up" | "start_delivery" | "call_customer"; rec: string | null; title: string }
+  | { kind: "picked_up" | "start_delivery" | "call_customer" | "arrived"; rec: string | null; title: string }
   | { kind: "delivered"; rec: string | null; title: string; via: CollectedVia | null };
 
 const HELP = 'Say "picked up", "on my way", "reached", "mark delivered, cash", "customer not answering", "next stop" or "cash today".';
@@ -104,6 +106,10 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
           if (s === "ready") {
             setPending({ kind: "picked_up", rec, title: `At the store: mark order #${order.order_number} picked up?` });
             return say(p.confirm);
+          }
+          if (s === "out_for_delivery" && actions.arrived) {
+            setPending({ kind: "arrived", rec, title: "Mark that you have arrived at the customer's address?" });
+            return say(collect > 0 ? `${spokenRupees(collect)}. ${p.confirm}` : p.confirm);
           }
           decide(rec, "accepted");
           return say(s === "out_for_delivery" ? (collect > 0 ? `${spokenRupees(collect)}. ${p.confirm}` : p.confirm) : "The order is still being packed.");
@@ -181,6 +187,7 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
     if (pnd.kind === "picked_up") actions.pickedUp();
     else if (pnd.kind === "start_delivery") actions.startDelivery();
     else if (pnd.kind === "call_customer") actions.call();
+    else if (pnd.kind === "arrived") actions.arrived?.();
     const paid = pnd.kind === "delivered" && collect > 0 ? via ?? pnd.via ?? undefined : undefined;
     if (pnd.kind === "delivered") actions.deliver(paid);
     decide(pnd.rec, "accepted", { step: pnd.kind, ...(paid ? { collected_via: paid } : {}) });
@@ -233,7 +240,7 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
           )}
         </View>
       ) : null}
-      {notAnswering ? <NotAnswering order={order} phone={phone} riderLang={lang} onClose={() => setNotAnswering(false)} /> : null}
+      {notAnswering ? <NotAnswering order={order} phone={phone} riderLang={lang} onCall={actions.call} onClose={() => setNotAnswering(false)} /> : null}
       {error ? <Typography variant="caption" tone="danger">{error}</Typography> : null}
     </View>
   );
@@ -244,7 +251,7 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
  * language (fixed sentences; guessed from the delivery city, the rider can change it). If they still
  * cannot be reached: a ticket for support, who may file a failed delivery for an admin to approve.
  */
-function NotAnswering({ order, phone, riderLang, onClose }: { order: Order; phone: string | null; riderLang: AssistantLang; onClose: () => void }) {
+function NotAnswering({ order, phone, riderLang, onCall, onClose }: { order: Order; phone: string | null; riderLang: AssistantLang; onCall: () => void; onClose: () => void }) {
   const [lang, setLang] = useState<AssistantLang>(() => customerLangFor(order.address_snapshot.city, riderLang));
   const [calls, setCalls] = useState(0);
   const [note, setNote] = useState("");
@@ -269,12 +276,12 @@ function NotAnswering({ order, phone, riderLang, onClose }: { order: Order; phon
       <Typography variant="caption" tone="muted">Say on the phone:</Typography>
       <Typography variant="label">{script}</Typography>
       <View style={styles.row}>
-        <Button title={`Call${calls ? ` (${calls})` : ""}`} size="sm" variant="accent" disabled={!phone} onPress={() => { setCalls((n) => n + 1); if (phone) openUrl(`tel:${phone}`); }} style={{ flex: 1 }} />
+        <Button title={`Call${calls ? ` (${calls})` : ""}`} size="sm" variant="accent" disabled={!phone} onPress={() => { setCalls((n) => n + 1); onCall(); }} style={{ flex: 1 }} />
         <Button title="Message" size="sm" variant="secondary" disabled={!phone} onPress={() => phone && openUrl(`sms:${phone}?body=${encodeURIComponent(text)}`)} style={{ flex: 1 }} />
         <Button title="WhatsApp" size="sm" variant="secondary" disabled={!digits} onPress={() => openUrl(`https://wa.me/${digits.length === 10 ? `91${digits}` : digits}?text=${encodeURIComponent(text)}`)} style={{ flex: 1 }} />
       </View>
       <Button title="Read the script aloud" size="sm" variant="ghost" onPress={() => void speak(script, assistantLanguage(lang).locale)} />
-      <Typography variant="caption" tone="muted">Still no answer after a few minutes? Ask support: they call the customer and, if needed, file a failed delivery for an admin to approve. The order does not change until then.</Typography>
+      <Typography variant="caption" tone="muted">Each call is logged. Once the wait is over (from tapping Arrived) and the calls are made, ask support: they call the customer and, if needed, file a failed delivery for an admin to approve. The order does not change until then.</Typography>
       <TextInput value={note} onChangeText={setNote} placeholder="Note for support (optional): gate locked, wrong floor…" placeholderTextColor={colors.textMuted} style={styles.input} maxLength={300} />
       {ask.data ? (
         <Typography variant="label" tone="success">Support has ticket {ask.data.ticket_number}{ask.data.existing ? " (your note was added)" : ""}. Wait for their call.</Typography>

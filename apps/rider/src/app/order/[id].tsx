@@ -1,17 +1,20 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { formatSlot, STATUS_LABEL, type Order } from "@ration/api";
+import { distanceMetres, formatSlot, STATUS_LABEL, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
+import { DoorCard } from "@/components/DoorCard";
 import { MapOrFallback } from "@/components/MapOrFallback";
 import { RiderAssistant } from "@/components/RiderAssistant";
-import { Button, Screen, Typography } from "@/components/ui";
+import { RiderHelp } from "@/components/RiderHelp";
+import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
-import { RIDER_CAN_DECLINE, RIDER_NEXT, describeRiderError, riderApi } from "@/lib/api";
+import { RIDER_CAN_DECLINE, RIDER_NEXT, describeRiderError, doorApi, riderApi } from "@/lib/api";
 import { openInMaps, openUrl } from "@/lib/maps";
 import { useRiderAssistantOn } from "@/lib/assistant";
+import { currentPosition, sendPositionNow } from "@/lib/location";
 import { goBack } from "@/lib/nav";
 import { STORE_KIND_LABEL, amountToCollect, fetchStores } from "@/lib/orders";
 import { usePullRefresh } from "@/lib/pull";
@@ -34,6 +37,11 @@ export default function RiderOrderScreen() {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [via, setVia] = useState<CollectedVia | null>(null);
+  // At the door (0073): the delivery code where it is needed, and a reason when away from the pin.
+  const [code, setCode] = useState("");
+  const [away, setAway] = useState(false);
+  const [awayReason, setAwayReason] = useState("");
+  const [needCode, setNeedCode] = useState(false);
   const order = useQuery({
     queryKey: queryKeys.order(id),
     queryFn: async () => {
@@ -52,19 +60,33 @@ export default function RiderOrderScreen() {
     void qc.invalidateQueries({ queryKey: queryKeys.active });
     void qc.invalidateQueries({ queryKey: queryKeys.summary });
   };
-  const pull = usePullRefresh(order.refetch);
+  const atDoor = order.data?.status === "picked_up" || order.data?.status === "out_for_delivery";
+  const door = useQuery({ queryKey: ["rider-door", id], queryFn: () => doorApi.rider.state(id), enabled: !!id && atDoor, refetchInterval: 20_000 });
+  const pull = usePullRefresh(async () => {
+    await Promise.all([order.refetch(), atDoor ? door.refetch() : Promise.resolve()]);
+  });
   // The rider assistant (AI feature rider_assistant): voice commands, each confirmed on a card.
   const assistantOn = useRiderAssistantOn();
   const advance = useMutation({ mutationFn: (s: keyof typeof STEP_LABEL) => riderApi.advance(id, s as Order["status"]), onSuccess: refresh, onError: (e) => setError(describeRiderError(e)) });
-  // Delivery always goes through completeDelivery: pay-on-delivery orders must say how the customer paid.
+  // Delivery always goes through completeDelivery: pay-on-delivery orders must say how the customer paid,
+  // and the door rules apply (the server checks the location sent just before).
   const complete = useMutation({
-    mutationFn: (v?: CollectedVia) => riderApi.completeDelivery(id, v),
+    mutationFn: async (v?: CollectedVia) => {
+      await sendPositionNow();
+      return riderApi.completeDelivery(id, v, undefined, { code: code.trim() || undefined, awayReason: away ? awayReason.trim() || undefined : undefined });
+    },
     onSuccess: () => {
       refresh();
       Alert.alert("Delivered", "Nice work. The order is complete.");
       goBack();
     },
-    onError: (e) => setError(describeRiderError(e)),
+    onError: (e) => {
+      const m = e instanceof Error ? e.message : "";
+      if (m.startsWith("AWAY_REASON_REQUIRED")) setAway(true);
+      if (m.startsWith("AWAY_REASON_REQUIRED") || m === "CODE_REQUIRED") setNeedCode(true);
+      setError(describeRiderError(e));
+      void door.refetch();
+    },
   });
   const decline = useMutation({
     mutationFn: (reason: string) => riderApi.decline(id, reason),
@@ -75,6 +97,12 @@ export default function RiderOrderScreen() {
     },
     onError: (e) => setError(describeRiderError(e)),
   });
+  // "Call customer" is logged before the phone dials (the record at the door); a slow network never stops the call.
+  const callCustomer = (tel: string | null | undefined) => {
+    if (!tel) return;
+    const log = atDoor ? doorApi.rider.logCall(id).then(() => void door.refetch()).catch(() => undefined) : Promise.resolve();
+    void Promise.race([log, new Promise((r) => setTimeout(r, 3000))]).then(() => openUrl(`tel:${tel}`));
+  };
   const askDecline = () =>
     // Android shows at most three alert buttons.
     Alert.alert("Decline this delivery?", "It will go to the next available partner and won't come back to you.", [
@@ -82,6 +110,22 @@ export default function RiderOrderScreen() {
       { text: "Vehicle problem", onPress: () => decline.mutate("Vehicle problem") },
       { text: "Other reason", style: "destructive", onPress: () => decline.mutate("Other") },
     ]);
+
+  // Ready to hand over: is the rider away from the customer's pin? (The server decides; this only shows the fields early.)
+  const handover = order.data?.status === "out_for_delivery";
+  const pinLat = order.data?.address_snapshot.lat;
+  const pinLng = order.data?.address_snapshot.lng;
+  const radiusM = door.data?.radius_m;
+  useEffect(() => {
+    if (!handover || pinLat == null || pinLng == null || !radiusM) return;
+    let live = true;
+    void currentPosition().then((p) => {
+      if (live && p && distanceMetres(p, { lat: pinLat, lng: pinLng }) > radiusM) setAway(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [handover, pinLat, pinLng, radiusM]);
 
   const backButton = (
     <Pressable onPress={() => goBack()} hitSlop={10} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
@@ -117,6 +161,7 @@ export default function RiderOrderScreen() {
   const next = RIDER_NEXT[o.status];
   const phone = a.recipient_phone;
   const collect = amountToCollect(o);
+  const codeNeeded = (!!door.data?.code_required && !door.data.code_override) || needCode || away;
   const open = o.status !== "delivered" && o.status !== "cancelled";
   const pickup = store.data;
   const place = pickup ? (STORE_KIND_LABEL[pickup.kind] ?? "Store").toLowerCase() : "store";
@@ -166,11 +211,17 @@ export default function RiderOrderScreen() {
               pickedUp: () => advance.mutate("picked_up"),
               startDelivery: () => advance.mutate("out_for_delivery"),
               deliver: (v) => complete.mutate(v),
-              call: () => phone && openUrl(`tel:${phone}`),
+              call: () => callCustomer(phone),
+              arrived: () =>
+                void sendPositionNow()
+                  .then(() => doorApi.rider.arrived(id))
+                  .then(() => void door.refetch(), (e: unknown) => setError(describeRiderError(e))),
               navigate: () => (toStore && pickup ? openInMaps(pickup, pickup.name) : openInMaps(a, a.recipient_name || "Customer")),
             }}
           />
         ) : null}
+
+        {o.status === "out_for_delivery" ? <DoorCard orderId={id} state={door.data} onCall={() => callCustomer(phone)} onChanged={() => void door.refetch()} /> : null}
 
         {open ? <MapOrFallback destination={destination} /> : null}
 
@@ -192,7 +243,7 @@ export default function RiderOrderScreen() {
           {o.customer_note ? <View style={styles.note}><Typography variant="caption">Note: {o.customer_note}</Typography></View> : null}
           <View style={styles.actions}>
             <Button title="Navigate" variant="primary" left={<Ionicons name="navigate" size={16} color={colors.textOnPrimary} />} onPress={() => openInMaps(a, a.recipient_name || "Customer")} style={{ flex: 1 }} />
-            <Button title="Call" variant="secondary" left={<Ionicons name="call" size={16} color={colors.primary} />} disabled={!phone} onPress={() => phone && openUrl(`tel:${phone}`)} style={{ flex: 1 }} accessibilityLabel={phone ? `Call ${a.recipient_name || "the customer"}` : "No phone number for this customer"} />
+            <Button title="Call" variant="secondary" left={<Ionicons name="call" size={16} color={colors.primary} />} disabled={!phone} onPress={() => callCustomer(phone)} style={{ flex: 1 }} accessibilityLabel={phone ? `Call ${a.recipient_name || "the customer"}` : "No phone number for this customer"} />
           </View>
         </View>
 
@@ -224,6 +275,30 @@ export default function RiderOrderScreen() {
           </View>
         ) : null}
 
+        {next === "delivered" && (codeNeeded || away) ? (
+          <View style={styles.card}>
+            {away ? (
+              <>
+                <Typography variant="label" weight="semibold">You are away from the customer&apos;s pin</Typography>
+                <Typography variant="caption" tone="muted">Deliver here only if the customer is with you. Write why; support sees it.</Typography>
+                <TextField label="Why here?" value={awayReason} onChangeText={setAwayReason} placeholder="e.g. Customer met me at the main gate" maxLength={300} />
+              </>
+            ) : null}
+            {codeNeeded ? (
+              <TextField
+                label="Delivery code"
+                hint="Ask the customer: it is on their order page."
+                value={code}
+                onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 4))}
+                keyboardType="number-pad"
+                maxLength={4}
+                placeholder="4 digits"
+              />
+            ) : null}
+            {door.data?.code_locked ? <Typography variant="caption" tone="danger">Too many wrong codes. Call support: an admin can let this order go without the code.</Typography> : null}
+          </View>
+        ) : null}
+
         {error ? <Typography variant="label" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
         {next === "delivered" ? (
           <Button
@@ -231,7 +306,7 @@ export default function RiderOrderScreen() {
             variant="accent"
             size="lg"
             fullWidth
-            disabled={collect > 0 && !via}
+            disabled={(collect > 0 && !via) || (codeNeeded && code.length !== 4) || (away && !awayReason.trim())}
             loading={complete.isPending}
             onPress={() => {
               setError(null);
@@ -252,6 +327,7 @@ export default function RiderOrderScreen() {
           />
         ) : null}
         {RIDER_CAN_DECLINE.includes(o.status) ? <Button title="Decline delivery" variant="ghost" fullWidth loading={decline.isPending} onPress={askDecline} /> : null}
+        {open ? <RiderHelp orderId={id} /> : null}
       </ScrollView>
     </Screen>
   );

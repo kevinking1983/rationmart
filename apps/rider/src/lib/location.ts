@@ -111,3 +111,13 @@ export const stopPublishing = async (): Promise<void> => {
   const running = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false);
   if (running) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
 };
+
+/**
+ * The door rules (0073) check the rider's latest reported location on the server: send a fresh
+ * position first. Answers it, or null when there is no fix (the server then decides with what it has).
+ */
+export const sendPositionNow = async (): Promise<{ lat: number; lng: number } | null> => {
+  const pos = await currentPosition().catch(() => null);
+  if (pos) await trackingApi.publishPosition(pos.lat, pos.lng, null).catch(() => undefined);
+  return pos;
+};

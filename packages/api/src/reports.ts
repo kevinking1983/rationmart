@@ -89,11 +89,12 @@ const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promis
   return data as T;
 };
 
-export type FailedReason = "customer_not_responding" | "problem_on_the_way";
+export type FailedReason = "customer_not_responding" | "refused" | "problem_on_the_way";
 export type FailedGoods = "back_in_stock" | "lost";
 
 export const FAILED_REASON_LABEL: Record<FailedReason, string> = {
   customer_not_responding: "Customer not responding",
+  refused: "Refused at the door",
   problem_on_the_way: "Problem on the way",
 };
 export const FAILED_GOODS_LABEL: Record<FailedGoods, string> = { back_in_stock: "Back in stock", lost: "Lost" };

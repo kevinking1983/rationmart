@@ -123,3 +123,19 @@ Deno.test("event ids: Cashfree's idempotency key, else the event's own identity"
   assertEquals(eventIdOf({ type: "X" }, "key-1"), "key-1");
   assertEquals(eventIdOf({ type: "PAYMENT_SUCCESS_WEBHOOK", data: { payment: { cf_payment_id: 5, payment_status: "SUCCESS" } } }, null), "PAYMENT_SUCCESS_WEBHOOK:5:SUCCESS");
 });
+
+Deno.test("dues (0073): a payment for dues is recorded against the dues, never as an order's", async () => {
+  const { store, calls } = fakeStore();
+  const dues = "7d1c2b3a-0000-4000-8000-000000000001";
+  const tagged = JSON.stringify({
+    type: "PAYMENT_SUCCESS_WEBHOOK",
+    data: { order: { order_id: "DUES-7d1c2b3a0000_abc", order_tags: { ration_dues_id: dues } }, payment: { cf_payment_id: 31, payment_status: "SUCCESS", payment_amount: 123.45 } },
+  });
+  await handleCashfreeWebhook(store, SECRET, await signed(tagged));
+  assertEquals(calls[0], { fn: "confirm_dues_payment", args: { p_provider_order_id: "DUES-7d1c2b3a0000_abc", p_provider_payment_id: "31", p_amount: 12345, p_raw: { cf_payment_id: 31, payment_status: "SUCCESS", payment_amount: 123.45 } } });
+  // Without tags, the Cashfree order id says it is dues.
+  const untagged = JSON.stringify({ type: "PAYMENT_SUCCESS_WEBHOOK", data: { order: { order_id: "DUES-7d1c2b3a0000_def" }, payment: { cf_payment_id: 32, payment_status: "SUCCESS", payment_amount: 1 } } });
+  await handleCashfreeWebhook(store, SECRET, await signed(untagged));
+  assertEquals(calls[1].fn, "confirm_dues_payment");
+  assertEquals(calls.some((c) => c.fn === "confirm_payment"), false);
+});

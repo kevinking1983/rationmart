@@ -23,6 +23,8 @@ const KIND_LABEL: Record<string, string> = {
   cashback: "Cashback",
   order_debit: "Order payment",
   adjustment: "Adjustment",
+  penalty: "Penalty: failed delivery",
+  dues: "Dues paid",
 };
 
 export default function WalletScreen() {

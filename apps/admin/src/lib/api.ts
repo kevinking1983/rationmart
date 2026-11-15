@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createStoreControlApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createDoorApi, createStoreControlApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 import { createOpsApi } from "@ration/api";
 import { createAnalyticsApi } from "@ration/api";
@@ -33,6 +33,8 @@ export const ownerSettings = createOwnerSettingsApi(supabase);
 export const ops = createOpsApi(supabase);
 /** Forecasts, delivery-time estimates, alerts and price sensitivity (AI features that run in the database; they serve, people decide). */
 export const analytics = createAnalyticsApi(supabase);
+/** At the door (0073): the rules, the record on each order, flags, dues and riders' SOS alerts. */
+export const door = createDoorApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

@@ -23,7 +23,7 @@ const attach = async (db: ReturnType<typeof adminClient>, orderId: string, provi
 };
 
 /** The customer's mobile for Cashfree: from the login, else from their profile. */
-const phoneFor = async (db: ReturnType<typeof adminClient>, user: { id: string; phone: string | null }): Promise<string> => {
+export const phoneFor = async (db: ReturnType<typeof adminClient>, user: { id: string; phone: string | null }): Promise<string> => {
   const fromLogin = customerPhone(user.phone);
   if (fromLogin) return fromLogin;
   const { data } = await db.from("profiles").select("phone").eq("id", user.id).maybeSingle();

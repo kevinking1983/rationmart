@@ -67,7 +67,7 @@ A registration that changes (new GSTIN after a move, renewed FSSAI licence) gets
    ```sql
    select public.set_notify_config('https://<project-ref>.supabase.co/functions/v1', '<service role key>');
    ```
-3. Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order add-person remove-person ai-assist` and
+3. Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order pay-dues add-person remove-person ai-assist` and
    `supabase functions deploy razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
 4. Check the jobs: `select jobname, schedule, active from cron.job;` (expect `ration-payments-worker`,
    `ration-expire-unpaid`, `ration-housekeeping`).

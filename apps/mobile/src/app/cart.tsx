@@ -18,6 +18,7 @@ import { catalogApi } from "@/lib/api/catalog";
 import { couponsApi } from "@/lib/api/coupons";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
 import { InviteOnlyNotice } from "@/components/sections/Sections";
+import { codBlockedText, useMyDues } from "@/lib/api/door";
 import { coerceOrderError, ordersApi, type PlaceOrderResult } from "@/lib/api/orders";
 import { analytics } from "@/lib/analytics";
 import { goBack } from "@/lib/nav";
@@ -107,7 +108,11 @@ export default function CartScreen() {
   const walletBalance = profile?.wallet_balance ?? 0;
   const chosenPay: PayChoice = askedPay && (!ONLINE.includes(askedPay) || onlineOk) && (!b2b || askedPay === "upi" || askedPay === "cod") ? askedPay : onlineOk ? "upi" : "cod";
   // The wallet cannot pay a total above its balance: then it is pay on delivery.
-  const pay: PayChoice = chosenPay === "ration_wallet" && walletBalance < payable ? "cod" : chosenPay;
+  const fallback: PayChoice = chosenPay === "ration_wallet" && walletBalance < payable ? "cod" : chosenPay;
+  // Open dues turn cash on delivery off (0073): online instead, where it is offered.
+  const dues = useMyDues();
+  const codOff = !!dues.data?.cod_blocked;
+  const pay: PayChoice = fallback === "cod" && codOff && onlineOk ? "upi" : fallback;
   const online = ONLINE.includes(pay);
   const addressId = location?.addressId ?? null;
   const serviceable = status === "ready" && !!store;
@@ -190,6 +195,8 @@ export default function CartScreen() {
           ? "Choose a delivery slot."
           : sectionStatus?.has_access === false
             ? "This section is invite-only for now."
+            : pay === "cod" && codOff
+              ? "Cash on delivery is off until your dues are paid."
             : b2b && !business.data?.gstin
               ? "Add your business name and GSTIN above."
               : b2bBlocked
@@ -333,15 +340,21 @@ export default function CartScreen() {
         {b2b ? null : <View style={styles.section}><SubstitutionChoice /></View>}
 
         <Typography variant="heading" style={styles.section}>Payment</Typography>
+        {codOff && dues.data ? (
+          <Pressable onPress={() => router.push("/account/dues")} accessibilityRole="link" style={styles.codOff}>
+            <Typography variant="label" tone="danger">{codBlockedText(dues.data)}</Typography>
+            <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Pay dues</Typography>
+          </Pressable>
+        ) : null}
         {b2b ? (
           <View style={styles.options}>
-            <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
+            {codOff ? null : <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
             {onlineOk ? <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
           </View>
         ) : (
           <View style={styles.options}>
             {onlineOk ? <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
-            <OptionCard icon="cash-outline" title="Cash on delivery" subtitle="Pay the delivery partner when your order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
+            {codOff ? null : <OptionCard icon="cash-outline" title="Cash on delivery" subtitle="Pay the delivery partner when your order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
             <OptionCard
               icon="wallet-outline"
               title="RATION wallet"
@@ -434,6 +447,7 @@ function Header() {
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   scroll: { paddingHorizontal: spacing.lg },
+  codOff: { backgroundColor: colors.dangerTint, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs, marginBottom: spacing.sm },
   eta: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginBottom: spacing.md },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md },
   sep: { height: 1, backgroundColor: colors.divider },

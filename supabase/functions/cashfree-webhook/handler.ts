@@ -11,6 +11,7 @@
  *      payment once, refunds are matched by id), so a delivery that races another is harmless.
  */
 import { mapCashfreeGroup, toPaise, verifyCashfreeWebhook } from "../_shared/cashfree.ts";
+import { isDuesCfOrder } from "../pay-dues/handler.ts";
 
 export interface WebhookStore {
   /** Was this event handled already? */
@@ -63,6 +64,17 @@ const handle = async (store: WebhookStore, event: CashfreeEvent): Promise<void> 
       const payment = d.payment;
       const cfOrderId = d.order?.order_id;
       if (!payment?.cf_payment_id || !cfOrderId) return;
+      // Dues (0073): a penalty paid online, recorded against the dues, never an order.
+      const duesTag = d.order?.order_tags?.ration_dues_id;
+      if ((duesTag && UUID.test(duesTag)) || isDuesCfOrder(cfOrderId)) {
+        await store.rpc("confirm_dues_payment", {
+          p_provider_order_id: cfOrderId,
+          p_provider_payment_id: String(payment.cf_payment_id),
+          p_amount: typeof payment.payment_amount === "number" ? toPaise(payment.payment_amount) : null,
+          p_raw: payment,
+        });
+        return;
+      }
       const tagged = d.order?.order_tags?.ration_order_id;
       const orderId = tagged && UUID.test(tagged) ? tagged : await store.orderFor(cfOrderId);
       if (!orderId) {

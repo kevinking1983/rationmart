@@ -11,6 +11,7 @@ import { admin, desk, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
 import { VIEW_AS_LABEL, homeFor, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
 
+import { SosBanner } from "./door";
 import { TwoStepLogin } from "./two-step";
 import { Button, Spinner } from "./ui";
 
@@ -23,6 +24,7 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/", "Dashboard"],
       ["/orders", "Orders"],
       ["/orders/failed", "Failed deliveries"],
+      ["/orders/door", "At the door"],
       ["/inventory", "Inventory"],
       ["/inventory/registers", "Registers"],
       ["/inventory/default-lists", "Default lists"],
@@ -131,6 +133,7 @@ const SUPPORT_NAV: NavGroup[] = [
       ["/support", "Inbox"],
       ["/support/new", "New ticket"],
       ["/orders/history", "Orders"],
+      ["/orders/door", "At the door"],
       ["/assistant", "Assistant (AI)"],
     ],
   },
@@ -394,6 +397,8 @@ function Gate({ children }: { children: React.ReactNode }) {
             You are working in this shop with admin rights: everything its owner can do except adding its people (the shop&apos;s owner adds staff), and the shop settings only RATION may change. Switch shops with <b>Shop</b> above.
           </p>
         ) : null}
+        {/* Riders' emergency alerts (0073): on every page for admins until one marks them handled. */}
+        {adminUser ? <SosBanner /> : null}
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>
     </div>

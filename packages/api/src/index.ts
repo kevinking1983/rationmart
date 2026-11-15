@@ -44,3 +44,4 @@ export * from "./forecast";
 export * from "./riderTabs";
 /** 2-day delivery: rider types, delivery rules, the roster, slot capacity, the nightly plan and the rider's schedule (twoDay.ts). */
 export * from "./twoDay";
+export * from "./door";

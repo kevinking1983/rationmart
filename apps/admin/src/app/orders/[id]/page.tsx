@@ -7,13 +7,14 @@ import { useParams } from "next/navigation";
 import { Fragment, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
+import { OrderDoorCard } from "@/components/door";
 import { PackerAssistant } from "@/components/packer-assistant";
 import { SubstitutePanel, prefText } from "@/components/substitute";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
 import { ExtensionOrderPanel } from "@/extension";
 import { admin, describeError, qk } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
-import { isStaff, useAuth } from "@/stores/auth";
+import { isAdmin, isStaff, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus } from "@ration/shared";
 
 export default function AdminOrderPage() {
@@ -180,6 +181,7 @@ export default function AdminOrderPage() {
             </div>
           </Card>
         ) : null}
+        <OrderDoorCard orderId={id} admin={isAdmin(profile)} onChanged={refresh} />
         <ExtensionOrderPanel order={o} refresh={refresh} />
       </div>
     </div>
