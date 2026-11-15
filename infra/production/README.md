@@ -256,9 +256,10 @@ Also, once:
    (learn.microsoft.com/sysinternals/downloads/autologon). RATION locks the screen right after it
    starts.
 3. `BACKUP_COPY_DIR` in `production.env` (see "Backups").
-4. Alerts on your phone when it is down: a free **uptimerobot.com** account with three HTTP(s)
-   monitors every 5 minutes: the website address + `/terms`, the Console 1 address + `/login`, and
-   the API address + `/auth/v1/health`.
+4. Alerts on your phone when it is down: a free **uptimerobot.com** account with two HTTP(s)
+   monitors every 5 minutes: the website address + `/terms` and the API address + `/auth/v1/health`.
+   Console 1 is on your private Tailscale network, which UptimeRobot cannot reach (it would always
+   show it as down); the RATION watch task checks and restarts it instead.
 
 5. Memory: Docker's Linux machine should not hold on to memory Windows needs. In Notepad, create
    `C:\Users\<you>\.wslconfig` with:
