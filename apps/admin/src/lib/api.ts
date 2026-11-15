@@ -6,6 +6,7 @@ import { createOpsApi } from "@ration/api";
 import { createAnalyticsApi } from "@ration/api";
 import { createSizesApi, describeSizesError } from "@ration/api";
 import { createShelfApi, describeShelfError } from "@ration/api";
+import { createPricesApi, describePricesError } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -43,6 +44,10 @@ export const door = createDoorApi(supabase);
 export const bills = createBillApi(supabase);
 /** Sizes under one product and the loose basins' leeway (fixed settings the team controls, not AI). */
 export const sizes = createSizesApi(supabase);
+/** Real prices: the price review file, market prices, price suggestions (AI), price areas, guard limits. */
+export const prices = createPricesApi(supabase);
+/** Errors from price suggestions and the price settings. */
+export const describePriceError = (e: unknown): string => describePricesError(errorMessage(e)) ?? describeError(e);
 /** Errors from the Sizes and Loose stock leeway pages. */
 export const describeSizeError = (e: unknown): string => describeSizesError(errorMessage(e)) ?? describeError(e);
 /** The weekly shelf guide (AI: admins accept, change or reject; store staff see the accepted lists and tick Done). */

@@ -180,6 +180,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/busy.sql
       - name: Shelf guide (0079; easy, middle, far and fridge from picks, bought together, heavy and the forecast; Hyderabad average; approve and Done)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/shelf.sql
+      - name: Real prices and market-price recommendations (price areas, guard limits, grouping, Accept through the normal price functions, default-list following, learned staffing)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/prices.sql
 
   e2e:
     name: End-to-end on the open-source stack

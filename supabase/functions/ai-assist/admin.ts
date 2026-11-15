@@ -41,7 +41,6 @@ import {
   marginFacts,
   num,
   planReorder,
-  priceChanges,
   priceFacts,
   rankRiders,
   registerFacts,
@@ -55,6 +54,8 @@ import {
   ticketOrder,
 } from "./admin_rules.ts";
 import { demandSummary, stockSummary } from "./digests.ts";
+import { contextSuggestions } from "./price_rules.ts";
+import { ratesInUse } from "./staffing_rules.ts";
 import { inReports, numbersIn, numbersInValue, uncheckedFigures } from "./figures.ts";
 import { NameLabels } from "./names.ts";
 import {
@@ -825,21 +826,32 @@ const recommend = async (ctx: AdminCtx, who: Who, read: AdminRead, store: Store 
     case "price_change": {
       const s = store ?? (ration.length === 1 ? ration[0] : null);
       if (!s || s.kind === "retailer") return refuse(read, "Which RATION location? For example: \"price changes at RC01\".");
-      const list = await call<Row[]>("ai_admin_price_facts", { p_store_id: s.id, p_query: read.slots.product, p_limit: 40 });
+      // Context, not a fixed target (price_rules.ts): demand against the forecast, stock and expiry, price sensitivity,
+      // cost trend, staples, similar items, unmet demand and market rates, within the owner's guard limits.
+      const context = await call<Row>("ai_admin_price_context", { p_store_id: s.id, p_query: read.slots.product, p_limit: 60 });
       const direction = /\b(raise|increase|up|higher|badha|badhao|penchu|perugu)/i.test(said) ? 1 : -1;
-      const changes = priceChanges(list, s, { percent: read.slots.percent, direction, product: read.slots.product });
-      facts = priceFacts(`Price changes at ${s.code}`, changes.items, read.slots.percent === null ? [`Margins below ${8}% are raised to about 12%; items with no sales in 28 days and stock over 20 are lowered 5%.`] : []);
+      const changes = contextSuggestions(context, { percent: read.slots.percent, direction, product: read.slots.product });
+      facts = priceFacts(`Price changes at ${s.code}`, changes.items, [
+        ...(read.slots.percent === null ? ["Each suggestion comes from the item's own figures: demand against the forecast, stock and expiry, price sensitivity, cost trend, similar items, unmet demand and market rates."] : []),
+        `Within your limits: at most ${changes.guard.max_step_pct}% a step, one change every ${changes.guard.min_days_between} days, ${changes.guard.profit_floor_pct}% over cost (stock near expiry excepted), never above MRP${changes.guard.staples_never_surged ? ", staples never raised for a surge" : ""}.`,
+      ]);
+      if (changes.items.length) {
+        facts.tables.push({ title: "Suggested prices and why", columns: ["Item", "Price now", "Suggested", "Why and expected effect"],
+                            rows: changes.items.map((i) => [`${i.name} ${i.unit_label}`.trim(), rs(i.price_now), rs(i.new_price), i.why]) });
+      }
+      if (changes.skipped.length) facts.notes = [...(facts.notes ?? []), ...changes.skipped.slice(0, 5).map((x) => `${x.name}: ${x.why}`)];
       // Price sensitivity (its own AI feature): how units moved after past price changes, as information beside the suggestion. It changes nothing.
       const sensitivity = await call<Row[]>("ai_admin_price_sensitivity", { p_store_id: s.id, p_query: read.slots.product }).catch(() => [] as Row[]);
       if (sensitivity.length) {
         facts.tables.push({ title: "How units changed after past price changes (information only)", columns: ["Item", "Changed on", "Price before", "Price after", "Units a day before", "Units a day after", "Change in units %", "Confidence"],
                             rows: sensitivity.map((c) => [String(c.name), String(c.changed_on), rs(c.price_before), rs(c.price_after), num(c.units_before), num(c.units_after),
                                                           c.units_change_pct === null || c.units_change_pct === undefined ? null : num(c.units_change_pct), String(c.confidence)]) });
-        facts.notes = [...(facts.notes ?? []), "Past price changes are shown as information only; they did not change these suggestions."];
+        facts.notes = [...(facts.notes ?? []), "Past price changes are shown as information only; the suggestions use the measured sensitivity where there is one."];
       }
-      recommendation = rec("price_change", changes);
+      // The lines are stored as price suggestions (one per item) and decided one by one, here or in Inventory.
+      recommendation = rec("price_change", { items: changes.items, price_lines: changes.price_lines });
       subjectId = s.id;
-      links = [{ label: "Open Inventory", href: `/inventory?store=${s.id}` }];
+      links = [{ label: "Open Inventory (price suggestions)", href: `/inventory?store=${s.id}` }];
       break;
     }
     case "ticket_priority": {
@@ -897,12 +909,15 @@ const recommend = async (ctx: AdminCtx, who: Who, read: AdminRead, store: Store 
       const s = store ?? (ration.length === 1 ? ration[0] : null);
       if (!s) return refuse(read, "Which location? For example: \"staffing for busy hours at RC01\".");
       const busy = await call<Row>("ai_admin_busy_hours", { p_store_id: s.id, p_days: read.slots.days ?? 28 });
-      const plan = staffingPlan(busy);
+      // The store's own rates once enough orders have pick and delivery times; else the fixed ones (staffing_rules.ts).
+      const rates = ratesInUse(await call<Row>("ai_admin_staffing_rates", { p_store_id: s.id }).catch(() => null));
+      const plan = staffingPlan(busy, rates);
       facts = {
         title: `Staffing for busy hours at ${s.code}`,
         figures: [{ label: "Store staff now", value: String(plan.staff_now) }, { label: "Riders serving it", value: String(plan.riders_now) },
+                  { label: "Rates in use", value: `${rates.packer} orders an hour per packer, ${rates.rider} per rider (${rates.learned ? "learned" : "fixed"})` },
                   ...plan.hours.filter((h) => plan.busy_hours.includes(h.hour)).map((h) => ({ label: `${h.hour}:00 packers and riders`, value: `${h.packers} and ${h.riders}` }))],
-        sentences: [plan.why, "RATION keeps no rota: Accept records your decision; arrange the shifts yourself."],
+        sentences: [plan.why, rates.why, "RATION keeps no rota: Accept records your decision; arrange the shifts yourself."],
         tables: [{ title: "Per hour", columns: ["Hour", "Orders a day", "Busiest day", "Packers", "Riders"], rows: plan.hours.map((h) => [`${h.hour}:00`, h.orders_per_day, h.busiest_day, h.packers, h.riders]) }],
       };
       recommendation = rec("staffing", plan);

@@ -1,0 +1,10 @@
+{
+  "title": "Variety-wise Daily Market Prices Data of Commodity",
+  "status": "ok",
+  "total": 2,
+  "count": 2,
+  "records": [
+    { "State": "Telangana", "District": "Hyderabad", "Market": "Bowenpally", "Commodity": "Potato", "Variety": "Local", "Grade": "FAQ", "Arrival_Date": "14-11-2026", "Min_x0020_Price": "1600", "Max_x0020_Price": "2200", "Modal_x0020_Price": "1900", "Commodity_Code": "24" },
+    { "State": "Telangana", "District": "Hyderabad", "Market": "Bowenpally", "Commodity": "Garlic", "Variety": "Average", "Grade": "FAQ", "Arrival_Date": "14-11-2026", "Min_x0020_Price": "9000", "Max_x0020_Price": "14000", "Modal_x0020_Price": "12000", "Commodity_Code": "25" }
+  ]
+}

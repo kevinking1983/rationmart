@@ -33,11 +33,13 @@ const ROUTE_HINT: Record<AiFeature, string> = {
   analytics_alerts: "Worked out in RATION's database when Reports > Alerts opens. Information only: nothing is blocked or changed. Customers' details stay on the admins' screen, never sent to an AI model.",
   price_sensitivity: "Worked out in RATION's database from past price changes. Shown beside the assistant's price-change suggestions as information.",
   photo_reading: "Runs on RATION's computer: the vision service reads each line of a list photo (open-source text reader, no cost), fixed rules match first and the local model only what they cannot. Needs VISION=on (vision status). Customers confirm every item; executives still build photo-order bills. English for now. Off or not running: list photos go to Shopping list to cart as before.",
+  price_review: "No model runs in RATION: the owner researches the exported file in a chat and imports it. Each row becomes a price suggestion per store and item (Inventory > Prices), decided by an admin within the guard limits.",
+  market_prices: "No model: the ai-assist function fetches the government's published retail (DCA) and mandi (Agmarknet, needs DATA_GOV_IN_API_KEY) rates for the store's price area. Unbranded items only; an admin decides each suggestion.",
   lens_search: "Runs on RATION's computer: a picture fingerprint of every catalogue photo (vision index), the customer's photo matched to the closest-looking products, the text on the pack putting the exact one first. Search results only; the photo is not kept. Off or not running: Find a product from a photo, as before.",
   shelf_guide: "Runs in RATION's database every Monday (no outside provider, no cost). Ops > Shelf guide: admins see the reasons and accept, change or reject each store's guide; store staff see only the accepted lists. On lets store staff see them; Admins only is for testing.",
 };
-/** Models that run in RATION's database: no provider route or model to choose. */
-const IN_DATABASE = new Set<AiFeature>(["demand_forecast", "delivery_time_estimate", "analytics_alerts", "price_sensitivity", "shelf_guide"]);
+/** Models that run in RATION's database, or no model at all (prices): no provider route or model to choose. */
+const IN_DATABASE = new Set<AiFeature>(["demand_forecast", "delivery_time_estimate", "analytics_alerts", "price_sensitivity", "shelf_guide", "price_review", "market_prices"]);
 
 /** Which providers the server has, from the AI service itself. */
 function ProviderStatus({ status }: { status: AiProvidersStatus | undefined }) {

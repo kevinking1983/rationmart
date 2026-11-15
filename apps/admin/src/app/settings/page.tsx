@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OwnerSettingsCard } from "@/components/owner-settings";
+import { PricingSettingsCard } from "@/components/prices";
 import { Card, Spinner } from "@/components/ui";
 import { ExtensionSettingsCards } from "@/extension";
 import { describeError, ownerSettings, qk, tools } from "@/lib/api";
@@ -63,6 +64,7 @@ export default function SettingsPage() {
           </div>
         </Card>
       ))}
+      <PricingSettingsCard />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>

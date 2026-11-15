@@ -1055,3 +1055,79 @@ into a build. **Switching off:** empty either key and start again.
 CI: `scripts/system/turnstile.test.mjs` (the runner, on and off), `scripts/busy.test.mjs` (the token
 plumbing).
 
+## 30. Prices: the price review, market prices and price suggestions (AI recommends; an admin decides)
+
+Every price that comes from research, a government rate or the assistant is a **price suggestion**
+(labelled AI) per store, or per default list, and item. Nothing changes until an admin presses
+**Accept** (or **Edit**, then Accept); that sets the price through Inventory's own action as the admin,
+and the change is logged under them (`price_changes`, with the suggestion beside it). **Reject** changes
+nothing. Where: Console 1 > Inventory > the store > **Prices: suggestions (AI)** (this store, or all
+stores and the default lists), beside each item's price field, and on the assistant's "price changes"
+answer. Console 2 has the same screens.
+
+**Price areas.** Each store has a price area, set from its map location: the nearest area whose circle
+holds it, else the default area (Hyderabad). An admin can choose another on Inventory > Prices ("Use
+the map location" goes back). The default lists count as the default area. Settings > Price guard
+limits, staffing and price areas adds an area: name, state (as the government sources write it), DCA
+centre, Agmarknet district, centre point and radius. Stores placed by their map location move into a
+new or moved circle at once.
+
+**Grouping and Accept for all.** Suggestions group in one row only when the item, the price area, the
+current price, the suggested price, the source and the source date all match; the row lists its stores
+(and lists) underneath, with **Accept for all**, Edit and Reject. Anything that differs is its own row.
+A default list's price is set first: stores following that list take it at once (0069) and their lines
+are marked taken with the list; customised stores get it in their list review, as any list change. A
+following store that takes a price of its own becomes customised (the row says so).
+
+**Guard limits (the owner's).** Settings > Price guard limits: at most 10% a step, one change per item
+every 7 days, an 8% profit floor over cost (stock expiring within the clearing days excepted), staples
+(the monthly plan's staples) never raised for a surge; never above MRP is fixed. Every suggestion is
+kept within them when it is stored (the row shows what the limits changed), and an Accept or Edit beyond
+them is refused with the reason.
+
+**1. The price review (owner's point 73).** Inventory > Prices > **Export for price review** downloads a
+CSV of every store (kind, price area, latitude and longitude) and the default lists, each item with its
+current price, MRP, cost, the last 4 weeks' units, and empty columns `recommended_price` (rupees),
+`source`, `source_url`, `source_date`, `note`. Sizes are separate rows, next to each other under their
+product. Bring the file to a chat; research each item for each store's area and fill those columns
+(only the brand's or the market's own prices: never copy another app's prices; branded selling prices
+come only this way). Then **Import price recommendations** with the filled file: rows without a price
+are left out, bad rows are listed by line. Needs AI features > **Price review from the web** on
+(Admins only is enough).
+
+**2. Market prices.** Inventory > Prices > **Market prices** fetches, on the server (ai-assist,
+feature **Government market prices**), today's rates for the store's price area:
+- the Department of Consumer Affairs Price Monitoring Cell's daily retail prices for the area's DCA
+  centre (`MARKET_SOURCES.dca.url` in `supabase/functions/ai-assist/market_prices.ts`: set to
+  `https://fcainfoweb.nic.in/reports/report_menu_web.aspx`; that menu page needs a form, so set it
+  to the address of the daily retail report the menu opens once you have checked it in a browser;
+  the reader expects the report's table: centres down, commodities across, "as on dd/mm/yyyy" above);
+- Agmarknet mandi prices (wholesale) through data.gov.in (`MARKET_SOURCES.agmarknet.url`:
+  resource `9ef84268-d588-465a-a308-a864a43d0070`, "Current Daily Price of Various Commodities from
+  Various Markets (Mandi)", filtered by state and district). This needs a free key: sign up at
+  data.gov.in, copy the API key from your account, and put it in the running system's settings file
+  (production: `infra\production\production.env`) as `DATA_GOV_IN_API_KEY=...`, then stop and start
+  that system. Never paste it in a chat. Hosted: `supabase secrets set DATA_GOV_IN_API_KEY=...`.
+Neither address could be reached from where this was built: check both once (the Market prices card
+shows each source's result). When a site cannot be reached the button says "Couldn't reach the
+government price site, try later" and nothing changes. Rates are matched to the store's **loose and
+unbranded** items by name (`market_commodities`: words to match and words that exclude) and size (a
+500 g pack at Rs 40 a kg is Rs 20; items sold by the piece are not matched); branded items never take
+them. The retail (DCA) rate becomes the suggestion; the mandi rate is wholesale and shows as a reason.
+Fetched rates are kept (`market_prices`) and feed the assistant's suggestions.
+
+**3. The assistant's price suggestions (point 39).** "Price changes at RC01" in the assistant: per item,
+from its own figures: sales against the demand forecast (a surge raises only up to MRP, never a staple),
+stock and batches near expiry (clearing), measured price sensitivity, the cost trend from goods
+received, similar items per kg or litre, unmet demand (people who wanted it while out of stock: restock
+first, no cut), and the latest market rate. Each shows its reasons, numbers and the expected effect
+(units a day and margin a week, with the elasticity measured or assumed). Recorded under **Assistant:
+price cuts and price changes**; decided one by one on the answer or in Inventory > Prices.
+
+**Staffing rates.** The assistant's staffing suggestion uses each store's own orders an hour per packer
+(packing to ready) and per rider (picked up to delivered, and the ride back) once 50 delivered orders in
+4 weeks have both times; until then the fixed 12 and 4. The answer says which rates are in use.
+Settings > Price guard limits, staffing and price areas changes the numbers.
+
+CI: `supabase/tests/prices.sql`, `ai-assist/price_rules_test.ts`, `ai-assist/market_prices_test.ts`
+(against saved sample responses in `ai-assist/samples/`, laid out as the sources publish them).

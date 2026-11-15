@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { AiSuggestion, fileToAiImage } from "@/components/ai";
+import { PriceSuggestionList } from "@/components/prices";
 import { Button, Card, Select, Spinner } from "@/components/ui";
 import { admin, ai, describeError, qk } from "@/lib/api";
 import {
@@ -203,7 +204,14 @@ export function AnswerCard({ result }: { result: Pick<AiResult<AdminAnswer>, "ou
         }}>Open {o.navigate.label}</Button>
       ) : null}
       {o.drafts ? <Drafts answer={o} onDecide={mark} decided={decided} /> : null}
-      {o.recommendation ? <Recommendation rec={o.recommendation} onDecide={mark} decided={decided} /> : null}
+      {o.recommendation?.type === "price_change" && id ? (
+        // Price changes are stored as price suggestions, one per item: each decided here or in Inventory > Prices,
+        // within the guard limits, and set through Inventory's own action as this person.
+        <div className="space-y-1">
+          <PriceSuggestionList recommendationId={id} empty="Nothing left to decide here (or nothing was suggested)." />
+          {decided ? null : <Button type="button" size="sm" variant="ghost" onClick={() => mark("rejected")}>Not useful (close this answer)</Button>}
+        </div>
+      ) : o.recommendation ? <Recommendation rec={o.recommendation} onDecide={mark} decided={decided} /> : null}
       {o.links.length ? <p className="flex flex-wrap gap-3 text-xs">{o.links.map((l) => <Link key={l.href} href={l.href} className="text-primary hover:underline">{l.label}</Link>)}</p> : null}
       {o.kind === "answer" && id ? (
         decided ? <p className="text-xs text-muted">Marked {decided === "accepted" ? "right" : "wrong"}. Thank you.</p> : (

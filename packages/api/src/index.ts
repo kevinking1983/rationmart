@@ -7,6 +7,8 @@ export * from "./catalogTree";
 export * from "./sizes";
 /** The weekly shelf guide per dark store (Console > Ops > Shelf guide; AI: an admin accepts, staff see the lists). */
 export * from "./shelf";
+/** Real prices and market-price recommendations per store (Inventory > Prices; 0078). */
+export * from "./prices";
 export * from "./stores";
 export * from "./storeControl";
 export * from "./addresses";

@@ -1,6 +1,7 @@
 import type { Json } from "@ration/shared";
 import type { AssistIntent } from "./assistantIntents";
 import type { Client } from "./client";
+import type { MarketPricesResult } from "./prices";
 import { OrderError } from "./orders";
 import type { SituationKey, SupportSummary, SupportTranslation, SupportTriage } from "./supportAi";
 
@@ -22,7 +23,9 @@ export type AiFeature =
   // On RATION's computer (the vision service, 0076): list photos read line by line, and Lens product search.
   | "photo_reading" | "lens_search"
   // The weekly shelf guide per dark store (0079): worked out in the database, accepted by an admin.
-  | "shelf_guide";
+  | "shelf_guide"
+  // Prices (0078): the owner's price review file researched on the web, and the government market prices per store.
+  | "price_review" | "market_prices";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */
@@ -415,6 +418,8 @@ const AI_MESSAGES: Record<string, string> = {
   IMAGE_TOO_LARGE: "The photo is too large. Try a smaller one.",
   VISION_OFF: "Reading photos is not switched on.",
   VISION_UNAVAILABLE: "The photo reader is not answering right now. Try again in a minute.",
+  MARKET_UNREACHABLE: "Couldn't reach the government price site, try later.",
+  NO_PRICE_AREA: "This store has no price area. Set one in Inventory > Prices.",
 };
 
 /** How sure a photo line's match is, in words (with the percentage beside it on screen). */
@@ -494,6 +499,8 @@ export const createAiApi = (client: Client) => ({
     assist<PhotoReading>(client, { feature: "photo_reading", store_id: storeId, image, ...(photoRequestId ? { photo_request_id: photoRequestId } : {}) }),
   /** Lens: the closest-looking products at the location for a product photo. The photo is not kept. */
   lensSearch: (storeId: string, image: AiImage) => assist<LensSearchResult>(client, { feature: "lens_search", store_id: storeId, image }),
+  /** Inventory > Market prices: today's government rates for the store's price area, as price suggestions an admin decides. */
+  marketPrices: (storeId: string) => assist<MarketPricesResult>(client, { feature: "market_prices", store_id: storeId }),
 
   /**
    * The person's decision on a suggestion. Call after the human action (or on reject), with what that
