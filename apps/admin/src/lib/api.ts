@@ -4,6 +4,7 @@ import { createAdminApi, createStoreControlApi, createAiApi, createOwnerSettings
 import type { PaymentMethod } from "@ration/shared";
 import { createOpsApi } from "@ration/api";
 import { createAnalyticsApi } from "@ration/api";
+import { createSizesApi, describeSizesError } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -33,6 +34,10 @@ export const ownerSettings = createOwnerSettingsApi(supabase);
 export const ops = createOpsApi(supabase);
 /** Forecasts, delivery-time estimates, alerts and price sensitivity (AI features that run in the database; they serve, people decide). */
 export const analytics = createAnalyticsApi(supabase);
+/** Sizes under one product and the loose basins' leeway (fixed settings the team controls, not AI). */
+export const sizes = createSizesApi(supabase);
+/** Errors from the Sizes and Loose stock leeway pages. */
+export const describeSizeError = (e: unknown): string => describeSizesError(errorMessage(e)) ?? describeError(e);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

@@ -40,6 +40,8 @@ export interface PickLine {
   substitute_for: string | null;
   /** Active batches with units left, the one to take first first (as the stock register takes them). */
   batches: PickBatch[];
+  /** A loose size: "Weigh 1 kg from the basin" (its rack and batches are the basin's). */
+  weigh?: string | null;
 }
 
 export interface PickList {

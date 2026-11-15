@@ -264,6 +264,7 @@ export function PackerAssistant({ orderId, status, onChanged }: { orderId: strin
                 <span className="mr-2 rounded bg-surface-muted px-1.5 font-mono text-xs">{l.bin ?? "no rack"}</span>
                 <span className={picked.includes(l.order_item_id) ? "text-muted line-through" : "font-medium"}>{l.name}</span>
                 <span className="text-muted"> · {l.unit_label} × {l.quantity}</span>
+                {l.weigh ? <span className="ml-2 rounded bg-accent-tint px-1.5 text-xs font-semibold text-gold-text">{l.weigh}</span> : null}
               </button>
               <span className="ml-auto text-xs text-muted">
                 {l.batches[0] ? <>take batch <b>{l.batches[0].batch_code ?? "without a code"}</b>{l.batches[0].expiry_date ? ` (expires ${l.batches[0].expiry_date})` : ""} first{l.batches[0].breaks_freshness ? " · near expiry" : ""}</> : "no batch recorded"}

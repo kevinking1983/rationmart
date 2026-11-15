@@ -1,4 +1,5 @@
 import type { Json, OrderStatus } from "@ration/shared";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Client } from "./client";
 import { ORDER_COLUMNS, type Order } from "./orders";
@@ -46,6 +47,8 @@ export interface StoreRow {
   confirm_minutes: number;
   contact_phone: string | null;
   gstin: string | null;
+  /** The store's own FSSAI licence number (14 digits), shown on loose items; empty: the company's. */
+  fssai_number?: string | null;
 }
 
 export interface SectionRow {
@@ -165,7 +168,18 @@ export interface ProductImportRow {
   orderable: boolean;
   is_active: boolean;
   stock: number | null;
+  /** Product details (point 79); empty cells keep what the product has. */
+  packed_by?: PackedBy | null;
+  manufacturer?: string | null;
+  manufacturer_address?: string | null;
+  country_of_origin?: string | null;
+  best_before?: string | null;
+  customer_care?: string | null;
 }
+
+/** Who packs it: the brand, a supplier (packed for us), or RATION (weighed and packed for each order). */
+export type PackedBy = "brand" | "supplier" | "we_pack";
+export const PACKED_BY_LABEL: Record<PackedBy, string> = { brand: "The brand", supplier: "A supplier (packed for us)", we_pack: "We pack it (loose)" };
 
 export interface ProductImportResult {
   created: number;
@@ -196,7 +210,36 @@ export interface ProductRow {
   /** A B2B shop's own item (offered only in that shop), else null for RATION's catalogue. */
   owner_store_id: string | null;
   admin_hidden: boolean;
+  /** Sizes (0072): the product group, and a loose group's hidden basin product. */
+  group_id?: string | null;
+  is_basin?: boolean;
+  /** Product details on the product page (point 79). Net quantity is unit_label. */
+  packed_by?: PackedBy | null;
+  manufacturer?: string | null;
+  manufacturer_address?: string | null;
+  country_of_origin?: string | null;
+  best_before?: string | null;
+  customer_care?: string | null;
 }
+
+/**
+ * A packed item (branded or supplier-packed, not loose) and the legal details it still lacks
+ * (manufacturer or packer, address, country of origin, customer care). A warning, not a block.
+ */
+export const missingLegalDetails = (p: Pick<ProductRow, "brand_id" | "packed_by" | "is_basin" | "manufacturer" | "manufacturer_address" | "country_of_origin" | "customer_care">): string[] => {
+  const packed = !p.is_basin && (p.packed_by ? p.packed_by !== "we_pack" : !!p.brand_id);
+  if (!packed) return [];
+  return (
+    [
+      ["manufacturer or packer", p.manufacturer],
+      ["address", p.manufacturer_address],
+      ["country of origin", p.country_of_origin],
+      ["customer care", p.customer_care],
+    ] as [string, string | null | undefined][]
+  )
+    .filter(([, v]) => !v?.trim())
+    .map(([k]) => k);
+};
 
 export interface InventoryRow {
   store_id: string;
@@ -386,14 +429,15 @@ export const createAdminApi = (client: Client) => ({
 
   stores: {
     list: async (): Promise<StoreRow[]> => {
-      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, closed_by, closed_reason, closed_note, closed_at, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, kind, slot_lead_days, slot_days, delivery_mode, order_mode, confirm_minutes, contact_phone, gstin").order("kind").order("name");
+      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, closed_by, closed_reason, closed_note, closed_at, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, kind, slot_lead_days, slot_days, delivery_mode, order_mode, confirm_minutes, contact_phone, gstin, fssai_number").order("kind").order("name");
       if (error) throw error;
       return (data ?? []) as unknown as StoreRow[];
     },
     /** The closed_* fields are the database's (Close now / Open now); they are not sent. */
     upsert: async (row: Partial<StoreRow> & Pick<StoreRow, "name" | "code" | "address" | "lat" | "lng">): Promise<void> => {
       const { closed_by: _by, closed_reason: _reason, closed_note: _note, closed_at: _at, ...fields } = row;
-      const { error } = await client.from("stores").upsert(fields);
+      // fssai_number (0072) is newer than the generated types.
+      const { error } = await (client as unknown as SupabaseClient).from("stores").upsert(fields);
       if (error) throw error;
     },
   },
@@ -407,10 +451,12 @@ export const createAdminApi = (client: Client) => ({
     },
     list: (): Promise<ProductRow[]> =>
       fetchAll<ProductRow>((from, to) =>
-        client.from("products").select("id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").order("name").order("id").range(from, to),
+        (client as unknown as SupabaseClient).from("products").select("id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden, group_id, is_basin, packed_by, manufacturer, manufacturer_address, country_of_origin, best_before, customer_care").order("name").order("id").range(from, to),
       ),
     upsert: async (row: Partial<ProductRow> & Pick<ProductRow, "name" | "slug" | "category_id" | "unit_label" | "mrp" | "price">): Promise<ProductRow> => {
-      const { data, error } = await client.from("products").upsert(row).select("id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden").single();
+      // The product details columns are newer than the generated types; the database checks them.
+      const { group_id: _group, is_basin: _basin, ...fields } = row;
+      const { data, error } = await (client as unknown as SupabaseClient).from("products").upsert(fields).select("id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden, group_id, is_basin, packed_by, manufacturer, manufacturer_address, country_of_origin, best_before, customer_care").single();
       if (error) throw error;
       return data as ProductRow;
     },

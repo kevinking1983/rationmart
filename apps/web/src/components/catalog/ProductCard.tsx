@@ -1,6 +1,6 @@
 "use client";
 
-import type { LocalLang, Product } from "@ration/api";
+import { hasSizes, type LocalLang, type Product } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
@@ -62,6 +62,71 @@ export function AddButton({ product, compact, onAdd }: { product: Product; compa
   );
 }
 
+/** How many of a product's sizes are in the cart, together. */
+const useSizesInCart = (sizes: Product[]) => useCart((s) => sizes.reduce((n, p) => n + (s.lines[p.id]?.quantity ?? 0), 0));
+
+/**
+ * The sizes of one product, each with its price (and MRP for packed items), "few left", and its own
+ * ADD; a size that is out of stock is greyed. Used in the size picker and on the product page.
+ */
+export function SizeRows({ product, onAdd }: { product: Product; onAdd?: () => void }) {
+  const loose = product.group?.kind === "loose";
+  return (
+    <ul className="divide-y divide-divider">
+      {(product.sizes ?? [product]).map((s) => {
+        const out = isOutOfStock(s);
+        return (
+          <li key={s.id} className={`flex items-center gap-3 py-2.5 ${out ? "text-muted" : ""}`}>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{s.unit_label}</span>
+              <span className="text-sm font-bold">{formatInr(s.price)}</span>
+              {!loose && s.mrp > s.price ? <span className="ml-2 text-xs text-muted">MRP <span className="line-through">{formatInr(s.mrp)}</span></span> : null}
+              {s.few_left ? <span className="ml-2 rounded bg-accent-tint px-1.5 py-0.5 text-[11px] font-semibold text-gold-text">Few left</span> : null}
+            </span>
+            <AddButton product={s} compact onAdd={onAdd} />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** "Add" on a product with sizes: opens the size picker. */
+export function SizesAddButton({ product, compact, onAdd }: { product: Product; compact?: boolean; onAdd?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const sizes = product.sizes ?? [product];
+  const inCart = useSizesInCart(sizes);
+  const h = compact ? "h-8" : "h-9";
+  const allOut = sizes.every((s) => s.orderable === false || s.available <= 0);
+  return (
+    <>
+      {allOut && !inCart ? (
+        <span className={`inline-flex ${h} min-w-[76px] items-center justify-center rounded-lg border border-border bg-surface-muted px-2 text-xs text-muted`}>Out of stock</span>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`Choose a size of ${product.name}`}
+          className={`inline-flex ${h} min-w-[76px] items-center justify-center rounded-lg border-[1.5px] border-primary px-3 text-sm font-bold ${inCart ? "bg-primary text-white" : "bg-surface text-primary hover:bg-primary-tint"}`}>
+          {inCart ? `${inCart} in cart` : "ADD"}
+        </button>
+      )}
+      {open ? (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-primary-dark/60 sm:items-center" onClick={() => setOpen(false)}>
+          <div role="dialog" aria-modal="true" aria-label={`Sizes of ${product.name}`} className="w-full max-w-md rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="font-bold">{product.name}</p>
+                <p className="text-xs text-muted">{product.group?.kind === "loose" ? "Packed fresh for your order from our loose stock. Choose a size." : "Choose a size."}</p>
+              </div>
+              <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-2 py-1 text-muted hover:bg-surface-muted" aria-label="Close">✕</button>
+            </div>
+            <div className="mt-2"><SizeRows product={product} onAdd={onAdd} /></div>
+            <button type="button" onClick={() => setOpen(false)} className="mt-3 w-full rounded-xl bg-accent py-2.5 font-bold text-ink hover:brightness-95">Done</button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 /** Telugu or Hindi names for a list of products, when the customer chose to see them. */
 export function useLocalNames(ids: string[]): Record<string, string> {
   const lang = useNameLang((s) => s.lang);
@@ -78,6 +143,8 @@ export function useLocalNames(ids: string[]): Record<string, string> {
 export function ProductCard({ product, localName, onAdd }: { product: Product; localName?: string; onAdd?: () => void }) {
   const off = discountPercent(product);
   const out = isOutOfStock(product);
+  // One card for a product with sizes: the default size, "from" the lowest price, Add opens the picker.
+  const sized = hasSizes(product);
   return (
     <article className={`flex flex-col gap-1 rounded-card border border-border bg-surface p-3 ${out ? "text-muted" : ""}`}>
       <Link href={`/product/${product.slug}`} className="relative self-center">
@@ -86,13 +153,13 @@ export function ProductCard({ product, localName, onAdd }: { product: Product; l
       </Link>
       <Link href={`/product/${product.slug}`} className="line-clamp-2 min-h-[2.5rem] text-sm font-medium hover:text-primary">{product.name}</Link>
       {localName ? <span className="text-xs font-medium text-primary" lang={/[\u0C00-\u0C7F]/.test(localName) ? "te" : "hi"}>{localName}</span> : null}
-      <span className="text-xs text-muted">{product.unit_label}</span>
+      <span className="text-xs text-muted">{product.unit_label}{sized ? ` · ${product.sizes!.length} sizes` : ""}</span>
       <div className="mt-1 flex items-end justify-between gap-2">
         <span>
-          <span className="block text-sm font-bold">{formatInr(product.price)}</span>
-          {off > 0 ? <span className="block text-xs text-muted line-through">{formatInr(product.mrp)}</span> : null}
+          <span className="block text-sm font-bold">{sized ? <><span className="text-xs font-medium text-muted">from </span>{formatInr(product.from_price ?? product.price)}</> : formatInr(product.price)}</span>
+          {off > 0 && !sized ? <span className="block text-xs text-muted line-through">{formatInr(product.mrp)}</span> : null}
         </span>
-        <AddButton product={product} compact onAdd={onAdd} />
+        {sized ? <SizesAddButton product={product} compact onAdd={onAdd} /> : <AddButton product={product} compact onAdd={onAdd} />}
       </div>
     </article>
   );

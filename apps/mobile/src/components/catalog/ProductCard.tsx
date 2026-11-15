@@ -6,8 +6,11 @@ import { colors, radius, spacing } from "@/constants/theme";
 import type { Product } from "@/lib/api/catalog";
 import { formatInr } from "@ration/shared";
 
+import { hasSizes } from "@ration/api";
+
 import { AddButton } from "./AddButton";
 import { ProductImage } from "./ProductImage";
+import { SizesAddButton } from "./Sizes";
 
 interface Props {
   product: Product;
@@ -22,12 +25,14 @@ export const discountPercent = (p: Pick<Product, "mrp" | "price">) => (p.mrp > p
 export function ProductCard({ product, width = 150, localName }: Props & { localName?: string }) {
   const off = discountPercent(product);
   const out = isOutOfStock(product);
+  // One card for a product with sizes: the default size, "from" the lowest price, Add opens the picker.
+  const sized = hasSizes(product);
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
       style={({ pressed }) => [styles.card, { width }, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${formatInr(product.price)}${out ? ", out of stock" : ""}`}
+      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${sized ? `${product.sizes!.length} sizes from ` : ""}${formatInr(sized ? (product.from_price ?? product.price) : product.price)}${out ? ", out of stock" : ""}`}
       accessibilityHint="Opens the product"
     >
       <View>
@@ -40,13 +45,13 @@ export function ProductCard({ product, width = 150, localName }: Props & { local
       </View>
       <Typography variant="label" numberOfLines={2} tone={out ? "muted" : "default"} style={styles.name}>{product.name}</Typography>
       {localName ? <Typography variant="caption" weight="semibold" numberOfLines={1} style={{ color: colors.primary }}>{localName}</Typography> : null}
-      <Typography variant="caption" tone="muted">{product.unit_label}</Typography>
+      <Typography variant="caption" tone="muted">{product.unit_label}{sized ? ` · ${product.sizes!.length} sizes` : ""}</Typography>
       <View style={styles.footer}>
         <View>
-          <Typography variant="label" weight="bold">{formatInr(product.price)}</Typography>
-          {off > 0 ? <Typography variant="caption" tone="muted" style={styles.mrp}>{formatInr(product.mrp)}</Typography> : null}
+          <Typography variant="label" weight="bold">{sized ? `from ${formatInr(product.from_price ?? product.price)}` : formatInr(product.price)}</Typography>
+          {off > 0 && !sized ? <Typography variant="caption" tone="muted" style={styles.mrp}>{formatInr(product.mrp)}</Typography> : null}
         </View>
-        <AddButton product={product} compact />
+        {sized ? <SizesAddButton product={product} compact /> : <AddButton product={product} compact />}
       </View>
     </Pressable>
   );

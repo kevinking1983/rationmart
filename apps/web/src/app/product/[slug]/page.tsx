@@ -1,12 +1,13 @@
 "use client";
 
-import { buildCategoryTree, categoryPath } from "@ration/api";
+import { buildCategoryTree, categoryPath, hasSizes } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 
-import { AddButton, ProductImage, discountPercent, isOutOfStock, useLocalNames } from "@/components/catalog/ProductCard";
+import { AddButton, ProductImage, SizeRows, discountPercent, isOutOfStock, useLocalNames } from "@/components/catalog/ProductCard";
+import { ProductDetailsBlock } from "@/components/catalog/ProductDetails";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Empty, Spinner } from "@/components/ui";
 import { NeverReplace } from "@/components/preferences/SubstitutionChoice";
@@ -60,7 +61,12 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
         </div>
         <p className="text-xs text-muted">Inclusive of all taxes</p>
         {isOutOfStock(p) ? <p className="mt-3 text-sm font-semibold text-danger">Out of stock at this store right now. Check back soon.</p> : null}
-        <div className="mt-5"><AddButton product={p} /></div>
+        {hasSizes(p) ? (
+          <section className="mt-5 max-w-sm" aria-label="Sizes">
+            <h2 className="text-sm font-semibold">Choose a size</h2>
+            <SizeRows product={p} />
+          </section>
+        ) : <div className="mt-5"><AddButton product={p} /></div>}
         {fresh.data ? (
           <p className="mt-4 rounded-lg border border-success bg-success-tint p-3 text-sm">
             <span className="font-semibold text-success">Freshness promise:</span> at least {fresh.data.days} day{fresh.data.days === 1 ? "" : "s"} before its expiry date when it reaches you
@@ -71,6 +77,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
         {section !== "b2b" ? <NeverReplace productId={p.id} /> : null}
         {p.orderable === false ? <p className="mt-3 text-sm text-muted">We are getting this ready for delivery. It will be available to order soon.</p> : null}
         {p.is_veg !== null ? <p className="mt-4 text-sm text-muted">{p.is_veg ? "🟢 Vegetarian" : "🔴 Non-vegetarian"}</p> : null}
+        <ProductDetailsBlock storeId={storeId} productId={p.id} />
         {p.description ? <section className="mt-6"><h2 className="font-semibold">About this product</h2><p className="mt-1 text-muted">{p.description}</p></section> : null}
         <section className="mt-6 rounded-card bg-primary-tint p-4 text-sm"><h2 className="font-semibold">Why RATION</h2><p className="mt-1 text-muted">Fresh stock from your nearest store, delivered in minutes. Easy refunds on damaged or incorrect items.</p></section>
       </div>

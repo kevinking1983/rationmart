@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProductRow } from "@ration/api";
+import { PACKED_BY_LABEL, missingLegalDetails, type PackedBy, type ProductRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
@@ -64,8 +64,21 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
       <label className="block space-y-1 text-sm md:col-span-2"><span className="font-medium">Description</span><textarea value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} rows={3} className="w-full rounded-lg border border-border bg-surface p-2 text-sm" /></label>
       <div className="flex flex-wrap items-center gap-4 md:col-span-2">
         <Select label="Diet" value={f.is_veg === null || f.is_veg === undefined ? "" : f.is_veg ? "veg" : "nonveg"} onChange={(e) => set("is_veg", e.target.value === "" ? null : e.target.value === "veg")}><option value="">Not applicable</option><option value="veg">Vegetarian</option><option value="nonveg">Non-vegetarian</option></Select>
-        <Checkbox label="Active (visible to customers)" checked={!!f.is_active} onChange={(e) => set("is_active", e.target.checked)} />
+        <Checkbox label="Active (visible to customers)" checked={!!f.is_active} onChange={(e) => set("is_active", e.target.checked)} disabled={!!f.is_basin} />
       </div>
+      <fieldset className="grid gap-3 rounded-lg border border-border p-3 md:col-span-2 md:grid-cols-2">
+        <legend className="px-1 text-sm font-medium">Product details (shown on the product page, as printed on the pack)</legend>
+        <Select label="Who packs it" value={f.packed_by ?? ""} onChange={(e) => set("packed_by", (e.target.value || null) as PackedBy | null)}>
+          <option value="">{f.brand_id ? "The brand (not set yet)" : "Not set"}</option>
+          {(Object.keys(PACKED_BY_LABEL) as PackedBy[]).map((k) => <option key={k} value={k}>{PACKED_BY_LABEL[k]}</option>)}
+        </Select>
+        <Field label="Manufacturer or packer" value={f.manufacturer ?? ""} onChange={(e) => set("manufacturer", e.target.value || null)} maxLength={200} />
+        <Field label="Their address" value={f.manufacturer_address ?? ""} onChange={(e) => set("manufacturer_address", e.target.value || null)} maxLength={500} className="md:col-span-2" />
+        <Field label="Country of origin" value={f.country_of_origin ?? ""} onChange={(e) => set("country_of_origin", e.target.value || null)} maxLength={80} />
+        <Field label="Best before (e.g. 6 months from packing)" value={f.best_before ?? ""} onChange={(e) => set("best_before", e.target.value || null)} maxLength={120} />
+        <Field label="Customer care (phone, email)" value={f.customer_care ?? ""} onChange={(e) => set("customer_care", e.target.value || null)} maxLength={300} className="md:col-span-2" />
+        <p className="text-xs text-muted md:col-span-2">Net quantity is the unit label. Loose items (we pack it) show &ldquo;Packed fresh for your order from our loose stock&rdquo; with the store&apos;s FSSAI number instead.</p>
+      </fieldset>
       <div className="md:col-span-2">
         <p className="text-sm font-medium">Images</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -107,12 +120,16 @@ export default function ProductsPage() {
   const categories = useQuery({ queryKey: qk.categories, queryFn: admin.categories.list });
   const [editing, setEditing] = useState<Partial<ProductRow> | null>(null);
   const [filter, setFilter] = useState("");
+  // A warning list, not a block: packed items whose legal details are not complete yet.
+  const [noDetails, setNoDetails] = useState(false);
   const catName = (id: string) => categories.data?.find((c) => c.id === id)?.name ?? "";
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold">Products</h1>
+        <Checkbox label={`Packed items without legal details (${(products.data ?? []).filter((p) => p.is_active && missingLegalDetails(p).length).length})`} checked={noDetails} onChange={(e) => setNoDetails(e.target.checked)} />
         <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search by name or item ID" aria-label="Search products by name or item ID" className="ml-auto h-9 rounded-lg border border-border bg-surface px-3 text-sm" />
+        <Link href="/products/sizes" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Sizes</Link>
         <Link href="/products/import" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Import CSV</Link>
         <Button onClick={() => setEditing(empty(categories.data?.[0]?.id ?? ""))}>+ New product</Button>
       </div>
@@ -124,10 +141,10 @@ export default function ProductsPage() {
       ) : null}
       {products.isLoading ? <Spinner /> : (
         <Table head={["Item ID", "Product", "Category", "MRP", "Price", "Active", ""]}>
-          {(products.data ?? []).filter((p) => `${p.name} ${p.item_code ?? ""}`.toLowerCase().includes(filter.toLowerCase())).map((p) => (
+          {(products.data ?? []).filter((p) => `${p.name} ${p.item_code ?? ""}`.toLowerCase().includes(filter.toLowerCase()) && (!noDetails || (p.is_active && missingLegalDetails(p).length > 0))).map((p) => (
             <tr key={p.id}>
               <td className="px-3 py-2 font-mono text-xs text-muted">{p.item_code}</td>
-              <td className="px-3 py-2"><span className="flex items-center gap-2">{p.images[0] ? <Image src={p.images[0]} alt="" width={32} height={32} className="h-8 w-8 rounded object-cover" unoptimized /> : <span className="h-8 w-8 rounded bg-primary-tint" />}<span><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.unit_label}</span></span></span></td>
+              <td className="px-3 py-2"><span className="flex items-center gap-2">{p.images[0] ? <Image src={p.images[0]} alt="" width={32} height={32} className="h-8 w-8 rounded object-cover" unoptimized /> : <span className="h-8 w-8 rounded bg-primary-tint" />}<span><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.unit_label}{p.is_basin ? " · loose basin (stock only)" : p.group_id ? " · a size" : ""}</span>{missingLegalDetails(p).length ? <span className="block text-xs text-gold-text">Missing: {missingLegalDetails(p).join(", ")}</span> : null}</span></span></td>
               <td className="px-3 py-2 text-muted">{catName(p.category_id)}</td>
               <td className="px-3 py-2">₹{rupees(p.mrp)}</td>
               <td className="px-3 py-2 font-semibold">₹{rupees(p.price)}</td>

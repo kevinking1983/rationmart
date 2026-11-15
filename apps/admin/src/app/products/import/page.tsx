@@ -10,7 +10,8 @@ import { admin, describeError, qk } from "@/lib/api";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { useAuth } from "@/stores/auth";
 
-const COLUMNS = ["slug", "name", "brand", "subcategories", "unit_label", "mrp", "price", "tax_rate", "hsn_code", "description", "image_url", "image_credit", "is_veg", "tags", "orderable", "active", "stock"] as const;
+const COLUMNS = ["slug", "name", "brand", "subcategories", "unit_label", "mrp", "price", "tax_rate", "hsn_code", "description", "image_url", "image_credit", "is_veg", "tags", "orderable", "active", "stock",
+  "packed_by", "manufacturer", "manufacturer_address", "country_of_origin", "best_before", "customer_care"] as const;
 const REQUIRED = ["name", "subcategories", "unit_label", "mrp", "price"] as const;
 const BATCH = 200;
 const TAX = new Set([0, 5, 12, 18, 28, 40]);
@@ -60,6 +61,7 @@ const parse = (text: string, shelves: Set<string>): Parsed => {
     const orderable = yesNo(col(r, "orderable"), true);
     const active = yesNo(col(r, "active"), true);
     const slug = col(r, "slug") ? slugify(col(r, "slug")) : slugify(`${name} ${unit}`);
+    const packedBy = col(r, "packed_by").toLowerCase().replace(/\s+/g, "_");
     const before = problems.length;
     if (!name) bad("name is empty");
     if (!unit) bad("unit_label is empty");
@@ -72,6 +74,7 @@ const parse = (text: string, shelves: Set<string>): Parsed => {
     if (hsn && !/^\d{4,8}$/.test(hsn)) bad("hsn_code must be 4 to 8 digits");
     if (stock !== null && (!Number.isInteger(stock) || stock < 0)) bad("stock must be a whole number, 0 or more");
     if (isVeg === undefined || orderable === undefined || active === undefined) bad("is_veg, orderable and active take yes or no");
+    if (packedBy && !["brand", "supplier", "we_pack"].includes(packedBy)) bad("packed_by takes brand, supplier or we_pack");
     if (slugs.has(slug)) bad(`duplicate product "${slug}" in this file`);
     slugs.add(slug);
     if (problems.length > before) return;
@@ -80,6 +83,9 @@ const parse = (text: string, shelves: Set<string>): Parsed => {
       description: col(r, "description") || null, image_url: col(r, "image_url") || null, image_credit: col(r, "image_credit") || null,
       is_veg: isVeg, tags: col(r, "tags").split("|").map((t) => t.trim().toLowerCase()).filter(Boolean),
       orderable: orderable ?? true, is_active: active ?? true, stock,
+      packed_by: (packedBy || null) as ProductImportRow["packed_by"], manufacturer: col(r, "manufacturer") || null,
+      manufacturer_address: col(r, "manufacturer_address") || null, country_of_origin: col(r, "country_of_origin") || null,
+      best_before: col(r, "best_before") || null, customer_care: col(r, "customer_care") || null,
     });
   });
   return { rows, problems };
@@ -136,8 +142,8 @@ export default function ProductImportPage() {
   const template = () =>
     downloadCsv("ration-products-template.csv", [
       [...COLUMNS],
-      ["", "Aashirvaad Whole Wheat Atta", "Aashirvaad", "atta-rice-dal-atta", "5 kg", "295", "279", "5", "1101", "Whole wheat flour for soft everyday rotis.", "https://example.com/atta.jpg", "Photo: Aashirvaad", "yes", "atta|gehu atta", "yes", "yes", "40"],
-      ["amul-butter-100g", "Amul Butter", "Amul", "dairy-bread-eggs-cheese-butter", "100 g", "60", "58", "12", "0405", "Salted table butter for toast and cooking.", "", "", "yes", "butter|makhan", "yes", "yes", ""],
+      ["", "Aashirvaad Whole Wheat Atta", "Aashirvaad", "atta-rice-dal-atta", "5 kg", "295", "279", "5", "1101", "Whole wheat flour for soft everyday rotis.", "https://example.com/atta.jpg", "Photo: Aashirvaad", "yes", "atta|gehu atta", "yes", "yes", "40", "brand", "", "", "India", "", ""],
+      ["amul-butter-100g", "Amul Butter", "Amul", "dairy-bread-eggs-cheese-butter", "100 g", "60", "58", "12", "0405", "Salted table butter for toast and cooking.", "", "", "yes", "butter|makhan", "yes", "yes", "", "", "", "", "", "", ""],
     ]);
   const shelfList = () => downloadCsv("ration-subcategories.csv", [["subcategory_slug", "department", "category", "subcategory"], ...shelves.map((s) => [s.shelf.slug, s.dept, s.category, s.shelf.name])]);
 
@@ -159,6 +165,7 @@ export default function ProductImportPage() {
           <li><b>brand</b> is matched by name; new brands are created. <b>tags</b> are separated by <code>|</code>. is_veg, orderable and active take yes or no.</li>
           <li><b>stock</b> sets the quantity at the store chosen below; leave it empty to keep current stock. image_credit is required when the image licence asks for attribution.</li>
           <li><b>tax_rate</b> is the GST % included in the price and <b>hsn_code</b> the product&apos;s HSN code (4 to 8 digits); both are printed on tax invoices.</li>
+          <li><b>Product details</b> for the product page, as printed on the pack: <b>packed_by</b> (brand, supplier or we_pack), <b>manufacturer</b> (or packer), <b>manufacturer_address</b>, <b>country_of_origin</b>, <b>best_before</b> and <b>customer_care</b>. Empty cells keep what the product has.</li>
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="secondary" onClick={template}>Download template</Button>

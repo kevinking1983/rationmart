@@ -6,13 +6,17 @@ import { colors, spacing } from "@/constants/theme";
 import type { Product } from "@/lib/api/catalog";
 import { formatInr } from "@ration/shared";
 
+import { hasSizes } from "@ration/api";
+
 import { AddButton } from "./AddButton";
 import { ProductCard, discountPercent, isOutOfStock } from "./ProductCard";
 import { ProductImage } from "./ProductImage";
+import { SizesAddButton } from "./Sizes";
 
 /** Horizontal list row used in search results and category listings. */
 export function ProductRow({ product, localName, onAdd }: { product: Product; localName?: string; onAdd?: () => void }) {
   const off = discountPercent(product);
+  const sized = hasSizes(product);
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
@@ -25,14 +29,14 @@ export function ProductRow({ product, localName, onAdd }: { product: Product; lo
       <View style={styles.body}>
         <Typography variant="label" numberOfLines={2}>{product.name}</Typography>
         {localName ? <Typography variant="caption" weight="semibold" numberOfLines={1} style={{ color: colors.primary }}>{localName}</Typography> : null}
-        <Typography variant="caption" tone="muted">{product.unit_label}</Typography>
+        <Typography variant="caption" tone="muted">{product.unit_label}{sized ? ` · ${product.sizes!.length} sizes` : ""}</Typography>
         <View style={styles.price}>
-          <Typography variant="label" weight="bold">{formatInr(product.price)}</Typography>
-          {off > 0 ? <Typography variant="caption" tone="muted" style={styles.mrp}>{formatInr(product.mrp)}</Typography> : null}
-          {off > 0 ? <Typography variant="caption" weight="bold" tone="success">{off}% OFF</Typography> : null}
+          <Typography variant="label" weight="bold">{sized ? `from ${formatInr(product.from_price ?? product.price)}` : formatInr(product.price)}</Typography>
+          {off > 0 && !sized ? <Typography variant="caption" tone="muted" style={styles.mrp}>{formatInr(product.mrp)}</Typography> : null}
+          {off > 0 && !sized ? <Typography variant="caption" weight="bold" tone="success">{off}% OFF</Typography> : null}
         </View>
       </View>
-      <AddButton product={product} onAdd={onAdd} />
+      {sized ? <SizesAddButton product={product} onAdd={onAdd} /> : <AddButton product={product} onAdd={onAdd} />}
     </Pressable>
   );
 }

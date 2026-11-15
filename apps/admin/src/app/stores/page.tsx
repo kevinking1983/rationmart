@@ -46,6 +46,8 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
       const lead = f.slot_lead_days ?? 1, days = f.slot_days ?? 3;
       const inRange = (v: number, lo: number, hi: number) => Number.isInteger(v) && v >= lo && v <= hi;
       if (kind === "godown" && !(inRange(lead, 0, 7) && inRange(days, 1, 14))) throw new Error("Slots can start 0 to 7 days after today and be offered for 1 to 14 days");
+      const fssai = (f.fssai_number ?? "").replace(/\s/g, "");
+      if (fssai && !/^\d{14}$/.test(fssai)) throw new Error("The FSSAI licence number has 14 digits (or leave it empty to show the company's)");
       const retailer: Partial<StoreRow> = {};
       if (kind === "retailer") {
         const gstin = (f.gstin ?? "").trim().toUpperCase();
@@ -57,7 +59,7 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
       // An existing store's open/closed switch is Close now / Open now in the list, never this form
       // (a form opened earlier must not open a store someone closed meanwhile).
       const { is_open: isOpen, ...fields } = f;
-      return admin.stores.upsert({ ...fields, ...(f.id ? {} : { is_open: isOpen ?? true }), ...retailer, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat, lng, min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
+      return admin.stores.upsert({ ...fields, ...(f.id ? {} : { is_open: isOpen ?? true }), ...retailer, fssai_number: fssai || null, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat, lng, min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.stores }); onDone(); },
     onError: (e) => setError(describeError(e)),
@@ -125,6 +127,7 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
           <Field label="GSTIN (required)" value={f.gstin ?? ""} onChange={(e) => setF({ ...f, gstin: e.target.value.toUpperCase() })} maxLength={15} placeholder="29ABCDE1234F1Z5" />
         </>
       ) : null}
+      <Field label="FSSAI licence number (this store's, optional)" value={f.fssai_number ?? ""} onChange={(e) => setF({ ...f, fssai_number: e.target.value.replace(/\D/g, "").slice(0, 14) })} inputMode="numeric" maxLength={14} placeholder="14 digits; empty: the company's" />
       <Field label="Minimum order (₹)" value={fees.min} onChange={(e) => setFees({ ...fees, min: e.target.value })} inputMode="decimal" />
       <Field label="Delivery fee (₹)" value={fees.delivery} onChange={(e) => setFees({ ...fees, delivery: e.target.value })} inputMode="decimal" />
       <Field label="Free delivery above (₹)" value={fees.free} onChange={(e) => setFees({ ...fees, free: e.target.value })} inputMode="decimal" />
