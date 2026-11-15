@@ -149,6 +149,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/two-day.sql
       - name: 10-minute trips and riders doing both (grouping, rider types, no clashes with 2-day pickups)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rider-trips.sql
+      - name: Sizes under one product and loose stock from a basin (leeway, holds in grams, short picks, propose, OK and Split)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/sizes.sql
 
   e2e:
     name: End-to-end on the open-source stack
