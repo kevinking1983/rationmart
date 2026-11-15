@@ -9,6 +9,8 @@ export * from "./storeControl";
 export * from "./addresses";
 export * from "./coupons";
 export * from "./orders";
+/** The bill for every order (0077): the server works out the numbers, these turn them into rows. */
+export * from "./bill";
 export * from "./profile";
 export * from "./status";
 export * from "./admin";

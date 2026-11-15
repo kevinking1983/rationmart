@@ -1,6 +1,6 @@
 "use client";
 
-import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, describeOrderError, formatSlot, isActiveStatus, settlePayment, stepIndex, type Order } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, describeOrderError, formatSlot, isActiveStatus, settlePayment, stepIndex } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -9,9 +9,9 @@ import { Suspense, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 
 import { ProductImage } from "@/components/catalog/ProductCard";
-import { BillRows } from "@/components/checkout/BillRows";
 import { DoorCode } from "@/components/door/DoorCode";
 import { PenaltyNote } from "@/components/door/PenaltyNote";
+import { OrderBill } from "@/components/orders/OrderBill";
 import { Button, Card, Empty, Spinner, formatTime } from "@/components/ui";
 import { b2bApi, ordersApi, queryKeys, supportApi } from "@/lib/api";
 import { useMyDues } from "@/lib/door";
@@ -24,21 +24,7 @@ import { useLocation } from "@/stores/location";
 
 const LiveMap = dynamic(() => import("@/components/tracking/LiveMap").then((m) => m.LiveMap), { ssr: false });
 const DeliveryEstimate = dynamic(() => import("@/components/tracking/DeliveryEstimate").then((m) => m.DeliveryEstimate), { ssr: false });
-import { formatInr, type Bill } from "@ration/shared";
-
-const toBill = (o: Order): Bill => ({
-  subtotal: o.subtotal,
-  mrp_total: o.order_items.reduce((n, i) => n + i.mrp * i.quantity, 0),
-  item_savings: o.order_items.reduce((n, i) => n + (i.mrp - i.unit_price) * i.quantity, 0),
-  discount: o.discount,
-  delivery_fee: o.delivery_fee,
-  small_order_fee: 0,
-  handling_fee: o.handling_fee,
-  tip: o.tip,
-  total: o.total,
-  coupon_code: o.coupon_code,
-  coupon_error: null,
-});
+import { formatInr } from "@ration/shared";
 
 function OrderDetail() {
   const { id } = useParams<{ id: string }>();
@@ -229,7 +215,7 @@ function OrderDetail() {
         </Card>
       </div>
       <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
-        <Card><h2 className="mb-3 font-semibold">Bill details</h2><BillRows bill={toBill(o)} /><p className="mt-2 text-xs text-muted">{o.status === "pending_payment" || o.status.startsWith("awaiting") ? "Pay" : "Paid"} via {o.payment_method === "cod" ? "cash on delivery" : o.payment_method === "ration_wallet" ? "RATION wallet" : "online payment"}</p></Card>
+        <OrderBill orderId={o.id} />
         <Button full onClick={reorder}>Reorder these items</Button>
         {o.status !== "pending_payment" ? (
           <Card>

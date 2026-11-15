@@ -1,6 +1,6 @@
 "use client";
 
-import { createAddressesApi, createAiApi, createLaunchApi, createUspApi, createB2bApi, createCatalogApi, createCouponsApi, createPreferencesApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi } from "@ration/api";
+import { createAddressesApi, createAiApi, createBillApi, createLaunchApi, createUspApi, createB2bApi, createCatalogApi, createCouponsApi, createPreferencesApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -9,6 +9,8 @@ export const storesApi = createStoresApi(supabase);
 export const addressesApi = createAddressesApi(supabase);
 export const couponsApi = createCouponsApi(supabase);
 export const ordersApi = createOrdersApi(supabase);
+/** The bill for every order (0077). */
+export const billApi = createBillApi(supabase);
 export const profileApi = createProfileApi(supabase);
 export const sectionsApi = createSectionsApi(supabase);
 export const b2bApi = createB2bApi(supabase);

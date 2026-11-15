@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createCompanyAdminApi, createDoorApi, createStoreControlApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createBillApi, createCompanyAdminApi, createDoorApi, createStoreControlApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 import { createOpsApi } from "@ration/api";
 import { createAnalyticsApi } from "@ration/api";
@@ -38,6 +38,8 @@ export const ops = createOpsApi(supabase);
 export const analytics = createAnalyticsApi(supabase);
 /** At the door (0073): the rules, the record on each order, flags, dues and riders' SOS alerts. */
 export const door = createDoorApi(supabase);
+/** The bill for every order (0077). */
+export const bills = createBillApi(supabase);
 /** Sizes under one product and the loose basins' leeway (fixed settings the team controls, not AI). */
 export const sizes = createSizesApi(supabase);
 /** Errors from the Sizes and Loose stock leeway pages. */
