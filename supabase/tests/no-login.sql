@@ -12,7 +12,7 @@ declare
     'assistant_related', 'available', 'available_slots', 'basket_suggestions', 'can_see_person', 'can_work_store',
     'company_details', 'current_role', 'event_sign_up_state', 'is_location_staff', 'is_store_member', 'local_names',
     'log_events', 'match_shopping_list', 'order_photo_access', 'ordering_open', 'ordering_settings_get',
-    'product_details', 'product_freshness', 'rider_serves_store', 'section_status', 'store_categories'];
+    'product_details', 'product_freshness', 'rider_serves_store', 'section_status', 'store_busy_states', 'store_categories'];
   v_open text[];
   v_customer uuid := (select id from public.profiles where phone = '919999900001');
   r record;

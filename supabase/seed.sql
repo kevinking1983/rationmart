@@ -35,3 +35,7 @@ update public.sections set is_enabled = true, invite_only = false where channel 
 
 insert into public.coupons (code, title, description, discount_type, discount_value, max_discount, min_order_amount, first_order_only)
 values ('WELCOME50', 'Flat ₹50 off', 'On your first order above ₹199', 'flat', 5000, 5000, 19900, true);
+
+-- Local and test stacks have no riders online, so the busy rule (0081) would pause every
+-- 10-minute order: it starts off here (production keeps it on; Delivery rules in the Console).
+update public.busy_rules set is_on = false;
