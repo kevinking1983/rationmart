@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { describeAiError, type ListToCart } from "@ration/api";
+import { describeAiError, isVisionUnavailable, type ListToCart, type PhotoReading } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useMutation } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { PhotoReadingReview } from "@/components/assistant/PhotoReading";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { aiApi, useAiFeature } from "@/lib/api/ai";
@@ -26,11 +27,16 @@ const firstAvailable = (line: ListToCart["lines"][number]) => line.candidates.fi
 /**
  * Shopping list to cart. With the AI feature on, the AI reads a typed or photographed list and
  * suggests an item per line, labelled as AI; otherwise fixed rules match a typed list line by line.
- * The customer chooses; nothing goes in the cart until they say so.
+ * The customer chooses; nothing goes in the cart until they say so. With reading list photos on
+ * (photo_reading), a photo is read on RATION's computer and shown marked line by line; when that
+ * reader is off or down, photos go as before.
  */
 export default function ListToCartScreen() {
   const insets = useSafeAreaInsets();
   const useAi = useAiFeature("list_to_cart");
+  const useReading = useAiFeature("photo_reading");
+  const photoOn = useAi || useReading;
+  const [photoReading, setPhotoReading] = useState<{ id: string | null; reading: PhotoReading } | null>(null);
   const store = useLocation((s) => s.store);
   const add = useCart((s) => s.add);
   const [text, setText] = useState("");
@@ -71,10 +77,20 @@ export default function ListToCartScreen() {
   };
 
   const read = useMutation({
-    mutationFn: async (): Promise<{ id: string | null; output: ListToCart }> => {
+    mutationFn: async (): Promise<{ id: string | null; output: ListToCart } | null> => {
       if (!store) throw new Error("Choose your delivery location first.");
+      if (photo && useReading) {
+        try {
+          const r = await aiApi.photoReading(store.id, { media_type: photo.media_type, data: photo.data });
+          setPhotoReading({ id: r.recommendation_id, reading: r.output });
+          return null;
+        } catch (e) {
+          // The reader on RATION's computer is off or down: the photo goes as before.
+          if (!(useAi && isVisionUnavailable(e))) throw e;
+        }
+      }
       if (!useAi) {
-        if (!text.trim()) throw new Error("Type or paste your list.");
+        if (!text.trim()) throw new Error(photo ? "Type your list, or try the photo again." : "Type or paste your list.");
         return { id: null, output: await uspApi.matchList(store.id, text) };
       }
       if (!text.trim() && !photo) throw new Error("Type your list or add a photo of it.");
@@ -82,6 +98,7 @@ export default function ListToCartScreen() {
       return { id: r.recommendation_id, output: r.output };
     },
     onSuccess: (r) => {
+      if (!r) return;
       setResult(r);
       setChoices(r.output.lines.map((l) => ({ productId: firstAvailable(l), packs: l.packs })));
     },
@@ -125,15 +142,19 @@ export default function ListToCartScreen() {
         <View style={styles.iconButton} />
       </View>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 40 + insets.bottom }]} keyboardShouldPersistTaps="handled">
-        {!result ? (
+        {photoReading && photo && store ? (
+          <PhotoReadingReview storeId={store.id} uri={photo.uri} recommendationId={photoReading.id} reading={photoReading.reading}
+            onDiscard={() => { if (photoReading.id) void aiApi.decide(photoReading.id, "rejected").catch(() => {}); setPhotoReading(null); }}
+            onSendToStore={() => sendToStore(photoReading.id)} />
+        ) : !result ? (
           <>
             <Typography tone="muted">
-              {useAi
+              {useAi || useReading
                 ? "Type or paste your list, or add a photo of it, in Telugu, Hindi or English. RATION's AI suggests a matching item for each line; you choose what goes in your cart."
                 : "Type or paste your list, one item per line, in English, Telugu or Hindi words (కందిపప్పు, चावल, kandi pappu). We match each line; you choose what goes in your cart."}
             </Typography>
             <TextField label="Your list" value={text} onChangeText={setText} multiline numberOfLines={6} maxLength={3000} placeholder={"Toor dal 1 kg\nAtta 5 kg\nPaalu 2"} style={styles.textarea} />
-            {useAi ? (
+            {photoOn ? (
               <>
             <View style={styles.row}>
               <Button title="Take a photo" variant="secondary" size="sm" onPress={() => void pick("camera")} />
@@ -142,7 +163,7 @@ export default function ListToCartScreen() {
             {photo ? (
               <View style={styles.row}>
                 <Ionicons name="image-outline" size={20} color={colors.primary} />
-                <Typography variant="caption" style={{ flex: 1 }}>Photo added. Read by AI and not kept, unless you send it to the store.</Typography>
+                <Typography variant="caption" style={{ flex: 1 }}>{`Photo added. Read by AI${useReading ? " on RATION's computer" : ""} and not kept, unless you send it to the store.`}</Typography>
                 <Pressable onPress={() => setPhoto(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Remove the photo">
                   <Typography variant="caption" style={{ color: colors.danger }}>Remove</Typography>
                 </Pressable>

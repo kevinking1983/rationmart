@@ -5,9 +5,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { useState } from "react";
 
-import { CHANNEL_LABEL, PAYMENT_LABEL, describeWorkError, partner, qk } from "@/lib/api";
+import { useAiFeature } from "@/components/ai";
+import { CHANNEL_LABEL, PAYMENT_LABEL, ai, describeWorkError, partner, qk } from "@/lib/api";
 
 import { ListingSearch, availableQty, listedPrice, stockText } from "./listing";
+import { PhotoOrderReading } from "./photo-reading";
 import { Button, Card, Field, Spinner, fmtDate, rupees, toPaise } from "./ui";
 
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -27,9 +29,27 @@ function Photo({ path }: { path: string }) {
 
 const textarea = "w-full rounded-lg border border-border bg-surface p-2 text-sm";
 
-/** Build the bill line by line from the location's listing, at its listed prices. */
+/**
+ * Build the bill line by line from the location's listing, at its listed prices. With reading list
+ * photos on, each photo can be read on RATION's computer first (an AI suggestion): its matched lines
+ * can be added here and changed like any other; sending the bill records what was used of it.
+ */
 function BillBuilder({ request, storeId, onBilled }: { request: PhotoQueueItem; storeId: string; onBilled: () => void }) {
   const [lines, setLines] = useState<{ row: ListingRow; qty: string }[]>([]);
+  const readingOn = useAiFeature("photo_reading");
+  // Readings per photo (recommendation and how many lines it matched), and the bill lines that came from them.
+  const [readings, setReadings] = useState<Record<string, { id: string | null; suggested: number }>>({});
+  const [fromReading, setFromReading] = useState<{ path: string; productId: string; qty: number }[]>([]);
+  // After the bill is sent (the person's own action): accepted when every matched line went in as read.
+  const recordReadings = () => {
+    for (const [path, r] of Object.entries(readings)) {
+      if (!r.id) continue;
+      const used = fromReading.filter((f) => f.path === path);
+      const kept = used.filter((f) => lines.some((l) => l.row.product_id === f.productId && Number(l.qty) === f.qty));
+      const status = !kept.length ? "rejected" : kept.length === used.length && used.length >= r.suggested ? "accepted" : "edited";
+      void ai.decide(r.id, status, status === "rejected" ? "Built the bill without the reading" : undefined, { photo_request_id: request.id, lines_used: kept.length }).catch(() => {});
+    }
+  };
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const total = lines.reduce((sum, l) => sum + listedPrice(l.row) * (Number(l.qty) || 0), 0);
@@ -43,11 +63,24 @@ function BillBuilder({ request, storeId, onBilled }: { request: PhotoQueueItem; 
       }
       return partner.billPhoto(request.id, lines.map((l) => ({ product_id: l.row.product_id, quantity: Number(l.qty) })), note.trim());
     },
-    onSuccess: onBilled,
+    onSuccess: () => {
+      recordReadings();
+      onBilled();
+    },
     onError: (e) => setError(describeWorkError(e)),
   });
   return (
     <div className="space-y-3">
+      {readingOn ? request.image_paths.map((path) => (
+        <PhotoOrderReading key={path} requestId={request.id} path={path} storeId={storeId}
+          onReading={(r) => setReadings((all) => { const next = { ...all }; if (r) next[path] = r; else delete next[path]; return next; })}
+          onAdd={(row, qty) => {
+            if (lines.some((l) => l.row.product_id === row.product_id)) return;
+            const q = Math.max(1, Math.min(qty, availableQty(row)));
+            setLines((ls) => [...ls, { row, qty: String(q) }]);
+            setFromReading((f) => [...f, { path, productId: row.product_id, qty: q }]);
+          }} />
+      )) : null}
       <ListingSearch storeId={storeId} exclude={new Set(lines.map((l) => l.row.product_id))} onPick={(row) => setLines([...lines, { row, qty: "1" }])} />
       {lines.length ? (
         <ul className="divide-y divide-divider rounded-lg border border-border text-sm">

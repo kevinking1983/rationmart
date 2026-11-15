@@ -1,6 +1,6 @@
 "use client";
 
-import { describeAiError, type ListToCart } from "@ration/api";
+import { describeAiError, isVisionUnavailable, type ListToCart, type PhotoReading } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AiLabel, useAiFeature } from "@/components/ai";
+import { PhotoReadingReview } from "@/components/ai/PhotoReading";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Button, Card } from "@/components/ui";
 import { aiApi, catalogApi, uspApi } from "@/lib/api";
@@ -32,9 +33,10 @@ const readImage = (file: File) =>
 /**
  * Typed lists are matched by fixed rules first; with the AI feature on, AI reads only the lines they
  * could not match, and photos. A photo the AI cannot read well can go to the store as a photo order;
- * otherwise it is not kept.
+ * otherwise it is not kept. With reading list photos on (photo_reading), a photo is read on RATION's
+ * computer line by line and shown marked; when that reader is off or down, photos go as before.
  */
-function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean }) {
+function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi: boolean; useReading: boolean }) {
   const router = useRouter();
   const add = useCart((s) => s.add);
   const [text, setText] = useState("");
@@ -43,6 +45,8 @@ function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean })
   const [choices, setChoices] = useState<Choice[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [photoFailed, setPhotoFailed] = useState(false);
+  const [photoReading, setPhotoReading] = useState<{ id: string | null; reading: PhotoReading; src: string } | null>(null);
+  const photoOn = useAi || useReading;
   const setPending = usePendingPhoto((s) => s.set);
   const sendToStore = (photo: File, recommendationId?: string | null) => {
     if (recommendationId) void aiApi.decide(recommendationId, "rejected", "Sent the photo to the store instead").catch(() => {});
@@ -51,9 +55,20 @@ function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean })
   };
 
   const read = useMutation({
-    mutationFn: async (): Promise<{ id: string | null; output: ListToCart }> => {
+    mutationFn: async (): Promise<{ id: string | null; output: ListToCart } | null> => {
+      if (file && useReading) {
+        try {
+          const image = await readImage(file);
+          const r = await aiApi.photoReading(storeId, image);
+          setPhotoReading({ id: r.recommendation_id, reading: r.output, src: `data:${image.media_type};base64,${image.data}` });
+          return null;
+        } catch (e) {
+          // The reader on RATION's computer is off or down: the photo goes as before.
+          if (!(useAi && isVisionUnavailable(e))) throw e;
+        }
+      }
       if (!useAi) {
-        if (!text.trim()) throw new Error("Type or paste your list.");
+        if (!text.trim()) throw new Error(file ? "Type your list, or try the photo again." : "Type or paste your list.");
         return { id: null, output: await uspApi.matchList(storeId, text) };
       }
       if (!text.trim() && !file) throw new Error("Type your list or add a photo of it.");
@@ -61,6 +76,7 @@ function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean })
       return { id: r.recommendation_id, output: r.output };
     },
     onSuccess: (r) => {
+      if (!r) return;
       setResult(r);
       setChoices(r.output.lines.map((l) => ({ productId: firstAvailable(l), packs: l.packs })));
     },
@@ -99,22 +115,27 @@ function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean })
     <div className="max-w-2xl space-y-4 py-6">
       <h1 className="text-2xl font-bold">Shopping list to cart</h1>
       <p className="text-sm text-muted">
-        {useAi
+        {useAi || useReading
           ? <>Type or paste your list, or add a photo of it, in Telugu, Hindi or English. RATION&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
           : <>Type or paste your list, one item per line, in English, Telugu or Hindi words (కందిపప్పు, चावल, kandi pappu). We match each line; you choose what goes in your cart.</>}
       </p>
-      {!result ? (
+      {photoReading && file ? (
+        <PhotoReadingReview storeId={storeId} src={photoReading.src} recommendationId={photoReading.id} reading={photoReading.reading}
+          onAdded={() => router.push("/checkout")}
+          onDiscard={() => { if (photoReading.id) void aiApi.decide(photoReading.id, "rejected").catch(() => {}); setPhotoReading(null); }}
+          onSendToStore={() => sendToStore(file, photoReading.id)} />
+      ) : !result ? (
         <Card className="space-y-3">
           <label className="block text-sm font-semibold" htmlFor="list">Your list</label>
           <textarea id="list" value={text} onChange={(e) => setText(e.target.value)} rows={6} maxLength={3000}
             placeholder={"Toor dal 1 kg\nAtta 5 kg\nPaalu 2\nTomatoes"}
             className="w-full rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary" />
-          {useAi ? (
+          {photoOn ? (
             <>
               <label className="block text-sm font-semibold" htmlFor="list-photo">Or a photo of your list</label>
               <input id="list-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="block w-full text-sm"
                 onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPhotoFailed(false); }} />
-              {file ? <p className="text-xs text-muted">The photo is read by AI and not kept, unless you send it to the store.</p> : null}
+              {file ? <p className="text-xs text-muted">The photo is read by AI{useReading ? " on RATION's computer" : ""} and not kept, unless you send it to the store.</p> : null}
             </>
           ) : (
             <p className="text-xs text-muted">Have a handwritten list? <Link className="text-primary underline" href="/photo-order">Order with a photo</Link> and the store builds the bill.</p>
@@ -185,7 +206,8 @@ function ListToCartForm({ storeId, useAi }: { storeId: string; useAi: boolean })
 
 function Gate() {
   const ai = useAiFeature("list_to_cart");
-  return <StoreGate>{(storeId) => <ListToCartForm key={String(ai)} storeId={storeId} useAi={ai} />}</StoreGate>;
+  const reading = useAiFeature("photo_reading");
+  return <StoreGate>{(storeId) => <ListToCartForm key={`${ai}-${reading}`} storeId={storeId} useAi={ai} useReading={reading} />}</StoreGate>;
 }
 
 export default function ListPage() {

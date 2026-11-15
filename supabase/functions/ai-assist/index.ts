@@ -18,6 +18,8 @@
  *   { feature: "voice_order", store_id, text, lang?, section? }     the shopping assistant: intent + slots (intents.ts, shopping.ts)
  *   { feature: "smart_search", store_id, query, lang? }
  *   { feature: "photo_search", store_id, image, lang? }
+ *   { feature: "photo_reading", store_id, image, photo_request_id? }   a list photo read line by line on RATION's computer (vision.ts)
+ *   { feature: "lens_search", store_id, image }                     Lens: the closest-looking products at the location (vision.ts)
  *   { feature: "support_triage" | "support_summary" | "support_translate", ... }    support AI for agents (support.ts)
  *   { feature: "support_reply_draft", ticket_id, situation }        a reply draft for a situation the agent picks (support.ts)
  *   { feature: "admin_assistant", text?, image?, document?, purchase_order_id?, supplier? }   the Business Console's assistant (admin.ts):
@@ -32,7 +34,7 @@
  * order, and customers' list photos only if they send them to the store as a photo order.
  *
  * Secrets: GEMINI_API_KEY, OLLAMA_URL (and OLLAMA_IMAGES=on to let the local model read photos),
- * ANTHROPIC_API_KEY; GEMINI_PRICES="in,out" (US$ per million tokens) once on a paid Gemini key.
+ * VISION_URL (RATION's vision service: reading photos, Lens), ANTHROPIC_API_KEY; GEMINI_PRICES="in,out" (US$ per million tokens) once on a paid Gemini key.
  */
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -60,14 +62,18 @@ import {
   SUPPORT_SCHEMA,
   SUPPORT_SYSTEM,
 } from "./prompts.ts";
+import { findCandidates, type ListLine, type MatchedLine } from "./lists.ts";
 import { listToOrder, type Outcome, photoSearch, readImage, smartSearch, voiceOrder } from "./shopping.ts";
 import { type ModelInput, supportSituationReply, supportSummary, supportTranslate, supportTriage } from "./support.ts";
 import { hasIndicScript, type Json, redact } from "./util.ts";
+import { documentText, forProvider, HttpVision, lensSearch, photoReading, visionFromEnv, withDocumentText } from "./vision.ts";
 
-const SERVICE_VERSION = "ai-assist 5";
+const SERVICE_VERSION = "ai-assist 6";
+/** RATION's own vision service (services/vision), when VISION_URL is set: reading photos and Lens. */
+const vision = visionFromEnv(Deno.env);
 
 type Feature = "support_reply_draft" | "list_to_cart" | "bill_reader" | "ask_data" | "voice_order" | "smart_search" | "photo_search" | "admin_assistant"
-  | "support_triage" | "support_summary" | "support_translate" | "packer_assistant" | "rider_assistant";
+  | "support_triage" | "support_summary" | "support_translate" | "packer_assistant" | "rider_assistant" | "photo_reading" | "lens_search";
 type Begin = (feature: string) => Promise<{ providers: Provider[]; skipped: Attempt[] }>;
 type Ctx = { db: SupabaseClient; providers: Provider[]; skipped: Attempt[]; body: Json; begin: Begin };
 
@@ -117,24 +123,6 @@ const supportReplyDraft = async ({ db, providers, skipped, body }: Ctx): Promise
 // provider that reads images
 // ---------------------------------------------------------------------------------------------
 
-type ListLine = { as_written: string; quantity: number | null; unit: string | null; search_terms: string[] };
-type MatchedLine = ListLine & { packs: number; candidates: Json[]; ai?: boolean };
-type Candidates = { term: string; candidates: Json[] }[];
-
-const packsFor = (l: ListLine) => (l.unit === null && l.quantity !== null && Number.isInteger(l.quantity) && l.quantity > 0 ? Math.min(l.quantity, 20) : 1);
-
-/** Catalogue search (not AI) for lines the AI read: the first search term, then the second for lines with no match. */
-const findCandidates = async (db: SupabaseClient, storeId: string, lines: ListLine[]): Promise<MatchedLine[]> => {
-  if (!lines.length) return [];
-  const first = await rpc<Candidates>(db, "ai_catalog_candidates", { p_store_id: storeId, p_terms: lines.map((l) => l.search_terms[0] ?? l.as_written) });
-  const retry = lines.map((l, i) => (first[i]?.candidates.length === 0 && l.search_terms[1] ? i : -1)).filter((i) => i >= 0);
-  if (retry.length) {
-    const second = await rpc<Candidates>(db, "ai_catalog_candidates", { p_store_id: storeId, p_terms: retry.map((i) => lines[i].search_terms[1]) });
-    retry.forEach((lineIndex, k) => (first[lineIndex] = second[k]));
-  }
-  return lines.map((l, i) => ({ ...l, packs: packsFor(l), candidates: first[i]?.candidates ?? [], ai: true }));
-};
-
 const listToCart = async ({ db, providers, skipped, body }: Ctx): Promise<Outcome> => {
   const storeId = String(body.store_id ?? "");
   const text = redact(String(body.text ?? "").slice(0, 3000)).trim();
@@ -149,7 +137,7 @@ const listToCart = async ({ db, providers, skipped, body }: Ctx): Promise<Outcom
       const output = await listToOrder((fn, args) => rpc(db, fn, args), storeId, r.value);
       return { subjectType: "cart", subjectId: storeId, inputSummary: { photo: true, lines: (output.lines as unknown[]).length }, output, provider: r.provider, attempts: r.attempts };
     }
-    const lines = await findCandidates(db, storeId, r.value.lines.slice(0, 60));
+    const lines = await findCandidates((fn, args) => rpc(db, fn, args), storeId, r.value.lines.slice(0, 60));
     return {
       subjectType: "cart",
       subjectId: storeId,
@@ -175,7 +163,7 @@ const listToCart = async ({ db, providers, skipped, body }: Ctx): Promise<Outcom
     // No AI: the customer still gets what the rules matched, and searches for the rest.
     return { subjectType: "cart", subjectId: storeId, inputSummary: {}, output: { ...rules, ai_unavailable: true }, provider: null, attempts: e.attempts };
   }
-  const aiLines = await findCandidates(db, storeId, r.value.lines.slice(0, 60));
+  const aiLines = await findCandidates((fn, args) => rpc(db, fn, args), storeId, r.value.lines.slice(0, 60));
   const firstUnmatched = rules.lines.findIndex((l) => l.candidates.length === 0);
   const kept = rules.lines.filter((l) => l.candidates.length > 0);
   const lines = [...kept.slice(0, firstUnmatched), ...aiLines, ...kept.slice(firstUnmatched)];
@@ -202,15 +190,17 @@ const billReader = async ({ db, providers, skipped, body }: Ctx): Promise<Outcom
   if (!poId || !image) throw new HttpError(400, "BAD_REQUEST");
   const po = await rpc<{ po_number: string; lines: { line_id: string }[] } | null>(db, "ai_po_context", { p_id: poId });
   if (!po) throw new HttpError(404, "NOT_FOUND");
-  const input = { system: BILL_SYSTEM, text: `<purchase_order>\n${JSON.stringify(po)}\n</purchase_order>\n\nRead the bill in the photo.`, image };
-  const r = await route(providers, skipped, (p) => ask<Bill>(p, input, BILL_SCHEMA), { needsImage: true });
+  // With the vision service on, the text read from the photo goes too, so the local model can structure it.
+  const printed = await documentText(vision, image);
+  const input = withDocumentText({ system: BILL_SYSTEM, text: `<purchase_order>\n${JSON.stringify(po)}\n</purchase_order>\n\nRead the bill in the photo.`, image }, printed);
+  const r = await route(providers, skipped, (p) => ask<Bill>(p, forProvider(p, input), BILL_SCHEMA), { needsImage: !printed });
   const read = r.value;
   const known = new Set(po.lines.map((l) => l.line_id));
   const isDate = (s: string | null) => s !== null && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
   return {
     subjectType: "purchase_order",
     subjectId: poId,
-    inputSummary: { po_number: po.po_number, photo_bytes: Math.round((image.data.length * 3) / 4) },
+    inputSummary: { po_number: po.po_number, photo_bytes: Math.round((image.data.length * 3) / 4), ...(printed ? { text_reader: true } : {}) },
     output: {
       ...read,
       lines: read.lines.map((l) => ({
@@ -246,6 +236,9 @@ const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome & { modelInput?: M
   support_translate: support(supportTranslate),
   packer_assistant: shop(packerAssistant),
   rider_assistant: shop(riderAssistant),
+  // On RATION's computer (vision.ts): list photos read line by line, and Lens product search.
+  photo_reading: ({ db, providers, skipped, body }: Ctx) => photoReading({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body }, vision),
+  lens_search: ({ db, providers, skipped, body }: Ctx) => lensSearch({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body }, vision),
 };
 
 /** Which providers are set up here (for the AI features page). */
@@ -256,6 +249,7 @@ const status = async () => {
     local: { configured: !!ollama, reads_photos: Deno.env.get("OLLAMA_IMAGES") === "on", ...(ollama ? await LocalProvider.status(ollama) : { reachable: false, models: [] }) },
     gemini: { configured: !!gemini, paid_prices: !!Deno.env.get("GEMINI_PRICES"), models: gemini ? await GeminiProvider.models(gemini) : [] },
     anthropic: { configured: !!Deno.env.get("ANTHROPIC_API_KEY") },
+    vision: Deno.env.get("VISION_URL") ? { configured: true, ...(await HttpVision.status(Deno.env.get("VISION_URL") ?? "")) } : { configured: false, reachable: false, reader: null, embedder: null },
   };
 };
 

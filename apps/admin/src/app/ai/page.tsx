@@ -32,6 +32,8 @@ const ROUTE_HINT: Record<AiFeature, string> = {
   delivery_time_estimate: "Runs in RATION's database every night. Admins only: the control room shows it. On: customers also see their order's estimate.",
   analytics_alerts: "Worked out in RATION's database when Reports > Alerts opens. Information only: nothing is blocked or changed. Customers' details stay on the admins' screen, never sent to an AI model.",
   price_sensitivity: "Worked out in RATION's database from past price changes. Shown beside the assistant's price-change suggestions as information.",
+  photo_reading: "Runs on RATION's computer: the vision service reads each line of a list photo (open-source text reader, no cost), fixed rules match first and the local model only what they cannot. Needs VISION=on (vision status). Customers confirm every item; executives still build photo-order bills. English for now. Off or not running: list photos go to Shopping list to cart as before.",
+  lens_search: "Runs on RATION's computer: a picture fingerprint of every catalogue photo (vision index), the customer's photo matched to the closest-looking products, the text on the pack putting the exact one first. Search results only; the photo is not kept. Off or not running: Find a product from a photo, as before.",
 };
 /** Models that run in RATION's database: no provider route or model to choose. */
 const IN_DATABASE = new Set<AiFeature>(["demand_forecast", "delivery_time_estimate", "analytics_alerts", "price_sensitivity"]);
@@ -50,6 +52,8 @@ function ProviderStatus({ status }: { status: AiProvidersStatus | undefined }) {
         {row(status.gemini.configured, AI_PROVIDER_LABEL.gemini,
           !status.gemini.configured ? "not set up (GEMINI_API_KEY)" : `${status.gemini.paid_prices ? "paid key" : "free tier: for testing only, Google may use what is sent"}${status.gemini.models.length ? `; models: ${status.gemini.models.slice(0, 8).join(", ")}` : ""}`)}
         {row(status.anthropic.configured, AI_PROVIDER_LABEL.anthropic, status.anthropic.configured ? "set up" : "not set up (ANTHROPIC_API_KEY)")}
+        {status.vision ? row(status.vision.configured && status.vision.reachable, "RATION's computer (vision service: reading photos, Lens)",
+          !status.vision.configured ? "off (VISION=on in the system's settings file, after vision prepare)" : status.vision.reachable ? `running; ${status.vision.reader ?? "text reader"}; fingerprints ${status.vision.embedder ?? "image model"}` : "on but not answering: run vision status on the server computer") : null}
       </ul>
       <p className="mt-2 text-xs text-muted">Before real customers: features that see customer data (support tickets, shopping lists) must use the local model or a paid key, not the free Gemini tier.</p>
     </Card>

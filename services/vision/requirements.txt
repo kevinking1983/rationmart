@@ -1,0 +1,8 @@
+# Pinned: the image is built on the owner's computer by `vision prepare` (scripts/system/vision.mjs).
+fastapi==0.115.12
+uvicorn==0.34.3
+pillow==11.3.0
+numpy==1.26.4
+onnxruntime==1.22.1
+rapidocr-onnxruntime==1.4.4
+fastembed==0.7.4

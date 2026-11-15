@@ -3,7 +3,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { assistantLanguage, describeAiError } from "@ration/api";
+import { assistantLanguage, describeAiError, isVisionUnavailable } from "@ration/api";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { AiResults } from "@/components/assistant/AiResults";
@@ -47,6 +47,8 @@ export default function SearchScreen() {
   // AI search, voice and product photos (each only when its AI feature is open to this customer).
   const smartOn = useAiFeature("smart_search");
   const photoOn = useAiFeature("photo_search");
+  // Lens: the closest-looking products, worked out on RATION's computer (falls back to photo search when it is off).
+  const lensOn = useAiFeature("lens_search");
   const voiceOn = useAiFeature("voice_order") && canListen();
   const lang = useAssistantLang();
   const takeMic = useMicBusy((st) => st.take);
@@ -76,7 +78,18 @@ export default function SearchScreen() {
       const picked = await pickPhoto("camera", "RATION needs it to find the product in your photo.");
       if (!picked) return;
       await runAi(async () => {
-        const r = await aiApi.photoSearch(storeId, { media_type: picked.media_type, data: picked.data }, lang);
+        const image = { media_type: picked.media_type, data: picked.data };
+        if (lensOn) {
+          try {
+            const r = await aiApi.lensSearch(storeId, image);
+            const read = r.output.read_text.length ? ` Read on the pack: ${r.output.read_text.join(" ")}.` : "";
+            const note = r.output.not_indexed ? "Lens is still learning the catalogue's photos. Try again later, or type a search." : `The closest-looking products here, the best match first.${read}`;
+            return { id: r.recommendation_id, note, ids: r.output.product_ids, used: false };
+          } catch (e) {
+            if (!(photoOn && isVisionUnavailable(e))) throw e;
+          }
+        }
+        const r = await aiApi.photoSearch(storeId, image, lang);
         return { id: r.recommendation_id, note: r.output.what, ids: r.output.product_ids, used: false };
       });
     } catch (e) {
@@ -169,8 +182,8 @@ export default function SearchScreen() {
               <Ionicons name={listening ? "mic" : "mic-outline"} size={22} color={listening ? colors.danger : colors.primary} />
             </Pressable>
           ) : null}
-          {photoOn && storeId ? (
-            <Pressable onPress={() => void photoSearch()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Find a product from a photo">
+          {(photoOn || lensOn) && storeId ? (
+            <Pressable onPress={() => void photoSearch()} hitSlop={10} accessibilityRole="button" accessibilityLabel={lensOn ? "Lens: search with a photo" : "Find a product from a photo"}>
               <Ionicons name="camera-outline" size={22} color={colors.primary} />
             </Pressable>
           ) : null}

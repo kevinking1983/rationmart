@@ -1,6 +1,6 @@
 "use client";
 
-import { assistantLanguage, describeAiError } from "@ration/api";
+import { assistantLanguage, describeAiError, isVisionUnavailable } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -29,6 +29,8 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
   const router = useRouter();
   const smartOn = useAiFeature("smart_search");
   const photoOn = useAiFeature("photo_search");
+  // Lens: the closest-looking products, worked out on RATION's computer (falls back to photo search when it is off).
+  const lensOn = useAiFeature("lens_search");
   const voiceOn = useAiFeature("voice_order");
   const lang = useAssistantLang();
   const takeMic = useMicBusy((s) => s.take);
@@ -64,6 +66,16 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
     try {
       const image = await readPhoto(file);
       await run(async () => {
+        if (lensOn) {
+          try {
+            const r = await aiApi.lensSearch(storeId, image);
+            const read = r.output.read_text.length ? ` Read on the pack: ${r.output.read_text.join(" ")}.` : "";
+            const note = r.output.not_indexed ? "Lens is still learning the catalogue's photos. Try again later, or type a search." : `The closest-looking products here, the best match first.${read}`;
+            return { id: r.recommendation_id, note, ids: r.output.product_ids, used: false, query: q };
+          } catch (e) {
+            if (!(photoOn && isVisionUnavailable(e))) throw e;
+          }
+        }
         const r = await aiApi.photoSearch(storeId, image, lang);
         return { id: r.recommendation_id, note: r.output.what, ids: r.output.product_ids, used: false, query: q };
       });
@@ -109,7 +121,7 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
 
   // A new search clears an AI answer for an older one.
   const shown = ai && (ai.query === q || !ai.searches) ? ai : null;
-  if (!smartOn && !photoOn && !(voiceOn && mic)) return null;
+  if (!smartOn && !photoOn && !lensOn && !(voiceOn && mic)) return null;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -127,9 +139,9 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
             {listening ? "Listening…" : "Search by voice"}
           </button>
         ) : null}
-        {photoOn ? (
+        {photoOn || lensOn ? (
           <label className="flex min-h-11 cursor-pointer items-center rounded-xl border border-primary px-3 text-sm font-semibold text-primary">
-            Find a product from a photo
+            {lensOn ? "Lens: search with a photo" : "Find a product from a photo"}
             <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ""; }} />
           </label>
         ) : null}

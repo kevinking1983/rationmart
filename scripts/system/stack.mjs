@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { osrmUrl } from "./osrm.mjs";
+import { visionUrl } from "./vision.mjs";
 import { loadSecrets, shown } from "./profile.mjs";
 import { fail, run, runHidingSecrets, runStatus, say, sleep } from "./procs.mjs";
 
@@ -186,6 +187,8 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f, urls 
   ...(f.paymentProvider ? { PAYMENT_PROVIDER: f.paymentProvider } : {}),
   // The road map (osrm.mjs) for the 2-day planner; without it the planner uses straight lines.
   ...(osrmUrl(S) ? { OSRM_URL: osrmUrl(S) } : {}),
+  // The vision service (vision.mjs): reading photos and Lens; without it photos are read as before.
+  ...(visionUrl(S) ? { VISION_URL: visionUrl(S) } : {}),
   ...profile.functionsEnv(S),
 });
 

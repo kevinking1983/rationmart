@@ -913,3 +913,61 @@ Reports > Forecast; check the forecasts' error and the alerts for a week or two.
 are for admins whatever their mode. The admin assistant also answers "how much toor dal will we sell
 next week at RC01" (ask_data topic `forecast`; the assistant now has 36 topics, and the fine-tuning
 kit's data was regenerated for it). CI: `supabase/tests/forecast.sql`.
+
+## 27. Reading photos and Lens on this computer (free, local; AI serves and suggests)
+
+**What it is.** A small vision service on the PC (`services/vision`, Docker, CPU only), with open-source
+models and no paid service: a **text reader** (RapidOCR: PaddleOCR's PP-OCR models on ONNX Runtime;
+chosen because it reads printed text very well and handwriting reasonably, its models are about 15 MB
+and fast on a CPU, and it needs no deep-learning framework) and a **picture fingerprint** model (CLIP
+ViT-B/32's image half as an ONNX file, 512 numbers per photo). The edge function `ai-assist` calls it
+(`VISION_URL`); photos are read in memory and never stored by it. English is the goal; other scripts
+are a later upgrade (their characters count as unread for now).
+
+- **Reading list photos** (`photo_reading`, Off at first): website `/list` and the app's list screen.
+  The photo comes back with each line boxed and numbered: green matched, yellow read but nothing here
+  fits, red couldn't read (the customer types it; RATION's fixed-rule list matcher, no AI, finds it).
+  Each line shows the product matched and how sure (Sure / Fairly sure / Not sure, with %): fixed
+  rules match first, the local model (Ollama) only the lines they cannot. The customer confirms before
+  anything goes in the cart (Add to cart: accepted, or edited when they changed or typed lines;
+  Discard: rejected). In Console 1 > **Photo orders** (and the Partner area's), **AI Read the photo**
+  shows the same marked photo beside the bill; **Add to bill** puts a matched line in the bill like a
+  pick from the listing. The executive still checks the photo and sends the bill; sending it records
+  what was used of the reading. Off or not running: photos go to Shopping list to cart as before.
+- **Lens** (`lens_search`, Off at first): search's camera button becomes "Lens: search with a photo".
+  The photo's fingerprint is compared with every catalogue photo's (cosine similarity in SQL, no
+  pgvector), only products listed and orderable at the customer's location; the text read on the pack
+  (brand, size) puts the exact one first. Search results (labelled AI); the photo is not kept. Off or
+  not running: "Find a product from a photo" as before.
+- **Supplier bills, delivery slips, price lists** (`bill_reader`, `admin_documents`): with the service
+  on, the text read from the photo goes to the model with the photo, so the local model (which cannot
+  see photos) can structure it; a person checks every line before Accept, as before.
+
+**Setting it up (once, on the PC).**
+1. `npm run prod -- vision prepare` builds the service (downloads about 1 GB: Python packages and the
+   models; about 1.2 GB on disk). Run it again when an update changes `services/vision` (start says so).
+2. `VISION=on` in production.env, then `npm run prod -- start`.
+3. `npm run prod -- vision index` fingerprints every catalogue photo (each is downloaded once, its
+   fingerprint saved with its address in `product_photo_fingerprints`). Run it again after adding
+   products or changing photos: only new and changed photos are done (`--all` does every photo again).
+4. Console 1 > AI features: **Reading list photos** and **Lens** to Admins only, try them, then On.
+`npm run prod -- vision status` shows whether it is prepared and running, its memory, and how much of
+the catalogue Lens has indexed. `vision stop` / `vision start` without restarting the system.
+
+**Memory.** The PC has 16 GB. The service uses about 700 MB while running (both models loaded) and
+Docker caps it at `VISION_MEMORY` (2g) and `VISION_CPUS` (2). It is off unless `VISION=on`; switch it
+off when memory is tight (`VISION=` and restart, or `vision stop`): everything works as before.
+
+**The test system.** The same runner and commands (`node test-system/run.mjs vision prepare|start|
+stop|status|index` once the test system's command list includes `vision`; `VISION=on` in
+`test-system/data/test.env`). Test Set 1's list photos (testset/listphoto.mjs) are handwriting-like
+strokes, not real words: the reader finds each written line and its quantity mark but cannot read the
+words, so each line comes back red ("couldn't read") for the tester to type, which tries the unread
+path. A photo of a real handwritten or printed list tries the rest.
+
+**Rules kept.** The AI role reads only `ai_lens_candidates` (nearest products at a location) and the
+list matchers, and writes only its recommendations. Fingerprints are written only by the database
+owner through `vision index` on the PC. **Upgrade path:** with pgvector available, a `vector(512)`
+column and an HNSW index when the catalogue passes a few tens of thousands of photos; a larger reader
+model for other scripts. CI: `supabase/tests/lens.sql`, `ai-assist/vision_test.ts`,
+`scripts/system/vision.test.mjs`; the service's own tests: `python -m unittest test_reading` in `services/vision` (CI job "vision").

@@ -45,6 +45,11 @@
 //                                     the road map for the 2-day plan (OSRM with Hyderabad's roads, in Docker;
 //                                     ROAD_MAP=on in production.env): prepare downloads and prepares it once,
 //                                     refresh once a month (scripts/system/osrm.mjs)
+//   npm run prod -- vision prepare|start|stop|status|index [--all]
+//                                     reading photos and Lens product search on this computer (open-source models
+//                                     on the CPU, in Docker; VISION=on in production.env): prepare builds it once
+//                                     (and after an update changed it), index fingerprints the catalogue photos
+//                                     (again after photos change) (scripts/system/vision.mjs)
 //   npm run prod -- ai-export keep [<feature> on|off]
 //                                     which AI features keep real usage as training data (the owner's switch)
 //
@@ -239,6 +244,7 @@ const USAGE = `Use: npm run prod -- <command>
   app-keys   app-env   publish-app customer|delivery <link or .apk file>   refresh-extension
   ai-export [--since <date>] [--feature <name>] [--all] | keep [<feature> on|off]
   road-map prepare | refresh | start | stop | status
+  vision prepare | start | stop | status | index [--all]
   cloudflare-setup [--domain rationmart.in] [--name <tunnel>] [--replace-dns] [--public-console]
 See the list at the top of scripts/prod.mjs and infra/production/README.md.`;
 
@@ -246,7 +252,7 @@ if (isMain(import.meta.url)) {
   await main(async () => {
     const [command, ...flags] = process.argv.slice(2);
     if (!command) return console.log(USAGE);
-    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "road-map", "cloudflare-setup"].includes(command))
+    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "road-map", "vision", "cloudflare-setup"].includes(command))
       fail(`Unknown command "${command}".\n${USAGE}`);
     if (command === "cloudflare-setup") return setupCloudflare(flags);
     const sys = openSystem(production);

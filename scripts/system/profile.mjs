@@ -214,7 +214,7 @@ export const gatewayFor = (S) => {
   return cashfree ? "cashfree" : razorpay ? "razorpay" : null;
 };
 
-/** What the settings switch on: SMS, online payments, AI providers, Ola Maps, the road map. */
+/** What the settings switch on: SMS, online payments, AI providers, Ola Maps, the road map, the vision service. */
 export const features = (S) => {
   // AI providers (all optional): the local model through Ollama on this computer, Google Gemini, Claude.
   const ollamaUrl = S.OLLAMA_URL || (S.LOCAL_AI === "on" ? "http://host.docker.internal:11434" : "");
@@ -232,5 +232,7 @@ export const features = (S) => {
     olaMaps: !!S.OLA_MAPS_API_KEY,
     // The road map for the 2-day plan's travel times (osrm.mjs).
     roadMap: String(S.ROAD_MAP ?? "").toLowerCase() === "on",
+    // Reading photos and Lens product search on this computer (vision.mjs).
+    vision: String(S.VISION ?? "").toLowerCase() === "on",
   };
 };
