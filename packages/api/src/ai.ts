@@ -20,7 +20,9 @@ export type AiFeature =
   // Forecasting and analytics models in RATION's database (0059): they serve and feed suggestions.
   | "demand_forecast" | "delivery_time_estimate" | "analytics_alerts" | "price_sensitivity"
   // On RATION's computer (the vision service, 0076): list photos read line by line, and Lens product search.
-  | "photo_reading" | "lens_search";
+  | "photo_reading" | "lens_search"
+  // The weekly shelf guide per dark store (0079): worked out in the database, accepted by an admin.
+  | "shelf_guide";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */

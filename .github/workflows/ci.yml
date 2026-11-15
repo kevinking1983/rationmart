@@ -178,6 +178,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/bills.sql
       - name: Delivery promise range and the busy rule (stretch, pause, no riders, reopening, the busy log; 2-day and B2B unaffected)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/busy.sql
+      - name: Shelf guide (0079; easy, middle, far and fridge from picks, bought together, heavy and the forecast; Hyderabad average; approve and Done)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/shelf.sql
 
   e2e:
     name: End-to-end on the open-source stack

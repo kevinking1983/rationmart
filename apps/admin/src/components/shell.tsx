@@ -54,6 +54,7 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/ops/cash", "Cash and UPI"],
       ["/ops/packing", "Packing"],
       ["/ops/two-day", "2-day plan"],
+      ["/ops/shelves", "Shelf guide"],
     ],
   },
 ];
@@ -71,6 +72,7 @@ const STAFF_NAV: NavGroup[] = [
       ["/assistant", "Assistant (AI)"],
       ["/ops/packing", "Packing"],
       ["/ops/two-day", "2-day plan"],
+      ["/ops/shelves", "Shelf guide"],
     ],
   },
 ];

@@ -5,6 +5,8 @@ export * from "./catalog";
 export * from "./catalogTree";
 /** Sizes under one product and loose stock from a basin (Console > Sizes, Loose stock leeway). */
 export * from "./sizes";
+/** The weekly shelf guide per dark store (Console > Ops > Shelf guide; AI: an admin accepts, staff see the lists). */
+export * from "./shelf";
 export * from "./stores";
 export * from "./storeControl";
 export * from "./addresses";
