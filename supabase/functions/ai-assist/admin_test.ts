@@ -507,7 +507,7 @@ Deno.test("recommend which tickets first, duplicates and staffing, under admin_a
   const staff = await run({ text: "staffing for busy hours at RC01", classify: read("recommend", "staffing", { location: "RC01" }), answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")]],
     data: { ai_admin_busy_hours: { days: 28, store: { id: RC.id, code: "RC01" }, hours: [{ hour: 18, orders_per_day: 9.5, busiest_day: 26 }, { hour: 9, orders_per_day: 2, busiest_day: 4 }], staff: 1, riders: 5 } } });
   const plan = recOf(staff.output);
-  assertEquals((plan.hours as { hour: number; packers: number; riders: number }[]).map((h) => [h.hour, h.packers, h.riders]), [[18, 3, 9], [9, 1, 2]]);
+  assertEquals((plan.hours as { hour: number; packers: number; riders: number }[]).map((h) => [h.hour, h.packers, h.riders]), [[18, 3, 7], [9, 1, 1]]);
   assertStringIncludes(staff.output.reply, "RATION keeps no rota");
 });
 

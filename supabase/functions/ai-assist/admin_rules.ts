@@ -251,7 +251,7 @@ export const rankRiders = (options: Row): {
 // 7. Staffing for busy hours: one packer packs about 12 orders an hour, one rider delivers about 3
 // ---------------------------------------------------------------------------------------------
 export const ORDERS_PER_PACKER_HOUR = 12;
-export const ORDERS_PER_RIDER_HOUR = 3;
+export const ORDERS_PER_RIDER_HOUR = 4;
 
 export const staffingPlan = (busy: Row) => {
   const hours = rows(busy.hours).filter((h) => num(h.orders_per_day) > 0).map((h) => {

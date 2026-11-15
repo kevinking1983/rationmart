@@ -714,7 +714,7 @@ logged under you, never the AI:
 | Which tickets first | `admin_assistant` | The desk's priority change (in the ticket's log under you) |
 | Duplicate products to merge (same barcode, or same name and pack size) | `admin_assistant` | Hides the duplicates from sale (the Products page's own save); their history stays; move stock by transfer |
 | A rider for an order (fewest orders on hand, then nearest) | `admin_assistant` | The order's "assign rider" (an order event under you). The auto-assign rule in Settings is not changed |
-| Staffing for busy hours (about 12 orders an hour per packer, 3 per rider, sized for the busiest day) | `admin_assistant` | Records your decision only: RATION keeps no rota |
+| Staffing for busy hours (about 12 orders an hour per packer, 4 per rider, sized for the busiest day) | `admin_assistant` | Records your decision only: RATION keeps no rota |
 | Goods received from a delivery slip or a supplier bill | `admin_documents` (slips), `bill_reader` (bills) | The purchase order's "receive" (received by you) |
 | New costs from a supplier's price list | `admin_documents` | Buying > Suppliers' item save |
 
