@@ -21,3 +21,12 @@ or forecasting model, scoring, or other AI service, bought or built.
   nearest online rider, cancelling an unconfirmed B2B order on time) stay allowed automation.
 - **Privacy:** keep phone numbers, addresses and other personal data out of AI prompts unless the
   feature needs them; customers' consent follows the DPDP Act.
+
+## Console 1 and Console 2 are the same Console (owner's golden rule)
+
+Console 2 is Console 1 plus the owner's tools, nothing else. The only differences: Console 2 creates
+orders (and simulations, edits, voids and restores where its rules allow) and has the filters and real
+figures that go with them (its own and pushed orders left out). Everything else (pages, reports,
+assistants, guides, settings) is the same in both: build a feature once in Console 1 and it is in
+Console 2 too (production's Console 2 is its own build of Console 1 with the owner extension). Never
+build a Console 1 feature separately for Console 2, or leave one out of it.
