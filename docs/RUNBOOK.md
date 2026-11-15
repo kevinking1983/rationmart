@@ -1007,8 +1007,10 @@ is written when it happens (an order placed or moving on, a rider going online o
 changed) or, for a rider whose app stopped reporting, when someone next looks (a customer, a checkout,
 this page).
 
-**Local and test stacks** start with the rule off (`supabase/seed.sql`: they have no riders online);
-production has it on. CI: `supabase/tests/busy.sql`.
+**Switching it on (once).** The rule starts **off** everywhere: switched on while no rider's app is
+reporting, every 10-minute order would pause at once. When riders are using the delivery app, an admin
+ticks **Stretch and pause 10-minute orders when riders are busy** (Delivery rules > When riders are
+busy); the numbers above are already set. CI: `supabase/tests/busy.sql`.
 
 ## 29. "Are you human?" on login codes (Cloudflare Turnstile)
 

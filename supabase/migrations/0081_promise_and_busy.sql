@@ -7,7 +7,8 @@
 --    lateness everywhere (the control room, support's minutes late, rider trips, the riders'
 --    on-time share) is counted from the end, as before. Existing dark stores start 5 minutes
 --    before their promise (15 → "10–15").
--- 2. The busy rule (public.busy_rules, one row; admins change it). At a dark store, with its open
+-- 2. The busy rule (public.busy_rules, one row; admins change it). It starts off: an admin switches
+--    it on in Console 1 once the riders' apps are reporting (Delivery rules > When riders are busy). At a dark store, with its open
 --    10-minute orders (placed to out for delivery, not a failed delivery) and its online riders
 --    (as auto_assign_rider counts them: online, location in the last 10 minutes, within the
 --    store's assignment radius, serving the store, doing 10-minute work):
@@ -49,7 +50,9 @@ alter table public.stores add constraint stores_promise_range check (promise_fro
 -- ---------------------------------------------------------------------------------------------
 create table public.busy_rules (
   id boolean primary key default true check (id),
-  is_on boolean not null default true,
+  -- Off until an admin switches it on: switched on with no rider app reporting yet, every
+  -- 10-minute order would pause at once (and freshly built databases have no riders online).
+  is_on boolean not null default false,
   stretch_per_rider numeric(4, 1) not null default 3 check (stretch_per_rider between 0.5 and 50),   -- over this many open orders per rider: stretched
   pause_per_rider numeric(4, 1) not null default 5 check (pause_per_rider between 0.5 and 50),       -- over this many: paused
   stretch_from_min integer not null default 20 check (stretch_from_min between 1 and 240),

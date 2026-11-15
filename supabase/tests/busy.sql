@@ -39,6 +39,8 @@ begin
   end if;
   perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claims', '', true);
+  -- The rule starts off (an admin switches it on once riders' apps report).
+  if (select is_on from public.busy_rules) then raise exception 'the busy rule should start off'; end if;
   update public.profiles set role = 'rider' where id in (v_r1, v_r2);
   delete from public.store_members where user_id in (v_r1, v_r2);
   delete from public.rider_vehicles where rider_id in (v_r1, v_r2);
