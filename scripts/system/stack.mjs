@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { osrmUrl } from "./osrm.mjs";
 import { visionUrl } from "./vision.mjs";
-import { loadSecrets, shown } from "./profile.mjs";
+import { loadSecrets, shown, turnstileKeys } from "./profile.mjs";
 import { fail, run, runHidingSecrets, runStatus, say, sleep } from "./procs.mjs";
 
 const toml = (s) => JSON.stringify(String(s)); // a TOML basic string
@@ -15,7 +15,7 @@ const toml = (s) => JSON.stringify(String(s)); // a TOML basic string
 export const SIGNING_KEYS = "signing_keys.json";
 
 /** The Supabase project settings of a system, written to <work>/supabase/config.toml on every start. */
-export const configToml = ({ profile, urls, secrets, otps = [], smsOn = false, smsPerHour = 300 }) => {
+export const configToml = ({ profile, urls, secrets, otps = [], smsOn = false, smsPerHour = 300, captchaSecret = null }) => {
   const { ports } = profile;
   const settingsFile = path.basename(profile.settings);
   const seeds = profile.seeds.map((s) => `./seeds/${path.basename(s)}`);
@@ -102,6 +102,19 @@ max_enrolled_factors = 10
 [auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true
+
+${
+  captchaSecret
+    ? `# "Are you human?" (Cloudflare Turnstile) before a login code is sent or an event guest signs up:
+# TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in ${settingsFile}. The website and the Console send
+# the token; apps without the check cannot log in while this is on (docs/RUNBOOK.md).
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = ${toml(captchaSecret)}`
+    : `# "Are you human?" (Cloudflare Turnstile) is off: TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in
+# ${settingsFile} switch it on (docs/RUNBOOK.md).`
+}
 
 [auth.sms]
 enable_signup = true
@@ -210,7 +223,10 @@ export const writeWorkdir = (sys) => {
   fs.mkdirSync(path.join(sb, "seeds"), { recursive: true });
   for (const seed of profile.seeds) fs.copyFileSync(path.resolve(profile.root, seed), path.join(sb, "seeds", path.basename(seed)));
   const otps = profile.testOtp(sys);
-  fs.writeFileSync(path.join(sb, "config.toml"), configToml({ profile, urls: sys.urls(), secrets, otps, smsOn: sys.features.smsOn, smsPerHour: sys.settings.SMS_PER_HOUR }));
+  fs.writeFileSync(
+    path.join(sb, "config.toml"),
+    configToml({ profile, urls: sys.urls(), secrets, otps, smsOn: sys.features.smsOn, smsPerHour: sys.settings.SMS_PER_HOUR, captchaSecret: turnstileKeys(settings)?.secret ?? null }),
+  );
   fs.writeFileSync(path.join(sb, SIGNING_KEYS), `${JSON.stringify([secrets.signingKey], null, 2)}\n`, { mode: 0o600 });
   fs.writeFileSync(profile.files.functionsEnv, envLines(functionsEnv({ profile, settings, secrets, features: sys.features, urls: sys.urls() })), { mode: 0o600 });
 };

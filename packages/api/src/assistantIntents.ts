@@ -557,7 +557,7 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
       const rows = [
         a.hours(clock(st.opens_at), clock(st.closes_at)),
         st.is_open ? a.openNow : a.closedNow,
-        data.section === "ten_min" ? a.inMinutes(st.promised_minutes) : data.section === "two_day" ? a.twoDay : a.shopConfirms(st.confirm_minutes ?? 30),
+        data.section === "ten_min" ? a.inMinutes(st.promise_to ?? st.promised_minutes) : data.section === "two_day" ? a.twoDay : a.shopConfirms(st.confirm_minutes ?? 30),
       ];
       return card(info(intent, rows, [], rec));
     }

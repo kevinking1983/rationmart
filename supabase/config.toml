@@ -46,6 +46,16 @@ enable_confirmations = true
 template = "Your RATION OTP is {{ .Code }}. Valid for 10 minutes. Do not share it."
 max_frequency = "1s"  # local only; production keeps the dashboard default (60s)
 
+# "Are you human?" (Cloudflare Turnstile) before a login code is sent (point 61): off here. To try it
+# locally, set enabled = true and TURNSTILE_SECRET_KEY in the shell (Cloudflare's test secret
+# 1x0000000000000000000000000000000AA always passes), and NEXT_PUBLIC_TURNSTILE_SITE_KEY for the
+# website and Console (test site key 1x00000000000000000000AA). Production and the test system get
+# this from their settings files through the runner (scripts/system/stack.mjs).
+[auth.captcha]
+enabled = false
+provider = "turnstile"
+secret = "env(TURNSTILE_SECRET_KEY)"
+
 # Real OTPs are sent through the Send SMS auth hook (MSG91). Locally we use test OTPs.
 [auth.sms.test_otp]
 919999900001 = "123456"

@@ -1,3 +1,4 @@
+import { loginCodeError, otpOptions } from "@ration/api";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -5,6 +6,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
+import { getCaptchaToken } from "@/lib/humanCheck";
 import { normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { useLightStatusBar } from "@/lib/statusBar";
@@ -23,10 +25,11 @@ export default function PhoneScreen() {
     }
     setError(null);
     setLoading(true);
-    const { error: otpError } = await supabase.auth.signInWithOtp({ phone: e164, options: { channel: "sms" } });
+    // "Are you human?" (point 61): no token until the app has the web view (lib/humanCheck.ts).
+    const { error: otpError } = await supabase.auth.signInWithOtp({ phone: e164, options: otpOptions({ captchaToken: await getCaptchaToken() }) });
     setLoading(false);
     if (otpError) {
-      setError(otpError.message);
+      setError(loginCodeError(otpError, true));
       return;
     }
     router.push({ pathname: "/(auth)/otp", params: { phone: e164 } });

@@ -58,7 +58,7 @@ export const setDeliveryAddress = async (page: Page) => {
   await dialog.getByLabel("House / Flat / Building").fill("12, Test Apartments");
   await dialog.getByRole("button", { name: "Save and deliver here" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText(/Delivery in \d+ min/)).toBeVisible();
+  await expect(page.getByText(/Delivery in (\d+–)?\d+ min/)).toBeVisible();
 };
 
 /** Picks the address saved by setDeliveryAddress in an earlier test (fresh browser context). */
@@ -69,7 +69,7 @@ export const useSavedAddress = async (page: Page) => {
   // The label is stored lowercase and only capitalised with CSS, so the accessible name is "home …".
   await dialog.getByRole("button", { name: /^home/i }).first().click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText(/Delivery in \d+ min/)).toBeVisible();
+  await expect(page.getByText(/Delivery in (\d+–)?\d+ min/)).toBeVisible();
 };
 
 export const addToCart = async (page: Page, productName: string, quantity = 1) => {

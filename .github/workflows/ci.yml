@@ -176,6 +176,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/usage.sql
       - name: The bill for every order (items, fees, payments, refunds and net paid, GST by rate as the sales register, who reads it)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/bills.sql
+      - name: Delivery promise range and the busy rule (stretch, pause, no riders, reopening, the busy log; 2-day and B2B unaffected)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/busy.sql
 
   e2e:
     name: End-to-end on the open-source stack

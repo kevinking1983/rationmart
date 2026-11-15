@@ -1,5 +1,6 @@
 export * from "./client";
 export * from "./errors";
+export * from "./humanCheck";
 export * from "./catalog";
 export * from "./catalogTree";
 /** Sizes under one product and loose stock from a basin (Console > Sizes, Loose stock leeway). */

@@ -3,6 +3,7 @@ import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared"
 import { sessionUserId, type Client } from "./client";
 import { errorMessage } from "./errors";
 import { timeLabel } from "./storeControl";
+import { ridersPaused, ridersPausedText } from "./stores";
 
 export interface OrderItem {
   id: string;
@@ -306,6 +307,9 @@ export const describeOrderError = (e: unknown): string => {
   const hours = (e instanceof OrderError && e.code === "STORE_CLOSED_HOURS" ? `STORE_CLOSED_HOURS:${e.message}` : errorMessage(e)).match(/^STORE_CLOSED_HOURS:\s*(\d{1,2}:\d{2})/);
   if (hours) return `Closed, opens at ${timeLabel(hours[1])}. Your cart is saved: order then.`;
   if (!(e instanceof OrderError) && errorMessage(e).startsWith("STORE_CLOSED")) return "Closed for now. Your cart is saved: please try again later.";
+  // New 10-minute orders paused by the busy rule (0081): "RIDERS_BUSY:10", or the code with the minutes as the message.
+  const busy = ridersPaused(e);
+  if (busy) return ridersPausedText(busy);
   if (e instanceof OrderError) {
     switch (e.code) {
       case "ORDER_CANNOT_BE_CANCELLED":

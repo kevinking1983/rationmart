@@ -12,4 +12,6 @@ export const env = {
   nominatimUrl: strip(process.env.NEXT_PUBLIC_NOMINATIM_URL, "https://nominatim.openstreetmap.org"),
   photonUrl: strip(process.env.NEXT_PUBLIC_PHOTON_URL, "https://photon.komoot.io"),
   siteUrl: strip(process.env.NEXT_PUBLIC_SITE_URL, "http://localhost:3000"),
+  /** Cloudflare Turnstile's site key: "are you human?" before a login code (empty: off). */
+  turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "",
 } as const;

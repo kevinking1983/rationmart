@@ -74,6 +74,84 @@ export interface StoreLogRow {
 export const logActorLabel = (r: Pick<StoreLogRow, "actor" | "actor_name">): string =>
   r.actor === "hours" ? "Hours" : r.actor === "system" ? "System" : r.actor === "shop" ? `${r.actor_name ?? "Shop"} (shop)` : (r.actor_name ?? "Admin");
 
+// ---------------------------------------------------------------------------------------------
+// The busy rule (0081): a fixed rule the team sets (Delivery rules), not AI.
+// ---------------------------------------------------------------------------------------------
+/** A dark store's state under the busy rule. */
+export type BusyLogState = "normal" | "stretched" | "paused_busy" | "paused_no_riders";
+
+export const BUSY_STATE_LABEL: Record<BusyLogState, string> = {
+  normal: "Normal",
+  stretched: "Longer promise",
+  paused_busy: "Paused: riders busy",
+  paused_no_riders: "Paused: no rider online",
+};
+
+export type BusyReason = "rule_off" | "not_ten_min" | "no_riders" | "over_pause" | "over_stretch" | "clear";
+
+/** Why a store changed state (with the counts and the limit from the log row). */
+export const busyReasonLabel = (r: { reason: BusyReason; open_orders: number | null; riders: number | null; per_rider_limit: number | null }): string => {
+  const counts = r.open_orders !== null && r.riders !== null ? `${r.open_orders} open order${r.open_orders === 1 ? "" : "s"}, ${r.riders} rider${r.riders === 1 ? "" : "s"} online` : "";
+  switch (r.reason) {
+    case "rule_off": return "The rule was switched off";
+    case "no_riders": return `No rider online${r.open_orders !== null ? ` (${r.open_orders} open order${r.open_orders === 1 ? "" : "s"})` : ""}`;
+    case "over_pause":
+    case "over_stretch": return `${counts}: over ${Number(r.per_rider_limit)} per rider`;
+    case "clear": return counts ? `${counts}: within the limits` : "Within the limits";
+    default: return "";
+  }
+};
+
+export interface BusyRules {
+  is_on: boolean;
+  /** Over this many open 10-minute orders per online rider: the stretched promise. */
+  stretch_per_rider: number;
+  /** Over this many: new 10-minute orders pause. */
+  pause_per_rider: number;
+  stretch_from_min: number;
+  stretch_to_min: number;
+  /** "Try again in about N minutes", riders busy and no rider online. */
+  busy_retry_min: number;
+  no_riders_retry_min: number;
+  updated_at: string | null;
+  updated_by: string | null;
+  updated_by_name: string | null;
+}
+
+export interface BusyNowRow {
+  store_id: string;
+  store_name: string;
+  store_code: string;
+  state: BusyLogState;
+  reason: BusyReason;
+  open_orders: number | null;
+  riders: number | null;
+  promise_from: number;
+  promise_to: number;
+  /** When the store last changed state (null: never). */
+  since: string | null;
+}
+
+export interface BusyLogRow {
+  id: number;
+  at: string;
+  store_id: string;
+  store_name: string;
+  store_code: string;
+  from_state: BusyLogState;
+  to_state: BusyLogState;
+  reason: BusyReason;
+  open_orders: number | null;
+  riders: number | null;
+  per_rider_limit: number | null;
+}
+
+/** The rule's own errors. */
+export const describeBusyError = (message: string): string | null =>
+  message.startsWith("BAD_RULES") ? "Those numbers do not fit: the longer promise must start before it ends, the pause limit must be above the stretch limit, and every number must be within its range."
+    : message.startsWith("FORBIDDEN") ? "Only admins change the busy rule."
+      : null;
+
 export interface TwoStepPerson {
   user_id: string;
   full_name: string | null;
@@ -102,6 +180,29 @@ export const createStoreControlApi = (client: Client) => ({
     const { data, error } = await rpc(client)("admin_store_log", { p_store_id: filters.storeId || null, p_from: filters.from || null, p_to: filters.to || null });
     if (error) throw error;
     return (data ?? []) as StoreLogRow[];
+  },
+  /** The busy rule (admins, store staff and support read it; admins change it). */
+  busyRules: async (): Promise<BusyRules> => {
+    const { data, error } = await rpc(client)("admin_busy_rules");
+    if (error) throw error;
+    return data as BusyRules;
+  },
+  setBusyRules: async (patch: Partial<Omit<BusyRules, "updated_at" | "updated_by" | "updated_by_name">>): Promise<BusyRules> => {
+    const { data, error } = await rpc(client)("admin_set_busy_rules", { p_rules: patch });
+    if (error) throw error;
+    return data as BusyRules;
+  },
+  /** Each dark store now (admins). */
+  busyNow: async (): Promise<BusyNowRow[]> => {
+    const { data, error } = await rpc(client)("admin_store_busy_now");
+    if (error) throw error;
+    return (data ?? []) as BusyNowRow[];
+  },
+  /** The busy log, newest first; dates are YYYY-MM-DD (India time, both included). */
+  busyLog: async (filters: { storeId?: string | null; from?: string | null; to?: string | null }): Promise<BusyLogRow[]> => {
+    const { data, error } = await rpc(client)("admin_store_busy_log", { p_store_id: filters.storeId || null, p_from: filters.from || null, p_to: filters.to || null });
+    if (error) throw error;
+    return (data ?? []) as BusyLogRow[];
   },
   /** The admins (and the owner), with whether each has set up an authenticator. */
   twoStepPeople: async (): Promise<TwoStepPerson[]> => {

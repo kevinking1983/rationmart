@@ -1,6 +1,7 @@
-import { SECTION_LABEL, SECTIONS, closedNotice } from "@ration/api";
+import { SECTION_LABEL, SECTIONS, busyNotice, closedHint, closedNotice } from "@ration/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
+import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
@@ -80,15 +81,26 @@ export function InviteOnlyNotice({ status }: { status: SectionStatus }) {
   );
 }
 
-/** A location that is not taking orders now: "Closed for now" or "Closed, opens at 7 am" (0066). */
+/**
+ * A location that is not taking orders now: "Closed for now" or "Closed, opens at 7 am" (0066), or
+ * new 10-minute orders paused while riders are busy (0081), with the reason and when to try again.
+ * While paused it looks again every minute, so ordering reopens on its own when it clears.
+ */
 export function StoreClosedNotice() {
   const store = useLocation((s) => s.store);
+  const refreshStore = useLocation((s) => s.refreshStore);
+  const paused = !!busyNotice(store);
+  useEffect(() => {
+    if (!paused) return;
+    const t = setInterval(() => void refreshStore(), 60_000);
+    return () => clearInterval(t);
+  }, [paused, refreshStore]);
   const notice = closedNotice(store);
   if (!notice) return null;
   return (
     <View style={styles.closed} accessibilityRole="alert">
       <Typography variant="label" weight="bold" style={{ color: colors.danger }}>{notice}</Typography>
-      <Typography variant="caption" tone="muted">You can look around and fill your cart; ordering opens {store?.open_state === "closed_hours" ? "then" : "when the store opens again"}.</Typography>
+      <Typography variant="caption" tone="muted">{closedHint(store)}</Typography>
     </View>
   );
 }

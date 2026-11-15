@@ -989,3 +989,69 @@ owner through `vision index` on the PC. **Upgrade path:** with pgvector availabl
 column and an HNSW index when the catalogue passes a few tens of thousands of photos; a larger reader
 model for other scripts. CI: `supabase/tests/lens.sql`, `ai-assist/vision_test.ts`,
 `scripts/system/vision.test.mjs`; the service's own tests: `python -m unittest test_reading` in `services/vision` (CI job "vision").
+
+## 28. The delivery promise and busy riders (a fixed rule, not AI)
+
+Each dark store promises a range, shown before ordering ("10–15 minutes"): Console 1 > Stores > the
+store > **Promise from** and **Promise to**. An order is due by the end of the range: it counts as late
+after that, everywhere (orders lists, control room, support's minutes late, rider trips).
+
+**When riders are busy** (Console 1 > Delivery rules > When riders are busy; admins change it, every
+change is saved with who and when). For each dark store, its open 10-minute orders (placed, not yet
+delivered, cancelled or failed; unpaid online orders count once paid) for each rider online there (the
+riders auto-assign looks at: app online, location in the last 10 minutes, near the store, doing
+10-minute work):
+- over **3** per rider: customers see the longer promise (**20–25 minutes**) and those orders are due by
+  its end;
+- over **5** per rider, or **no rider online**: new 10-minute orders (and photo lists to the store) pause.
+  Customers see "All our riders are busy right now. Try again in about 10 minutes." or "No riders are
+  available right now. Try again in about 15 minutes." in the app, on the website and at checkout, and
+  ordering reopens by itself when it clears (the app and website look again every minute).
+2-day and B2B orders are never paused or stretched (other locations, booked into slots or confirmed by
+the shop). Orders already placed carry on. An admin's own orders, Console 2's orders and restores are
+not held to it, as with opening hours. The switch at the top turns the whole rule off.
+
+**The busy log** (Console 1 > Stores > Store open/close and busy log, below the open/close log): each
+store now, and every change (time, store, from, to, why, open orders, riders online), with CSV. A change
+is written when it happens (an order placed or moving on, a rider going online or offline, the rule
+changed) or, for a rider whose app stopped reporting, when someone next looks (a customer, a checkout,
+this page).
+
+**Switching it on (once).** The rule starts **off** everywhere: switched on while no rider's app is
+reporting, every 10-minute order would pause at once. When riders are using the delivery app, an admin
+ticks **Stretch and pause 10-minute orders when riders are busy** (Delivery rules > When riders are
+busy); the numbers above are already set. CI: `supabase/tests/busy.sql`.
+
+## 29. "Are you human?" on login codes (Cloudflare Turnstile)
+
+Built ready and **off**. When on, the website, Console 1 and Console 2 show Cloudflare's check before a
+login code is sent (and before an event guest signs up), and the login service refuses code requests
+without a good token, so bots cannot run up SMS costs. Nothing changes while the keys are empty.
+
+**The apps.** The customer and delivery apps do the check in a web view showing the website's
+`/human-check` page. That needs the `react-native-webview` package, which the apps do not have yet:
+until a developer adds it and an app update is out (`apps/mobile/src/lib/humanCheck.ts` and
+`apps/rider/src/lib/humanCheck.ts` say what to build), the apps send no token. So **do not switch the
+check on before that app update is out and installed**: an app without the check cannot log in while it
+is on (it shows "Please update the app to log in"). Raise the minimum app version (Console > App
+versions) at the same time.
+
+**Making the keys (once, the owner, in Cloudflare).**
+1. dash.cloudflare.com > **Turnstile** > **Add widget**.
+2. Widget name **RationMart login**. Hostnames **rationmart.in** and **api.rationmart.in** (add the
+   Console's own host name too if it is served on one, for example console.rationmart.in).
+3. Widget mode **Managed**. Pre-clearance: No. Create.
+4. Cloudflare shows the **Site Key** and the **Secret Key**. Type them into `production.env`
+   (`TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`) yourself, never in a chat, a ticket or a commit.
+   For the test system, add its hostnames to the same widget (or make a second widget) and type the keys
+   into the test system's `test.env` (the same two names).
+
+**Switching on (with the app update).** `npm run prod -- start`: the runner writes the login service's
+check (`[auth.captcha]`, Turnstile, the secret key), puts the site key into the website and Console
+builds (they are built again), and `npm run prod -- app-keys` prints the site key and website address
+for the app builds (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`, `EXPO_PUBLIC_SITE_URL`). The secret key never goes
+into a build. **Switching off:** empty either key and start again.
+
+CI: `scripts/system/turnstile.test.mjs` (the runner, on and off), `scripts/busy.test.mjs` (the token
+plumbing).
+

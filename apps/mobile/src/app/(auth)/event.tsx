@@ -4,6 +4,7 @@ import { Pressable, StyleSheet } from "react-native";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { spacing } from "@/constants/theme";
 import { EventSignUpError, launchApi } from "@/lib/api/launch";
+import { getCaptchaToken } from "@/lib/humanCheck";
 import { goBack } from "@/lib/nav";
 
 /** The launch event: guests sign up with their name and the event code, without a phone number. */
@@ -19,7 +20,7 @@ export default function EventCodeScreen() {
     setError(null);
     setLoading(true);
     try {
-      await launchApi.eventSignUp({ code, name });
+      await launchApi.eventSignUp({ code, name, captchaToken: await getCaptchaToken() });
       // On success the auth listener flips the route guard and the tabs mount.
     } catch (e) {
       setError(e instanceof EventSignUpError ? e.message : "Could not sign up. Try again in a moment.");
