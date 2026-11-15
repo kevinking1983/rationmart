@@ -203,7 +203,13 @@ export const indexCatalog = async (sys, { all = false, fetchFn = fetch, psqlFn, 
     .map((l) => l.split("\t"))
     .filter((p) => p.length === 2 && /^[0-9a-f-]{36}$/i.test(p[0]) && /^https?:\/\//i.test(p[1]));
   log(`  ${todo.length} photo(s) to fingerprint${removed ? `; ${removed} old fingerprint(s) removed` : ""}.`);
-  const urls = { publicApi: sys.urls?.()?.api ?? null, localApi: sys.profile.localApi ?? null };
+  let publicApi = null;
+  try {
+    publicApi = sys.urls?.()?.api ?? null;
+  } catch {
+    // No public address yet: photos in the system's own storage are then addressed locally anyway.
+  }
+  const urls = { publicApi, localApi: sys.profile.localApi ?? null };
   const failed = [];
   let pending = [];
   let indexed = 0;
