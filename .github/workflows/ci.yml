@@ -37,7 +37,7 @@ jobs:
         with:
           deno-version: v2.x
       - working-directory: supabase/functions
-        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts
+        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts
       - working-directory: supabase/functions
         run: deno test --allow-net=127.0.0.1 --allow-env ai-assist/
       - working-directory: supabase/functions
@@ -46,6 +46,8 @@ jobs:
         run: deno test --allow-env _shared/ cashfree-webhook/
       - working-directory: supabase/functions
         run: deno test --allow-env plan-two-day/
+      - working-directory: supabase/functions
+        run: deno test --allow-env pay-dues/
 
   database:
     name: Migrations
@@ -149,6 +151,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/two-day.sql
       - name: 10-minute trips and riders doing both (grouping, rider types, no clashes with 2-day pickups)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rider-trips.sql
+      - name: At the door and rider help (radius, wait and calls, penalty, dues and cash on delivery, delivery code, SOS)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/at-the-door.sql
 
   e2e:
     name: End-to-end on the open-source stack

@@ -608,6 +608,10 @@ begin
     exception when others then
       if sqlerrm not like 'COLLECTION_REQUIRED%' then raise; end if;
     end;
+    -- At the door (0073): the rider's reported location is at the customer's pin.
+    insert into public.rider_locations (rider_id, lat, lng)
+    select v_rider, (address_snapshot->>'lat')::float8, (address_snapshot->>'lng')::float8 from public.orders where id = v_o
+    on conflict (rider_id) do update set lat = excluded.lat, lng = excluded.lng, updated_at = now(), hold_until = null;
     perform public.rider_complete_delivery(v_o, 'cash', null);
     perform set_config('request.jwt.claim.sub', v_staff::text, true);
     select * into v_rec from public.cash_reconciliation(null, v_store) where rider_id = v_rider;

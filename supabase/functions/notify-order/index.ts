@@ -31,6 +31,13 @@ interface SupportPayload {
   record: { ticket_id: string; ticket_number: string; user_id: string };
 }
 
+/** The rider tapped Arrived within the radius of the pin (rider_arrived, migration 0073). Sent once per order. */
+interface ArrivedPayload {
+  type: "ARRIVED";
+  table: "orders";
+  record: { id: string; user_id: string; order_number: string };
+}
+
 /** An item a customer asked about is back at their location (trigger stock_alerts_back, migration 0054). Sent once. */
 interface BackInStockPayload {
   type: "BACK_IN_STOCK";
@@ -82,7 +89,12 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload;
+    if (raw.type === "ARRIVED") {
+      const r = raw.record;
+      const sent = await sendTo(adminClient(), r.user_id, "Your delivery partner is here", `Your delivery partner is at your address with order #${r.order_number}. Please answer their call.`, { order_id: r.id, status: "arrived" });
+      return json({ ok: true, sent });
+    }
     if (raw.type === "BACK_IN_STOCK") {
       const r = raw.record;
       const sent = await sendTo(adminClient(), r.user_id, "Back in stock", `${r.name} is back. Open RATION to add it to your cart.`, { product_id: r.product_id, store_id: r.store_id, role: "customer" });

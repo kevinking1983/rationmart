@@ -13,6 +13,7 @@ import { InviteOnlyNotice, SectionClosed } from "@/components/sections/Sections"
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { b2bApi, useBusinessProfile } from "@/lib/api/b2b";
+import { codBlockedText, useMyDues } from "@/lib/api/door";
 import { coerceOrderError } from "@/lib/api/orders";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
 import { queryKeys } from "@/lib/query";
@@ -50,8 +51,12 @@ export default function PhotoOrderScreen() {
   });
   useEffect(() => () => usePendingPhoto.getState().set(null), []);
   const [note, setNote] = useState("");
-  const [pay, setPay] = useState<"cod" | "upi">("cod");
+  const [chosen, setPay] = useState<"cod" | "upi">("cod");
   const onlineOk = usePaymentOptions().online;
+  // Open dues turn cash on delivery off (0073).
+  const dues = useMyDues();
+  const codOff = !!dues.data?.cod_blocked;
+  const pay = chosen === "cod" && codOff && onlineOk ? "upi" : chosen;
   const [slot, setSlot] = useState<string | null>(null);
   const twoDay = section === "two_day";
   const slots = useQuery({ queryKey: queryKeys.slots(store?.id ?? ""), queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
@@ -214,7 +219,8 @@ export default function PhotoOrderScreen() {
 
         <Typography variant="heading" style={styles.section}>Payment</Typography>
         <View style={styles.options}>
-          <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />
+          {codOff && dues.data ? <Typography variant="label" tone="danger">{codBlockedText(dues.data)}</Typography> : null}
+          {codOff ? null : <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
           {onlineOk ? <OptionCard icon="phone-portrait-outline" title="Pay online when I accept the bill" subtitle="UPI first; cards and netbanking too" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
         </View>
 

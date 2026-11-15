@@ -2,6 +2,7 @@ import type { Json } from "@ration/shared";
 
 import { PHOTO_BUCKET } from "./b2b";
 import { sessionUserId, type Client } from "./client";
+import type { PenaltyPreview } from "./door";
 import { ORDER_COLUMNS, type Order } from "./orders";
 import { errorMessage } from "./errors";
 
@@ -131,9 +132,12 @@ export interface ApprovalDetails {
   order_total?: number;
   /** failed_delivery */
   prepaid?: number;
-  reason?: "customer_not_responding" | "problem_on_the_way";
+  reason?: "customer_not_responding" | "refused" | "problem_on_the_way";
   goods?: "back_in_stock" | "lost";
   status?: string;
+  /** failed_delivery (0073): the penalty as it stood when filed, and the rider's record at the door. */
+  penalty?: PenaltyPreview;
+  door?: string | null;
   /** missing_items */
   lines?: { order_item_id: string; product_id: string; name: string; unit_label: string; quantity: number; amount: number }[];
   /** stock_left */
@@ -451,7 +455,7 @@ export const createSupportDeskApi = (client: Client) => ({
    * goods. An admin approves it in Approvals (an admin's own is made at once): the order is
    * cancelled as a failed delivery, prepaid money goes back, and the stock register follows.
    */
-  requestFailedDelivery: async (ticketId: string, reason: "customer_not_responding" | "problem_on_the_way", goods: "back_in_stock" | "lost", note?: string): Promise<RequestResult> => {
+  requestFailedDelivery: async (ticketId: string, reason: "customer_not_responding" | "refused" | "problem_on_the_way", goods: "back_in_stock" | "lost", note?: string): Promise<RequestResult> => {
     const { data, error } = await client.rpc("support_request_failed_delivery", { p_ticket_id: ticketId, p_reason: reason, p_goods: goods, p_note: note || undefined });
     if (error) throw error;
     return data as unknown as RequestResult;

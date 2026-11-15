@@ -14,6 +14,7 @@ import { formatInr } from "@ration/shared";
 import { assistantLanguage } from "@ration/api";
 
 import { useAiFeature } from "@/lib/api/ai";
+import { useMyDues } from "@/lib/api/door";
 import { useAssistantLang } from "@/stores/voice";
 
 interface RowProps {
@@ -54,6 +55,7 @@ export default function AccountScreen() {
       { text: "Cancel", style: "cancel" as const },
     ]);
   const profile = useAuth((s) => s.profile);
+  const dues = useMyDues();
   const signOut = useAuth((s) => s.signOut);
   const code = profile?.referral_code ?? "";
 
@@ -121,6 +123,9 @@ export default function AccountScreen() {
           <Row icon="receipt-outline" title="Your orders" onPress={() => router.navigate("/(tabs)/orders")} />
           <Row icon="location-outline" title="Saved addresses" onPress={() => router.push("/location")} />
           <Row icon="wallet-outline" title="Wallet and refunds" onPress={() => router.push("/account/wallet")} />
+          {dues.data?.dues.length ? (
+            <Row icon="alert-circle-outline" title="Dues" subtitle={dues.data.open_total > 0 ? `${formatInr(dues.data.open_total)} due · cash on delivery is off` : "Nothing due"} onPress={() => router.push("/account/dues")} />
+          ) : null}
           <Row icon="calendar-outline" title="Monthly ration plan" subtitle="A month of staples within your budget" onPress={() => router.push("/account/plan")} />
           <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} />
           {assistantOn ? <Row icon="mic-outline" title="Shopping assistant" subtitle={`Voice and language: ${assistantLanguage(assistantLang).native}`} onPress={() => router.push("/account/assistant")} /> : null}

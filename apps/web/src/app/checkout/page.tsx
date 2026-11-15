@@ -1,6 +1,6 @@
 "use client";
 
-import { GSTIN_PATTERN, OrderError, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise, slotLabel, type PlaceOrderResult } from "@ration/api";
+import { GSTIN_PATTERN, OrderError, codBlockedText, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise, slotLabel, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sectio
 import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { analytics } from "@/lib/analytics";
 import { b2bApi, catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
+import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
@@ -111,7 +112,11 @@ export default function CheckoutPage() {
   const slots = useQuery({ queryKey: queryKeys.slots(store?.id ?? ""), queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
   const addressId = location?.addressId ?? null;
   const wallet = profile?.wallet_balance ?? 0;
-  const pay: PayChoice = chosenPay && (!ONLINE.includes(chosenPay) || onlineOk) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : onlineOk ? "upi" : "cod";
+  const picked: PayChoice = chosenPay && (!ONLINE.includes(chosenPay) || onlineOk) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : onlineOk ? "upi" : "cod";
+  // Open dues turn cash on delivery off (0073): online instead, where it is offered.
+  const dues = useMyDues();
+  const codOff = !!dues.data?.cod_blocked;
+  const pay: PayChoice = picked === "cod" && codOff && onlineOk ? "upi" : picked;
   const online = ONLINE.includes(pay);
 
   const place = useMutation({
@@ -236,6 +241,9 @@ export default function CheckoutPage() {
 
         <Card>
           <h2 className="font-semibold">Payment</h2>
+          {codOff && dues.data ? (
+            <p className="mt-2 rounded-lg bg-danger-tint p-2 text-sm text-danger">{codBlockedText(dues.data)} <Link href="/account/dues" className="font-semibold text-primary">Pay dues</Link></p>
+          ) : null}
           <div className="mt-2 space-y-2">
             {((b2b ? [
               ["cod", "Pay on delivery", "Cash or UPI when the order arrives", true],
@@ -244,7 +252,7 @@ export default function CheckoutPage() {
               ...(onlineOk ? [["upi", "UPI", "Google Pay, PhonePe, Paytm, BHIM or any UPI app", true]] : []),
               ["cod", "Cash on delivery", "Pay the delivery partner when your order arrives", true],
               ["ration_wallet", "RATION wallet", `Balance ${formatInr(wallet)}${wallet < payable ? " · not enough for this order" : ""}`, wallet >= payable],
-            ]) as [PayChoice, string, string, boolean][]).map(([v, t, sub, ok]) => (
+            ]) as [PayChoice, string, string, boolean][]).filter(([v]) => !(v === "cod" && codOff)).map(([v, t, sub, ok]) => (
               <PayOption key={v} value={v} title={t} subtitle={sub} ok={ok} checked={pay === v} onChoose={setPay} />
             ))}
             {!b2b && onlineOk ? (
@@ -299,7 +307,7 @@ export default function CheckoutPage() {
           {sectionStatus && !sectionStatus.has_access ? (
             <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>
           ) : (
-            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot) || b2bBlocked || !!closedNotice(store)} onClick={() => { setError(null); place.mutate(); }}>
+            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot) || b2bBlocked || !!closedNotice(store) || (pay === "cod" && codOff)} onClick={() => { setError(null); place.mutate(); }}>
               {b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"} · {formatInr(payable)}
             </Button>
           )}

@@ -1,6 +1,7 @@
 import type { AiResult } from "./ai";
 import type { AssistantLang } from "./assistantLanguages";
 import type { Client } from "./client";
+import { describeDoorError } from "./door";
 import { cleanPackerRead, cleanRiderRead, type PackerRead, packerRule, type RiderRead, riderRule } from "./opsRules";
 
 export * from "./opsRules";
@@ -217,5 +218,6 @@ export const describeOpsError = (e: unknown): string => {
   const key = Object.keys(map).find((k) => m.startsWith(k));
   if (m.startsWith("CUSTOMER_CHOICE:")) return `Not within the customer's choice: ${m.slice(16)}. Tick "The customer agreed on the phone" after calling them.`;
   if (m.startsWith("OUT_OF_STOCK:")) return `Not enough of ${m.slice(13)} in stock.`;
-  return key ? map[key] : m;
+  // At the door (0073): arrival, the wait and the calls before "customer not answering".
+  return key ? map[key] : describeDoorError(m);
 };

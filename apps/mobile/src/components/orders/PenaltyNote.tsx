@@ -1,0 +1,49 @@
+import { useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
+import { StyleSheet, View } from "react-native";
+
+import { Button, Typography } from "@/components/ui";
+import { colors, radius, spacing } from "@/constants/theme";
+import { DUES_PAID_VIA_LABEL, DUES_REASON_LABEL, penaltyLines, type Dues } from "@/lib/api/door";
+import { supabase } from "@/lib/supabase";
+import { formatInr } from "@ration/shared";
+
+/** A cancelled order the customer could not be reached for or refused at the door: the penalty and what is due. */
+export function PenaltyNote({ orderId }: { orderId: string }) {
+  const dues = useQuery({
+    queryKey: ["order-dues", orderId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as unknown as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => PromiseLike<{ data: unknown; error: unknown }> } } } })
+        .from("customer_dues").select("id, order_id, order_number, reason, amount, breakdown, from_refund, owed, status, paid_via, settled_at, created_at").eq("order_id", orderId).maybeSingle();
+      if (error) throw error;
+      return data as Dues | null;
+    },
+  });
+  const d = dues.data;
+  if (!d) return null;
+  return (
+    <View style={styles.card}>
+      <Typography variant="heading">Not delivered: {DUES_REASON_LABEL[d.reason].toLowerCase()}</Typography>
+      <Typography variant="caption" tone="muted">The items went back to the store. A penalty covers what the trip cost:</Typography>
+      {penaltyLines(d.breakdown).map((l) => (
+        <View key={l.label} style={styles.line}><Typography variant="label">{l.label}</Typography><Typography variant="label">{formatInr(l.amount)}</Typography></View>
+      ))}
+      <View style={styles.line}><Typography variant="label" weight="semibold">Penalty</Typography><Typography variant="label" weight="semibold">{formatInr(d.amount)}</Typography></View>
+      {d.from_refund > 0 ? <Typography variant="caption" tone="muted">{formatInr(d.from_refund)} was kept from your refund.</Typography> : null}
+      {d.status === "open" ? (
+        <>
+          <Typography variant="label" tone="danger">{formatInr(d.owed)} is due. Cash on delivery is off until it is paid.</Typography>
+          <Button title="Pay dues" variant="accent" onPress={() => router.push("/account/dues")} />
+        </>
+      ) : d.owed > 0 ? (
+        <Typography variant="caption" tone="success">{d.status === "waived" ? "Waived by RATION." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</Typography>
+      ) : null}
+      <Typography variant="caption" tone="muted">Think this is wrong? Use Get help below.</Typography>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.xs },
+  line: { flexDirection: "row", justifyContent: "space-between" },
+});

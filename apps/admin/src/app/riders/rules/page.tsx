@@ -4,6 +4,7 @@ import { createTwoDayApi, describeTwoDayError, type DeliveryRules } from "@ratio
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { DoorRulesCard } from "@/components/door";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -150,6 +151,7 @@ export default function DeliveryRulesPage() {
       ) : null}
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {done ? <p className="text-sm text-success">{done}</p> : null}
+      <DoorRulesCard admin={admin} />
     </div>
   );
 }

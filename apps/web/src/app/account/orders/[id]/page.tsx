@@ -10,8 +10,11 @@ import dynamic from "next/dynamic";
 
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
+import { DoorCode } from "@/components/door/DoorCode";
+import { PenaltyNote } from "@/components/door/PenaltyNote";
 import { Button, Card, Empty, Spinner, formatTime } from "@/components/ui";
 import { b2bApi, ordersApi, queryKeys, supportApi } from "@/lib/api";
+import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { isOpenTicket } from "@/lib/support";
 import { supabase } from "@/lib/supabase";
@@ -93,9 +96,11 @@ function OrderDetail() {
   // Money given back without a ticket: "₹80 refunded: Amul Butter was out of stock".
   const adjustments = useQuery({ queryKey: ["order-adjustments", id], queryFn: () => ordersApi.adjustments(id), enabled: !!id && !!userId });
   const [payBy, setPayBy] = useState<"cod" | "upi" | null>(null);
+  // Open dues turn cash on delivery off (0073): accepting a bill then switches it to online.
+  const codOff = !!useMyDues().data?.cod_blocked;
   const respond = useMutation({
     mutationFn: async (accept: boolean) => {
-      const status = await ordersApi.respond(id, accept, accept && payBy ? payBy : undefined);
+      const status = await ordersApi.respond(id, accept, accept ? (payBy ?? (codOff && order.data?.payment_method === "cod" ? "upi" : undefined)) : undefined);
       if (status === "pending_payment") await pay.mutateAsync();
     },
     onSettled: refresh,
@@ -148,9 +153,9 @@ function OrderDetail() {
               </a>
             ) : null}
             <div className="mt-3 flex flex-wrap gap-2 text-sm">
-              {(["cod", "upi"] as const).filter((m) => onlineOk || m === "cod").map((m) => (
-                <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 ${(payBy ?? (o.payment_method === "cod" ? "cod" : "upi")) === m ? "border-primary bg-primary-tint" : "border-border"}`}>
-                  <input type="radio" name="payBy" checked={(payBy ?? (o.payment_method === "cod" ? "cod" : "upi")) === m} onChange={() => setPayBy(m)} className="accent-primary" />
+              {(["cod", "upi"] as const).filter((m) => (onlineOk || m === "cod") && !(m === "cod" && codOff)).map((m) => (
+                <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 ${(payBy ?? (o.payment_method === "cod" && !codOff ? "cod" : "upi")) === m ? "border-primary bg-primary-tint" : "border-border"}`}>
+                  <input type="radio" name="payBy" checked={(payBy ?? (o.payment_method === "cod" && !codOff ? "cod" : "upi")) === m} onChange={() => setPayBy(m)} className="accent-primary" />
                   {m === "cod" ? "Pay on delivery (cash or UPI)" : "Pay online now"}
                 </label>
               ))}
@@ -194,6 +199,8 @@ function OrderDetail() {
             </div>
           ) : null}
         </Card>
+        {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? <DoorCode orderId={o.id} status={o.status} /> : null}
+        {o.status === "cancelled" ? <PenaltyNote orderId={o.id} /> : null}
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? (
           <LiveMap orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
         ) : null}

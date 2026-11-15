@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 
+import { RiderHelp } from "@/components/RiderHelp";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { riderApi } from "@/lib/api";
@@ -37,6 +38,9 @@ export default function AccountScreen() {
       {summary.isError ? (
         <Button title="Could not load your numbers. Try again" variant="ghost" fullWidth onPress={() => void summary.refetch()} />
       ) : null}
+      <View style={{ marginTop: spacing.lg }}>
+        <RiderHelp />
+      </View>
       <Typography variant="caption" tone="muted" style={{ marginTop: spacing.lg }}>RATION pays you in person from your tab (My tab): per delivery and per km, plus tips.</Typography>
       <Button
         title="Log out"

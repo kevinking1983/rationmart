@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { PenaltyFacts } from "@/components/door";
 import { DESTINATION_LABEL, requestSummary, textarea, useDeskRefs } from "@/components/support";
 import { Badge, Button, Card, Field, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { describeDeskError, desk, qk } from "@/lib/api";
@@ -25,7 +26,7 @@ const recentDecisions = async (): Promise<Row[]> => {
 /** What approving does, per kind. */
 const APPROVE_TEXT: Record<Approval["kind"], string> = {
   refund: "Approving pays the refund at once.",
-  failed_delivery: "Approving cancels the order as a failed delivery, gives back money paid in advance (wallet at once, online through the refund queue) and records the goods back in stock or lost.",
+  failed_delivery: "Approving cancels the order as a failed delivery, gives back money paid in advance (wallet at once, online through the refund queue) less any penalty, records the goods back in stock or lost, and puts what the refund does not cover on the customer's dues.",
   missing_items: "Approving refunds the items and puts them back in the stock register (missing from the order). The order is not changed.",
   stock_left: "Approving records the difference as stock lost or found, with the ticket number.",
 };
@@ -43,6 +44,7 @@ function RequestFacts({ a, refs }: { a: Row; refs: Refs }) {
         <dt className="text-muted">Asked by</dt><dd>{refs.agentName(a.requested_by) ?? "An agent"} · {fmtDate(a.created_at)}</dd>
         {a.kind === "stock_left" && d.raised_by ? <><dt className="text-muted">Raised by</dt><dd>{refs.agentName(d.raised_by) ?? "Store staff"}</dd></> : null}
       </dl>
+      {a.kind === "failed_delivery" ? <PenaltyFacts penalty={d.penalty} door={d.door} /> : null}
       {a.note ? <p className="rounded bg-surface-muted p-2">“{a.note}”</p> : <p className="text-xs text-muted">No note from the agent.</p>}
     </div>
   );

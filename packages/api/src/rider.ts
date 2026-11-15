@@ -2,6 +2,7 @@ import type { OrderStatus } from "@ration/shared";
 
 import type { Client } from "./client";
 import { ORDER_COLUMNS, type Order } from "./orders";
+import { createDoorApi, describeDoorError, type DeliverResult } from "./door";
 import { errorMessage } from "./errors";
 
 export interface RiderSummary {
@@ -62,11 +63,13 @@ export const createRiderApi = (client: Client) => ({
     if (error) throw error;
   },
 
-  /** Hand over the order; pay-on-delivery orders record whether the customer paid cash or UPI. */
-  completeDelivery: async (orderId: string, collectedVia?: "cash" | "upi", note?: string): Promise<void> => {
-    const { error } = await client.rpc("rider_complete_delivery", { p_order_id: orderId, p_collected_via: collectedVia, p_note: note ?? undefined });
-    if (error) throw error;
-  },
+  /**
+   * Hand over the order (0073: through rider_deliver, with the door rules); pay-on-delivery orders
+   * record whether the customer paid cash or UPI. The delivery code where it is needed, and a reason
+   * when the rider is away from the customer's pin.
+   */
+  completeDelivery: (orderId: string, collectedVia?: "cash" | "upi", note?: string, door: { code?: string; awayReason?: string } = {}): Promise<DeliverResult> =>
+    createDoorApi(client).rider.deliver(orderId, { collectedVia, note, code: door.code, awayReason: door.awayReason }),
 
   setOnline: async (online: boolean, position?: { lat: number; lng: number }): Promise<void> => {
     const { error } = await client.rpc("rider_set_online", { p_online: online, p_lat: position?.lat, p_lng: position?.lng });
@@ -94,5 +97,5 @@ export const describeRiderError = (e: unknown): string => {
     NOT_TEN_MIN_RIDER: "You do 2-day work only, so you can't take 10-minute orders.",
     TWO_DAY_SOON: "Your 2-day pickup at the godown is soon, so you can't take this order.",
   };
-  return map[m] ?? m;
+  return map[m] ?? describeDoorError(e);
 };

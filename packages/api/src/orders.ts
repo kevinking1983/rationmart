@@ -300,6 +300,8 @@ export const priceChangedTotal = (e: unknown): number | null =>
 export const describeOrderError = (e: unknown): string => {
   // The launch event: ordering is closed (also from database calls such as a photo list).
   if ((e instanceof OrderError && e.code === "ORDERING_PAUSED") || errorMessage(e).startsWith("ORDERING_PAUSED")) return "Ordering is not open yet.";
+  // Open dues (0073), also from database calls such as a photo list or accepting a bill.
+  if (!(e instanceof OrderError) && errorMessage(e).startsWith("COD_BLOCKED_DUES")) return "Cash on delivery is off until your dues are paid. Pay them in Account > Dues, or pay online.";
   // Outside the store's opening hours (0066): "STORE_CLOSED_HOURS:07:00", or the code with the time as the message.
   const hours = (e instanceof OrderError && e.code === "STORE_CLOSED_HOURS" ? `STORE_CLOSED_HOURS:${e.message}` : errorMessage(e)).match(/^STORE_CLOSED_HOURS:\s*(\d{1,2}:\d{2})/);
   if (hours) return `Closed, opens at ${timeLabel(hours[1])}. Your cart is saved: order then.`;
@@ -335,6 +337,8 @@ export const describeOrderError = (e: unknown): string => {
         return "Enter your 15-character GSTIN.";
       case "BELOW_MINIMUM":
         return `This shop's minimum order is ${/^\d+$/.test(e.message) ? formatInr(Number(e.message)) : "higher"}. Add more items.`;
+      case "COD_BLOCKED_DUES":
+        return "Cash on delivery is off until your dues are paid. Pay them in Account > Dues, or pay online.";
       case "PAYMENT_METHOD_NOT_ALLOWED":
         return "That payment method is not available for this order.";
       case "NOT_AWAITING_PAYMENT":

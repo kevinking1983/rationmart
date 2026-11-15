@@ -600,7 +600,7 @@ function FailedDeliveryCard({ data, admin, onDone }: { data: TicketData; admin: 
   return (
     <Card title="Failed delivery" actions={admin && pending ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
       <div className="space-y-3 text-sm">
-        <p className="text-xs text-muted">The order went out but could not be delivered. Once an admin approves: the order is cancelled and marked as a failed delivery, money paid in advance goes back (wallet at once, online through the refund queue), and the stock register shows the goods back in stock or lost.</p>
+        <p className="text-xs text-muted">The order went out but could not be delivered. Once an admin approves: the order is cancelled and marked as a failed delivery, money paid in advance goes back (wallet at once, online through the refund queue), and the stock register shows the goods back in stock or lost. Not reachable or refused, with the rider&apos;s record at the door (open the order): a penalty is kept from the refund or owed as dues, and cash on delivery goes off until it is paid.</p>
         {pending ? <p className="rounded bg-accent-tint p-2 text-xs text-gold-text">A failed delivery for this order is waiting for an admin.</p> : null}
         {!pending && !closed && OUT_FOR_DELIVERY.includes(o.status) ? (
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); if (confirm(`Mark order #${o.order_number} as a failed delivery?`)) send.mutate(); }}>
