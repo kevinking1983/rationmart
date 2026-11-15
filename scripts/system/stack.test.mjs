@@ -277,11 +277,12 @@ test("config.toml: login codes up to SMS_PER_HOUR an hour (300 by default), wide
   assert.equal(functionsEnv({ profile: production, settings: { SMS_PER_HOUR: "120" }, secrets, features: { smsOn: true } }).SMS_PER_HOUR, "120");
 });
 
-test("every start switches on the database's timetable: refunds, unpaid-order sweeps and the nightly estimates", () => {
+test("every start switches on the database's timetable: refunds, unpaid-order sweeps, the nightly estimates and the weekly shelf guide", () => {
   assert.match(SCHEDULE_JOBS_SQL, /create extension if not exists pg_cron;/);
   assert.match(SCHEDULE_JOBS_SQL, /create extension if not exists pg_net with schema extensions;/);
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_background_jobs\(\);/);
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_analytics_jobs\(\);/);
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_shelf_guide_job\(\);/);
 });
 
 test("config.toml: authenticator apps on for the admins' two-step login, no SMS second step", () => {

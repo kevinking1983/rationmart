@@ -5,6 +5,7 @@ import type { PaymentMethod } from "@ration/shared";
 import { createOpsApi } from "@ration/api";
 import { createAnalyticsApi } from "@ration/api";
 import { createSizesApi, describeSizesError } from "@ration/api";
+import { createShelfApi, describeShelfError } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -42,6 +43,10 @@ export const door = createDoorApi(supabase);
 export const sizes = createSizesApi(supabase);
 /** Errors from the Sizes and Loose stock leeway pages. */
 export const describeSizeError = (e: unknown): string => describeSizesError(errorMessage(e)) ?? describeError(e);
+/** The weekly shelf guide (AI: admins accept, change or reject; store staff see the accepted lists and tick Done). */
+export const shelf = createShelfApi(supabase);
+/** Errors from the Shelf guide page. */
+export const describeShelfGuideError = (e: unknown): string => describeShelfError(errorMessage(e)) ?? describeError(e);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

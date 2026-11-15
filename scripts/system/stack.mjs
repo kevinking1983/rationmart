@@ -388,13 +388,15 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
 /**
  * The database's own timetable (pg_cron, with pg_net for calling functions), switched on at every
  * start: the payments worker and refund retries, sweeping unpaid orders and stale proposals, the
- * nightly housekeeping, and the nightly forecasts and delivery-time estimates. Scheduling again
- * replaces the jobs of the same name, so a start never doubles them.
+ * nightly housekeeping, the nightly forecasts and delivery-time estimates, and the weekly shelf
+ * guide (made for an admin to decide on; 0079). Scheduling again replaces the jobs of the same
+ * name, so a start never doubles them.
  */
 export const SCHEDULE_JOBS_SQL = `create extension if not exists pg_cron;
 create extension if not exists pg_net with schema extensions;
 select public.schedule_background_jobs();
 select public.schedule_analytics_jobs();
+select public.schedule_shelf_guide_job();
 `;
 export const scheduleJobs = (profile) => {
   try {
