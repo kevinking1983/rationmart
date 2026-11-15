@@ -1,6 +1,6 @@
 "use client";
 
-import { CLOSE_REASONS, GSTIN_PATTERN, STORE_STATE_LABEL, hoursLabel, storeStateOf, timeLabel, type CloseReason, type SlotWindowRow, type StoreRow } from "@ration/api";
+import { CLOSE_REASONS, GSTIN_PATTERN, STORE_STATE_LABEL, hoursLabel, promiseRange, storeStateOf, timeLabel, type CloseReason, type SlotWindowRow, type StoreRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -46,6 +46,9 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
       const lead = f.slot_lead_days ?? 1, days = f.slot_days ?? 3;
       const inRange = (v: number, lo: number, hi: number) => Number.isInteger(v) && v >= lo && v <= hi;
       if (kind === "godown" && !(inRange(lead, 0, 7) && inRange(days, 1, 14))) throw new Error("Slots can start 0 to 7 days after today and be offered for 1 to 14 days");
+      // The promise is a range (0081): "10–15 minutes"; lateness counts from its end.
+      const promiseTo = f.promised_minutes ?? 15, promiseFrom = f.promise_from_minutes ?? Math.max(1, promiseTo - 5);
+      if (kind === "dark_store" && !(inRange(promiseFrom, 1, 240) && inRange(promiseTo, 1, 240) && promiseFrom <= promiseTo)) throw new Error("The promise is from 1 to 240 minutes, and its start cannot be after its end (for example 10 to 15)");
       const fssai = (f.fssai_number ?? "").replace(/\s/g, "");
       if (fssai && !/^\d{14}$/.test(fssai)) throw new Error("The FSSAI licence number has 14 digits (or leave it empty to show the company's)");
       const retailer: Partial<StoreRow> = {};
@@ -59,7 +62,8 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
       // An existing store's open/closed switch is Close now / Open now in the list, never this form
       // (a form opened earlier must not open a store someone closed meanwhile).
       const { is_open: isOpen, ...fields } = f;
-      return admin.stores.upsert({ ...fields, ...(f.id ? {} : { is_open: isOpen ?? true }), ...retailer, fssai_number: fssai || null, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat, lng, min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
+      return admin.stores.upsert({ ...fields, ...(f.id ? {} : { is_open: isOpen ?? true }), ...retailer,
+        ...(kind === "dark_store" ? { promise_from_minutes: f.promise_from_minutes ?? Math.max(1, (f.promised_minutes ?? 15) - 5), promised_minutes: f.promised_minutes ?? 15 } : {}), fssai_number: fssai || null, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat, lng, min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.stores }); onDone(); },
     onError: (e) => setError(describeError(e)),
@@ -105,7 +109,13 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
       <Field label="Opens at" type="time" value={(f.opens_at ?? "06:00").slice(0, 5)} onChange={(e) => setF({ ...f, opens_at: e.target.value })} />
       <Field label="Closes at" type="time" value={(f.closes_at ?? "23:59").slice(0, 5)} onChange={(e) => setF({ ...f, closes_at: e.target.value })} />
       <p className="text-xs text-muted md:col-span-3">Customers cannot order outside these hours (India time); the store opens again by itself. The same time for both means open all day.</p>
-      {kind === "dark_store" ? <Field label="Promised minutes" value={String(f.promised_minutes ?? 15)} onChange={num("promised_minutes")} inputMode="numeric" /> : null}
+      {kind === "dark_store" ? (
+        <>
+          <Field label="Promise from (minutes)" value={String(f.promise_from_minutes ?? Math.max(1, (f.promised_minutes ?? 15) - 5))} onChange={num("promise_from_minutes")} inputMode="numeric" />
+          <Field label="Promise to (minutes)" value={String(f.promised_minutes ?? 15)} onChange={num("promised_minutes")} inputMode="numeric" />
+          <p className="self-end text-xs text-muted">Customers see the range before ordering, for example 10–15 minutes. An order is late after the end. When riders are busy the promise stretches (Delivery rules).</p>
+        </>
+      ) : null}
       {kind === "godown" ? (
         <>
           <Field label="First slot (days after today)" value={String(f.slot_lead_days ?? 1)} onChange={num("slot_lead_days")} inputMode="numeric" />
@@ -341,7 +351,7 @@ function OpenControl({ store }: { store: StoreRow }) {
   );
 }
 
-const eta = (s: StoreRow) => (s.kind === "dark_store" ? `${s.promised_minutes} min` : s.kind === "godown" ? `From +${s.slot_lead_days} day(s), ${s.slot_days} day(s) of slots` : `${s.delivery_mode === "self" ? "Shop delivers" : "RATION delivers"} · ${s.order_mode === "auto" ? "accepted at once" : `confirm in ${s.confirm_minutes} min`}`);
+const eta = (s: StoreRow) => (s.kind === "dark_store" ? promiseRange(s.promise_from_minutes, s.promised_minutes, "min") : s.kind === "godown" ? `From +${s.slot_lead_days} day(s), ${s.slot_days} day(s) of slots` : `${s.delivery_mode === "self" ? "Shop delivers" : "RATION delivers"} · ${s.order_mode === "auto" ? "accepted at once" : `confirm in ${s.confirm_minutes} min`}`);
 
 export default function StoresPage() {
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
@@ -359,7 +369,7 @@ export default function StoresPage() {
   const staffStore = staffOf ?? (editing?.id ? (editing as StoreRow) : null);
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Stores</h1><Button onClick={() => setEditing({ kind: "dark_store", is_open: true, service_radius_m: 3000, auto_assign_riders: true, assign_radius_m: 5000, promised_minutes: 15, slot_lead_days: 1, slot_days: 3, opens_at: "06:00", closes_at: "23:59" })}>+ New store</Button></div>
+      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Stores</h1><Button onClick={() => setEditing({ kind: "dark_store", is_open: true, service_radius_m: 3000, auto_assign_riders: true, assign_radius_m: 5000, promise_from_minutes: 10, promised_minutes: 15, slot_lead_days: 1, slot_days: 3, opens_at: "06:00", closes_at: "23:59" })}>+ New store</Button></div>
       {editing ? <Card title={editing.id ? "Edit store" : "New store"}><StoreForm key={editing.id ?? "new"} initial={editing} onDone={() => setEditing(null)} /></Card> : null}
       {editingGodown ? <SlotWindows key={editingGodown.id} store={editingGodown} /> : null}
       {staffStore ? <LocationStaff key={staffStore.id} store={staffStore} /> : null}

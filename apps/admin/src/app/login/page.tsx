@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { humanCheckOn, loginCodeError, otpOptions } from "@ration/api";
 import { useEffect, useState } from "react";
 
+import { HumanCheck } from "@/components/human-check";
 import { Button, Field } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import { homeFor, useAuth } from "@/stores/auth";
-import { TEST_NUMBERS } from "@/lib/env";
+import { TEST_NUMBERS, env } from "@/lib/env";
 
 const normalise = (input: string) => {
   const d = input.replace(/\D/g, "");
@@ -24,6 +26,10 @@ export default function LoginPage() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // "Are you human?" (Turnstile) before a code is sent; off without a site key.
+  const checkOn = humanCheckOn(env.turnstileSiteKey);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [checkRun, setCheckRun] = useState(0);
 
   useEffect(() => {
     // Staff and admins land on the console, support agents on the inbox, retailer partners on their
@@ -34,11 +40,14 @@ export default function LoginPage() {
   const send = async () => {
     const e164 = normalise(phone);
     if (!e164) return setError("Enter a valid 10-digit mobile number");
+    if (checkOn && !captchaToken) return setError("Please finish the check that you are human first.");
     setLoading(true);
     setError(null);
-    const { error: e } = await supabase.auth.signInWithOtp({ phone: e164, options: { channel: "sms", shouldCreateUser: false } });
+    const { error: e } = await supabase.auth.signInWithOtp({ phone: e164, options: otpOptions({ captchaToken, shouldCreateUser: false }) });
     setLoading(false);
-    if (e) return setError(e.message.includes("Signups not allowed") ? "This number has no RATION account. Retailer staff: log in to the RATION app or website once, then ask RATION to add you to your shop." : e.message);
+    // A token works once: the check runs again for the next request.
+    if (checkOn) setCheckRun((n) => n + 1);
+    if (e) return setError(e.message.includes("Signups not allowed") ? "This number has no RATION account. Retailer staff: log in to the RATION app or website once, then ask RATION to add you to your shop." : loginCodeError(e));
     setSent(e164);
   };
 
@@ -65,7 +74,8 @@ export default function LoginPage() {
         <Image src="/logo.png" alt="RATION" width={96} height={96} priority className="mx-auto h-24 w-24" />
         <div><p className="text-xs font-semibold uppercase tracking-widest text-gold-text">RATION Business Console</p><h1 className="text-xl font-bold">{sent ? "Enter the code" : "Staff, support and partner login"}</h1></div>
         {!sent ? <Field label="Mobile number" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={error} autoFocus /> : <Field label="6-digit OTP" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} error={error} autoFocus />}
-        <Button type="submit" variant="accent" className="w-full" loading={loading}>{sent ? "Verify" : "Send OTP"}</Button>
+        {checkOn && !sent ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setCaptchaToken} resetKey={checkRun} className="min-h-[65px]" /> : null}
+        <Button type="submit" variant="accent" className="w-full" loading={loading} disabled={!sent && checkOn && !captchaToken}>{sent ? "Verify" : "Send OTP"}</Button>
         {sent ? <button type="button" className="w-full text-center text-xs text-muted" onClick={() => { setSent(null); setCode(""); }}>Change number</button> : <button type="button" className="w-full text-center text-xs text-muted" onClick={haveCode}>I already have a code</button>}
       </form>
     </div>

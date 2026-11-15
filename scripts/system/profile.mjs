@@ -214,7 +214,14 @@ export const gatewayFor = (S) => {
   return cashfree ? "cashfree" : razorpay ? "razorpay" : null;
 };
 
-/** What the settings switch on: SMS, online payments, AI providers, Ola Maps, the road map, the vision service. */
+/** Both Cloudflare Turnstile keys, or null: "are you human?" on login-code requests stays off without them. */
+export const turnstileKeys = (S) => {
+  const site = String(S.TURNSTILE_SITE_KEY ?? "").trim();
+  const secret = String(S.TURNSTILE_SECRET_KEY ?? "").trim();
+  return site && secret ? { site, secret } : null;
+};
+
+/** What the settings switch on: SMS, online payments, AI providers, Ola Maps, the road map, the vision service, the login check. */
 export const features = (S) => {
   // AI providers (all optional): the local model through Ollama on this computer, Google Gemini, Claude.
   const ollamaUrl = S.OLLAMA_URL || (S.LOCAL_AI === "on" ? "http://host.docker.internal:11434" : "");
@@ -234,5 +241,7 @@ export const features = (S) => {
     roadMap: String(S.ROAD_MAP ?? "").toLowerCase() === "on",
     // Reading photos and Lens product search on this computer (vision.mjs).
     vision: String(S.VISION ?? "").toLowerCase() === "on",
+    // "Are you human?" (Cloudflare Turnstile) on login-code requests: only with both keys.
+    turnstile: turnstileKeys(S) !== null,
   };
 };

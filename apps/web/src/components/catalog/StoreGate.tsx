@@ -1,6 +1,7 @@
 "use client";
 
-import { closedNotice } from "@ration/api";
+import { busyNotice, closedHint, closedNotice } from "@ration/api";
+import { useEffect } from "react";
 
 import { Button, Spinner } from "@/components/ui";
 import { useLocationModal } from "@/components/location/LocationModal";
@@ -52,15 +53,26 @@ export function StoreGate({ children }: { children: (storeId: string) => React.R
   );
 }
 
-/** A location that is not taking orders now: "Closed for now" or "Closed, opens at 7 am" (0066). */
+/**
+ * A location that is not taking orders now: "Closed for now" or "Closed, opens at 7 am" (0066), or
+ * new 10-minute orders paused while riders are busy (0081), with the reason and when to try again.
+ * While paused it looks again every minute, so ordering reopens on its own when it clears.
+ */
 export function StoreClosedNotice({ className = "mt-4" }: { className?: string }) {
   const store = useLocation((s) => s.store);
+  const refreshStore = useLocation((s) => s.refreshStore);
+  const paused = !!busyNotice(store);
+  useEffect(() => {
+    if (!paused) return;
+    const t = setInterval(() => void refreshStore(), 60_000);
+    return () => clearInterval(t);
+  }, [paused, refreshStore]);
   const notice = closedNotice(store);
   if (!notice) return null;
   return (
     <div className={`${className} rounded-xl border border-danger/30 bg-danger-tint px-4 py-3`} role="status">
       <p className="font-semibold text-danger">{notice}</p>
-      <p className="text-sm text-muted">You can look around and fill your cart; ordering opens {store?.open_state === "closed_hours" ? "then" : "when the store opens again"}.</p>
+      <p className="text-sm text-muted">{closedHint(store)}</p>
     </div>
   );
 }

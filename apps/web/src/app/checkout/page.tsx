@@ -1,6 +1,6 @@
 "use client";
 
-import { GSTIN_PATTERN, OrderError, codBlockedText, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise, slotLabel, type PlaceOrderResult } from "@ration/api";
+import { GSTIN_PATTERN, OrderError, codBlockedText, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -148,6 +148,8 @@ export default function CheckoutPage() {
     onError: (e) => {
       analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof OrderError ? e.code : "other" } });
       setError(e instanceof PaymentFailedError ? PAYMENT_FAILED_MESSAGE : describeOrderError(e));
+      // Paused while riders are busy (0081): show it on the store too, which then looks again each minute.
+      if (ridersPaused(e)) void useLocation.getState().refreshStore();
       const total = priceChangedTotal(e);
       if (total !== null) {
         setQuoted({ total, shape: orderShape });

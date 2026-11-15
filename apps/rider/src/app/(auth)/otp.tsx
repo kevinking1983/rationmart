@@ -1,9 +1,11 @@
+import { loginCodeError, otpOptions } from "@ration/api";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
+import { getCaptchaToken } from "@/lib/humanCheck";
 import { formatIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 
@@ -54,8 +56,8 @@ export default function OtpScreen() {
     setNotice(null);
     try {
       // Partners are created by the store: never create an account for an unknown number here.
-      const { error: otpError } = await supabase.auth.signInWithOtp({ phone, options: { channel: "sms", shouldCreateUser: false } });
-      if (otpError) setError(/signups not allowed/i.test(otpError.message) ? "This number is not registered as a delivery partner. Contact your store." : otpError.message);
+      const { error: otpError } = await supabase.auth.signInWithOtp({ phone, options: otpOptions({ captchaToken: await getCaptchaToken(), shouldCreateUser: false }) });
+      if (otpError) setError(/signups not allowed/i.test(otpError.message) ? "This number is not registered as a delivery partner. Contact your store." : loginCodeError(otpError, true));
       else {
         setSeconds(RESEND_SECONDS);
         setNotice("A new code is on its way.");

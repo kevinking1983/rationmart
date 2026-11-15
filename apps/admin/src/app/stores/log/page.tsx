@@ -1,6 +1,6 @@
 "use client";
 
-import { CLOSE_REASONS, STORE_STATE_LABEL, logActorLabel, type CloseReason, type StoreLogRow } from "@ration/api";
+import { BUSY_STATE_LABEL, CLOSE_REASONS, STORE_STATE_LABEL, busyReasonLabel, logActorLabel, promiseRange, type BusyLogRow, type CloseReason, type StoreLogRow } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -15,7 +15,7 @@ const indiaDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 const reasonOf = (r: StoreLogRow) => [r.reason ? CLOSE_REASONS[r.reason as CloseReason] ?? r.reason : null, r.note].filter(Boolean).join(": ");
 
-/** Every open/close of every location: by admins, by shops, and by the opening hours. */
+/** Every open/close of every location: by admins, by shops, and by the opening hours; and beside it the busy log (0081). */
 export default function StoreLogPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const [from, setFrom] = useState(() => indiaDay(new Date(Date.now() - 6 * 86_400_000)));
@@ -26,6 +26,12 @@ export default function StoreLogPage() {
   const log = useQuery({
     queryKey: ["store-log", storeId, from, to],
     queryFn: () => storeControl.log({ storeId: storeId || null, from, to }),
+    enabled: adminUser && !!from && !!to,
+  });
+  const busyNow = useQuery({ queryKey: ["store-busy-now"], queryFn: storeControl.busyNow, enabled: adminUser, refetchInterval: 60_000 });
+  const busy = useQuery({
+    queryKey: ["store-busy-log", storeId, from, to],
+    queryFn: () => storeControl.busyLog({ storeId: storeId || null, from, to }),
     enabled: adminUser && !!from && !!to,
   });
   if (!adminUser) return <p className="text-muted">Only admins see the store open/close log.</p>;
@@ -70,6 +76,63 @@ export default function StoreLogPage() {
         </Table>
       )}
       {rows.length >= 5000 ? <p className="text-xs text-muted">Showing the latest 5,000 changes. Pick fewer days or one store to see the rest.</p> : null}
+      <BusySection now={busyNow.data ?? []} rows={busy.data ?? []} loading={busy.isLoading} error={busy.error ?? busyNow.error} storeId={storeId} from={from} to={to} />
     </div>
+  );
+}
+
+const busyTone = (state: BusyLogRow["to_state"]) => (state === "normal" ? "text-success" : state === "stretched" ? "text-warning" : "text-danger");
+
+/**
+ * The busy rule (0081, Delivery rules > When riders are busy): each dark store now, and every time a
+ * store's 10-minute promise stretched, paused or went back to normal, with the counts behind it.
+ */
+function BusySection({ now, rows, loading, error, storeId, from, to }: {
+  now: Awaited<ReturnType<typeof storeControl.busyNow>>; rows: BusyLogRow[]; loading: boolean; error: unknown; storeId: string; from: string; to: string;
+}) {
+  const shownNow = storeId ? now.filter((n) => n.store_id === storeId) : now;
+  const download = () =>
+    downloadCsv(`store-busy-log-${from}-to-${to}.csv`, [
+      ["Time (India)", "Store", "Code", "From", "To", "Why", "Open orders", "Riders online"],
+      ...rows.map((r) => [when(r.at), r.store_name, r.store_code, BUSY_STATE_LABEL[r.from_state], BUSY_STATE_LABEL[r.to_state], busyReasonLabel(r), r.open_orders ?? "", r.riders ?? ""]),
+    ]);
+  return (
+    <section className="space-y-3 border-t border-border pt-6">
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <h2 className="text-xl font-bold">Busy log</h2>
+          <p className="text-sm text-muted">10-minute orders when riders are busy: the promise stretches, or new orders pause and reopen by themselves. A fixed rule set in Delivery rules, not AI.</p>
+        </div>
+        <Button className="ml-auto" variant="secondary" disabled={!rows.length} onClick={download}>Download CSV</Button>
+      </div>
+      {shownNow.length ? (
+        <div className="flex flex-wrap gap-2">
+          {shownNow.map((n) => (
+            <div key={n.store_id} className="rounded-card border border-border bg-surface px-3 py-2 text-sm">
+              <span className="font-medium">{n.store_name}</span>{" "}
+              <span className={busyTone(n.state)}>{BUSY_STATE_LABEL[n.state]}</span>
+              <span className="block text-xs text-muted">
+                {n.reason === "rule_off" ? "Rule off" : `${n.open_orders ?? 0} open · ${n.riders ?? 0} rider${n.riders === 1 ? "" : "s"} online`} · promise {promiseRange(n.promise_from, n.promise_to, "min")}
+                {n.since ? ` · since ${when(n.since)}` : ""}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {error ? <p className="text-sm text-danger">{describeError(error)}</p> : null}
+      {loading ? <Spinner /> : !rows.length ? <p className="text-sm text-muted">No busy changes in these days.</p> : (
+        <Table head={["Time", "Store", "From", "To", "Why"]}>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              <td className="whitespace-nowrap px-3 py-2">{when(r.at)}</td>
+              <td className="px-3 py-2"><span className="font-medium">{r.store_name}</span><span className="block text-xs text-muted">{r.store_code}</span></td>
+              <td className="px-3 py-2">{BUSY_STATE_LABEL[r.from_state]}</td>
+              <td className={`px-3 py-2 ${busyTone(r.to_state)}`}>{BUSY_STATE_LABEL[r.to_state]}</td>
+              <td className="px-3 py-2 text-muted">{busyReasonLabel(r)}</td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </section>
   );
 }

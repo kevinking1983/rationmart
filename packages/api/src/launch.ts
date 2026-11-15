@@ -1,5 +1,6 @@
 import type { Client } from "./client";
 import { errorMessage } from "./errors";
+import { HUMAN_CHECK_FAILED, isHumanCheckError } from "./humanCheck";
 
 /** The two phone apps that check their version ("please update"). */
 export type AppName = "customer" | "delivery";
@@ -59,9 +60,11 @@ export const createLaunchApi = (client: Client) => ({
    * the code; when it refuses, the login service says only that the sign-up failed, so the event's
    * state (open, full, closed) tells which message to show.
    */
-  eventSignUp: async (input: { code: string; name: string }): Promise<void> => {
-    const { error } = await client.auth.signInAnonymously({ options: { data: { event_code: input.code.trim(), full_name: input.name.trim() } } });
+  eventSignUp: async (input: { code: string; name: string; captchaToken?: string | null }): Promise<void> => {
+    // With the "are you human?" check on (humanCheck.ts), the login service wants its token here too.
+    const { error } = await client.auth.signInAnonymously({ options: { data: { event_code: input.code.trim(), full_name: input.name.trim() }, ...(input.captchaToken ? { captchaToken: input.captchaToken } : {}) } });
     if (!error) return;
+    if (isHumanCheckError(error)) throw new EventSignUpError(HUMAN_CHECK_FAILED);
     if (statusOf(error) === 429) throw new EventSignUpError("Too many people are signing up from this network right now. Wait a minute and try again.");
     if (statusOf(error) === undefined || statusOf(error) === 0) throw new EventSignUpError("Could not sign up. Check your internet connection and try again.");
     const { data: state } = await client.rpc("event_sign_up_state");

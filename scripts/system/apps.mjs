@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { EXTENSION_DIST_DIR, EXTENSION_PROCESS, abandonExtension, extensionConsoleLog, extensionLabel, readRecord } from "./extension.mjs";
-import { shown } from "./profile.mjs";
+import { shown, turnstileKeys } from "./profile.mjs";
 import { fail, freePort, run, say, startProcess, stopProcess } from "./procs.mjs";
 import { isPublic } from "./tunnel.mjs";
 
@@ -24,6 +24,8 @@ export const appEnv = (sys, st) => {
     NEXT_PUBLIC_PAYMENT_PROVIDER: "razorpay",
     NEXT_PUBLIC_MAPS_PROVIDER: f.olaMaps ? "ola" : "osm",
     NEXT_PUBLIC_OLA_MAPS_API_KEY: S.OLA_MAPS_API_KEY ?? "",
+    // "Are you human?" before a login code (Cloudflare Turnstile): the public site key, empty when off.
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: turnstileKeys(S)?.site ?? "",
     // The test system only: its test sets' fake numbers (5-series) can log in.
     NEXT_PUBLIC_TEST_NUMBERS: profile.testNumbers ? "on" : "off",
     NEXT_DIST_DIR: profile.distDir,
@@ -294,11 +296,20 @@ export function stopApps(sys) {
 /** The Android apps' folders in the system's code, as the person finds them (a system with its own code copy has them there). */
 const appDirs = (profile) => ["mobile", "rider"].map((app) => shown(profile, path.join(profile.root, "apps", app)));
 
+/**
+ * "Are you human?" for the apps, only when it is on: the public site key and the website whose
+ * /human-check page the apps' web view opens (the secret key never leaves the server).
+ */
+export const appCheckEnv = (sys) => {
+  const keys = turnstileKeys(sys.settings ?? {});
+  return keys ? { EXPO_PUBLIC_TURNSTILE_SITE_KEY: keys.site, EXPO_PUBLIC_SITE_URL: sys.urls().web } : {};
+};
+
 /** The EAS commands that point the Android apps at this system (its public API and its public app key). */
 export const appKeysText = (sys, st) => {
   const { profile } = sys;
   const urls = sys.urls();
-  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...(profile.eas.buildEnv?.(sys) ?? {}) };
+  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...appCheckEnv(sys), ...(profile.eas.buildEnv?.(sys) ?? {}) };
   const lines = Object.entries(values).map(([k, v]) => `  eas env:create --environment ${profile.eas.environment} --name ${k} --value ${v} --visibility plaintext --force`);
   const [mobile, rider] = appDirs(profile);
   return `Run these once in ${mobile} and again in ${rider} (after eas init):\n
@@ -318,7 +329,7 @@ export const writeAppEnv = (sys, st) => {
   const { profile } = sys;
   const urls = sys.urls();
   if (!isPublic(urls)) fail(`There is no public address yet. ${sys.tunnel.problem() ?? ""}\nStart again once that is fixed, then run app-env.`);
-  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...(profile.eas.localEnv?.(sys) ?? {}) };
+  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...appCheckEnv(sys), ...(profile.eas.localEnv?.(sys) ?? {}) };
   const body = [`# Written by ${profile.cli} app-env: the apps talk to ${profile.title}. Not committed.`, ...Object.entries(values).map(([k, v]) => `${k}=${v}`), ""].join("\n");
   for (const app of ["mobile", "rider"]) fs.writeFileSync(path.join(profile.root, "apps", app, ".env"), body);
   const [mobile, rider] = appDirs(profile);

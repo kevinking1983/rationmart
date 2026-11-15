@@ -34,7 +34,9 @@ export interface StoreRow {
   min_order_amount: number;
   delivery_fee: number;
   free_delivery_above: number;
+  /** Dark stores: the promise is a range, promise_from_minutes to promised_minutes ("10–15 minutes"); lateness counts from the end. */
   promised_minutes: number;
+  promise_from_minutes?: number;
   /** dark_store (10-minute), godown (2-day) or retailer (B2B). */
   kind: "dark_store" | "godown" | "retailer";
   /** Godowns: first bookable day after today, and how many days of slots to offer. */
@@ -429,7 +431,7 @@ export const createAdminApi = (client: Client) => ({
 
   stores: {
     list: async (): Promise<StoreRow[]> => {
-      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, closed_by, closed_reason, closed_note, closed_at, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, kind, slot_lead_days, slot_days, delivery_mode, order_mode, confirm_minutes, contact_phone, gstin, fssai_number").order("kind").order("name");
+      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, closed_by, closed_reason, closed_note, closed_at, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, promise_from_minutes, kind, slot_lead_days, slot_days, delivery_mode, order_mode, confirm_minutes, contact_phone, gstin, fssai_number").order("kind").order("name");
       if (error) throw error;
       return (data ?? []) as unknown as StoreRow[];
     },

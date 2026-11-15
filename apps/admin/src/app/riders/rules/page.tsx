@@ -4,6 +4,7 @@ import { createTwoDayApi, describeTwoDayError, type DeliveryRules } from "@ratio
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { BusyRulesCard } from "@/components/busy";
 import { DoorRulesCard } from "@/components/door";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
@@ -113,7 +114,7 @@ export default function DeliveryRulesPage() {
       <div>
         <h1 className="text-2xl font-bold">Delivery rules</h1>
         <p className="text-sm text-muted">
-          Fixed rules for rider limits, 2-day slots, the nightly plan and 10-minute grouping. They apply from the next booking or plan.
+          Fixed rules for rider limits, 2-day slots, the nightly plan, 10-minute grouping and busy times. They apply from the next booking or plan.
           {r.updated_by_name ? ` Last changed by ${r.updated_by_name}${r.updated_at ? `, ${fmtDate(r.updated_at)}` : ""}.` : ""}
         </p>
       </div>
@@ -151,6 +152,7 @@ export default function DeliveryRulesPage() {
       ) : null}
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {done ? <p className="text-sm text-success">{done}</p> : null}
+      <BusyRulesCard admin={admin} />
       <DoorRulesCard admin={admin} />
     </div>
   );

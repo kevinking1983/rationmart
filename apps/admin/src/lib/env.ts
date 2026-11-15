@@ -10,4 +10,6 @@ export const env = {
   photonUrl: strip(process.env.NEXT_PUBLIC_PHOTON_URL, "https://photon.komoot.io"),
   /** The sign-in's cookie name, for a Console built to run beside another on the same computer (browsers share cookies across ports). */
   authCookie: process.env.NEXT_PUBLIC_AUTH_COOKIE ?? "",
+  /** Cloudflare Turnstile's site key: "are you human?" before a login code (empty: off). */
+  turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "",
 } as const;

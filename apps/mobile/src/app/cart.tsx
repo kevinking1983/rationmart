@@ -27,7 +27,7 @@ import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { OrderError, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, settlePayment, shopOrderPromise, slotLabel } from "@ration/api";
+import { OrderError, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". */
@@ -161,6 +161,8 @@ export default function CartScreen() {
       analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof OrderError ? e.code : "other" } });
       const message = e instanceof PaymentFailedError ? PAYMENT_FAILED_MESSAGE : coerceOrderError(e);
       setError(message);
+      // Paused while riders are busy (0081): show it on the store too, which then looks again each minute.
+      if (ridersPaused(e)) void useLocation.getState().refreshStore();
       const total = priceChangedTotal(e);
       if (total !== null) {
         setQuoted({ total, shape: orderShape });
@@ -237,7 +239,7 @@ export default function CartScreen() {
         {store ? (
           <View style={styles.eta}>
             <Ionicons name="time-outline" size={18} color={colors.primary} />
-            <Typography variant="label" weight="semibold">{twoDay ? "2-day delivery in your slot" : b2b ? deliveryPromise(section, store) : `Delivery in ${store.promised_minutes} minutes`}</Typography>
+            <Typography variant="label" weight="semibold">{twoDay ? "2-day delivery in your slot" : b2b ? deliveryPromise(section, store) : `Delivery in ${promiseLabel(store)}`}</Typography>
             <Typography variant="caption" tone="muted">· {lines.length} {lines.length === 1 ? "item" : "items"}</Typography>
           </View>
         ) : null}

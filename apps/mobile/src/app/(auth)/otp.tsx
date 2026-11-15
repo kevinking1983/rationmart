@@ -1,9 +1,11 @@
+import { loginCodeError, otpOptions } from "@ration/api";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, fontSize, fontWeight, radius, spacing } from "@/constants/theme";
+import { getCaptchaToken } from "@/lib/humanCheck";
 import { formatIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { goBack } from "@/lib/nav";
@@ -54,12 +56,12 @@ export default function OtpScreen() {
     setError(null);
     setNotice(null);
     try {
-      const { error: otpError } = await supabase.auth.signInWithOtp({ phone, options: { channel: "sms" } });
+      const { error: otpError } = await supabase.auth.signInWithOtp({ phone, options: otpOptions({ captchaToken: await getCaptchaToken() }) });
       if (otpError) throw otpError;
       setSeconds(RESEND_SECONDS);
       setNotice("A new code is on its way.");
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "Could not send a code. Try again in a moment.");
+      setError(e instanceof Error && e.message ? loginCodeError(e, true) : "Could not send a code. Try again in a moment.");
     } finally {
       setSending(false);
     }

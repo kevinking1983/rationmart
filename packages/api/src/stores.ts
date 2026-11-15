@@ -1,4 +1,5 @@
 import type { Client } from "./client";
+import { errorMessage } from "./errors";
 import { timeLabel } from "./storeControl";
 
 /** The app's three sections: 10-minute (dark stores), 2-day (godowns) and B2B (retailers). */
@@ -30,28 +31,94 @@ export interface ServingStore {
   open_state?: OpenState;
   /** closed_hours: the time it opens ("07:00:00"). */
   opens_next?: string | null;
+  /**
+   * Dark stores, the busy rule (store_busy_states, 0081): normal, stretched (the promise is the
+   * stretched range), or new 10-minute orders paused because riders are busy or none is online.
+   */
+  busy_state?: BusyState;
+  /** The promise now, in minutes: "10–15" (the store's range, or the stretched one). */
+  promise_from?: number | null;
+  promise_to?: number | null;
+  /** Paused: the minutes to try again in. */
+  retry_minutes?: number | null;
 }
 
 export type OpenState = "open" | "closed_now" | "closed_hours";
 
-/** What customers see for a location that is not taking orders now, or null when it is open. */
-export const closedNotice = (s: Pick<ServingStore, "open_state" | "opens_next"> | null | undefined): string | null =>
-  !s?.open_state || s.open_state === "open" ? null
+/** The busy rule's state of a dark store (0081): a fixed rule the team sets, not AI. */
+export type BusyState = "normal" | "stretched" | "paused_busy" | "paused_no_riders";
+
+/** "10–15 minutes" (or "15 minutes" when the range is one number). */
+export const promiseRange = (from: number | null | undefined, to: number, unit = "minutes"): string =>
+  from && from < to ? `${from}–${to} ${unit}` : `${to} ${unit}`;
+
+/** A dark store's promise now: its range, or the stretched range while riders are busy. */
+export const promiseLabel = (s: Pick<ServingStore, "promised_minutes" | "promise_from" | "promise_to"> & { promise_from_minutes?: number | null }, unit = "minutes"): string =>
+  promiseRange(s.promise_from ?? s.promise_from_minutes ?? null, s.promise_to ?? s.promised_minutes, unit);
+
+/** What customers are told while new 10-minute orders are paused, or null when they are taken. */
+export const busyNotice = (s: Pick<ServingStore, "busy_state" | "retry_minutes"> | null | undefined): string | null => {
+  const wait = s?.retry_minutes ? ` Try again in about ${s.retry_minutes} minutes.` : " Try again in a few minutes.";
+  return s?.busy_state === "paused_busy" ? `All our riders are busy right now.${wait}`
+    : s?.busy_state === "paused_no_riders" ? `No riders are available right now.${wait}`
+      : null;
+};
+
+/**
+ * What customers see for a location that is not taking orders now, or null when it is open:
+ * closed (0066), or open with new 10-minute orders paused because riders are busy (0081).
+ */
+export const closedNotice = (s: Pick<ServingStore, "open_state" | "opens_next" | "busy_state" | "retry_minutes"> | null | undefined): string | null =>
+  !s?.open_state || s.open_state === "open" ? busyNotice(s)
     : s.open_state === "closed_hours" && s.opens_next ? `Closed, opens at ${timeLabel(s.opens_next)}`
       : "Closed for now";
 
-/** Adds open_state to locations (one call for all of them). */
-export const withOpenStates = async <T extends { id: string }>(client: Client, rows: T[]): Promise<(T & { open_state?: OpenState; opens_next?: string | null })[]> => {
+/**
+ * An order refused because new 10-minute orders are paused (0081): "RIDERS_BUSY:10" from the
+ * database, or the code with the minutes as the message from place-order. Null for anything else.
+ */
+export const ridersPaused = (e: unknown): { code: "RIDERS_BUSY" | "NO_RIDERS"; minutes: number } | null => {
+  const code = e && typeof e === "object" && typeof (e as { code?: unknown }).code === "string" ? (e as { code: string }).code : null;
+  const text = code === "RIDERS_BUSY" || code === "NO_RIDERS" ? `${code}:${errorMessage(e)}` : errorMessage(e);
+  const m = /^(RIDERS_BUSY|NO_RIDERS):\s*(\d+)/.exec(text);
+  return m ? { code: m[1] as "RIDERS_BUSY" | "NO_RIDERS", minutes: Number(m[2]) } : null;
+};
+
+/** What the customer is told for that refusal. */
+export const ridersPausedText = (p: { code: "RIDERS_BUSY" | "NO_RIDERS"; minutes: number }): string =>
+  `${p.code === "NO_RIDERS" ? "No riders are available right now." : "All our riders are busy right now."} Try again in about ${p.minutes} minutes. Your cart is saved.`;
+
+/** The line under that notice: when ordering opens again. */
+export const closedHint = (s: Pick<ServingStore, "open_state" | "busy_state"> | null | undefined): string =>
+  s?.open_state === "closed_hours" ? "You can look around and fill your cart; ordering opens then."
+    : (!s?.open_state || s.open_state === "open") && busyNotice(s) ? "You can look around and fill your cart; ordering opens again by itself."
+      : "You can look around and fill your cart; ordering opens when the store opens again.";
+
+type BusyRow = { id: string; state: BusyState; promise_from: number | null; promise_to: number | null; retry_minutes: number | null };
+type StateExtras = { open_state?: OpenState; opens_next?: string | null; busy_state?: BusyState; promise_from?: number | null; promise_to?: number | null; retry_minutes?: number | null };
+
+/** Adds the busy rule's answer (store_busy_states) to locations: one row per location asked about. */
+export const withBusy = <T extends { id: string }>(rows: T[], busy: BusyRow[]): (T & StateExtras)[] => {
+  const by = new Map(busy.map((b) => [b.id, b]));
+  return rows.map((r) => {
+    const b = by.get(r.id);
+    return b ? { ...r, busy_state: b.state, promise_from: b.promise_from, promise_to: b.promise_to, retry_minutes: b.retry_minutes } : r;
+  });
+};
+
+/** Adds open_state (0066) and the busy rule's state and promise (0081) to locations (one call each for all of them). */
+export const withOpenStates = async <T extends { id: string }>(client: Client, rows: T[]): Promise<(T & StateExtras)[]> => {
   if (!rows.length) return rows;
   const call = (client as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> }).rpc.bind(client);
-  const { data, error } = await call("store_open_states", { p_ids: rows.map((r) => r.id) });
-  // Without the answer the location stays as it was (the order is still checked when placed).
-  if (error || !Array.isArray(data)) return rows;
-  const states = new Map((data as { id: string; state: OpenState; opens_at: string }[]).map((r) => [r.id, r]));
-  return rows.map((r) => {
+  const ids = rows.map((r) => r.id);
+  const [open, busy] = await Promise.all([call("store_open_states", { p_ids: ids }), call("store_busy_states", { p_ids: ids })]);
+  // Without an answer the location stays as it was (the order is still checked when placed).
+  const states = new Map(open.error || !Array.isArray(open.data) ? [] : (open.data as { id: string; state: OpenState; opens_at: string }[]).map((r) => [r.id, r]));
+  const withOpen = rows.map((r) => {
     const st = states.get(r.id);
     return st ? { ...r, open_state: st.state, opens_next: st.state === "closed_hours" ? st.opens_at : null } : r;
   });
+  return busy.error || !Array.isArray(busy.data) ? withOpen : withBusy(withOpen, busy.data as BusyRow[]);
 };
 
 export const createStoresApi = (client: Client) => ({
