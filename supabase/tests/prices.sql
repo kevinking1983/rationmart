@@ -268,12 +268,13 @@ begin
   exception when others then if sqlerrm <> 'INVALID_TRANSITION' then raise; end if;
   end;
 
-  -- 11. A newer suggestion replaces a pending older one for the same store and item.
+  -- 11. A newer suggestion replaces a pending older one for the same store and item (both clearly off the
+  -- price now, so neither rounds back to it: products differ between seeds).
   v := public.admin_import_price_recommendations('a.csv', jsonb_build_array(
     jsonb_build_object('line', 2, 'target', 'PRT02', 'product_id', b, 'price', round(public.price_now(s2, null, b) * 0.96)::bigint, 'source', 'Survey A', 'source_date', current_date)));
   v_line := (select id from public.price_suggestions where recommendation_id = (v->>'recommendation_id')::uuid);
   v := public.admin_import_price_recommendations('b.csv', jsonb_build_array(
-    jsonb_build_object('line', 2, 'target', 'PRT02', 'product_id', b, 'price', round(public.price_now(s2, null, b) * 0.98)::bigint, 'source', 'Survey B', 'source_date', current_date)));
+    jsonb_build_object('line', 2, 'target', 'PRT02', 'product_id', b, 'price', round(public.price_now(s2, null, b) * 0.93)::bigint, 'source', 'Survey B', 'source_date', current_date)));
   if (select status from public.price_suggestions where id = v_line) <> 'superseded' then raise exception 'the older suggestion should be replaced'; end if;
 
   -- 12. The AI role: market rates and price lines only through ai_record_recommendation.
