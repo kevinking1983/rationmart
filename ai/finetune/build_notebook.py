@@ -124,6 +124,7 @@ def cells() -> list[tuple[str, str, dict]]:
             MAX_TRAINING_MINUTES = 150          # training stops after this long and keeps what it learned
             LOAD_IN_4BIT = False                # Unsloth advises 16-bit LoRA for Qwen 3.5; True only if the GPU runs out of memory
             LORA_RANK = 16
+            TRAIN_BATCH = 2                     # examples per step on the GPU (8 per update either way); 1 for a 6 GB GPU
             LEARNING_RATE = 2e-4
             MAX_LENGTH = 3072                   # tokens per training example (prompt + answer); longer ones are left out
             EVAL_BATCH = 8                      # test cases answered at once
@@ -134,6 +135,10 @@ def cells() -> list[tuple[str, str, dict]]:
             DRIVE_FOLDER = "/content/drive/MyDrive/ration_finetune"
             OUTPUT_NAME = "ration-assistant"    # the file is called ration-assistant-q4_k_m.gguf
             FINE_TUNE_ANYWAY = False            # True: fine-tune even when every feature is good enough (testing)
+            # A run on your own PC (local/run.sh) sets its own values here, e.g. 4-bit for a 6 GB GPU.
+            import json as _json, os as _os
+            for _k, _v in _json.loads(_os.environ.get("RATION_SETTINGS") or "{}").items():
+                globals()[_k] = _v
             """,
             tags=["no-gpu"],
         ),
@@ -143,7 +148,7 @@ def cells() -> list[tuple[str, str, dict]]:
             import shutil, subprocess
             _smi = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"], capture_output=True, text=True) if shutil.which("nvidia-smi") else None
             if not _smi or _smi.returncode != 0 or not _smi.stdout.strip():
-                raise RuntimeError("This Colab session has no GPU. In the menu: Runtime > Change runtime type > T4 GPU > Save, then Runtime > Run all.")
+                raise RuntimeError("No GPU found. In Colab: Runtime > Change runtime type > T4 GPU > Save, then Runtime > Run all. On your PC: nvidia-smi must work inside Ubuntu (README, On your PC).")
             GPU_NAME = _smi.stdout.strip().splitlines()[0]
             print("GPU:", GPU_NAME)
             """
@@ -239,7 +244,7 @@ def cells() -> list[tuple[str, str, dict]]:
             blob=True,
         ),
         md("## 6. Scoring rules (the same as `ai-assist/eval.ts`)\nThis cell writes `score.py` from the repository unchanged and checks it."),
-        code("%%writefile /content/ration_finetune/score.py\n" + score_src.rstrip("\n"), tags=["writefile"], cellView="form"),
+        code("%%writefile {WORK}/score.py\n" + score_src.rstrip("\n"), tags=["writefile"], cellView="form"),
         code(
             """
             import importlib, sys
@@ -640,8 +645,8 @@ def cells() -> list[tuple[str, str, dict]]:
                     callbacks=[_limit],
                     args=SFTConfig(
                         output_dir=CKPT_DIR,
-                        per_device_train_batch_size=2,
-                        gradient_accumulation_steps=4,
+                        per_device_train_batch_size=TRAIN_BATCH,
+                        gradient_accumulation_steps=max(1, 8 // TRAIN_BATCH),
                         num_train_epochs=EPOCHS,
                         learning_rate=LEARNING_RATE,
                         warmup_steps=10,
@@ -716,8 +721,8 @@ def cells() -> list[tuple[str, str, dict]]:
         code(
             """
             import glob
-            GGUF_FILE = f"/content/{OUTPUT_NAME}-q4_k_m.gguf"
-            _gguf_dir = "/content/ration_gguf"
+            GGUF_FILE = f"{os.path.dirname(WORK)}/{OUTPUT_NAME}-q4_k_m.gguf"   # /content in Colab
+            _gguf_dir = f"{os.path.dirname(WORK)}/ration_gguf"
             if not os.path.exists(GGUF_FILE):
                 FastModel.for_inference(model)
                 model.save_pretrained_gguf(_gguf_dir, processor, quantization_method="q4_k_m")
@@ -763,6 +768,8 @@ def cells() -> list[tuple[str, str, dict]]:
             try:
                 from google.colab import files
                 files.download(GGUF_FILE)
+            except ImportError:
+                print(f"Not in Colab: the file is at {GGUF_FILE} (local/run.sh copies it for Ollama).")
             except Exception as e:
                 print(f"The browser download did not start ({e}). Use the copy in Google Drive.")
             """

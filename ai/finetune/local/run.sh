@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Runs the fine-tuning notebook inside Ubuntu (WSL) on the PC's own GPU, top to bottom, with no browser.
+# Started by overnight.ps1; by hand:  bash /mnt/d/r/ai/finetune/local/run.sh [--trial]
+#   --trial   a short check (5 test cases per feature, 60 training examples, 10 minutes of training):
+#             proves everything works before a whole night's run. Its results are kept apart.
+# Progress (measurements, training checkpoints every 25 steps) is kept in ~/ration-ft, so a stopped run
+# carries on where it was when started again. The finished file is copied to D:\ollama-models.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+FT="$HOME/ration-ft"
+OUT_WIN_DIR="${RATION_GGUF_DIR:-/mnt/d/ollama-models}"
+[ -x "$FT/venv/bin/python" ] || { echo "Run setup-ubuntu.sh first."; exit 1; }
+# shellcheck disable=SC1091
+source "$FT/venv/bin/activate"
+
+# Settings for a 6 GB laptop GPU (RTX 3060 Laptop and similar). The notebook's defaults suit a 16 GB T4.
+SETTINGS='{"LOAD_IN_4BIT": true, "TRAIN_BATCH": 1, "EVAL_BATCH": 4, "MAX_LENGTH": 2048,
+  "TRAIN_EXAMPLES": 1500, "MAX_TRAINING_MINUTES": 300, "SAVE_TO_DRIVE": false}'
+WORK="$FT/ration_finetune"
+if [ "${1:-}" = "--trial" ]; then
+  SETTINGS='{"LOAD_IN_4BIT": true, "TRAIN_BATCH": 1, "EVAL_BATCH": 4, "MAX_LENGTH": 2048, "TEST_LIMIT": 5,
+    "TRAIN_EXAMPLES": 60, "MAX_TRAINING_MINUTES": 10, "SAVE_TO_DRIVE": false, "FINE_TUNE_ANYWAY": true,
+    "OUTPUT_NAME": "ration-assistant-trial"}'
+  WORK="$FT/trial/ration_finetune"
+fi
+# Bigger GPU? Put your own JSON in ~/ration-ft/settings.json; it replaces the values above.
+[ -f "$FT/settings.json" ] && [ "${1:-}" != "--trial" ] && SETTINGS="$(cat "$FT/settings.json")"
+export RATION_SETTINGS="$SETTINGS" RATION_WORK="$WORK" PYTHONUNBUFFERED=1
+export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"   # less memory lost to fragmentation on a small GPU
+mkdir -p "$WORK" "$FT/runs"
+
+STAMP="$(date +%Y%m%d-%H%M)"
+LOG="$FT/runs/run-$STAMP${1:+-trial}.log"
+SCRIPT="$FT/runs/notebook-$STAMP.py"
+# The notebook as a script IPython runs line by line (its !pip and %%writefile lines included), so the log
+# shows each step as it happens.
+jupyter nbconvert --to python --log-level=WARN "$HERE/../ration_assistant_finetune.ipynb" --output "${SCRIPT%.py}" >/dev/null
+[ -s "$SCRIPT" ] || { echo "Could not turn the notebook into a script ($SCRIPT)."; exit 1; }
+# A run that reaches the end leaves this mark (IPython's exit code is not reliable after an error).
+DONE="$FT/runs/.done-$STAMP"
+echo "open('$DONE', 'w').close()" >> "$SCRIPT"
+echo "Run $STAMP: log $LOG"
+echo "Settings: $SETTINGS" | tee "$LOG"
+nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | tee -a "$LOG"
+set +e
+( cd "$WORK" && ipython --no-banner --colors=NoColor "$SCRIPT" ) 2>&1 | tee -a "$LOG"
+set -e
+if [ ! -f "$DONE" ]; then
+  if grep -q "StopHere" "$LOG"; then
+    echo "RESULT: no new model file. The notebook stopped on purpose: the plain model is kept (the table above says why)." | tee -a "$LOG"
+    exit 0
+  fi
+  echo "RESULT: the run stopped with an error (see the lines above, and $LOG). Start it again: it carries on from the last save." | tee -a "$LOG"
+  exit 1
+fi
+rm -f "$DONE"
+
+NAME="$(python -c 'import json,os; print(json.loads(os.environ["RATION_SETTINGS"]).get("OUTPUT_NAME","ration-assistant"))')"
+GGUF="$(dirname "$WORK")/$NAME-q4_k_m.gguf"
+if [ -f "$GGUF" ]; then
+  mkdir -p "$OUT_WIN_DIR"
+  echo "Copying $(basename "$GGUF") to $OUT_WIN_DIR ..." | tee -a "$LOG"
+  cp "$GGUF" "$OUT_WIN_DIR/"
+  ( cd "$OUT_WIN_DIR" && sha256sum "$(basename "$GGUF")" > "$(basename "$GGUF").sha256" )
+  echo "RESULT: new model file $OUT_WIN_DIR/$(basename "$GGUF")" | tee -a "$LOG"
+else
+  echo "RESULT: no new model file (the plain model is kept; the table above says why)." | tee -a "$LOG"
+fi

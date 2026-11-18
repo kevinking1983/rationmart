@@ -165,6 +165,40 @@ card at a time and compare with the old model.
 - **Going back:** set the card's local model to `qwen3.5:4b` again (card by card, or all thirteen). To delete the
   new model, run `ollama rm ration-assistant`.
 
+## On your PC instead of Colab (overnight, no browser)
+
+Your PC's own NVIDIA card can do the same run with no Colab limits and no tab to keep open. It runs the
+same notebook, top to bottom, inside Ubuntu on Windows (WSL), and keeps its progress on the PC, so a
+stopped run carries on where it was. On a 6 GB laptop card (RTX 3060 Laptop) it trains in 4-bit with
+smaller steps (`local/run.sh` sets this), and a whole run takes about 6 to 10 hours.
+
+**Once (about 30 minutes, most of it downloads):**
+1. PowerShell **as Administrator**, in `D:\r`:
+   `powershell -ExecutionPolicy Bypass -File ai\finetune\local\setup-windows.ps1`
+   It checks the NVIDIA driver, lets Ubuntu use 12 GB of memory, and installs Ubuntu 24.04. Restart if
+   Windows asks.
+2. Open **Ubuntu 24.04** from the Start menu once and choose a user name and password (only for Ubuntu).
+3. In that Ubuntu window: `bash /mnt/d/r/ai/finetune/local/setup-ubuntu.sh` (asks for that password once).
+
+**Each run:**
+1. Plug the laptop in and keep the lid open (or set "When I close the lid" to "Do nothing" when plugged
+   in). Windows itself stays awake while the run lasts.
+2. First time only, a 30-minute check: PowerShell (normal) in `D:\r`:
+   `powershell -ExecutionPolicy Bypass -File ai\finetune\local\overnight.ps1 -Trial`
+   The first start also downloads the training packages and the model (about 12 GB).
+3. At night: `powershell -ExecutionPolicy Bypass -File ai\finetune\local\overnight.ps1`
+4. In the morning the window says how it ended:
+   - **a new model file**: it is in `D:\ollama-models` and already installed in Ollama as
+     `ration-assistant` (step 7 done for you); go on with step 8;
+   - **no new model file**: the plain model stays, as in step 5; the log says why;
+   - **an error**: run the same command again; it carries on from the last save (every 25 steps).
+
+While it runs, Ollama is stopped (it holds the GPU's memory), so the AI features on this PC pause; the
+script starts Ollama again at the end. The log of each run is in Ubuntu, `~/ration-ft/runs/` (from
+Windows: `\\wsl$\Ubuntu-24.04\home\<your Ubuntu name>\ration-ft\runs`). It needs about 35 GB free on C:.
+A bigger card can use the notebook's own settings: put `{"SAVE_TO_DRIVE": false}` in
+`~/ration-ft/settings.json`.
+
 ## Native speaker check
 `data/samples_for_review.csv` holds 120 phrases: 34 Hindi-English, 34 Telugu-English, 26 Hindi script and
 26 Telugu script, half for the voice-ordering assistant and the rest for AI search, typed lists, support

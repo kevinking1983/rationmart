@@ -1,0 +1,53 @@
+# Fine-tune the local model on this PC's own GPU overnight (README, "On your PC").
+# In PowerShell (not as Administrator), in D:\r:
+#   powershell -ExecutionPolicy Bypass -File ai\finetune\local\overnight.ps1            a whole run (6 to 10 hours)
+#   powershell -ExecutionPolicy Bypass -File ai\finetune\local\overnight.ps1 -Trial     a 30-minute check first
+# What it does: stops Ollama (it holds the GPU's memory), keeps Windows awake while it runs (not the screen),
+# runs ai/finetune/local/run.sh inside Ubuntu, starts Ollama again, and, if a new model file was made,
+# installs it in Ollama as "ration-assistant" (your AI cards keep using qwen3.5:4b until you switch them).
+param([switch]$Trial, [string]$Distro = "Ubuntu-24.04")
+$ErrorActionPreference = "Stop"
+$repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
+
+# Keep Windows awake while this script runs (released when it ends). Closing a laptop's lid still follows
+# the lid setting: keep the lid open, or set "When I close the lid" to "Do nothing" when plugged in.
+Add-Type -Namespace Ration -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);'
+[void][Ration.Power]::SetThreadExecutionState([uint32]"0x80000001")   # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+
+$power = Get-CimInstance -ClassName BatteryStatus -Namespace root/wmi -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($power -and -not $power.PowerOnline) { Write-Host "The laptop is on battery: plug it in before a long run." -ForegroundColor Yellow }
+
+Write-Host "Stopping Ollama so the GPU's memory is free (the AI features on this PC pause until it is back)..." -ForegroundColor Cyan
+Get-Process -Name "ollama*" -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 3
+
+$wslDir = (wsl -d $Distro -- wslpath -a "$PSScriptRoot").Trim()
+$mode = $(if ($Trial) { "--trial" } else { "" })
+$started = Get-Date
+Write-Host "Started $($started.ToString('HH:mm')). The log is in Ubuntu: ~/ration-ft/runs/ (newest file). You can close this window only by stopping the run." -ForegroundColor Cyan
+wsl -d $Distro -- bash -lc "bash '$wslDir/run.sh' $mode"
+$code = $LASTEXITCODE
+Write-Host ("Finished after {0:N1} hours." -f ((Get-Date) - $started).TotalHours)
+
+Write-Host "Starting Ollama again..." -ForegroundColor Cyan
+$app = Join-Path $env:LOCALAPPDATA "Programs\Ollama\ollama app.exe"
+if (Test-Path $app) { Start-Process $app } else { Start-Process "ollama" -ArgumentList "serve" -WindowStyle Hidden }
+Start-Sleep -Seconds 8
+
+$name = $(if ($Trial) { "ration-assistant-trial" } else { "ration-assistant" })
+$gguf = "D:\ollama-models\$name-q4_k_m.gguf"
+if ($code -eq 0 -and (Test-Path $gguf) -and ((Get-Item $gguf).LastWriteTime -gt $started)) {
+  Write-Host "Installing the new model in Ollama as '$name' (it sends one test request per feature)..." -ForegroundColor Cyan
+  Push-Location $repo
+  node scripts\ai\install-tuned-model.mjs $gguf --name $name
+  Pop-Location
+  if ($Trial) { Write-Host "Trial done: everything works. Remove the trial model with: ollama rm ration-assistant-trial" -ForegroundColor Green }
+  else { Write-Host "Done. Next: set Local model = ration-assistant on the AI cards it lists (test system first)." -ForegroundColor Green }
+} elseif ($code -eq 0 -and $Trial) {
+  Write-Host "Trial done: installing, measuring and training all work on this PC (a 10-minute training is not expected to beat the plain model). Start the whole run tonight." -ForegroundColor Green
+} elseif ($code -eq 0) {
+  Write-Host "Done, with no new model file: the plain model is kept (the end of the log says why)." -ForegroundColor Green
+} else {
+  Write-Host "The run stopped with an error (the end of the log says what). Run this again: it carries on from the last save." -ForegroundColor Red
+}
+[void][Ration.Power]::SetThreadExecutionState([uint32]"0x80000000")   # ES_CONTINUOUS: back to normal
