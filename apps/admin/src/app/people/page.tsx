@@ -1,11 +1,13 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
-import { Button, Card, Spinner, Table, fmtDate } from "@/components/ui";
+import { Button, Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { ExtensionPeopleTools, hasPeopleTools, useExtension } from "@/extension";
-import { ROLE_LABEL, admin, describeError, qk, storeControl } from "@/lib/api";
+import { ROLE_LABEL, describeError, qk, storeControl } from "@/lib/api";
+import { searchPeople } from "@/lib/console-a";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
@@ -52,10 +54,16 @@ function TwoStepAdmins() {
   );
 }
 
+const PAGE = 50;
+
+/** Everyone with an account, searched in the database; each person opens their page. */
 export default function PeoplePage() {
   const qc = useQueryClient();
-  const people = useQuery({ queryKey: qk.customers, queryFn: () => admin.people.customers(300) });
-  const [filter, setFilter] = useState("");
+  const [q, setQ] = useState("");
+  const [applied, setApplied] = useState("");
+  const [role, setRole] = useState("");
+  const [page, setPage] = useState(0);
+  const people = useQuery({ queryKey: [...qk.customers, applied, role, page], queryFn: () => searchPeople(applied, role || null, PAGE, page * PAGE), placeholderData: keepPreviousData });
   // A built-in extension's tools get a column at the end of each row.
   const rowTools = useExtension().on && hasPeopleTools;
   const refresh = () => {
@@ -63,21 +71,34 @@ export default function PeoplePage() {
     void qc.invalidateQueries({ queryKey: qk.riders });
   };
   const all = people.data ?? [];
+  const total = all[0]?.total_count ?? 0;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">People</h1><input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search name or phone" className="ml-auto h-9 rounded-lg border border-border bg-surface px-3 text-sm" /></div>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold">People</h1>
+        <form className="ml-auto flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); setApplied(q.trim()); setPage(0); }}>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone or email" aria-label="Search people by name, phone or email" className="h-9 rounded-lg border border-border bg-surface px-3 text-sm" />
+          <Select aria-label="Role" value={role} onChange={(e) => { setRole(e.target.value); setPage(0); }} className="h-9">
+            <option value="">Every role</option>
+            {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </Select>
+          <Button size="sm" type="submit">Search</Button>
+        </form>
+      </div>
       <ExtensionPeopleTools people={all} refresh={refresh} />
-      <p className="text-sm text-muted">Riders, store staff and support agents are regular accounts with a role, given and changed only by the company owner. Store staff work only at the locations they are added to (Stores → Staff shows who works where).</p>
+      <p className="text-sm text-muted">Riders, store staff and support agents are regular accounts with a role, given and changed only by the company owner. Store staff work only at the locations they are added to (Stores → Staff shows who works where). Open a person for their profile, orders and tickets.</p>
       <TwoStepAdmins />
+      {people.error ? <p className="text-sm text-danger">{describeError(people.error)}</p> : null}
       {people.isLoading ? <Spinner /> : (
-        <Table head={rowTools ? ["Person", "Phone", "Role", "Wallet", "Joined", ""] : ["Person", "Phone", "Role", "Wallet", "Joined"]}>
-          {all.filter((p) => `${p.full_name ?? ""} ${p.phone ?? ""}`.toLowerCase().includes(filter.toLowerCase())).map((p) => (
+        <Table head={rowTools ? ["Person", "Phone", "Role", "Orders", "Wallet", "Joined", ""] : ["Person", "Phone", "Role", "Orders", "Wallet", "Joined"]}>
+          {all.map((p) => (
             <tr key={p.id}>
-              <td className="px-3 py-2 font-medium">{p.full_name ?? "—"}</td>
+              <td className="px-3 py-2 font-medium"><Link href={`/people/${p.id}`} className="text-primary hover:underline">{p.full_name ?? "No name"}</Link>{p.email ? <span className="block text-xs text-muted">{p.email}</span> : null}</td>
               <td className="px-3 py-2 text-muted">{p.phone}</td>
               <td className="px-3 py-2">
                 {p.role === "partner" ? <span>{ROLE_LABEL.partner} <span className="text-xs text-muted">· managed on Stores</span></span> : <span>{ROLE_LABEL[p.role] ?? p.role}</span>}
               </td>
+              <td className="px-3 py-2">{p.orders}{p.last_order_at ? <span className="block text-xs text-muted">last {fmtDate(p.last_order_at)}</span> : null}</td>
               <td className="px-3 py-2">{formatInr(p.wallet_balance)}</td>
               <td className="px-3 py-2 text-muted">{fmtDate(p.created_at)}</td>
               {rowTools ? <td className="px-3 py-2 text-right"><ExtensionPeopleTools people={all} person={p} refresh={refresh} /></td> : null}
@@ -85,6 +106,14 @@ export default function PeoplePage() {
           ))}
         </Table>
       )}
+      {!people.isLoading && !all.length ? <p className="text-sm text-muted">Nobody matches. Try part of the phone number or name.</p> : null}
+      {total > PAGE ? (
+        <div className="flex items-center gap-3 text-sm">
+          <Button size="sm" variant="ghost" disabled={page === 0 || people.isFetching} onClick={() => setPage(page - 1)}>Newer</Button>
+          <span className="text-muted">{page * PAGE + 1}–{Math.min(total, (page + 1) * PAGE)} of {total}</span>
+          <Button size="sm" variant="ghost" disabled={(page + 1) * PAGE >= total || people.isFetching} onClick={() => setPage(page + 1)}>Older</Button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -3,10 +3,11 @@
 import { NEXT_STATUS, STATUS_LABEL, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { Badge, Button, Card, Spinner, fmtTime } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
+import { useAlertSound } from "@/lib/live";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus } from "@ration/shared";
@@ -58,8 +59,24 @@ function OrderCard({ order, riders, now }: { order: Order; riders: { id: string;
 export default function OrdersBoardPage() {
   const qc = useQueryClient();
   const storeId = useAuth((s) => s.storeId);
-  const orders = useQuery({ queryKey: qk.orders(storeId, true), queryFn: () => admin.orders.list({ storeId: storeId ?? undefined, active: true }), refetchInterval: 20_000 });
+  // Polled in the background too, so the new-order sound still plays when the tab is not in front.
+  const orders = useQuery({ queryKey: qk.orders(storeId, true), queryFn: () => admin.orders.list({ storeId: storeId ?? undefined, active: true }), refetchInterval: 20_000, refetchIntervalInBackground: true });
   const riders = useQuery({ queryKey: qk.riders, queryFn: admin.people.riders });
+  // New orders ring until someone acknowledges them on this page (as the B2B partner page does).
+  const [acked, setAcked] = useState<ReadonlySet<string>>(new Set());
+  // Only 10-minute orders: 2-day orders wait for their slot, and B2B shops ring on their own page.
+  const fresh = useMemo(() => (orders.data ?? []).filter((o) => o.status === "placed" && o.channel === "ten_min"), [orders.data]);
+  const unacked = fresh.filter((o) => !acked.has(o.id));
+  useAlertSound(unacked.length > 0);
+  useEffect(() => {
+    if (!fresh.length) return;
+    const before = document.title;
+    document.title = `(${fresh.length}) New order${fresh.length === 1 ? "" : "s"} · ${before}`;
+    return () => {
+      document.title = before;
+    };
+  }, [fresh.length]);
+
   // "Late" is judged against the last refetch time (every 20 s), which keeps render pure.
   const now = orders.dataUpdatedAt;
 
@@ -75,7 +92,14 @@ export default function OrdersBoardPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Orders board</h1><Link href="/orders/history" className="text-sm font-semibold text-primary">History</Link></div>
+      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Orders board</h1><Link href="/orders/history" className="text-sm font-semibold text-primary">All orders: search and export</Link></div>
+      {unacked.length ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-tint px-4 py-3">
+          <span className="font-semibold text-danger">{unacked.length} new order{unacked.length === 1 ? "" : "s"} to accept</span>
+          <span className="text-xs text-muted">No sound? Click anywhere on the page once; browsers only play sound after that.</span>
+          <Button size="sm" variant="danger" className="ml-auto" onClick={() => setAcked(new Set([...acked, ...unacked.map((o) => o.id)]))}>Acknowledge</Button>
+        </div>
+      ) : null}
       {orders.isLoading ? <Spinner /> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map((col) => {

@@ -45,7 +45,7 @@ export interface OrderPanelProps {
 }
 
 export interface PeopleToolsProps {
-  /** The people in the list (newest first, at most 300). */
+  /** The people on the page shown (newest first, 50 at a time, or a search's matches). */
   people: CustomerRow[];
   /** Given: the tools for this person, at the end of their row. Not given: the tools above the list. */
   person?: CustomerRow;

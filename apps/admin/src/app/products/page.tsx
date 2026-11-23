@@ -1,6 +1,6 @@
 "use client";
 
-import { PACKED_BY_LABEL, missingLegalDetails, type PackedBy, type ProductRow } from "@ration/api";
+import { PACKED_BY_LABEL, missingLegalDetails, type PackedBy } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,10 +8,53 @@ import { useState } from "react";
 
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { admin, describeError, qk, usp } from "@/lib/api";
+import { brandByName, listBrands, listProducts, productShelves, saveProduct, type ConsoleProduct } from "@/lib/console-a";
+import { downloadCsv } from "@/lib/csv";
+
+type ProductRow = ConsoleProduct;
+const PRODUCTS_KEY = [...qk.products, "full"] as const;
+
+/** Errors from the product form: the database's checks in plain words. */
+const productError = (e: unknown): string => {
+  const m = describeError(e);
+  if (/products_hsn_code_check/.test(m)) return "The HSN code is 4 to 8 digits.";
+  if (/products_weight_g|weight_g/.test(m)) return "The weight is in whole grams, more than 0.";
+  if (/products_slug_key/.test(m)) return "Another product already uses this slug. Change the slug.";
+  if (/brands_name_key|brands_slug_key/.test(m)) return "That brand already exists. Pick it from the list.";
+  return m;
+};
+
+const yesNo = (v: boolean | null | undefined) => (v === null || v === undefined ? "" : v ? "yes" : "no");
+
+/**
+ * The catalogue as a CSV with the import's columns (edit it and import it again), plus the item ID,
+ * barcode and weight for reference. RATION's own products only: shops' items and loose basins stay out.
+ */
+const exportProducts = async (products: ProductRow[], categories: { id: string; slug: string }[]) => {
+  const [brands, shelves] = await Promise.all([listBrands(), productShelves()]);
+  const brandName = new Map(brands.map((b) => [b.id, b.name]));
+  const slug = new Map(categories.map((c) => [c.id, c.slug]));
+  const rupee = (p: number) => (p / 100).toFixed(2);
+  const rows = products
+    .filter((p) => !p.owner_store_id && !p.is_basin)
+    .map((p) => [
+      p.slug, p.name, p.brand_id ? brandName.get(p.brand_id) ?? "" : "",
+      (shelves.get(p.id) ?? [p.category_id]).map((id) => slug.get(id)).filter(Boolean).join("|"),
+      p.unit_label, rupee(p.mrp), rupee(p.price), p.tax_rate, p.hsn_code, p.description, p.images[0] ?? "", p.image_credit,
+      p.is_veg === null ? "" : p.is_veg ? "veg" : "non-veg", p.tags.join("|"), yesNo(p.orderable), yesNo(p.is_active), "",
+      p.packed_by, p.manufacturer, p.manufacturer_address, p.country_of_origin, p.best_before, p.customer_care,
+      p.item_code, p.barcode, p.weight_g,
+    ]);
+  downloadCsv(`products-${new Date().toISOString().slice(0, 10)}.csv`, [
+    ["slug", "name", "brand", "subcategories", "unit_label", "mrp", "price", "tax_rate", "hsn_code", "description", "image_url", "image_credit", "is_veg", "tags", "orderable", "active", "stock",
+      "packed_by", "manufacturer", "manufacturer_address", "country_of_origin", "best_before", "customer_care", "item_code", "barcode", "weight_g"],
+    ...rows,
+  ]);
+};
 
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
-const empty = (categoryId: string): Partial<ProductRow> => ({ name: "", slug: "", category_id: categoryId, unit_label: "", mrp: 0, price: 0, tax_rate: 0, images: [], tags: [], is_veg: null, is_active: true, description: "" });
+const empty = (categoryId: string): Partial<ProductRow> => ({ name: "", slug: "", category_id: categoryId, unit_label: "", mrp: 0, price: 0, tax_rate: 0, images: [], tags: [], is_veg: null, is_active: true, orderable: true, description: "", brand_id: null, hsn_code: null, image_credit: null, weight_g: null });
 
 function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone: () => void }) {
   const qc = useQueryClient();
@@ -20,6 +63,10 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
   const [mrp, setMrp] = useState(rupees(initial.mrp));
   const [price, setPrice] = useState(rupees(initial.price));
   const [tags, setTags] = useState((initial.tags ?? []).join(", "));
+  const brands = useQuery({ queryKey: ["admin-brands"], queryFn: listBrands });
+  const [brand, setBrand] = useState<string | null>(null);
+  const brandText = brand ?? brands.data?.find((b) => b.id === initial.brand_id)?.name ?? "";
+  const [weight, setWeight] = useState(initial.weight_g ? String(initial.weight_g) : "");
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const set = <K extends keyof ProductRow>(k: K, v: ProductRow[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -29,10 +76,16 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
       if (!f.name || !f.category_id || !f.unit_label) throw new Error("Name, category and unit are required");
       const m = toPaise(mrp), p = toPaise(price);
       if (p <= 0 || p > m) throw new Error("Price must be positive and not above MRP");
-      return admin.products.upsert({ ...f, name: f.name, slug: f.slug || slugify(f.name), category_id: f.category_id, unit_label: f.unit_label, mrp: m, price: p, tags: tags.split(",").map((t) => t.trim()).filter(Boolean) });
+      const hsn = (f.hsn_code ?? "").replace(/\s/g, "");
+      if (hsn && !/^\d{4,8}$/.test(hsn)) throw new Error("The HSN code is 4 to 8 digits.");
+      const grams = weight.trim() ? Number(weight) : null;
+      if (grams !== null && (!Number.isInteger(grams) || grams <= 0)) throw new Error("The weight is in whole grams, more than 0.");
+      const brandId = brandText.trim() ? await brandByName(brandText, brands.data ?? []) : null;
+      return saveProduct({ ...f, name: f.name, slug: f.slug || slugify(f.name), category_id: f.category_id, unit_label: f.unit_label, mrp: m, price: p, tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+        brand_id: brandId, hsn_code: hsn || null, image_credit: f.image_credit?.trim() || null, weight_g: grams, orderable: f.orderable ?? true });
     },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.products }); onDone(); },
-    onError: (e) => setError(describeError(e)),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.products }); void qc.invalidateQueries({ queryKey: ["admin-brands"] }); onDone(); },
+    onError: (e) => setError(productError(e)),
   });
 
   const upload = async (file: File) => {
@@ -57,6 +110,12 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
       </Select>
       <Field label="Unit label (e.g. 500 g, 1 L, 6 pcs)" value={f.unit_label ?? ""} onChange={(e) => set("unit_label", e.target.value)} required />
       <Field label="Barcode (EAN / UPC, optional)" value={f.barcode ?? ""} onChange={(e) => set("barcode", e.target.value.replace(/\D/g, "") || null)} inputMode="numeric" maxLength={14} placeholder="Scan or type the 8 to 14 digits" />
+      <div>
+        <Field label="Brand (optional)" value={brandText} onChange={(e) => setBrand(e.target.value)} list="product-brands" placeholder="Type or pick; a new name adds the brand" maxLength={80} />
+        <datalist id="product-brands">{(brands.data ?? []).map((b) => <option key={b.id} value={b.name} />)}</datalist>
+      </div>
+      <Field label="HSN code (4 to 8 digits, for GST bills)" value={f.hsn_code ?? ""} onChange={(e) => set("hsn_code", e.target.value.replace(/\D/g, "") || null)} inputMode="numeric" maxLength={8} />
+      <Field label="Weight in grams (packed, for the rider's bag)" value={weight} onChange={(e) => setWeight(e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={6} placeholder="e.g. 520" />
       <Field label="MRP (₹)" value={mrp} onChange={(e) => setMrp(e.target.value)} inputMode="decimal" />
       <Field label="Selling price (₹)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />
       <Field label="GST rate (%)" value={String(f.tax_rate ?? 0)} onChange={(e) => set("tax_rate", Number(e.target.value) || 0)} inputMode="decimal" />
@@ -65,6 +124,7 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
       <div className="flex flex-wrap items-center gap-4 md:col-span-2">
         <Select label="Diet" value={f.is_veg === null || f.is_veg === undefined ? "" : f.is_veg ? "veg" : "nonveg"} onChange={(e) => set("is_veg", e.target.value === "" ? null : e.target.value === "veg")}><option value="">Not applicable</option><option value="veg">Vegetarian</option><option value="nonveg">Non-vegetarian</option></Select>
         <Checkbox label="Active (visible to customers)" checked={!!f.is_active} onChange={(e) => set("is_active", e.target.checked)} disabled={!!f.is_basin} />
+        <Checkbox label="Orderable (unticked: shown as Coming soon)" checked={f.orderable ?? true} onChange={(e) => set("orderable", e.target.checked)} disabled={!!f.is_basin} />
       </div>
       <fieldset className="grid gap-3 rounded-lg border border-border p-3 md:col-span-2 md:grid-cols-2">
         <legend className="px-1 text-sm font-medium">Product details (shown on the product page, as printed on the pack)</legend>
@@ -85,6 +145,7 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
           {(f.images ?? []).map((u) => <span key={u} className="relative"><Image src={u} alt="" width={64} height={64} className="h-16 w-16 rounded-lg object-cover" unoptimized /><button type="button" onClick={() => set("images", (f.images ?? []).filter((x) => x !== u))} className="absolute -right-1 -top-1 rounded-full bg-danger px-1 text-xs text-white">✕</button></span>)}
           <label className="cursor-pointer rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted hover:border-primary">{uploading ? "Uploading…" : "+ Upload"}<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
         </div>
+        <div className="mt-2"><Field label="Photo credit (for openly licensed photos, optional)" value={f.image_credit ?? ""} onChange={(e) => set("image_credit", e.target.value || null)} maxLength={300} placeholder="e.g. Photo: Jane Doe, CC BY-SA 4.0, Wikimedia Commons" /></div>
       </div>
       {error ? <p className="text-sm text-danger md:col-span-2">{error}</p> : null}
       <div className="flex gap-2 md:col-span-2"><Button type="submit" loading={save.isPending}>Save product</Button><Button type="button" variant="ghost" onClick={onDone}>Cancel</Button></div>
@@ -116,7 +177,9 @@ function LocalNames({ productId }: { productId: string }) {
 }
 
 export default function ProductsPage() {
-  const products = useQuery({ queryKey: qk.products, queryFn: admin.products.list });
+  const products = useQuery({ queryKey: PRODUCTS_KEY, queryFn: listProducts });
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const categories = useQuery({ queryKey: qk.categories, queryFn: admin.categories.list });
   const [editing, setEditing] = useState<Partial<ProductRow> | null>(null);
   const [filter, setFilter] = useState("");
@@ -131,8 +194,14 @@ export default function ProductsPage() {
         <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search by name or item ID" aria-label="Search products by name or item ID" className="ml-auto h-9 rounded-lg border border-border bg-surface px-3 text-sm" />
         <Link href="/products/sizes" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Sizes</Link>
         <Link href="/products/import" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Import CSV</Link>
+        <Button variant="secondary" loading={exporting} disabled={!products.data?.length} onClick={() => {
+          setExporting(true);
+          setExportError(null);
+          exportProducts(products.data ?? [], categories.data ?? []).catch((e: unknown) => setExportError(describeError(e))).finally(() => setExporting(false));
+        }}>Export CSV</Button>
         <Button onClick={() => setEditing(empty(categories.data?.[0]?.id ?? ""))}>+ New product</Button>
       </div>
+      {exportError ? <p className="text-sm text-danger">{exportError}</p> : null}
       {editing ? (
         <Card title={editing.id ? "Edit product" : "New product"}>
           <ProductForm initial={editing} onDone={() => setEditing(null)} />
@@ -148,7 +217,7 @@ export default function ProductsPage() {
               <td className="px-3 py-2 text-muted">{catName(p.category_id)}</td>
               <td className="px-3 py-2">₹{rupees(p.mrp)}</td>
               <td className="px-3 py-2 font-semibold">₹{rupees(p.price)}</td>
-              <td className="px-3 py-2">{p.is_active ? "Yes" : "No"}</td>
+              <td className="px-3 py-2">{p.is_active ? (p.orderable ? "Yes" : "Coming soon") : "No"}</td>
               <td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" onClick={() => setEditing(p)}>Edit</Button></td>
             </tr>
           ))}
