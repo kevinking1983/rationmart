@@ -60,6 +60,17 @@ export default function RiderOrderScreen() {
     void qc.invalidateQueries({ queryKey: queryKeys.active });
     void qc.invalidateQueries({ queryKey: queryKeys.summary });
   };
+  // Notes the store or support marked "show to rider" (0086); other private notes never come here.
+  const staffNotes = useQuery({
+    queryKey: ["rider-order-notes", id],
+    queryFn: async () => {
+      const { data, error: e } = await (supabase as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: Error | null }> }).rpc("rider_order_notes", { p_order_id: id });
+      if (e) throw e;
+      return (data ?? []) as { body: string; created_at: string }[];
+    },
+    enabled: !!id,
+    refetchInterval: 60_000,
+  });
   const atDoor = order.data?.status === "picked_up" || order.data?.status === "out_for_delivery";
   const door = useQuery({ queryKey: ["rider-door", id], queryFn: () => doorApi.rider.state(id), enabled: !!id && atDoor, refetchInterval: 20_000 });
   const pull = usePullRefresh(async () => {
@@ -241,6 +252,7 @@ export default function RiderOrderScreen() {
           <Typography variant="heading">{a.recipient_name || "Customer"}</Typography>
           <Typography tone="muted">{[a.line1, a.line2, a.landmark, a.city, a.pincode].filter(Boolean).join(", ")}</Typography>
           {o.customer_note ? <View style={styles.note}><Typography variant="caption">Note: {o.customer_note}</Typography></View> : null}
+          {staffNotes.data?.map((n, i) => <View key={i} style={styles.note}><Typography variant="caption">From the store: {n.body}</Typography></View>)}
           <View style={styles.actions}>
             <Button title="Navigate" variant="primary" left={<Ionicons name="navigate" size={16} color={colors.textOnPrimary} />} onPress={() => openInMaps(a, a.recipient_name || "Customer")} style={{ flex: 1 }} />
             <Button title="Call" variant="secondary" left={<Ionicons name="call" size={16} color={colors.primary} />} disabled={!phone} onPress={() => callCustomer(phone)} style={{ flex: 1 }} accessibilityLabel={phone ? `Call ${a.recipient_name || "the customer"}` : "No phone number for this customer"} />
