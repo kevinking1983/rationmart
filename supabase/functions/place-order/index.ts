@@ -16,7 +16,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { startCheckout } from "../_shared/checkout.ts";
-import { chosenGateway, type Gateway } from "../_shared/gateway.ts";
+import { chosenGateway, methodAllowed, readPaymentSettings, type Gateway } from "../_shared/gateway.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 
 const ONLINE_METHODS = new Set(["upi", "card", "netbanking", "wallet"]);
@@ -51,6 +51,11 @@ Deno.serve(async (req) => {
     if (online && !gateway) throw new HttpError(400, "PAYMENT_UNAVAILABLE", "Online payment is not set up yet");
     const idempotencyKey = req.headers.get("Idempotency-Key");
     const db = adminClient();
+    // Console > Settings > Payment options (0087); B2B orders are paid after the shop confirms them.
+    if (!b2b && !methodAllowed(body.payment_method, await readPaymentSettings(db))) {
+      throw new HttpError(400, body.payment_method === "cod" ? "COD_UNAVAILABLE" : "PAYMENT_UNAVAILABLE",
+        body.payment_method === "cod" ? "Cash on delivery is not available right now" : "This way to pay is not available right now");
+    }
 
     if (idempotencyKey) {
       const { data: prior } = await db.from("idempotency_keys").select("response").eq("key", idempotencyKey).eq("user_id", user.id).maybeSingle();

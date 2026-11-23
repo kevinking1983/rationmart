@@ -16,15 +16,15 @@ Deno.test("the guard: other countries refused without asking the database; the n
     asked.push(args);
     return answer;
   };
-  assertEquals(await guardSms("+447700900123", { perHour: 300, check: check("ok") }), "NOT_INDIAN_MOBILE");
+  assertEquals(await guardSms("+447700900123", { check: check("ok") }), "NOT_INDIAN_MOBILE");
   assertEquals(asked.length, 0);
-  assertEquals(await guardSms("+919876543210", { perHour: 120, check: check("ok") }), "ok");
+  assertEquals(await guardSms("+919876543210", { check: check("ok") }), "ok");
   assertEquals(asked[0].p_phone_tail, "3210");
-  assertEquals(asked[0].p_all_per_hour, 120);
+  assertEquals("p_all_per_hour" in asked[0], false, "the ceiling is the Console's setting, not the hook's");
   assertEquals(String(asked[0].p_phone_hash).length, 64);
   assertEquals(String(asked[0].p_phone_hash).includes("9876543210"), false);
-  assertEquals(await guardSms("919876543210", { perHour: 300, check: check("NUMBER_10MIN") }), "NUMBER_10MIN");
-  assertEquals(await guardSms("919876543210", { perHour: 300, check: check("something odd") }), "ALL_HOUR", "an unknown answer refuses");
+  assertEquals(await guardSms("919876543210", { check: check("NUMBER_10MIN") }), "NUMBER_10MIN");
+  assertEquals(await guardSms("919876543210", { check: check("something odd") }), "ALL_HOUR", "an unknown answer refuses");
 });
 
 Deno.test("refusals go back to Auth as hook errors", () => {

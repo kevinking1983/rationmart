@@ -25,7 +25,9 @@ export type AiFeature =
   // The weekly shelf guide per dark store (0079): worked out in the database, accepted by an admin.
   | "shelf_guide"
   // Prices (0078): the owner's price review file researched on the web, and the government market prices per store.
-  | "price_review" | "market_prices";
+  | "price_review" | "market_prices"
+  // Login codes (0087): a fixed reading of the hourly counts suggests a higher ceiling or warns of an attack.
+  | "login_code_advice";
 export type AiMode = "off" | "admins_only" | "on";
 export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */

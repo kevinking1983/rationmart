@@ -54,3 +54,5 @@ export * from "./riderTabs";
 /** 2-day delivery: rider types, delivery rules, the roster, slot capacity, the nightly plan and the rider's schedule (twoDay.ts). */
 export * from "./twoDay";
 export * from "./door";
+/** Console controls (0087): low-stock levels and alerts, payment options and figures, wallet credit, login codes, missing-item rule. */
+export * from "./controls";

@@ -143,9 +143,11 @@ export interface PaymentOptions {
   methods: ("upi" | "card" | "netbanking")[];
   /** The app can pay online (Razorpay's SDK, or Cashfree through the website's payment page). */
   app: boolean;
+  /** Cash on delivery for 10-minute and 2-day orders (Console > Settings > Payment options; 0087). */
+  cod: boolean;
 }
 
-export const NO_ONLINE_PAYMENTS: PaymentOptions = { online: false, provider: null, methods: [], app: false };
+export const NO_ONLINE_PAYMENTS: PaymentOptions = { online: false, provider: null, methods: [], app: false, cod: true };
 
 /** Shown after a payment that failed or was cancelled. */
 export const PAYMENT_FAILED_MESSAGE = "Payment did not go through. Try another UPI app or card.";
@@ -368,6 +370,10 @@ export const describeOrderError = (e: unknown): string => {
         return "This coupon has already been used.";
       case "COUPON_FIRST_ORDER_ONLY":
         return "This coupon is only for first orders.";
+      case "COUPON_NOT_HERE":
+        return "This coupon is not for this order (it is for other stores, areas or customers).";
+      case "COD_UNAVAILABLE":
+        return "Cash on delivery is not available right now. Please pay online.";
       case "INSUFFICIENT_WALLET":
         return "Your RATION wallet does not have enough balance.";
       case "PAYMENT_PENDING":

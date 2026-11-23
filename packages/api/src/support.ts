@@ -41,6 +41,9 @@ export interface SupportSettings {
   first_response_minutes: number;
   resolution_hours: number;
   refund_settlement_text: string;
+  /** Missing-item claims (this many in missing_claims_days) after which an admin decides; agents settle the rest within approval_above (0087). */
+  missing_claims?: number;
+  missing_claims_days?: number;
 }
 
 export interface Ticket {
@@ -215,6 +218,8 @@ export const APPROVAL_RULE_LABEL: Record<string, string> = {
   full_order: "Refunds the whole order",
   repeat_claimant: "Repeat claimant",
   off_policy: "Outside policy",
+  frequent_missing: "Frequent missing-item claims",
+  no_photo: "No photo on the ticket",
 };
 
 const TICKET_COLUMNS =

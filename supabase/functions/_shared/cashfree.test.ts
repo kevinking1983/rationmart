@@ -14,7 +14,7 @@ import {
   toRupees,
   verifyCashfreeWebhook,
 } from "./cashfree.ts";
-import { chosenGateway, paymentOptions } from "./gateway.ts";
+import { ALL_PAYMENTS_ON, chosenGateway, methodAllowed, paymentOptions, readPaymentSettings } from "./gateway.ts";
 
 const env = (values: Record<string, string>) => ({ get: (k: string) => values[k] });
 const cfg: CashfreeConfig = { appId: "app", secretKey: "secret", env: "sandbox", baseUrl: "https://cf.test/pg", returnUrl: null, hostedUrl: null, notifyUrl: null };
@@ -71,10 +71,26 @@ Deno.test("the gateway: Cashfree when its keys are set, Razorpay as the switchab
   assertEquals(chosenGateway(env({ ...cf, ...rz })), "cashfree");
   assertEquals(chosenGateway(env({ ...cf, ...rz, PAYMENT_PROVIDER: "razorpay" })), "razorpay");
   assertEquals(chosenGateway(env({ ...cf, PAYMENT_PROVIDER: "razorpay" })), null, "a backup without keys is off, not Cashfree");
-  assertEquals(paymentOptions(env({})), { online: false, provider: null, methods: [], app: false });
+  assertEquals(paymentOptions(env({})), { online: false, provider: null, methods: [], app: false, cod: true });
   assertEquals(paymentOptions(env(cf)).app, false, "the app pays with Cashfree through the website, so it needs SITE_URL");
-  assertEquals(paymentOptions(env({ ...cf, SITE_URL: "https://rationmart.in" })), { online: true, provider: "cashfree", methods: ["upi", "card", "netbanking"], app: true });
+  assertEquals(paymentOptions(env({ ...cf, SITE_URL: "https://rationmart.in" })), { online: true, provider: "cashfree", methods: ["upi", "card", "netbanking"], app: true, cod: true });
   assertEquals(JSON.stringify(paymentOptions(env({ ...cf, ...rz }))).includes("rzp_test_1"), false, "never a key");
+});
+
+Deno.test("payment options follow the Console's settings (0087): methods, online off, cash on delivery", async () => {
+  const cf = { CASHFREE_APP_ID: "a", CASHFREE_SECRET_KEY: "s", SITE_URL: "https://rationmart.in" };
+  const noCards = { ...ALL_PAYMENTS_ON, card_on: false, cod_on: false };
+  assertEquals(paymentOptions(env(cf), noCards), { online: true, provider: "cashfree", methods: ["upi", "netbanking"], app: true, cod: false });
+  assertEquals(paymentOptions(env(cf), { ...ALL_PAYMENTS_ON, online_on: false }), { online: false, provider: null, methods: [], app: false, cod: true });
+  assertEquals(paymentOptions(env({}), ALL_PAYMENTS_ON).online, false, "keys are still needed");
+  assertEquals(methodAllowed("card", noCards), false);
+  assertEquals(methodAllowed("upi", noCards), true);
+  assertEquals(methodAllowed("cod", noCards), false);
+  assertEquals(methodAllowed("ration_wallet", { ...noCards, online_on: false }), true, "the RATION wallet always");
+  assertEquals(methodAllowed("wallet", { ...ALL_PAYMENTS_ON, online_on: false }), false);
+  const db = (data: unknown, error: unknown = null) => ({ from: () => ({ select: () => ({ maybeSingle: () => Promise.resolve({ data, error }) }) }) });
+  assertEquals(await readPaymentSettings(db({ online_on: true, upi_on: true, card_on: false, netbanking_on: true, cod_on: true })), { ...ALL_PAYMENTS_ON, card_on: false });
+  assertEquals(await readPaymentSettings(db(null, { message: "down" })), ALL_PAYMENTS_ON, "unreadable: as before the setting");
 });
 
 Deno.test("a refund sent again is never made twice: Cashfree's 409 for a known refund id reads that refund", async () => {

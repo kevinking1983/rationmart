@@ -7,6 +7,7 @@ import { createAnalyticsApi } from "@ration/api";
 import { createSizesApi, describeSizesError } from "@ration/api";
 import { createShelfApi, describeShelfError } from "@ration/api";
 import { createPricesApi, describePricesError } from "@ration/api";
+import { createControlsApi, describeControlsError } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -54,6 +55,11 @@ export const describeSizeError = (e: unknown): string => describeSizesError(erro
 export const shelf = createShelfApi(supabase);
 /** Errors from the Shelf guide page. */
 export const describeShelfGuideError = (e: unknown): string => describeShelfError(errorMessage(e)) ?? describeError(e);
+
+/** Console controls (0087): low-stock levels and alerts, payment options and figures, wallet credit, login codes, missing-item rule. */
+export const controls = createControlsApi(supabase);
+/** Errors from the Console controls. */
+export const describeControlError = (e: unknown): string => describeControlsError(errorMessage(e)) ?? describeError(e);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

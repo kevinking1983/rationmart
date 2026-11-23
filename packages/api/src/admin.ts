@@ -262,7 +262,8 @@ export interface StockBatchRow {
   expiry_date: string | null;
   received_at: string;
   reference: string | null;
-  unit_cost: number | null;
+  /** Admins only (0087); not read by the batches list. */
+  unit_cost?: number | null;
   quantity_received: number;
   quantity_left: number;
   status: "active" | "blocked" | "written_off";
@@ -323,7 +324,18 @@ export interface CouponRow {
   is_active: boolean;
   starts_at: string | null;
   ends_at: string | null;
+  /** A refund coupon's customer (0070); null: for everyone. */
+  user_id?: string | null;
+  /** Targeting (0087); empty lists and null: everyone. */
+  listed: boolean;
+  store_ids: string[];
+  pincodes: string[];
+  sections: PromoSection[];
+  inactive_days: number | null;
 }
+
+/** The sections a coupon or banner can be limited to. */
+export type PromoSection = "ten_min" | "two_day" | "b2b";
 
 export interface BannerRow {
   id: string;
@@ -333,6 +345,14 @@ export interface BannerRow {
   target_id: string | null;
   sort_order: number;
   is_active: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  /** Targeting (0087); empty lists, false and null: everyone. */
+  store_ids: string[];
+  pincodes: string[];
+  sections: PromoSection[];
+  new_customers: boolean;
+  inactive_days: number | null;
 }
 
 export interface CategoryRow {
@@ -527,24 +547,31 @@ export const createAdminApi = (client: Client) => ({
 
   coupons: {
     list: async (): Promise<CouponRow[]> => {
-      const { data, error } = await client.from("coupons").select("*").order("code");
+      // Archived coupons (used, then deleted) stay in the database for their redemptions only.
+      const { data, error } = await (client as unknown as SupabaseClient).from("coupons").select("*").is("deleted_at", null).order("code");
       if (error) throw error;
-      return (data ?? []) as CouponRow[];
+      return (data ?? []) as unknown as CouponRow[];
     },
     upsert: async (row: Partial<CouponRow> & Pick<CouponRow, "code" | "title" | "discount_type">): Promise<void> => {
-      const { error } = await client.from("coupons").upsert(row);
+      const { error } = await client.from("coupons").upsert(row as never);
       if (error) throw error;
+    },
+    /** Deletes a coupon nobody used; a used one is archived (switched off and hidden here). */
+    remove: async (id: string): Promise<"deleted" | "archived"> => {
+      const { data, error } = await (client as unknown as { rpc: UntypedRpc }).rpc("admin_delete_coupon", { p_id: id });
+      if (error) throw error;
+      return data as "deleted" | "archived";
     },
   },
 
   banners: {
     list: async (): Promise<BannerRow[]> => {
-      const { data, error } = await client.from("banners").select("id, title, image_url, target_type, target_id, sort_order, is_active").order("sort_order");
+      const { data, error } = await client.from("banners").select("*").order("sort_order");
       if (error) throw error;
-      return (data ?? []) as BannerRow[];
+      return (data ?? []) as unknown as BannerRow[];
     },
     upsert: async (row: Partial<BannerRow> & Pick<BannerRow, "image_url">): Promise<void> => {
-      const { error } = await client.from("banners").upsert(row);
+      const { error } = await client.from("banners").upsert(row as never);
       if (error) throw error;
     },
     remove: async (id: string): Promise<void> => {
@@ -632,13 +659,21 @@ export const createAdminApi = (client: Client) => ({
   stock: {
     /** Latest register entries at a location (optionally for one product). */
     movements: async (storeId: string, productId?: string, limit = 200): Promise<StockMovementRow[]> => {
+      // The unit cost is not readable from the table (0087): admins, and a shop's own people for
+      // their shop, get it from admin_stock_line_costs; everyone else sees none.
       let q = client.from("stock_movements")
-        .select("id, store_id, product_id, kind, quantity, quantity_after, unit_cost, reference, note, influx_id, ticket_id, created_at, products(name, unit_label), batch_allocations(quantity, stock_batches(batch_code, source:stock_movements!stock_batches_source_movement_id_fkey(influx_id)))")
+        .select("id, store_id, product_id, kind, quantity, quantity_after, reference, note, influx_id, ticket_id, created_at, products(name, unit_label), batch_allocations(quantity, stock_batches(batch_code, source:stock_movements!stock_batches_source_movement_id_fkey(influx_id)))")
         .eq("store_id", storeId);
       if (productId) q = q.eq("product_id", productId);
       const { data, error } = await q.order("created_at", { ascending: false }).limit(limit);
       if (error) throw error;
-      return (data ?? []) as unknown as StockMovementRow[];
+      const rows = (data ?? []) as unknown as Omit<StockMovementRow, "unit_cost">[];
+      const costs = new Map<string, number>();
+      if (rows.length) {
+        const c = await (client as unknown as { rpc: UntypedRpc }).rpc("admin_stock_line_costs", { p_ids: rows.map((r) => r.id) });
+        if (!c.error) for (const x of (c.data ?? []) as { id: string; unit_cost: number }[]) costs.set(x.id, x.unit_cost);
+      }
+      return rows.map((r) => ({ ...r, unit_cost: costs.get(r.id) ?? null }));
     },
     /**
      * Goods in (intake, return) or out (outtake, damage). quantity is positive; unitCost in paise for
@@ -667,7 +702,7 @@ export const createAdminApi = (client: Client) => ({
   /** Batches and expiry at a location; tracing and blocking (recalls). */
   batches: {
     list: async (storeId: string, opts: { productId?: string; view?: "expiring" | "blocked" | "all"; days?: number } = {}): Promise<StockBatchRow[]> => {
-      let q = client.from("stock_batches").select("*, products(name, unit_label, item_code), source:stock_movements!stock_batches_source_movement_id_fkey(influx_id)").eq("store_id", storeId);
+      let q = client.from("stock_batches").select("id, store_id, product_id, batch_code, expiry_date, received_at, reference, quantity_received, quantity_left, status, held, status_reason, status_at, source_movement_id, products(name, unit_label, item_code), source:stock_movements!stock_batches_source_movement_id_fkey(influx_id)").eq("store_id", storeId);
       if (opts.productId) q = q.eq("product_id", opts.productId);
       if (opts.view === "blocked") q = q.eq("status", "blocked");
       else if (opts.view === "expiring") {
