@@ -182,6 +182,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/shelf.sql
       - name: Real prices and market-price recommendations (price areas, guard limits, grouping, Accept through the normal price functions, default-list following, learned staffing)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/prices.sql
+      - name: Riders (0085; India's day, no going offline with orders, no history of addresses, the pool by distance, the accept timer, fake GPS at the door, problems after pickup, ratings, history, re-trips)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/riders.sql
 
   e2e:
     name: End-to-end on the open-source stack
