@@ -182,6 +182,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/shelf.sql
       - name: Real prices and market-price recommendations (price areas, guard limits, grouping, Accept through the normal price functions, default-list following, learned staffing)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/prices.sql
+      - name: Console A (order search, three category levels, the customer page, private order notes, orders nobody accepts)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/console-a.sql
 
   e2e:
     name: End-to-end on the open-source stack
