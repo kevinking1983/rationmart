@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
+import { LoginPrompt } from "@/components/LoginPrompt";
 import { OrderCard } from "@/components/orders/OrderCard";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -34,9 +35,27 @@ export default function OrdersScreen() {
   };
   const bottomSpace = useCartBarSpace({ inTabs: true });
 
+  if (!userId) {
+    return (
+      <Screen padded={false}>
+        <Typography variant="title" style={styles.title} accessibilityRole="header">Your orders</Typography>
+        <LoginPrompt icon="receipt-outline" title="Your orders live here" body="Log in to see your orders, follow a delivery live and get help with an order." reason="Log in to see your orders." />
+        <CartBar inTabs />
+      </Screen>
+    );
+  }
+
   return (
     <Screen padded={false}>
-      <Typography variant="title" style={styles.title} accessibilityRole="header">Your orders</Typography>
+      <View style={styles.titleRow}>
+        <Typography variant="title" style={[styles.title, { flex: 1 }]} accessibilityRole="header">Your orders</Typography>
+        {orders.data?.length ? (
+          <Pressable onPress={() => router.push("/buy-again")} hitSlop={8} style={styles.buyAgain} accessibilityRole="button" accessibilityLabel="Buy again: everything you ordered before">
+            <Ionicons name="repeat-outline" size={18} color={colors.primary} />
+            <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Buy again</Typography>
+          </Pressable>
+        ) : null}
+      </View>
       {orders.isLoading ? (
         <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
       ) : orders.isError ? (
@@ -100,6 +119,8 @@ export default function OrdersScreen() {
 
 const styles = StyleSheet.create({
   title: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
+  titleRow: { flexDirection: "row", alignItems: "center" },
+  buyAgain: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginRight: spacing.lg, marginTop: spacing.sm, minHeight: 44 },
   list: { padding: spacing.lg },
   photos: { gap: spacing.sm, marginBottom: spacing.md },
   photo: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.primaryTint },

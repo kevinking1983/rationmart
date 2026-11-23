@@ -31,7 +31,10 @@ export default function OrdersPage() {
   if (orders.isLoading || status === "loading") return <div className="py-20 text-center"><Spinner /></div>;
   return (
     <div className="py-6">
-      <h1 className="text-2xl font-bold">Your orders</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">Your orders</h1>
+        {orders.data?.length ? <Link href="/account/buy-again" className="rounded-xl border border-primary px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary-tint">Buy again</Link> : null}
+      </div>
       {pending.length ? (
         <ul className="mt-4 space-y-2">
           {pending.map((p) => (

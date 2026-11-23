@@ -1,12 +1,14 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { loginCodeError, otpOptions } from "@ration/api";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { getCaptchaToken } from "@/lib/humanCheck";
+import { takeLoginReturn, useLoginReturn } from "@/lib/login";
 import { normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { useLightStatusBar } from "@/lib/statusBar";
@@ -16,6 +18,13 @@ export default function PhoneScreen() {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Asked while exploring (lib/login.ts): why, and a way back to the shop without logging in.
+  const reason = useLoginReturn((r) => r.reason);
+  const canClose = router.canGoBack();
+  const close = () => {
+    takeLoginReturn();
+    router.back();
+  };
 
   const submit = async () => {
     const e164 = normaliseIndianMobile(phone);
@@ -48,6 +57,11 @@ export default function PhoneScreen() {
 
   return (
     <Screen background={colors.primaryDark} keyboard padded={false}>
+      {canClose ? (
+        <Pressable onPress={close} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel="Not now, back to the shop">
+          <Ionicons name="close" size={26} color={colors.textOnDark} />
+        </Pressable>
+      ) : null}
       <View style={styles.hero}>
         <Image source={require("../../../assets/images/logo.png")} style={styles.logo} contentFit="contain" accessibilityLabel="RATION" />
         <Typography variant="body" tone="onDark" style={styles.tagline}>
@@ -57,7 +71,7 @@ export default function PhoneScreen() {
       <View style={styles.sheet}>
         <Typography variant="title">Log in or sign up</Typography>
         <Typography variant="body" tone="muted" style={{ marginBottom: spacing.lg }}>
-          We will send a one-time password to your number.
+          {reason ? `${reason} We will send a one-time password to your number.` : "We will send a one-time password to your number."}
         </Typography>
         <TextField
           label="Mobile number"
@@ -86,6 +100,7 @@ export default function PhoneScreen() {
 }
 
 const styles = StyleSheet.create({
+  close: { position: "absolute", top: spacing.sm, left: spacing.md, zIndex: 1, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   hero: { flex: 1, justifyContent: "flex-end", padding: spacing.xxl, gap: spacing.sm },
   logo: { width: 132, height: 132, marginBottom: spacing.sm },
   tagline: { opacity: 0.85 },

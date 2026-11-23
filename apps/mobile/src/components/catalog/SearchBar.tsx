@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { useAiFeature } from "@/lib/api/ai";
+import { openWithLogin } from "@/lib/login";
 
 /** Tappable search field on Home that opens the search screen; the microphone opens the shopping assistant. */
 export function SearchBar() {
@@ -17,7 +18,7 @@ export function SearchBar() {
       </Pressable>
       {voice ? (
         <Pressable
-          onPress={() => router.push({ pathname: "/assistant", params: { listen: "1" } })}
+          onPress={() => openWithLogin({ pathname: "/assistant", params: { listen: "1" } }, "Log in to talk to RATION.")}
           style={styles.mic}
           accessibilityRole="button"
           accessibilityLabel="Talk to RATION"

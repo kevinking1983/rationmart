@@ -1,0 +1,47 @@
+/**
+ * What the customer is told about their order, kept apart from index.ts so it can be tested
+ * without a database or a push service.
+ */
+
+export interface OrderMessage {
+  title: string;
+  body: string;
+}
+
+/** The customer's message for each order status ({n} is the order number). */
+export const MESSAGES: Record<string, OrderMessage> = {
+  awaiting_customer: { title: "Please review your order", body: "Order #{n} has changes or a bill for you to check. Open it to accept or decline." },
+  pending_payment: { title: "Order confirmed: pay now", body: "Order #{n} is confirmed. Complete the payment within 2 hours to keep it." },
+  placed: { title: "Order confirmed", body: "The store has your order #{n}. We will update you as it moves." },
+  accepted: { title: "Being prepared", body: "Your order #{n} is being prepared at the store." },
+  packing: { title: "Packing now", body: "Your items for #{n} are being packed." },
+  ready: { title: "Packed and ready", body: "Order #{n} is packed and waiting for its delivery partner." },
+  picked_up: { title: "Rider picked up", body: "Your rider has picked up order #{n}." },
+  out_for_delivery: { title: "On the way", body: "Order #{n} is out for delivery. Keep your phone handy." },
+  delivered: { title: "Delivered", body: "Order #{n} has been delivered. Enjoy!" },
+  cancelled: { title: "Order cancelled", body: "Order #{n} was cancelled. Any payment is being refunded." },
+  refunded: {
+    title: "Order refunded",
+    body: "Order #{n} has been refunded. Money to your RATION wallet is there now; to UPI or a card it usually takes 5 to 7 working days. Open the order to see where it went.",
+  },
+};
+
+/** The message for a status with the order number filled in, or null when the customer is not told. */
+export const orderMessage = (status: string, orderNumber: string): OrderMessage | null => {
+  const m = MESSAGES[status];
+  return m ? { title: m.title, body: m.body.replaceAll("{n}", orderNumber) } : null;
+};
+
+interface InsertedOrder {
+  status: string;
+  order_number: string;
+}
+
+/**
+ * A new order (the database's insert trigger): the customer hears straight away about a bill to
+ * check (a photo order), and about an order placed at once (cash on delivery or the RATION
+ * wallet; online orders start waiting for payment and are confirmed by an update). B2B orders
+ * waiting for the shop to confirm stock are not confirmed to the customer yet.
+ */
+export const newOrderMessage = (o: InsertedOrder): OrderMessage | null =>
+  o.status === "awaiting_customer" || o.status === "placed" ? orderMessage(o.status, o.order_number) : null;

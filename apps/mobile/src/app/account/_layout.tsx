@@ -1,8 +1,10 @@
 import { Stack } from "expo-router";
 
 import { colors } from "@/constants/theme";
+import { useAuth } from "@/stores/auth";
 
 export default function AccountLayout() {
+  const signedIn = useAuth((s) => s.status === "signed_in");
   return (
     <Stack
       screenOptions={{
@@ -13,6 +15,19 @@ export default function AccountLayout() {
         headerTitleStyle: { fontWeight: "600" },
         contentStyle: { backgroundColor: colors.background },
       }}
-    />
+    >
+      {/* Open to visitors: how to reach us, and the terms. */}
+      <Stack.Screen name="support" />
+      <Stack.Screen name="legal" />
+      {/* The account itself needs a login; logging out closes these. */}
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="wallet" />
+        <Stack.Screen name="dues" />
+        <Stack.Screen name="memory" />
+        <Stack.Screen name="plan" />
+        <Stack.Screen name="assistant" />
+      </Stack.Protected>
+    </Stack>
   );
 }

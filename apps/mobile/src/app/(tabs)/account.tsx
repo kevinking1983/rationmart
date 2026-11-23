@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from "react-nat
 
 import { APP_VERSION } from "@/components/AppUpdate";
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
+import { LoginPrompt } from "@/components/LoginPrompt";
 import { Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { formatIndianMobile } from "@/lib/phone";
@@ -55,6 +56,7 @@ export default function AccountScreen() {
       { text: "Cancel", style: "cancel" as const },
     ]);
   const profile = useAuth((s) => s.profile);
+  const signedIn = useAuth((s) => s.status === "signed_in");
   const dues = useMyDues();
   const signOut = useAuth((s) => s.signOut);
   const code = profile?.referral_code ?? "";
@@ -74,6 +76,37 @@ export default function AccountScreen() {
     }
   };
   const bottomSpace = useCartBarSpace({ inTabs: true });
+
+  const legal = (
+    <View style={styles.group}>
+      <Row icon="document-text-outline" title="Terms of service" onPress={() => router.push({ pathname: "/account/legal", params: { page: "terms" } })} />
+      <Row icon="shield-checkmark-outline" title="Privacy policy" onPress={() => router.push({ pathname: "/account/legal", params: { page: "privacy" } })} />
+      <Row icon="refresh-outline" title="Refund and cancellation policy" onPress={() => router.push({ pathname: "/account/legal", params: { page: "refunds" } })} />
+    </View>
+  );
+
+  // A visitor (explore without logging in): what an account gives, how to reach us, the terms.
+  if (!signedIn) {
+    return (
+      <Screen padded={false}>
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: bottomSpace }]} showsVerticalScrollIndicator={false}>
+          <LoginPrompt
+            card
+            icon="person-circle-outline"
+            title="Your RATION account"
+            body="Log in with your phone number to order, follow your deliveries, use your wallet and get help. Your cart comes with you."
+          />
+          <View style={styles.group}>
+            <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} />
+            <Row icon="call-outline" title="Contact us" subtitle="Call or chat with us" onPress={() => router.push("/account/support")} />
+          </View>
+          {legal}
+          <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>RATION v{APP_VERSION ?? ""}</Typography>
+        </ScrollView>
+        <CartBar inTabs />
+      </Screen>
+    );
+  }
 
   return (
     <Screen padded={false}>
@@ -121,6 +154,7 @@ export default function AccountScreen() {
 
         <View style={styles.group}>
           <Row icon="receipt-outline" title="Your orders" onPress={() => router.navigate("/(tabs)/orders")} />
+          <Row icon="repeat-outline" title="Buy again" subtitle="Everything you ordered before, one tap to add" onPress={() => router.push("/buy-again")} />
           <Row icon="location-outline" title="Saved addresses" onPress={() => router.push("/location")} />
           <Row icon="wallet-outline" title="Wallet and refunds" onPress={() => router.push("/account/wallet")} />
           {dues.data?.dues.length ? (
@@ -133,18 +167,14 @@ export default function AccountScreen() {
           <Row icon="help-circle-outline" title="Help and support" subtitle="Chat with us about an order" onPress={() => router.push("/account/support")} />
         </View>
 
-        <View style={styles.group}>
-          <Row icon="document-text-outline" title="Terms of service" onPress={() => router.push({ pathname: "/account/legal", params: { page: "terms" } })} />
-          <Row icon="shield-checkmark-outline" title="Privacy policy" onPress={() => router.push({ pathname: "/account/legal", params: { page: "privacy" } })} />
-          <Row icon="refresh-outline" title="Refund and cancellation policy" onPress={() => router.push({ pathname: "/account/legal", params: { page: "refunds" } })} />
-        </View>
+        {legal}
 
         <View style={styles.group}>
           <Row
             icon="log-out-outline"
             title="Log out"
             danger
-            onPress={() => Alert.alert("Log out?", "You will need an OTP to log back in.", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() }])}
+            onPress={() => Alert.alert("Log out?", "Your cart and delivery location are cleared from this phone. You will need an OTP to log back in.", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() }])}
           />
         </View>
         <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>RATION v{APP_VERSION ?? ""}</Typography>

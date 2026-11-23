@@ -29,6 +29,10 @@ interface LocationState {
   selectSavedAddress: (address: Address) => Promise<void>;
   detectLocation: () => Promise<boolean>;
   refreshStore: () => Promise<void>;
+  /** Logout: the delivery location leaves this browser (the account keeps its saved addresses). */
+  clear: () => void;
+  /** A saved address was edited or deleted: the delivery point follows (deleted: it stays, unsaved). */
+  addressChanged: (id: string, address: Address | null) => Promise<void>;
   setSection: (section: Section) => void;
   /** B2B: the shop being ordered from (null to pick another). */
   chooseRetailer: (retailer: Retailer | null) => void;
@@ -97,6 +101,15 @@ export const useLocation = create<LocationState>()(
         } catch (e) {
           set({ status: "error", error: e instanceof Error ? e.message : "Could not check serviceability" });
         }
+      },
+
+      clear: () => set({ location: null, stores: {}, store: null, status: "idle", error: null }),
+
+      addressChanged: async (id, address) => {
+        const loc = get().location;
+        if (!loc || loc.addressId !== id) return;
+        if (address) await get().selectSavedAddress(address);
+        else set({ location: { ...loc, addressId: undefined, addressLabel: undefined } });
       },
 
       chooseRetailer: (retailer) => {

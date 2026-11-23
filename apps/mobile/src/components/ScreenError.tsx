@@ -1,0 +1,42 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
+import { useEffect } from "react";
+import { StyleSheet, View } from "react-native";
+
+import { Button, Screen, Typography } from "@/components/ui";
+import { colors, spacing } from "@/constants/theme";
+import { isNetworkError } from "@/lib/online";
+
+/**
+ * What the customer sees when a screen crashes (the root layout's error boundary): a plain
+ * message, "Try again" and a way home, instead of a blank or red screen. The cart is on the phone,
+ * so nothing is lost. The technical message shows only in development builds.
+ */
+export function ScreenError({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  useEffect(() => {
+    console.error("Screen crashed", error);
+  }, [error]);
+  const offline = isNetworkError(error);
+  const home = () => {
+    void retry().then(() => router.replace("/(tabs)"));
+  };
+  return (
+    <Screen edges={["top", "bottom"]} style={styles.screen}>
+      <View style={styles.body}>
+        <Ionicons name={offline ? "cloud-offline-outline" : "alert-circle-outline"} size={52} color={colors.primary} />
+        <Typography variant="title" center accessibilityRole="header">{offline ? "No internet connection" : "Something went wrong"}</Typography>
+        <Typography tone="muted" center>
+          {offline ? "Check your connection and try again. Your cart is safe." : "Sorry, this screen ran into a problem. Your cart is safe. Try again, or go back to the shop."}
+        </Typography>
+        {__DEV__ ? <Typography variant="caption" tone="danger" center>{error.message}</Typography> : null}
+        <Button title="Try again" variant="accent" size="lg" fullWidth onPress={() => void retry()} />
+        <Button title="Go to the shop" variant="ghost" fullWidth onPress={home} />
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { justifyContent: "center" },
+  body: { alignItems: "center", gap: spacing.md, padding: spacing.lg },
+});

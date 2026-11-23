@@ -42,7 +42,8 @@ export default function OtpScreen() {
         setCode("");
         input.current?.focus();
       }
-      // On success the auth listener flips the route guard and the tabs mount.
+      // On success the auth listener flips the route guards: the login screens close, back to where
+      // the person was (the shop, the cart), and the root layout goes on to what they asked for.
     } catch {
       setError("Could not check the code. Check your internet connection and try again.");
     } finally {

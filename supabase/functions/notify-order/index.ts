@@ -1,11 +1,13 @@
 /**
  * Called by the database (trigger orders_notify, migration 0008, via pg_net) whenever an
  * order's status or rider changes, with Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY>.
- * Sends the customer a push for the new status and alerts a newly assigned rider.
+ * Sends the customer a push for the new status (messages.ts) and alerts a newly assigned rider.
+ * New orders come through the insert trigger (orders_notify_insert, 0083: every order placed at once).
  * Enable once per project: select public.set_notify_config('<functions url>', '<service role key>');
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
+import { newOrderMessage, orderMessage } from "./messages.ts";
 
 interface OrderRow {
   id: string;
@@ -44,18 +46,6 @@ interface BackInStockPayload {
   table: "stock_alerts";
   record: { user_id: string; product_id: string; store_id: string; name: string };
 }
-
-const MESSAGES: Record<string, { title: string; body: string }> = {
-  awaiting_customer: { title: "Please review your order", body: "Order #{n} has changes or a bill for you to check. Open it to accept or decline." },
-  pending_payment: { title: "Order confirmed: pay now", body: "Order #{n} is confirmed. Complete the payment within 2 hours to keep it." },
-  placed: { title: "Order confirmed", body: "The store has your order #{n}. We will update you as it moves." },
-  accepted: { title: "Being prepared", body: "Your order #{n} is being prepared at the store." },
-  packing: { title: "Packing now", body: "Your items for #{n} are being packed." },
-  picked_up: { title: "Rider picked up", body: "Your rider has picked up order #{n}." },
-  out_for_delivery: { title: "On the way", body: "Order #{n} is out for delivery. Keep your phone handy." },
-  delivered: { title: "Delivered", body: "Order #{n} has been delivered. Enjoy!" },
-  cancelled: { title: "Order cancelled", body: "Order #{n} was cancelled. Any payment is being refunded." },
-};
 
 type Db = ReturnType<typeof adminClient>;
 
@@ -122,13 +112,15 @@ Deno.serve(async (req) => {
     if (payload.type === "INSERT" && record.status === "awaiting_confirmation") {
       return json({ ok: true, sent: await alertShop("New B2B order", `Order #${record.order_number} is waiting for you to confirm stock.`) });
     }
-    if (payload.type === "INSERT" && record.status === "placed" && record.business_snapshot) {
-      return json({ ok: true, sent: await alertShop("New B2B order", `Order #${record.order_number} was accepted from your stock. Please pack it.`) });
-    }
-    // A bill built from the customer's photo, waiting for them to accept.
-    if (payload.type === "INSERT" && record.status === "awaiting_customer") {
-      const m = MESSAGES.awaiting_customer;
-      const sent = await sendTo(db, record.user_id, m.title, m.body.replace("{n}", record.order_number), { order_id: record.id, status: record.status });
+    if (payload.type === "INSERT") {
+      let sent = 0;
+      if (record.status === "placed" && record.business_snapshot) {
+        sent += await alertShop("New B2B order", `Order #${record.order_number} was accepted from your stock. Please pack it.`);
+      }
+      // The customer: a bill built from their photo to accept, or an order placed at once (cash on
+      // delivery or the RATION wallet, 0083) confirmed, as online orders are when their payment arrives.
+      const m = newOrderMessage(record);
+      if (m) sent += await sendTo(db, record.user_id, m.title, m.body, { order_id: record.id, status: record.status });
       return json({ ok: true, sent });
     }
     if (payload.type !== "UPDATE" || !old_record) return json({ ok: true, skipped: true });
@@ -145,11 +137,10 @@ Deno.serve(async (req) => {
     if (record.status === "placed" && old_record.status === "pending_payment" && record.business_snapshot) {
       await alertShop("New B2B order", `Order #${record.order_number} is paid. Please pack it.`);
     }
-    const message = MESSAGES[record.status];
+    const message = orderMessage(record.status, record.order_number);
     if (!message) return json({ ok: true, skipped: true });
-    const body = message.body.replace("{n}", record.order_number);
 
-    const sent = await sendTo(db, record.user_id, message.title, body, { order_id: record.id, status: record.status });
+    const sent = await sendTo(db, record.user_id, message.title, message.body, { order_id: record.id, status: record.status });
     return json({ ok: true, sent });
   } catch (e) {
     return errorResponse(e);

@@ -50,6 +50,8 @@ interface CartState {
   /** Updates saved lines to the store's current price and stock; lines no longer stocked show 0 available. */
   refreshPrices: (products: Product[]) => void;
   clear: () => void;
+  /** Logout: every section's cart emptied, so the browser keeps nothing of the account. */
+  reset: () => void;
   /** Called by the location store when the shopper changes section. */
   switchSection: (section: Section) => void;
 }
@@ -122,6 +124,7 @@ export const useCart = create<CartState>()(
       setTip: (tip) => set({ tip }),
       setOpen: (open) => set({ open }),
       clear: () => set({ lines: {}, couponCode: null, tip: 0 }),
+      reset: () => set({ ...EMPTY, saved: {}, open: false, prefillPay: null }),
       switchSection: (section) => {
         const s = get();
         if (section === s.section) return;
