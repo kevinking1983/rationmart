@@ -54,3 +54,5 @@ export * from "./riderTabs";
 /** 2-day delivery: rider types, delivery rules, the roster, slot capacity, the nightly plan and the rider's schedule (twoDay.ts). */
 export * from "./twoDay";
 export * from "./door";
+/** The delivery app (0085): the pool by distance, the accept timer, problems after pickup, ratings, history, fake GPS checks, re-trips (riderApp.ts). */
+export * from "./riderApp";

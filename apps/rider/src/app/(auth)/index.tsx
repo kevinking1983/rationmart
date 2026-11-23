@@ -81,7 +81,15 @@ export default function PhoneScreen() {
         <Button title="Continue" variant="accent" size="lg" fullWidth loading={loading} onPress={submit} style={{ marginTop: spacing.xl }} />
         <Button title="I already have a code" variant="ghost" fullWidth onPress={haveCode} style={{ marginTop: spacing.sm }} />
         <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>
-          By continuing you agree to the RATION Terms of Service and Privacy Policy.
+          By continuing you agree to the{" "}
+          <Typography variant="caption" weight="semibold" style={{ color: colors.primary }} accessibilityRole="link" onPress={() => router.push({ pathname: "/legal", params: { page: "terms" } })}>
+            terms of use
+          </Typography>{" "}
+          and have read the{" "}
+          <Typography variant="caption" weight="semibold" style={{ color: colors.primary }} accessibilityRole="link" onPress={() => router.push({ pathname: "/legal", params: { page: "privacy" } })}>
+            privacy notice for delivery partners
+          </Typography>
+          .
         </Typography>
       </View>
     </Screen>

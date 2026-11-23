@@ -48,6 +48,8 @@ jobs:
         run: deno test --allow-env plan-two-day/
       - working-directory: supabase/functions
         run: deno test --allow-env pay-dues/
+      - working-directory: supabase/functions
+        run: deno test --allow-env notify-order/
 
   vision:
     name: Vision service (its logic, with fake models)

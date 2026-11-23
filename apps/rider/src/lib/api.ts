@@ -1,4 +1,4 @@
-import { createAiApi, createDoorApi, createLaunchApi, createOpsApi, createRiderApi, createRiderTabsApi, createTrackingApi, createTwoDayApi } from "@ration/api";
+import { createAiApi, createDoorApi, createLaunchApi, createOpsApi, createRiderApi, createRiderAppApi, createRiderTabsApi, createTrackingApi, createTwoDayApi } from "@ration/api";
 
 import { supabase } from "@/lib/supabase";
 
@@ -19,3 +19,5 @@ export const twoDayApi = createTwoDayApi(supabase);
 /** At the door and rider help (0073): arrival, calls, giving up, the delivery code, help numbers and SOS. */
 export const doorApi = createDoorApi(supabase);
 export { describeDoorError } from "@ration/api";
+/** The delivery app (0085): the pool by distance, the accept timer, problems after pickup, history, the rider's notice. */
+export const riderAppApi = createRiderAppApi(supabase);

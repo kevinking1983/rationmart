@@ -50,7 +50,8 @@
 -- Altered: rider_locations (mocked, mocked_at), order_door (mock columns), order_door_events (mocked;
 -- kinds 'problem' and 'mock_checked'), products (weight_g). Policies: "orders read" (0020) and
 -- "order_items read" (0020) narrowed for riders; "orders rider pool read" and "order_items rider pool
--- read" (0023) dropped. New trigger: order_door_events_mock (before insert on order_door_events).
+-- read" (0023) dropped. New triggers: order_door_events_mock (before insert on order_door_events),
+-- orders_close_offers (after update of rider_id on orders).
 
 -- ---------------------------------------------------------------------------------------------
 -- 1. Settings and India's day
@@ -780,6 +781,21 @@ begin
   return v_n;
 end;
 $$;
+
+-- Anyone else who sets the order's rider (an admin choosing one, a simulation, a decline) closes the
+-- open offer: kept by the same rider means accepted, another (or none) means cancelled.
+-- auto_assign_rider makes its offer after setting the rider, so its own offer is not touched.
+create or replace function public.orders_close_offers()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.rider_offers set status = case when rider_id = new.rider_id then 'accepted' else 'cancelled' end, closed_at = now()
+   where order_id = new.id and status = 'offered';
+  return null;
+end;
+$$;
+revoke execute on function public.orders_close_offers() from public, anon, authenticated, service_role;
+create trigger orders_close_offers after update of rider_id on public.orders
+  for each row execute function public.orders_close_offers();
 
 -- The database's timetable (0015) with the accept timer's job every minute.
 create or replace function public.schedule_background_jobs()

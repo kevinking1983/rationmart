@@ -8,6 +8,8 @@ import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { describeDoorError, doorApi } from "@/lib/api";
 import { sendPositionNow } from "@/lib/location";
+import { isNetworkError } from "@/lib/network";
+import { tapError } from "@/lib/taps";
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
 
@@ -31,7 +33,7 @@ export function DoorCard({ orderId, state, onCall, onChanged }: { orderId: strin
   const radiusM = state?.radius_m ?? 200;
   const fail = (e: unknown) => {
     setDone(null);
-    setError(describeDoorError(e, radiusM));
+    setError(isNetworkError(e) ? tapError(e) : describeDoorError(e, radiusM));
   };
 
   const arrive = useMutation({

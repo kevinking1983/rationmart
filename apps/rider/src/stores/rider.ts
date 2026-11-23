@@ -1,9 +1,11 @@
 import { create } from "zustand";
 
-import { describeRiderError, riderApi } from "@/lib/api";
+import { riderApi } from "@/lib/api";
 import { LocationUnavailable, currentPosition, startPublishing, stopPublishing, type LocationProblem } from "@/lib/location";
+import { tapError } from "@/lib/taps";
 
 const LOCATION_MESSAGE: Record<LocationProblem, string> = {
+  consent: "Read how RATION uses your location, then go online.",
   denied: "Allow location access to go online. Customers and the store see where you are while you deliver.",
   blocked: "Location access is turned off for RATION Delivery. Open Settings, allow location, then go online again.",
   off: "Your phone's location is switched off. Turn it on to go online.",
@@ -70,7 +72,7 @@ export const useRider = create<RiderState>((set, get) => ({
       }
     } catch (e) {
       const problem = e instanceof LocationUnavailable ? e.problem : null;
-      set({ problem, error: problem ? LOCATION_MESSAGE[problem] : describeRiderError(e) || "Something went wrong. Check your internet connection and try again." });
+      set({ problem, error: problem ? LOCATION_MESSAGE[problem] : tapError(e) || "Something went wrong. Check your internet connection and try again." });
     } finally {
       set({ busy: false });
     }

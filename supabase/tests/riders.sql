@@ -299,6 +299,13 @@ begin
     raise exception 'expected ORDER_NOT_FOUND';
   exception when others then if sqlerrm <> 'ORDER_NOT_FOUND' then raise; end if; end;
   if has_function_privilege('authenticated', 'public.run_rider_offer_jobs()', 'execute') then raise exception 'the offer job is callable'; end if;
+  -- An admin choosing the rider closes an open offer (another rider: cancelled).
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  update public.orders set rider_id = null where id = v_o2;
+  perform public.auto_assign_rider(v_o2);
+  if (select count(*) from public.rider_offers where order_id = v_o2 and status = 'offered') <> 1 then raise exception 'no new offer after reassigning'; end if;
+  update public.orders set rider_id = v_b where id = v_o2;
+  if exists (select 1 from public.rider_offers where order_id = v_o2 and status = 'offered') then raise exception 'an admin''s choice left the offer open'; end if;
 
   -- ---------------------------------------------------------------------------------------------
   -- Report a problem after pickup (no AI): the urgent ticket for support.

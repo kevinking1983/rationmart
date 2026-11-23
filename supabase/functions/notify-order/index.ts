@@ -6,6 +6,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
+import { riderAlert } from "./riderAlert.ts";
 
 interface OrderRow {
   id: string;
@@ -60,7 +61,7 @@ const MESSAGES: Record<string, { title: string; body: string }> = {
 type Db = ReturnType<typeof adminClient>;
 
 /** Delivers one notification to every device of a user (Expo push, or ntfy on the test stack). Returns devices reached. */
-const sendTo = async (db: Db, userId: string, title: string, body: string, data: Record<string, string>): Promise<number> => {
+const sendTo = async (db: Db, userId: string, title: string, body: string, data: Record<string, string>, channelId = "orders"): Promise<number> => {
   if (Deno.env.get("PUSH_PROVIDER") === "ntfy") {
     const base = (Deno.env.get("NTFY_URL") ?? "http://host.docker.internal:4020").replace(/\/$/, "");
     const res = await fetch(`${base}/ration-${userId}`, { method: "POST", headers: { Title: title, Tags: "shopping_bags", Priority: "high" }, body });
@@ -73,8 +74,9 @@ const sendTo = async (db: Db, userId: string, title: string, body: string, data:
   const res = await fetch("https://exp.host/--/api/v2/push/send", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
-    // channelId: the high-importance "orders" channel both apps create, so alerts pop up on Android.
-    body: JSON.stringify(tokens.map((t) => ({ to: t.token, title, body, sound: "default", channelId: "orders", priority: "high", data }))),
+    // channelId: the high-importance "orders" channel both apps create, so alerts pop up on Android;
+    // new orders for riders use the delivery app's louder "new_orders" channel.
+    body: JSON.stringify(tokens.map((t) => ({ to: t.token, title, body, sound: "default", channelId, priority: "high", data }))),
   });
   const result = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
   const dead = tokens.filter((_, i) => result.data?.[i]?.details?.error === "DeviceNotRegistered").map((t) => t.token);
@@ -133,11 +135,10 @@ Deno.serve(async (req) => {
     }
     if (payload.type !== "UPDATE" || !old_record) return json({ ok: true, skipped: true });
 
-    // Rider alerts: a new assignment, or an order becoming ready for pickup.
-    const riderAssigned = record.rider_id && record.rider_id !== old_record.rider_id;
-    const becameReady = record.rider_id && record.status === "ready" && old_record.status !== "ready";
-    if (riderAssigned || becameReady) {
-      await sendTo(db, record.rider_id!, riderAssigned ? "New delivery assigned" : "Order ready for pickup", `Order #${record.order_number} is ${riderAssigned ? "yours" : "packed and waiting at the store"}.`, { order_id: record.id, role: "rider" });
+    // Rider alerts: a new assignment (to accept in time), or an order becoming ready for pickup.
+    const alert = riderAlert(record, old_record);
+    if (alert && record.rider_id) {
+      await sendTo(db, record.rider_id, alert.title, alert.body, { order_id: record.id, role: "rider" }, alert.channelId);
     }
 
     if (old_record.status === record.status) return json({ ok: true, skipped: true });
