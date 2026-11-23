@@ -3,7 +3,9 @@
  * Once ordered is ordered (migration 0054): a customer cannot cancel an order. This only closes an
  * order whose online payment never completed at checkout (the payment sheet was cancelled or
  * failed), so its stock is free again at once; cancel_order refuses anything else with
- * ORDER_CANNOT_BE_CANCELLED.
+ * ORDER_CANNOT_BE_CANCELLED. The one exception (migration 0086): an order nobody accepted within
+ * the longer limit in Settings, which its customer may cancel with a full refund (reason
+ * "Not accepted in time"); cancel_order checks the time itself.
  *
  * Cashfree first: a payment that went through after all places the order instead (answers status
  * "placed"); one still waiting (UPI) refuses with PAYMENT_PENDING, so the customer never pays for
@@ -16,6 +18,10 @@ import { gatewayConfigs } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { type Db, processDueRefunds, settleCashfreeOrder } from "../_shared/payments.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
+
+/** The customer's reason for an order nobody accepted in time, and what the order then says. */
+const NOT_ACCEPTED = "Not accepted in time";
+const NOT_ACCEPTED_REASON = "Cancelled by you: the store did not accept it in time. Full refund.";
 
 Deno.serve(async (req) => {
   const options = handleOptions(req);
@@ -50,7 +56,7 @@ Deno.serve(async (req) => {
     const { data, error } = await db.rpc("cancel_order", {
       p_order_id: order_id,
       p_actor: user.id,
-      p_reason: reason === "Payment failed" ? "Payment failed" : "Payment cancelled",
+      p_reason: reason === "Payment failed" ? "Payment failed" : reason === NOT_ACCEPTED ? NOT_ACCEPTED_REASON : "Payment cancelled",
       p_by_customer: true,
     });
     if (error) throw new Error(error.message);
