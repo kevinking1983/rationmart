@@ -23,8 +23,10 @@ Cashfree when its keys are set), `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZO
 `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`, and for `ai-assist` (all optional):
 `OLLAMA_URL`, `OLLAMA_IMAGES`, `GEMINI_API_KEY`, `GEMINI_PRICES`, `ANTHROPIC_API_KEY`.
 
-Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order pay-dues payment-options add-person remove-person ai-assist` and
-`supabase functions deploy cashfree-webhook razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
+Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order pay-dues payment-options add-person remove-person ai-assist`
+and `supabase functions deploy cashfree-webhook razorpay-webhook send-sms notify-order payments-worker plan-two-day`. The second
+group is called by a gateway, Supabase Auth or the database and checks its own signature or key; `supabase/config.toml`
+turns the login (JWT) check off for exactly these six (`[functions.<name>] verify_jwt = false`), so no flag is needed.
 
 Order notifications: run this once in the SQL editor of each project. It stores both values in
 Supabase Vault, and the `orders_notify` trigger starts calling `notify-order`. Do not also add a

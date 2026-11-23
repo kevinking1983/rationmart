@@ -4,7 +4,7 @@
  * is queued (trigger refunds_kick) and every 5 minutes (pg_cron job ration-payments-worker),
  * both through pg_net with the settings from set_notify_config (migration 0008).
  * Sends due refunds to the gateway that took the money (Cashfree or Razorpay) and settles online
- * orders left unpaid. Deploy with --no-verify-jwt.
+ * orders left unpaid. verify_jwt = false in supabase/config.toml.
  */
 import { gatewayConfigs } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";

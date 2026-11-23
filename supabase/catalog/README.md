@@ -38,7 +38,10 @@ requires (shown under the photo on the product page):
   Facts (CC BY-SA).
 
 The lookup runs in GitHub Actions (workflow "Catalog photos") whenever product files change on
-`main`, or from the Actions tab on demand. It commits `images.json` and the regenerated seed.
+`main`, or from the Actions tab on demand. It proposes `images.json` and the regenerated seed as a
+pull request (branch `catalog-bot/photos`); CI tests it like any other change, and it reaches `main`
+only when someone merges it. The "Catalog auto photos" workflow does the same on
+`catalog-bot/auto-photos`.
 Products with no match show a placeholder.
 
 ### Broader automatic matches

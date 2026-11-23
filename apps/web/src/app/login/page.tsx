@@ -8,13 +8,15 @@ import { HumanCheck } from "@/components/auth/HumanCheck";
 import { Button, TextField } from "@/components/ui";
 import { launchApi } from "@/lib/api";
 import { env } from "@/lib/env";
+import { safeNextPath } from "@/lib/next-path";
 import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 
 function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get("next") ?? "/";
+  // Only a path on this website (never another site: an open redirect).
+  const next = safeNextPath(useSearchParams().get("next"));
   const status = useAuth((s) => s.status);
   const [phone, setPhone] = useState("");
   const [sent, setSent] = useState<string | null>(null);

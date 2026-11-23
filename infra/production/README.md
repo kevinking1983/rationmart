@@ -358,6 +358,11 @@ cannot order: every store shows offline to everyone but you.
    whether ordering is open. `npm run prod -- event-code close` stops sign-ups with the code.
 5. At launch, tick **Customers can order** again: stores show online and everyone can order.
 
+## When something breaks
+
+The go-live checklist and the playbooks (site down, payments failing, SMS failing, PC dead) are in
+[docs/production/go-live.md](../../docs/production/go-live.md).
+
 ## Every day
 
 | Do | Command |

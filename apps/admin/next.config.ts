@@ -1,6 +1,9 @@
 import path from "node:path";
 
 import type { NextConfig } from "next";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+
+import { imagePatterns, requireBuildSettings, securityHeaders } from "../../packages/shared/src/next-security";
 
 // A Console extension (src/extension/types.ts) is built in only when the build is asked for one:
 //   CONSOLE_EXTENSION=<folder>       its folder, relative to the code root and inside it (Turbopack
@@ -27,7 +30,10 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   ...(process.env.CONSOLE_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   cacheComponents: false,
-  images: { remotePatterns: [{ protocol: "https", hostname: "**" }, { protocol: "http", hostname: "127.0.0.1" }, { protocol: "http", hostname: "localhost" }] },
+  // Only known image hosts (this system's storage and the catalogue's photo sources), never any host.
+  images: { remotePatterns: imagePatterns(process.env) },
+  // Security headers on every page (packages/shared/src/next-security.ts).
+  headers: async () => [{ source: "/:path*", headers: securityHeaders() }],
   turbopack: {
     root: codeRoot,
     // With an extension, Tailwind also reads its folder (scripts/extension-css-source.mjs; loaders run last to first).
@@ -46,4 +52,10 @@ const nextConfig: NextConfig = {
   ...(extensionApi ? { rewrites: async () => [{ source: "/x-api/:path*", destination: `${extensionApi}/:path*` }] } : {}),
 };
 
-export default nextConfig;
+// A production build without its API address fails here instead of pointing at 127.0.0.1.
+const config = (phase: string): NextConfig => {
+  if (phase === PHASE_PRODUCTION_BUILD) requireBuildSettings("The Console", process.env);
+  return nextConfig;
+};
+
+export default config;

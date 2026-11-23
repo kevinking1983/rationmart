@@ -60,6 +60,12 @@ secret = "env(TURNSTILE_SECRET_KEY)"
 [auth.sms.test_otp]
 919999900001 = "123456"
 919999900002 = "123456"
+# 9999900003: the simulator's rider (infra/opensource/simulate-rider.mjs); 9999900004: the admin in
+# the Console's browser tests (tests/e2e/console.spec.ts); 9999900005: the rider in the apps' journey
+# tests (tests/apps/journeys.test.mjs).
+919999900003 = "123456"
+919999900004 = "123456"
+919999900005 = "123456"
 
 # The CLI only switches phone auth on when an SMS provider is enabled, so this block
 # exists purely to flip that switch for local development. The credentials are dummies:
@@ -78,6 +84,15 @@ enabled = true
 uri = "http://host.docker.internal:4010/hooks/send-sms"
 # Local-only hook secret; production hooks are configured in the Supabase dashboard.
 secrets = "v1,whsec_bW9ja19zZW5kX3Ntc19ob29rX3NlY3JldA=="
+
+# Two-step login for admins in the Business Console (0067), as production and the test system have it
+# (scripts/system/stack.mjs): authenticator apps (TOTP). Without it an admin cannot finish logging in.
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
 
 [storage]
 enabled = true
@@ -99,3 +114,25 @@ enabled = true
 [edge_runtime]
 enabled = true
 policy = "per_worker"
+
+# Functions called by a payment gateway, by Supabase Auth or by the database, not (only) by a person's
+# login: they check their own signature or key (webhook signature, the Send SMS hook secret, the
+# service key; plan-two-day also a staff login itself), so the gateway's JWT check is off for them. `supabase functions deploy` reads this,
+# so nobody has to remember --no-verify-jwt. Every other function keeps the check.
+[functions.razorpay-webhook]
+verify_jwt = false
+
+[functions.cashfree-webhook]
+verify_jwt = false
+
+[functions.send-sms]
+verify_jwt = false
+
+[functions.notify-order]
+verify_jwt = false
+
+[functions.payments-worker]
+verify_jwt = false
+
+[functions.plan-two-day]
+verify_jwt = false

@@ -3,7 +3,7 @@
  * payment success, failed and dropped, and refund status). Cashfree signs each delivery with the
  * account's secret key (CASHFREE_SECRET_KEY); there is no separate webhook secret. Payments and
  * refunds are recorded idempotently, and an event is recorded only after it was handled (see
- * handler.ts). Deploy with --no-verify-jwt since Cashfree cannot send a Supabase JWT.
+ * handler.ts). verify_jwt = false in supabase/config.toml, since Cashfree cannot send a Supabase JWT.
  */
 import { handleOptions, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";

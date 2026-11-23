@@ -3,7 +3,7 @@
  * payment.failed, refund.processed, refund.failed)
  * Verified with the webhook secret; idempotent on the X-Razorpay-Event-Id header. If handling an
  * event fails, the event is forgotten and a 500 returned, so Razorpay delivers it again.
- * Deploy with --no-verify-jwt since Razorpay cannot send a Supabase JWT.
+ * verify_jwt = false in supabase/config.toml, since Razorpay cannot send a Supabase JWT.
  */
 import { errorResponse, handleOptions, json } from "../_shared/http.ts";
 import { mapRazorpayMethod, razorpayConfigFromEnv, verifyWebhookSignature } from "../_shared/razorpay.ts";

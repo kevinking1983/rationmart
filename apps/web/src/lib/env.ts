@@ -1,9 +1,12 @@
 /** Public runtime configuration. NEXT_PUBLIC_* values are inlined at build time. */
 const strip = (v: string | undefined, fallback: string) => (v ?? fallback).replace(/\/$/, "");
+const devOnly = (fallback: string) => (process.env.NODE_ENV === "production" ? "" : fallback);
 
 export const env = {
-  supabaseUrl: strip(process.env.NEXT_PUBLIC_SUPABASE_URL, "http://127.0.0.1:54321"),
-  supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "local-dev-anon-key",
+  // Local defaults only in development: a production build without these fails (next.config.ts), it
+  // never quietly talks to 127.0.0.1.
+  supabaseUrl: strip(process.env.NEXT_PUBLIC_SUPABASE_URL, devOnly("http://127.0.0.1:54321")),
+  supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? devOnly("local-dev-anon-key"),
   /** Whether online payment is offered comes from the server (payment-options). "mock": the open-source stack's gateway. */
   paymentProvider: (process.env.NEXT_PUBLIC_PAYMENT_PROVIDER ?? "razorpay") as "razorpay" | "mock",
   mockGatewayUrl: strip(process.env.NEXT_PUBLIC_MOCK_GATEWAY_URL, "http://127.0.0.1:4010"),

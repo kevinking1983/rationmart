@@ -2,8 +2,9 @@ name: Catalog auto photos
 
 # Broader automatic photo matching for products the strict lookup missed: Open Food / Beauty /
 # Products Facts pack shots by full-text search, else a freely licensed Wikimedia Commons photo of
-# the item, credited as a representative photo. Commits auto-photos.json and the seed to main, then
-# publishes contact sheets of every match to the photo-review branch so wrong ones can be listed in
+# the item, credited as a representative photo. Proposes auto-photos.json and the seed as a pull
+# request (branch catalog-bot/auto-photos) that CI tests before anyone merges it, then publishes
+# contact sheets of every match to the photo-review branch so wrong ones can be listed in
 # photo-rejects.json (which re-runs this workflow and tries the next candidate).
 on:
   workflow_dispatch:
@@ -20,6 +21,8 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write
 
 concurrency:
   group: catalog-photos
@@ -27,6 +30,8 @@ concurrency:
 
 jobs:
   auto-photos:
+    # A merged pull request of this bot changes files this workflow watches: no new run for it.
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 130
     steps:
@@ -43,21 +48,27 @@ jobs:
           node scripts/catalog/build-seed.mjs
           node scripts/photos/import-links.mjs --template
           node scripts/catalog/image-tracker.mjs
-      - name: Commit results
+      - name: Propose the results as a pull request
+        # Never straight into main: the photos and the regenerated seed go to their own branch and a
+        # pull request, which CI tests like any other change before a person merges it. A pull request
+        # opened with this workflow's token starts no workflows by itself, so CI is started on the
+        # branch explicitly (workflow_dispatch is the one event that token may start).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: catalog-bot/auto-photos
         run: |
           git config user.name "ration-catalog-bot"
           git config user.email "actions@users.noreply.github.com"
+          git checkout -B "$BRANCH"
           git add supabase/catalog/auto-photos.json supabase/catalog/photo-links.csv supabase/seeds/catalog.sql supabase/catalog/image-tracker.csv supabase/catalog/family-classification.csv supabase/catalog/IMAGE_COVERAGE.md
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Catalog: automatic photo matches and regenerated seed"
-          for i in 1 2 3; do
-            if git pull --rebase origin main && git push origin HEAD:main; then
-              git push origin HEAD:app HEAD:web || echo "app/web have other commits; not updated"
-              exit 0
-            fi
-            sleep 5
-          done
-          exit 1
+          git commit -m "Catalog: automatic photo matches and regenerated seed [catalog bot]"
+          git push -f origin "$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number')" ]; then
+            gh pr create --base main --head "$BRANCH" --title "Catalog: automatic photo matches and regenerated seed [catalog bot]" \
+              --body "Automatic photo matches (pack shots and representative photos) and the regenerated catalog seed; the contact sheets for checking them are on the photo-review branch. Opened by the $GITHUB_WORKFLOW workflow (run $GITHUB_RUN_ID). CI checks the seed and the image tracker; merge when it is green. A later run replaces this branch with its newer results."
+          fi
+          gh workflow run ci.yml --ref "$BRANCH"
       - name: Contact sheets for review
         run: |
           pip install --quiet pillow

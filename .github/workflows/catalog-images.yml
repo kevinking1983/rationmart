@@ -1,8 +1,9 @@
 name: Catalog photos
 
 # Looks up openly licensed product photos (Wikimedia Commons, Open Food/Beauty/Products Facts)
-# for the catalog, takes the links pasted into supabase/catalog/photo-links.csv, and commits
-# images.json, image-overrides.json and the regenerated seed to main.
+# for the catalog, takes the links pasted into supabase/catalog/photo-links.csv, and proposes
+# images.json, image-overrides.json and the regenerated seed as a pull request (branch
+# catalog-bot/photos) that CI tests before anyone merges it.
 # Needs open internet, which is why it runs here rather than on a developer machine.
 on:
   workflow_dispatch:
@@ -22,6 +23,8 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+  actions: write
 
 concurrency:
   group: catalog-photos
@@ -29,6 +32,8 @@ concurrency:
 
 jobs:
   photos:
+    # A merged pull request of this bot changes files this workflow watches: no new run for it.
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 130
     steps:
@@ -48,19 +53,24 @@ jobs:
         run: |
           node scripts/catalog/build-seed.mjs
           node scripts/catalog/image-tracker.mjs
-      - name: Commit results
+      - name: Propose the results as a pull request
+        # Never straight into main: the photos and the regenerated seed go to their own branch and a
+        # pull request, which CI tests like any other change before a person merges it. A pull request
+        # opened with this workflow's token starts no workflows by itself, so CI is started on the
+        # branch explicitly (workflow_dispatch is the one event that token may start).
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: catalog-bot/photos
         run: |
           git config user.name "ration-catalog-bot"
           git config user.email "actions@users.noreply.github.com"
+          git checkout -B "$BRANCH"
           git add supabase/catalog/images.json supabase/catalog/image-overrides.json supabase/catalog/photo-links.csv supabase/seeds/catalog.sql supabase/catalog/image-tracker.csv supabase/catalog/family-classification.csv supabase/catalog/IMAGE_COVERAGE.md
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Catalog: licensed product photos and regenerated seed"
-          for i in 1 2 3; do
-            if git pull --rebase origin main && git push origin HEAD:main; then
-              # Keep the app and web branches on the same commit when they have not moved on.
-              git push origin HEAD:app HEAD:web || echo "app/web have other commits; not updated"
-              exit 0
-            fi
-            sleep 5
-          done
-          exit 1
+          git commit -m "Catalog: licensed product photos and regenerated seed [catalog bot]"
+          git push -f origin "$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number')" ]; then
+            gh pr create --base main --head "$BRANCH" --title "Catalog: licensed product photos and regenerated seed [catalog bot]" \
+              --body "Openly licensed product photos, links from photo-links.csv and the regenerated catalog seed. Opened by the $GITHUB_WORKFLOW workflow (run $GITHUB_RUN_ID). CI checks the seed and the image tracker; merge when it is green. A later run replaces this branch with its newer results."
+          fi
+          gh workflow run ci.yml --ref "$BRANCH"

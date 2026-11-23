@@ -23,10 +23,37 @@ jobs:
       - run: npm run lint -w @ration/rider
       - run: npm run lint -w @ration/web
       - run: npm run lint -w @ration/admin
+      # A production build needs its API address and key (it fails without them rather than point at
+      # a computer): CI builds against the local stack's address.
       - run: npm run build -w @ration/web
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-build-anon-key
       - run: npm run build -w @ration/admin
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-build-anon-key
+
+  expo:
+    name: Expo apps (expo-doctor)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The Expo SDK's own health check: package versions that match the SDK, config schema, duplicate
+      # native modules, React Native Directory metadata. Pinned so a new release cannot fail CI by itself.
+      - name: Customer app
+        working-directory: apps/mobile
+        run: npx --yes expo-doctor@1.21.8
+      - name: Delivery app
+        working-directory: apps/rider
+        run: npx --yes expo-doctor@1.21.8
 
   functions:
     name: Edge functions
@@ -67,7 +94,8 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgis/postgis:16-3.4
+        # Postgres 17 with PostGIS, as production runs (supabase/config.toml, [db] major_version).
+        image: postgis/postgis:17-3.5
         env:
           POSTGRES_PASSWORD: postgres
         ports: ["5432:5432"]
@@ -187,7 +215,7 @@ jobs:
     name: End-to-end on the open-source stack
     # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.58 cannot install a browser on yet.
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -220,13 +248,26 @@ jobs:
           curl -sf http://127.0.0.1:3000/terms >/dev/null
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-      - name: Run end-to-end tests
+      - name: Build and start the Console
+        run: |
+          npm run build -w @ration/admin
+          (cd apps/admin && nohup npx next start -p 3001 > ../../.console.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3001/login >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:3001/login >/dev/null
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Run end-to-end tests (website and Console)
         run: npx playwright test
+      # The apps' key journeys through the same shared API calls their screens make (tests/apps).
+      - name: Customer and delivery app journeys
+        if: ${{ !cancelled() }}
+        run: node --experimental-transform-types --test tests/apps/journeys.test.mjs
       - name: Show service logs on failure
         if: failure()
         run: |
           echo "== edge functions =="; tail -n 100 .oss-functions.log || true
           echo "== website =="; tail -n 60 .web.log || true
+          echo "== console =="; tail -n 60 .console.log || true
           echo "== mock gateway =="; docker logs ration-mock-gateway --tail 60 || true
           echo "== supabase auth =="; docker logs supabase_auth_ration --tail 80 2>&1 || true
           echo "== supabase edge runtime =="; docker logs supabase_edge_runtime_ration --tail 80 2>&1 || true
@@ -241,4 +282,5 @@ jobs:
             playwright-report
             .oss-functions.log
             .web.log
+            .console.log
           if-no-files-found: ignore

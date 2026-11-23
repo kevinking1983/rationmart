@@ -77,7 +77,8 @@ export const addToCart = async (page: Page, productName: string, quantity = 1) =
   for (let i = 1; i < quantity; i++) await page.getByRole("article").filter({ hasText: productName }).first().getByRole("button", { name: "Add one" }).click();
 };
 
-const ossEnv = (): Record<string, string> => {
+/** Keys of the running open-source stack (written by npm run oss:start). */
+export const ossEnv = (): Record<string, string> => {
   const file = path.resolve(__dirname, "../..", ".oss.env");
   if (!fs.existsSync(file)) throw new Error(".oss.env missing: run npm run oss:start first");
   return Object.fromEntries(fs.readFileSync(file, "utf8").split(/\r?\n/).filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));

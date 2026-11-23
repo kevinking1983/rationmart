@@ -1,7 +1,7 @@
 /**
  * Supabase Auth "Send SMS" hook backed by MSG91.
  * Configure in Dashboard > Authentication > Hooks > Send SMS with this function's URL and
- * the hook secret (SEND_SMS_HOOK_SECRET). Deploy with --no-verify-jwt.
+ * the hook secret (SEND_SMS_HOOK_SECRET). verify_jwt = false in supabase/config.toml.
  * Payload: { user: { phone }, sms: { otp } }
  *
  * SMS_SENDING=off (before MSG91 is set up): nothing is sent. People with a fixed login code log in

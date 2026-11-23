@@ -10,7 +10,7 @@
  *
  * Reads the slot through two_day_plan_input (pins, weights and drops only) and saves through
  * two_day_plan_save, which checks the hard limits again. Travel: OSRM (OSRM_URL) or the straight
- * line (travel.ts). Deploy with --no-verify-jwt (it checks the caller itself).
+ * line (travel.ts). It checks the caller itself: verify_jwt = false in supabase/config.toml.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 

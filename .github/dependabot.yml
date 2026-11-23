@@ -1,0 +1,63 @@
+# Monthly dependency updates, each proposed as a pull request that CI tests like any other change.
+#   Safe (patch and minor): one grouped pull request per ecosystem; merge it when CI is green.
+#   Risky (major): grouped into their own pull request for a person to review and test first.
+# Expo and React Native packages move with the Expo SDK and must be upgraded together with
+# `npx expo install expo@<next SDK> -- --fix` in apps/mobile and apps/rider (the Expo SDK upgrade), so only
+# their patch releases come from here.
+# Security fixes can come as soon as they are published: switch on "Dependabot security updates"
+# in the repository's Settings, Code security (a one-time step).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    commit-message:
+      prefix: "Deps"
+    groups:
+      safe:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      major:
+        patterns: ["*"]
+        update-types: [major]
+    ignore:
+      - dependency-name: "expo"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "expo-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@expo/*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "eslint-config-expo"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-native-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@react-native-async-storage/async-storage"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@shopify/flash-list"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@maplibre/maplibre-react-native"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # React must match react-native's renderer in the apps and Next.js's in the website and Console.
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    labels: [dependencies]
+    commit-message:
+      prefix: "CI"
+    groups:
+      actions:
+        patterns: ["*"]
+

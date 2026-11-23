@@ -5,6 +5,9 @@ editor (it runs as the database owner). Never paste the service role key, databa
 Razorpay key secret or webhook secret into chat, tickets or code; they go into Supabase Edge
 Function secrets only.
 
+Going live, and what to do when the site is down, payments fail, login codes do not arrive or the PC
+dies: [docs/production/go-live.md](production/go-live.md).
+
 ## 1. Company details, registrations and contacts
 
 The website (About, Contact, Terms, footer) and the app (Help, legal pages) read these from the
@@ -75,8 +78,9 @@ A registration that changes (new GSTIN after a move, renewed FSSAI licence) gets
    ```sql
    select public.set_notify_config('https://<project-ref>.supabase.co/functions/v1', '<service role key>');
    ```
-3. Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order pay-dues add-person remove-person ai-assist` and
-   `supabase functions deploy razorpay-webhook send-sms notify-order payments-worker --no-verify-jwt`.
+3. Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order pay-dues payment-options add-person remove-person ai-assist` and
+   `supabase functions deploy cashfree-webhook razorpay-webhook send-sms notify-order payments-worker plan-two-day` (their login check is
+   off in `supabase/config.toml`, so no `--no-verify-jwt` flag is needed).
 4. Check the jobs: `select jobname, schedule, active from cron.job;` (expect `ration-payments-worker`,
    `ration-expire-unpaid`, `ration-housekeeping`).
 5. Refunds that failed six times need a person:

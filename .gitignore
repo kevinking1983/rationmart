@@ -63,6 +63,7 @@ photo-picker/
 test-results/
 playwright-report/
 .web.log
+.console.log
 
 # python bytecode
 __pycache__/

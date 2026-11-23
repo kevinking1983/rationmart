@@ -8,7 +8,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "doctor": "npx --yes expo-doctor@1.21.8"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
@@ -54,5 +55,12 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "^58.0.4",
     "typescript": "~6.0.3"
+  },
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "listUnknownPackages": false
+      }
+    }
   }
 }
