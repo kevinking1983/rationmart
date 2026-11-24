@@ -25,7 +25,7 @@ Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Leafy vegetables,spinach;
 Grocery & Kitchen,Vegetables & Fruits,Fresh Vegetables,Other vegetables,drumstick; raw banana; raw papaya; yam; colocasia; tindora; knol-khol,Generic,0,,Loose fresh,,6,6,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Fruits,Apple,Kashmiri; Fuji; Granny Smith,Generic,0,,Loose fresh,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Fruits,Banana,Robusta; Yelakki; Nendran,Generic,0,,Loose fresh,,3,2,1
-Grocery & Kitchen,Vegetables & Fruits,Fresh Fruits,Grapes,green seedless; black seedless; red globe,Generic,0,,Loose fresh,,3,3,0
+Grocery & Kitchen,Vegetables & Fruits,Fresh Fruits,Grapes,green seedless; black seedless; red globe,Generic,0,,Loose fresh,,3,2,1
 Grocery & Kitchen,Vegetables & Fruits,Fresh Fruits,Mango,Banganapalli; Alphonso; Kesar,Generic,0,,"Loose fresh, seasonal",,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Fruits,Orange/mandarin,Nagpur; Kinnow; imported navel,Generic,0,,Loose fresh,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Fresh Fruits,Sweet lime/mosambi,regular; premium grade,Generic,0,,Loose fresh,,3,3,0
@@ -44,7 +44,7 @@ Grocery & Kitchen,Vegetables & Fruits,Exotics,Avocado,Hass; green-skinned,Generi
 Grocery & Kitchen,Vegetables & Fruits,Exotics,Kiwi,green; golden,Generic,0,,Fresh by piece,,2,1,1
 Grocery & Kitchen,Vegetables & Fruits,Exotics,Dragon fruit,white flesh; red flesh,Generic,0,,Fresh by piece,,2,2,0
 Grocery & Kitchen,Vegetables & Fruits,Exotics,Berries,strawberry; blueberry; blackberry,Generic,0,,Fresh punnets,,3,3,0
-Grocery & Kitchen,Vegetables & Fruits,Exotics,Imported grapes,green seedless; red seedless,Generic,0,,Fresh punnets,,2,1,1
+Grocery & Kitchen,Vegetables & Fruits,Exotics,Imported grapes,green seedless; red seedless,Generic,0,,Fresh punnets,,2,0,2
 Grocery & Kitchen,Vegetables & Fruits,Exotics,Stone fruits,peach; plum; nectarine,Generic,0,,Fresh by weight,,3,2,1
 Grocery & Kitchen,Vegetables & Fruits,Exotics,Imported fruit,cherries; passion fruit; persimmon,Generic,0,,Fresh packs,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Exotics,Exotic vegetables,broccoli; zucchini; asparagus,Generic,0,,Fresh by weight,,3,3,0
@@ -82,7 +82,7 @@ Grocery & Kitchen,Vegetables & Fruits,Seasonal,Festival produce,sugarcane; fresh
 Grocery & Kitchen,Vegetables & Fruits,Seasonal,Seasonal regional fruits,litchi; ber; wood apple,Generic,0,,Loose seasonal,,3,3,0
 Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen peas,plain; tender,Branded + unbranded,3,Safal; Sumeru; McCain,Unbranded food-grade frozen packs if verified,,4,3,1
 Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen sweet corn,kernels; on cob,Branded + unbranded,2,Safal; Sumeru,Unbranded frozen packs if verified,,5,2,3
-Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen mixed vegetables,classic mix; stir-fry mix,Branded + unbranded,2,Safal; Sumeru,Unbranded frozen packs if verified,,5,4,1
+Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen mixed vegetables,classic mix; stir-fry mix,Branded + unbranded,2,Safal; Sumeru,Unbranded frozen packs if verified,,5,2,3
 Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen beans/carrot,cut beans; diced carrot,Branded + unbranded,2,Safal; Sumeru,Unbranded frozen packs if verified,,4,2,2
 Grocery & Kitchen,Vegetables & Fruits,Frozen Veg,Frozen spinach/broccoli,leaf spinach; florets,Branded + unbranded,2,Sumeru; Safal,Unbranded frozen packs if verified,,4,2,2
 Grocery & Kitchen,"Atta, Rice & Dal",Atta,Whole wheat atta,regular; chakki; multigrain,Branded + unbranded,7,Aashirvaad; Pillsbury; Fortune; Patanjali; Annapurna; Nature Fresh; Organic Tattva,Loose chakki-milled whole wheat,,8,5,3
@@ -95,13 +95,13 @@ Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Pon ni/Ponni,raw; boiled,Branded
 Grocery & Kitchen,"Atta, Rice & Dal",Local Rice,Local premium rice,Telangana fine rice; daily-use white rice,Unbranded only,0,,Loose graded local rice,,2,2,0
 Grocery & Kitchen,"Atta, Rice & Dal",Rice,Basmati,classic; everyday; 1121,Branded + unbranded,7,India Gate; Daawat; Lal Qilla; Kohinoor; Fortune; Tilda; Patanjali,Loose graded basmati,,2,2,0
 Grocery & Kitchen,"Atta, Rice & Dal",Rice,Brown rice,basmati; non-basmati,Branded + unbranded,4,India Gate; Daawat; 24 Mantra Organic; bb Royal,Loose brown rice,,7,6,1
-Grocery & Kitchen,"Atta, Rice & Dal",Rice,Rice for idli/dosa,idli rice; parboiled,Branded + unbranded,2,Double Horse; bb Royal,Loose idli rice,,4,2,2
+Grocery & Kitchen,"Atta, Rice & Dal",Rice,Rice for idli/dosa,idli rice; parboiled,Branded + unbranded,2,Double Horse; bb Royal,Loose idli rice,,4,1,3
 Grocery & Kitchen,"Atta, Rice & Dal",Rice,Red/black rice,red matta; black rice,Branded + unbranded,2,24 Mantra Organic; Organic Tattva,Loose specialty rice,Yes,4,2,2
 Grocery & Kitchen,"Atta, Rice & Dal",Dal,Toor/arhar dal,regular; premium,Branded + unbranded,5,Tata Sampann; Fortune; 24 Mantra Organic; Organic Tattva; bb Royal,Loose toor dal by grade,,4,3,1
 Grocery & Kitchen,"Atta, Rice & Dal",Dal,Moong dal,split yellow; split green; whole green,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose moong,,4,3,1
 Grocery & Kitchen,"Atta, Rice & Dal",Dal,Masoor dal,split red; whole,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose masoor,,4,2,2
 Grocery & Kitchen,"Atta, Rice & Dal",Dal,Urad dal,split white; whole black; split black,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose urad,,5,2,3
-Grocery & Kitchen,"Atta, Rice & Dal",Dal,Chana dal,split Bengal gram,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose chana dal,,3,2,1
+Grocery & Kitchen,"Atta, Rice & Dal",Dal,Chana dal,split Bengal gram,Branded + unbranded,4,Tata Sampann; Fortune; Organic Tattva; bb Royal,Loose chana dal,,3,1,2
 Grocery & Kitchen,"Atta, Rice & Dal",Dal,Other pulses,horse gram; cowpea; moth beans,Branded + unbranded,1,24 Mantra Organic,Loose pulses,,3,0,3
 Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Besan,regular; coarse,Branded + unbranded,5,Fortune; Aashirvaad; Rajdhani; 24 Mantra Organic; Patanjali,Loose gram flour,,4,2,2
 Grocery & Kitchen,"Atta, Rice & Dal","Besan, Sooji & Maida",Sooji/rava,fine; coarse; roasted,Branded + unbranded,5,Aashirvaad; Fortune; Bambino; MTR; Double Horse,Loose semolina,,5,1,4
@@ -112,23 +112,23 @@ Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Rajma,chitra; red; 
 Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Kabuli chana,small; bold/large,Branded + unbranded,4,Tata Sampann; Fortune; 24 Mantra Organic; bb Royal,Loose kabuli chana,,4,1,3
 Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Kala chana,regular; bold,Branded + unbranded,3,Tata Sampann; Fortune; Organic Tattva,Loose brown chickpea,,2,1,1
 Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Lobia/black-eyed peas,regular,Branded + unbranded,2,24 Mantra Organic; bb Royal,Loose cowpea,Yes,2,0,2
-Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",White peas,whole; split,Branded + unbranded,1,bb Royal,Loose dried peas,,3,2,1
+Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",White peas,whole; split,Branded + unbranded,1,bb Royal,Loose dried peas,,3,1,2
 Grocery & Kitchen,"Atta, Rice & Dal","Rajma, Chole & Others",Soya chunks,mini; regular; granules,Branded + unbranded,3,Nutrela; Fortune; Patanjali,Loose food-grade soya chunks where traceable,,5,4,1
-Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Millets,ragi; jowar; bajra,Branded + unbranded,4,Manna; 24 Mantra Organic; Tata Soulfull; Organic Tattva,Loose millet grain,Yes,10,6,4
+Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Millets,ragi; jowar; bajra,Branded + unbranded,4,Manna; 24 Mantra Organic; Tata Soulfull; Organic Tattva,Loose millet grain,Yes,10,5,5
 Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Millet flours,ragi; jowar; bajra,Branded + unbranded,3,Manna; 24 Mantra Organic; Organic Tattva,Fresh-milled loose flour,,0,0,0
 Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Other flour,makki; kuttu; singhara,Branded + unbranded,3,Rajdhani; 24 Mantra Organic; Patanjali,Loose specialty flour,,3,2,1
 Grocery & Kitchen,"Atta, Rice & Dal",Millet & Other Flours,Multimillet mix,mixed grain; dosa/idli mix,Branded + unbranded,3,Manna; Tata Soulfull; Slurrp Farm,Fresh-milled millet blends,,4,1,3
 Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic wheat flour,whole wheat; multigrain,Branded + unbranded,4,24 Mantra Organic; Organic Tattva; Natureland Organics; Phalada Pure & Sure,Certified organic loose/repacked only,Yes,3,0,3
 Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic rice,sona masoori; brown; basmati,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk rice,Yes,4,3,1
-Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic pulses,toor; moong; chana,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk pulses,Yes,4,3,1
+Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic pulses,toor; moong; chana,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk pulses,Yes,4,2,2
 Grocery & Kitchen,"Atta, Rice & Dal",Organics,Organic grains/millets,ragi; jowar; quinoa,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Natureland Organics,Certified organic bulk grain,Yes,5,3,2
 Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Poha/flattened rice,thin; medium; thick,Branded + unbranded,4,Tata Sampann; 24 Mantra Organic; bb Royal; Double Horse,Loose graded poha,Yes,5,2,3
 Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Daliya/broken wheat,fine; coarse,Branded + unbranded,4,Tata Sampann; Rajdhani; Manna; 24 Mantra Organic,Loose daliya,,4,1,3
-Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Sabudana,small; medium/large,Branded + unbranded,3,Rajdhani; Tata Sampann; 24 Mantra Organic,Loose tapioca pearls,,4,2,2
+Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Sabudana,small; medium/large,Branded + unbranded,3,Rajdhani; Tata Sampann; 24 Mantra Organic,Loose tapioca pearls,,4,1,3
 Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Puffed rice/murmura,plain; premium,Branded + unbranded,1,Haldiram's,Loose murmura,,2,1,1
 Grocery & Kitchen,"Atta, Rice & Dal","Poha, Daliya & Others",Rice flakes/millet flakes,red poha; ragi flakes,Branded + unbranded,3,Manna; 24 Mantra Organic; Double Horse,Loose graded flakes,Yes,4,0,4
-Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sabja/basil seeds,regular,Branded + unbranded,2,Organic Tattva; 24 Mantra Organic,Loose cleaned sabja,Yes,3,1,2
-Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sattu,roasted gram; multigrain,Branded + unbranded,3,Rajdhani; Patanjali; 24 Mantra Organic,Loose roasted-gram flour,,4,3,1
+Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sabja/basil seeds,regular,Branded + unbranded,2,Organic Tattva; 24 Mantra Organic,Loose cleaned sabja,Yes,3,0,3
+Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Sattu,roasted gram; multigrain,Branded + unbranded,3,Rajdhani; Patanjali; 24 Mantra Organic,Loose roasted-gram flour,,4,2,2
 Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Ragi/jowar drinks base,malted mix; plain flour,Branded + unbranded,3,Manna; Slurrp Farm; Tata Soulfull,Loose flour,,3,0,3
 Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Roasted chana,whole; split,Branded + unbranded,1,Haldiram's,Loose roasted gram,,2,1,1
 Grocery & Kitchen,"Atta, Rice & Dal",Summer Specials,Jaggery for summer drinks,powder; block,Branded + unbranded,3,24 Mantra Organic; Organic Tattva; Dhampur Green,Loose jaggery,Yes,2,0,2
@@ -304,8 +304,8 @@ Grocery & Kitchen,Kitchenware & Appliances,Kitchen Appliances,Other appliances,t
 Grocery & Kitchen,Kitchenware & Appliances,Tissues & Disposables,Tissues,facial; kitchen roll; napkins,Branded + unbranded,5,Origami; Premier; Selpak; Kleenex; Scott,Generic paper tissues,Yes,2,0,2
 Grocery & Kitchen,Kitchenware & Appliances,Tissues & Disposables,Disposables,paper plates; cups; bowls,Branded + unbranded,3,CHUK; Ecoware; Dinearth,Generic food-contact-safe disposables,Yes,2,0,2
 Grocery & Kitchen,Kitchenware & Appliances,Tissues & Disposables,Wraps,aluminium foil; cling wrap; baking paper,Branded + unbranded,2,Freshwrapp; Oddy,Food-grade nonbranded rolls,Yes,2,0,2
-Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Potato chips,salted; masala; cream/onion,Branded + unbranded,6,Lay's; Bingo!; Balaji Wafers; Uncle Chipps; Haldiram's; Too Yumm!,"Local fried potato wafers, hygienically packed",,7,5,2
-Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Banana/tapioca chips,salted; chilli; Kerala-style,Branded + unbranded,3,Haldiram's; A1 Chips; Beyond Snack,Local banana/tapioca chips,,5,3,2
+Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Potato chips,salted; masala; cream/onion,Branded + unbranded,6,Lay's; Bingo!; Balaji Wafers; Uncle Chipps; Haldiram's; Too Yumm!,"Local fried potato wafers, hygienically packed",,7,4,3
+Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Banana/tapioca chips,salted; chilli; Kerala-style,Branded + unbranded,3,Haldiram's; A1 Chips; Beyond Snack,Local banana/tapioca chips,,5,2,3
 Snacks & Drinks,Chips & Namkeen,Chips & Wafers,Corn/rice snacks,puffed; extruded,Branded + unbranded,4,Kurkure; Bingo!; Balaji; Cheetos,Locally made packaged extruded snacks,,2,0,2
 Snacks & Drinks,Chips & Namkeen,Bhujia & Mixtures,Bhujia,aloo; bikaneri; sev,Branded + unbranded,6,Haldiram's; Bikaji; Bikanervala; Balaji; Aakash; Gopal,Loose namkeen from labelled local processors,,4,4,0
 Snacks & Drinks,Chips & Namkeen,Bhujia & Mixtures,Mixture,Bombay; South Indian; Navratan,Branded + unbranded,5,Haldiram's; Bikaji; Balaji; Aakash; Haldiram's Nagpur,"Local namkeen mixture, packaged",,5,3,2
@@ -317,7 +317,7 @@ Snacks & Drinks,Chips & Namkeen,Nachos,Nacho kits,chips with salsa/cheese dip,Br
 Snacks & Drinks,Chips & Namkeen,Healthy Snacks,Roasted snack,makhana; chana; peanuts,Branded + unbranded,6,Farmley; Happilo; Saffola; Too Yumm!; Open Secret; RiteBite,Loose roasted makhana/chana from verified processor,,5,3,2
 Snacks & Drinks,Chips & Namkeen,Healthy Snacks,Protein/millet snack,protein chips; millet puffs,Branded + unbranded,4,RiteBite Max Protein; Tata Soulfull; Slurrp Farm; The Whole Truth,Local packaged millet snacks,,4,0,4
 Snacks & Drinks,Chips & Namkeen,Healthy Snacks,Seed/nut snacks,trail mix; seed mix,Branded + unbranded,4,Farmley; Yoga Bar; True Elements; Happilo,Locally blended traceable mixes,,4,2,2
-Snacks & Drinks,Chips & Namkeen,Popcorn,Ready-to-eat popcorn,salted; cheese; caramel,Branded + unbranded,4,4700BC; ACT II; Popcorn & Company; Too Yumm!,Local fresh popcorn in sealed packs,,5,3,2
+Snacks & Drinks,Chips & Namkeen,Popcorn,Ready-to-eat popcorn,salted; cheese; caramel,Branded + unbranded,4,4700BC; ACT II; Popcorn & Company; Too Yumm!,Local fresh popcorn in sealed packs,,5,2,3
 Snacks & Drinks,Chips & Namkeen,Popcorn,Microwave popcorn,butter; classic salted,Branded only,3,ACT II; 4700BC; Popcorn & Company,,,2,1,1
 Snacks & Drinks,Chips & Namkeen,Popcorn,Popcorn kernels,regular; mushroom kernels,Branded + unbranded,2,ACT II; Urban Platter,Loose food-grade popcorn maize,,4,2,2
 Snacks & Drinks,Chips & Namkeen,Papad & Fryums,Papad,urad; moong; rice,Branded + unbranded,5,Lijjat; Haldiram's; Mother's Recipe; Priya; MTR,"Local handmade papad, properly labelled",,5,3,2
@@ -591,14 +591,14 @@ Household Essentials,Cleaners & Repellents,Detergent Powder & Bars,Detergent pow
 Household Essentials,Cleaners & Repellents,Detergent Powder & Bars,Detergent bars,laundry; multipurpose,Branded + unbranded,6,Rin; Tide; Wheel; Ghadi; Nirma; Surf Excel,Compliant local laundry bars,Yes,2,1,1
 Household Essentials,Cleaners & Repellents,Liquid Detergents,Liquid laundry,front-load; top-load,Branded + unbranded,5,Surf Excel Matic; Ariel Matic; Tide Matic; IFB Essentials; Bosch,Identified local compliant detergent manufacturer,Yes,4,1,3
 Household Essentials,Cleaners & Repellents,Liquid Detergents,Gentle/fabric wash,delicate; baby garment; wool,Branded + unbranded,5,Godrej Ezee; Genteel; Surf Excel; Chicco; Himalaya,Identified local gentle wash manufacturer,Yes,5,0,5
-Household Essentials,Cleaners & Repellents,Laundry Additives,Fabric conditioner,floral; gentle,Branded + unbranded,4,Comfort; Downy; Softouch; Godrej,Local labelled softener,Yes,4,2,2
+Household Essentials,Cleaners & Repellents,Laundry Additives,Fabric conditioner,floral; gentle,Branded + unbranded,4,Comfort; Downy; Softouch; Godrej,Local labelled softener,Yes,4,1,3
 Household Essentials,Cleaners & Repellents,Laundry Additives,Stain removers/whiteners,stain powder; oxygen bleach,Branded + unbranded,4,Vanish; Rin; Surf Excel; Ujala,No anonymous chemical formulations,Yes,2,1,1
 Household Essentials,Cleaners & Repellents,Laundry Additives,Fabric blue/starch,liquid blue; starch,Branded + unbranded,2,Ujala; Revive,Local manufacturer-labelled laundry starch,Yes,4,2,2
 Household Essentials,Cleaners & Repellents,Dishwashing Gels & Bars,Dishwash bars,lemon; regular,Branded + unbranded,5,Vim; Pril; Exo; Xpert; Giffy,Labelled local dishwash bars,Yes,4,0,4
 Household Essentials,Cleaners & Repellents,Dishwashing Gels & Bars,Dishwash liquids,lemon; antibacterial-positioned; concentrated,Branded + unbranded,6,Vim; Pril; Exo; Giffy; Cif; Godrej,Labelled local dishwash gel,,0,0,0
 Household Essentials,Cleaners & Repellents,Dishwashing Gels & Bars,Dishwasher detergents,powder; tablet; rinse aid,Branded + unbranded,4,Finish; IFB Essentials; Bosch; Fortune,No anonymous machine chemicals,Yes,2,1,1
 Household Essentials,Cleaners & Repellents,Dishwashing Accessories,Scrub pads/sponges,regular; non-scratch,Branded + unbranded,5,Scotch-Brite; Gala; Cello; Vileda; Kleeno,"Generic scrubbing pads, material disclosed",Yes,3,2,1
-Household Essentials,Cleaners & Repellents,Dishwashing Accessories,Bottle brushes,regular; baby-bottle,Branded + unbranded,4,Pigeon; Chicco; LuvLap; Scotch-Brite,Generic bottle brushes,Yes,4,2,2
+Household Essentials,Cleaners & Repellents,Dishwashing Accessories,Bottle brushes,regular; baby-bottle,Branded + unbranded,4,Pigeon; Chicco; LuvLap; Scotch-Brite,Generic bottle brushes,Yes,4,0,4
 Household Essentials,Cleaners & Repellents,Dishwashing Accessories,Dishcloths,microfiber; cotton,Branded + unbranded,3,Scotch-Brite; Gala; Cello,Generic kitchen cloths,Yes,3,1,2
 Household Essentials,Cleaners & Repellents,Toilet Cleaners,Toilet cleaner liquid,regular; power; disinfectant,Branded + unbranded,4,Harpic; Domex; Lizol; Sanifresh,Manufacturer-labelled local toilet cleaner,Yes,2,0,2
 Household Essentials,Cleaners & Repellents,Toilet Cleaners,Toilet blocks/fresheners,rim block; cistern block,Branded + unbranded,3,Harpic; Domex; Air Wick,No anonymous chemical blocks,Yes,2,0,2
