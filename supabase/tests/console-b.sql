@@ -308,7 +308,7 @@ begin
   -- Reviews
   perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claims', '', true);
-  v_o := (select o.id from public.orders o where o.user_id = v_user order by created_at desc limit 1);
+  v_o := (select o.id from public.orders o where o.user_id = v_user and o.status = 'placed' order by created_at desc limit 1);
   perform public.advance_order(v_o, 'delivered', null, null);
   insert into public.product_reviews (product_id, user_id, order_id, rating, body)
   select oi.product_id, v_user, v_o, 4, 'Good' from public.order_items oi where oi.order_id = v_o limit 1 returning id into v_id;

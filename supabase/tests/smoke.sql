@@ -253,6 +253,9 @@ begin
       if sqlerrm not like 'FORBIDDEN%' then raise; end if;
     end;
     perform set_config('request.jwt.claim.sub', v_admin::text, true);
+    -- The items are checked first (0088: an unchecked order cannot leave the store).
+    insert into public.order_item_checks (order_item_id, order_id, checked, cold_bag)
+    select id, order_id, quantity, true from public.order_items where order_id = v_o and quantity > 0;
     perform public.staff_advance_order(v_o, 'delivered', null);
     perform set_config('request.jwt.claim.sub', '', true);
     begin

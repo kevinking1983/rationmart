@@ -163,7 +163,7 @@ begin
     update public.orders set status = 'cancelled' where id = v_id;
 
     -- The route released with no stops for a: free again. With stops: held until they are done.
-    v_plan := core.two_day_plan_save(v_gd, v_slot_start, '{"travel": "straight_line", "routes": []}', v_admin);
+    v_plan := core.two_day_plan_save(v_gd, v_slot_start, '{"travel": "osrm", "routes": []}', v_admin);
     perform core.two_day_release(v_plan, v_admin);
     if (core.rider_two_day_hold(v_a)).pickup_at is not null then raise exception 'released plan without stops still holds the rider'; end if;
     update public.orders set status = 'accepted', rider_id = v_a, slot_start = v_slot_start, slot_end = v_slot_start + interval '1 hour' where id = v_two;

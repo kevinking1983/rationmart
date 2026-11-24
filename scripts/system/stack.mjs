@@ -408,7 +408,8 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
  * start: the payments worker and refund retries, sweeping unpaid orders and stale proposals, the
  * nightly housekeeping, the nightly forecasts and delivery-time estimates, the weekly shelf
  * guide (made for an admin to decide on; 0079) and, every minute, the alerts for orders nobody
- * has accepted (0086). Scheduling again replaces the jobs of the same
+ * has accepted (0086) and the store jobs (cold orders waiting, shops' pauses and holidays; 0088).
+ * Scheduling again replaces the jobs of the same
  * name, so a start never doubles them.
  */
 export const SCHEDULE_JOBS_SQL = `create extension if not exists pg_cron;
@@ -417,6 +418,7 @@ select public.schedule_background_jobs();
 select public.schedule_analytics_jobs();
 select public.schedule_shelf_guide_job();
 select public.schedule_order_wait_job();
+select public.schedule_store_ops_job();
 `;
 export const scheduleJobs = (profile) => {
   try {
