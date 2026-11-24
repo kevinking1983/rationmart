@@ -23,7 +23,9 @@ export const DOCUMENT_NUMBERS: { kind: string; re: RegExp; canonical: (m: string
   },
   // Tickets, invoices and credit notes (core.next_document_number): RTT26-0000012, RTI26-…, RTC26-….
   { kind: "ticket", re: new RegExp(`${NOT_AFTER}RT([TIC])${SEP}*([0-9]{2})${SEP}*([0-9]{1,7})(?![0-9])`, "i"), canonical: (m) => `RT${m[1].toUpperCase()}${m[2]}-${pad(m[3], 7)}` },
-  // Orders per brand and financial year (also what a push renumbers to): RT26-0100001.
+  // Orders since migration 0090 (a secret rule of the hidden count): RT26-482910365571, also said in fours.
+  { kind: "order", re: new RegExp(`${NOT_AFTER}RT${SEP}*([0-9]{2})${SEP}*([0-9]{4})${SEP}?([0-9]{4})${SEP}?([0-9]{4})(?![0-9])`, "i"), canonical: (m) => `RT${m[1]}-${m[2]}${m[3]}${m[4]}` },
+  // Orders per brand and financial year before 0090: RT26-0100001.
   { kind: "order", re: new RegExp(`${NOT_AFTER}RT${SEP}*([0-9]{2})${SEP}+([0-9]{6,7})(?![0-9])`, "i"), canonical: (m) => `RT${m[1]}-${pad(m[2], 7)}` },
   { kind: "order", re: new RegExp(`${NOT_AFTER}RT${SEP}*([0-9]{2})([0-9]{7})(?![0-9])`, "i"), canonical: (m) => `RT${m[1]}-${m[2]}` },
   // Orders numbered before migration 0012: RT100231.

@@ -100,6 +100,8 @@ export const production = defineProfile({
   settings: path.join(DIR, "production.env"),
   example: path.join(DIR, "production.example.env"),
   ports: { api: 56321, db: 56322, shadow: 56320, inspector: 8283, web: 3300, console: 3400 },
+  // Order numbers (0090): the secret key must be in production.env; a start without it stops.
+  numberKey: "required",
   // No seed data: production starts empty and is filled by the first push (push #0).
   seeds: [],
   // Until real SMS (MSG91) works, fixed login codes for named people only (for example the owner):

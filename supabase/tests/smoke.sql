@@ -303,7 +303,7 @@ begin
     v_company jsonb := public.company_details();
   begin
     select * into v_o from public.orders order by created_at desc limit 1;
-    if v_o.order_number !~ ('^RT' || v_fy || '-01[0-9]{5}$') then raise exception 'unexpected order number %', v_o.order_number; end if;
+    if v_o.order_number !~ ('^RT' || v_fy || '-[0-9]{12}$') then raise exception 'unexpected order number %', v_o.order_number; end if;
     if v_o.brand_id is distinct from public.default_brand_id()
        or v_o.legal_entity_id is distinct from (select id from core.legal_entities where code = 'ZRP') then
       raise exception 'order not stamped with brand and legal entity';

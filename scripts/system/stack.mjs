@@ -1,6 +1,7 @@
 // The Supabase stack of one system: its generated project folder (config.toml and functions.env,
 // with the migrations, edge functions and seeds copied from the system's own code), the Supabase
 // CLI, its keys, SQL as the database owner, migrations and the database's notification settings.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -302,6 +303,46 @@ export const pendingMigrations = (profile) => {
 export const connectNotifications = (profile, st) =>
   psql(profile, `select public.set_notify_config('http://kong:8000/functions/v1', ${sqlText(st.SERVICE_ROLE_KEY)});`, { secret: true });
 
+/**
+ * The secret rule for order numbers (migration 0090): ORDER_NUMBER_KEY in the system's settings
+ * file, 64 hex characters, never in code or chat. A profile with numberKey "required" (production)
+ * refuses to start without one; any other system makes its own the first time and keeps it in its
+ * settings file. Returns the key.
+ */
+export const numberKeyOf = (sys) => {
+  const { profile } = sys;
+  const key = String(sys.settings?.ORDER_NUMBER_KEY ?? "").trim();
+  if (key) {
+    if (!/^[0-9a-fA-F]{64}$/.test(key)) fail(`ORDER_NUMBER_KEY in ${shown(profile, profile.settings)} must be 64 characters 0-9 and a-f. Nothing was started.`);
+    return key;
+  }
+  if (profile.numberKey === "required")
+    fail(
+      `ORDER_NUMBER_KEY is missing from ${shown(profile, profile.settings)}, so ${profile.title} cannot number orders and was not started. ` +
+        `Make one once (node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"), put it after ORDER_NUMBER_KEY= in that file, ` +
+        "keep a copy with your backups, and never share it. If production numbered orders before, put back the same key.",
+    );
+  const made = crypto.randomBytes(32).toString("hex");
+  fs.appendFileSync(
+    profile.settings,
+    `\n# The secret rule order numbers are made with (made on the first start; keep it, never share it;\n# changing it after orders were numbered is refused).\nORDER_NUMBER_KEY=${made}\n`,
+  );
+  sys.settings = { ...(sys.settings ?? {}), ORDER_NUMBER_KEY: made };
+  console.log(`  Made this system's own key for order numbers (ORDER_NUMBER_KEY in ${shown(profile, profile.settings)}).`);
+  return made;
+};
+
+/** Puts the order-number key into the database (core.set_number_key): refused when it would change the rule. */
+export const connectNumberKey = (sys, key = numberKeyOf(sys)) => {
+  try {
+    psql(sys.profile, `select core.set_number_key(${sqlText(key)});`, { secret: true });
+  } catch {
+    fail(
+      `${sys.profile.title}'s database refused ORDER_NUMBER_KEY: orders were numbered with another key. Put the key it had back in ${shown(sys.profile, sys.profile.settings)}, then start again.`,
+    );
+  }
+};
+
 /** Installs the code's packages the first time (npx supabase and next come from them). */
 export const ensurePackages = (profile) => {
   if (fs.existsSync(path.join(profile.root, "node_modules"))) return;
@@ -370,6 +411,8 @@ const restAnswer = async (profile, key) => {
  */
 export const startStack = async (sys, { beforeMigrations = null } = {}) => {
   const { profile } = sys;
+  // Before anything starts: a production without its order-number key stops here.
+  const numberKey = numberKeyOf(sys);
   const secrets = loadSecrets(profile);
   // Every start is a full restart, so changed settings (login codes, keys, addresses) take effect; data is kept.
   if (stackStatus(sys)) {
@@ -398,6 +441,8 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
   if (!st?.ANON_KEY || !st?.SERVICE_ROLE_KEY) fail(`Could not read the stack's keys. Run: npx supabase status --workdir "${profile.dirs.work}"`);
   say("Connecting order notifications and background jobs");
   connectNotifications(profile, st);
+  say("Setting the rule for order numbers");
+  connectNumberKey(sys, numberKey);
   tuneDatabase(profile);
   scheduleJobs(profile);
   return st;

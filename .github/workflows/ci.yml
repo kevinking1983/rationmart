@@ -249,6 +249,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/storeops.sql
       - name: Wallet plus UPI, card or cash (0089; the rest paid online or at the door, refunds in proportion, failed payments, rider cash)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/wallet-split.sql
+      - name: Order numbers from day one and fitted orders (0090)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/pushrule.sql
       - name: AI programme foundation (0091; analytics views without personal data, the read-only snapshot role, the service scorecard)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/aia.sql
 

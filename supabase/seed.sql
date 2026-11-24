@@ -1,4 +1,12 @@
 -- Development seed: stores and coupons. Not run in production.
+
+-- This database's own secret rule for order numbers (0090): a random key, made here, never in
+-- code. The runner puts each system's key from its settings file in place at start.
+do $$ begin
+  if not exists (select 1 from core.number_keys) then
+    perform core.set_number_key(encode(sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text || clock_timestamp()::text, 'UTF8')), 'hex'));
+  end if;
+end $$;
 insert into public.stores (name, code, address, lat, lng, service_radius_m)
 values ('RATION Central', 'RC01', 'Dark Store 1', 12.9716, 77.5946, 4000);
 
