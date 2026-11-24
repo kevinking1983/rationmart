@@ -127,10 +127,33 @@ class TwinShapes(unittest.TestCase):
         self.assertTrue({"orders", "order_items", "stock_movements", "ai_recommendations"} <= names)
         first = (out / "orders.tsv").read_text().splitlines()[0].split("\t")
         self.assertEqual(len(first), len(sim.TABLES["orders"]))
-        self.assertTrue((out / "answer-key.json").exists())
+        key = json.loads((out / "answer-key.json").read_text())
+        ids = {k["id"] for k in key}
+        self.assertEqual(ids, {t["id"] for t in json.loads((src / "truths.json").read_text())["truths"]})
+        for k in key:
+            self.assertTrue({"id", "title", "what", "expect", "value", "kind", "tolerance", "area", "measured_in_test_system"} <= set(k), k["id"])
+            self.assertFalse(k["title"].endswith("."), k["title"])
+        milk = next(k for k in key if k["id"] == "demand.milk_salary_day_lift")
+        self.assertEqual(milk["product_slug"], W.MILK)  # the test system maps it to its own catalogue item by slug
+        self.assertEqual({k["id"] for k in key if k["measured_in_test_system"]}, export_copy.MEASURED)
+        self.assertTrue(export_copy.MEASURED <= ids)
+        meta = json.loads((out / "twin.json").read_text())
+        self.assertEqual((meta["twin"]["seed"], meta["first_day"], meta["tables"]["orders"]), (2, TINY.start, info_rows(info, "orders")))
+        self.assertIn("twin_days", names)  # the calendar the test system scores on
+        # The same twin exports the same files (the test system's mapping is seeded from them).
+        out2 = tmpdir("copy2")
+        export_copy.export(src, out2)
+        for f in sorted(p.name for p in out.iterdir()):
+            self.assertEqual((out / f).read_bytes(), (out2 / f).read_bytes(), f)
+        self.assertEqual(export_copy.title("Orders by weekday (0 Sunday .. 6 Saturday) against the average day: about 0.9x."), "Orders by weekday (0 Sunday .. 6 Saturday) against the average day: about 0.9x")
+        self.assertEqual(export_copy.title("Atta moves as price^-1.6 (offers). Nothing else."), "Atta moves as price^-1.6 (offers)")
         self.assertEqual(export_copy.cell(None), "\\N")
         self.assertEqual(export_copy.cell(True), "t")
         self.assertEqual(export_copy.cell("a\tb"), "a\\tb")
+
+
+def info_rows(info: list, name: str) -> int:
+    return next(t["rows"] for t in info if t["name"] == name)
 
 
 class TwinRuns(unittest.TestCase):
