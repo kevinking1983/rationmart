@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { AlertsCard } from "@/components/console-controls";
 import { Badge, Card, Spinner, fmtTime } from "@/components/ui";
 import { ExtensionHomeBanner, ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, qk, reports } from "@/lib/api";
@@ -28,7 +29,7 @@ export default function DashboardPage() {
         ["Orders today", String(stats.data.orders_today)],
         ["Revenue today", formatInr(stats.data.revenue_today)],
         ["Delivered today", String(stats.data.delivered_today)],
-        ["Low stock lines", stats.data.low_stock === null ? "—" : String(stats.data.low_stock)],
+        ["Low stock lines (5 or fewer)", stats.data.low_stock === null ? "—" : String(stats.data.low_stock)],
         ["Customers", stats.data.customers === null ? "—" : String(stats.data.customers)],
       ]
     : [];
@@ -49,6 +50,7 @@ export default function DashboardPage() {
           {isAdmin(profile) ? <> · <Link href="/orders/failed" className="font-semibold text-primary">Failed deliveries</Link></> : null}
         </p>
       ) : null}
+      <AlertsCard storeId={storeId} />
       <Card title="Live orders" actions={<Link href="/orders" className="text-sm font-semibold text-primary">Open board</Link>}>
         {active.isLoading ? <Spinner /> : active.data?.length ? (
           <ul className="divide-y divide-divider">

@@ -9,8 +9,10 @@
  * hook; everyone else simply never receives a code.
  *
  * Every SMS is paid, so before sending (smsGuard.ts): Indian mobile numbers only, and the limits in
- * public.sms_send_check (0063): 3 codes to a number in 10 minutes, 10 in a day, SMS_PER_HOUR to
- * everyone in an hour. A refusal goes back to Auth as a hook error, which the app shows.
+ * public.sms_send_check (0063): 3 codes to a number in 10 minutes, 10 in a day, and the overall
+ * ceiling an hour from Console > Settings > Login codes (0087; 300 to start). Every answer is
+ * counted per hour for the Console's graph and alerts. A refusal goes back to Auth as a hook error,
+ * which the app shows.
  */
 import { Webhook } from "npm:standardwebhooks@1";
 
@@ -46,7 +48,6 @@ Deno.serve(async (req) => {
   }
 
   const verdict = await guardSms(payload.user.phone, {
-    perHour: Number(Deno.env.get("SMS_PER_HOUR")) || 300,
     check: async (args) => {
       const { data, error } = await adminClient().rpc("sms_send_check", args);
       if (error) throw new Error(error.message);

@@ -41,6 +41,9 @@ export interface SupportSettings {
   first_response_minutes: number;
   resolution_hours: number;
   refund_settlement_text: string;
+  /** Missing-item claims (this many in missing_claims_days) after which an admin decides; agents settle the rest within approval_above (0087). */
+  missing_claims?: number;
+  missing_claims_days?: number;
 }
 
 export interface Ticket {
@@ -215,6 +218,8 @@ export const APPROVAL_RULE_LABEL: Record<string, string> = {
   full_order: "Refunds the whole order",
   repeat_claimant: "Repeat claimant",
   off_policy: "Outside policy",
+  frequent_missing: "Frequent missing-item claims",
+  no_photo: "No photo on the ticket",
 };
 
 const TICKET_COLUMNS =
@@ -461,7 +466,10 @@ export const createSupportDeskApi = (client: Client) => ({
     return data as unknown as RequestResult;
   },
 
-  /** Items missing from a delivered order: approved, they are refunded and go back into the stock register. The order is not changed. */
+  /**
+   * Items missing from a delivered order: refunded and back into the stock register; the order is not changed. An agent
+   * settles them alone within the ticket limit when the ticket has a photo and the customer has no frequent claims (0087).
+   */
   requestMissingItems: async (ticketId: string, items: TicketItem[], destination: RefundDestination, note?: string, reference?: string): Promise<RequestResult> => {
     const { data, error } = await client.rpc("support_request_missing_items", {
       p_ticket_id: ticketId, p_items: items as unknown as Json, p_destination: destination, p_note: note || undefined, p_reference: reference || undefined,
@@ -570,6 +578,10 @@ export interface OrderEdit {
 export interface RequestResult {
   status: "approval_required" | "done";
   approval_id: string;
+  /** Why an admin decides (missing items by an agent, 0087): above_amount, full_order, frequent_missing, no_photo. */
+  rules?: string[];
+  /** Missing items an agent settled alone within the limit (0087). */
+  settled_by_agent?: boolean;
 }
 
 export interface StockChangeInput {

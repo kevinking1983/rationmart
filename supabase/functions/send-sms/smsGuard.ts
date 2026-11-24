@@ -1,13 +1,13 @@
 /**
  * Whether a login code may be sent: Indian mobile numbers only (SMS to other countries is the usual
  * way bots run up an SMS bill), then the database's per-number and per-hour limits
- * (public.sms_send_check, 0063). The number is passed on only as a hash and its last 4 digits.
+ * (public.sms_send_check, 0063; the overall ceiling an hour is the Console's setting since 0087). The
+ * number is passed on only as a hash and its last 4 digits.
  */
 export type SmsVerdict = "ok" | "NOT_INDIAN_MOBILE" | "NUMBER_10MIN" | "NUMBER_DAY" | "ALL_HOUR";
 
 export interface GuardOptions {
-  perHour: number;
-  check: (args: { p_phone_hash: string; p_phone_tail: string; p_all_per_hour: number }) => Promise<string>;
+  check: (args: { p_phone_hash: string; p_phone_tail: string }) => Promise<string>;
 }
 
 /** "+91 98765 43210", "919876543210" → "919876543210"; anything that is not an Indian mobile → null. */
@@ -24,7 +24,7 @@ const sha256 = async (text: string): Promise<string> => {
 export const guardSms = async (phone: string, opts: GuardOptions): Promise<SmsVerdict> => {
   const number = indianMobile(phone);
   if (!number) return "NOT_INDIAN_MOBILE";
-  const verdict = await opts.check({ p_phone_hash: await sha256(number), p_phone_tail: number.slice(-4), p_all_per_hour: opts.perHour });
+  const verdict = await opts.check({ p_phone_hash: await sha256(number), p_phone_tail: number.slice(-4) });
   return (["ok", "NUMBER_10MIN", "NUMBER_DAY", "ALL_HOUR"].includes(verdict) ? verdict : "ALL_HOUR") as SmsVerdict;
 };
 

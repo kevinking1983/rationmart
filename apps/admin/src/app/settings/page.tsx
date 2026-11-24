@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { CatalogSettingsCard } from "@/components/browse";
+import { ConsoleControlsCards } from "@/components/console-controls";
 import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OrderWaitSettingsCard } from "@/components/order-wait";
 import { OwnerSettingsCard } from "@/components/owner-settings";
@@ -69,6 +70,7 @@ export default function SettingsPage() {
       <OrderWaitSettingsCard />
       <PricingSettingsCard />
       <CatalogSettingsCard />
+      <ConsoleControlsCards />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>

@@ -653,14 +653,14 @@ function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: bo
       if (!admin && !note.trim()) throw new Error("Write what you checked (the admin reads it)");
       return desk.requestMissingItems(data.ticket.id, items, destination, note.trim(), reference.trim());
     },
-    onSuccess: (r) => { setError(null); setNote(""); setDone(r.status === "done" ? `Refunded ${formatInr(value)} and put back in the stock register.` : "Sent to an admin for approval."); onDone(); },
+    onSuccess: (r) => { setError(null); setNote(""); setDone(r.status === "done" ? `Refunded ${formatInr(value)} and put back in the stock register.` : `Sent to an admin for approval${r.rules?.length ? ` (${r.rules.map((x) => APPROVAL_RULE_LABEL[x] ?? x).join(", ").toLowerCase()})` : ""}.`); onDone(); },
     onError: (e) => { setDone(null); setError(describeDeskError(e)); },
   });
   if (!o || o.status !== "delivered" || !lines.length) return null;
   return (
     <Card title="Missing items" actions={admin && pending ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
       <div className="space-y-3 text-sm">
-        <p className="text-xs text-muted">Items the customer did not get. Once an admin approves, they are refunded and go back into the stock register (they never left the store). The order is not changed.</p>
+        <p className="text-xs text-muted">Items the customer did not get: they are refunded and go back into the stock register (they never left the store). The order is not changed. Agents settle them alone within the ticket&apos;s refund limit when the ticket has a photo of what arrived; above the limit, without a photo, or for a customer with frequent missing-item claims, an admin approves.</p>
         {pending ? <p className="rounded bg-accent-tint p-2 text-xs text-gold-text">Missing items on this ticket are waiting for an admin.</p> : null}
         {!pending && !closed ? (
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); send.mutate(); }}>
@@ -681,7 +681,7 @@ function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: bo
             </Select>
             {destination === "manual" ? <Field label="Transfer reference" value={reference} onChange={(e) => setReference(e.target.value)} /> : null}
             <Field label={admin ? "What you checked (optional)" : "What you checked"} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Photo shows 1 packet; picker confirmed" />
-            <Button type="submit" size="sm" loading={send.isPending} disabled={value <= 0}>{admin ? "Refund and put back in stock" : "Send for approval"}</Button>
+            <Button type="submit" size="sm" loading={send.isPending} disabled={value <= 0}>{admin ? "Refund and put back in stock" : "Refund (or send for approval)"}</Button>
           </form>
         ) : null}
         {error ? <p className="text-xs text-danger">{error}</p> : done ? <p className="text-xs text-success">{done}</p> : null}
@@ -806,7 +806,7 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
         quantity,
         note: f.note.trim(),
         reference: f.reference.trim() || undefined,
-        unit_cost: f.kind === "intake" && f.cost ? toPaise(f.cost) : null,
+        unit_cost: isAdminUser && f.kind === "intake" && f.cost ? toPaise(f.cost) : null,
         to_store: f.kind === "transfer" ? f.to : null,
         force,
       });
@@ -874,7 +874,8 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
           {f.kind === "intake" ? (
             <div className="grid grid-cols-2 gap-3">
               <Field label="Supplier bill no." value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
-              <Field label="Unit cost (₹, optional)" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} inputMode="decimal" />
+              {/* Cost prices are for admins only (point 82): an agent's delivery takes its cost from the purchase order and bill. */}
+              {isAdminUser ? <Field label="Unit cost (₹, optional)" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} inputMode="decimal" /> : <p className="self-end text-xs text-muted">The cost comes from the purchase order and the bill (admins).</p>}
             </div>
           ) : f.kind === "stock_left" ? (
             <p className="text-xs text-muted">The register shows {stock.data?.quantity ?? "…"} now.</p>

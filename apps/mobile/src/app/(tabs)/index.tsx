@@ -66,7 +66,7 @@ export default function HomeScreen() {
   }, []);
 
   const categories = useCategories();
-  const banners = useQuery({ queryKey: queryKeys.banners, queryFn: catalogApi.banners });
+  const banners = useQuery({ queryKey: [...queryKeys.banners, storeId], queryFn: () => catalogApi.banners(storeId || null) });
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   const featured = useMemo(
     () =>

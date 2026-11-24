@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { useState } from "react";
 
+import { PromoTargeting, promoDates, promoReachText, type PromoReach } from "@/components/promo-targeting";
 import { Button, Card, Checkbox, Field, Select, Spinner } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 
@@ -16,7 +17,17 @@ export default function BannersPage() {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const refresh = () => void qc.invalidateQueries({ queryKey: qk.banners });
-  const save = useMutation({ mutationFn: () => admin.banners.upsert({ ...f, image_url: f?.image_url ?? "", sort_order: f?.sort_order ?? 0, is_active: f?.is_active ?? true }), onSuccess: () => { refresh(); setF(null); }, onError: (e) => setError(describeError(e)) });
+  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
+  const reach: PromoReach = { starts_at: f?.starts_at ?? null, ends_at: f?.ends_at ?? null, store_ids: f?.store_ids ?? [], pincodes: f?.pincodes ?? [], sections: f?.sections ?? [], new_customers: f?.new_customers ?? false, inactive_days: f?.inactive_days ?? null };
+  const save = useMutation({
+    mutationFn: () => {
+      if (reach.starts_at && reach.ends_at && reach.ends_at <= reach.starts_at) throw new Error("The end must be after the start.");
+      return admin.banners.upsert({ ...f, ...reach, image_url: f?.image_url ?? "", sort_order: f?.sort_order ?? 0, is_active: f?.is_active ?? true });
+    },
+    onSuccess: () => { refresh(); setF(null); },
+    onError: (e) => setError(e instanceof Error && !("code" in e) ? e.message : describeError(e)),
+  });
+  const storeName = (id: string) => stores.data?.find((s) => s.id === id)?.code ?? "a store";
   const remove = useMutation({ mutationFn: (id: string) => admin.banners.remove(id), onSuccess: refresh });
   return (
     <div className="space-y-4">
@@ -28,6 +39,7 @@ export default function BannersPage() {
             <Field label="Sort order" value={String(f.sort_order ?? 0)} onChange={(e) => setF({ ...f, sort_order: Number(e.target.value) || 0 })} inputMode="numeric" />
             <Select label="Links to" value={f.target_type ?? ""} onChange={(e) => setF({ ...f, target_type: e.target.value || null, target_id: "" })}><option value="">Nothing</option><option value="category">Category</option><option value="product">Product (slug)</option></Select>
             {f.target_type === "category" ? <Select label="Category" value={f.target_id ?? ""} onChange={(e) => setF({ ...f, target_id: e.target.value })}><option value="">Choose…</option>{(categories.data ?? []).map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}</Select> : f.target_type === "product" ? <Field label="Product slug" value={f.target_id ?? ""} onChange={(e) => setF({ ...f, target_id: e.target.value })} /> : <span />}
+            <div className="md:col-span-2"><PromoTargeting key={f.id ?? "new"} value={reach} onChange={(r) => setF({ ...f, ...r })} newLabel="Customers with no order yet" /></div>
             <div className="flex items-center gap-4 md:col-span-2">
               <Checkbox label="Active" checked={f.is_active ?? true} onChange={(e) => setF({ ...f, is_active: e.target.checked })} />
               <label className="cursor-pointer text-sm text-primary">{uploading ? "Uploading…" : f.image_url ? "Replace image" : "Upload image (2.4:1)"}<input type="file" accept="image/*" className="hidden" onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; setUploading(true); try { setF({ ...f, image_url: await admin.uploadImage("banners", file, `banner-${Date.now()}.${file.name.split(".").pop()}`) }); } catch (err) { setError(describeError(err)); } finally { setUploading(false); } }} /></label>
@@ -43,7 +55,7 @@ export default function BannersPage() {
           {(banners.data ?? []).map((b) => (
             <div key={b.id} className="rounded-card border border-border bg-surface p-3">
               <Image src={b.image_url} alt={b.title ?? ""} width={400} height={166} className="aspect-[2.4] w-full rounded-lg object-cover" unoptimized />
-              <div className="mt-2 flex items-center justify-between text-sm"><span>{b.title || "Untitled"} · #{b.sort_order} {b.is_active ? "" : "(hidden)"}</span><span className="flex gap-1"><Button size="sm" variant="secondary" onClick={() => setF(b)}>Edit</Button><Button size="sm" variant="ghost" onClick={() => confirm("Delete banner?") && remove.mutate(b.id)}>Delete</Button></span></div>
+              <div className="mt-2 flex items-center justify-between text-sm"><span>{b.title || "Untitled"} · #{b.sort_order} {b.is_active ? "" : "(hidden)"}<span className="block text-xs text-muted">{promoDates(b.starts_at, b.ends_at)} · {promoReachText(b, storeName, "new customers")}</span></span><span className="flex gap-1"><Button size="sm" variant="secondary" onClick={() => setF(b)}>Edit</Button><Button size="sm" variant="ghost" onClick={() => confirm("Delete banner?") && remove.mutate(b.id)}>Delete</Button></span></div>
             </div>
           ))}
         </div>

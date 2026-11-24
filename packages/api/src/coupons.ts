@@ -9,20 +9,27 @@ export interface Coupon extends CouponRule {
   first_order_only: boolean;
 }
 
+type UntypedRpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+const rpc = (client: Client) => (client as unknown as { rpc: UntypedRpc }).rpc.bind(client);
+
 export const createCouponsApi = (client: Client) => ({
-  list: async (): Promise<Coupon[]> => {
-    const now = new Date().toISOString();
-    const { data, error } = await client
-      .from("coupons")
-      .select("id, code, title, description, discount_type, discount_value, max_discount, min_order_amount, first_order_only, total_limit, used_count")
-      .eq("is_active", true)
-      .or(`starts_at.is.null,starts_at.lte.${now}`)
-      .or(`ends_at.is.null,ends_at.gte.${now}`);
+  /**
+   * The coupons offered at checkout (0087): listed coupons that reach this customer at this
+   * location (dates, uses left, stores, PIN codes, sections, new or returning customers), and the
+   * customer's own refund coupons. Private codes are never listed: see lookup.
+   */
+  list: async (storeId?: string | null, pincode?: string | null): Promise<Coupon[]> => {
+    const { data, error } = await rpc(client)("customer_coupons", { p_store_id: storeId ?? null, p_pincode: pincode ?? null });
     if (error) throw error;
-    // Everyone's coupons and the customer's own refund coupons (the database shows no one else's);
-    // a coupon used up (a refund coupon once used) is not offered.
-    return ((data ?? []) as (Coupon & { total_limit: number | null; used_count: number })[])
-      .filter((c) => c.total_limit === null || c.used_count < c.total_limit)
-      .map(({ total_limit: _limit, used_count: _used, ...c }) => c);
+    return (data ?? []) as Coupon[];
+  },
+
+  /** A code the customer typed, private ones too: the coupon when it can be used here, else null. */
+  lookup: async (code: string, storeId?: string | null, pincode?: string | null): Promise<Coupon | null> => {
+    const trimmed = code.trim();
+    if (trimmed.length < 3) return null;
+    const { data, error } = await rpc(client)("coupon_by_code", { p_code: trimmed, p_store_id: storeId ?? null, p_pincode: pincode ?? null });
+    if (error) throw error;
+    return (data as Coupon | null) ?? null;
   },
 });

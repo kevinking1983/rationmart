@@ -10,7 +10,7 @@
  */
 import { cashfreeConfigFromEnv, fetchCashfreeOrder, terminateCashfreeOrder } from "../_shared/cashfree.ts";
 import { startCheckout } from "../_shared/checkout.ts";
-import { chosenGateway } from "../_shared/gateway.ts";
+import { chosenGateway, readPaymentSettings } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { type Db, settleCashfreeOrder } from "../_shared/payments.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
@@ -38,7 +38,8 @@ Deno.serve(async (req) => {
     if (!payments?.length) throw new HttpError(400, "NOT_AWAITING_PAYMENT");
     const open = payments[0] as { provider: string; provider_order_id: string | null };
 
-    const gateway = chosenGateway(Deno.env);
+    // Online payment switched off in the Console (0087): the order waits to be paid on delivery.
+    const gateway = (await readPaymentSettings(db)).online_on ? chosenGateway(Deno.env) : null;
     if (!gateway) throw new HttpError(400, "PAYMENT_UNAVAILABLE", "Online payment is not set up yet");
     const answer = { order_id: order.id, order_number: order.order_number, status: order.status, total: order.total };
 

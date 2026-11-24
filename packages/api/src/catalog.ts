@@ -107,14 +107,15 @@ export const productDetailRows = (d: ProductDetails): [string, string][] =>
 /** A card with several sizes: "Add" opens the size picker. */
 export const hasSizes = (p: Pick<Product, "sizes">): boolean => (p.sizes?.length ?? 0) > 1;
 
-// inventory.available is the database's public.available(inventory): free stock, or for a B2B
-// shop that reviews every order, any product it lists (it confirms the stock itself).
+// store_stock (0087) is what customers see of a location's inventory: its price, whether it is
+// listed, and available = the database's public.available(inventory) up to 50 (free stock, or for a
+// B2B shop that reviews every order, any product it lists). The inventory itself is for the store.
 /** Products that can be ordered first, out-of-stock ones after, each group in its given order. */
 const inStockFirst = (list: Product[]): Product[] => [...list.filter((p) => p.available > 0), ...list.filter((p) => p.available <= 0)];
 
 const GROUP_COLUMNS = "group_id, size_sort, size_amount, product_groups!products_group_id_fkey(id, name, kind, status, default_product_id)";
 const PRODUCT_COLUMNS =
-  `id, slug, name, description, unit_label, mrp, price, images, is_veg, category_id, orderable, image_credit, rating_avg, rating_count, brands(name), inventory!inner(store_id, quantity, reserved, price_override, listed, available), ${GROUP_COLUMNS}`;
+  `id, slug, name, description, unit_label, mrp, price, images, is_veg, category_id, orderable, image_credit, rating_avg, rating_count, brands(name), store_stock!inner(store_id, price_override, listed, available), ${GROUP_COLUMNS}`;
 
 type ProductRow = {
   id: string;
@@ -132,7 +133,7 @@ type ProductRow = {
   rating_avg?: number | string | null;
   rating_count?: number | null;
   brands: { name: string } | null;
-  inventory: { store_id: string; quantity: number; reserved: number; price_override: number | null; listed: boolean; available: number | null }[];
+  store_stock: { store_id: string; price_override: number | null; listed: boolean; available: number | null }[];
   group_id?: string | null;
   size_sort?: number | null;
   size_amount?: number | null;
@@ -144,7 +145,7 @@ const liveGroup = (g: ProductRow["product_groups"]): ProductGroup | null =>
   g && g.status === "ok" ? { id: g.id, name: g.name, kind: g.kind, default_product_id: g.default_product_id } : null;
 
 const toProduct = (r: ProductRow): Product => {
-  const inv = r.inventory[0];
+  const inv = r.store_stock[0];
   return {
     id: r.id,
     slug: r.slug,
@@ -157,7 +158,7 @@ const toProduct = (r: ProductRow): Product => {
     is_veg: r.is_veg,
     category_id: r.category_id,
     brand_name: r.brands?.name ?? null,
-    available: inv ? (inv.available ?? (inv.listed ? Math.max(0, inv.quantity - inv.reserved) : 0)) : 0,
+    available: inv ? (inv.listed ? (inv.available ?? 0) : 0) : 0,
     orderable: r.orderable,
     image_credit: r.image_credit,
     group: liveGroup(r.product_groups),
@@ -202,7 +203,7 @@ export const createCatalogApi = (client: Client) => {
     const ids = [...new Set(list.map((p) => p.group?.id).filter((x): x is string => !!x))];
     if (!ids.length) return { byGroup: new Map(), fewLeftAt: 0 };
     const [rows, settings] = await Promise.all([
-      raw(client).from("products").select(PRODUCT_COLUMNS).in("group_id", ids).eq("is_active", true).eq("inventory.store_id", storeId).eq("inventory.listed", true),
+      raw(client).from("products").select(PRODUCT_COLUMNS).in("group_id", ids).eq("is_active", true).eq("store_stock.store_id", storeId).eq("store_stock.listed", true),
       raw(client).from("size_settings").select("few_left_at").maybeSingle(),
     ]);
     if (rows.error) throw rows.error;
@@ -230,17 +231,11 @@ export const createCatalogApi = (client: Client) => {
       return (data ?? []).map(({ id, parent_id, name, slug, image_url, sort_order, icon, description }) => ({ id, parent_id, name, slug, image_url, sort_order, icon, description }));
     },
 
-    banners: async (): Promise<Banner[]> => {
-      const now = new Date().toISOString();
-      const { data, error } = await client
-        .from("banners")
-        .select("id, title, image_url, target_type, target_id")
-        .eq("is_active", true)
-        .or(`starts_at.is.null,starts_at.lte.${now}`)
-        .or(`ends_at.is.null,ends_at.gte.${now}`)
-        .order("sort_order");
+    /** The home page's banners for this location and customer (dates and targeting, 0087). */
+    banners: async (storeId?: string | null, pincode?: string | null): Promise<Banner[]> => {
+      const { data, error } = await raw(client).rpc("customer_banners", { p_store_id: storeId ?? null, p_pincode: pincode ?? null });
       if (error) throw error;
-      return data ?? [];
+      return (data ?? []) as Banner[];
     },
 
     /**
@@ -252,7 +247,7 @@ export const createCatalogApi = (client: Client) => {
     products: async (storeId: string, categoryIds?: string[], limit = 200): Promise<Product[]> => {
       if (!categoryIds?.length) {
         // Only what this location offers (a not-offered product is not shown at all).
-        const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).eq("inventory.store_id", storeId).eq("inventory.listed", true).limit(limit).order("name");
+        const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).eq("store_stock.store_id", storeId).eq("store_stock.listed", true).limit(limit).order("name");
         if (error) throw error;
         return inStockFirst(await withSizes(storeId, (data as unknown as ProductRow[]).map(toProduct)));
       }
@@ -261,8 +256,8 @@ export const createCatalogApi = (client: Client) => {
         .select(`sort_order, products!inner(${PRODUCT_COLUMNS})`)
         .in("category_id", categoryIds)
         .eq("products.is_active", true)
-        .eq("products.inventory.store_id", storeId)
-        .eq("products.inventory.listed", true)
+        .eq("products.store_stock.store_id", storeId)
+        .eq("products.store_stock.listed", true)
         .order("sort_order")
         .limit(limit * 2);
       if (error) throw error;
@@ -280,14 +275,14 @@ export const createCatalogApi = (client: Client) => {
     /** Current price and stock of specific products at a store (refreshes a saved cart). Unstocked products are left out. */
     byIds: async (storeId: string, ids: string[]): Promise<Product[]> => {
       if (!ids.length) return [];
-      const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).in("id", ids).eq("inventory.store_id", storeId);
+      const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).in("id", ids).eq("store_stock.store_id", storeId);
       if (error) throw error;
       return (data as unknown as ProductRow[]).map(toProduct);
     },
 
     /** A product page: the product itself, with its other sizes when it has some (shown to choose from). */
     product: async (storeId: string, slug: string): Promise<Product | null> => {
-      const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("slug", slug).eq("inventory.store_id", storeId).maybeSingle();
+      const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("slug", slug).eq("store_stock.store_id", storeId).maybeSingle();
       if (error) throw error;
       if (!data) return null;
       const p = toProduct(data as unknown as ProductRow);

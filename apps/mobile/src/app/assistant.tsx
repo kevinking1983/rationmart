@@ -110,7 +110,7 @@ export default function AssistantScreen() {
     walletBalance: async () => (userId ? (await profileApi.get(userId))?.wallet_balance ?? 0 : 0),
     walletTransactions: profileApi.walletTransactions,
     tickets: supportApi.mine,
-    coupons: couponsApi.list,
+    coupons: () => couponsApi.list(storeId || null),
     addresses: addressesApi.list,
     preferences: preferencesApi.get,
     plan: () => uspApi.plan.get(section),

@@ -60,3 +60,5 @@ export * from "./twoDay";
 export * from "./door";
 /** The delivery app (0085): the pool by distance, the accept timer, problems after pickup, ratings, history, fake GPS checks, re-trips (riderApp.ts). */
 export * from "./riderApp";
+/** Console controls (0087): low-stock levels and alerts, payment options and figures, wallet credit, login codes, missing-item rule. */
+export * from "./controls";
