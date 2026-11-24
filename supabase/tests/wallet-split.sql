@@ -127,7 +127,7 @@ begin
      or (v_bill->>'refunded')::bigint <> 22000 or (v_bill->>'net_paid')::bigint <> 28500
      or (select array_agg((p->>'method') || ':' || (p->>'amount') || ':' || (p->>'state') order by p->>'method') from jsonb_array_elements(v_bill->'payments') p)
         <> array['ration_wallet:30000:paid', 'upi:20500:paid']
-     or (select array_agg((a->>'to') || ':' || (a->>'amount') || ':' || (a->>'wallet_part') order by a->>'to', (a->>'amount')::bigint) from jsonb_array_elements(v_bill->'after') a)
+     or (select array_agg((a->>'to') || ':' || (a->>'amount') || ':' || (a->>'wallet_part') order by a->>'to', (a->>'amount')::bigint, (a->>'wallet_part')::bigint) from jsonb_array_elements(v_bill->'after') a)
         <> array['original:2000:0', 'original:10000:0', 'original:10000:1500'] then
     raise exception 'A bill: %', v_bill;
   end if;
@@ -194,7 +194,7 @@ begin
      or (select wallet_balance from public.profiles where id = v_user) <> 30000
      or (select sum(r.amount) from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = v_c) <> 20500
      -- one refund, one line on the bill: ₹5 back to UPI · ₹300 back to the wallet
-     or (select array_agg((a->>'amount') || ':' || (a->>'wallet_part') order by (a->>'amount')::bigint) from jsonb_array_elements(public.order_bill(v_c)->'after') a)
+     or (select array_agg((a->>'amount') || ':' || (a->>'wallet_part') order by (a->>'amount')::bigint, a::text) from jsonb_array_elements(public.order_bill(v_c)->'after') a)
         <> array['20000:0', '30500:30000'] then
     raise exception 'C cancellation gave back the wrong amounts: %', v;
   end if;

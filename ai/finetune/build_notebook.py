@@ -19,6 +19,8 @@ Run node ai/finetune/make_data.mjs first when the data should change. Plain Pyth
 from __future__ import annotations
 
 import base64
+import hashlib
+import re
 import gzip
 import json
 import os
@@ -56,6 +58,19 @@ def real_files() -> list[str]:
         return []
     manifest = json.loads((REAL / "manifest.json").read_text(encoding="utf-8"))
     return ["real/manifest.json"] + [f"real/{f}/train.jsonl" for f, m in manifest["features"].items() if m["train"]]
+
+
+def _comparable(nb: dict) -> list:
+    """The notebook's cells with the data blob replaced by a hash of what it unpacks to."""
+    out = []
+    for c in nb["cells"]:
+        src = "".join(c["source"])
+        m = re.search(r'_BLOB = """(.*?)"""', src, re.S)
+        if m:
+            raw = gzip.decompress(base64.b64decode("".join(m.group(1).split())))
+            src = src[: m.start(1)] + hashlib.sha256(raw).hexdigest() + src[m.end(1):]
+        out.append((c["cell_type"], c.get("id"), src, json.dumps(c.get("metadata", {}), sort_keys=True)))
+    return out + [json.dumps({k: v for k, v in nb.items() if k != "cells"}, sort_keys=True)]
 
 
 def data_blob() -> str:
@@ -896,7 +911,9 @@ def check() -> None:
         ok(c["cell_type"] in ("code", "markdown") and isinstance(c["source"], list) and "id" in c, f"malformed cell {c.get('id')}")
         if c["cell_type"] == "code":
             ok(c.get("outputs") == [] and c.get("execution_count") is None, f"cell {c['id']} has saved outputs")
-    ok(text == json.dumps(build(), ensure_ascii=False, indent=1) + "\n", "the notebook differs from what build_notebook.py makes from data/ and score.py now: rebuild it")
+    # Compared with the embedded data unpacked: gzip's bytes differ between zlib versions (Python 3.11 on
+    # GitHub, 3.13 here) while the data itself is the same.
+    ok(_comparable(nb) == _comparable(build()), "the notebook differs from what build_notebook.py makes from data/ and score.py now: rebuild it")
 
     # Every code cell compiles (Colab-only ! and % lines aside).
     code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]

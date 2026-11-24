@@ -173,12 +173,12 @@ begin
       raise exception '% bill: %', v_pref, v_bill;
     end if;
     if v_pref = 'original' then
-      if (select array_agg((a->>'kind') || ':' || (a->>'to') || ':' || (a->>'amount') || ':' || (a->>'wallet_part') order by (a->>'amount')::bigint)
+      if (select array_agg((a->>'kind') || ':' || (a->>'to') || ':' || (a->>'amount') || ':' || (a->>'wallet_part') order by (a->>'amount')::bigint, a::text)
             from jsonb_array_elements(v_bill->'after') a where (a->>'counts')::boolean)
          <> array['refund:original:3000:0', 'refund:original:' || (27000 - v_expect) || ':10000'] then
         raise exception 'original bill lines: %', v_bill->'after';
       end if;
-    elsif (select array_agg((a->>'kind') || ':' || coalesce(a->>'to', '-') || ':' || (a->>'amount') order by (a->>'amount')::bigint)
+    elsif (select array_agg((a->>'kind') || ':' || coalesce(a->>'to', '-') || ':' || (a->>'amount') order by (a->>'amount')::bigint, a::text)
              from jsonb_array_elements(v_bill->'after') a where (a->>'counts')::boolean)
           <> (select array_agg(x order by n) from (values ('refund:wallet:3000', 3000::bigint), ('charge:wallet:' || v_expect, v_expect), ('refund:wallet:27000', 27000::bigint)) t(x, n)) then
       raise exception 'wallet bill lines: %', v_bill->'after';
