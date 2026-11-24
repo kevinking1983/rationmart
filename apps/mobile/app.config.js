@@ -29,8 +29,31 @@ const permissionPlugins = [
   ],
 ];
 
+// Website links that open in the app (Android app links): shared product and order links on the
+// system's website (APP_LINK_HOST, e.g. rationmart.in, set in the EAS environment by the runner's
+// app-keys) open here when the app is installed, on the website otherwise. The website proves the
+// link with /.well-known/assetlinks.json (the app's package and signing fingerprint). Without
+// APP_LINK_HOST there are no app links (development builds). Takes effect from the next app build.
+const appLinks = (host) => {
+  if (!host) return [];
+  if (!/^[a-z0-9.-]+(:[0-9]+)?$/i.test(host)) throw new Error(`APP_LINK_HOST must be a host name like rationmart.in (got "${host}")`);
+  return [
+    {
+      action: "VIEW",
+      autoVerify: true,
+      data: [
+        { scheme: "https", host, pathPrefix: "/product/" },
+        { scheme: "https", host, pathPrefix: "/account/orders/" },
+      ],
+      category: ["BROWSABLE", "DEFAULT"],
+    },
+  ];
+};
+
 module.exports = ({ config }) => {
   config = { ...config, plugins: [...(config.plugins ?? []), ...permissionPlugins] };
+  const links = appLinks(process.env.APP_LINK_HOST ?? "");
+  if (links.length) config = { ...config, android: { ...config.android, intentFilters: [...(config.android.intentFilters ?? []), ...links] } };
   if (process.env.GOOGLE_SERVICES_JSON) config = { ...config, android: { ...config.android, googleServicesFile: process.env.GOOGLE_SERVICES_JSON } };
   const idSuffix = process.env.APP_ID_SUFFIX ?? "";
   const nameSuffix = process.env.APP_NAME_SUFFIX ?? "";

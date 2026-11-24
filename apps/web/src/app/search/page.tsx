@@ -1,12 +1,14 @@
 "use client";
 
-import { assistantLanguage, describeAiError, isVisionUnavailable } from "@ration/api";
+import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, type BrowseOptions } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
 import { AiResults, MicNotice, readPhoto } from "@/components/ai/AiResults";
+import { BrowseControls } from "@/components/catalog/BrowseControls";
 import { ProductGrid } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Empty, Spinner } from "@/components/ui";
@@ -15,6 +17,7 @@ import { aiApi, catalogApi, queryKeys } from "@/lib/api";
 import { canListen, listen } from "@/lib/speech";
 import { useLocation } from "@/stores/location";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
+import { useRecentSearches } from "@/stores/recentSearches";
 
 /** An AI search or product-photo answer, shown above the normal results. */
 type AiAnswer = { id: string | null; note: string; ids: string[]; searches?: string[]; used: boolean; query: string };
@@ -159,23 +162,44 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
 
 function Results({ storeId }: { storeId: string }) {
   const q = (useSearchParams().get("q") ?? "").trim();
-  const results = useQuery({ queryKey: queryKeys.search(storeId, q), queryFn: () => catalogApi.search(storeId, q), enabled: q.length >= 2 });
+  const results = useQuery({ queryKey: queryKeys.search(storeId, q), queryFn: () => catalogApi.search(storeId, q, 100), enabled: q.length >= 2 });
   const section = useLocation((s) => s.section);
-  // The search (with how many results were in stock) goes to the demand report.
+  const [options, setOptions] = useState<BrowseOptions>({});
+  const shown = useMemo(() => sortAndFilter(results.data ?? [], options), [results.data, options]);
+  const brands = useMemo(() => brandsOf(results.data ?? []), [results.data]);
+  const recent = useRecentSearches();
+  // The search (with how many results were in stock) goes to the demand report; one that found
+  // something goes to the recent searches (this browser only).
   useEffect(() => {
-    if (results.data) analytics.search(q, results.data, { section, store_id: storeId });
+    if (!results.data) return;
+    analytics.search(q, results.data, { section, store_id: storeId });
+    if (results.data.length) useRecentSearches.getState().add(q);
   }, [results.data, q, section, storeId]);
   return (
     <div className="space-y-4 py-6">
       <AiTools storeId={storeId} q={q} />
       {q.length < 2 ? (
-        <Empty title="Search for products" body="Try milk, atta, chips or your favourite brand." />
+        <>
+          {recent.list.length ? (
+            <section aria-labelledby="recent-searches">
+              <div className="flex items-center gap-3">
+                <h2 id="recent-searches" className="text-sm font-semibold text-muted">Recent searches</h2>
+                <button type="button" className="text-sm font-semibold text-primary" onClick={recent.clear}>Clear</button>
+              </div>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {recent.list.map((t) => <li key={t}><Link href={`/search?q=${encodeURIComponent(t)}`} className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 text-sm hover:bg-surface-muted">{t}</Link></li>)}
+              </ul>
+            </section>
+          ) : null}
+          <Empty title="Search for products" body="Try milk, atta, chips or your favourite brand." />
+        </>
       ) : results.isLoading ? (
         <div className="py-20 text-center"><Spinner /></div>
       ) : (
         <div>
           <h1 className="mb-4 text-xl font-bold">Results for “{q}”</h1>
-          {results.data?.length ? <ProductGrid products={results.data} /> : <Empty title={`No results for “${q}”`} body="Try a different spelling or browse categories." action="Browse categories" href="/categories" />}
+          {results.data?.length ? <BrowseControls value={options} onChange={setOptions} brands={brands} hasVeg={results.data.some((p) => p.is_veg !== null)} /> : null}
+          {results.data?.length ? (shown.length ? <ProductGrid products={shown} /> : <Empty title="Nothing matches these filters" body="Clear a filter to see more." />) : <Empty title={`No results for “${q}”`} body="Try a different spelling or browse categories." action="Browse categories" href="/categories" />}
         </div>
       )}
     </div>

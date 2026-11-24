@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AreaWaitlist } from "@/components/location/AreaWaitlist";
 import { PinMapOrNothing, pinMapAvailable } from "@/components/location/PinMapOrNothing";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -116,6 +117,7 @@ export default function ConfirmLocationScreen() {
             <>
               <Typography variant="label" weight="semibold" tone="danger">Not serviceable yet</Typography>
               <Typography variant="caption" tone="muted">We are not delivering here right now. Move the pin or search for another address.</Typography>
+              <AreaWaitlist at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} />
             </>
           )}
         </View>

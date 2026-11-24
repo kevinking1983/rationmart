@@ -9,6 +9,7 @@ import { selectSubtotal, useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { deliveryPromise } from "@ration/api";
 import { formatInr } from "@ration/shared";
+import { useDialog } from "@/lib/dialog";
 
 export function CartDrawer() {
   const { open, setOpen, increment, decrement } = useCart();
@@ -16,10 +17,11 @@ export function CartDrawer() {
   const subtotal = useCart(selectSubtotal);
   const store = useLocation((s) => s.store);
   const section = useLocation((s) => s.section);
+  const box = useDialog<HTMLElement>(open, () => setOpen(false));
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-primary-dark/60" onClick={() => setOpen(false)}>
-      <aside className="flex h-full w-full max-w-md flex-col bg-ivory shadow-xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Cart">
+      <aside ref={box} tabIndex={-1} className="flex h-full w-full max-w-md flex-col bg-ivory shadow-xl outline-none" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Cart">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h2 className="text-lg font-bold">Your cart</h2>
           <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-2 py-1 text-muted hover:bg-surface-muted" aria-label="Close cart">✕</button>
@@ -43,9 +45,9 @@ export function CartDrawer() {
                     <p className="text-sm font-bold">{formatInr(l.price * l.quantity)}</p>
                   </div>
                   <span className="inline-flex h-8 min-w-[84px] items-center justify-between rounded-lg bg-primary text-white">
-                    <button type="button" onClick={() => decrement(l.productId)} className="h-full w-7 font-bold" aria-label="Remove one">{l.quantity === 1 ? "🗑" : "−"}</button>
+                    <button type="button" onClick={() => decrement(l.productId)} className="h-full w-7 font-bold" aria-label={l.quantity === 1 ? `Remove ${l.name} from the cart` : `Remove one ${l.name}`}>{l.quantity === 1 ? "🗑" : "−"}</button>
                     <span className="text-sm font-bold">{l.quantity}</span>
-                    <button type="button" onClick={() => increment(l.productId)} disabled={l.quantity >= l.available} className="h-full w-7 font-bold disabled:opacity-40" aria-label="Add one">+</button>
+                    <button type="button" onClick={() => increment(l.productId)} disabled={l.quantity >= l.available} className="h-full w-7 font-bold disabled:opacity-40" aria-label={`Add one more ${l.name}`}>+</button>
                   </span>
                 </li>
               ))}

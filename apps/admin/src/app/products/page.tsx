@@ -92,7 +92,7 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
     setUploading(true);
     try {
       const url = await admin.uploadImage("product-images", file, `${f.slug || slugify(f.name || "product")}-${Date.now()}.${file.name.split(".").pop()}`);
-      set("images", [url, ...(f.images ?? [])]);
+      set("images", [...(f.images ?? []), url]);
     } catch (e) {
       setError(describeError(e));
     } finally {
@@ -140,9 +140,16 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
         <p className="text-xs text-muted md:col-span-2">Net quantity is the unit label. Loose items (we pack it) show &ldquo;Packed fresh for your order from our loose stock&rdquo; with the store&apos;s FSSAI number instead.</p>
       </fieldset>
       <div className="md:col-span-2">
-        <p className="text-sm font-medium">Images</p>
+        <p className="text-sm font-medium">Photos</p>
+        <p className="text-xs text-muted">Front, back with the label details, size in hand: customers swipe through them in this order. The first is the main photo.</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          {(f.images ?? []).map((u) => <span key={u} className="relative"><Image src={u} alt="" width={64} height={64} className="h-16 w-16 rounded-lg object-cover" unoptimized /><button type="button" onClick={() => set("images", (f.images ?? []).filter((x) => x !== u))} className="absolute -right-1 -top-1 rounded-full bg-danger px-1 text-xs text-white">✕</button></span>)}
+          {(f.images ?? []).map((u, i) => (
+            <span key={u} className="relative flex flex-col items-center gap-0.5">
+              <Image src={u} alt={`Photo ${i + 1}`} width={64} height={64} className={`h-16 w-16 rounded-lg object-cover ${i === 0 ? "ring-2 ring-primary" : ""}`} unoptimized />
+              <button type="button" onClick={() => set("images", (f.images ?? []).filter((x) => x !== u))} className="absolute -right-1 -top-1 rounded-full bg-danger px-1 text-xs text-white" aria-label={`Remove photo ${i + 1}`}>✕</button>
+              {i === 0 ? <span className="text-[10px] text-muted">Main</span> : <button type="button" className="text-[10px] text-primary" onClick={() => set("images", [u, ...(f.images ?? []).filter((x) => x !== u)])}>Make main</button>}
+            </span>
+          ))}
           <label className="cursor-pointer rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted hover:border-primary">{uploading ? "Uploading…" : "+ Upload"}<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
         </div>
         <div className="mt-2"><Field label="Photo credit (for openly licensed photos, optional)" value={f.image_credit ?? ""} onChange={(e) => set("image_credit", e.target.value || null)} maxLength={300} placeholder="e.g. Photo: Jane Doe, CC BY-SA 4.0, Wikimedia Commons" /></div>

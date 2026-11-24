@@ -1,0 +1,45 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { describeBrowseError } from "@ration/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { StyleSheet, View } from "react-native";
+
+import { Button, Typography } from "@/components/ui";
+import { colors, radius, spacing } from "@/constants/theme";
+import { preferencesApi } from "@/lib/api/preferences";
+import { useAuth } from "@/stores/auth";
+
+/**
+ * "Notify me when back" on an out-of-stock product: one message when it is back at this store
+ * (stock_alerts, 0054). Each tap counts in the unmet-demand report. The same list shows under
+ * What RATION remembers.
+ */
+export function NotifyMe({ storeId, productId }: { storeId: string; productId: string }) {
+  const qc = useQueryClient();
+  const userId = useAuth((s) => s.session?.user.id);
+  const alerts = useQuery({ queryKey: ["stock-alerts", userId], queryFn: preferencesApi.stockAlerts, enabled: !!userId });
+  const on = (alerts.data ?? []).some((a) => a.store_id === storeId && a.product_id === productId && !a.back_at);
+  const toggle = useMutation({
+    mutationFn: (next: boolean) => preferencesApi.stockAlert(storeId, productId, next),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["stock-alerts", userId] }),
+  });
+  if (!userId) return null;
+  return (
+    <View style={styles.box} accessibilityLiveRegion="polite">
+      {on ? (
+        <View style={styles.row}>
+          <Ionicons name="notifications" size={20} color={colors.primary} />
+          <Typography variant="caption" style={{ flex: 1 }}>We will tell you once when it is back at your store.</Typography>
+          <Button title="Cancel" size="sm" variant="ghost" loading={toggle.isPending} onPress={() => toggle.mutate(false)} />
+        </View>
+      ) : (
+        <Button title="Notify me when back" variant="secondary" fullWidth loading={toggle.isPending} onPress={() => toggle.mutate(true)} accessibilityHint="Sends you one message when this is back in stock" />
+      )}
+      {toggle.isError ? <Typography variant="caption" tone="danger">{describeBrowseError(toggle.error)}</Typography> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { marginTop: spacing.sm, gap: spacing.xs },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryTint },
+});

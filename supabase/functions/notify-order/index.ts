@@ -7,7 +7,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { newOrderMessage, orderMessage } from "./messages.ts";
+import { areaOpenMessage, newOrderMessage, orderMessage } from "./messages.ts";
 import { waitingMessages, type WaitingStage } from "./waiting.ts";
 import { riderAlert } from "./riderAlert.ts";
 
@@ -61,6 +61,14 @@ interface WaitingPayload {
   to: string[];
 }
 
+/** An admin notified the waitlist for a store's area (admin_notify_area_waitlist, migration 0084). Sent once. */
+interface AreaOpenPayload {
+  type: "AREA_OPEN";
+  table: "area_waitlist";
+  record: { user_id: string; store_id: string; kind: string; area: string | null };
+}
+
+
 type Db = ReturnType<typeof adminClient>;
 
 /** Delivers one notification to every device of a user (Expo push, or ntfy on the test stack). Returns devices reached. */
@@ -94,7 +102,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload;
     if (raw.type === "WAITING") {
       const r = raw.record;
       const db = adminClient();
@@ -104,6 +112,12 @@ Deno.serve(async (req) => {
         for (const userId of raw.to ?? []) sent += await sendTo(db, userId, words.staff.title, words.staff.body, { order_id: r.id, role: r.channel === "b2b" ? "partner" : "staff" });
       }
       if (words.customer) sent += await sendTo(db, r.user_id, words.customer.title, words.customer.body, { order_id: r.id, status: "waiting" });
+      return json({ ok: true, sent });
+    }
+    if (raw.type === "AREA_OPEN") {
+      const r = raw.record;
+      const m = areaOpenMessage(r.kind, r.area);
+      const sent = await sendTo(adminClient(), r.user_id, m.title, m.body, { store_id: r.store_id, role: "customer" });
       return json({ ok: true, sent });
     }
     if (raw.type === "ARRIVED") {

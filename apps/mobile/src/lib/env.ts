@@ -26,5 +26,7 @@ export const env = {
   mapsProvider: (process.env.EXPO_PUBLIC_MAPS_PROVIDER ?? (process.env.EXPO_PUBLIC_OLA_MAPS_API_KEY ? "ola" : "device")) as "ola" | "osm" | "device",
   nominatimUrl: (process.env.EXPO_PUBLIC_NOMINATIM_URL ?? "https://nominatim.openstreetmap.org").replace(/\/$/, ""),
   photonUrl: (process.env.EXPO_PUBLIC_PHOTON_URL ?? "https://photon.komoot.io").replace(/\/$/, ""),
+  /** The website (shared product links open there, or in this app where it is installed). Empty: share text only. */
+  siteUrl: (process.env.EXPO_PUBLIC_SITE_URL ?? "").replace(/\/$/, ""),
   isLocalSupabase: (process.env.EXPO_PUBLIC_SUPABASE_URL ?? "").includes("127.0.0.1") || !process.env.EXPO_PUBLIC_SUPABASE_URL,
 } as const;

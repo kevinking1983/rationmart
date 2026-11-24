@@ -4,6 +4,7 @@ import type { SectionRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
+import { AreaWaitlistCard } from "@/components/browse";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
@@ -173,6 +174,7 @@ export default function SectionsPage() {
       </div>
       <Invites sections={list} canEdit={isAdmin} />
       <Waitlist sections={list} canEdit={isAdmin} />
+      <AreaWaitlistCard canEdit={isAdmin} />
     </div>
   );
 }

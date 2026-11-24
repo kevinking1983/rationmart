@@ -12,6 +12,7 @@ import { AddButton } from "./AddButton";
 import { ProductCard, discountPercent, isOutOfStock } from "./ProductCard";
 import { ProductImage } from "./ProductImage";
 import { SizesAddButton } from "./Sizes";
+import { Stars } from "./Stars";
 
 /** Horizontal list row used in search results and category listings. */
 export function ProductRow({ product, localName, onAdd }: { product: Product; localName?: string; onAdd?: () => void }) {
@@ -30,6 +31,7 @@ export function ProductRow({ product, localName, onAdd }: { product: Product; lo
         <Typography variant="label" numberOfLines={2}>{product.name}</Typography>
         {localName ? <Typography variant="caption" weight="semibold" numberOfLines={1} style={{ color: colors.primary }}>{localName}</Typography> : null}
         <Typography variant="caption" tone="muted">{product.unit_label}{sized ? ` · ${product.sizes!.length} sizes` : ""}</Typography>
+        <Stars product={product} />
         <View style={styles.price}>
           <Typography variant="label" weight="bold">{sized ? `from ${formatInr(product.from_price ?? product.price)}` : formatInr(product.price)}</Typography>
           {off > 0 && !sized ? <Typography variant="caption" tone="muted" style={styles.mrp}>{formatInr(product.mrp)}</Typography> : null}

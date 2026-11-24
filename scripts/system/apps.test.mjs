@@ -96,3 +96,17 @@ test("a build records the address it was made for; nothing is built again while 
     process.env.PATH = before;
   }
 });
+
+test("app links: the website serves the customer app's package and fingerprint (runtime only); the app builds get the website's host", () => {
+  const off = appEnv(prodSys(), st);
+  assert.equal(off.RATION_ANDROID_APP_ID, "com.zrainbowpride.ration");
+  assert.equal(off.RATION_ANDROID_CERT_SHA256, "");
+  const on = appEnv(prodSys({ ANDROID_CERT_SHA256: "AB:CD", ANDROID_APP_ID: "com.example.app" }), st);
+  assert.equal(on.RATION_ANDROID_APP_ID, "com.example.app");
+  assert.equal(on.RATION_ANDROID_CERT_SHA256, "AB:CD");
+  // Read when the website runs: changing it needs no rebuild.
+  assert.equal(fingerprint("abc123", on), fingerprint("abc123", off));
+  const text = appKeysText(prodSys(), st);
+  assert.match(text, /--name EXPO_PUBLIC_SITE_URL --value https:\/\/ration-prod\.tail1234\.ts\.net /);
+  assert.match(text, /--name APP_LINK_HOST --value ration-prod\.tail1234\.ts\.net /);
+});

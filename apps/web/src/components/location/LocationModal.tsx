@@ -6,7 +6,9 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
+import { AreaWaitlist } from "@/components/location/AreaWaitlist";
 import { addressesApi, queryKeys } from "@/lib/api";
+import { useDialog } from "@/lib/dialog";
 import { DEFAULT_MAP_START, maps, type GeoPoint, type PlaceSuggestion, type ResolvedAddress } from "@/lib/maps";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
@@ -124,6 +126,8 @@ export function LocationModal() {
     }, 400);
   };
 
+  // Escape closes it once a location is chosen (the first visit must choose one).
+  const box = useDialog(isOpen, location ? finish : null);
   if (!isOpen) return null;
   // Serviceable when any section delivers here: a dark store (10 min) or a godown (2 day).
   const quick = stores.ten_min;
@@ -131,7 +135,7 @@ export function LocationModal() {
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-primary-dark/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Set delivery location">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-ivory p-5 sm:rounded-2xl">
+      <div ref={box} tabIndex={-1} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-ivory p-5 outline-none sm:rounded-2xl">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-bold">{step === "pick" ? "Set delivery location" : step === "confirm" ? "Confirm location" : "Save address"}</h2>
           <button type="button" onClick={finish} disabled={!location} className="rounded-lg px-2 py-1 text-muted hover:bg-surface-muted disabled:opacity-30" aria-label="Close">✕</button>
@@ -198,6 +202,7 @@ export function LocationModal() {
             </div>
             <div className={`rounded-xl p-3 text-sm ${serviceable ? "bg-success-tint" : "bg-danger-tint"}`}>
               {status === "resolving" ? "Checking if we deliver here…" : serviceable ? <><b className="text-success">We deliver here.</b> {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}</> : <><b className="text-danger">Not serviceable yet.</b> Try another location.</>}
+              {status !== "resolving" && !serviceable ? <AreaWaitlist at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button variant="secondary" full disabled={!serviceable || !userId} onClick={() => setStep("save")}>Save as address</Button>

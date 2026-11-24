@@ -7,6 +7,7 @@ import { createAnalyticsApi } from "@ration/api";
 import { createSizesApi, describeSizesError } from "@ration/api";
 import { createShelfApi, describeShelfError } from "@ration/api";
 import { createPricesApi, describePricesError } from "@ration/api";
+import { createBrowseApi } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -54,6 +55,9 @@ export const describeSizeError = (e: unknown): string => describeSizesError(erro
 export const shelf = createShelfApi(supabase);
 /** Errors from the Shelf guide page. */
 export const describeShelfGuideError = (e: unknown): string => describeShelfError(errorMessage(e)) ?? describeError(e);
+
+/** Ratings shown, product photos and the "deliver here" waitlist (0084): settings, the map, notifying an area. */
+export const browse = createBrowseApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

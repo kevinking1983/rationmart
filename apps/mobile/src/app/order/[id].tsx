@@ -16,6 +16,7 @@ import { OrderWait } from "@/components/orders/OrderWait";
 import { PenaltyNote } from "@/components/orders/PenaltyNote";
 import { RateDelivery } from "@/components/orders/RateDelivery";
 import { RateItem } from "@/components/orders/RateItem";
+import { browseApi } from "@/lib/api/browse";
 import { isActive, STATUS_LABEL, STATUS_STEPS, stepIndex } from "@/components/orders/status";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -70,6 +71,10 @@ export default function OrderScreen() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["order-rating", id] }),
     onError: (e) => Alert.alert("Could not save the rating", coerceOrderError(e)),
   });
+
+  // The customer's own stars for each item (from this or an earlier order), filled in.
+  const myRatings = useQuery({ queryKey: ["my-ratings", id], queryFn: () => browseApi.ratings.mine(id), enabled: !!id && !!userId && order.data?.status === "delivered" });
+  const ratingOf = new Map((myRatings.data ?? []).map((r) => [r.product_id, r]));
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: queryKeys.order(id) });
@@ -309,7 +314,9 @@ export default function OrderScreen() {
                 <View style={{ flex: 1 }}>
                   <Typography variant="label" numberOfLines={2} style={i.change === "removed" ? styles.strike : undefined}>{i.name}</Typography>
                   <Typography variant="caption" tone={i.change ? "accent" : "muted"}>{quantityLine(i, o.order_items)}</Typography>
-                  {o.status === "delivered" ? <RateItem productId={i.product_id} orderId={o.id} /> : null}
+                  {o.status === "delivered" && i.product_id && i.change !== "removed" && o.order_items.find((x) => x.product_id === i.product_id && x.change !== "removed") === i ? (
+                    <RateItem key={`${i.product_id}:${ratingOf.get(i.product_id)?.rating ?? 0}`} productId={i.product_id} orderId={o.id} mine={ratingOf.get(i.product_id)} />
+                  ) : null}
                 </View>
                 <Typography variant="label" weight="semibold">{formatInr(i.line_total)}</Typography>
               </View>

@@ -2,14 +2,17 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { AddButton } from "@/components/catalog/AddButton";
 import { NeverReplace } from "@/components/preferences/NeverReplace";
-import { ProductImage } from "@/components/catalog/ProductImage";
+import { NotifyMe } from "@/components/catalog/NotifyMe";
+import { PhotoCarousel } from "@/components/catalog/PhotoCarousel";
+import { SimilarItems } from "@/components/catalog/SimilarItems";
+import { Stars } from "@/components/catalog/Stars";
 import { ProductDetailsBlock, SizeRows } from "@/components/catalog/Sizes";
-import { hasSizes } from "@ration/api";
+import { hasSizes, productUrl, shareText } from "@ration/api";
 import { discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -20,6 +23,7 @@ import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { formatInr } from "@ration/shared";
 import { goBack } from "@/lib/nav";
+import { env } from "@/lib/env";
 
 export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -35,6 +39,13 @@ export default function ProductScreen() {
   useEffect(() => {
     if (p) analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: storeId });
   }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The website's link: it opens this app on phones that have it, the website otherwise.
+  const share = () => {
+    if (!p) return;
+    const url = env.siteUrl ? productUrl(env.siteUrl, p.slug) : undefined;
+    const text = shareText(p, formatInr(p.price));
+    void Share.share(url ? { message: `${text}: ${url}`, url, title: p.name } : { message: text, title: p.name }).catch(() => {});
+  };
 
   return (
     <Screen padded={false} edges={["top"]}>
@@ -42,9 +53,16 @@ export default function ProductScreen() {
         <Pressable onPress={() => goBack()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
-        <Pressable onPress={() => router.push("/search")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Search">
-          <Ionicons name="search" size={22} color={colors.text} />
-        </Pressable>
+        <View style={styles.actions}>
+          {p ? (
+            <Pressable onPress={share} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Share ${p.name}`}>
+              <Ionicons name="share-social-outline" size={22} color={colors.text} />
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => router.push("/search")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Search">
+            <Ionicons name="search" size={22} color={colors.text} />
+          </Pressable>
+        </View>
       </View>
       {!storeId ? (
         <View style={styles.notice}>
@@ -62,13 +80,14 @@ export default function ProductScreen() {
         <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>This product is not available at your store.</Typography>
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace + spacing.lg }} showsVerticalScrollIndicator={false}>
-          <ProductImage uri={p.images[0]} size={width - spacing.lg * 2} style={styles.image} outOfStock={isOutOfStock(p)} />
+          <PhotoCarousel images={p.images} name={p.name} size={width - spacing.lg * 2} outOfStock={isOutOfStock(p)} />
           {p.images[0] && p.image_credit ? <Typography variant="caption" tone="muted" center style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xs }}>{p.image_credit}</Typography> : null}
           <View style={styles.body}>
             {p.brand_name ? <Typography variant="label" tone="muted">{p.brand_name}</Typography> : null}
             <Typography variant="title">{p.name}</Typography>
             {localName ? <Typography variant="heading" style={{ color: colors.primary }}>{localName}</Typography> : null}
             <Typography tone="muted">{p.unit_label}</Typography>
+            <Stars product={p} size="label" />
             <View style={styles.priceRow}>
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={styles.price}>
@@ -86,7 +105,8 @@ export default function ProductScreen() {
               </View>
             ) : null}
             {p.orderable === false ? <Typography variant="caption" tone="muted">We are getting this ready for delivery. It will be available to order soon.</Typography> : null}
-            {isOutOfStock(p) ? <Typography variant="label" tone="danger">Out of stock at this store right now. Check back soon.</Typography> : null}
+            {isOutOfStock(p) ? <Typography variant="label" tone="danger">Out of stock at this store right now.</Typography> : null}
+            {isOutOfStock(p) ? <NotifyMe storeId={storeId} productId={p.id} /> : null}
             {fresh.data ? (
               <View style={styles.fresh} accessibilityRole="text">
                 <Ionicons name="leaf-outline" size={20} color={colors.success} />
@@ -114,6 +134,7 @@ export default function ProductScreen() {
                 <Typography tone="muted">{p.description}</Typography>
               </View>
             ) : null}
+            <SimilarItems storeId={storeId} productId={p.id} />
             <View style={styles.section}>
               <Typography variant="heading">Why RATION</Typography>
               <Typography tone="muted">Fresh stock from your nearest store, delivered in minutes. Easy returns on damaged or incorrect items.</Typography>
@@ -130,7 +151,7 @@ const styles = StyleSheet.create({
   fresh: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.success, backgroundColor: colors.successTint },
   notice: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md, alignItems: "center" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  image: { alignSelf: "center", borderRadius: radius.xl },
+  actions: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   body: { padding: spacing.lg, gap: spacing.xs },
   priceRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },
   price: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },

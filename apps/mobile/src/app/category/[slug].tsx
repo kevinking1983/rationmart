@@ -1,13 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { buildCategoryTree, categoryIcon, categoryPath, descendantIds } from "@ration/api";
+import { buildCategoryTree, categoryIcon, categoryPath, descendantIds, type BrowseOptions } from "@ration/api";
 import { FlashList } from "@shopify/flash-list";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
+import { BrowseControls } from "@/components/catalog/BrowseControls";
 import { CategoryTile } from "@/components/catalog/CategoryTile";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { Button, Screen, Typography } from "@/components/ui";
@@ -41,12 +42,19 @@ export default function CategoryScreen() {
   const selected = category?.children.find((c) => c.slug === activeSlug) ?? null;
   const ids = useMemo(() => (category && category.depth > 0 ? (selected ? [selected.id] : descendantIds(category)) : []), [category, selected]);
 
-  const products = useQuery({
-    queryKey: queryKeys.products(storeId, `shelves:${ids.join(",")}`),
-    queryFn: () => catalogApi.products(storeId, ids, selected ? 200 : 120),
+  // Sort and filter, kept while moving between sections of the category.
+  const [options, setOptions] = useState<BrowseOptions>({});
+  // Page by page as the customer scrolls: the whole category, however long.
+  const products = useInfiniteQuery({
+    queryKey: [...queryKeys.products(storeId, `shelves:${ids.join(",")}`), options],
+    queryFn: ({ pageParam }) => catalogApi.browse(storeId, ids, options, pageParam, 40),
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.nextOffset ?? undefined,
     enabled: !!storeId && ids.length > 0,
   });
-  const names = useLocalNames((products.data ?? []).map((p) => p.id));
+  const list = useMemo(() => (products.data?.pages ?? []).flatMap((p) => p.products), [products.data]);
+  const first = products.data?.pages[0];
+  const names = useLocalNames(list.map((p) => p.id));
 
   const header = (
     <View style={styles.header}>
@@ -120,13 +128,23 @@ export default function CategoryScreen() {
             </View>
           ) : (
             <FlashList
-              data={products.data ?? []}
+              data={list}
               keyExtractor={(p) => p.id}
               renderItem={({ item }) => <ProductRow product={item} localName={names[item.id]} />}
               ItemSeparatorComponent={() => <View style={styles.sep} />}
               contentContainerStyle={{ paddingBottom: bottomSpace }}
-              ListHeaderComponent={<Typography variant="label" weight="bold" style={styles.listTitle}>{selected ? selected.name : `All ${category.name}`}</Typography>}
-              ListEmptyComponent={<Typography tone="muted" center style={{ marginTop: spacing.xxl }}>Nothing stocked here yet.</Typography>}
+              onEndReached={() => { if (products.hasNextPage && !products.isFetchingNextPage) void products.fetchNextPage(); }}
+              onEndReachedThreshold={0.6}
+              ListHeaderComponent={
+                <View>
+                  <Typography variant="label" weight="bold" style={styles.listTitle}>
+                    {selected ? selected.name : `All ${category.name}`}{first ? ` · ${first.total} item${first.total === 1 ? "" : "s"}` : ""}
+                  </Typography>
+                  <BrowseControls value={options} onChange={setOptions} brands={first?.brands ?? []} hasVeg={first?.hasVeg ?? true} />
+                </View>
+              }
+              ListFooterComponent={products.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={{ margin: spacing.lg }} accessibilityLabel="Loading more" /> : null}
+              ListEmptyComponent={<Typography tone="muted" center style={{ marginTop: spacing.xxl }}>{options.veg != null || options.brand ? "Nothing matches these filters." : "Nothing stocked here yet."}</Typography>}
             />
           )}
         </View>

@@ -4,13 +4,14 @@ import type { BulkAction, ListingImportRow, ListingRow, PriceSuggestionHere, Pro
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 
+import { PhotoPicker } from "@/components/browse";
 import { CategoryPathPicker, emptyPath, pathProblem, resolvePath, type CategoryNode, type PathChoice } from "@/components/category-path";
 import { DefaultListPanel } from "@/components/default-list-panel";
 import { ListFollowing, followingKey, listChangesKey } from "@/components/list-following";
 import { useListing } from "@/components/listing";
 import { InlineSuggestion, RecommendedPrice, useStoreSuggestions } from "@/components/prices";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
-import { KIND_LABEL, admin, defaultLists, describeWorkError, partner, qk } from "@/lib/api";
+import { KIND_LABEL, admin, browse, defaultLists, describeWorkError, partner, qk } from "@/lib/api";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -210,6 +211,7 @@ function AddNewItem({ store, mode, keepsStock, tree, onSaved }: { store: Listing
   const [path, setPath] = useState<PathChoice>(emptyPath);
   const [placement, setPlacement] = useState<ProductPlacement["placement"]>("store");
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [photos, setPhotos] = useState<string[]>([]);
   const [lists, setLists] = useState<Set<"dark_store" | "godown">>(new Set(store.kind === "retailer" ? [] : [store.kind]));
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -228,7 +230,10 @@ function AddNewItem({ store, mode, keepsStock, tree, onSaved }: { store: Listing
       const item = { name: f.name.trim(), unit_label: f.unit.trim(), category_id, ...prices, tax_rate: Number(f.gst), quantity: Number(f.qty || 0), description: f.description.trim() };
       if (mode === "shop") return partner.addItem(storeId, item);
       const place: ProductPlacement = placement === "stores" ? { placement, storeIds: [...picked] } : placement === "everywhere" ? { placement, lists: [...lists] } : { placement: "store" };
-      return admin.addProductAt(storeId, item, place);
+      const id = await admin.addProductAt(storeId, item, place);
+      // The optional photos, in order (the first is the main one).
+      if (photos.length) await browse.admin.setPhotos(id, photos);
+      return id;
     },
     onSuccess: () => {
       const name = f.name.trim();
@@ -246,6 +251,7 @@ function AddNewItem({ store, mode, keepsStock, tree, onSaved }: { store: Listing
       setF(empty);
       setPath(emptyPath);
       setPicked(new Set());
+      setPhotos([]);
       onSaved();
     },
     onError: (e) => { setDone(null); setError(e instanceof Error && !/^[A-Z_]+/.test(e.message) ? e.message : describeWorkError(e)); },
@@ -279,6 +285,7 @@ function AddNewItem({ store, mode, keepsStock, tree, onSaved }: { store: Listing
           {keepsStock ? <Field label="Opening stock (this store)" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value.replace(/\D/g, "") })} inputMode="numeric" placeholder="0" /> : <div />}
           <div className="md:col-span-2"><Field label="Description (optional)" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></div>
         </div>
+        {mode === "ration" ? <PhotoPicker photos={photos} onChange={setPhotos} slug={f.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")} /> : null}
         {mode === "ration" ? (
           <fieldset className="space-y-2 rounded-lg border border-border p-3">
             <legend className="px-1 text-sm font-semibold">Where it goes</legend>
