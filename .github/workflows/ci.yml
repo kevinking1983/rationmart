@@ -91,6 +91,29 @@ jobs:
       - working-directory: services/vision
         run: python -m unittest -v test_reading
 
+  ai:
+    name: AI workshop (the digital twin, analytics store, model workshop and bake-off logic, small versions)
+    runs-on: ubuntu-latest
+    env:
+      RATION_AI_HOME: ${{ github.workspace }}/.ration-ai
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # ai/requirements.txt, pinned (CPU only; the GPU fine-tuning keeps its own packages on the PC).
+      - run: pip install numpy==1.26.4 pandas==2.2.3 pyarrow==15.0.2
+      - name: Unit tests (planted truths recovered, champion and challenger, resuming jobs, snapshots, bake-off selection with fakes)
+        run: python -m unittest discover -s ai/tests -t . -v
+      - name: The CI twin (seconds; reproducible from its seed)
+        run: python -m ai.twin.run --size ci --quiet
+      - name: Every planted truth in the CI twin's window recovered by the simple estimators
+        run: python -m ai.twin.run --check .ration-ai/twin/ci-seed1
+      - name: One workshop night on the CI twin (models, backtests, champions, drift, outcomes, scorecard, report)
+        run: python -m ai.workshop.nightly --source twin:ci
+      - name: The service map covers every registered AI feature
+        run: python -m ai.service.servicemap --check
+
   database:
     name: Migrations
     runs-on: ubuntu-latest
@@ -226,6 +249,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/storeops.sql
       - name: Wallet plus UPI, card or cash (0089; the rest paid online or at the door, refunds in proportion, failed payments, rider cash)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/wallet-split.sql
+      - name: AI programme foundation (0091; analytics views without personal data, the read-only snapshot role, the service scorecard)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/aia.sql
 
   e2e:
     name: End-to-end on the open-source stack

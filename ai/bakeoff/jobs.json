@@ -1,0 +1,22 @@
+{
+  "about": "The jobs the bake-off scores: each fine-tuning kit feature (ai/finetune/data/<job>/test.jsonl, scored by ai/finetune/score.py with eval.ts's rules, eval.ts's own cases included). target: the share of test cases a model must get completely right (docs/TODO.md A14: about 98 to 99 % from the model; fixed answer shapes, numbers from code and a person's Accept make the service dependable). fixed: the answer is a fixed shape (an intent, a category), where a small model may be enough.",
+  "default_target": 98.0,
+  "jobs": {
+    "assistant": {"fixed": true},
+    "smart_search": {"fixed": true},
+    "list_to_cart": {"fixed": true},
+    "support_reply_draft": {"fixed": false},
+    "ask_data": {"fixed": true},
+    "report_digest": {"fixed": false},
+    "admin_intents": {"fixed": true},
+    "admin_summary": {"fixed": false},
+    "admin_themes": {"fixed": false},
+    "admin_drafts": {"fixed": false},
+    "support_triage": {"fixed": true},
+    "support_summary": {"fixed": false},
+    "support_translate": {"fixed": false},
+    "support_situation": {"fixed": false},
+    "packer_command": {"fixed": true, "target": 99.0},
+    "rider_command": {"fixed": true, "target": 99.0}
+  }
+}

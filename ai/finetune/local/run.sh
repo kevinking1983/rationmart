@@ -25,6 +25,10 @@ if [ "${1:-}" = "--trial" ]; then
 fi
 # Bigger GPU? Put your own JSON in ~/ration-ft/settings.json; it replaces the values above.
 [ -f "$FT/settings.json" ] && [ "${1:-}" != "--trial" ] && SETTINGS="$(cat "$FT/settings.json")"
+# The base-model bake-off (ai/bakeoff) runs one candidate at a time with its own settings (its model,
+# its output name) and its own work folder, so candidates never share checkpoints.
+[ -n "${RATION_FT_SETTINGS:-}" ] && SETTINGS="$RATION_FT_SETTINGS"
+[ -n "${RATION_FT_WORK:-}" ] && WORK="$RATION_FT_WORK"
 export RATION_SETTINGS="$SETTINGS" RATION_WORK="$WORK" PYTHONUNBUFFERED=1
 export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"   # less memory lost to fragmentation on a small GPU
 mkdir -p "$WORK" "$FT/runs"

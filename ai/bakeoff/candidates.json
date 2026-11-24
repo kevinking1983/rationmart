@@ -1,0 +1,23 @@
+{
+  "about": "Open base models for the bake-off (docs/TODO.md A14, 'Base models'). hf_model is the repository the fine-tuning notebook loads (MODEL_ID); ollama_base is the plain model in Ollama (its prompt format is copied for the fine-tuned file, and it is measured as is when not fine-tuned). Check each name on the night you run it: new releases appear under new names. pc false: not run on the PC (listed so the report says why). Add a new open model by adding a line.",
+  "pc_settings": {"LOAD_IN_4BIT": true, "TRAIN_BATCH": 1, "EVAL_BATCH": 4, "MAX_LENGTH": 2048, "TRAIN_EXAMPLES": 1500, "MAX_TRAINING_MINUTES": 300,
+                  "SAVE_TO_DRIVE": false, "FINE_TUNE_ANYWAY": true, "TEST_LIMIT": 40},
+  "candidates": [
+    {"name": "qwen3.5-0.8b", "label": "Qwen3.5-0.8B", "params_b": 0.8, "hf_model": "unsloth/Qwen3.5-0.8B", "ollama_base": "qwen3.5:0.8b", "tune": true, "pc": true,
+     "settings": {"LOAD_IN_4BIT": false, "MAX_TRAINING_MINUTES": 120}, "why": "simple fixed-answer jobs, if as accurate"},
+    {"name": "qwen3.5-2b", "label": "Qwen3.5-2B", "params_b": 2, "hf_model": "unsloth/Qwen3.5-2B", "ollama_base": "qwen3.5:2b", "tune": true, "pc": true,
+     "settings": {"MAX_TRAINING_MINUTES": 180}, "why": "simple fixed-answer jobs, if as accurate"},
+    {"name": "qwen3.5-4b", "label": "Qwen3.5-4B", "params_b": 4, "hf_model": "unsloth/Qwen3.5-4B", "ollama_base": "qwen3.5:4b", "tune": true, "pc": true,
+     "why": "today's baseline and the PC's fallback"},
+    {"name": "qwen3.5-9b", "label": "Qwen3.5-9B", "params_b": 9, "hf_model": "unsloth/Qwen3.5-9B", "ollama_base": "qwen3.5:9b", "tune": true, "pc": true,
+     "settings": {"MAX_TRAINING_MINUTES": 420, "MAX_LENGTH": 1536}, "why": "real-time service (4-bit with streaming on the PC; a whole night or two)"},
+    {"name": "gemma4-e4b", "label": "Gemma 4 E4B", "params_b": 4, "hf_model": "unsloth/gemma-4-E4B-it", "ollama_base": "gemma4:e4b", "tune": false, "pc": true,
+     "why": "voice challenger (understands speech directly). Measured untuned: the kit's notebook writes prompts in Qwen's chat format, so it fine-tunes Gemma only after it learns Gemma's"},
+    {"name": "qwen3.6-27b", "label": "Qwen3.6-27B", "params_b": 27, "hf_model": "unsloth/Qwen3.6-27B", "ollama_base": "qwen3.6:27b", "tune": false, "pc": true,
+     "why": "the overnight consultant, untuned first (fine-tuning on the PC needs 32 GB RAM and weeks per round); runs partly on the processor here, so measure it with a --limit"},
+    {"name": "qwen3.6-35b-a3b", "label": "Qwen3.6-35B-A3B (mixture of experts)", "params_b": 35, "hf_model": "unsloth/Qwen3.6-35B-A3B", "ollama_base": "qwen3.6:35b-a3b", "tune": false, "pc": false,
+     "why": "challenger only: training needs about 74 GB of graphics memory (a rented GPU)"},
+    {"name": "gemma4-26b", "label": "Gemma 4 26B (mixture of experts)", "params_b": 26, "hf_model": "unsloth/gemma-4-26B-it", "ollama_base": "gemma4:26b", "tune": false, "pc": false,
+     "why": "challenger only: training needs about 74 GB of graphics memory (a rented GPU)"}
+  ]
+}

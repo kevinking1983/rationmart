@@ -321,7 +321,7 @@ begin
       raise exception 'invoice numbers should restart each financial year';
     end if;
     if v_company->>'legal_name' <> 'Z Rainbow Pride Private Limited' or v_company->>'brand' <> 'RATION' then raise exception 'company details wrong: %', v_company; end if;
-    if (select data_type from information_schema.columns where table_name = 'order_events' and column_name = 'id') <> 'uuid' then raise exception 'order_events should use uuid keys'; end if;
+    if (select data_type from information_schema.columns where table_schema = 'public' and table_name = 'order_events' and column_name = 'id') <> 'uuid' then raise exception 'order_events should use uuid keys'; end if;
     if has_function_privilege('authenticated', 'core.next_document_number(uuid, text, timestamptz)', 'execute') then raise exception 'numbering must not be callable by clients'; end if;
     if not has_function_privilege('anon', 'public.company_details(text)', 'execute') then raise exception 'company details should be public'; end if;
   end;

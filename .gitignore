@@ -100,3 +100,6 @@ ai/finetune/*_real.ipynb
 
 # the road map for the 2-day plan (scripts/system/osrm.mjs)
 infra/osrm/
+
+# the AI workshop's work folder when kept in the checkout (CI)
+.ration-ai/
