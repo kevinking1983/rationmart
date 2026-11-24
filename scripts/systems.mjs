@@ -13,7 +13,10 @@
 //   node scripts/systems.mjs active          which system is active (and whether production stays on)
 //   node scripts/systems.mjs list            production and the attached parts
 //   node scripts/systems.mjs start|watch|backup   that command on every system that should be running
-//                                            (production via scripts/prod.mjs, a part via node <dir>/<run>)
+//                                            (production via scripts/prod.mjs, a part via node <dir>/<run>);
+//                                            start and watch also keep the preview's gate and tunnel
+//                                            running while the preview is on (npm run prod -- preview)
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,6 +24,16 @@ import { fail, main } from "./system/procs.mjs";
 import { activeText, forRunning, listText, switchSystems, systemRunner } from "./system/systems.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+/**
+ * While the preview is on (npm run prod -- preview), its gate and tunnel kept running: the lines to
+ * log. Production's modules load only when the preview was ever switched (its mode file exists).
+ */
+const keepPreview = async (command) => {
+  if (!fs.existsSync(path.join(ROOT, "infra", "production", ".workdir", "preview.json"))) return [];
+  const [{ production }, P] = await Promise.all([import("./prod.mjs"), import("./system/preview.mjs")]);
+  return P.keepPreview(P.previewDeps(production, ROOT), { command });
+};
 const USAGE = `Use: npm run switch -- <production|name> [--keep|--no-keep]
      node scripts/systems.mjs active | list | start | watch | backup`;
 
@@ -50,6 +63,8 @@ await main(async () => {
     case "start":
     case "watch":
     case "backup": {
+      // rationmart.in first: while the preview is on, its gate answers ("Opening soon") even before a system is up.
+      if (command !== "backup") for (const line of await keepPreview(command)) console.log(line);
       const failed = forRunning({ root: ROOT, command, exec: systemRunner(ROOT) });
       if (failed) fail(`${command} failed for ${failed} system(s) (see above).`);
       return;

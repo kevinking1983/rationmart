@@ -11,6 +11,12 @@ Commands are run in PowerShell in `D:\r` on the server PC. Production's logs are
 
 ## 1. Before the day (each must be true)
 
+- [ ] **rationmart.in is production's again (the preview is off).** `npm run prod -- preview status`
+      says `rationmart.in: production`. While it says `rationmart.in: preview (test shop)`, launch waits:
+      run `npm run prod -- preview off` (TODO, prime to-do), then production's Console > Settings > App
+      download on the website: the production app's link, and open rationmart.in from a phone: it shows
+      production's shop and offers the real app; `curl.exe -sI https://rationmart.in/terms` shows no
+      `x-robots-tag` line. The test system's `go-live` command refuses while the preview is on.
 - [ ] **The release was tried first.** The commit on the `production` branch was run on the test system
       (tester guide, every P0 row passing, TODO A13) and CI was green for it on GitHub (Actions tab:
       "Apps and packages", "Expo apps", "Edge functions", "Migrations" and "End-to-end" all green).
@@ -36,7 +42,8 @@ Commands are run in PowerShell in `D:\r` on the server PC. Production's logs are
 
 Follow [section Q](../TODO.md#q-soft-launch-day-the-order-to-switch-things-on) in its order. Around it:
 
-1. Morning: `npm run prod -- backup`, then `npm run prod -- status` (everything ticked).
+1. Morning: `npm run prod -- backup`, then `npm run prod -- status` (everything ticked; its first line
+   must say `rationmart.in: production`, otherwise stop and run `npm run prod -- preview off` first).
 2. Place one real order yourself on the website and one in the app (cash on delivery), take it through
    Console 1's order board, deliver it with the delivery app (Arrived, then Delivered with the code).
 3. Watch for the first two hours: Console 1's dashboard and order board, Console > Stores (open, not

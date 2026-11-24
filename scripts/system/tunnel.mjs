@@ -9,6 +9,9 @@
 //                        same three Funnel ports. { kind }
 //   cloudflare           a Cloudflare Tunnel run by cloudflared, with its own public hostnames.
 //                        { kind, token, urls: { web, console, api }, setting }
+//   tailscale-private    this computer's own Tailscale, Serve only (never Funnel): the website,
+//                        console and API answer only to devices on the owner's Tailscale network,
+//                        on PRIVATE_PORTS (production while the preview is on, preview.mjs). { kind }
 //   none                 this computer only. { kind }
 //
 // Each kind gives prepare() (before anything is built: the addresses must be known), open() (after
@@ -29,6 +32,19 @@ import { fail, has, isWindows, run, runStatus, say, sleep, startProcess, stopPro
 
 /** Funnel allows only these three public ports per Tailscale machine. */
 export const FUNNEL_PORTS = { web: 443, console: 8443, api: 10000 };
+
+/**
+ * Tailscale Serve's ports when a system is private (kind tailscale-private): Console 1 keeps its
+ * private 9443, 9444 is Console 2's (extension.mjs), and the test system's Funnel keeps 443, 8443
+ * and 10000, so both can be served by this computer's Tailscale at once.
+ */
+export const PRIVATE_PORTS = { web: 9445, console: PRIVATE_CONSOLE_PORT, api: 9446 };
+
+/** https://<machine>.<tailnet>.ts.net:<private port> for each part (only devices on the Tailscale network reach them). */
+export const privateUrls = (dnsName) => {
+  const host = dnsName.replace(/\.$/, "");
+  return Object.fromEntries(Object.entries(PRIVATE_PORTS).map(([part, port]) => [part, `https://${host}:${port}`]));
+};
 
 export const localUrls = (ports) => ({
   web: `http://localhost:${ports.web}`,
@@ -125,10 +141,30 @@ export const funnelServes = (statusJson, dns, ports) => {
   });
 };
 
+/**
+ * True when this computer's Tailscale serves the private ports to the system's ports on the
+ * Tailscale network only: none of them open to the internet (Funnel). Output it cannot read counts
+ * as serving (nothing to repair).
+ */
+export const privateServes = (statusJson, dns, ports) => {
+  let st;
+  try {
+    st = JSON.parse(String(statusJson).slice(String(statusJson).indexOf("{")));
+  } catch {
+    return true;
+  }
+  return Object.entries(PRIVATE_PORTS).every(([part, port]) => {
+    const at = `${dns}:${port}`;
+    const proxy = st?.Web?.[at]?.Handlers?.["/"]?.Proxy ?? "";
+    return st?.AllowFunnel?.[at] !== true && proxy.replace(/\/$/, "").endsWith(`:${ports[part]}`);
+  });
+};
+
 export const createTunnel = (sys) => {
   const t = sys.profile.tunnel(sys.settings) ?? { kind: "none" };
   if (t.kind === "tailscale-container") return containerTunnel(sys, t);
   if (t.kind === "tailscale-host") return hostTunnel(sys);
+  if (t.kind === "tailscale-private") return privateTunnel(sys);
   if (t.kind === "cloudflare") return cloudflareTunnel(sys, t);
   if (t.kind !== "none") fail(`Unknown tunnel kind "${t.kind}" in the ${sys.profile.name} profile.`);
   return {
@@ -296,26 +332,28 @@ export const tailscaleDns = () => {
   }
 };
 
+/** This computer's Tailscale right now: { dns } when it runs (the name is kept in `memory`), or { problem }. */
+const hostLive = (cli, profile, memory) => {
+  if (!cli) return { problem: `Tailscale is not installed (${profile.readme}, step 1).` };
+  let out = "";
+  try {
+    out = run(cli, ["status", "--json"], { quiet: true, check: false });
+    const st = JSON.parse(out.slice(out.indexOf("{")));
+    if (st.BackendState !== "Running") return { problem: `Tailscale is ${st.BackendState || "not connected"}: open Tailscale and log in.` };
+    const dns = st.Self?.DNSName?.replace(/\.$/, "");
+    if (!dns) return { problem: "Tailscale gave no address for this computer: turn on MagicDNS at login.tailscale.com > DNS." };
+    memory.save(dns);
+    return { dns };
+  } catch {
+    return { problem: `Could not read \`tailscale status --json\`: ${out.trim().split(/\r?\n/)[0] || "no output"}` };
+  }
+};
+
 const hostTunnel = (sys) => {
   const { profile } = sys;
   const cli = tailscaleCli();
   const memory = tunnelMemory(profile, { kind: "tailscale-host" });
-  /** Tailscale right now: { dns } when it runs, or { problem }. */
-  const readLive = () => {
-    if (!cli) return { problem: `Tailscale is not installed (${profile.readme}, step 1).` };
-    let out = "";
-    try {
-      out = run(cli, ["status", "--json"], { quiet: true, check: false });
-      const st = JSON.parse(out.slice(out.indexOf("{")));
-      if (st.BackendState !== "Running") return { problem: `Tailscale is ${st.BackendState || "not connected"}: open Tailscale and log in.` };
-      const dns = st.Self?.DNSName?.replace(/\.$/, "");
-      if (!dns) return { problem: "Tailscale gave no address for this computer: turn on MagicDNS at login.tailscale.com > DNS." };
-      memory.save(dns);
-      return { dns };
-    } catch {
-      return { problem: `Could not read \`tailscale status --json\`: ${out.trim().split(/\r?\n/)[0] || "no output"}` };
-    }
-  };
+  const readLive = () => hostLive(cli, profile, memory);
   let known; // { dns } (live, or its last name while Tailscale is down, with the problem)
   const read = () => {
     if (known) return known;
@@ -353,6 +391,50 @@ const hostTunnel = (sys) => {
     liveUrls() {
       const live = readLive();
       return live.dns ? funnelUrls(live.dns) : null;
+    },
+  };
+};
+
+// ---------------------------------------------------------------------------
+// Private: this computer's own Tailscale, Serve only (never Funnel)
+// ---------------------------------------------------------------------------
+const privateTunnel = (sys) => {
+  const { profile } = sys;
+  const cli = tailscaleCli();
+  const memory = tunnelMemory(profile, { kind: "tailscale-private" });
+  const readLive = () => hostLive(cli, profile, memory);
+  let known;
+  const read = () => {
+    if (known) return known;
+    const live = readLive();
+    return (known = live.dns ? live : { problem: live.problem, dns: memory.read() });
+  };
+  return {
+    kind: "tailscale-private",
+    label: "Tailscale Serve (private: your Tailscale devices only)",
+    prepare: async () => {},
+    open() {
+      const live = readLive();
+      if (!live.dns) return reportProblem(live.problem, memory.read() && privateUrls(memory.read()).web);
+      say(`Putting ${profile.title} on your private Tailscale network only (Tailscale Serve, not Funnel: nothing on the internet)`);
+      for (const [part, port] of Object.entries(PRIVATE_PORTS)) {
+        const res = runStatus(cli, ["serve", "--bg", `--https=${port}`, `http://127.0.0.1:${profile.ports[part]}`], { quiet: true });
+        if (res.status !== 0) console.log(`  Could not put the ${part} on Tailscale (port ${port}): ${(res.stderr || res.stdout || "").trim().split(/\r?\n/)[0]}. Open Tailscale and log in, then start again.`);
+      }
+    },
+    close() {
+      if (cli) for (const port of Object.values(PRIVATE_PORTS)) runStatus(cli, ["serve", `--https=${port}`, "off"], { quiet: true });
+    },
+    urls: () => (read().dns ? privateUrls(read().dns) : localUrls(profile.ports)),
+    problem: () => read().problem ?? null,
+    // Tailscale runs and Serve answers this system's three ports, none of them through Funnel.
+    healthy() {
+      const live = readLive();
+      return !!live.dns && privateServes(run(cli, ["serve", "status", "--json"], { quiet: true, check: false }), live.dns, profile.ports);
+    },
+    liveUrls() {
+      const live = readLive();
+      return live.dns ? privateUrls(live.dns) : null;
     },
   };
 };

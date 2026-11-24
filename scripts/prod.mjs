@@ -41,6 +41,12 @@
 //                                     its config file and production.env; no Zero Trust pages or token. Console 1 stays
 //                                     on your private Tailscale network (https://<PC>.<tailnet>.ts.net:9443) unless
 //                                     --public-console
+//   npm run prod -- preview on|off|status
+//                                     before launch: rationmart.in and www show the TEST system's website (or
+//                                     "Opening soon" while it is stopped), console. and api. "not available",
+//                                     nothing listed by search engines; production meanwhile private on your
+//                                     Tailscale network only. off: rationmart.in is production's again (the
+//                                     prime to-do before launch). The mode is remembered (scripts/system/preview.mjs)
 //   npm run prod -- road-map prepare|refresh|start|stop|status
 //                                     the road map for the 2-day plan (OSRM with Hyderabad's roads, in Docker;
 //                                     ROAD_MAP=on in production.env): prepare downloads and prepares it once,
@@ -65,6 +71,7 @@ import { fileURLToPath } from "node:url";
 import { readBuilt, stopApps } from "./system/apps.mjs";
 import { backup } from "./system/backup.mjs";
 import { cloudflareSetup } from "./system/cloudflare.mjs";
+import { modeLine, previewCommand, previewDeps, previewStatus, readPreview } from "./system/preview.mjs";
 import { tailscaleDns } from "./system/tunnel.mjs";
 import { fail, has, isMain, main, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
 import { defineProfile, loadSettings, normalisePhone } from "./system/profile.mjs";
@@ -87,7 +94,31 @@ export const loginCodes = (text) =>
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = path.join(ROOT, "infra", "production");
+const WORK = path.join(DIR, ".workdir");
 const BRANCH = "production";
+
+/**
+ * Production's tunnel from its settings. While the preview is on (preview.mjs) rationmart.in shows the
+ * test shop, so production never takes the domain: it is private, on this PC's Tailscale network only
+ * (Serve, never Funnel). Otherwise its own Tailscale machine by default; TUNNEL=cloudflare serves the
+ * PROD_*_URL addresses (the company domain) through a Cloudflare Tunnel; TUNNEL=none keeps it on this
+ * computer.
+ */
+export const productionTunnel = (S, { preview = false } = {}) => {
+  if (preview) return { kind: "tailscale-private" };
+  const kind = (S.TUNNEL || "").toLowerCase();
+  if (kind === "none") return { kind: "none" };
+  if (kind === "cloudflare")
+    return {
+      kind,
+      config: S.CLOUDFLARE_TUNNEL_CONFIG || null,
+      token: S.CLOUDFLARE_TUNNEL_CONFIG ? null : S.CLOUDFLARE_TUNNEL_TOKEN,
+      // Console 1 on the private Tailscale network (cloudflare-setup's default), not through the tunnel.
+      privateConsole: (S.PROD_CONSOLE_ACCESS || "").toLowerCase() === "tailscale",
+      urls: { web: S.PROD_WEB_URL, console: S.PROD_CONSOLE_URL, api: S.PROD_API_URL },
+    };
+  return { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" };
+};
 
 export const production = defineProfile({
   name: MAIN,
@@ -107,22 +138,8 @@ export const production = defineProfile({
   // Until real SMS (MSG91) works, fixed login codes for named people only (for example the owner):
   // FIXED_LOGIN_CODES=919876543210:483920 (comma-separated pairs) in production.env.
   testOtp: (sys) => loginCodes(sys.settings.FIXED_LOGIN_CODES),
-  // Its own Tailscale machine by default; TUNNEL=cloudflare serves the PROD_*_URL addresses (the
-  // company domain) through a Cloudflare Tunnel; TUNNEL=none keeps it on this computer.
-  tunnel: (S) => {
-    const kind = (S.TUNNEL || "").toLowerCase();
-    if (kind === "none") return { kind: "none" };
-    if (kind === "cloudflare")
-      return {
-        kind,
-        config: S.CLOUDFLARE_TUNNEL_CONFIG || null,
-        token: S.CLOUDFLARE_TUNNEL_CONFIG ? null : S.CLOUDFLARE_TUNNEL_TOKEN,
-        // Console 1 on the private Tailscale network (cloudflare-setup's default), not through the tunnel.
-        privateConsole: (S.PROD_CONSOLE_ACCESS || "").toLowerCase() === "tailscale",
-        urls: { web: S.PROD_WEB_URL, console: S.PROD_CONSOLE_URL, api: S.PROD_API_URL },
-      };
-    return { kind: "tailscale-container", hostname: S.TS_HOSTNAME || "ration-prod", image: S.TAILSCALE_IMAGE || "tailscale/tailscale:stable", authKey: S.TS_AUTHKEY || "" };
-  },
+  // The mode is read at every start: a start while the preview is on is private (productionTunnel).
+  tunnel: (S) => productionTunnel(S, { preview: readPreview(WORK).on }),
   backupPrefix: "ration-prod",
   // A failed migration stops the start: production never runs new code on an old database.
   failOnMigrationError: true,
@@ -214,6 +231,9 @@ const update = async (sys) => {
 
 /** npm run prod -- cloudflare-setup [--domain rationmart.in] [--name NAME] [--replace-dns] */
 const setupCloudflare = async (flags) => {
+  // It writes production's config file, which the preview has rewritten: one change at a time.
+  if (readPreview(production.dirs.work).on)
+    fail("The preview is on: rationmart.in shows the test shop through this tunnel. Turn it off first (npm run prod -- preview off), run cloudflare-setup, then preview on again if you still want it. Nothing was changed.");
   loadSettings(production); // makes production.env from the example the first time
   const res = await cloudflareSetup({
     profile: production,
@@ -245,6 +265,7 @@ const USAGE = `Use: npm run prod -- <command>
   owner <phone>     event-code <code> [--seats N] [--from <time>] [--until <time>] | status | close
   app-keys   app-env   publish-app customer|delivery <link or .apk file>   refresh-extension
   ai-export [--since <date>] [--feature <name>] [--all] | keep [<feature> on|off]
+  preview on | off | status
   road-map prepare | refresh | start | stop | status
   vision prepare | start | stop | status | index [--all]
   cloudflare-setup [--domain rationmart.in] [--name <tunnel>] [--replace-dns] [--public-console]
@@ -254,10 +275,22 @@ if (isMain(import.meta.url)) {
   await main(async () => {
     const [command, ...flags] = process.argv.slice(2);
     if (!command) return console.log(USAGE);
-    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "road-map", "vision", "cloudflare-setup"].includes(command))
+    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "road-map", "vision", "cloudflare-setup", "preview"].includes(command))
       fail(`Unknown command "${command}".\n${USAGE}`);
     if (command === "cloudflare-setup") return setupCloudflare(flags);
+    // The preview switch needs no Docker: it rewrites the tunnel's config and runs the gate and the tunnel.
+    if (command === "preview") {
+      loadSettings(production);
+      const deps = previewDeps(production, ROOT);
+      return flags[0] === "on" || flags[0] === "off" ? withBusy(production.files.busy, `preview ${flags[0]}`, () => previewCommand(deps, flags), { who: production.title }) : previewCommand(deps, flags);
+    }
     const sys = openSystem(production);
+    if (command === "status") {
+      console.log(modeLine(production.dirs.work));
+      await runCommand(sys, command, flags);
+      await previewStatus(previewDeps(production, ROOT));
+      return;
+    }
     // Everything but update is the shared runner's (owner and event-code too: every system has them).
     if (await runCommand(sys, command, flags)) return;
     // The whole update holds production's busy mark; its own start --build carries it on.

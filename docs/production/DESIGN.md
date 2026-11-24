@@ -53,7 +53,7 @@ Extracted from the old `scripts/test-env.mjs`; every system is a **profile**:
   ports: { api, db, shadow, inspector, web, console },
   seeds: [],                     // production: none (it starts from push #0)
   testOtp: (sys) => [],          // [phone, code] pairs; production: FIXED_LOGIN_CODES for named people until SMS works
-  tunnel: { kind: "tailscale-container" | "tailscale-host" | "cloudflare" | "none", ... },
+  tunnel: { kind: "tailscale-container" | "tailscale-host" | "tailscale-private" | "cloudflare" | "none", ... },
   backupPrefix: "ration-prod",
 }
 ```

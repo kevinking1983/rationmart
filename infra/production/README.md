@@ -207,6 +207,62 @@ it runs. A part's own attach and detach (in its guide) add it to this folder or 
 out again; they run `npm run prod -- refresh-extension` themselves, which builds and starts (or
 removes) only the Console that changes, while production keeps running.
 
+## Preview: the test shop on rationmart.in before launch
+
+Until launch, rationmart.in can show the **test system's** website (with its "Get the app" popup),
+while you set production up privately (stock, prices, settings). One command each way:
+
+```
+npm run prod -- preview on        rationmart.in and www show the test shop; production goes private
+npm run prod -- preview off       rationmart.in, www and api are production's again (before launch)
+npm run prod -- preview status    which mode is on, and what each address shows
+```
+
+What **on** does:
+
+- `rationmart.in` and `www` show the test system's website. While the test system is stopped (or
+  production is the active system on this 16 GB PC), visitors see a small **"Opening soon"** page with
+  the RationMart logo instead of an error, and the app download button when the test system's
+  Console > Settings > **App download on the website** is on (the page remembers the link while the
+  test system is stopped).
+- `console.rationmart.in` and `api.rationmart.in` answer "This address is not available right now".
+- Search engines are told not to list any of it (every answer carries `X-Robots-Tag: noindex, nofollow`).
+- Production, whenever it runs, is **private**: its website, Console 1 and API answer only to devices
+  on your Tailscale network (Tailscale Serve, never Funnel), at
+  `https://<this PC's Tailscale name>:9445` (website), `:9443` (Console 1, as always) and `:9446` (API).
+  `npm run prod -- status` and `preview status` print them. If production runs when you switch, it
+  starts again by itself, privately (a few minutes: it is built for these addresses).
+- The test system itself is unchanged: its own Tailscale Funnel addresses stay as they are for testers
+  and the test apps.
+
+How it works: the switch rewrites production's Cloudflare tunnel config file (the one
+`cloudflare-setup` made; cloudflared checks the new file before it is used, and production's own file
+is kept beside it as `.workdir\cloudflared.production.yml`), and runs a small gate on this computer
+(`127.0.0.1:3900`) and the tunnel itself, whichever system is active. The mode is remembered in
+`infra\production\.workdir\preview.json`, so a restart, the RATION start task and the 10-minute check
+keep it (the check starts the gate or the tunnel again when one is down). Their logs are
+`infra\production\.logs\preview-gate.log` and `preview-tunnel.log`; on Windows their windows are titled
+"RATION production - preview gate" and "... - preview tunnel".
+
+The switch refuses, and changes nothing, when something is missing: cloudflared not installed, the
+tunnel not made by `cloudflare-setup` yet (run it first, above), or the test system not attached here
+(or its tools too old to say which port its website uses: `node test-system/run.mjs update`). While
+the preview is on, `cloudflare-setup` and the test system's `go-live` are refused too.
+
+Your steps (TODO A5, "the app preview on rationmart.in"):
+
+1. Production's tunnel is set up (`npm run prod -- cloudflare-setup`, above) and the test system runs.
+2. Test Console > Settings > **App download on the website**: on, with the test app's `/download` address.
+3. `npm run prod -- preview on`, then `npm run prod -- preview status`: everything ticked.
+4. Open rationmart.in on an Android phone (download), an iPhone ("coming soon") and a computer (QR code).
+
+**Before launch (prime to-do, must not be forgotten):** `npm run prod -- preview off`. rationmart.in,
+www and api go back to production (it starts again by itself when it runs; otherwise
+`npm run switch -- production`); Console 1 stays private on Tailscale. Then production's Console >
+Settings > App download on the website: the production app's link, and check rationmart.in from a
+phone. If a phone still shows a page of the test shop, Cloudflare kept a copy: dash.cloudflare.com >
+rationmart.in > **Caching** > **Configuration** > **Purge Everything**.
+
 ## Updates
 
 ```
@@ -266,8 +322,9 @@ computer's browser are not affected; on its own: `... -File infra\production\fir
 with `-Remove`), and creates three scheduled tasks: **RATION start** (2 minutes after Windows signs in), **RATION
 watch** (every 10 minutes: restarts what is down, unless it was stopped on purpose with `stop`)
 and **RATION backup** (every night at 03:30). They act on the active system (production, or the
-system chosen with `npm run switch -- <name>`), and on production as well once it stays on. They
-replace the older tasks of the same names. Undo them with `... server-setup.ps1 -Remove`.
+system chosen with `npm run switch -- <name>`), and on production as well once it stays on. While
+the preview is on (above), RATION start also starts its gate and tunnel, and RATION watch starts
+them again when one is down. They replace the older tasks of the same names. Undo them with `... server-setup.ps1 -Remove`.
 
 Also, once:
 
@@ -376,6 +433,7 @@ The go-live checklist and the playbooks (site down, payments failing, SMS failin
 | Event sign-ups so far | `npm run prod -- event-code status` |
 | Change over to another system | `npm run switch -- <name>` |
 | Which system is on | `node scripts\systems.mjs active` |
+| What rationmart.in shows (test shop or production) | `npm run prod -- preview status` |
 
 If PowerShell ever ignores a word after `--`, run the script directly, for example
 `node scripts\prod.mjs start --build`.
