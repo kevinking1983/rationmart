@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, controls, describeControlError, qk } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -26,7 +27,13 @@ export default function PaymentsReportPage() {
   const [storeId, setStoreId] = useState("");
   useUrlFilters({ from: setFrom, to: setTo, store: setStoreId });
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });
-  const rep = useQuery({ queryKey: ["payment-figures", from, to, storeId], queryFn: () => controls.payments.figures(from, to, storeId || null), enabled: adminUser && !!from && !!to });
+  // Console 2 serves the same report with its real-figures filter (its own and pushed orders left out).
+  const source = useStatsSource();
+  const rep = useQuery({
+    queryKey: ["payment-figures", from, to, storeId, source?.key ?? ""],
+    queryFn: () => (source ? source.load("payments", { from, to, storeId: storeId || null }) : controls.payments.figures(from, to, storeId || null)),
+    enabled: adminUser && !!from && !!to,
+  });
   if (!adminUser) return <p className="text-muted">Only admins see this report.</p>;
   const r = rep.data;
   const maxDay = Math.max(1, ...(r?.days ?? []).map((d) => d.attempts));
@@ -43,6 +50,7 @@ export default function PaymentsReportPage() {
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>
         </div>
       </div>
+      <ExtensionStatsFilter report="payments" />
       {rep.error ? <p className="text-sm text-danger">{describeControlError(rep.error)}</p> : null}
       {rep.isLoading ? <Spinner /> : r ? (
         <>
