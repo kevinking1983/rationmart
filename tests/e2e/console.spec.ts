@@ -84,7 +84,8 @@ test("admin records goods received and a physical count in the stock register", 
   await page.goto(`${CONSOLE_URL}/stock`);
   await expect(page.getByRole("heading", { name: "Stock register" })).toBeVisible();
 
-  const location = page.getByLabel("Location", { exact: true });
+  // A Console drop-down's name is its label and the chosen option ("Location RATION Central (Dark store)").
+  const location = page.getByRole("combobox", { name: /^Location\b/ });
   const central = await location.locator("option", { hasText: "RATION Central" }).first().getAttribute("value");
   await location.selectOption(central!);
   await page.getByLabel("Product", { exact: true }).fill("Toor Dal");
