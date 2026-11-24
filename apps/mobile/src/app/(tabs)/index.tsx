@@ -24,6 +24,7 @@ import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { useCategories } from "@/lib/categories";
 import { useLightStatusBar } from "@/lib/statusBar";
+import { openWithLogin } from "@/lib/login";
 
 /** Everyday shelves featured on the home screen, in this order (same list as the website). */
 const FEATURED_SHELVES = [
@@ -141,7 +142,7 @@ export default function HomeScreen() {
             <BannerCarousel banners={banners.data ?? []} />
 
             <Pressable
-              onPress={() => router.push("/photo-order")}
+              onPress={() => openWithLogin("/photo-order", "Log in to order with a photo of your list.")}
               style={({ pressed }) => [styles.photo, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
               accessibilityLabel="Order with a photo of your handwritten list"
@@ -154,7 +155,7 @@ export default function HomeScreen() {
               <Ionicons name="chevron-forward" size={18} color={colors.primary} />
             </Pressable>
             <Pressable
-              onPress={() => router.push("/list")}
+              onPress={() => openWithLogin("/list", "Log in to fill your cart from a list.")}
               style={({ pressed }) => [styles.photo, styles.aiCard, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
               accessibilityLabel={listToCart ? "Type or snap your list and we fill the cart, using AI. You check every item." : "Paste your shopping list and we fill the cart. You check every item."}
@@ -168,7 +169,7 @@ export default function HomeScreen() {
             </Pressable>
             {voiceOrder ? (
               <Pressable
-                onPress={() => router.push("/assistant")}
+                onPress={() => openWithLogin("/assistant", "Log in to talk to RATION.")}
                 style={({ pressed }) => [styles.photo, styles.aiCard, pressed && { opacity: 0.8 }]}
                 accessibilityRole="button"
                 accessibilityLabel="Order by talking to RATION, using AI. You confirm every item."

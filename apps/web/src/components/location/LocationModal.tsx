@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
 import { addressesApi, queryKeys } from "@/lib/api";
-import { maps, type GeoPoint, type PlaceSuggestion, type ResolvedAddress } from "@/lib/maps";
+import { DEFAULT_MAP_START, maps, type GeoPoint, type PlaceSuggestion, type ResolvedAddress } from "@/lib/maps";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 
@@ -35,6 +35,7 @@ export function LocationModal() {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [busy, setBusy] = useState(false);
+  const [mapZoom, setMapZoom] = useState<number | undefined>(undefined);
   const [form, setForm] = useState({ line1: "", landmark: "", label: "home" as Address["label"], recipient_name: "", recipient_phone: "" });
 
   const addresses = useQuery({ queryKey: queryKeys.addresses(userId), queryFn: addressesApi.list, enabled: !!userId && isOpen });
@@ -87,7 +88,26 @@ export function LocationModal() {
     setBusy(true);
     await setLocation(r);
     setBusy(false);
+    setMapZoom(undefined);
     setStep("confirm");
+  };
+
+  // Pick on the map (no location permission needed): start from the current delivery point, else
+  // the city, and drag the pin to the door. A visitor's pick stays in this browser until login.
+  const pickOnMap = async () => {
+    setBusy(true);
+    try {
+      const current = useLocation.getState().location;
+      if (!current) {
+        const point = DEFAULT_MAP_START.point;
+        const r = await maps.reverseGeocode(point).catch(() => null);
+        await setLocation(r ?? { ...point, label: "Selected location", line1: "", city: "", state: "", pincode: "" });
+      }
+      setMapZoom(current ? undefined : DEFAULT_MAP_START.zoom);
+      setStep("confirm");
+    } finally {
+      setBusy(false);
+    }
   };
 
   // Pin dragged on the confirm map: look the point up again (debounced; the geocoder is
@@ -140,6 +160,13 @@ export function LocationModal() {
                     <span className="block text-xs text-muted">Using the browser location</span>
                   </span>
                 </button>
+                <button type="button" onClick={() => void pickOnMap()} disabled={busy || status === "resolving"} className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left hover:bg-primary-tint">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-primary-tint text-primary" aria-hidden>{busy ? <Spinner className="h-4 w-4" /> : "⌖"}</span>
+                  <span>
+                    <span className="block font-semibold text-primary">Pick on the map</span>
+                    <span className="block text-xs text-muted">Drag the pin to your door</span>
+                  </span>
+                </button>
                 {error ? <p className="text-xs text-danger">{error}</p> : null}
                 {addresses.data?.length ? (
                   <div>
@@ -156,7 +183,7 @@ export function LocationModal() {
                     </ul>
                   </div>
                 ) : null}
-                {!userId ? <p className="text-xs text-muted">Log in to save addresses for faster checkout.</p> : null}
+                {!userId ? <p className="text-xs text-muted">Nothing is saved until you log in. Log in to save addresses for faster checkout; your cart comes with you.</p> : null}
               </>
             )}
           </div>
@@ -164,7 +191,7 @@ export function LocationModal() {
 
         {step === "confirm" && location ? (
           <div className="space-y-4">
-            <PinMap center={{ lat: location.lat, lng: location.lng }} onMove={pinMoved} />
+            <PinMap center={{ lat: location.lat, lng: location.lng }} onMove={pinMoved} zoom={mapZoom} />
             <div>
               <p className="text-lg font-semibold">{location.label}</p>
               <p className="text-sm text-muted">{location.line1}</p>

@@ -41,7 +41,7 @@ const bill = {
   paid: 67900, to_pay: 0,
   after: [
     { kind: "refund", label: "Refund: Bill Dal was out of stock", amount: 12000, to: "original", method: "upi", state: "on_the_way", counts: true, sign: -1, at: "x" },
-    { kind: "refund", label: "Refund: Bill Soap was replaced with a cheaper item", amount: 900, to: "original", method: "upi", state: "done", counts: true, sign: -1, at: "x" },
+    { kind: "refund", label: "Refund: Bill Soap was replaced with a cheaper item", amount: 900, to: "original", method: "upi", state: "done", counts: true, sign: -1, at: "2026-11-20T20:00:00Z" },
     { kind: "refund", label: "Refund: help request #BILL-T1", amount: 3000, to: "wallet", method: null, state: "done", counts: true, sign: -1, at: "x" },
     { kind: "coupon", label: "Refund coupon RF12345678: help request #BILL-T1", amount: 1000, to: "coupon", method: null, state: "done", counts: false, sign: -1, at: "x" },
   ],
@@ -111,8 +111,9 @@ test("how it was paid, refunds and credits, net paid", () => {
   assert.deepEqual(v.payments.map(txt), ["Paid by UPI | ₹679"]);
   assert.deepEqual(B.billView(bill, { staff: true }).payments.map(txt), ["Paid by UPI | ₹679 | Cashfree"], "the Console names the gateway");
   assert.deepEqual(v.after.map(txt), [
-    "Refund: Bill Dal was out of stock | -₹120 | To your UPI · on its way",
-    "Refund: Bill Soap was replaced with a cheaper item | -₹9 | To your UPI",
+    "Refund: Bill Dal was out of stock | -₹120 | To your UPI · on its way, usually 5 to 7 working days",
+    // Confirmed at 1:30 am India time on the 21st: the day is India's, not UTC's.
+    "Refund: Bill Soap was replaced with a cheaper item | -₹9 | To your UPI · done on 21 Nov 2026",
     "Refund: help request #BILL-T1 | -₹30 | To your RATION wallet",
     "Refund coupon RF12345678: help request #BILL-T1 | -₹10 | Use it on a later order (not taken off net paid)",
   ]);

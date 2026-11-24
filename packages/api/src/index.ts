@@ -14,6 +14,8 @@ export * from "./storeControl";
 export * from "./addresses";
 export * from "./coupons";
 export * from "./orders";
+/** "Buy again": what the customer ordered before, at today's price and stock (0083). */
+export * from "./buyAgain";
 /** The bill for every order (0077): the server works out the numbers, these turn them into rows. */
 export * from "./bill";
 export * from "./profile";

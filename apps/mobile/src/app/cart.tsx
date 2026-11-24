@@ -24,6 +24,7 @@ import { analytics } from "@/lib/analytics";
 import { goBack } from "@/lib/nav";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
+import { askLogin } from "@/lib/login";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
@@ -56,6 +57,8 @@ export default function CartScreen() {
   }, [lines, section, store?.id]);
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id ?? "");
+  // A visitor fills the cart and sees the bill; login is asked at "Place order" and comes back here.
+  const guest = !userId;
 
   // The assistant may have opened the cart with the method the customer said; they still choose and pay.
   // Online payment only when the server has a gateway's keys (payment-options), never from the build.
@@ -86,7 +89,7 @@ export default function CartScreen() {
   }, [b2b, lines, store, coupon, tip]);
   const business = useBusinessProfile(b2b);
   // B2B orders need a business profile and the shop's minimum (computeB2bBill reports it as coupon_error).
-  const b2bBlocked = b2b && (!business.data?.gstin || !!bill.coupon_error);
+  const b2bBlocked = b2b && ((!guest && !business.data?.gstin) || !!bill.coupon_error);
   // Saved carts keep the price from when an item was added; bring them up to date.
   const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
   const prices = useQuery({
@@ -205,7 +208,7 @@ export default function CartScreen() {
             ? "This section is invite-only for now."
             : pay === "cod" && codOff
               ? "Cash on delivery is off until your dues are paid."
-            : b2b && !business.data?.gstin
+            : b2b && !guest && !business.data?.gstin
               ? "Add your business name and GSTIN above."
               : b2bBlocked
                 ? (bill.coupon_error ?? "This order cannot be sent yet.")
@@ -213,6 +216,10 @@ export default function CartScreen() {
   const canPlace = !blockReason && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= payable);
 
   const confirmPlace = () => {
+    if (guest) {
+      askLogin({ reason: "Log in to place your order. Your cart stays as it is." });
+      return;
+    }
     if (!addressId) {
       Alert.alert("Save your address", "We need a saved address with your house or flat number to deliver.", [
         { text: "Cancel", style: "cancel" },
@@ -270,9 +277,13 @@ export default function CartScreen() {
 
         {b2b ? (
           <View style={styles.section}>
-            <BusinessProfileCard
-              footer={shopOrderPromise(store)}
-            />
+            {guest ? (
+              <Typography tone="muted">Business orders need your business name and GSTIN: you add them after logging in.</Typography>
+            ) : (
+              <BusinessProfileCard
+                footer={shopOrderPromise(store)}
+              />
+            )}
           </View>
         ) : (
           <>
@@ -336,12 +347,12 @@ export default function CartScreen() {
         <OptionCard
           icon="location-outline"
           title={location ? location.label : "Choose address"}
-          subtitle={addressId ? location?.line1 : "Save an address with your house or flat number"}
+          subtitle={addressId ? location?.line1 : guest ? "You add your house or flat number after logging in" : "Save an address with your house or flat number"}
           selected={!!addressId}
           onPress={() => router.push("/location")}
           right={<Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Change</Typography>}
         />
-        {!addressId ? (
+        {!addressId && !guest ? (
           <Button title="Add house / flat details" variant="ghost" fullWidth onPress={() => router.push("/location/form")} style={{ marginTop: spacing.xs }} />
         ) : null}
 
@@ -363,14 +374,14 @@ export default function CartScreen() {
           <View style={styles.options}>
             {onlineOk ? <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
             {codOff ? null : <OptionCard icon="cash-outline" title="Cash on delivery" subtitle="Pay the delivery partner when your order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
-            <OptionCard
+            {guest ? null : <OptionCard
               icon="wallet-outline"
               title="RATION wallet"
               subtitle={`Balance ${formatInr(walletBalance)}${walletBalance < payable ? " · not enough for this order" : ""}`}
               selected={pay === "ration_wallet"}
               disabled={walletBalance < payable}
               onPress={() => setPay("ration_wallet")}
-            />
+            />}
             {onlineOk ? (
               moreWays || pay === "card" || pay === "netbanking" ? (
                 <>
@@ -426,11 +437,11 @@ export default function CartScreen() {
           <Typography variant="heading">{formatInr(payable)}</Typography>
         </View>
         <Button
-          title={b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"}
+          title={guest ? "Log in to place order" : b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"}
           variant="accent"
           size="lg"
           loading={place.isPending}
-          disabled={!canPlace && !!addressId}
+          disabled={!guest && !canPlace && !!addressId}
           onPress={confirmPlace}
           style={{ flex: 1, marginLeft: spacing.lg }}
         />

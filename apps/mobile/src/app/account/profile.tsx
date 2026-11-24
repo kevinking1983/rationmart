@@ -75,14 +75,13 @@ function ProfileForm({ profile }: { profile: Profile | null }) {
       <Typography tone="muted" style={{ marginBottom: spacing.lg }}>Your name is used on invoices and by the delivery partner.</Typography>
       <TextField label="Full name" value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" autoComplete="name" />
       <TextField
-        label="Email (optional)"
+        label="Link your email (optional)"
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
         autoCapitalize="none"
         textContentType="emailAddress"
         autoComplete="email"
-        hint="For order invoices"
       />
       {error ? <Typography variant="label" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
       <Button title="Save" variant="accent" size="lg" fullWidth loading={saving} onPress={save} style={{ marginTop: spacing.xl }} />

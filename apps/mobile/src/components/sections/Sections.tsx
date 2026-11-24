@@ -1,11 +1,11 @@
 import { SECTION_LABEL, SECTIONS, busyNotice, closedHint, closedNotice } from "@ration/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
 import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
+import { askLogin } from "@/lib/login";
 import { sectionsApi, useSections, type Section, type SectionStatus } from "@/lib/api/sections";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
@@ -56,7 +56,7 @@ export function WaitlistButton({ section, joined }: { section: Section; joined: 
     onSuccess: () => qc.invalidateQueries({ queryKey: ["sections"] }),
   });
   if (joined || join.isSuccess) return <Typography tone="success" weight="semibold" center>You are on the list. We will message you when it opens.</Typography>;
-  if (!signedIn) return <Button title="Log in to join the waitlist" variant="accent" onPress={() => router.push("/(auth)")} />;
+  if (!signedIn) return <Button title="Log in to join the waitlist" variant="accent" onPress={() => askLogin({ reason: "Log in to join the waitlist." })} />;
   return <Button title="Notify me" variant="accent" loading={join.isPending} onPress={() => join.mutate()} />;
 }
 

@@ -10,10 +10,12 @@ interface Props {
   center: GeoPoint;
   /** Called with the new map centre after the user pans or zooms (not after programmatic moves). */
   onMove: (point: GeoPoint) => void;
+  /** Start zoomed out (picking from the whole city) instead of at the door. */
+  zoom?: number;
 }
 
 /** Map with a fixed centre pin: click or drag the map until the pin sits on the door. */
-export function PinMap({ center, onMove }: Props) {
+export function PinMap({ center, onMove, zoom = 17 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const onMoveRef = useRef(onMove);
@@ -26,7 +28,7 @@ export function PinMap({ center, onMove }: Props) {
 
   useEffect(() => {
     if (!container.current || map.current || unavailable) return;
-    const m = new MLMap({ container: container.current, style: mapStyle(), center: [center.lng, center.lat], zoom: 17, attributionControl: { compact: true } });
+    const m = new MLMap({ container: container.current, style: mapStyle(), center: [center.lng, center.lat], zoom, attributionControl: { compact: true } });
     m.addControl(new NavigationControl({ showCompass: false }), "top-right");
     m.on("moveend", (e) => {
       // Programmatic moves (jumpTo below) carry no originalEvent; only user gestures do.

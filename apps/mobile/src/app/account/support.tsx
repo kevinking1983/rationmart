@@ -8,6 +8,9 @@ import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { useCompany } from "@/lib/api/company";
 import { playbookLabel, usePlaybooks, useSupportTickets } from "@/lib/api/support";
+import { openWithLogin } from "@/lib/login";
+import { formatSupportPhone } from "@ration/shared";
+import { useAuth } from "@/stores/auth";
 
 const FAQ = [
   { q: "Where is my order?", a: "Open the order from the Orders tab to see its live status. Most orders arrive within the promised time." },
@@ -17,21 +20,22 @@ const FAQ = [
 ];
 
 export default function SupportScreen() {
-  // The support number comes from core.brands (see docs/RUNBOOK.md); call and WhatsApp hide until it is set.
+  // The support number comes from the Company page (core.brands, 0075): tap to call, shown once it
+  // is filled in. "Chat with us" opens our own help chat; chat stays inside RATION (no WhatsApp).
   const company = useCompany();
   const SUPPORT_PHONE = company.supportPhone ? `+${company.supportPhone}` : null;
   const SUPPORT_EMAIL = company.supportEmail;
-  const SUPPORT_WHATSAPP = company.supportPhone;
+  const signedIn = useAuth((s) => s.status === "signed_in");
   const tickets = useSupportTickets();
   const playbooks = usePlaybooks();
   // Agents reply while the customer is elsewhere; refresh the statuses whenever the screen shows.
   const refetchTickets = tickets.refetch;
   useFocusEffect(
     useCallback(() => {
-      void refetchTickets();
-    }, [refetchTickets]),
+      if (signedIn) void refetchTickets();
+    }, [refetchTickets, signedIn]),
   );
-  // No WhatsApp / mail app (common on emulators and some phones): say so instead of failing silently.
+  // No phone / mail app (common on emulators and some phones): say so instead of failing silently.
   const open = (url: string, app: string, fallback?: string) =>
     void Linking.openURL(url).catch(() => Alert.alert("Could not open", `${app} is not available on this phone.${fallback ? ` Write to us at ${fallback}.` : ""}`));
 
@@ -39,14 +43,12 @@ export default function SupportScreen() {
     <Screen scroll edges={["bottom"]}>
       <Stack.Screen options={{ title: "Help and support" }} />
       <View style={styles.actions}>
-        {SUPPORT_WHATSAPP ? (
-          <Pressable onPress={() => open(`https://wa.me/${SUPPORT_WHATSAPP}`, "WhatsApp")} style={styles.action} accessibilityRole="button" accessibilityLabel="Chat with us on WhatsApp">
-            <Ionicons name="logo-whatsapp" size={24} color={colors.primary} />
-            <Typography variant="label" weight="semibold">WhatsApp</Typography>
-          </Pressable>
-        ) : null}
+        <Pressable onPress={() => openWithLogin("/help/new", "Log in to chat with us.")} style={styles.action} accessibilityRole="button" accessibilityLabel="Chat with us">
+          <Ionicons name="chatbubbles-outline" size={24} color={colors.primary} />
+          <Typography variant="label" weight="semibold">Chat with us</Typography>
+        </Pressable>
         {SUPPORT_PHONE ? (
-          <Pressable onPress={() => open(`tel:${SUPPORT_PHONE}`, "the phone app")} style={styles.action} accessibilityRole="button" accessibilityLabel="Call us">
+          <Pressable onPress={() => open(`tel:${SUPPORT_PHONE}`, "the phone app")} style={styles.action} accessibilityRole="button" accessibilityLabel={`Call us on ${formatSupportPhone(company.supportPhone!)}`}>
             <Ionicons name="call-outline" size={24} color={colors.primary} />
             <Typography variant="label" weight="semibold">Call us</Typography>
           </Pressable>
@@ -56,20 +58,29 @@ export default function SupportScreen() {
           <Typography variant="label" weight="semibold">Email</Typography>
         </Pressable>
       </View>
+      {SUPPORT_PHONE ? (
+        <Pressable onPress={() => open(`tel:${SUPPORT_PHONE}`, "the phone app")} accessibilityRole="link" accessibilityLabel={`Call us on ${formatSupportPhone(company.supportPhone!)}`} style={styles.phone}>
+          <Typography variant="caption" tone="muted">Support line: <Typography variant="caption" weight="semibold" style={{ color: colors.primary }}>{formatSupportPhone(company.supportPhone!)}</Typography></Typography>
+        </Pressable>
+      ) : null}
 
-      <View style={styles.requestsHeader}>
-        <Typography variant="heading" style={{ flex: 1 }}>Your help requests</Typography>
-        <Button title="New help request" size="sm" left={<Ionicons name="add" size={18} color={colors.textOnPrimary} />} onPress={() => router.push("/help/new")} />
-      </View>
-      {tickets.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} />
-      ) : tickets.data?.length ? (
-        tickets.data.map((t) => <TicketRow key={t.id} ticket={t} label={playbookLabel(playbooks.data, t.category)} />)
-      ) : (
-        <Typography variant="caption" tone="muted">
-          {tickets.isError ? "We could not load your help requests. Please try again." : "No help requests yet. For a problem with an order, open the order and tap Get help."}
-        </Typography>
-      )}
+      {signedIn ? (
+        <>
+          <View style={styles.requestsHeader}>
+            <Typography variant="heading" style={{ flex: 1 }}>Your help requests</Typography>
+            <Button title="New help request" size="sm" left={<Ionicons name="add" size={18} color={colors.textOnPrimary} />} onPress={() => router.push("/help/new")} />
+          </View>
+          {tickets.isLoading ? (
+            <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} />
+          ) : tickets.data?.length ? (
+            tickets.data.map((t) => <TicketRow key={t.id} ticket={t} label={playbookLabel(playbooks.data, t.category)} />)
+          ) : (
+            <Typography variant="caption" tone="muted">
+              {tickets.isError ? "We could not load your help requests. Please try again." : "No help requests yet. For a problem with an order, open the order and tap Get help."}
+            </Typography>
+          )}
+        </>
+      ) : null}
 
       <Typography variant="heading" style={{ marginTop: spacing.xl, marginBottom: spacing.sm }}>Common questions</Typography>
       {FAQ.map((f) => (
@@ -86,5 +97,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: spacing.sm },
   requestsHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xl, marginBottom: spacing.xs },
   action: { flex: 1, alignItems: "center", gap: spacing.xs, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  phone: { marginTop: spacing.sm, minHeight: 32, justifyContent: "center" },
   faq: { gap: spacing.xs, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
 });

@@ -3,7 +3,11 @@ import type { Session } from "@supabase/supabase-js";
 import { create } from "zustand";
 
 import { unregisterPush } from "@/lib/push";
+import { queryClient } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
+import { useCart } from "@/stores/cart";
+import { useLocation } from "@/stores/location";
+import { usePendingPhoto } from "@/stores/pendingPhoto";
 
 export type { Profile };
 const profileApi = createProfileApi(supabase);
@@ -55,6 +59,13 @@ export const useAuth = create<AuthState>((set, get) => ({
     // "local" clears this phone's session even when offline (a global sign-out needs the network
     // and would otherwise leave the person logged in on the next launch).
     await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+    // Logout leaves the phone clean (decided 23 Nov 2026): the cart and the delivery location go
+    // too (the account keeps its saved addresses for next time), and nothing of the account stays
+    // in memory. A visitor's cart moved into the account at login simply by staying on the phone.
+    useCart.getState().reset();
+    useLocation.getState().clear();
+    usePendingPhoto.getState().set(null);
+    queryClient.clear();
     set({ session: null, profile: null, status: "signed_out" });
   },
 }));

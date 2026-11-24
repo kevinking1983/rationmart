@@ -1,12 +1,13 @@
 "use client";
 
 import { PhoneError } from "@ration/api";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
+import { SavedAddresses } from "@/components/location/SavedAddresses";
 import { Button, Card, Spinner, TextField, formatDate } from "@/components/ui";
 import { launchApi, profileApi, queryKeys } from "@/lib/api";
 import { useMyDues } from "@/lib/door";
@@ -51,7 +52,7 @@ function ProfileForm({ userId, initialName, initialEmail, onSaved }: { userId: s
       <h2 className="font-semibold">Profile</h2>
       <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <TextField label="Full name" name="full_name" value={name} onChange={(e) => setName(e.target.value)} />
-        <TextField label="Email (optional)" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} hint="For order invoices" />
+        <TextField label="Link your email (optional)" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         {save.isError ? <p className="text-sm text-danger">{(save.error as Error).message}</p> : null}
         <Button type="submit" loading={save.isPending}>Save</Button>
       </form>
@@ -119,6 +120,7 @@ export default function AccountPage() {
   const router = useRouter();
   const { status, profile, signOut, refreshProfile } = useAuth();
   const userId = useAuth((s) => s.session?.user.id ?? "");
+  const qc = useQueryClient();
   const [referral, setReferral] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -150,16 +152,18 @@ export default function AccountPage() {
             <Button type="submit" variant="secondary" loading={apply.isPending}>Apply</Button>
           </form>
         </Card>
+        <SavedAddresses userId={userId} />
         <NameLanguage />
         {msg ? <p className="text-sm text-primary">{msg}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Link href="/account/orders" className="rounded-xl bg-primary px-4 py-2 font-semibold text-white">Your orders</Link>
+          <Link href="/account/buy-again" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Buy again</Link>
           <Link href="/account/plan" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Monthly ration plan</Link>
           <Link href="/help" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Your help requests</Link>
           <Link href="/account/memory" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">What RATION remembers</Link>
           {assistantOn ? <Link href="/account/assistant" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Shopping assistant</Link> : null}
           <Link href="/contact" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Help and support</Link>
-          <Button variant="ghost" onClick={() => signOut().then(() => router.replace("/"))}>Log out</Button>
+          <Button variant="ghost" onClick={() => signOut().then(() => { qc.clear(); router.replace("/"); })} title="Your cart and delivery location are cleared from this browser">Log out</Button>
         </div>
       </div>
       <div className="space-y-6">

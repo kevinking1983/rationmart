@@ -6,6 +6,9 @@ import { create } from "zustand";
 
 import { profileApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { useCart } from "@/stores/cart";
+import { useLocation } from "@/stores/location";
+import { usePendingPhoto } from "@/stores/pendingPhoto";
 
 interface AuthState {
   status: "loading" | "signed_out" | "signed_in";
@@ -47,6 +50,12 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   signOut: async () => {
     await supabase.auth.signOut();
+    // Logout leaves this browser clean (decided 23 Nov 2026): the cart and the delivery location go
+    // too; the account keeps its saved addresses. A visitor's cart moved into the account at login
+    // simply by staying here.
+    useCart.getState().reset();
+    useLocation.getState().clear();
+    usePendingPhoto.getState().set(null);
     set({ session: null, profile: null, status: "signed_out" });
   },
 }));

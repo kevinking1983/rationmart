@@ -278,7 +278,9 @@ export default function LocationScreen() {
               </View>
             ) : (
               <Typography tone="muted" center style={styles.empty}>
-                No saved addresses yet. Use your current location or search above.
+                {userId
+                  ? "No saved addresses yet. Use your current location or search above."
+                  : "Use your current location, pick on the map or search above. Nothing is saved until you log in; your saved addresses show here after."}
               </Typography>
             )
           }

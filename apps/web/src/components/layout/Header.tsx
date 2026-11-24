@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useAuth } from "@/stores/auth";
@@ -17,6 +17,8 @@ import { SectionSwitcher } from "@/components/sections/sections";
 
 export function Header() {
   const router = useRouter();
+  // Login from any page comes back to it (explore without logging in).
+  const pathname = usePathname();
   const [q, setQ] = useState("");
   const { location, store, status, section } = useLocation();
   const openLocation = useLocationModal((s) => s.open);
@@ -70,7 +72,7 @@ export function Header() {
               {profile?.full_name?.split(" ")[0] ?? "Account"}
             </Link>
           ) : (
-            <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-white/10">
+            <Link href={pathname && pathname !== "/" && pathname !== "/login" ? `/login?next=${encodeURIComponent(pathname)}` : "/login"} className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-white/10">
               Log in
             </Link>
           )}

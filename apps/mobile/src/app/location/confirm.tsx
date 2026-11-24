@@ -9,6 +9,7 @@ import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { maps, type GeoPoint } from "@/lib/maps";
 import { useCloseLocation } from "@/lib/nav";
+import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 
 /**
@@ -19,6 +20,8 @@ export default function ConfirmLocationScreen() {
   const { location, stores, status, error, errorCode, setLocation, refreshStore, detectLocation } = useLocation();
   const { zoom } = useLocalSearchParams<{ zoom?: string }>();
   const close = useCloseLocation();
+  // A visitor's location stays on the phone; addresses are saved to an account after login.
+  const signedIn = useAuth((st) => st.status === "signed_in");
   const insets = useSafeAreaInsets();
   const [locating, setLocating] = useState(false);
   const pinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -119,14 +122,14 @@ export default function ConfirmLocationScreen() {
 
         <Button title="Deliver here" variant="accent" size="lg" fullWidth disabled={!serviceable} onPress={close} />
         <View style={styles.row}>
-          <Button
+          {signedIn ? <Button
             title="Save address"
             variant="secondary"
             disabled={!serviceable}
             onPress={() => router.push("/location/form")}
             accessibilityHint="Add your house or flat details and save this address"
             style={{ flex: 1 }}
-          />
+          /> : null}
           <Button title="Search again" variant="secondary" onPress={() => router.back()} style={{ flex: 1 }} />
         </View>
       </View>

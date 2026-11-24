@@ -8,6 +8,9 @@ export const queryClient = new QueryClient({
       retry: 1,
       refetchOnWindowFocus: false,
     },
+    // Orders, payments and saves try at once and say what went wrong, even offline: they never
+    // wait silently and run later by surprise (queries do wait, lib/online.ts).
+    mutations: { networkMode: "always" },
   },
 });
 

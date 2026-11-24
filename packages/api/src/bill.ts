@@ -226,6 +226,23 @@ export const gstGroupRow = (g: BillGstGroup): BillRow =>
         sub: g.igst > 0 ? `IGST ${formatInr(g.igst)}` : `CGST ${formatInr(g.cgst)} + SGST ${formatInr(g.sgst)}`,
       };
 
+/** "24 Nov 2026" in India time; nothing for a time that cannot be read. */
+const billDay = (iso: string): string | null => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+};
+
+/**
+ * Where a refund to the original payment stands (UPI, card, netbanking): on its way until the
+ * gateway confirms it, then done on the day it was confirmed (order_bill carries that time, 0083).
+ */
+const refundState = (a: BillAfterLine): string | null => {
+  if (a.to !== "original") return a.state === "on_the_way" ? "on its way" : null;
+  if (a.state === "on_the_way") return "on its way, usually 5 to 7 working days";
+  const day = billDay(a.at);
+  return day ? `done on ${day}` : "done";
+};
+
 const afterRow = (a: BillAfterLine): BillRow => {
   const where =
     a.to === "original" ? `To your ${a.method ? BILL_METHOD_LABEL[a.method] : "payment"}`
@@ -235,7 +252,7 @@ const afterRow = (a: BillAfterLine): BillRow => {
     : a.kind === "waived" ? "Not charged"
     : a.kind === "charge" && !a.counts ? "Already taken from the refund"
     : undefined;
-  const sub = [where, a.state === "on_the_way" ? "on its way" : null].filter(Boolean).join(" · ") || undefined;
+  const sub = [where, refundState(a)].filter(Boolean).join(" · ") || undefined;
   return { label: a.label, value: signed(a.amount, a.sign), sub, tone: !a.counts ? "muted" : a.sign < 0 ? "success" : "danger" };
 };
 

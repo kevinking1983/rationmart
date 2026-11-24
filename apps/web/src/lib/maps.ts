@@ -137,3 +137,6 @@ export const getBrowserPosition = (): Promise<GeoPoint | null> =>
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 60_000 },
     );
   });
+
+/** Where "Pick on the map" starts without a location yet (the same city view as the app). */
+export const DEFAULT_MAP_START = { point: { lat: 12.9716, lng: 77.5946 }, zoom: 12 };
