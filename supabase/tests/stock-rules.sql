@@ -326,13 +326,13 @@ begin
 
   -- The report: counts, order value, refunds, reasons, per store and rider; lists as 0049
   begin
-    perform public.admin_failed_deliveries(current_date, current_date);
+    perform public.admin_failed_deliveries((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date);
     raise exception 'expected FORBIDDEN';
   exception when others then
     if sqlerrm <> 'FORBIDDEN' then raise; end if;
   end;
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
-  v_rep := public.admin_failed_deliveries(current_date, current_date);
+  v_rep := public.admin_failed_deliveries((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date);
   if (v_rep->'totals'->>'orders')::int <> 4
      or (v_rep->'totals'->>'order_value')::bigint <> (select sum(total) from public.orders where id = any (v_o))
      or (v_rep->'totals'->>'refunds')::bigint <> (select sum(refund_online + refund_wallet) from public.failed_deliveries)
@@ -343,9 +343,9 @@ begin
      or jsonb_array_length(v_rep->'orders') <> 4 then
     raise exception 'failed deliveries report wrong: %', v_rep;
   end if;
-  if (public.report_failed_deliveries_core(current_date, current_date, null, array[v_o1], null)->'totals'->>'orders')::int <> 3
-     or (public.report_failed_deliveries_core(current_date, current_date, null, null, array[v_o1])->'totals'->>'orders')::int <> 1
-     or public.report_failed_deliveries_core(current_date, current_date, null, null, null) <> v_rep then
+  if (public.report_failed_deliveries_core((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, null, array[v_o1], null)->'totals'->>'orders')::int <> 3
+     or (public.report_failed_deliveries_core((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, null, null, array[v_o1])->'totals'->>'orders')::int <> 1
+     or public.report_failed_deliveries_core((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, null, null, null) <> v_rep then
     raise exception 'the core''s lists do not work';
   end if;
   if has_function_privilege('authenticated', 'public.report_failed_deliveries_core(date, date, uuid, uuid[], uuid[])', 'execute')
@@ -359,9 +359,9 @@ begin
      or (public.report_staff_dashboard_core(null, array[v_o1, v_o2], null)->>'failed_today')::int <> 2 then
     raise exception 'dashboard failed deliveries wrong: %', public.staff_dashboard();
   end if;
-  if (select (x->>'served_no_income')::bigint from jsonb_array_elements(public.admin_margin_report(current_date, current_date)->'stores') x where x->>'code' = 'RC01')
+  if (select (x->>'served_no_income')::bigint from jsonb_array_elements(public.admin_margin_report((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date)->'stores') x where x->>'code' = 'RC01')
        <> (v_rep->'totals'->>'order_value')::bigint
-     or (select (x->>'failed_orders')::int from jsonb_array_elements(public.admin_margin_report(current_date, current_date)->'stores') x where x->>'code' = 'RC01') <> 4 then
+     or (select (x->>'failed_orders')::int from jsonb_array_elements(public.admin_margin_report((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date)->'stores') x where x->>'code' = 'RC01') <> 4 then
     raise exception 'profit by location should show served, no income';
   end if;
   if not exists (select 1 from jsonb_array_elements(public.admin_stock_health(30, v_store)->'waste_by_reason') x where x->>'reason' = 'Lost in delivery' and (x->>'units')::int = 4) then
@@ -575,7 +575,7 @@ begin
     raise exception 'stock_found not recorded';
   end if;
   -- The register names the ticket and the people
-  select * into v_line from public.stock_inward_register(current_date, current_date, v_store, v_milk) r where r.kind = 'stock_found';
+  select * into v_line from public.stock_inward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk) r where r.kind = 'stock_found';
   if v_line.ticket_number <> v_number or v_line.raised_by <> 'Store Sam' or v_line.entered_by <> 'Sunil Support' or v_line.approved_by <> 'Asha Admin' then
     raise exception 'register should name the ticket and people: %', to_jsonb(v_line);
   end if;
@@ -605,77 +605,77 @@ begin
   v_number := (select order_number from public.orders where id = v_o);
   select * into v_intake from public.stock_movements where store_id = v_store and product_id = v_milk and reference = 'BILL-IN-1';
   -- Inward: deliveries (Influx ID, supplier, bill / PO, cost), returns of every kind, found stock
-  select array_agg(distinct kind order by kind) into v_kinds from public.stock_inward_register(current_date, current_date, v_store, v_milk);
-  if not v_kinds @> array['failed_return', 'intake', 'missing_return', 'stock_found'] or exists (select 1 from public.stock_inward_register(current_date, current_date, v_store, v_milk) where quantity <= 0) then
+  select array_agg(distinct kind order by kind) into v_kinds from public.stock_inward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk);
+  if not v_kinds @> array['failed_return', 'intake', 'missing_return', 'stock_found'] or exists (select 1 from public.stock_inward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk) where quantity <= 0) then
     raise exception 'inward register kinds wrong: %', v_kinds;
   end if;
-  if not exists (select 1 from public.stock_inward_register(current_date, current_date, v_store, v_milk) r
+  if not exists (select 1 from public.stock_inward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk) r
                   where r.kind = 'intake' and r.supplier = 'Influx Dairy' and r.bill = 'SUP-77' and r.po_number like 'PO%' and r.unit_cost = 2400 and r.influx_id like 'IN-RC01-%')
-     or not exists (select 1 from public.stock_inward_register(current_date, current_date, v_store, v_milk) r where r.kind = 'missing_return' and r.order_number = v_number and r.ticket_number = 'TEST-MI-01') then
+     or not exists (select 1 from public.stock_inward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk) r where r.kind = 'missing_return' and r.order_number = v_number and r.ticket_number = 'TEST-MI-01') then
     raise exception 'inward register details wrong';
   end if;
   -- Outward: sales with the order number and the deliveries they were taken from
-  select array_agg(distinct kind order by kind) into v_kinds from public.stock_outward_register(current_date, current_date, v_store, v_milk);
-  if not v_kinds @> array['delivery_lost', 'outtake', 'sale', 'stock_lost'] or exists (select 1 from public.stock_outward_register(current_date, current_date, v_store, v_milk) where quantity >= 0) then
+  select array_agg(distinct kind order by kind) into v_kinds from public.stock_outward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk);
+  if not v_kinds @> array['delivery_lost', 'outtake', 'sale', 'stock_lost'] or exists (select 1 from public.stock_outward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk) where quantity >= 0) then
     raise exception 'outward register kinds wrong: %', v_kinds;
   end if;
-  if not exists (select 1 from public.stock_outward_register(current_date, current_date, v_store, v_milk) r
+  if not exists (select 1 from public.stock_outward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk) r
                   where r.kind = 'sale' and r.order_number = v_number and r.order_id = v_o and cardinality(r.taken_from) > 0
                     and exists (select 1 from public.stock_movements m where m.influx_id = any (r.taken_from) and m.store_id = v_store and m.kind in ('intake', 'opening'))) then
     raise exception 'sale lines should name the order and the deliveries they were taken from';
   end if;
   -- Net: opening + in - out = closing = the stock held
-  select * into v_net from public.stock_net_register(current_date, current_date, v_store, v_milk);
+  select * into v_net from public.stock_net_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk);
   if v_net.opening + v_net.inward - v_net.outward <> v_net.closing or v_net.closing <> (select quantity from public.inventory where store_id = v_store and product_id = v_milk)
      or v_net.held <> v_net.closing or not v_net.matches then
     raise exception 'net register wrong: %', to_jsonb(v_net);
   end if;
-  if exists (select 1 from public.stock_net_register(current_date, current_date, v_store, null) where not matches) then
-    raise exception 'every item at the location should add up: %', (select jsonb_agg(to_jsonb(x)) from public.stock_net_register(current_date, current_date, v_store, null) x where not matches);
+  if exists (select 1 from public.stock_net_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, null) where not matches) then
+    raise exception 'every item at the location should add up: %', (select jsonb_agg(to_jsonb(x)) from public.stock_net_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, null) x where not matches);
   end if;
   -- The red flag: stock held that the register does not explain
   perform set_config('ration.stock_restate', 'on', true);
   update public.inventory set quantity = quantity + 1 where store_id = v_store and product_id = v_milk;
   perform set_config('ration.stock_restate', '', true);
-  select * into v_net2 from public.stock_net_register(current_date, current_date, v_store, v_milk);
+  select * into v_net2 from public.stock_net_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk);
   if v_net2.matches or v_net2.held <> v_net.held + 1 or v_net2.closing <> v_net.closing then raise exception 'the mismatch should be flagged: %', to_jsonb(v_net2); end if;
   perform set_config('ration.stock_restate', 'on', true);
   update public.inventory set quantity = quantity - 1 where store_id = v_store and product_id = v_milk;
   perform set_config('ration.stock_restate', '', true);
   -- A past period: the stock held then is the last line before its end
-  select * into v_net2 from public.stock_net_register(current_date - 30, current_date - 1, v_store, v_milk);
+  select * into v_net2 from public.stock_net_register((now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date - 1, v_store, v_milk);
   if v_net2.store_id is not null and (v_net2.inward <> 0 or v_net2.outward <> 0 or not v_net2.matches) then raise exception 'past period wrong: %', to_jsonb(v_net2); end if;
 
   -- The lists: an order's lines hidden; a delivery shown with less
-  if exists (select 1 from public.report_stock_outward_core(current_date, current_date, v_store, v_milk, array[v_o], null) where order_number = v_number)
-     or exists (select 1 from public.report_stock_inward_core(current_date, current_date, v_store, v_milk, array[v_o], null) where order_number = v_number) then
+  if exists (select 1 from public.report_stock_outward_core((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk, array[v_o], null) where order_number = v_number)
+     or exists (select 1 from public.report_stock_inward_core((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk, array[v_o], null) where order_number = v_number) then
     raise exception 'p_exclude_orders should hide the order''s lines';
   end if;
-  select * into v_net2 from public.report_stock_net_core(current_date, current_date, v_store, v_milk, array[v_o], null);
+  select * into v_net2 from public.report_stock_net_core((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk, array[v_o], null);
   -- The order took 3 and 1 came back as missing: 2 more on the hidden books, held the same way
   if v_net2.closing <> v_net.closing + 2 or v_net2.held <> v_net.held + 2 or not v_net2.matches or v_net2.outward <> v_net.outward - 3 then
     raise exception 'net register with an order hidden wrong: % vs %', to_jsonb(v_net2), to_jsonb(v_net);
   end if;
-  select quantity into v_shown from public.report_stock_inward_core(current_date, current_date, v_store, v_milk, null,
+  select quantity into v_shown from public.report_stock_inward_core((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk, null,
                                                                     jsonb_build_array(jsonb_build_object('movement_id', v_intake.id, 'quantity', 2))) where movement_id = v_intake.id;
   if v_shown <> 4 then raise exception 'p_adjust should take 2 off the delivery, shows %', v_shown; end if;
-  if exists (select 1 from public.report_stock_inward_core(current_date, current_date, v_store, v_milk, null,
+  if exists (select 1 from public.report_stock_inward_core((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk, null,
                                                            jsonb_build_array(jsonb_build_object('movement_id', v_intake.id, 'quantity', 6))) where movement_id = v_intake.id) then
     raise exception 'a delivery adjusted to 0 should be hidden';
   end if;
-  select * into v_net2 from public.report_stock_net_core(current_date, current_date, v_store, v_milk, null, jsonb_build_array(jsonb_build_object('movement_id', v_intake.id, 'quantity', 2)));
+  select * into v_net2 from public.report_stock_net_core((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk, null, jsonb_build_array(jsonb_build_object('movement_id', v_intake.id, 'quantity', 2)));
   if v_net2.inward <> v_net.inward - 2 or v_net2.closing <> v_net.closing - 2 or v_net2.held <> v_net.held - 2 or not v_net2.matches then
     raise exception 'net register with an adjustment wrong: %', to_jsonb(v_net2);
   end if;
   -- With no lists the cores equal the public functions
-  if (select count(*) from (select * from public.report_stock_inward_core(current_date, current_date, v_store, null, null, null)
-                            except select * from public.stock_inward_register(current_date, current_date, v_store, null)) x) <> 0 then
+  if (select count(*) from (select * from public.report_stock_inward_core((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, null, null, null)
+                            except select * from public.stock_inward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, null)) x) <> 0 then
     raise exception 'core and public inward register differ';
   end if;
 
   -- Who may read: support and admins; a shop's people at their shop only; nobody runs a core
   begin
-    perform public.stock_inward_register(current_date, current_date - 1, v_store, null);
+    perform public.stock_inward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date - 1, v_store, null);
     raise exception 'expected BAD_REQUEST';
   exception when others then
     if sqlerrm <> 'BAD_REQUEST' then raise; end if;
@@ -683,7 +683,7 @@ begin
   foreach v_n in array array[1, 2] loop
     perform set_config('request.jwt.claim.sub', (case v_n when 1 then v_user else v_staff end)::text, true);
     begin
-      perform public.stock_outward_register(current_date, current_date, v_store, null);
+      perform public.stock_outward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, null);
       raise exception 'expected FORBIDDEN';
     exception when others then
       if sqlerrm <> 'FORBIDDEN' then raise; end if;
@@ -691,9 +691,9 @@ begin
   end loop;
   if v_partner is not null then
     perform set_config('request.jwt.claim.sub', v_partner::text, true);
-    perform public.stock_net_register(current_date, current_date, (select id from public.stores where code = 'RTS1'), null);
+    perform public.stock_net_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, (select id from public.stores where code = 'RTS1'), null);
     begin
-      perform public.stock_net_register(current_date, current_date, v_store, null);
+      perform public.stock_net_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, null);
       raise exception 'expected FORBIDDEN';
     exception when others then
       if sqlerrm <> 'FORBIDDEN' then raise; end if;
@@ -747,7 +747,7 @@ begin
      or exists (select 1 from public.stock_movements where store_id = v_store and product_id = v_milk and created_at > now() - interval '1 second' and kind = 'adjustment') then
     raise exception 'raising a past delivery did not carry through: %', v_res;
   end if;
-  if not (select matches from public.stock_net_register(current_date, current_date, v_store, v_milk)) then raise exception 'the register should still add up'; end if;
+  if not (select matches from public.stock_net_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk)) then raise exception 'the register should still add up'; end if;
 
   -- The test system: a delivered order's sale changed at the original line
   select * into v_sale from public.stock_movements where reference = (select order_number from public.orders where id = v_o) and kind = 'sale' and product_id = v_milk;
@@ -769,7 +769,7 @@ begin
      or (select quantity from public.inventory where store_id = v_store and product_id = v_milk) <> v_q0 + 1 then
     raise exception 'setting a line to 0 should remove it';
   end if;
-  if not (select matches from public.stock_net_register(current_date, current_date, v_store, v_milk)) then raise exception 'the register should still add up after the changes'; end if;
+  if not (select matches from public.stock_net_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk)) then raise exception 'the register should still add up after the changes'; end if;
 
   -- Refused: a change of direction, a balance below 0, units already gone out
   begin
@@ -848,7 +848,7 @@ begin
      or (v_res->>'later_lines')::int <> v_later or v_res->>'influx_id' is not null then
     raise exception 'restored sale does not put everything back: %', v_res;
   end if;
-  if not (select matches from public.stock_net_register(current_date, current_date, v_store, v_milk)) then raise exception 'the register should add up after the restore'; end if;
+  if not (select matches from public.stock_net_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk)) then raise exception 'the register should add up after the restore'; end if;
 
   -- A delivery in the past: its Influx ID for that month, its own batch received then
   select i.product_id into v_p from public.inventory i

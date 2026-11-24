@@ -9,8 +9,8 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { tabApi } from "@/lib/api";
 import { queryKeys } from "@/lib/query";
 
-const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-const day = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+const day = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const money = (p: number) => (p < 0 ? `-${formatInr(-p)}` : formatInr(p));
 
 function LineRow({ l }: { l: RiderTabLine }) {

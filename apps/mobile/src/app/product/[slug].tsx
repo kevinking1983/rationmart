@@ -113,7 +113,7 @@ export default function ProductScreen() {
                 <Typography variant="caption" style={{ flex: 1 }}>
                   <Typography variant="caption" weight="bold" tone="success">Freshness promise: </Typography>
                   at least {fresh.data.days} day{fresh.data.days === 1 ? "" : "s"} before its expiry date when it reaches you
-                  {fresh.data.fresh_until ? `, today best before ${new Date(fresh.data.fresh_until).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} or later` : ""}.
+                  {fresh.data.fresh_until ? `, today best before ${new Date(fresh.data.fresh_until).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} or later` : ""}.
                   If not, get help on the order for a full refund.
                 </Typography>
               </View>

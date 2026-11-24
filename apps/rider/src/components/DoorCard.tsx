@@ -11,7 +11,7 @@ import { sendPositionNow } from "@/lib/location";
 import { isNetworkError } from "@/lib/network";
 import { tapError } from "@/lib/taps";
 
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 /**
  * At the customer's door (owner's point 29). Arrived works within the radius of the customer's pin

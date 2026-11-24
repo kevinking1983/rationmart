@@ -10,6 +10,7 @@ import { Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise 
 import { admin, describeError, qk, usp } from "@/lib/api";
 import { brandByName, listBrands, listProducts, productShelves, saveProduct, type ConsoleProduct } from "@/lib/console-a";
 import { downloadCsv } from "@/lib/csv";
+import { indiaDay } from "@ration/shared";
 
 type ProductRow = ConsoleProduct;
 const PRODUCTS_KEY = [...qk.products, "full"] as const;
@@ -45,7 +46,7 @@ const exportProducts = async (products: ProductRow[], categories: { id: string; 
       p.packed_by, p.manufacturer, p.manufacturer_address, p.country_of_origin, p.best_before, p.customer_care,
       p.item_code, p.barcode, p.weight_g, p.cold_chain ?? "",
     ]);
-  downloadCsv(`products-${new Date().toISOString().slice(0, 10)}.csv`, [
+  downloadCsv(`products-${indiaDay()}.csv`, [
     ["slug", "name", "brand", "subcategories", "unit_label", "mrp", "price", "tax_rate", "hsn_code", "description", "image_url", "image_credit", "is_veg", "tags", "orderable", "active", "stock",
       "packed_by", "manufacturer", "manufacturer_address", "country_of_origin", "best_before", "customer_care", "item_code", "barcode", "weight_g", "cold_chain"],
     ...rows,

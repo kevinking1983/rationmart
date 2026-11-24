@@ -9,17 +9,17 @@ import { admin, describeError, qk, storeControl } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
+import { indiaDay, indiaDaysAgo } from "@ration/shared";
 
 /** Today in India, as YYYY-MM-DD. */
-const indiaDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 const reasonOf = (r: StoreLogRow) => [r.reason ? CLOSE_REASONS[r.reason as CloseReason] ?? r.reason : null, r.note].filter(Boolean).join(": ");
 
 /** Every open/close of every location: by admins, by shops, and by the opening hours; and beside it the busy log (0081). */
 export default function StoreLogPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
-  const [from, setFrom] = useState(() => indiaDay(new Date(Date.now() - 6 * 86_400_000)));
-  const [to, setTo] = useState(() => indiaDay(new Date()));
+  const [from, setFrom] = useState(() => indiaDaysAgo(6));
+  const [to, setTo] = useState(() => indiaDay());
   const [storeId, setStoreId] = useState("");
   useUrlFilters({ from: setFrom, to: setTo, store: setStoreId });
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });

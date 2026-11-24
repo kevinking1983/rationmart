@@ -96,7 +96,7 @@ export default function PoolScreen() {
 
 function PoolTile({ order, action }: { order: PoolOrder; action: React.ReactNode }) {
   const when = order.channel === "two_day" && order.slot_start && order.slot_end ? formatSlot({ slot_start: order.slot_start, slot_end: order.slot_end })
-    : order.promised_at ? `by ${new Date(order.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : null;
+    : order.promised_at ? `by ${new Date(order.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : null;
   const money = order.cash_to_collect > 0 ? `Collect ${formatInr(order.cash_to_collect)}` : "Prepaid";
   return (
     <View style={styles.tile} accessible accessibilityLabel={`Order ${order.order_number} at ${order.store.name}, ${formatDistance(order.store_m)} from you. ${money}. ${order.items} items.`}>

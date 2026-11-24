@@ -63,7 +63,7 @@ function GroupCard({ g, kinds, branded, onError }: { g: SizeGroup; kinds: LooseK
       </div>
 
       {g.status === "split" ? (
-        <p className="mt-2 text-sm text-muted">Split {g.decided_at ? new Date(g.decided_at).toLocaleDateString("en-IN") : ""}{g.decided_by ? ` by ${g.decided_by}` : ""}: {g.split_members} products are separate again.</p>
+        <p className="mt-2 text-sm text-muted">Split {g.decided_at ? new Date(g.decided_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" }) : ""}{g.decided_by ? ` by ${g.decided_by}` : ""}: {g.split_members} products are separate again.</p>
       ) : (
         <>
           <div className="mt-3 flex flex-wrap items-end gap-3 text-sm">

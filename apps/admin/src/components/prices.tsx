@@ -9,6 +9,7 @@ import { AiSuggestion, useAiFeature } from "@/components/ai";
 import { Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
 import { ai, describePriceError, prices } from "@/lib/api";
 import { downloadCsv, parseCsv } from "@/lib/csv";
+import { indiaDay } from "@ration/shared";
 
 /**
  * Real prices (0078), admins only. Company rule (CLAUDE.md): every price here from AI or a web
@@ -96,7 +97,7 @@ function SuggestionRow({ g, onDone }: { g: PriceSuggestionGroup; onDone: (text: 
       {g.guard_notes.length ? <p className="text-xs text-gold-text">Your limits: {g.guard_notes.join("; ")}.</p> : null}
       <ul className="text-xs">
         {g.targets.map((t) => (
-          <li key={t.id}>{t.code} · {t.name}{followingNote(t)}{t.wait_until ? ` · can change from ${new Date(t.wait_until).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}</li>
+          <li key={t.id}>{t.code} · {t.name}{followingNote(t)}{t.wait_until ? ` · can change from ${new Date(t.wait_until).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}` : ""}</li>
         ))}
       </ul>
       {error ? <p className="text-xs text-danger">{error}</p> : null}
@@ -240,7 +241,7 @@ export function PriceReviewFile() {
   const exp = useMutation({
     mutationFn: prices.exportReview,
     onSuccess: (rows) => {
-      downloadCsv(`price-review-${new Date().toISOString().slice(0, 10)}.csv`, [EXPORT_HEAD, ...rows.map((r) => [
+      downloadCsv(`price-review-${indiaDay()}.csv`, [EXPORT_HEAD, ...rows.map((r) => [
         r.row_type, r.target, r.target_name, r.kind, r.area_name, r.lat ?? "", r.lng ?? "", r.product_id, r.item_code ?? "", r.product, r.brand ?? "", r.size, r.group ?? "",
         r.loose ? "yes" : "no", rupees(r.price_now), rupees(r.mrp), r.cost === null ? "" : rupees(r.cost), r.sold_28d, r.following_stores ?? "", "", "", "", "", ""])]);
       setMessage({ text: `${rows.length} rows exported (every store and the default lists, which count as ${rows.find((r) => r.row_type === "default_list")?.area_name ?? "the default area"}).`, tone: "success" });

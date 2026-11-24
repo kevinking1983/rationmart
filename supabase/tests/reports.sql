@@ -18,7 +18,7 @@ begin
   v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 2)), 'cod')->>'order_id')::uuid;
   perform public.advance_order(v_order, 'delivered', v_admin, null);
 
-  v_rep := public.admin_margin_report(current_date - 1, current_date, v_store);
+  v_rep := public.admin_margin_report((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date, v_store);
   v_store_row := v_rep->'stores'->0;
   if (v_store_row->>'orders')::int < 1 or (v_store_row->>'cogs')::bigint < 20000 or (v_store_row->>'gross_margin')::bigint is null
      or (v_store_row->>'cost_coverage_pct') is null then
@@ -26,7 +26,7 @@ begin
   end if;
   if not exists (select 1 from jsonb_array_elements(v_rep->'top_items') i where (i->>'product_id')::uuid = v_dal) then raise exception 'dal missing from item margins'; end if;
   -- every delivered order in the period counts
-  if (select count(*) from public.orders o where o.store_id = v_store and o.status = 'delivered' and o.delivered_at >= current_date - 1)
+  if (select count(*) from public.orders o where o.store_id = v_store and o.status = 'delivered' and o.delivered_at >= ((((now() at time zone 'Asia/Kolkata')::date - 1)::timestamp) at time zone 'Asia/Kolkata'))
      <> (v_store_row->>'orders')::int then
     raise exception 'margin report did not count every delivered order';
   end if;

@@ -36,7 +36,7 @@ import { formatInr } from "@ration/shared";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { goBack } from "@/lib/nav";
 
-const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 /** "1 kg × 3", or what the shop changed while the customer reviews it. */
 const quantityLine = (i: OrderItem, items: OrderItem[]) =>
@@ -250,11 +250,11 @@ export default function OrderScreen() {
               <Typography tone="muted">Delivery slot: {formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end })}</Typography>
             ) : isActive(o.status) && o.promised_at ? (
               <>
-                <Typography tone="muted">Arriving by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</Typography>
+                <Typography tone="muted">Arriving by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</Typography>
                 <DeliveryEstimate orderId={o.id} />
               </>
             ) : o.delivered_at ? (
-              <Typography tone="muted">Delivered at {new Date(o.delivered_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</Typography>
+              <Typography tone="muted">Delivered at {new Date(o.delivered_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</Typography>
             ) : o.cancel_reason ? (
               <Typography tone="muted">{o.cancel_reason}</Typography>
             ) : null}

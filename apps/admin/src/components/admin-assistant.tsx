@@ -500,7 +500,7 @@ function WaitingSuggestions({ shown }: { shown: string[] }) {
       <div className="space-y-3">
         {waiting.slice(0, 10).map((r) => (
           <div key={r.id} className="space-y-1">
-            <p className="text-xs text-muted">{new Date(r.created_at).toLocaleString("en-IN")} · {String(r.input_summary?.request ?? r.subject_type ?? "")}</p>
+            <p className="text-xs text-muted">{new Date(r.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} · {String(r.input_summary?.request ?? r.subject_type ?? "")}</p>
             <AnswerCard result={{ recommendation_id: r.id, provider: r.provider ?? "rules", output: r.output as unknown as AdminAnswer }} />
           </div>
         ))}

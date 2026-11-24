@@ -11,8 +11,8 @@ import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reports } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
+import { indiaDay, indiaDaysAgo } from "@ration/shared";
 
-const day = (d: Date) => d.toISOString().slice(0, 10);
 const pct = (n: number | null | undefined) => (n === null || n === undefined ? "—" : `${n}%`);
 const share = (part: number, whole: number) => (whole > 0 ? Math.round((1000 * part) / whole) / 10 : null);
 const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -79,8 +79,8 @@ function Cohorts({ r }: { r: UsageReport }) {
  */
 export default function UsagePage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
-  const [from, setFrom] = useState(() => day(new Date(Date.now() - 27 * 86_400_000)));
-  const [to, setTo] = useState(() => day(new Date()));
+  const [from, setFrom] = useState(() => indiaDaysAgo(27));
+  const [to, setTo] = useState(() => indiaDay());
   const [storeId, setStoreId] = useState("");
   const [channel, setChannel] = useState<UsageChannel | "">("");
   useUrlFilters({ from: setFrom, to: setTo, store: setStoreId });

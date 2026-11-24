@@ -30,7 +30,7 @@ import { goBack } from "@/lib/nav";
 /** New messages arrive over realtime; status and refunds (not published) are polled. */
 const POLL_MS = 15_000;
 
-const stamp = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const stamp = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 const refundLine = (r: SupportRefund, method: PaymentMethod | null | undefined) =>
   r.destination === "wallet"

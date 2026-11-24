@@ -257,6 +257,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/two-step-name.sql
       - name: Refunds go back whole where the customer chose, a failed delivery after a missing item, and "arrived cold?" on a help ticket (0093)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/money2.sql
+      - name: Every report counts India days, midnight to midnight (0094; a sale at 23:30 and one at 00:30 India time in each report)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ist-days.sql
       - name: Website build (0095; the app download setting and its clicks, when a paused shop is back, Console alerts that ring)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/web2.sql
 

@@ -226,7 +226,7 @@ export function LiveMap({ orderId, riderId, riderAssigned, status, destination, 
         {rider && metres !== null ? (
           <>
             <span><b>{(metres / 1000).toFixed(1)} km</b> away · about {estimateMinutes(metres)} min</span>
-            <span className="text-xs text-muted">updated {new Date(rider.updated_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
+            <span className="text-xs text-muted">updated {new Date(rider.updated_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</span>
           </>
         ) : riderId ? (
           <span className="text-muted">Waiting for the delivery partner location…</span>

@@ -31,7 +31,7 @@ const fromLocal = (v: string) => (v ? new Date(v).toISOString() : null);
 
 /** "From ... until ..." in words for a list. */
 export const promoDates = (starts: string | null, ends: string | null) => {
-  const f = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const f = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
   const now = Date.now();
   const state = starts && Date.parse(starts) > now ? "starts later" : ends && Date.parse(ends) < now ? "ended" : "running";
   if (!starts && !ends) return "Always";

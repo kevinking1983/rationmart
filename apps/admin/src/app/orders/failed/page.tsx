@@ -11,9 +11,7 @@ import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reports } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
-import { formatInr } from "@ration/shared";
-
-const day = (d: Date) => d.toISOString().slice(0, 10);
+import { formatInr, indiaDay, indiaDaysAgo } from "@ration/shared";
 
 /**
  * Orders that could not be delivered (approved from a support ticket): served, no income. Counts,
@@ -21,8 +19,8 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
  */
 export default function FailedDeliveriesPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
-  const [from, setFrom] = useState(() => day(new Date(Date.now() - 29 * 86_400_000)));
-  const [to, setTo] = useState(() => day(new Date()));
+  const [from, setFrom] = useState(() => indiaDaysAgo(29));
+  const [to, setTo] = useState(() => indiaDay());
   const [storeId, setStoreId] = useState("");
   useUrlFilters({ from: setFrom, to: setTo, store: setStoreId });
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });

@@ -79,7 +79,7 @@ export default function OrdersScreen() {
                   <View key={p.id} style={styles.photo}>
                     <Ionicons name="document-text-outline" size={22} color={colors.primary} />
                     <Typography variant="label" style={{ flex: 1 }}>
-                      <Typography variant="label" weight="bold">Photo order</Typography> · we are building your bill ({new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}). You will be asked to accept it here.
+                      <Typography variant="label" weight="bold">Photo order</Typography> · we are building your bill ({new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}). You will be asked to accept it here.
                     </Typography>
                     <Pressable
                       hitSlop={12}

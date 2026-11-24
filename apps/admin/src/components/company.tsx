@@ -269,7 +269,7 @@ export function CompanyPanel({ load, readOnly = false, queryKey }: { load?: () =
       {c.log?.length ? (
         <Card title="Changes">
           <ul className="space-y-1 text-sm">
-            {c.log.slice(0, 15).map((l, i) => <li key={i}><span className="text-muted">{new Date(l.at).toLocaleString("en-IN")}</span> · {l.what.replace(/_/g, " ")}{l.by_name ? ` · ${l.by_name}` : ""}</li>)}
+            {c.log.slice(0, 15).map((l, i) => <li key={i}><span className="text-muted">{new Date(l.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</span> · {l.what.replace(/_/g, " ")}{l.by_name ? ` · ${l.by_name}` : ""}</li>)}
           </ul>
         </Card>
       ) : null}

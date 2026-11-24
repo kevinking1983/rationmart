@@ -131,7 +131,7 @@ function Status({ rider, riderId, riderAssigned, destination }: { rider: RiderPo
             <Typography variant="label" weight="bold">{(metres / 1000).toFixed(1)} km</Typography> away · about {estimateMinutes(metres)} min
           </Typography>
           <Typography variant="caption" tone="muted">
-            updated {new Date(rider.updated_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
+            updated {new Date(rider.updated_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}
           </Typography>
         </>
       ) : (

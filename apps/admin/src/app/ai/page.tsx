@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { ai, describeError } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
+import { indiaDay } from "@ration/shared";
 
 const MODE_LABEL: Record<AiMode, string> = { off: "Off", admins_only: "Admins only (testing)", on: "On for everyone it serves" };
 const PROVIDERS: AiProvider[] = ["local", "gemini", "anthropic"];
@@ -205,7 +206,7 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
         <Field label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
         <div className="flex flex-wrap gap-2">
           <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ owner, monthly_budget_usd: Number(budget) || 0, notes, local_model: localModel.trim(), gemini_model: geminiModel.trim(), daily_allowance: allowance ? Math.min(5000, Math.max(1, Number(allowance))) : null })}>Save</Button>
-          <Button size="sm" variant="ghost" onClick={() => save.mutate({ last_reviewed: new Date().toISOString().slice(0, 10) })}>Mark reviewed today</Button>
+          <Button size="sm" variant="ghost" onClick={() => save.mutate({ last_reviewed: indiaDay() })}>Mark reviewed today</Button>
         </div>
         {error ? <p className="text-danger">{error}</p> : null}
       </div>

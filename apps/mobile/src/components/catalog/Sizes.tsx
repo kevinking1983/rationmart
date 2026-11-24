@@ -95,7 +95,7 @@ export function ProductDetailsBlock({ storeId, productId }: { storeId: string; p
       <View style={styles.section}>
         <Typography variant="heading">Product details</Typography>
         <Typography tone="muted">{looseDetailsLine(d)}</Typography>
-        {d.basin_best_before ? <Typography tone="muted">Best before {new Date(d.basin_best_before).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</Typography> : null}
+        {d.basin_best_before ? <Typography tone="muted">Best before {new Date(d.basin_best_before).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</Typography> : null}
       </View>
     );
   }

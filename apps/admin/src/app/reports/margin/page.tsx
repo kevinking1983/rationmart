@@ -9,15 +9,13 @@ import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reports } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
-import { formatInr } from "@ration/shared";
-
-const day = (d: Date) => d.toISOString().slice(0, 10);
+import { formatInr, indiaDay, indiaDaysAgo } from "@ration/shared";
 
 /** Profit and loss by location: what sold, what it cost, margin, refunds and write-offs. */
 export default function MarginPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
-  const [from, setFrom] = useState(() => day(new Date(Date.now() - 29 * 86_400_000)));
-  const [to, setTo] = useState(() => day(new Date()));
+  const [from, setFrom] = useState(() => indiaDaysAgo(29));
+  const [to, setTo] = useState(() => indiaDay());
   const [storeId, setStoreId] = useState("");
   useUrlFilters({ from: setFrom, to: setTo, store: setStoreId });
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });

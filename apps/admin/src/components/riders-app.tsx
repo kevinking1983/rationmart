@@ -4,7 +4,7 @@
 // ratings, re-trips for a heavy load, and door steps taken on a faked position. Fixed rules the team
 // sets; nothing here is AI. (Console 2 is this Console plus the owner's tools, so these are there too.)
 import { RATING_TAGS, createRiderAppApi, describeRiderAppError, type RiderRules } from "@ration/api";
-import { formatInr } from "@ration/shared";
+import { formatInr, formatIndiaDay, indiaDay, indiaDaysAgo } from "@ration/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -16,8 +16,7 @@ import { supabase } from "@/lib/supabase";
 export const riderApp = createRiderAppApi(supabase);
 const appError = (e: unknown) => describeRiderAppError(e) ?? describeError(e);
 /** YYYY-MM-DD in India time, n days ago. */
-const istDay = (n = 0) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-const fmtDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+const fmtDay = (d: string) => formatIndiaDay(d, { weekday: "short", day: "numeric", month: "short" });
 const tagLabel = (t: string) => RATING_TAGS.find((x) => x.tag === t)?.label ?? t;
 
 type RuleKey = Exclude<keyof RiderRules, "updated_at" | "updated_by_name">;
@@ -88,8 +87,8 @@ export function RiderHistoryCard({ riders }: { riders: { id: string; name: strin
   const [range, setRange] = useState("7");
   const [by, setBy] = useState<"day" | "week">("day");
   const days = RANGES.find((x) => x.key === range)?.days ?? 6;
-  const from = istDay(days);
-  const to = istDay(0);
+  const from = indiaDaysAgo(days);
+  const to = indiaDay();
   const ratings = useQuery({ queryKey: ["rider-ratings", from, to], queryFn: () => riderApp.admin.ratings(from, to) });
   const history = useQuery({ queryKey: ["rider-history", rider, from, to], queryFn: () => riderApp.admin.history(rider, from, to), enabled: !!rider });
   const h = history.data;

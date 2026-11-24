@@ -9,11 +9,10 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { riderAppApi } from "@/lib/api";
 import { usePullRefresh } from "@/lib/pull";
 import { queryKeys } from "@/lib/query";
-import { formatInr } from "@ration/shared";
+import { formatIndiaDay, formatInr, indiaDay, indiaDaysAgo } from "@ration/shared";
 
 /** YYYY-MM-DD in India time, n days before today. */
-const istDay = (daysAgo = 0) => new Date(Date.now() - daysAgo * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-const fmtDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+const fmtDay = (d: string) => formatIndiaDay(d, { weekday: "short", day: "numeric", month: "short" });
 const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 const RANGES = [
@@ -31,8 +30,8 @@ export default function HistoryScreen() {
   const [range, setRange] = useState<(typeof RANGES)[number]["key"]>("7");
   const [by, setBy] = useState<"day" | "week">("day");
   const r = RANGES.find((x) => x.key === range) ?? RANGES[1];
-  const from = istDay(r.days);
-  const to = istDay(0);
+  const from = indiaDaysAgo(r.days);
+  const to = indiaDay();
   const history = useQuery({ queryKey: queryKeys.history(from, to), queryFn: () => riderAppApi.rider.history(from, to) });
   const pull = usePullRefresh(history.refetch);
   const h = history.data;

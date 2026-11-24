@@ -19,7 +19,7 @@ export function ProductDetailsBlock({ storeId, productId }: { storeId: string; p
       <section className="mt-6">
         <h2 className="font-semibold">Product details</h2>
         <p className="mt-1 text-sm text-muted">{looseDetailsLine(d)}</p>
-        {d.basin_best_before ? <p className="mt-1 text-sm text-muted">Best before {new Date(d.basin_best_before).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p> : null}
+        {d.basin_best_before ? <p className="mt-1 text-sm text-muted">Best before {new Date(d.basin_best_before).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</p> : null}
       </section>
     );
   }

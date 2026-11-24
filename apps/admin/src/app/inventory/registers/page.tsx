@@ -12,8 +12,7 @@ import { downloadCsv } from "@/lib/csv";
 import { admin, describeError, qk, reports } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
-
-const day = (d: Date) => d.toISOString().slice(0, 10);
+import { indiaDay, indiaDaysAgo } from "@ration/shared";
 
 const VIEWS: Record<RegisterView, { title: string; text: string }> = {
   inward: { title: "Inward", text: "Goods received (with the delivery's Influx ID, supplier, bill and cost), opening stock, returns from customers, failed deliveries and missing items, transfers in, stock found and other additions." },
@@ -94,8 +93,8 @@ export default function RegistersPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const globalStore = useAuth((s) => s.storeId);
   const [view, setView] = useState<RegisterView>("inward");
-  const [from, setFrom] = useState(() => day(new Date(Date.now() - 6 * 86_400_000)));
-  const [to, setTo] = useState(() => day(new Date()));
+  const [from, setFrom] = useState(() => indiaDaysAgo(6));
+  const [to, setTo] = useState(() => indiaDay());
   const [picked, setPicked] = useState<string | null>(null);
   const [product, setProduct] = useState<ProductRow | null>(null);
   useUrlFilters({ from: setFrom, to: setTo, store: setPicked, view: (v) => { if (v === "inward" || v === "outward" || v === "net") setView(v); } });

@@ -9,6 +9,7 @@ import { Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "
 import { admin, describeError, qk } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { useAuth } from "@/stores/auth";
+import { indiaDay } from "@ration/shared";
 
 /** Invites are stored as 91XXXXXXXXXX. */
 const showPhone = (phone: string | null | undefined) => (phone ? `+${phone.slice(0, 2)} ${phone.slice(2)}` : "—");
@@ -115,7 +116,7 @@ function Waitlist({ sections, canEdit }: { sections: SectionRow[]; canEdit: bool
     onError: (e) => setError(describeError(e)),
   });
   const toggle = (id: string, on: boolean) => setSelected((cur) => { const next = new Set(cur); if (on) next.add(id); else next.delete(id); return next; });
-  const csv = () => downloadCsv(`ration-waitlist${channel ? `-${channel}` : ""}-${new Date().toISOString().slice(0, 10)}.csv`, [
+  const csv = () => downloadCsv(`ration-waitlist${channel ? `-${channel}` : ""}-${indiaDay()}.csv`, [
     ["phone", "name", "section", "pincode", "lat", "lng", "joined", "notified"],
     ...rows.map((w) => [w.profiles?.phone ?? "", w.profiles?.full_name ?? "", names.get(w.channel) ?? w.channel, w.pincode, w.lat, w.lng, w.created_at, w.notified_at]),
   ]);

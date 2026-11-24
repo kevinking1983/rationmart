@@ -23,7 +23,7 @@ export function OrderCard({ order }: { order: Order }) {
       <View style={styles.top}>
         <View style={[styles.dot, { backgroundColor: cancelled ? colors.danger : active ? colors.accent : colors.success }]} />
         <Typography variant="label" weight="semibold" style={{ flex: 1 }}>{STATUS_LABEL[order.status]}</Typography>
-        <Typography variant="caption" tone="muted">{new Date(order.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</Typography>
+        <Typography variant="caption" tone="muted">{new Date(order.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}</Typography>
       </View>
       <Typography variant="caption" tone="muted" numberOfLines={2}>{summary}</Typography>
       <View style={styles.bottom}>

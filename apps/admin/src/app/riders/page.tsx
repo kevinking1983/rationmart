@@ -4,7 +4,7 @@ import {
   PAY_METHOD_LABEL, TAB_ENTRY_LABEL, VEHICLE_LABEL, VOID_REASON_LABEL, createRiderTabsApi, describeRiderTabError,
   type RiderPayMethod, type RiderPayRates, type RiderTabEntryKind, type RiderTabRow, type RiderVehicle,
 } from "@ration/api";
-import { formatInr } from "@ration/shared";
+import { formatInr, formatIndiaDay, indiaDay, indiaDaysAgo } from "@ration/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -18,9 +18,8 @@ import { supabase } from "@/lib/supabase";
 const tabs = createRiderTabsApi(supabase);
 const tabError = (e: unknown) => describeRiderTabError(e) ?? describeError(e);
 /** YYYY-MM-DD in India time. */
-const todayIst = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-const fmtDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const todayIst = () => indiaDay();
+const fmtDay = (d: string) => formatIndiaDay(d);
 const money = (paise: number) => (paise < 0 ? `-${formatInr(-paise)}` : formatInr(paise));
 
 type RateKey = Exclude<keyof RiderPayRates, "updated_at" | "updated_by_name">;
@@ -143,7 +142,7 @@ function RecordForm({ rider, onDone }: { rider: RiderTabRow; onDone: (msg: strin
 /** One rider's tab: totals, record form, deliveries and entries in a period. */
 function RiderTabPanel({ rider, onChanged }: { rider: RiderTabRow; onChanged: () => void }) {
   const qc = useQueryClient();
-  const [from, setFrom] = useState(() => daysAgo(30));
+  const [from, setFrom] = useState(() => indiaDaysAgo(30));
   const [to, setTo] = useState(todayIst);
   const [done, setDone] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
