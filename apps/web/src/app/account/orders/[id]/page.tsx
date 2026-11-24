@@ -12,6 +12,8 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { DoorCode } from "@/components/door/DoorCode";
 import { PenaltyNote } from "@/components/door/PenaltyNote";
 import { OrderBill } from "@/components/orders/OrderBill";
+import { RateItem } from "@/components/orders/RateItem";
+import { browseApi } from "@/lib/browse";
 import { Button, Card, Empty, Spinner, formatTime } from "@/components/ui";
 import { b2bApi, ordersApi, queryKeys, supportApi } from "@/lib/api";
 import { useMyDues } from "@/lib/door";
@@ -59,6 +61,9 @@ function OrderDetail() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["order-rating", id] }),
     onError: (e) => alert(describeOrderError(e)),
   });
+  // The customer's own stars for each item (from this or an earlier order), filled in.
+  const myRatings = useQuery({ queryKey: ["my-ratings", id], queryFn: () => browseApi.ratings.mine(id), enabled: !!id && !!userId && order.data?.status === "delivered" });
+  const ratingOf = new Map((myRatings.data ?? []).map((r) => [r.product_id, r]));
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: queryKeys.order(id) });
@@ -207,6 +212,9 @@ function OrderDetail() {
                     {i.unit_label} × {i.change === "reduced" ? `${i.original_quantity} → ${i.quantity}` : i.change === "removed" ? `${i.original_quantity} (not available)` : i.quantity}
                     {i.change === "substitute" ? ` · substitute for ${o.order_items.find((x) => x.id === i.substitute_for)?.name ?? "an item"}` : ""}
                   </span>
+                  {o.status === "delivered" && i.product_id && i.change !== "removed" && o.order_items.find((x) => x.product_id === i.product_id && x.change !== "removed") === i ? (
+                    <RateItem key={`${i.product_id}:${ratingOf.get(i.product_id)?.rating ?? 0}`} productId={i.product_id} orderId={o.id} mine={ratingOf.get(i.product_id)} name={i.name} />
+                  ) : null}
                 </span>
                 <span className="text-sm font-semibold">{formatInr(i.line_total)}</span>
               </li>

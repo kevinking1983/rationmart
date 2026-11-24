@@ -2,12 +2,13 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { assistantLanguage, describeAiError, isVisionUnavailable } from "@ration/api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, type BrowseOptions } from "@ration/api";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { AiResults } from "@/components/assistant/AiResults";
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
+import { BrowseControls } from "@/components/catalog/BrowseControls";
 import { ProductRow } from "@/components/catalog/ProductRow";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
@@ -22,6 +23,7 @@ import { pickPhoto } from "@/lib/photo";
 import { askMicrophone, canListen, listen } from "@/lib/speech";
 import { MicNotice } from "@/components/assistant/MicNotice";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
+import { useRecentSearches } from "@/stores/recentSearches";
 
 /** An AI search or product-photo answer shown above the normal results. */
 type AiAnswer = { id: string | null; note: string; ids: string[]; searches?: string[]; used: boolean };
@@ -144,14 +146,27 @@ export default function SearchScreen() {
   ) : null;
   const results = useQuery({
     queryKey: queryKeys.search(storeId, debounced),
-    queryFn: () => catalogApi.search(storeId, debounced),
+    queryFn: () => catalogApi.search(storeId, debounced, 100),
     enabled: !!storeId && debounced.length >= 2,
   });
-  const names = useLocalNames((results.data ?? []).map((p) => p.id));
+  // Sort and filter the matches (they stay the best matches; "Relevance" keeps their order).
+  const [options, setOptions] = useState<BrowseOptions>({});
+  const shown = useMemo(() => sortAndFilter(results.data ?? [], options), [results.data, options]);
+  const brands = useMemo(() => brandsOf(results.data ?? []), [results.data]);
+  const names = useLocalNames(shown.map((p) => p.id));
+  const recent = useRecentSearches();
+  const settled = useRef<string | null>(null);
   // The search the shopper settles on (with how many results were in stock) goes to the demand report.
   useEffect(() => {
-    if (results.data) analytics.search(debounced, results.data, { section, store_id: storeId });
+    if (!results.data) return;
+    analytics.search(debounced, results.data, { section, store_id: storeId });
+    if (results.data.length) settled.current = debounced;
   }, [results.data, debounced, section, storeId]);
+  // Recent searches: what was searched when the shopper pressed search or left with results showing
+  // (not every word on the way while typing).
+  useEffect(() => () => {
+    if (settled.current) useRecentSearches.getState().add(settled.current);
+  }, []);
 
   return (
     <Screen padded={false} edges={["top"]}>
@@ -170,6 +185,7 @@ export default function SearchScreen() {
             autoFocus
             autoCorrect={false}
             returnKeyType="search"
+            onSubmitEditing={() => recent.add(text)}
             accessibilityLabel="Search products"
           />
           {text ? (
@@ -202,6 +218,26 @@ export default function SearchScreen() {
         <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace }}>{aiCard}</ScrollView>
       ) : debounced.length < 2 ? (
         <View style={styles.suggestions}>
+          {recent.list.length ? (
+            <>
+              <View style={styles.recentHead}>
+                <Typography variant="label" tone="muted" style={{ flex: 1 }}>RECENT SEARCHES</Typography>
+                <Pressable onPress={recent.clear} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear recent searches">
+                  <Typography variant="label" style={{ color: colors.primary }}>Clear</Typography>
+                </Pressable>
+              </View>
+              <View style={styles.chips}>
+                {recent.list.map((s) => (
+                  <Pressable key={s} onPress={() => setText(s)} style={styles.chip} accessibilityRole="button" accessibilityLabel={`Search again for ${s}`}>
+                    <View style={styles.recentChip}>
+                      <Ionicons name="time-outline" size={14} color={colors.textMuted} />
+                      <Typography variant="label">{s}</Typography>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
           <Typography variant="label" tone="muted">POPULAR SEARCHES</Typography>
           <View style={styles.chips}>
             {SUGGESTIONS.map((s) => (
@@ -227,19 +263,29 @@ export default function SearchScreen() {
         </View>
       ) : (
         <FlashList
-          data={results.data ?? []}
+          data={shown}
           keyExtractor={(p) => p.id}
           renderItem={({ item }) => <ProductRow product={item} localName={names[item.id]} />}
           ItemSeparatorComponent={() => <View style={styles.sep} />}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: bottomSpace }}
-          ListHeaderComponent={aiCard}
-          ListEmptyComponent={
+          ListHeaderComponent={
+            <View>
+              {aiCard}
+              {results.data?.length ? <BrowseControls value={options} onChange={setOptions} brands={brands} hasVeg={results.data.some((p) => p.is_veg !== null)} /> : null}
+            </View>
+          }
+          ListEmptyComponent={results.data?.length ? (
+            <View style={styles.empty}>
+              <Typography variant="heading" center>Nothing matches these filters</Typography>
+              <Button title="Clear filters" variant="secondary" onPress={() => setOptions({})} />
+            </View>
+          ) : (
             <View style={styles.empty}>
               <Typography variant="heading" center>No results for “{debounced}”</Typography>
               <Typography tone="muted" center>Try a different spelling or browse categories.</Typography>
             </View>
-          }
+          )}
         />
       )}
       <CartBar />
@@ -253,6 +299,8 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: fontSize.md, color: colors.text },
   suggestions: { padding: spacing.lg, gap: spacing.md },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  recentHead: { flexDirection: "row", alignItems: "center" },
+  recentChip: { flexDirection: "row", alignItems: "center", gap: 4 },
   chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, minHeight: 40, justifyContent: "center", borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   sep: { height: 1, backgroundColor: colors.divider },
   askAi: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, marginHorizontal: spacing.lg, marginBottom: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },

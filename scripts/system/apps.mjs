@@ -33,6 +33,11 @@ export const appEnv = (sys, st) => {
     RATION_APPS_DIR: profile.dirs.apps,
     RATION_APP_CUSTOMER_FILE: profile.appFiles.customer,
     RATION_APP_DELIVERY_FILE: profile.appFiles.delivery,
+    // Android app links (/.well-known/assetlinks.json, read when the website runs): the customer
+    // app's package and its signing certificate's SHA-256 fingerprint (Play Console > App integrity,
+    // or eas credentials). Empty fingerprint: no app links yet, the website serves an empty list.
+    RATION_ANDROID_APP_ID: S.ANDROID_APP_ID || "com.zrainbowpride.ration",
+    RATION_ANDROID_CERT_SHA256: S.ANDROID_CERT_SHA256 ?? "",
     NEXT_TELEMETRY_DISABLED: "1",
   };
 };
@@ -305,11 +310,20 @@ export const appCheckEnv = (sys) => {
   return keys ? { EXPO_PUBLIC_TURNSTILE_SITE_KEY: keys.site, EXPO_PUBLIC_SITE_URL: sys.urls().web } : {};
 };
 
+/**
+ * The website the apps share links to, and its host for the customer app's link filters (website
+ * product and order links open in the app): only for a public https address.
+ */
+export const appLinkEnv = (sys) => {
+  const web = sys.urls().web ?? "";
+  return /^https:\/\//.test(web) ? { EXPO_PUBLIC_SITE_URL: web, APP_LINK_HOST: new URL(web).host } : {};
+};
+
 /** The EAS commands that point the Android apps at this system (its public API and its public app key). */
 export const appKeysText = (sys, st) => {
   const { profile } = sys;
   const urls = sys.urls();
-  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...appCheckEnv(sys), ...(profile.eas.buildEnv?.(sys) ?? {}) };
+  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...appLinkEnv(sys), ...appCheckEnv(sys), ...(profile.eas.buildEnv?.(sys) ?? {}) };
   const lines = Object.entries(values).map(([k, v]) => `  eas env:create --environment ${profile.eas.environment} --name ${k} --value ${v} --visibility plaintext --force`);
   const [mobile, rider] = appDirs(profile);
   return `Run these once in ${mobile} and again in ${rider} (after eas init):\n
@@ -329,7 +343,7 @@ export const writeAppEnv = (sys, st) => {
   const { profile } = sys;
   const urls = sys.urls();
   if (!isPublic(urls)) fail(`There is no public address yet. ${sys.tunnel.problem() ?? ""}\nStart again once that is fixed, then run app-env.`);
-  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...appCheckEnv(sys), ...(profile.eas.localEnv?.(sys) ?? {}) };
+  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...appLinkEnv(sys), ...appCheckEnv(sys), ...(profile.eas.localEnv?.(sys) ?? {}) };
   const body = [`# Written by ${profile.cli} app-env: the apps talk to ${profile.title}. Not committed.`, ...Object.entries(values).map(([k, v]) => `${k}=${v}`), ""].join("\n");
   for (const app of ["mobile", "rider"]) fs.writeFileSync(path.join(profile.root, "apps", app, ".env"), body);
   const [mobile, rider] = appDirs(profile);

@@ -1,0 +1,144 @@
+"use client";
+
+import { buildCategoryTree, categoryIcon, categoryPath, descendantIds, type BrowseOptions, type CategoryNode } from "@ration/api";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import Image from "next/image";
+import Link from "next/link";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+
+import { BrowseControls } from "@/components/catalog/BrowseControls";
+import { CategoryTile } from "@/components/catalog/CategoryTile";
+import { ProductGrid } from "@/components/catalog/ProductCard";
+import { StoreGate } from "@/components/catalog/StoreGate";
+import { Empty, Spinner } from "@/components/ui";
+import { catalogApi, queryKeys } from "@/lib/api";
+import { useCategories } from "@/lib/categories";
+
+function Breadcrumbs({ path }: { path: CategoryNode[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className="text-xs text-muted">
+      <Link href="/" className="hover:text-primary">Home</Link>
+      {path.map((n, i) => (
+        <span key={n.id}>
+          {" / "}
+          {i === path.length - 1 ? <span className="text-ink">{n.name}</span> : <Link href={`/category/${n.slug}`} className="hover:text-primary">{n.name}</Link>}
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+/** A category: subcategory rail on the left ("All" first), products on the right. */
+function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; tree: CategoryNode[]; category: CategoryNode; selected: CategoryNode | null }) {
+  const router = useRouter();
+  const ids = useMemo(() => (selected ? [selected.id] : descendantIds(category)), [selected, category]);
+  // Sort and filter, kept while moving between sections of the category.
+  const [options, setOptions] = useState<BrowseOptions>({});
+  // Page by page as the customer scrolls: the whole category, however long.
+  const products = useInfiniteQuery({
+    queryKey: [...queryKeys.products(storeId, `shelves:${ids.join(",")}`), options],
+    queryFn: ({ pageParam }) => catalogApi.browse(storeId, ids, options, pageParam, 40),
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.nextOffset ?? undefined,
+  });
+  const list = useMemo(() => (products.data?.pages ?? []).flatMap((p) => p.products), [products.data]);
+  const first = products.data?.pages[0];
+  // The next page loads when the end of the list comes into view.
+  const end = useRef<HTMLDivElement>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = products;
+  useEffect(() => {
+    const el = end.current;
+    if (!el || !hasNextPage) return;
+    const seen = new IntersectionObserver((e) => { if (e[0]?.isIntersecting && !isFetchingNextPage) void fetchNextPage(); }, { rootMargin: "600px" });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const shelves = [{ id: "all", slug: null, name: `All ${category.name}`, image_url: category.image_url }, ...category.children.map((c) => ({ id: c.id, slug: c.slug, name: c.name, image_url: c.image_url }))];
+  const icon = categoryIcon(tree, category.slug);
+  const active = selected?.slug ?? null;
+
+  return (
+    <div className="mt-4 flex gap-3 sm:gap-6">
+      <aside className="w-20 shrink-0 sm:w-52" aria-label={`${category.name} sections`}>
+        <ul className="sticky top-20 max-h-[calc(100vh-6rem)] space-y-1 overflow-y-auto pb-6">
+          {shelves.map((s) => {
+            const on = s.slug === active;
+            return (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => router.replace(s.slug ? `/category/${category.slug}?sub=${s.slug}` : `/category/${category.slug}`, { scroll: false })}
+                  aria-current={on ? "true" : undefined}
+                  className={`flex w-full flex-col items-center gap-1 rounded-xl border-l-4 px-1 py-2 text-center text-[11px] leading-tight sm:flex-row sm:gap-3 sm:px-2 sm:text-left sm:text-sm ${on ? "border-primary bg-primary-tint font-semibold text-primary" : "border-transparent hover:bg-surface-muted"}`}
+                >
+                  <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary-tint sm:h-10 sm:w-10">
+                    {s.image_url ? <Image src={s.image_url} alt="" fill sizes="48px" className="object-cover" unoptimized /> : <span className="text-xl" aria-hidden>{icon}</span>}
+                  </span>
+                  <span className="line-clamp-2">{s.name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <h2 className="mb-2 text-lg font-bold">{selected ? selected.name : `All ${category.name}`}{first ? <span className="ml-2 text-sm font-normal text-muted">{first.total} item{first.total === 1 ? "" : "s"}</span> : null}</h2>
+        <BrowseControls value={options} onChange={setOptions} brands={first?.brands ?? []} hasVeg={first?.hasVeg ?? true} />
+        {products.isLoading ? <div className="py-20 text-center"><Spinner /></div> : list.length ? <ProductGrid products={list} /> : options.veg != null || options.brand ? <Empty title="Nothing matches these filters" body="Clear a filter to see more." /> : <Empty title="Nothing stocked here yet" body="Try another section, or check back soon." />}
+        <div ref={end} aria-hidden />
+        {isFetchingNextPage ? <div className="py-6 text-center"><Spinner /></div> : hasNextPage ? <div className="py-4 text-center"><button type="button" className="rounded-xl border border-primary px-4 py-2 text-sm font-semibold text-primary" onClick={() => void fetchNextPage()}>Show more</button></div> : null}
+      </div>
+    </div>
+  );
+}
+
+function CategoryListing({ storeId, slug }: { storeId: string; slug: string }) {
+  const params = useSearchParams();
+  const categories = useCategories();
+  const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
+  const path = useMemo(() => categoryPath(tree, slug), [tree, slug]);
+
+  if (categories.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
+  const node = path[path.length - 1];
+  if (!node) return <Empty title="Category not found" action="Back to home" href="/" />;
+
+  // Department: its categories as tiles.
+  if (node.depth === 0) {
+    return (
+      <div className="py-6">
+        <Breadcrumbs path={path} />
+        <h1 className="mt-2 text-2xl font-bold">{node.name}</h1>
+        <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-8">
+          {node.children.map((c) => <CategoryTile key={c.id} node={c} icon={categoryIcon(tree, c.slug)} />)}
+        </div>
+      </div>
+    );
+  }
+
+  // A subcategory opens its category with that section selected; ?sub= picks a section too.
+  const category = node.depth >= 2 ? path[1] : node;
+  const subSlug = node.depth >= 2 ? node.slug : params.get("sub");
+  const selected = category.children.find((c) => c.slug === subSlug) ?? null;
+  return (
+    <div className="py-6">
+      <Breadcrumbs path={selected ? [...path.slice(0, 2), selected] : path.slice(0, 2)} />
+      <h1 className="mt-2 text-2xl font-bold">{category.name}</h1>
+      {category.description ? <p className="mt-1 text-sm text-muted">{category.description}</p> : null}
+      <ShelfBrowser storeId={storeId} tree={tree} category={category} selected={selected} />
+    </div>
+  );
+}
+
+export function CategoryClient() {
+  const { slug } = useParams<{ slug: string }>();
+  return (
+    <StoreGate>
+      {(storeId) => (
+        <Suspense fallback={<div className="py-20 text-center"><Spinner /></div>}>
+          <CategoryListing storeId={storeId} slug={slug} />
+        </Suspense>
+      )}
+    </StoreGate>
+  );
+}

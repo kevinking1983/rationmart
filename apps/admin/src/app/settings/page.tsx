@@ -4,6 +4,7 @@ import type { AdminSettings } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { CatalogSettingsCard } from "@/components/browse";
 import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OwnerSettingsCard } from "@/components/owner-settings";
 import { PricingSettingsCard } from "@/components/prices";
@@ -65,6 +66,7 @@ export default function SettingsPage() {
         </Card>
       ))}
       <PricingSettingsCard />
+      <CatalogSettingsCard />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>

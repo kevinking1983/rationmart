@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { BrowseOptions, BrowsePage } from "./browse";
 import type { Client } from "./client";
 
 /** Tables and functions newer than the generated database types (0072: sizes, product details). */
@@ -57,6 +58,9 @@ export interface Product {
   from_price?: number;
   /** Few left of this size (the size picker says so). */
   few_left?: boolean;
+  /** Customers' average stars and how many rated it; shown only once ratingShown says so (browse.ts). */
+  rating_avg?: number | null;
+  rating_count?: number;
 }
 
 export interface ProductGroup {
@@ -110,7 +114,7 @@ const inStockFirst = (list: Product[]): Product[] => [...list.filter((p) => p.av
 
 const GROUP_COLUMNS = "group_id, size_sort, size_amount, product_groups!products_group_id_fkey(id, name, kind, status, default_product_id)";
 const PRODUCT_COLUMNS =
-  `id, slug, name, description, unit_label, mrp, price, images, is_veg, category_id, orderable, image_credit, brands(name), inventory!inner(store_id, quantity, reserved, price_override, listed, available), ${GROUP_COLUMNS}`;
+  `id, slug, name, description, unit_label, mrp, price, images, is_veg, category_id, orderable, image_credit, rating_avg, rating_count, brands(name), inventory!inner(store_id, quantity, reserved, price_override, listed, available), ${GROUP_COLUMNS}`;
 
 type ProductRow = {
   id: string;
@@ -125,6 +129,8 @@ type ProductRow = {
   category_id: string;
   orderable: boolean;
   image_credit: string | null;
+  rating_avg?: number | string | null;
+  rating_count?: number | null;
   brands: { name: string } | null;
   inventory: { store_id: string; quantity: number; reserved: number; price_override: number | null; listed: boolean; available: number | null }[];
   group_id?: string | null;
@@ -155,6 +161,8 @@ const toProduct = (r: ProductRow): Product => {
     orderable: r.orderable,
     image_credit: r.image_credit,
     group: liveGroup(r.product_groups),
+    rating_avg: r.rating_avg == null ? null : Number(r.rating_avg),
+    rating_count: r.rating_count ?? 0,
   };
 };
 
@@ -297,6 +305,46 @@ export const createCatalogApi = (client: Client) => {
       return (data as ProductDetails | null) ?? null;
     },
 
+    /**
+     * One page of a category (or, without shelves, everything the location offers), sorted and
+     * filtered in the database (browse_products), so long categories load fully as the customer
+     * scrolls. One card per product with sizes; `nextOffset` is null on the last page.
+     */
+    browse: async (storeId: string, categoryIds: string[] | null, options: BrowseOptions = {}, offset = 0, pageSize = 40): Promise<BrowsePage> => {
+      const { data, error } = await raw(client).rpc("browse_products", {
+        p_store_id: storeId,
+        p_category_ids: categoryIds?.length ? categoryIds : null,
+        p_sort: options.sort ?? "shelf",
+        p_veg: options.veg ?? null,
+        p_brand: options.brand ?? null,
+        p_offset: offset,
+        p_limit: pageSize,
+      });
+      if (error) throw error;
+      const r = data as { ids: string[]; total: number; brands: { name: string; count: number }[]; has_veg: boolean };
+      let products: Product[] = [];
+      if (r.ids.length) {
+        const rows = await raw(client).from("products").select(PRODUCT_COLUMNS).in("id", r.ids).eq("inventory.store_id", storeId).eq("inventory.listed", true);
+        if (rows.error) throw rows.error;
+        const byId = new Map(((rows.data ?? []) as unknown as ProductRow[]).map((x) => [x.id, toProduct(x)]));
+        products = await withSizes(storeId, r.ids.map((id) => byId.get(id)).filter((p): p is Product => !!p));
+      }
+      const next = offset + r.ids.length;
+      return { products, total: r.total, brands: r.brands, hasVeg: r.has_veg, nextOffset: next < r.total && r.ids.length ? next : null };
+    },
+
+    /** "Similar items": offered here, the same shelf and size (similar_products), in stock first. */
+    similar: async (storeId: string, productId: string, limit = 12): Promise<Product[]> => {
+      const { data, error } = await raw(client).rpc("similar_products", { p_store_id: storeId, p_product_id: productId, p_limit: limit });
+      if (error) throw error;
+      const ids = ((data ?? []) as (string | { similar_products: string })[]).map((x) => (typeof x === "string" ? x : x.similar_products));
+      if (!ids.length) return [];
+      const rows = await raw(client).from("products").select(PRODUCT_COLUMNS).in("id", ids).eq("inventory.store_id", storeId).eq("inventory.listed", true);
+      if (rows.error) throw rows.error;
+      const byId = new Map(((rows.data ?? []) as unknown as ProductRow[]).map((x) => [x.id, toProduct(x)]));
+      return ids.map((id) => byId.get(id)).filter((p): p is Product => !!p);
+    },
+
     search: async (storeId: string, query: string, limit = 40): Promise<Product[]> => {
       const q = query.trim();
       if (!q) return [];
@@ -306,10 +354,14 @@ export const createCatalogApi = (client: Client) => {
       const found: Product[] = ((data ?? []) as unknown as Row[]).map(({ rank: _rank, ...p }) => ({ ...p, images: p.images ?? [] }));
       if (!found.length) return found;
       // One result per product with sizes: the search names the size it matched, the card all of them.
-      const groups = await raw(client).from("products").select(`id, ${GROUP_COLUMNS}`).in("id", found.map((p) => p.id));
+      const groups = await raw(client).from("products").select(`id, rating_avg, rating_count, ${GROUP_COLUMNS}`).in("id", found.map((p) => p.id));
       if (groups.error) throw groups.error;
-      const groupOf = new Map(((groups.data ?? []) as unknown as Pick<ProductRow, "id" | "product_groups">[]).map((r) => [r.id, liveGroup(r.product_groups)]));
-      return withSizes(storeId, found.map((p) => ({ ...p, group: groupOf.get(p.id) ?? null })));
+      type Extra = Pick<ProductRow, "id" | "product_groups" | "rating_avg" | "rating_count">;
+      const extra = new Map(((groups.data ?? []) as unknown as Extra[]).map((r) => [r.id, r]));
+      return withSizes(storeId, found.map((p) => {
+        const x = extra.get(p.id);
+        return { ...p, group: liveGroup(x?.product_groups), rating_avg: x?.rating_avg == null ? null : Number(x.rating_avg), rating_count: x?.rating_count ?? 0 };
+      }));
     },
   };
 };

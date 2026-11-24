@@ -1,0 +1,19 @@
+/**
+ * Pages that are the customer's own or only steps of an order: kept out of search engines
+ * (robots.txt asks them not to crawl; the pages also say noindex, next.config headers). The
+ * catalogue, the policies and the about and contact pages stay open.
+ */
+export const PRIVATE_PATHS = [
+  "/account",
+  "/checkout",
+  "/login",
+  "/pay",
+  "/payment",
+  "/assistant",
+  "/list",
+  "/photo-order",
+  "/human-check",
+  "/help",
+  "/search",
+  "/offline",
+];

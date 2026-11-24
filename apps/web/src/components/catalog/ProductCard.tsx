@@ -7,24 +7,29 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { uspApi } from "@/lib/api";
+import { useDialog } from "@/lib/dialog";
+import { env } from "@/lib/env";
+import { canOptimize } from "@/lib/images";
 import { useNameLang } from "@/stores/language";
 
 import { selectQuantity, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { formatInr } from "@ration/shared";
 
+import { Stars } from "./Stars";
+
 /** In the store's inventory but nothing to sell right now (coming-soon products are shown as such instead). */
 export const isOutOfStock = (p: Pick<Product, "available" | "orderable">) => p.orderable !== false && p.available <= 0;
 
 export const discountPercent = (p: Pick<Product, "mrp" | "price">) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
 
-export function ProductImage({ uri, alt, size = 160, className = "", outOfStock }: { uri?: string | null; alt: string; size?: number; className?: string; outOfStock?: boolean }) {
+export function ProductImage({ uri, alt, size = 160, className = "", outOfStock, eager }: { uri?: string | null; alt: string; size?: number; className?: string; outOfStock?: boolean; eager?: boolean }) {
   // A photo link that stops loading shows the placeholder, not a broken image.
   const [failed, setFailed] = useState<string | null>(null);
   if (outOfStock) {
     return (
       <span className="relative inline-block" style={{ width: size, height: size }}>
-        <ProductImage uri={uri} alt={alt} size={size} className={`opacity-60 grayscale ${className}`} />
+        <ProductImage uri={uri} alt={alt} size={size} className={`opacity-60 grayscale ${className}`} eager={eager} />
         <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded bg-ink/80 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Out of stock</span>
       </span>
     );
@@ -36,7 +41,11 @@ export function ProductImage({ uri, alt, size = 160, className = "", outOfStock 
       </div>
     );
   }
-  return <Image src={uri} alt={alt} width={size} height={size} className={`rounded-xl object-cover ${className}`} style={{ width: size, height: size }} unoptimized onError={() => setFailed(uri)} />;
+  // Resized for the screen (AVIF or WebP) where the photo's host allows it (lib/images.ts).
+  return (
+    <Image src={uri} alt={alt} width={size} height={size} sizes={`${size}px`} className={`rounded-xl object-cover ${className}`} style={{ width: size, height: size, maxWidth: "100%" }}
+      unoptimized={!canOptimize(uri, env.supabaseUrl)} preload={eager} loading={eager ? "eager" : "lazy"} onError={() => setFailed(uri)} />
+  );
 }
 
 export function AddButton({ product, compact, onAdd }: { product: Product; compact?: boolean; onAdd?: () => void }) {
@@ -55,9 +64,9 @@ export function AddButton({ product, compact, onAdd }: { product: Product; compa
   }
   return (
     <span className={`inline-flex ${h} min-w-[76px] items-center justify-between rounded-lg bg-primary text-white`}>
-      <button type="button" onClick={() => decrement(product.id)} className="h-full w-7 font-bold" aria-label="Remove one">−</button>
+      <button type="button" onClick={() => decrement(product.id)} className="h-full w-7 font-bold" aria-label={`Remove one ${product.name}`}>−</button>
       <span className="text-sm font-bold">{quantity}</span>
-      <button type="button" onClick={() => increment(product.id)} disabled={quantity >= product.available} className="h-full w-7 font-bold disabled:opacity-40" aria-label="Add one">+</button>
+      <button type="button" onClick={() => increment(product.id)} disabled={quantity >= product.available} className="h-full w-7 font-bold disabled:opacity-40" aria-label={`Add one more ${product.name}`}>+</button>
     </span>
   );
 }
@@ -94,6 +103,7 @@ export function SizeRows({ product, onAdd }: { product: Product; onAdd?: () => v
 /** "Add" on a product with sizes: opens the size picker. */
 export function SizesAddButton({ product, compact, onAdd }: { product: Product; compact?: boolean; onAdd?: () => void }) {
   const [open, setOpen] = useState(false);
+  const box = useDialog(open, () => setOpen(false));
   const sizes = product.sizes ?? [product];
   const inCart = useSizesInCart(sizes);
   const h = compact ? "h-8" : "h-9";
@@ -110,7 +120,7 @@ export function SizesAddButton({ product, compact, onAdd }: { product: Product; 
       )}
       {open ? (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-primary-dark/60 sm:items-center" onClick={() => setOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-label={`Sizes of ${product.name}`} className="w-full max-w-md rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+          <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Sizes of ${product.name}`} className="outline-none w-full max-w-md rounded-t-2xl bg-surface p-4 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-bold">{product.name}</p>
@@ -154,6 +164,7 @@ export function ProductCard({ product, localName, onAdd }: { product: Product; l
       <Link href={`/product/${product.slug}`} className="line-clamp-2 min-h-[2.5rem] text-sm font-medium hover:text-primary">{product.name}</Link>
       {localName ? <span className="text-xs font-medium text-primary" lang={/[\u0C00-\u0C7F]/.test(localName) ? "te" : "hi"}>{localName}</span> : null}
       <span className="text-xs text-muted">{product.unit_label}{sized ? ` · ${product.sizes!.length} sizes` : ""}</span>
+      <Stars product={product} />
       <div className="mt-1 flex items-end justify-between gap-2">
         <span>
           <span className="block text-sm font-bold">{sized ? <><span className="text-xs font-medium text-muted">from </span>{formatInr(product.from_price ?? product.price)}</> : formatInr(product.price)}</span>

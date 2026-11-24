@@ -187,7 +187,7 @@ export default function CheckoutPage() {
               <li key={l.productId} className="flex items-center gap-3 py-2">
                 <ProductImage uri={l.image} alt={l.name} size={48} />
                 <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{l.name}</p><p className="text-xs text-muted">{l.unit_label}</p></div>
-                <span className="inline-flex h-8 items-center rounded-lg bg-primary text-white"><button type="button" className="w-7" onClick={() => decrement(l.productId)}>−</button><span className="w-6 text-center text-sm font-bold">{l.quantity}</span><button type="button" className="w-7" onClick={() => increment(l.productId)} disabled={l.quantity >= l.available}>+</button></span>
+                <span className="inline-flex h-8 items-center rounded-lg bg-primary text-white"><button type="button" className="w-7" onClick={() => decrement(l.productId)} aria-label={`Remove one ${l.name}`}>−</button><span className="w-6 text-center text-sm font-bold">{l.quantity}</span><button type="button" className="w-7" onClick={() => increment(l.productId)} disabled={l.quantity >= l.available} aria-label={`Add one ${l.name}`}>+</button></span>
                 <span className="w-20 text-right text-sm font-bold">{formatInr(l.price * l.quantity)}</span>
               </li>
             ))}

@@ -1,51 +1,65 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useMutation } from "@tanstack/react-query";
+import { describeBrowseError, type MyRating } from "@ration/api";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Typography } from "@/components/ui";
 import { colors, spacing } from "@/constants/theme";
-import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/stores/auth";
+import { browseApi } from "@/lib/api/browse";
 
 interface Props {
   productId: string;
   orderId: string;
-  initial?: number | null;
+  /** The customer's earlier stars for this product (from any order), shown filled in. */
+  mine?: MyRating;
 }
 
-/** Five-star rating for an item in a delivered order. Writes product_reviews (RLS: owner only). */
-export function RateItem({ productId, orderId, initial }: Props) {
-  const userId = useAuth((s) => s.session?.user.id ?? "");
-  const [rating, setRating] = useState<number>(initial ?? 0);
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
+/**
+ * Five stars for an item in a delivered order: one rating per product, the newest replacing older
+ * ones. It can be changed for a few days after it is given (a setting), then it is locked.
+ */
+export function RateItem({ productId, orderId, mine }: Props) {
+  const qc = useQueryClient();
+  const [picked, setPicked] = useState<number | null>(null);
+  const rating = picked ?? mine?.rating ?? 0;
+  const locked = !!mine?.locked;
   const save = useMutation({
-    mutationFn: async (value: number) => {
-      const { error } = await supabase
-        .from("product_reviews")
-        .upsert({ product_id: productId, order_id: orderId, user_id: userId, rating: value }, { onConflict: "product_id,user_id,order_id" });
-      if (error) throw error;
-    },
+    mutationFn: (value: number) => browseApi.ratings.rate(orderId, productId, value),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["my-ratings", orderId] }),
+    onError: () => setPicked(null),
   });
 
   const pick = (value: number) => {
-    setRating(value);
+    setPicked(value);
     save.mutate(value);
   };
 
   return (
-    <View style={styles.row}>
-      {[1, 2, 3, 4, 5].map((v) => (
-        <Pressable key={v} onPress={() => pick(v)} hitSlop={8} style={styles.star} accessibilityRole="radio" accessibilityLabel={`Rate ${v} of 5`} accessibilityState={{ selected: v === rating }}>
-          <Ionicons name={v <= rating ? "star" : "star-outline"} size={24} color={v <= rating ? colors.rating : colors.textMuted} />
-        </Pressable>
-      ))}
-      {save.isError ? <Typography variant="caption" tone="danger">Could not save</Typography> : null}
+    <View style={styles.wrap}>
+      <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={locked ? `Your rating: ${rating} of 5, locked` : "Rate this item"}>
+        {[1, 2, 3, 4, 5].map((v) => (
+          <Pressable key={v} onPress={() => pick(v)} disabled={locked || save.isPending} hitSlop={8} style={styles.star} accessibilityRole="radio" accessibilityLabel={`Rate ${v} of 5`} accessibilityState={{ selected: v === rating, disabled: locked }}>
+            <Ionicons name={v <= rating ? "star" : "star-outline"} size={24} color={v <= rating ? colors.rating : colors.textMuted} />
+          </Pressable>
+        ))}
+        {locked ? <Ionicons name="lock-closed-outline" size={14} color={colors.textMuted} accessibilityLabel="Locked" /> : null}
+      </View>
+      {save.isError ? (
+        <Typography variant="caption" tone="danger">{describeBrowseError(save.error)}</Typography>
+      ) : locked ? (
+        <Typography variant="caption" tone="muted">Your rating{mine?.rated_at ? ` from ${day(mine.rated_at)}` : ""}</Typography>
+      ) : rating && (save.data?.editable_until ?? mine?.editable_until) ? (
+        <Typography variant="caption" tone="muted">Your rating · you can change it until {day((save.data?.editable_until ?? mine?.editable_until)!)}</Typography>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xxs },
+  wrap: { marginTop: spacing.xxs, gap: 2 },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   star: { padding: 2 },
 });

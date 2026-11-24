@@ -6,6 +6,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
+import { areaOpenMessage } from "./messages.ts";
 
 interface OrderRow {
   id: string;
@@ -43,6 +44,13 @@ interface BackInStockPayload {
   type: "BACK_IN_STOCK";
   table: "stock_alerts";
   record: { user_id: string; product_id: string; store_id: string; name: string };
+}
+
+/** An admin notified the waitlist for a store's area (admin_notify_area_waitlist, migration 0084). Sent once. */
+interface AreaOpenPayload {
+  type: "AREA_OPEN";
+  table: "area_waitlist";
+  record: { user_id: string; store_id: string; kind: string; area: string | null };
 }
 
 const MESSAGES: Record<string, { title: string; body: string }> = {
@@ -89,7 +97,13 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | AreaOpenPayload;
+    if (raw.type === "AREA_OPEN") {
+      const r = raw.record;
+      const m = areaOpenMessage(r.kind, r.area);
+      const sent = await sendTo(adminClient(), r.user_id, m.title, m.body, { store_id: r.store_id, role: "customer" });
+      return json({ ok: true, sent });
+    }
     if (raw.type === "ARRIVED") {
       const r = raw.record;
       const sent = await sendTo(adminClient(), r.user_id, "Your delivery partner is here", `Your delivery partner is at your address with order #${r.order_number}. Please answer their call.`, { order_id: r.id, status: "arrived" });

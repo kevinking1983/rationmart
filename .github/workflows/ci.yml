@@ -48,6 +48,8 @@ jobs:
         run: deno test --allow-env plan-two-day/
       - working-directory: supabase/functions
         run: deno test --allow-env pay-dues/
+      - working-directory: supabase/functions
+        run: deno test --allow-env notify-order/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -182,6 +184,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/shelf.sql
       - name: Real prices and market-price recommendations (price areas, guard limits, grouping, Accept through the normal price functions, default-list following, learned staffing)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/prices.sql
+      - name: Browsing, ratings and waitlists (0084; ratings shown by price band, one rating per product with its change window, pages, sort and filters, similar items, notify me, the area waitlist)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/custb.sql
 
   e2e:
     name: End-to-end on the open-source stack

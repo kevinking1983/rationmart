@@ -11,6 +11,7 @@ import { hasSizes } from "@ration/api";
 import { AddButton } from "./AddButton";
 import { ProductImage } from "./ProductImage";
 import { SizesAddButton } from "./Sizes";
+import { Stars } from "./Stars";
 
 interface Props {
   product: Product;
@@ -46,6 +47,7 @@ export function ProductCard({ product, width = 150, localName }: Props & { local
       <Typography variant="label" numberOfLines={2} tone={out ? "muted" : "default"} style={styles.name}>{product.name}</Typography>
       {localName ? <Typography variant="caption" weight="semibold" numberOfLines={1} style={{ color: colors.primary }}>{localName}</Typography> : null}
       <Typography variant="caption" tone="muted">{product.unit_label}{sized ? ` · ${product.sizes!.length} sizes` : ""}</Typography>
+      <Stars product={product} />
       <View style={styles.footer}>
         <View>
           <Typography variant="label" weight="bold">{sized ? `from ${formatInr(product.from_price ?? product.price)}` : formatInr(product.price)}</Typography>
