@@ -115,7 +115,7 @@ const RULES: [AssistIntent, RegExp, Partial<Slots>?][] = [
 ];
 
 /** An order number in what was said, as redact writes it (RT26-0100231, or RT100231 from before 2026). */
-export const ORDER_NUMBER = /\b(RT\d{2}-\d{7}|RT\d{6,7})\b/i;
+export const ORDER_NUMBER = /\b(RT\d{2}-\d{12}|RT\d{2}-\d{7}|RT\d{6,7})\b/i;
 
 /**
  * The intent by fixed phrases, or add_items with the items read by the fixed rules (parseSpoken).

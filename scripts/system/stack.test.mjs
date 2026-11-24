@@ -10,7 +10,7 @@ import { production } from "../prod.mjs";
 import { fakeProfile, fakeTools, tmpDir, write } from "./fixtures.mjs";
 import { isWindows } from "./procs.mjs";
 import { features, loadSecrets, newSigningKey, signJwt } from "./profile.mjs";
-import { SCHEDULE_JOBS_SQL, SIGNING_KEYS, appliedMigrations, codeMigrations, configToml, envLines, functionsEnv, keyProblems, pendingMigrations, writeWorkdir } from "./stack.mjs";
+import { SCHEDULE_JOBS_SQL, SIGNING_KEYS, appliedMigrations, codeMigrations, configToml, envLines, functionsEnv, keyProblems, numberKeyOf, pendingMigrations, writeWorkdir } from "./stack.mjs";
 import { funnelUrls, localUrls } from "./tunnel.mjs";
 
 const secrets = {
@@ -292,4 +292,23 @@ test("config.toml: authenticator apps on for the admins' two-step login, no SMS 
   assert.equal(tomlValue(text, "auth.mfa.totp", "verify_enabled"), "true");
   assert.equal(tomlValue(text, "auth.mfa", "max_enrolled_factors"), "10");
   assert.doesNotMatch(text, /\[auth\.mfa\.phone\]/);
+});
+
+test("the order-number key: production refuses to start without it, other systems make and keep their own", () => {
+  const dir = tmpDir();
+  const settings = path.join(dir, "system.env");
+  fs.writeFileSync(settings, "TUNNEL=none\n");
+  assert.equal(production.numberKey, "required");
+  const prod = { profile: { title: "RATION production", numberKey: "required", settings, home: dir, root: dir }, settings: {} };
+  assert.throws(() => numberKeyOf(prod), /ORDER_NUMBER_KEY is missing/);
+  assert.throws(() => numberKeyOf({ ...prod, settings: { ORDER_NUMBER_KEY: "not-hex" } }), /must be 64 characters/);
+  const key = "ab".repeat(32);
+  assert.equal(numberKeyOf({ ...prod, settings: { ORDER_NUMBER_KEY: key } }), key);
+  // The test system (or a development one): its own key, made once and kept in its settings file.
+  const other = { profile: { title: "RATION test", settings, home: dir, root: dir }, settings: {} };
+  const made = numberKeyOf(other);
+  assert.match(made, /^[0-9a-f]{64}$/);
+  assert.match(fs.readFileSync(settings, "utf8"), new RegExp(`\nORDER_NUMBER_KEY=${made}\n`));
+  assert.equal(numberKeyOf({ ...other, settings: { ORDER_NUMBER_KEY: made } }), made, "kept, not made again");
+  assert.notEqual(numberKeyOf({ profile: other.profile, settings: {} }), made, "every system gets a key of its own");
 });

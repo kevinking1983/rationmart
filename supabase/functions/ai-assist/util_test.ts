@@ -44,6 +44,9 @@ Deno.test("RATION's own numbers are kept, written as RATION writes them", () => 
     ["where is RT26 100001", "where is RT26-0100001"],
     ["where is RT100231", "where is RT100231"],
     ["where is RT 100231", "where is RT100231"],
+    // Orders since migration 0090: twelve digits (a secret rule of the hidden count), also said in fours.
+    ["where is RT26-482910365571", "where is RT26-482910365571"],
+    ["where is rt 26 4829 1036 5571 call 9848022338", "where is RT26-482910365571 call [number]"],
     ["where is rt100231?", "where is RT100231?"],
     ["#RT26-0100001 · late", "#RT26-0100001 · late"],
     // Purchase orders.

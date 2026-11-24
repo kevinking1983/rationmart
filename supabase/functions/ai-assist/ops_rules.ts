@@ -108,7 +108,7 @@ const RIDER_RULES: [RiderCommand, string[]][] = [
 ];
 const CASH = ["cash", "nakad", "naqad", "nagadu", "in cash", "नकद", "कैश", "క్యాష్", "నగదు"];
 const UPI = ["upi", "qr", "gpay", "google pay", "phonepe", "phone pe", "paytm", "online", "यूपीआई", "యూపీఐ"];
-const ORDER_NUMBER = /\b(RT\d{2}-\d{7}|RT\d{6,7})\b/i;
+const ORDER_NUMBER = /\b(RT\d{2}-\d{12}|RT\d{2}-\d{7}|RT\d{6,7})\b/i;
 
 /** How the customer paid, when said ("mark delivered, cash"), else null. */
 export const collectedVia = (said: string): "cash" | "upi" | null => {

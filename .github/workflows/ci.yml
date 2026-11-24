@@ -222,6 +222,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/custb.sql
       - name: Console controls (0087; low-stock levels and alerts, coupon and banner targeting, payment settings and figures, costs for admins only, tightening, login codes, missing items by agents)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/console-b.sql
+      - name: Order numbers from day one and fitted orders (0090)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/pushrule.sql
 
   e2e:
     name: End-to-end on the open-source stack
