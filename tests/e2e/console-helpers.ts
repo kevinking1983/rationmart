@@ -107,7 +107,13 @@ export const placeCashOrder = async (page: Page, productName: string): Promise<{
   await addToCart(page, productName, 1);
   await page.getByRole("button", { name: /^Cart, 1 item/ }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();
-  await page.getByLabel("Cash on delivery").check();
+  // Choose cash once the payment options have loaded, and see that it stuck (the button turns into
+  // "Place order") before ordering: a choice made while checkout is still loading can be redrawn away.
+  await expect(page.getByRole("button", { name: "More ways to pay" })).toBeVisible();
+  await expect(async () => {
+    await page.getByLabel("Cash on delivery").check();
+    await expect(page.getByRole("button", { name: /^Place order/ })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   await page.getByRole("button", { name: /^Place order/ }).click();
   await page.waitForURL(/\/account\/orders\/[0-9a-f-]{36}/, { timeout: 60_000 });
   await expect(page.getByText("Order placed.")).toBeVisible();

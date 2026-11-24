@@ -116,6 +116,13 @@ test("customer app: browse the nearest store, fill a cart and place a cash order
   assert.equal(mine?.order_items.length, 2);
 });
 
+// The API passes the database's refusal on as it came (an object with a message, like "TOO_FAR:696"),
+// so the refusal is matched on its message, not on the object's text.
+const refused = (pattern) => (error) => {
+  assert.match(String(error?.message ?? error), pattern);
+  return true;
+};
+
 test("delivery app: take the order, pick it up, Arrived at the pin, Delivered with the customer's code", async () => {
   assert.ok(order, "the customer's order from the first journey");
   await ensureRider(RIDER);
@@ -156,7 +163,7 @@ test("delivery app: take the order, pick it up, Arrived at the pin, Delivered wi
 
   // Arrived works only near the customer's pin: first from the store (too far), then at the pin.
   await tracking.publishPosition(store.stores.lat, store.stores.lng);
-  await assert.rejects(door.rider.arrived(order.id), /TOO_FAR/);
+  await assert.rejects(door.rider.arrived(order.id), refused(/TOO_FAR/));
   await tracking.publishPosition(PIN.lat, PIN.lng);
   const state = await door.rider.arrived(order.id);
   assert.ok(state, "door state after Arrived");
@@ -167,7 +174,7 @@ test("delivery app: take the order, pick it up, Arrived at the pin, Delivered wi
   assert.equal(code.required, true, "a cash order over ₹1,000 needs the code");
   assert.match(code.code, /^\d{4}$/);
   const wrong = code.code === "0000" ? "1111" : "0000";
-  await assert.rejects(riderApi.completeDelivery(order.id, "cash", undefined, { code: wrong }), /WRONG_CODE/);
+  await assert.rejects(riderApi.completeDelivery(order.id, "cash", undefined, { code: wrong }), refused(/WRONG_CODE/));
   const done = await riderApi.completeDelivery(order.id, "cash", undefined, { code: code.code });
   assert.equal(done.delivered, true);
 
