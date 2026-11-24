@@ -1,0 +1,77 @@
+"use client";
+
+import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState } from "react";
+
+import { Button, Card, Field, fmtDate, rupees, toPaise } from "@/components/ui";
+import { controls, describeControlError } from "@/lib/api";
+import { isAdmin, useAuth } from "@/stores/auth";
+import { formatInr } from "@ration/shared";
+
+/**
+ * People > Wallet credit (0087): an admin credits a customer's RATION wallet (goodwill, a
+ * correction) with a reason; the ledger and the balance change together and the credit is recorded
+ * under the admin. A sanity limit and a second yes above an amount, both in Settings.
+ */
+export default function WalletCreditPage() {
+  const adminUser = isAdmin(useAuth((s) => s.profile));
+  const [phone, setPhone] = useState("");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [done, setDone] = useState<string | null>(null);
+  const find = useMutation({ mutationFn: () => controls.wallet.lookup(phone), onSuccess: () => setDone(null) });
+  const who = find.data;
+  const credit = useMutation({
+    mutationFn: async () => {
+      if (!who) throw new Error("Find the customer first");
+      const paise = toPaise(amount);
+      if (paise <= 0) throw new Error("Enter an amount");
+      if (reason.trim().length < 3) throw new Error("Write the reason (the customer's ticket, what happened)");
+      if (paise > who.settings.max_credit) throw new Error(`One credit can be at most ₹${rupees(who.settings.max_credit)} (Settings > Wallet credit).`);
+      const confirmed = paise > who.settings.confirm_above
+        ? window.confirm(`Credit ₹${rupees(paise)} to ${who.full_name ?? who.phone}? This is above ₹${rupees(who.settings.confirm_above)}.`)
+        : false;
+      if (paise > who.settings.confirm_above && !confirmed) throw new Error("Not credited.");
+      return controls.wallet.credit(who.id, paise, reason.trim(), confirmed);
+    },
+    onSuccess: (balance) => { setDone(`Credited. Their wallet now has ${formatInr(balance)}.`); setAmount(""); setReason(""); find.mutate(); },
+  });
+  if (!adminUser) return <p className="text-muted">Only admins give wallet credit.</p>;
+  return (
+    <div className="max-w-2xl space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold">Wallet credit</h1>
+        <p className="text-sm text-muted">Money into a customer&apos;s RATION wallet, outside a help request (refunds for an order go through the ticket). Every credit needs a reason and is recorded under your name. Limits are in <Link href="/settings" className="font-semibold text-primary">Settings &gt; Wallet credit</Link>.</p>
+      </div>
+      <Card title="Customer">
+        <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); find.mutate(); }}>
+          <div className="flex-1"><Field label="Mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="98765 43210" /></div>
+          <Button type="submit" variant="secondary" loading={find.isPending}>Find</Button>
+        </form>
+        {find.error ? <p className="mt-2 text-sm text-danger">{describeControlError(find.error)}</p> : null}
+        {find.isSuccess && !who ? <p className="mt-2 text-sm text-muted">No one with that number.</p> : null}
+        {who ? (
+          <div className="mt-3 space-y-2 text-sm">
+            <p><b>{who.full_name ?? "No name"}</b> · {who.phone} · {who.role} · wallet <b>{formatInr(who.wallet_balance)}</b></p>
+            {who.recent.length ? (
+              <ul className="divide-y divide-divider rounded-lg border border-border text-xs">
+                {who.recent.map((t) => <li key={t.id} className="flex gap-2 px-3 py-1"><span className="w-28 text-muted">{fmtDate(t.created_at)}</span><span className="flex-1">{t.note ?? t.kind}{t.by ? ` · by ${t.by}` : ""}</span><span className={t.amount < 0 ? "text-danger" : "text-success"}>{formatInr(t.amount)}</span></li>)}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+      </Card>
+      {who && who.role === "customer" ? (
+        <Card title="Credit">
+          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); credit.mutate(); }}>
+            <Field label={`Amount (₹, at most ₹${rupees(who.settings.max_credit)})`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
+            <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Goodwill for ticket T-1234, delivery 2 hours late" />
+            <Button type="submit" loading={credit.isPending}>Credit the wallet</Button>
+          </form>
+          {credit.error ? <p className="mt-2 text-sm text-danger">{describeControlError(credit.error)}</p> : done ? <p className="mt-2 text-sm text-success">{done}</p> : null}
+        </Card>
+      ) : null}
+    </div>
+  );
+}

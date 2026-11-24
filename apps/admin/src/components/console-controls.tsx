@@ -1,12 +1,12 @@
 "use client";
 
-import type { ConsoleAlert, LoginCodeSettings, PaymentSettings, SupportSettings, WalletCreditSettings } from "@ration/api";
+import type { ConsoleAlert, LoginCodeSettings, PaymentSettings, StockLevelSettings, WalletCreditSettings } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button, Card, Checkbox, Field, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
-import { controls, describeControlError, desk } from "@/lib/api";
+import { controls, describeControlError, supportApi } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 // Console controls (0087). Fixed settings the team sets here (not AI) and the Console's alerts.
@@ -15,7 +15,7 @@ const ckey = {
   alerts: (storeId: string | null) => ["console-alerts", storeId ?? "all"] as const,
   payments: ["payment-settings"] as const,
   loginCodes: (days: number) => ["login-codes", days] as const,
-  supportSettings: ["support-settings"] as const,
+  supportSettings: ["support-settings-controls"] as const,
 };
 
 /** Dashboard > Alerts: low stock (the store's staff and admins) and login codes (admins). */
@@ -112,59 +112,61 @@ function PaymentOptionsCard() {
 
 /** Settings > Low-stock levels: N days, the level without sales, alerts on. */
 function StockLevelSettingsCard() {
-  const qc = useQueryClient();
   // Without a location the levels answer carries only the settings.
   const s = useQuery({ queryKey: ["stock-level-settings"], queryFn: async () => (await controls.stockLevels.list(null)).settings });
-  const [cover, setCover] = useState("");
-  const [def, setDef] = useState("");
-  useEffect(() => {
-    if (s.data) { setCover(String(s.data.cover_days)); setDef(String(s.data.default_level)); }
-  }, [s.data]);
+  return (
+    <Card title="Low-stock levels">
+      <p className="mb-3 text-xs text-muted">Each item&apos;s low-stock level per dark store and godown: the sales expected over N days plus the supplier&apos;s lead time (from the demand forecast when it is on, otherwise the last 28 days&apos; sales). Loose items work from their basin, plus its leeway. Worked out every night; an admin can set an item&apos;s own level on <Link href="/inventory/levels" className="font-semibold text-primary">Low-stock levels</Link>. The store and admins see an alert when an item falls to its level.</p>
+      {!s.data ? <Spinner /> : <StockLevelSettingsForm key={s.data.updated_at} initial={s.data} />}
+    </Card>
+  );
+}
+
+function StockLevelSettingsForm({ initial }: { initial: StockLevelSettings }) {
+  const qc = useQueryClient();
+  const [cover, setCover] = useState(String(initial.cover_days));
+  const [def, setDef] = useState(String(initial.default_level));
   const save = useMutation({
     mutationFn: (patch: { cover_days?: number; default_level?: number; alerts_on?: boolean }) => controls.stockLevels.settings(patch),
     onSuccess: (v) => { qc.setQueryData(["stock-level-settings"], v); void qc.invalidateQueries({ queryKey: ["stock-levels"] }); },
   });
   return (
-    <Card title="Low-stock levels">
-      <p className="mb-3 text-xs text-muted">Each item&apos;s low-stock level per dark store and godown: the sales expected over N days plus the supplier&apos;s lead time (from the demand forecast when it is on, otherwise the last 28 days&apos; sales). Loose items work from their basin, plus its leeway. Worked out every night; an admin can set an item&apos;s own level on <Link href="/inventory/levels" className="font-semibold text-primary">Low-stock levels</Link>. The store and admins see an alert when an item falls to its level.</p>
-      {!s.data ? <Spinner /> : (
-        <div className="space-y-2">
-          <NumberRow label="N: days of sales a level covers" value={cover} onChange={setCover} hint="plus the supplier's lead time (2 days when none is set); 0 to 30" />
-          <NumberRow label="Level for items with no sales yet" value={def} onChange={setDef} hint="units (the old fixed number was 5)" />
-          <Checkbox label="Alert the store and admins" checked={s.data.alerts_on} disabled={save.isPending} onChange={(e) => save.mutate({ alerts_on: e.target.checked })} />
-          <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ cover_days: Number(cover), default_level: Number(def) })}>Save</Button>
-        </div>
-      )}
+    <div className="space-y-2">
+      <NumberRow label="N: days of sales a level covers" value={cover} onChange={setCover} hint="plus the supplier's lead time (2 days when none is set); 0 to 30" />
+      <NumberRow label="Level for items with no sales yet" value={def} onChange={setDef} hint="units (the old fixed number was 5)" />
+      <Checkbox label="Alert the store and admins" checked={initial.alerts_on} disabled={save.isPending} onChange={(e) => save.mutate({ alerts_on: e.target.checked })} />
+      <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ cover_days: Number(cover), default_level: Number(def) })}>Save</Button>
       {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
-    </Card>
+    </div>
   );
 }
 
 /** Settings > Login codes: the hourly ceiling and when admins are alerted. */
 function LoginCodesCard() {
-  const qc = useQueryClient();
   const s = useQuery({ queryKey: ckey.loginCodes(1), queryFn: () => controls.loginCodes.get(1) });
-  const [f, setF] = useState({ per_hour: "", alert_share: "", alert_times_usual: "" });
-  useEffect(() => {
-    if (s.data) setF({ per_hour: String(s.data.settings.per_hour), alert_share: String(Math.round(s.data.settings.alert_share * 100)), alert_times_usual: String(s.data.settings.alert_times_usual) });
-  }, [s.data]);
+  return (
+    <Card title="Login codes">
+      <p className="mb-3 text-xs text-muted">Every login code is a paid SMS. The ceiling is for all customers together in an hour; each number also gets at most 3 codes in 10 minutes and 10 a day. <Link href="/reports/login-codes" className="font-semibold text-primary">Codes per hour</Link></p>
+      {!s.data ? <Spinner /> : <LoginCodesForm key={s.data.settings.updated_at} initial={s.data.settings} />}
+    </Card>
+  );
+}
+
+function LoginCodesForm({ initial }: { initial: LoginCodeSettings }) {
+  const qc = useQueryClient();
+  const [f, setF] = useState({ per_hour: String(initial.per_hour), alert_share: String(Math.round(initial.alert_share * 100)), alert_times_usual: String(initial.alert_times_usual) });
   const save = useMutation({
     mutationFn: (patch: Partial<Pick<LoginCodeSettings, "per_hour" | "alert_share" | "alert_times_usual">>) => controls.loginCodes.update(patch),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["login-codes"] }),
   });
   return (
-    <Card title="Login codes">
-      <p className="mb-3 text-xs text-muted">Every login code is a paid SMS. The ceiling is for all customers together in an hour; each number also gets at most 3 codes in 10 minutes and 10 a day. <Link href="/reports/login-codes" className="font-semibold text-primary">Codes per hour</Link></p>
-      {!s.data ? <Spinner /> : (
-        <div className="space-y-2">
-          <NumberRow label="Ceiling: codes an hour" value={f.per_hour} onChange={(v) => setF({ ...f, per_hour: v })} hint="10 to 3000" />
-          <NumberRow label="Alert at this share of the ceiling" value={f.alert_share} onChange={(v) => setF({ ...f, alert_share: v })} hint="%, 10 to 100" />
-          <NumberRow label="Or at this many times the usual rate" value={f.alert_times_usual} onChange={(v) => setF({ ...f, alert_times_usual: v })} hint="usual: the same hour's average over the last 14 days" />
-          <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ per_hour: Number(f.per_hour), alert_share: Number(f.alert_share) / 100, alert_times_usual: Number(f.alert_times_usual) })}>Save</Button>
-        </div>
-      )}
+    <div className="space-y-2">
+      <NumberRow label="Ceiling: codes an hour" value={f.per_hour} onChange={(v) => setF({ ...f, per_hour: v })} hint="10 to 3000" />
+      <NumberRow label="Alert at this share of the ceiling" value={f.alert_share} onChange={(v) => setF({ ...f, alert_share: v })} hint="%, 10 to 100" />
+      <NumberRow label="Or at this many times the usual rate" value={f.alert_times_usual} onChange={(v) => setF({ ...f, alert_times_usual: v })} hint="usual: the same hour's average over the last 14 days" />
+      <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ per_hour: Number(f.per_hour), alert_share: Number(f.alert_share) / 100, alert_times_usual: Number(f.alert_times_usual) })}>Save</Button>
       {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
-    </Card>
+    </div>
   );
 }
 
@@ -191,24 +193,29 @@ function WalletCreditCard() {
 /** Settings > Missing-item refunds: when an agent's claim goes back to an admin. */
 function MissingItemsCard() {
   const qc = useQueryClient();
-  const s = useQuery({ queryKey: ckey.supportSettings, queryFn: desk.settings });
-  const [claims, setClaims] = useState("");
-  const [days, setDays] = useState("");
-  useEffect(() => {
-    if (s.data) { setClaims(String((s.data as SupportSettings).missing_claims ?? 3)); setDays(String((s.data as SupportSettings).missing_claims_days ?? 30)); }
-  }, [s.data]);
-  const save = useMutation({ mutationFn: () => controls.missingItemRules(Number(claims), Number(days)), onSuccess: () => void qc.invalidateQueries({ queryKey: ckey.supportSettings }) });
+  const s = useQuery({ queryKey: ckey.supportSettings, queryFn: supportApi.settings });
   const limit = s.data ? `₹${rupees(s.data.approval_above)}` : "₹200";
   return (
     <Card title="Missing-item refunds">
       <p className="mb-3 text-xs text-muted">Agents settle missing-item refunds alone within their limit of {limit} a ticket when the ticket has a photo of what arrived. A customer with frequent missing-item claims goes back to an admin&apos;s approval.</p>
+      {!s.data ? <Spinner /> : <MissingItemsForm key={`${s.data.missing_claims}/${s.data.missing_claims_days}`} claims0={s.data.missing_claims ?? 3} days0={s.data.missing_claims_days ?? 30} onSaved={() => void qc.invalidateQueries({ queryKey: ckey.supportSettings })} />}
+    </Card>
+  );
+}
+
+function MissingItemsForm({ claims0, days0, onSaved }: { claims0: number; days0: number; onSaved: () => void }) {
+  const [claims, setClaims] = useState(String(claims0));
+  const [days, setDays] = useState(String(days0));
+  const save = useMutation({ mutationFn: () => controls.missingItemRules(Number(claims), Number(days)), onSuccess: onSaved });
+  return (
+    <>
       <div className="space-y-2">
         <NumberRow label="Claims that need an admin" value={claims} onChange={setClaims} hint="this many missing-item claims (this one included) ..." />
         <NumberRow label="... within these days" value={days} onChange={setDays} />
         <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
       </div>
       {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
-    </Card>
+    </>
   );
 }
 

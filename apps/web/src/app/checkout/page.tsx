@@ -71,8 +71,16 @@ export default function CheckoutPage() {
     if (authStatus === "signed_out") router.replace("/login?next=/checkout");
   }, [authStatus, router]);
 
-  const coupons = useQuery({ queryKey: queryKeys.coupons, queryFn: couponsApi.list });
-  const coupon = useMemo(() => coupons.data?.find((c) => c.code.toUpperCase() === (couponCode ?? "").toUpperCase()) ?? null, [coupons.data, couponCode]);
+  // The coupons offered here (store, area and customer targeting, 0087); a private code the customer
+  // typed is looked up on its own (it is never listed).
+  const coupons = useQuery({ queryKey: [...queryKeys.coupons, store?.id ?? ""], queryFn: () => couponsApi.list(store?.id ?? null) });
+  const listed = useMemo(() => coupons.data?.find((c) => c.code.toUpperCase() === (couponCode ?? "").toUpperCase()) ?? null, [coupons.data, couponCode]);
+  const typed = useQuery({
+    queryKey: ["coupon-code", couponCode, store?.id ?? ""],
+    queryFn: () => couponsApi.lookup(couponCode ?? "", store?.id ?? null),
+    enabled: !!couponCode && coupons.isSuccess && !listed,
+  });
+  const coupon = listed ?? typed.data ?? null;
   // B2B: the shop's prices plus its delivery fee; no coupon, tip or RATION fees.
   const b2b = section === "b2b";
   const bill = useMemo(() => {
@@ -112,11 +120,15 @@ export default function CheckoutPage() {
   const slots = useQuery({ queryKey: queryKeys.slots(store?.id ?? ""), queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
   const addressId = location?.addressId ?? null;
   const wallet = profile?.wallet_balance ?? 0;
-  const picked: PayChoice = chosenPay && (!ONLINE.includes(chosenPay) || onlineOk) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : onlineOk ? "upi" : "cod";
+  // Console > Settings > Payment options (0087): which online methods and whether cash on delivery is offered.
+  const methodOn = (m: PayChoice) => (ONLINE.includes(m) ? onlineOk && (b2b || paymentOptions.methods.includes(m as "upi" | "card" | "netbanking")) : m === "cod" ? b2b || paymentOptions.cod : true);
+  const firstOnline: PayChoice = (paymentOptions.methods[0] as PayChoice | undefined) ?? "upi";
+  const fallback: PayChoice = b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : "ration_wallet";
+  const picked: PayChoice = chosenPay && methodOn(chosenPay) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : fallback;
   // Open dues turn cash on delivery off (0073): online instead, where it is offered.
   const dues = useMyDues();
   const codOff = !!dues.data?.cod_blocked;
-  const pay: PayChoice = picked === "cod" && codOff && onlineOk ? "upi" : picked;
+  const pay: PayChoice = picked === "cod" && codOff && onlineOk ? firstOnline : picked;
   const online = ONLINE.includes(pay);
 
   const place = useMutation({
@@ -230,7 +242,13 @@ export default function CheckoutPage() {
           <h2 className="font-semibold">Coupon</h2>
           <div className="mt-2 flex gap-2">
             <div className="flex-1"><TextField name="coupon" placeholder="Enter coupon code" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} error={bill.coupon_error} /></div>
-            <Button variant="secondary" onClick={() => { if (couponCode) { setCoupon(null); setCouponInput(""); } else { const m = coupons.data?.find((c) => c.code.toUpperCase() === couponInput.trim().toUpperCase()); if (!m) setError("That coupon code is not valid."); else { setError(null); setCoupon(m.code); } } }}>{couponCode ? "Remove" : "Apply"}</Button>
+            <Button variant="secondary" onClick={async () => {
+              if (couponCode) { setCoupon(null); setCouponInput(""); return; }
+              const code = couponInput.trim().toUpperCase();
+              const m = coupons.data?.find((c) => c.code.toUpperCase() === code) ?? (await couponsApi.lookup(code, store?.id ?? null).catch(() => null));
+              if (!m) setError("That coupon code is not valid here.");
+              else { setError(null); setCoupon(m.code); }
+            }}>{couponCode ? "Remove" : "Apply"}</Button>
           </div>
           {coupons.data?.length ? (
             <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
@@ -257,18 +275,18 @@ export default function CheckoutPage() {
               ["cod", "Pay on delivery", "Cash or UPI when the order arrives", true],
               ...(onlineOk ? [["upi", "Pay online after the shop confirms", "We will ask you to pay once your order is confirmed", true]] : []),
             ] : [
-              ...(onlineOk ? [["upi", "UPI", "Google Pay, PhonePe, Paytm, BHIM or any UPI app", true]] : []),
-              ["cod", "Cash on delivery", "Pay the delivery partner when your order arrives", true],
+              ...(methodOn("upi") ? [["upi", "UPI", "Google Pay, PhonePe, Paytm, BHIM or any UPI app", true]] : []),
+              ...(methodOn("cod") ? [["cod", "Cash on delivery", "Pay the delivery partner when your order arrives", true]] : []),
               ["ration_wallet", "RATION wallet", `Balance ${formatInr(wallet)}${wallet < payable ? " · not enough for this order" : ""}`, wallet >= payable],
             ]) as [PayChoice, string, string, boolean][]).filter(([v]) => !(v === "cod" && codOff)).map(([v, t, sub, ok]) => (
               <PayOption key={v} value={v} title={t} subtitle={sub} ok={ok} checked={pay === v} onChoose={setPay} />
             ))}
-            {!b2b && onlineOk ? (
+            {!b2b && (methodOn("card") || methodOn("netbanking")) ? (
               moreWays || pay === "card" || pay === "netbanking" ? (
                 <div className="space-y-2 rounded-xl border border-dashed border-border p-2">
                   <p className="px-1 text-xs font-semibold text-muted">More ways to pay</p>
-                  <PayOption value="card" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" ok checked={pay === "card"} onChoose={setPay} />
-                  <PayOption value="netbanking" title="Netbanking" subtitle="All major banks" ok checked={pay === "netbanking"} onChoose={setPay} />
+                  {methodOn("card") ? <PayOption value="card" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" ok checked={pay === "card"} onChoose={setPay} /> : null}
+                  {methodOn("netbanking") ? <PayOption value="netbanking" title="Netbanking" subtitle="All major banks" ok checked={pay === "netbanking"} onChoose={setPay} /> : null}
                 </div>
               ) : (
                 <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => setMoreWays(true)}>More ways to pay</button>
