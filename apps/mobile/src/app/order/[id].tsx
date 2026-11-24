@@ -12,6 +12,7 @@ import { DeliveryEstimate } from "@/components/orders/DeliveryEstimate";
 import { DoorCode } from "@/components/orders/DoorCode";
 import { MapOrFallback } from "@/components/orders/MapOrFallback";
 import { OrderBill } from "@/components/orders/OrderBill";
+import { OrderWait } from "@/components/orders/OrderWait";
 import { PenaltyNote } from "@/components/orders/PenaltyNote";
 import { RateItem } from "@/components/orders/RateItem";
 import { isActive, STATUS_LABEL, STATUS_STEPS, stepIndex } from "@/components/orders/status";
@@ -283,6 +284,7 @@ export default function OrderScreen() {
             ) : null}
           </View>
 
+          <OrderWait orderId={o.id} status={o.status} />
           {isActive(o.status) && !reviewing ? <DoorCode orderId={o.id} status={o.status} /> : null}
           {o.status === "cancelled" ? <PenaltyNote orderId={o.id} /> : null}
 

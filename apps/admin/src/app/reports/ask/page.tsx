@@ -24,6 +24,26 @@ const REPORT_LINK: Record<string, [string, string]> = {
   tickets: ["/support", "Support inbox"],
 };
 
+/** A value longer than a figure (a sentence the AI put in the table): its first words, the rest on tap. */
+const SHORT_WORDS = 6;
+const shortFigure = (value: string): string | null => {
+  const words = value.trim().split(/\s+/);
+  if (value.length <= 40 && words.length <= SHORT_WORDS) return null;
+  return `${words.slice(0, SHORT_WORDS).join(" ").slice(0, 40).trimEnd()}…`;
+};
+
+function FigureValue({ value }: { value: string }) {
+  const [open, setOpen] = useState(false);
+  const short = shortFigure(value);
+  if (!short) return <span className="font-semibold">{value}</span>;
+  return (
+    <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? "Show less" : value} className="text-left">
+      <span className={open ? "font-normal" : "font-semibold"}>{open ? value : short}</span>
+      <span className="ml-1 whitespace-nowrap text-xs text-primary underline">{open ? "less" : "more"}</span>
+    </button>
+  );
+}
+
 const EXAMPLES = ["Which location made the least margin last week?", "What did customers look for that we did not have this month?", "What needs attention right now?"];
 
 /** Plain-language questions answered from the fixed reports. The answer is a suggestion: open the report to act on it. */
@@ -86,7 +106,7 @@ export default function AskDataPage() {
               <thead className="text-xs text-muted"><tr><th className="py-1">Figure</th><th>Value</th><th>From</th></tr></thead>
               <tbody className="divide-y divide-divider">
                 {answer.output.figures.map((f, i) => (
-                  <tr key={i}><td className="py-1">{f.label}</td><td className="font-semibold">{f.value}</td><td>{REPORT_LINK[f.report]?.[1] ?? f.report}</td></tr>
+                  <tr key={i}><td className="py-1">{f.label}</td><td><FigureValue value={String(f.value ?? "")} /></td><td>{REPORT_LINK[f.report]?.[1] ?? f.report}</td></tr>
                 ))}
               </tbody>
             </table>

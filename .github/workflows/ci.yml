@@ -214,6 +214,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/prices.sql
       - name: Explore without logging in, buy again, refund dates on the bill, cash orders notified (0083)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/custa.sql
+      - name: Console A (order search, three category levels, the customer page, private order notes, orders nobody accepts)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/console-a.sql
 
   e2e:
     name: End-to-end on the open-source stack

@@ -1,33 +1,182 @@
 "use client";
 
 import { STATUS_LABEL } from "@ration/api";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { useState } from "react";
 
-import { Badge, Spinner, Table, fmtDate } from "@/components/ui";
-import { admin, qk } from "@/lib/api";
-import { useAuth } from "@/stores/auth";
-import { formatInr } from "@ration/shared";
+import { Badge, Button, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { CHANNEL_LABEL, PAYMENT_LABEL, admin, describeError, qk } from "@/lib/api";
+import { allOrders, searchOrders, type OrderFilters, type OrderSearchRow } from "@/lib/console-a";
+import { downloadCsv } from "@/lib/csv";
+import { isAdmin, useAuth } from "@/stores/auth";
+import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared";
 
+const PAGE = 50;
+const OPEN: OrderStatus[] = ["awaiting_confirmation", "awaiting_customer", "pending_payment", "placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery"];
+const STATUS_CHOICES: { value: string; label: string; statuses: string[] }[] = [
+  { value: "", label: "Any status", statuses: [] },
+  { value: "open", label: "Open (not finished)", statuses: OPEN },
+  ...(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s], statuses: [s] })),
+];
+
+/** "2026-11-23 14:05" in India time, for the export. */
+const istDateTime = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString("sv-SE", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const rupees = (paise: number) => (paise / 100).toFixed(2);
+
+const exportRows = (rows: OrderSearchRow[]) => [
+  ["Order", "Placed (India time)", "Location", "Location code", "Section", "Status", "Failed delivery", "Payment", "Customer", "Customer phone", "Lines", "Units",
+    "Items (₹)", "Discount (₹)", "Delivery fee (₹)", "Handling fee (₹)", "Tip (₹)", "Total (₹)", "Coupon", "Rider", "Delivered (India time)", "Cancelled (India time)", "Cancel reason"],
+  ...rows.map((o) => [
+    o.order_number, istDateTime(o.created_at), o.store_name, o.store_code, CHANNEL_LABEL[o.channel] ?? o.channel, STATUS_LABEL[o.status as OrderStatus] ?? o.status,
+    o.failed ? "Yes" : "", PAYMENT_LABEL[o.payment_method as PaymentMethod] ?? o.payment_method, o.customer_name, o.customer_phone, o.items, o.units,
+    rupees(o.subtotal), rupees(o.discount), rupees(o.delivery_fee), rupees(o.handling_fee), rupees(o.tip), rupees(o.total), o.coupon_code, o.rider_name,
+    istDateTime(o.delivered_at), istDateTime(o.cancelled_at), o.cancel_reason,
+  ]),
+];
+
+/**
+ * Every order, searched and filtered in the database page by page (store staff see their locations'
+ * orders, support and admins all), and the CSV export of everything that matches.
+ */
 export default function OrderHistoryPage() {
-  const storeId = useAuth((s) => s.storeId);
-  const orders = useQuery({ queryKey: qk.orders(storeId, false), queryFn: () => admin.orders.list({ storeId: storeId ?? undefined, limit: 200 }) });
+  const globalStore = useAuth((s) => s.storeId);
+  const adminUser = isAdmin(useAuth((s) => s.profile));
+  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [channel, setChannel] = useState("");
+  const [storeId, setStoreId] = useState<string | null>(null);
+  const [payment, setPayment] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [page, setPage] = useState(0);
+  const [applied, setApplied] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const filters: OrderFilters = {
+    q: applied,
+    statuses: STATUS_CHOICES.find((c) => c.value === status)?.statuses,
+    channel,
+    store_id: (storeId ?? globalStore) || undefined,
+    payment_method: payment,
+    from,
+    to,
+    failed: failed || undefined,
+  };
+  const orders = useQuery({ queryKey: ["order-search", filters, page], queryFn: () => searchOrders(filters, PAGE, page * PAGE), placeholderData: keepPreviousData });
+  const rows = orders.data ?? [];
+  const total = rows[0]?.total_count ?? 0;
+  const change = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
+    setPage(0);
+  };
+
+  const exportCsv = async () => {
+    setExporting(true);
+    setError(null);
+    try {
+      const all = await allOrders(filters);
+      downloadCsv(`orders-${new Date().toISOString().slice(0, 10)}.csv`, exportRows(all));
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Order history</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold">Orders</h1>
+        <Link href="/orders" className="text-sm font-semibold text-primary">Board</Link>
+        <Button size="sm" variant="secondary" className="ml-auto" loading={exporting} disabled={!total} onClick={() => void exportCsv()}>Export {total ? `${total} ` : ""}to CSV</Button>
+      </div>
+      <form
+        className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setApplied(q.trim());
+          setPage(0);
+        }}
+      >
+        <div className="flex items-end gap-2 sm:col-span-2">
+          <div className="flex-1"><Field label="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order number, customer name or phone" /></div>
+          <Button type="submit">Search</Button>
+        </div>
+        <Select label="Status" value={status} onChange={(e) => change(setStatus)(e.target.value)}>
+          {STATUS_CHOICES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+        </Select>
+        <Select label="Section" value={channel} onChange={(e) => change(setChannel)(e.target.value)}>
+          <option value="">All sections</option>
+          {Object.entries(CHANNEL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </Select>
+        <Select label="Location" value={storeId ?? globalStore ?? ""} onChange={(e) => change(setStoreId)(e.target.value)}>
+          <option value="">{adminUser ? "All locations" : "All my locations"}</option>
+          {(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
+        </Select>
+        <Select label="Payment" value={payment} onChange={(e) => change(setPayment)(e.target.value)}>
+          <option value="">Any payment</option>
+          {Object.entries(PAYMENT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </Select>
+        <Field label="From (day)" type="date" value={from} onChange={(e) => change(setFrom)(e.target.value)} />
+        <Field label="To (day)" type="date" value={to} onChange={(e) => change(setTo)(e.target.value)} />
+        <div className="flex items-end gap-4 sm:col-span-2 lg:col-span-4">
+          <Checkbox label="Failed deliveries only" checked={failed} onChange={(e) => change(setFailed)(e.target.checked)} />
+          <button
+            type="button"
+            className="text-sm text-primary underline"
+            onClick={() => {
+              setQ("");
+              setApplied("");
+              setStatus("");
+              setChannel("");
+              setStoreId("");
+              setPayment("");
+              setFrom("");
+              setTo("");
+              setFailed(false);
+              setPage(0);
+            }}
+          >
+            Clear filters
+          </button>
+          <span className="ml-auto text-xs text-muted">Days are in India time. The export has every matching order, not only this page.</span>
+        </div>
+      </form>
+      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {orders.error ? <p className="text-sm text-danger">{describeError(orders.error)}</p> : null}
       {orders.isLoading ? <Spinner /> : (
-        <Table head={["Order", "Placed", "Status", "Items", "Payment", "Total"]}>
-          {(orders.data ?? []).map((o) => (
-            <tr key={o.id}>
-              <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-semibold text-primary">#{o.order_number}</Link></td>
-              <td className="px-3 py-2 text-muted">{fmtDate(o.created_at)}</td>
-              <td className="px-3 py-2"><Badge value={o.status} label={STATUS_LABEL[o.status]} />{o.failed_deliveries ? <span className="ml-1"><Badge value="rejected" label="Failed delivery" /></span> : null}</td>
-              <td className="px-3 py-2">{o.order_items.reduce((n, i) => n + i.quantity, 0)}</td>
-              <td className="px-3 py-2 capitalize">{o.payment_method.replace("_", " ")}</td>
-              <td className="px-3 py-2 font-semibold">{formatInr(o.total)}</td>
-            </tr>
-          ))}
-        </Table>
+        <>
+          <Table head={["Order", "Placed", "Location", "Status", "Customer", "Items", "Payment", "Total"]}>
+            {rows.map((o) => (
+              <tr key={o.id}>
+                <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-semibold text-primary">#{o.order_number}</Link><span className="block text-xs text-muted">{CHANNEL_LABEL[o.channel] ?? o.channel}</span></td>
+                <td className="px-3 py-2 text-muted">{fmtDate(o.created_at)}</td>
+                <td className="px-3 py-2">{o.store_name}</td>
+                <td className="px-3 py-2"><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus] ?? o.status} />{o.failed ? <span className="ml-1"><Badge value="rejected" label="Failed delivery" /></span> : null}</td>
+                <td className="px-3 py-2">
+                  {adminUser ? <Link href={`/people/${o.customer_id}`} className="text-primary hover:underline">{o.customer_name || "Customer"}</Link> : <span>{o.customer_name || "Customer"}</span>}
+                  <span className="block text-xs text-muted">{o.customer_phone}</span>
+                </td>
+                <td className="px-3 py-2">{o.units}</td>
+                <td className="px-3 py-2">{PAYMENT_LABEL[o.payment_method as PaymentMethod] ?? o.payment_method}</td>
+                <td className="px-3 py-2 font-semibold">{formatInr(o.total)}</td>
+              </tr>
+            ))}
+          </Table>
+          {!rows.length ? <p className="text-sm text-muted">No orders match. Try fewer filters.</p> : null}
+          {total > PAGE ? (
+            <div className="flex items-center gap-3 text-sm">
+              <Button size="sm" variant="ghost" disabled={page === 0 || orders.isFetching} onClick={() => setPage(page - 1)}>Newer</Button>
+              <span className="text-muted">{page * PAGE + 1}–{Math.min(total, (page + 1) * PAGE)} of {total}</span>
+              <Button size="sm" variant="ghost" disabled={(page + 1) * PAGE >= total || orders.isFetching} onClick={() => setPage(page + 1)}>Older</Button>
+            </div>
+          ) : total ? <p className="text-xs text-muted">{total} order{total === 1 ? "" : "s"}.</p> : null}
+        </>
       )}
     </div>
   );

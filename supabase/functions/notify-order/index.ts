@@ -8,6 +8,7 @@
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
 import { newOrderMessage, orderMessage } from "./messages.ts";
+import { waitingMessages, type WaitingStage } from "./waiting.ts";
 
 interface OrderRow {
   id: string;
@@ -47,6 +48,18 @@ interface BackInStockPayload {
   record: { user_id: string; product_id: string; store_id: string; name: string };
 }
 
+/**
+ * An order nobody has accepted yet (run_order_wait_checks, migration 0086), each stage sent once:
+ * "store" to the location's manager (the people in `to`), "admins" to every admin (in `to`) and the
+ * customer, "cancel" to the customer, who may now cancel it with a full refund.
+ */
+interface WaitingPayload {
+  type: "WAITING";
+  stage: WaitingStage;
+  record: { id: string; order_number: string; user_id: string; store_id: string; channel: string };
+  to: string[];
+}
+
 type Db = ReturnType<typeof adminClient>;
 
 /** Delivers one notification to every device of a user (Expo push, or ntfy on the test stack). Returns devices reached. */
@@ -79,7 +92,18 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload;
+    if (raw.type === "WAITING") {
+      const r = raw.record;
+      const db = adminClient();
+      const words = waitingMessages(raw.stage, r.order_number, r.channel);
+      let sent = 0;
+      if (words.staff) {
+        for (const userId of raw.to ?? []) sent += await sendTo(db, userId, words.staff.title, words.staff.body, { order_id: r.id, role: r.channel === "b2b" ? "partner" : "staff" });
+      }
+      if (words.customer) sent += await sendTo(db, r.user_id, words.customer.title, words.customer.body, { order_id: r.id, status: "waiting" });
+      return json({ ok: true, sent });
+    }
     if (raw.type === "ARRIVED") {
       const r = raw.record;
       const sent = await sendTo(adminClient(), r.user_id, "Your delivery partner is here", `Your delivery partner is at your address with order #${r.order_number}. Please answer their call.`, { order_id: r.id, status: "arrived" });

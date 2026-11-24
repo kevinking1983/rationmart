@@ -12,6 +12,7 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { DoorCode } from "@/components/door/DoorCode";
 import { PenaltyNote } from "@/components/door/PenaltyNote";
 import { OrderBill } from "@/components/orders/OrderBill";
+import { OrderWait } from "@/components/orders/OrderWait";
 import { Button, Card, Empty, Spinner, formatTime } from "@/components/ui";
 import { b2bApi, ordersApi, queryKeys, supportApi } from "@/lib/api";
 import { useMyDues } from "@/lib/door";
@@ -185,6 +186,7 @@ function OrderDetail() {
             </div>
           ) : null}
         </Card>
+        <OrderWait orderId={o.id} status={o.status} />
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? <DoorCode orderId={o.id} status={o.status} /> : null}
         {o.status === "cancelled" ? <PenaltyNote orderId={o.id} /> : null}
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? (

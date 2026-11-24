@@ -9,13 +9,14 @@ import { Fragment, useState } from "react";
 import { useAiFeature } from "@/components/ai";
 import { OrderDoorCard } from "@/components/door";
 import { OrderBillCard } from "@/components/order-bill";
+import { OrderNotesCard } from "@/components/order-notes";
 import { PackerAssistant } from "@/components/packer-assistant";
 import { SubstitutePanel, prefText } from "@/components/substitute";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
 import { ExtensionOrderPanel } from "@/extension";
 import { admin, describeError, qk } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
-import { isAdmin, isStaff, useAuth } from "@/stores/auth";
+import { isAdmin, isStaff, isSupport, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus } from "@ration/shared";
 
 export default function AdminOrderPage() {
@@ -161,10 +162,12 @@ export default function AdminOrderPage() {
       <div className="space-y-4">
         <Card title="Customer">
           <p className="text-sm font-semibold">{addr.recipient_name || customer?.full_name || "Customer"}</p>
+          {isAdmin(profile) ? <Link href={`/people/${o.user_id}`} className="text-xs font-semibold text-primary">Customer page</Link> : null}
           <p className="text-sm text-muted">{addr.recipient_phone || customer?.phone}</p>
           <p className="mt-2 text-sm">{[addr.line1, addr.line2, addr.landmark, addr.city, addr.pincode].filter(Boolean).join(", ")}</p>
           {o.customer_note ? <p className="mt-2 rounded bg-accent-tint p-2 text-xs">Note: {o.customer_note}</p> : null}
         </Card>
+        {canAct || isSupport(profile) ? <OrderNotesCard orderId={id} /> : null}
         {canAct ? (
           <Card title="Actions">
             <div className="space-y-2">

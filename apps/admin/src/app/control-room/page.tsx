@@ -3,9 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { WaitingOrdersCard } from "@/components/order-wait";
 import { Card, Spinner, fmtDate } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { analytics, describeError, reports } from "@/lib/api";
+import { waitingOrders } from "@/lib/console-a";
 import { isOff } from "@ration/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -41,6 +43,8 @@ export default function ControlRoomPage() {
     enabled: adminUser,
     refetchInterval: 30_000,
   });
+  // Orders nobody accepts have their own red card above (the same query as the card's).
+  const waiting = useQuery({ queryKey: ["waiting-orders"], queryFn: waitingOrders, enabled: adminUser, refetchInterval: 30_000 });
   if (!adminUser) return <p className="text-muted">Only admins see the control room.</p>;
   return (
     <div className="space-y-4">
@@ -52,10 +56,11 @@ export default function ControlRoomPage() {
         <ExtensionStatsFilter report="controlRoom" />
         {room.data ? <span className="ml-auto text-xs text-muted">Updated {fmtDate(room.data.at)} · refreshes every 30 s</span> : null}
       </div>
+      <WaitingOrdersCard />
       {room.error ? <p className="text-sm text-danger">{describeError(room.error)}</p> : null}
-      {room.isLoading ? <Spinner /> : !room.data?.items.length ? (
+      {room.isLoading ? <Spinner /> : !room.data?.items.length ? (waiting.data?.length ? null : (
         <Card><p className="text-lg font-semibold text-success">All clear.</p><p className="text-sm text-muted">No late orders, waiting approvals, expiring batches or other problems right now.</p></Card>
-      ) : (
+      )) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {room.data.items.map((i) => (
             <Card key={i.kind}>
