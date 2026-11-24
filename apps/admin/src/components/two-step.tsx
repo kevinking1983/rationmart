@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 
+import { storeControl } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 
@@ -60,6 +61,14 @@ function Setup() {
       // An unfinished setup from before is dropped first (a new QR code each time).
       const { data: list } = await supabase.auth.mfa.listFactors();
       for (const f of list?.all ?? []) if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
+      // The authenticator entry is named after the account's email; an account that logs in by phone
+      // only gets a hidden name for it first (0092), or the set-up is refused ("AccountName must be set").
+      try {
+        await storeControl.twoStepName();
+      } catch (e) {
+        if (cancelled) return;
+        return setError(describe(e instanceof Error ? e.message : (e as { message?: string })?.message ?? "Could not start the setup. Refresh to try again."));
+      }
       const { data, error: e } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: `RATION Console ${new Date().toISOString().slice(0, 16)}`, issuer: "RATION" });
       if (cancelled) return;
       if (e || !data) return setError(describe(e?.message ?? "Could not start the setup. Refresh to try again."));

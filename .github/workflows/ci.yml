@@ -253,6 +253,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/pushrule.sql
       - name: AI programme foundation (0091; analytics views without personal data, the read-only snapshot role, the service scorecard)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/aia.sql
+      - name: Two-step login for people who log in by phone only (0092; the authenticator entry's hidden name, admins and the accountant only)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/two-step-name.sql
 
   e2e:
     name: End-to-end on the open-source stack

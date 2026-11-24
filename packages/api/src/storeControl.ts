@@ -216,4 +216,13 @@ export const createStoreControlApi = (client: Client) => ({
     if (error) throw error;
     return data as number;
   },
+  /**
+   * The name the authenticator entry gets (0092): the account's email, or for an admin or the
+   * accountant who logs in by phone only, a hidden name used for nothing else. Called before setting up.
+   */
+  twoStepName: async (): Promise<string> => {
+    const { data, error } = await rpc(client)("two_step_name");
+    if (error) throw error;
+    return data as string;
+  },
 });
