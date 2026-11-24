@@ -6,10 +6,13 @@ import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { UpdateNotice, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
+import { NetworkBar } from "@/components/NetworkBar";
+import { OfferAlert } from "@/components/OfferAlert";
 import { colors } from "@/constants/theme";
 import { registerForPush, useNotificationTaps } from "@/lib/push";
 import { queryClient } from "@/lib/query";
 import { isRider, useAuth } from "@/stores/auth";
+import { useRider } from "@/stores/rider";
 
 import "@/lib/location";
 
@@ -22,6 +25,7 @@ export default function RootLayout() {
   const initialise = useAuth((s) => s.initialise);
   // "Please update": checked before login and whenever the app comes back to the foreground.
   const update = useAppUpdate("delivery");
+  const online = useRider((s) => s.online);
 
   useEffect(() => initialise(), [initialise]);
   useEffect(() => {
@@ -52,6 +56,7 @@ export default function RootLayout() {
           <Stack.Protected guard={rider}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="order/[id]" />
+            <Stack.Screen name="location-notice" />
           </Stack.Protected>
           <Stack.Protected guard={status === "signed_in" && !rider}>
             <Stack.Screen name="not-partner" />
@@ -59,7 +64,11 @@ export default function RootLayout() {
           <Stack.Protected guard={status === "signed_out"}>
             <Stack.Screen name="(auth)" />
           </Stack.Protected>
+          {/* The delivery partners' terms and privacy notice: also before logging in. */}
+          <Stack.Screen name="legal" />
         </Stack>
+        {rider ? <OfferAlert online={online} /> : null}
+        {rider ? <NetworkBar /> : null}
         {update.need === "available" && update.status ? <UpdateNotice status={update.status} /> : null}
       </QueryClientProvider>
     </SafeAreaProvider>

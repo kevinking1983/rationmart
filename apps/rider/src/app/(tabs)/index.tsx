@@ -1,13 +1,16 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { router } from "expo-router";
+import { ActivityIndicator, Alert, Linking, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OrderTile } from "@/components/OrderTile";
+import { PhoneChecks } from "@/components/PhoneChecks";
 import { TodayCard } from "@/components/TodayCard";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { riderApi } from "@/lib/api";
+import { hasLocationConsent } from "@/lib/location";
 import { queryKeys } from "@/lib/query";
 import { useLightStatusBar } from "@/lib/statusBar";
 import { supabase } from "@/lib/supabase";
@@ -42,6 +45,21 @@ export default function DeliveriesScreen() {
     };
   }, [qc]);
 
+  // Going online asks for location only after the rider has read how it is used (Play's disclosure).
+  const goOnline = async () => {
+    if (!(await hasLocationConsent())) return router.push("/location-notice");
+    await setOnline(true);
+  };
+  // Not offline while holding orders (the server refuses too): say why straight away.
+  const goOffline = () => {
+    const holding = summary.data?.holding ?? active.data?.filter((o) => o.channel !== "two_day" || o.status === "picked_up" || o.status === "out_for_delivery").length ?? 0;
+    if (holding > 0) {
+      Alert.alert("You have deliveries on hand", "Deliver them, or decline the ones not picked up yet, before going offline.");
+      return;
+    }
+    void setOnline(false);
+  };
+
   // Only the pull gesture shows the spinner (background refetches stay silent).
   const [pulling, setPulling] = useState(false);
   const refresh = async () => {
@@ -68,7 +86,7 @@ export default function DeliveriesScreen() {
         <Switch
           value={online}
           disabled={busy}
-          onValueChange={(v) => void setOnline(v)}
+          onValueChange={(v) => (v ? void goOnline() : goOffline())}
           trackColor={{ true: colors.accent, false: colors.textMuted }}
           thumbColor={colors.surface}
           accessibilityRole="switch"
@@ -79,10 +97,12 @@ export default function DeliveriesScreen() {
       {error ? (
         <View style={styles.errorBox} accessibilityLiveRegion="polite">
           <Typography variant="label" tone="danger">{error}</Typography>
-          {problem === "blocked" ? (
+          {problem === "consent" ? (
+            <Button title="Read and continue" size="sm" variant="secondary" onPress={() => router.push("/location-notice")} />
+          ) : problem === "blocked" ? (
             <Button title="Open Settings" size="sm" variant="secondary" onPress={() => void Linking.openSettings()} />
           ) : problem ? (
-            <Button title="Try again" size="sm" variant="secondary" disabled={busy} onPress={() => void setOnline(true)} />
+            <Button title="Try again" size="sm" variant="secondary" disabled={busy} onPress={() => void goOnline()} />
           ) : null}
         </View>
       ) : null}
@@ -91,6 +111,7 @@ export default function DeliveriesScreen() {
         contentContainerStyle={styles.body}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={colors.primary} />}
       >
+        <PhoneChecks online={online} />
         <View style={styles.tiles}>
           {[
             ["Delivered today", String(s?.delivered_today ?? 0)],
@@ -122,7 +143,7 @@ export default function DeliveriesScreen() {
         ) : (
           <View style={styles.empty}>
             <Typography tone="muted" center>{online ? "No deliveries yet. Orders near you are assigned automatically, or pick one from the Available tab." : "Go online to receive deliveries."}</Typography>
-            {!online ? <Button title="Go online" variant="accent" loading={busy} onPress={() => void setOnline(true)} /> : null}
+            {!online ? <Button title="Go online" variant="accent" loading={busy} onPress={() => void goOnline()} /> : null}
           </View>
         )}
       </ScrollView>

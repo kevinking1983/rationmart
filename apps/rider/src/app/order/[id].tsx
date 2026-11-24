@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { distanceMetres, formatSlot, STATUS_LABEL, type Order } from "@ration/api";
+import { distanceMetres, formatSlot, maskPhone, STATUS_LABEL, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -7,11 +7,12 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleS
 
 import { DoorCard } from "@/components/DoorCard";
 import { MapOrFallback } from "@/components/MapOrFallback";
+import { ProblemCard } from "@/components/ProblemCard";
 import { RiderAssistant } from "@/components/RiderAssistant";
 import { RiderHelp } from "@/components/RiderHelp";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
-import { RIDER_CAN_DECLINE, RIDER_NEXT, describeRiderError, doorApi, riderApi } from "@/lib/api";
+import { RIDER_CAN_DECLINE, RIDER_NEXT, doorApi, riderApi } from "@/lib/api";
 import { openInMaps, openUrl } from "@/lib/maps";
 import { useRiderAssistantOn } from "@/lib/assistant";
 import { currentPosition, sendPositionNow } from "@/lib/location";
@@ -20,6 +21,7 @@ import { STORE_KIND_LABEL, amountToCollect, fetchStores } from "@/lib/orders";
 import { usePullRefresh } from "@/lib/pull";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
+import { tapError } from "@/lib/taps";
 import { formatInr } from "@ration/shared";
 
 const ORDER_COLUMNS = "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
@@ -36,6 +38,8 @@ export default function RiderOrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  // Each tap goes live and says whether it went through (never kept to send later).
+  const [done, setDone] = useState<string | null>(null);
   const [via, setVia] = useState<CollectedVia | null>(null);
   // At the door (0073): the delivery code where it is needed, and a reason when away from the pin.
   const [code, setCode] = useState("");
@@ -78,7 +82,18 @@ export default function RiderOrderScreen() {
   });
   // The rider assistant (AI feature rider_assistant): voice commands, each confirmed on a card.
   const assistantOn = useRiderAssistantOn();
-  const advance = useMutation({ mutationFn: (s: keyof typeof STEP_LABEL) => riderApi.advance(id, s as Order["status"]), onSuccess: refresh, onError: (e) => setError(describeRiderError(e)) });
+  // A failed tap re-reads the order: if the step did reach the server, the screen shows it done.
+  const failed = (e: unknown) => {
+    setDone(null);
+    setError(tapError(e));
+    refresh();
+  };
+  const advance = useMutation({
+    mutationFn: (s: keyof typeof STEP_LABEL) => riderApi.advance(id, s as Order["status"]),
+    onMutate: () => { setError(null); setDone(null); },
+    onSuccess: (_d, s) => { setDone(`Done: ${STEP_LABEL[s].toLowerCase()}.`); refresh(); },
+    onError: failed,
+  });
   // Delivery always goes through completeDelivery: pay-on-delivery orders must say how the customer paid,
   // and the door rules apply (the server checks the location sent just before).
   const complete = useMutation({
@@ -95,7 +110,7 @@ export default function RiderOrderScreen() {
       const m = e instanceof Error ? e.message : "";
       if (m.startsWith("AWAY_REASON_REQUIRED")) setAway(true);
       if (m.startsWith("AWAY_REASON_REQUIRED") || m === "CODE_REQUIRED") setNeedCode(true);
-      setError(describeRiderError(e));
+      failed(e);
       void door.refetch();
     },
   });
@@ -106,7 +121,7 @@ export default function RiderOrderScreen() {
       void qc.invalidateQueries({ queryKey: queryKeys.pool });
       goBack();
     },
-    onError: (e) => setError(describeRiderError(e)),
+    onError: failed,
   });
   // "Call customer" is logged before the phone dials (the record at the door); a slow network never stops the call.
   const callCustomer = (tel: string | null | undefined) => {
@@ -226,7 +241,7 @@ export default function RiderOrderScreen() {
               arrived: () =>
                 void sendPositionNow()
                   .then(() => doorApi.rider.arrived(id))
-                  .then(() => void door.refetch(), (e: unknown) => setError(describeRiderError(e))),
+                  .then(() => void door.refetch(), failed),
               navigate: () => (toStore && pickup ? openInMaps(pickup, pickup.name) : openInMaps(a, a.recipient_name || "Customer")),
             }}
           />
@@ -251,6 +266,8 @@ export default function RiderOrderScreen() {
           <Typography variant="caption" tone="muted">Deliver to</Typography>
           <Typography variant="heading">{a.recipient_name || "Customer"}</Typography>
           <Typography tone="muted">{[a.line1, a.line2, a.landmark, a.city, a.pincode].filter(Boolean).join(", ")}</Typography>
+          {/* The number is shown masked; Call dials it. After delivery the order (and its address) leaves the app. */}
+          {phone ? <Typography variant="caption" tone="muted">Phone {maskPhone(phone)}</Typography> : null}
           {o.customer_note ? <View style={styles.note}><Typography variant="caption">Note: {o.customer_note}</Typography></View> : null}
           {staffNotes.data?.map((n, i) => <View key={i} style={styles.note}><Typography variant="caption">From the store: {n.body}</Typography></View>)}
           <View style={styles.actions}>
@@ -312,6 +329,7 @@ export default function RiderOrderScreen() {
         ) : null}
 
         {error ? <Typography variant="label" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
+        {done && !error ? <Typography variant="label" tone="success" accessibilityLiveRegion="polite">{done}</Typography> : null}
         {next === "delivered" ? (
           <Button
             title={collect > 0 ? (via ? `Delivered · ${formatInr(collect)} by ${via === "cash" ? "cash" : "UPI"}` : "Choose cash or UPI") : STEP_LABEL.delivered}
@@ -332,13 +350,12 @@ export default function RiderOrderScreen() {
             size="lg"
             fullWidth
             loading={advance.isPending}
-            onPress={() => {
-              setError(null);
-              advance.mutate(next);
-            }}
+            onPress={() => advance.mutate(next)}
           />
         ) : null}
         {RIDER_CAN_DECLINE.includes(o.status) ? <Button title="Decline delivery" variant="ghost" fullWidth loading={decline.isPending} onPress={askDecline} /> : null}
+        {/* No AI needed: a plain button to tell support about a problem once the order is picked up. */}
+        {o.status === "picked_up" || o.status === "out_for_delivery" ? <ProblemCard orderId={id} onSent={refresh} /> : null}
         {open ? <RiderHelp orderId={id} /> : null}
       </ScrollView>
     </Screen>

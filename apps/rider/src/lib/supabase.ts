@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { AppState } from "react-native";
 
 import { env } from "./env";
+import { timedFetch } from "./network";
 
 export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseAnonKey, {
   auth: {
@@ -12,6 +13,8 @@ export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseAnon
     persistSession: true,
     detectSessionInUrl: false,
   },
+  // Every request timed and given up after a while, so the app knows when the internet is slow or off.
+  global: { fetch: timedFetch },
 });
 
 // Refresh the session while the app is in the foreground only.

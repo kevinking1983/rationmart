@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { MockFlagsCard } from "@/components/riders-app";
 import { Badge, Button, Card, Spinner, Table, fmtDate } from "@/components/ui";
 import { door } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -41,6 +42,8 @@ export default function AtTheDoorPage() {
           Riders deliver within the distance set in <Link href="/riders/rules" className="text-primary">Delivery rules</Link> of the customer&apos;s pin. Away from it they need a reason and the customer&apos;s code, and the order is flagged here for support. Not reachable or refused: support files the failed delivery, an admin approves, and the penalty is kept from the refund or owed as dues.
         </p>
       </div>
+
+      {admin ? <MockFlagsCard /> : null}
 
       <Card title="Delivered away from the pin" actions={<Button size="sm" variant="ghost" onClick={() => setAllFlags(!allFlags)}>{allFlags ? "Open only" : "Show cleared too"}</Button>}>
         {flags.isLoading ? <Spinner /> : flags.error ? <p className="text-sm text-danger">{describeDoorError(flags.error)}</p> : !flags.data?.length ? <p className="text-sm text-muted">Nothing flagged.</p> : (

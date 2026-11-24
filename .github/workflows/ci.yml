@@ -216,6 +216,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/custa.sql
       - name: Console A (order search, three category levels, the customer page, private order notes, orders nobody accepts)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/console-a.sql
+      - name: Riders (0085; India's day, no going offline with orders, no history of addresses, the pool by distance, the accept timer, fake GPS at the door, problems after pickup, ratings, history, re-trips)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/riders.sql
 
   e2e:
     name: End-to-end on the open-source stack

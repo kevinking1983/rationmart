@@ -54,9 +54,13 @@ export const createTrackingApi = (client: Client) => ({
     };
   },
 
-  /** Rider side: publish own position (requires the rider role). */
-  publishPosition: async (lat: number, lng: number, heading?: number | null): Promise<void> => {
-    const { error } = await client.rpc("rider_update_location", { p_lat: lat, p_lng: lng, p_heading: heading ?? undefined });
+  /**
+   * Rider side: publish own position (requires the rider role). mocked: Android's "mock location"
+   * flag (a fake-GPS app); door steps taken on such a position are flagged for an admin (0085).
+   */
+  publishPosition: async (lat: number, lng: number, heading?: number | null, mocked?: boolean | null): Promise<void> => {
+    const rpc = client.rpc.bind(client) as unknown as (fn: string, args: Record<string, unknown>) => PromiseLike<{ error: unknown }>;
+    const { error } = await rpc("rider_update_location", { p_lat: lat, p_lng: lng, p_heading: heading ?? undefined, p_mocked: mocked ?? undefined });
     if (error) throw error;
   },
 

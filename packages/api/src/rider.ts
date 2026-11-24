@@ -4,6 +4,7 @@ import type { Client } from "./client";
 import { ORDER_COLUMNS, type Order } from "./orders";
 import { createDoorApi, describeDoorError, type DeliverResult } from "./door";
 import { errorMessage } from "./errors";
+import { describeRiderAppError } from "./riderApp";
 
 export interface RiderSummary {
   delivered_today: number;
@@ -11,6 +12,13 @@ export interface RiderSummary {
   cod_collected_today: number;
   delivered_total: number;
   is_online: boolean;
+  /** Orders that keep the rider online and logged in (0085). */
+  holding?: number;
+  /** The rider's own average rating (never single ratings). */
+  rating_avg?: number | null;
+  rating_count?: number;
+  /** The version of the rider's notice the rider accepted. */
+  notice_version?: string | null;
 }
 
 /** Statuses in which an assigned order belongs on the rider's deliveries list. */
@@ -34,18 +42,8 @@ export const createRiderApi = (client: Client) => ({
     return (data ?? []) as unknown as Order[];
   },
 
-  /** Unassigned ready orders any rider can claim (RLS limits the view to this set). */
-  pool: async (): Promise<Order[]> => {
-    const { data, error } = await client.from("orders").select(ORDER_COLUMNS).is("rider_id", null).eq("status", "ready").order("created_at");
-    if (error) throw error;
-    return (data ?? []) as unknown as Order[];
-  },
-
-  history: async (limit = 50): Promise<Order[]> => {
-    const { data, error } = await client.from("orders").select(ORDER_COLUMNS).in("status", ["delivered", "cancelled"]).order("created_at", { ascending: false }).limit(limit);
-    if (error) throw error;
-    return (data ?? []) as unknown as Order[];
-  },
+  // The pool (rider_pool) and the history (rider_history) come from riderApp.ts (0085): riders no
+  // longer read pool orders or delivered orders from the table.
 
   claim: async (orderId: string): Promise<void> => {
     const { error } = await client.rpc("rider_claim_order", { p_order_id: orderId });
@@ -97,5 +95,5 @@ export const describeRiderError = (e: unknown): string => {
     NOT_TEN_MIN_RIDER: "You do 2-day work only, so you can't take 10-minute orders.",
     TWO_DAY_SOON: "Your 2-day pickup at the godown is soon, so you can't take this order.",
   };
-  return map[m] ?? describeDoorError(e);
+  return map[m] ?? describeRiderAppError(e) ?? describeDoorError(e);
 };

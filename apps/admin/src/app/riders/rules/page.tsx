@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { BusyRulesCard } from "@/components/busy";
 import { DoorRulesCard } from "@/components/door";
+import { RiderRulesCard } from "@/components/riders-app";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -154,6 +155,7 @@ export default function DeliveryRulesPage() {
       {done ? <p className="text-sm text-success">{done}</p> : null}
       <BusyRulesCard admin={admin} />
       <DoorRulesCard admin={admin} />
+      <RiderRulesCard admin={admin} />
     </div>
   );
 }

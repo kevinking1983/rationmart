@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { RiderWorkCard } from "@/components/rider-work";
+import { RetripsCard, RiderHistoryCard } from "@/components/riders-app";
 import { Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -258,6 +259,7 @@ export default function RidersPage() {
         </p>
       </div>
       <RatesCard />
+      <RetripsCard />
       <RiderWorkCard />
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger">{tabError(list.error)}</p> : (
@@ -296,6 +298,7 @@ export default function RidersPage() {
           <RiderTabPanel key={selected.rider_id} rider={selected} onChanged={() => void qc.invalidateQueries({ queryKey: ["rider-tabs"] })} />
         </Card>
       ) : null}
+      <RiderHistoryCard riders={rows.map((r) => ({ id: r.rider_id, name: r.name }))} />
     </div>
   );
 }
