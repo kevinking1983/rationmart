@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { Fragment, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
+import { CheckItemsCard, LOCKED_BY_CHECK, useOrderCheck } from "@/components/check-items";
 import { OrderDoorCard } from "@/components/door";
 import { OrderRetripCard } from "@/components/riders-app";
 import { OrderBillCard } from "@/components/order-bill";
@@ -16,6 +17,7 @@ import { SubstitutePanel, prefText } from "@/components/substitute";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
 import { ExtensionOrderPanel } from "@/extension";
 import { admin, describeError, qk } from "@/lib/api";
+import { COLD_LABEL, productsCold } from "@/lib/store-ops";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, isStaff, isSupport, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus } from "@ration/shared";
@@ -64,6 +66,15 @@ export default function AdminOrderPage() {
     },
     enabled: canAct && packing,
   });
+  // Check items (0088): while the order is with the store; it must match before the order leaves.
+  const checking = !!order.data && ["placed", "accepted", "packing", "ready"].includes(order.data.status as string);
+  const check = useOrderCheck(id, canAct && checking);
+  // Cold items (0088): picked last, packed in the insulated bag.
+  const cold = useQuery({
+    queryKey: ["order-cold-products", id],
+    queryFn: () => productsCold(((order.data?.order_items ?? []) as { product_id: string }[]).map((i) => i.product_id)),
+    enabled: !!order.data,
+  });
   // The packer's assistant (AI feature packer_assistant): shown while packing, to staff who can act, when the feature is open to them.
   const packerAssistant = useAiFeature("packer_assistant");
   const [reported, setReported] = useState<Record<string, boolean>>({});
@@ -75,6 +86,7 @@ export default function AdminOrderPage() {
   });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: qk.order(id) });
+    void qc.invalidateQueries({ queryKey: ["order-check", id] });
     void qc.invalidateQueries({ queryKey: ["admin-orders"] });
   };
   const advance = useMutation({ mutationFn: (s: OrderStatus) => admin.orders.advance(id, s), onSuccess: refresh, onError: (e) => setError(describeError(e)) });
@@ -107,7 +119,8 @@ export default function AdminOrderPage() {
         <Card title="Items">
           <ul className="divide-y divide-divider text-sm">
             {(o.order_items as { id: string; product_id: string; name: string; unit_label: string; quantity: number; line_total: number }[])
-              .slice().sort((a, b) => (bins.data?.get(a.product_id) ?? "~").localeCompare(bins.data?.get(b.product_id) ?? "~"))
+              .slice().sort((a, b) => Number(cold.data?.has(a.product_id) ?? false) - Number(cold.data?.has(b.product_id) ?? false)
+                || (bins.data?.get(a.product_id) ?? "~").localeCompare(bins.data?.get(b.product_id) ?? "~"))
               .map((i) => {
               // Pointers to ticket changes: which ticket changed this line, from what.
               const changes = (copy.data?.edits ?? []).flatMap((e) => e.lines.filter((l) => l.item_id === i.id).map((l) => ({ ...l, ticket: e.ticket_number })));
@@ -117,6 +130,7 @@ export default function AdminOrderPage() {
                   <span className={i.quantity === 0 ? "text-muted line-through" : ""}>
                     {packing && bins.data?.get(i.product_id) ? <span className="mr-2 rounded bg-surface-muted px-1.5 font-mono text-xs">{bins.data.get(i.product_id)}</span> : null}
                     {i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span>
+                    {cold.data?.get(i.product_id) ? <span className="ml-2 rounded bg-primary-tint px-1.5 text-xs font-semibold text-primary">{COLD_LABEL[cold.data.get(i.product_id)!]}{packing ? ": pick last" : ""}</span> : null}
                     {/* A loose size: packed for this order from the item's one basin. */}
                     {packing && (i as { basin_amount?: number | null }).basin_amount ? <span className="ml-2 rounded bg-accent-tint px-1.5 text-xs font-semibold text-gold-text">Weigh {i.unit_label} from the basin{i.quantity > 1 ? `, ${i.quantity} packs` : ""}</span> : null}
                   </span>
@@ -151,6 +165,7 @@ export default function AdminOrderPage() {
           ) : null}
           {packing ? <p className="mt-2 text-xs text-muted">If an item is out of stock, the customer chose: <b>{prefText(o.substitution_pref as never)}</b>.</p> : null}
         </Card>
+        {canAct && check.data && (check.data.required || check.data.channel === "b2b") ? <CheckItemsCard check={check.data} onChanged={refresh} /> : null}
         <OrderBillCard orderId={id} />
         <Card title="Timeline">
           <ol className="space-y-1 text-sm">
@@ -176,7 +191,16 @@ export default function AdminOrderPage() {
                 <option value="">No rider assigned</option>
                 {(riders.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.full_name ?? r.phone}</option>)}
               </select>
-              {next ? <Button className="w-full" loading={advance.isPending} onClick={() => advance.mutate(next)}>Mark {STATUS_LABEL[next]}</Button> : null}
+              {next ? (() => {
+                // Out for delivery stays locked until every line matches (the database refuses it too).
+                const locked = LOCKED_BY_CHECK.includes(next) && !!check.data?.required && !check.data.complete;
+                return (
+                  <>
+                    <Button className="w-full" disabled={locked} loading={advance.isPending} onClick={() => advance.mutate(next)}>Mark {STATUS_LABEL[next]}</Button>
+                    {locked ? <p className="text-xs text-danger">Check items first: every line must match before the order is picked up.</p> : null}
+                  </>
+                );
+              })() : null}
               {!["delivered", "cancelled", "refunded"].includes(o.status) ? <Button className="w-full" variant="danger" loading={cancel.isPending} onClick={() => confirm("Cancel this order and refund the customer?") && cancel.mutate()}>Cancel order</Button> : null}
               {error ? <p className="text-xs text-danger">{error}</p> : null}
             </div>

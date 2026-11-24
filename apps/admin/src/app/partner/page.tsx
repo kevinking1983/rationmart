@@ -4,11 +4,13 @@ import { NEXT_STATUS, STATUS_LABEL, type ListingRow, type Order, type PartnerSto
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
+import { CheckItemsCard, LOCKED_BY_CHECK, useOrderCheck } from "@/components/check-items";
 import { ListingSearch, availableQty, stockText } from "@/components/listing";
 import { Badge, Button, Card, Spinner, fmtDate, fmtTime } from "@/components/ui";
 import { PAYMENT_LABEL, describeWorkError, partner, qk } from "@/lib/api";
 import { countdown, useAlertSound, useNow } from "@/lib/live";
 import { useMyShops } from "@/lib/shop";
+import { shops as shopOps } from "@/lib/store-ops";
 import { formatInr, type OrderStatus } from "@ration/shared";
 
 type Tab = "new" | "waiting" | "active" | "done";
@@ -64,9 +66,31 @@ function Totals({ order }: { order: Order }) {
   );
 }
 
-/** Items as they stand, with any changes waiting for the customer. */
-function Items({ order }: { order: Order }) {
+/**
+ * Items as they stand, with any changes waiting for the customer. After confirming (until it is
+ * ready) a line the shop cannot send is marked not available: the line comes down and a prepaid
+ * order gets the difference back at once.
+ */
+function Items({ order, onDone }: { order: Order; onDone?: (message: string) => void }) {
   const names = new Map(order.order_items.map((i) => [i.id, i.name]));
+  const [error, setError] = useState<string | null>(null);
+  const unavailable = useMutation({
+    mutationFn: ({ id, found }: { id: string; found: number }) => shopOps.itemUnavailable(id, found),
+    onSuccess: (r, v) => {
+      setError(null);
+      const name = names.get(v.id) ?? "The item";
+      onDone?.(`${name}: ${v.found === 0 ? "removed" : `reduced to ${v.found}`}. New total ${formatInr(r.total)}${r.refunded ? `; ${formatInr(r.refunded)} goes back to the customer` : ""}.`);
+    },
+    onError: (e) => setError(describeWorkError(e)),
+  });
+  const canMark = !!onDone && ["placed", "accepted", "packing"].includes(order.status);
+  const ask = (id: string, name: string, quantity: number) => {
+    const v = prompt(`How many of ${name} can you send? (0 to ${quantity - 1}; 0 removes it)`, "0");
+    if (v === null) return;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 0 || n >= quantity) return setError(`Enter 0 to ${quantity - 1} for ${name}.`);
+    unavailable.mutate({ id, found: n });
+  };
   return (
     <ul className="divide-y divide-divider text-sm">
       {order.order_items.map((i) => (
@@ -76,9 +100,11 @@ function Items({ order }: { order: Order }) {
             {i.change === "reduced" || i.change === "removed" ? <span className="ml-2 text-xs text-gold-text">ordered {i.original_quantity}</span> : null}
             {i.change === "substitute" ? <span className="ml-2 text-xs text-gold-text">substitute for {names.get(i.substitute_for ?? "") ?? "an item"}</span> : null}
           </span>
+          {canMark && i.quantity > 0 ? <Button size="sm" variant="ghost" loading={unavailable.isPending && unavailable.variables?.id === i.id} onClick={() => ask(i.id, i.name, i.quantity)}>Not available</Button> : null}
           <span>{formatInr(i.line_total)}</span>
         </li>
       ))}
+      {error ? <li className="py-2 text-danger">{error}</li> : null}
     </ul>
   );
 }
@@ -204,6 +230,9 @@ function NextStep({ order, shop, onDone }: { order: Order; shop: PartnerStore; o
     onError: (e) => setError(describeWorkError(e)),
   });
   const next = NEXT_STATUS[order.status];
+  // The shop chose to check items (Shop settings): the order cannot leave until every line matches.
+  const check = useOrderCheck(order.id, ["placed", "accepted", "packing", "ready"].includes(order.status));
+  const locked = !!next && LOCKED_BY_CHECK.includes(next) && !!check.data?.required && !check.data.complete;
   if (shop.delivery_mode === "ration" && WITH_RIDER.includes(order.status)) {
     return <p className="rounded-lg bg-primary-tint p-3 text-sm text-primary">{order.status === "ready" ? "Ready. A RATION rider collects this order from your shop." : "With the RATION rider."}</p>;
   }
@@ -220,11 +249,20 @@ function NextStep({ order, shop, onDone }: { order: Order; shop: PartnerStore; o
             </div>
           </>
         ) : <Button loading={advance.isPending} onClick={() => advance.mutate({ status: "delivered" })}>Delivered (paid online)</Button>
-      ) : <Button loading={advance.isPending} onClick={() => advance.mutate({ status: next })}>{STEP_ACTION[next] ?? LABEL[next]}</Button>}
+      ) : <Button loading={advance.isPending} disabled={locked} onClick={() => advance.mutate({ status: next })}>{STEP_ACTION[next] ?? LABEL[next]}</Button>}
+      {locked ? <p className="text-xs text-danger">Check items first: every line must match before the order goes out.</p> : null}
       {shop.delivery_mode === "ration" ? <p className="text-xs text-muted">When it is ready, a RATION rider collects it from your shop.</p> : null}
       {error ? <p className="text-sm text-danger">{error}</p> : null}
     </div>
   );
+}
+
+/** The Check items step, when the shop chose it (Shop settings > Check items before delivery). */
+function ShopCheck({ order }: { order: Order }) {
+  const qc = useQueryClient();
+  const check = useOrderCheck(order.id, ["placed", "accepted", "packing", "ready"].includes(order.status));
+  if (!check.data?.required) return null;
+  return <CheckItemsCard check={check.data} shop onChanged={() => void qc.invalidateQueries({ queryKey: ["location-orders"] })} />;
 }
 
 function OrderPanel({ order, shop, now, onDone }: { order: Order; shop: PartnerStore; now: number; onDone: (message: string) => void }) {
@@ -260,8 +298,9 @@ function OrderPanel({ order, shop, now, onDone }: { order: Order; shop: PartnerS
         {order.customer_note ? <p className="mt-3 rounded bg-accent-tint p-2 text-xs">Customer note: {order.customer_note}</p> : null}
       </Card>
       <Card title="Items">
-        {order.status === "awaiting_confirmation" ? <ReviewForm key={order.id} order={order} storeId={shop.id} onDone={onDone} /> : <><Items order={order} /><Totals order={order} /></>}
+        {order.status === "awaiting_confirmation" ? <ReviewForm key={order.id} order={order} storeId={shop.id} onDone={onDone} /> : <><Items order={order} onDone={onDone} /><Totals order={order} /></>}
       </Card>
+      <ShopCheck order={order} />
       {order.status === "awaiting_customer" ? <p className="text-sm text-muted">Sent to the customer{order.respond_by ? `; they have until ${fmtTime(order.respond_by)} to accept or decline` : ""}. If they accept, it moves to To pack/deliver.</p> : null}
       {order.status === "pending_payment" ? <p className="text-sm text-muted">Confirmed. Waiting for the customer to pay online; it moves to To pack/deliver once paid.</p> : null}
       {order.status === "cancelled" ? <p className="text-sm text-muted">Cancelled{order.cancel_reason ? `: ${order.cancel_reason}` : ""}.</p> : null}

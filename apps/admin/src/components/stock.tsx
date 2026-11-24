@@ -1,10 +1,11 @@
 "use client";
 
 import { STOCK_KIND_LABEL, takenFrom, type StockKind, type StockMovementRow } from "@ration/api";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { admin, describeError, qk } from "@/lib/api";
+import { COLD_LABEL, productsCold, recordColdIntake } from "@/lib/store-ops";
 
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "./ui";
 
@@ -41,18 +42,33 @@ export const useRefreshStock = () => {
 
 export function RecordForm({ storeId, product, reserved }: { storeId: string; product: StockProduct; reserved: number }) {
   const refresh = useRefreshStock();
-  const [f, setF] = useState({ kind: "intake" as StockKind, quantity: "", reference: "", cost: "", note: "", batch: "", expiry: "" });
+  const [f, setF] = useState({ kind: "intake" as StockKind, quantity: "", reference: "", cost: "", note: "", batch: "", expiry: "", cold: "" });
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // Cold chain (0088): a cold item's intake asks "arrived cold?"; refused stock does not enter.
+  const coldOf = useQuery({ queryKey: ["product-cold", product.id], queryFn: () => productsCold([product.id]) });
+  const cold = coldOf.data?.get(product.id) ?? null;
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const qty = wholeNumber(f.quantity, 1);
       if (qty === null) throw new Error("Enter a quantity of 1 or more");
       const intake = f.kind === "intake";
+      if (intake && cold) {
+        if (!f.cold) throw new Error("Say whether it arrived cold.");
+        const after = await recordColdIntake({ storeId, productId: product.id, quantity: qty, arrivedCold: f.cold === "yes", note: f.note.trim(), reference: f.reference.trim(),
+          unitCost: f.cost.trim() ? toPaise(f.cost) : null, batchCode: f.batch.trim() || null, expiry: f.expiry || null });
+        return f.cold === "yes" ? after : -1 - after;
+      }
       return admin.stock.record(storeId, product.id, f.kind, qty, f.note.trim(), f.reference.trim(), intake && f.cost.trim() ? toPaise(f.cost) : null,
         intake ? { code: f.batch.trim() || null, expiry: f.expiry || null } : undefined);
     },
-    onSuccess: (after) => { setError(null); setDone(`Recorded. Stock is now ${after}.${heldNote(after, reserved)}`); setF({ ...f, quantity: "", reference: "", cost: "", note: "", batch: "", expiry: "" }); refresh(storeId); },
+    onSuccess: (after) => {
+      setError(null);
+      // A refused cold delivery comes back as -1 - stock: nothing entered.
+      setDone(after < 0 ? `Refused: it did not arrive cold, so nothing entered stock (still ${-1 - after}). Ask the supplier to replace it.` : `Recorded. Stock is now ${after}.${heldNote(after, reserved)}`);
+      setF({ ...f, quantity: "", reference: "", cost: "", note: "", batch: "", expiry: "", cold: "" });
+      refresh(storeId);
+    },
     onError: (e) => { setDone(null); setError(describeError(e)); },
   });
   return (
@@ -71,6 +87,13 @@ export function RecordForm({ storeId, product, reserved }: { storeId: string; pr
               <Field label="Expiry date (optional)" type="date" value={f.expiry} onChange={(e) => setF({ ...f, expiry: e.target.value })} />
             </div>
             <p className="text-xs text-muted">With an expiry, this stock goes out before later-expiring stock, and shows in Batches and expiry.</p>
+            {cold ? (
+              <Select label={`Arrived cold? (${COLD_LABEL[cold]})`} value={f.cold} onChange={(e) => setF({ ...f, cold: e.target.value })} required>
+                <option value="">Choose…</option>
+                <option value="yes">Yes, it arrived cold</option>
+                <option value="no">No: refuse it (nothing enters stock)</option>
+              </Select>
+            ) : null}
           </>
         ) : null}
         <Field label="Note (optional)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />

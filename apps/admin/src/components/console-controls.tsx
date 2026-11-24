@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { StoreOpsAlerts } from "@/components/store-ops";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { controls, describeControlError, supportApi } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -32,6 +33,7 @@ export function AlertsCard({ storeId }: { storeId: string | null }) {
     <Card title={`Alerts (${alerts.data.length})`} actions={isAdmin(profile) ? <Link href="/inventory/levels" className="text-sm font-semibold text-primary">Low-stock levels</Link> : null}>
       <div className="space-y-3 text-sm">
         {codes.map((a) => <LoginCodeAlert key={a.id} a={a} onSeen={() => seen.mutate(a.id)} busy={seen.isPending} />)}
+        <StoreOpsAlerts alerts={alerts.data} onSeen={(id) => seen.mutate(id)} busy={seen.isPending} />
         {stock.length ? (
           <div>
             <p className="mb-1 text-xs text-muted">Items at or below their low-stock level (worked out from expected sales over the next few days and the supplier&apos;s lead time). Each closes by itself once stock is back above it.</p>

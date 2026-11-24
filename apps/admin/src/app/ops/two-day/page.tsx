@@ -57,7 +57,7 @@ export default function TwoDayPlanPage() {
   const make = useMutation({
     mutationFn: () => twoDay.makePlan(storeId, slotStart),
     onSuccess: (r) => {
-      setMessage({ text: `Plan made${r.travel === "osrm" ? " with road travel times" : " with straight-line travel times (the road map is not running)"}.${r.unplanned ? ` ${r.unplanned} order(s) did not fit any rider.` : ""}` });
+      setMessage({ text: `Plan made with road travel times.${r.unplanned ? ` ${r.unplanned} order(s) did not fit any rider.` : ""}` });
       refresh();
     },
     onError: (e) => setMessage({ text: planError(e), error: true }),
@@ -77,7 +77,8 @@ export default function TwoDayPlanPage() {
         <p className="text-sm text-muted">
           Each slot&apos;s orders grouped by area and given to the rostered riders within their drops, weight and the slot&apos;s hours, with the order of stops
           and arrival times. The plan is made when bookings close and goes to the riders at the release time, unless you release it earlier.
-          Riders are rostered on <Link className="underline" href="/riders/roster">Roster (2 day)</Link>.
+          Riders are rostered on <Link className="underline" href="/riders/roster">Roster (2 day)</Link>; the coming days at a glance are on <Link className="underline" href="/ops/two-day/calendar">2-day slots</Link>.
+          Plans use the road map only: when it is off or down, the plan is not released and the admins are alerted.
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
@@ -108,11 +109,13 @@ export default function TwoDayPlanPage() {
                     ? <>Released to the riders {v.plan.released_at ? fmtDate(v.plan.released_at) : ""}{v.plan.released_by_name ? ` by ${v.plan.released_by_name}` : " automatically"}. Moving an order now changes the riders&apos; stops at once.</>
                     : <>Draft made {fmtDate(v.plan.made_at)}{v.plan.made_by_name ? ` by ${v.plan.made_by_name}` : " at the cut-off"}. Goes to the riders at {fmtDate(v.plan.release_at)}.</>
                 ) : <>No plan yet. It is made when bookings close, or make it now.</>}
-                {v.plan ? <span className="block text-xs text-muted">Riders leave the godown at {formatTimeIst(v.plan.depart_at)}. Travel times: {v.plan.travel === "osrm" ? "road map" : "straight line (the road map was not running)"}.</span> : null}
+                {v.plan ? <span className="block text-xs text-muted">Riders leave the godown at {formatTimeIst(v.plan.depart_at)}. Travel times: {v.plan.travel === "osrm" ? "road map" : "straight line"}.</span> : null}
+                {/* No silent straight-line backup (decided 23 Nov 2026): such a plan never goes to the riders. */}
+                {v.plan && v.plan.travel !== "osrm" && v.plan.status === "draft" ? <span className="block font-semibold text-danger">Road map engine is off: plan not released. Start the road map on the PC, then make the plan again.</span> : null}
                 {v.plan?.note ? <span className="block text-xs text-danger">{v.plan.note}</span> : null}
               </p>
               {v.plan?.status !== "released" ? <Button variant="secondary" loading={make.isPending} onClick={() => make.mutate()}>{v.plan ? "Make the plan again" : "Make the plan now"}</Button> : null}
-              {v.plan?.status === "draft" ? <Button loading={release.isPending} onClick={() => release.mutate(v.plan!.id)}>Release to riders now</Button> : null}
+              {v.plan?.status === "draft" && v.plan.travel === "osrm" ? <Button loading={release.isPending} onClick={() => release.mutate(v.plan!.id)}>Release to riders now</Button> : null}
             </div>
           </Card>
           {message ? <p className={`text-sm ${message.error ? "text-danger" : "text-success"}`}>{message.text}</p> : null}

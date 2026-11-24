@@ -167,7 +167,16 @@ export const describeError = (e: unknown): string => {
     INVALID_SETTING: "That setting is not allowed.",
     CLOSED_BY_RATION: "Closed by RATION. Contact RATION to reopen.",
     NOT_FOUND: "That is no longer there. Refresh the page.",
+    // Store operations (0088).
+    ITEMS_NOT_CHECKED: "Check items first: every line must be scanned or counted (and cold lines packed in the insulated bag) before the order leaves.",
+    ARRIVED_COLD_ASK: "This is a cold item: say whether it arrived cold.",
+    HAS_BARCODE: "This item has a barcode: scan it, or type the barcode if it is damaged.",
+    ROAD_MAP_OFF: "Road map engine is off: plan not released.",
+    LAST_ITEM: "That is the order's last item. Cancel the order instead.",
+    BAD_HOURS: "Enter the opening and closing times as hours and minutes, for example 08:00 and 21:30.",
+    ALREADY_CLOSED: "The shop is closed already. Open it first, or keep it closed.",
   };
+  if (/^ARRIVED_COLD_ASK:/.test(m)) return `${m.slice("ARRIVED_COLD_ASK:".length)} is a cold item: say whether it arrived cold.`;
   const hasRole = /^ALREADY_HAS_ROLE:(\w+)$/.exec(m);
   if (hasRole) return `That number already has the ${ROLE_LABEL[hasRole[1]] ?? hasRole[1]} role.`;
   const choice = /^CUSTOMER_CHOICE:(.+)$/.exec(m);

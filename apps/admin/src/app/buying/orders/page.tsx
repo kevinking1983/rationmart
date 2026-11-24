@@ -1,6 +1,6 @@
 "use client";
 
-import { AI_PROVIDER_LABEL, describeAiError, type AiResult, type BillReading, type PurchaseOrderRow, type PurchaseOrderStatus } from "@ration/api";
+import { AI_PROVIDER_LABEL, describeAiError, type AiResult, type BillReading, type PurchaseOrderRow, type PurchaseOrderStatus, type ReceiveLineInput } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -8,6 +8,7 @@ import { AiSuggestion, fileToAiImage, useAiFeature } from "@/components/ai";
 import { ProductPicker } from "@/components/product-picker";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { admin, ai, describeBuyingError, purchasing, qk } from "@/lib/api";
+import { productsCold } from "@/lib/store-ops";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
@@ -152,7 +153,9 @@ function BillPhotos({ poId }: { poId: string }) {
 function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
   const qc = useQueryClient();
   const open = (po.purchase_order_lines ?? []).filter((l) => l.quantity_received + l.quantity_rejected < l.quantity_ordered);
-  const [rows, setRows] = useState(() => open.map((l) => ({ line_id: l.id, name: l.products?.name ?? "", unit: l.products?.unit_label ?? "", due: l.quantity_ordered - l.quantity_received - l.quantity_rejected, received: String(l.quantity_ordered - l.quantity_received - l.quantity_rejected), rejected: "", price: l.unit_price ? rupees(l.unit_price) : "", batch: "", expiry: "" })));
+  const [rows, setRows] = useState(() => open.map((l) => ({ line_id: l.id, product_id: l.product_id, name: l.products?.name ?? "", unit: l.products?.unit_label ?? "", due: l.quantity_ordered - l.quantity_received - l.quantity_rejected, received: String(l.quantity_ordered - l.quantity_received - l.quantity_rejected), rejected: "", price: l.unit_price ? rupees(l.unit_price) : "", batch: "", expiry: "", cold: "" })));
+  // Cold chain (0088): each cold line says whether it arrived cold; refused units are rejected.
+  const coldOf = useQuery({ queryKey: ["po-cold", po.id], queryFn: () => productsCold(open.map((l) => l.product_id)) });
   const [bill, setBill] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -196,7 +199,13 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
     setReading(null);
   };
   const receive = useMutation({
-    mutationFn: () => purchasing.orders.receive(po.id, rows.map((r) => ({ line_id: r.line_id, received: Number(r.received) || 0, rejected: Number(r.rejected) || 0, unit_price: r.price.trim() ? toPaise(r.price) : null, batch_code: r.batch.trim() || null, expiry: r.expiry || null })), bill),
+    mutationFn: () => {
+      const missingCold = rows.find((r) => coldOf.data?.has(r.product_id) && (Number(r.received) || 0) > 0 && !r.cold);
+      if (missingCold) throw new Error(`${missingCold.name} is a cold item: say whether it arrived cold.`);
+      const lines: (ReceiveLineInput & { arrived_cold?: boolean | null })[] = rows.map((r) => ({ line_id: r.line_id, received: Number(r.received) || 0, rejected: Number(r.rejected) || 0, unit_price: r.price.trim() ? toPaise(r.price) : null, batch_code: r.batch.trim() || null, expiry: r.expiry || null,
+        arrived_cold: r.cold ? r.cold === "yes" : null }));
+      return purchasing.orders.receive(po.id, lines, bill);
+    },
     onSuccess: (res) => {
       if (aiFilled?.id) void ai.decide(aiFilled.id, JSON.stringify(rows) === aiFilled.snapshot ? "accepted" : "edited").catch(() => {});
       setAiFilled(null);
@@ -259,7 +268,7 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
         ) : null}
         {aiFilled ? <p className="text-xs text-gold-text">Filled from the AI reading of the bill. Check every line before recording.</p> : null}
         <table className="w-full">
-          <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item</th><th>Due</th><th>Received</th><th>Rejected</th><th>Price (₹)</th><th>Batch / lot</th><th>Expiry</th></tr></thead>
+          <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item</th><th>Due</th><th>Received</th><th>Rejected</th><th>Price (₹)</th><th>Batch / lot</th><th>Expiry</th>{coldOf.data?.size ? <th>Arrived cold?</th> : null}</tr></thead>
           <tbody className="divide-y divide-divider">
             {rows.map((r, i) => (
               <tr key={r.line_id}>
@@ -270,13 +279,24 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
                 <td><input value={r.price} onChange={(e) => set(i, "price", e.target.value)} className="h-8 w-20 rounded border border-border px-2" inputMode="decimal" aria-label={`Price of ${r.name}`} /></td>
                 <td><input value={r.batch} onChange={(e) => set(i, "batch", e.target.value)} className="h-8 w-24 rounded border border-border px-2" aria-label={`Batch of ${r.name}`} /></td>
                 <td><input type="date" value={r.expiry} onChange={(e) => set(i, "expiry", e.target.value)} className="h-8 rounded border border-border px-2" aria-label={`Expiry of ${r.name}`} /></td>
+                {coldOf.data?.size ? (
+                  <td>
+                    {coldOf.data.has(r.product_id) ? (
+                      <select value={r.cold} onChange={(e) => set(i, "cold", e.target.value)} className="h-8 rounded border border-border px-1 text-xs" aria-label={`Did ${r.name} arrive cold?`}>
+                        <option value="">Choose…</option>
+                        <option value="yes">Yes</option>
+                        <option value="no">No: refuse</option>
+                      </select>
+                    ) : null}
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>
         </table>
         {error ? <p className="text-danger">{error}</p> : message ? <p className="text-success">{message}</p> : null}
         {!message ? <Button loading={receive.isPending} onClick={() => { setError(null); receive.mutate(); }}>Record goods received</Button> : null}
-        <p className="text-xs text-muted">Received units go into the stock register with this order&apos;s number, batch and expiry. Rejected units open a supplier claim. Anything not yet delivered stays due.</p>
+        <p className="text-xs text-muted">Received units go into the stock register with this order&apos;s number, batch and expiry. Rejected units open a supplier claim. Anything not yet delivered stays due. A cold item that did not arrive cold is refused: it does not enter stock and counts as rejected.</p>
       </div>
     </Card>
   );
