@@ -129,6 +129,13 @@ test("delivery app: take the order, pick it up, Arrived at the pin, Delivered wi
     const { error } = await service.rpc("advance_order", { p_order_id: order.id, p_status: status, p_actor: null, p_note: "journey test" });
     assert.equal(error, null, `store moves the order to ${status}: ${error?.message}`);
   }
+  // The store checks the items before the order can leave (0088; the Console's Check items card is tested
+  // in tests/e2e/console.spec.ts): every line counted in full, cold lines in the insulated bag.
+  const { data: lines, error: linesError } = await service.from("order_items").select("id, quantity").eq("order_id", order.id).gt("quantity", 0);
+  assert.equal(linesError, null, linesError?.message);
+  const { error: checkError } = await service.from("order_item_checks")
+    .upsert(lines.map((l) => ({ order_item_id: l.id, order_id: order.id, checked: l.quantity, cold_bag: true })));
+  assert.equal(checkError, null, `the store checks the items: ${checkError?.message}`);
 
   // Online at the store; the order is in the pool unless the store's automatic assignment (a fixed
   // rule in Settings) already gave it to this rider.

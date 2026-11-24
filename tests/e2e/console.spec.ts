@@ -12,7 +12,7 @@ test("Console is up", async ({ request }) => {
   expect((await request.get(`${CONSOLE_URL}/login`)).ok()).toBeTruthy();
 });
 
-test("admin works the order board: moves an order on, assigns a rider, cancels another", async ({ page, context }) => {
+test("admin works the order board: moves an order on, assigns a rider, cancels another", async ({ page, browser }) => {
   const admin = await ensurePerson(ADMIN_PHONE, "admin", "E2E Admin");
   const rider = await ensurePerson(RIDER_PHONE, "rider", RIDER_NAME);
 
@@ -23,7 +23,10 @@ test("admin works the order board: moves an order on, assigns a rider, cancels a
   const moving = await placeCashOrder(page, "Toor Dal");
   const cancelling = await placeCashOrder(page, "Toned Milk");
 
-  const board = await context.newPage();
+  // The Console in its own browser window: on one computer the website and the Console share the
+  // login cookie (same host, other port), so the customer's login would stand in for the admin's.
+  const consoleWindow = await browser.newContext();
+  const board = await consoleWindow.newPage();
   await consoleLogin(board, admin);
   await board.goto(`${CONSOLE_URL}/orders`);
   await expect(board.getByRole("heading", { name: "Orders board" })).toBeVisible();
@@ -72,6 +75,7 @@ test("admin works the order board: moves an order on, assigns a rider, cancels a
   // The customer sees the same on the website.
   await page.goto(`/account/orders/${cancelling.id}`);
   await expect(page.getByRole("heading", { name: "Cancelled", exact: true })).toBeVisible();
+  await consoleWindow.close();
 });
 
 test("admin records goods received and a physical count in the stock register", async ({ page }) => {
