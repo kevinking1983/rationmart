@@ -1,6 +1,6 @@
 /**
  * POST /place-order
- * Body: { store_id, address_id, items: [{product_id, quantity}], payment_method, coupon_code?, tip?, note?, expected_total?, slot_start? }
+ * Body: { store_id, address_id, items: [{product_id, quantity}], payment_method, coupon_code?, tip?, note?, expected_total?, slot_start?, use_wallet? }
  * Header: Idempotency-Key (the app sends a UUID per checkout attempt)
  *
  * 1. Authenticates the user; for online methods, checks a gateway is configured before anything is reserved
@@ -9,7 +9,11 @@
  *    expected_total (the total the customer confirmed), a different total fails with PRICE_CHANGED.
  * 3. For online methods, creates the gateway's order and returns the checkout parameters (Cashfree:
  *    the payment session; Razorpay: the order for its checkout). If that fails, the order is
- *    cancelled again so no stock or coupon stays held.
+ *    cancelled again so no stock or coupon stays held (and a wallet part goes back at once).
+ *
+ * use_wallet (0089): the RATION wallet pays what it can and payment_method pays the rest: the
+ * gateway's order is opened for the rest only, or the rider collects it. A wallet that covers the
+ * whole total makes it a wallet order (placed, no checkout). The answer adds wallet_paid and to_pay.
  *
  * B2B (section: "b2b"): b2b_place_order; the order waits for the retailer to confirm stock and is
  * paid afterwards (on delivery, or online through pay-order), so no gateway order is created here.
@@ -17,6 +21,7 @@
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { startCheckout } from "../_shared/checkout.ts";
 import { chosenGateway, methodAllowed, readPaymentSettings, type Gateway } from "../_shared/gateway.ts";
+import { onlineAmount, type PlacedOrder } from "../_shared/split.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 
 const ONLINE_METHODS = new Set(["upi", "card", "netbanking", "wallet"]);
@@ -33,6 +38,8 @@ interface PlaceOrderBody {
   expected_total?: number | null;
   slot_start?: string | null;
   section?: "ten_min" | "two_day" | "b2b";
+  /** Pay what the RATION wallet can and the rest with payment_method (not for B2B). */
+  use_wallet?: boolean;
 }
 
 Deno.serve(async (req) => {
@@ -89,14 +96,16 @@ Deno.serve(async (req) => {
       p_customer_note: body.note ?? null,
       p_expected_total: typeof body.expected_total === "number" ? body.expected_total : null,
       p_slot_start: body.slot_start ?? null,
+      p_use_wallet: body.use_wallet === true && body.payment_method !== "ration_wallet",
     });
     if (error) throw new Error(error.message);
-    const placed = data as { order_id: string; order_number: string; status: string; total: number };
+    const placed = data as PlacedOrder;
 
     let checkout: Record<string, unknown> | null = null;
-    if (gateway) {
+    const amount = onlineAmount(placed, gateway !== null);
+    if (gateway && amount !== null) {
       try {
-        checkout = await startCheckout(db, Deno.env, gateway, { id: placed.order_id, order_number: placed.order_number, total: placed.total }, user, body.payment_method);
+        checkout = await startCheckout(db, Deno.env, gateway, { id: placed.order_id, order_number: placed.order_number, amount }, user, body.payment_method);
       } catch (e) {
         console.error(`order ${placed.order_number}: could not start payment:`, e instanceof Error ? e.message : e);
         const { error: cancelError } = await db.rpc("cancel_order", {

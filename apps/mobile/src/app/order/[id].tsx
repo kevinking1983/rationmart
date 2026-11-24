@@ -30,7 +30,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, formatSlot, settlePayment } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, amountDue, formatSlot, settlePayment } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { goBack } from "@/lib/nav";
@@ -238,8 +238,8 @@ export default function OrderScreen() {
           {o.status === "pending_payment" && o.payment_method !== "cod" ? (
             <View style={[styles.card, styles.highlight]}>
               <Typography variant="heading">Payment due</Typography>
-              <Typography variant="label" tone="muted">Your order is confirmed. Pay {formatInr(o.total)}{o.respond_by ? ` by ${time(o.respond_by)}` : ""} to keep it.</Typography>
-              <Button title={`Pay now · ${formatInr(o.total)}`} variant="accent" fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: spacing.sm }} />
+              <Typography variant="label" tone="muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RATION wallet)` : ""}{o.respond_by ? ` by ${time(o.respond_by)}` : ""} to keep it.</Typography>
+              <Button title={`Pay now · ${formatInr(amountDue(o))}`} variant="accent" fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: spacing.sm }} />
             </View>
           ) : null}
 

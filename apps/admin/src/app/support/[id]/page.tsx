@@ -305,7 +305,7 @@ function OrderCard({ data }: { data: TicketData }) {
           <li className="flex justify-between px-3 py-2 font-semibold"><span>Total</span><span>{formatInr(o.total)}</span></li>
         </ul>
         <div>
-          <p><span className="text-muted">Payment</span> {PAYMENT_LABEL[o.payment_method as PaymentMethod] ?? o.payment_method}</p>
+          <p><span className="text-muted">Payment</span> {o.wallet_paid && o.payment_method !== "ration_wallet" ? `${PAYMENT_LABEL.ration_wallet} ${formatInr(o.wallet_paid)} + ` : ""}{PAYMENT_LABEL[o.payment_method as PaymentMethod] ?? o.payment_method}</p>
           {data.payments.length ? (
             <ul className="mt-1 space-y-0.5 text-xs">
               {data.payments.map((p) => (

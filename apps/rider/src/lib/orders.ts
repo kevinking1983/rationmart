@@ -22,5 +22,6 @@ export const fetchStores = async (ids: string[]): Promise<PickupStore[]> => {
   return data ?? [];
 };
 
-/** What the partner collects at the door: the total of a pay-on-delivery order, else 0. */
-export const amountToCollect = (o: Pick<Order, "payment_method" | "total">): number => (o.payment_method === "cod" && o.total > 0 ? o.total : 0);
+/** What the partner collects at the door: a pay-on-delivery order's total less what the RATION wallet paid of it (0089), else 0. */
+export const amountToCollect = (o: Pick<Order, "payment_method" | "total" | "wallet_paid">): number =>
+  o.payment_method === "cod" ? Math.max(0, o.total - (o.wallet_paid ?? 0)) : 0;

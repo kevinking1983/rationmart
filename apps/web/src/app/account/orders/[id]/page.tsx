@@ -1,6 +1,6 @@
 "use client";
 
-import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, describeOrderError, formatSlot, isActiveStatus, settlePayment, stepIndex } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, amountDue, describeOrderError, formatSlot, isActiveStatus, settlePayment, stepIndex } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -162,9 +162,9 @@ function OrderDetail() {
         {o.status === "pending_payment" && o.payment_method !== "cod" ? (
           <Card className="border-accent">
             <h2 className="font-semibold">Payment due</h2>
-            <p className="mt-1 text-sm text-muted">Your order is confirmed. Pay {formatInr(o.total)}{o.respond_by ? ` by ${formatTime(o.respond_by)}` : ""} to keep it.</p>
+            <p className="mt-1 text-sm text-muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RATION wallet)` : ""}{o.respond_by ? ` by ${formatTime(o.respond_by)}` : ""} to keep it.</p>
             {payNote ? <p className="mt-2 text-sm text-danger">{payNote}</p> : null}
-            <Button className="mt-3" variant="accent" loading={pay.isPending} onClick={() => pay.mutate()}>{payNote ? "Try again" : "Pay now"} · {formatInr(o.total)}</Button>
+            <Button className="mt-3" variant="accent" loading={pay.isPending} onClick={() => pay.mutate()}>{payNote ? "Try again" : "Pay now"} · {formatInr(amountDue(o))}</Button>
           </Card>
         ) : null}
         <Card>

@@ -1325,7 +1325,7 @@ begin
   if has_function_privilege('authenticated', 'public.admin_add_person(uuid, text, text, public.user_role, uuid, text)', 'execute') then
     raise exception 'admin_add_person must only be callable by the add-person function';
   end if;
-  if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint, timestamptz)', 'execute') then
+  if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint, timestamptz, boolean)', 'execute') then
     raise exception 'place_order must not be callable by authenticated';
   end if;
   if has_function_privilege('authenticated', 'public.confirm_payment(uuid, text, text, public.payment_method, jsonb, bigint, text)', 'execute')

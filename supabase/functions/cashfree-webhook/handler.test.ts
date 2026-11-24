@@ -65,6 +65,33 @@ Deno.test("a payment is recorded with the gateway, in paise, as UPI", async () =
   assertEquals(calls[0].args.p_method, "upi");
 });
 
+Deno.test("wallet + UPI (0089): the payment is the online part only, recorded as paid; the database places the order", async () => {
+  const { store, calls } = fakeStore();
+  // A ₹505 order: ₹300 from the RATION wallet, so the Cashfree order and its payment are ₹205.
+  const raw = JSON.stringify({
+    type: "PAYMENT_SUCCESS_WEBHOOK",
+    data: {
+      order: { order_id: "RT100001_abc", order_amount: 205, order_tags: { ration_order_id: ORDER } },
+      payment: { cf_payment_id: 5114910002, payment_status: "SUCCESS", payment_amount: 205, payment_group: "credit_card" },
+    },
+  });
+  assertEquals((await handleCashfreeWebhook(store, SECRET, await signed(raw))).status, 200);
+  assertEquals(calls.length, 1);
+  assertEquals(calls[0].fn, "confirm_payment");
+  assertEquals(calls[0].args.p_amount, 20500);
+  assertEquals(calls[0].args.p_method, "card");
+});
+
+Deno.test("wallet + UPI: a failed online part changes nothing here; the wallet part comes back when the order closes", async () => {
+  const { store, calls } = fakeStore();
+  const raw = JSON.stringify({
+    type: "PAYMENT_FAILED_WEBHOOK",
+    data: { order: { order_id: "RT100001_abc", order_amount: 205 }, payment: { cf_payment_id: 5114910003, payment_status: "FAILED", payment_amount: 205 } },
+  });
+  assertEquals((await handleCashfreeWebhook(store, SECRET, await signed(raw))).status, 200);
+  assertEquals(calls.length, 0);
+});
+
 Deno.test("the same event twice is handled once", async () => {
   const { store, calls } = fakeStore();
   const req = await signed(paymentSuccess(), "idem-1");

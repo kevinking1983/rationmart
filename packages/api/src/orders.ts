@@ -72,6 +72,8 @@ export interface Order {
   respond_by?: string | null;
   /** B2B photo order billed by total: the retailer's own bill, in the order-photos bucket. */
   bill_photo_path?: string | null;
+  /** What the RATION wallet pays of the order now (0089); the rest is paid online or on delivery. */
+  wallet_paid?: number;
   photo_request_id?: string | null;
   address_snapshot: AddressSnapshot;
   created_at: string;
@@ -80,7 +82,7 @@ export interface Order {
 }
 
 export const ORDER_COLUMNS =
-  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, respond_by, bill_photo_path, photo_request_id, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
+  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, respond_by, bill_photo_path, photo_request_id, wallet_paid, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
 
 export interface PlaceOrderInput {
   store_id: string;
@@ -96,6 +98,8 @@ export interface PlaceOrderInput {
   slot_start?: string | null;
   /** "b2b" sends the order to the retailer to confirm (b2b_place_order). */
   section?: "ten_min" | "two_day" | "b2b";
+  /** The RATION wallet pays what it can and payment_method pays the rest (0089; not for B2B). */
+  use_wallet?: boolean;
 }
 
 export interface RazorpayCheckout {
@@ -132,8 +136,26 @@ export interface PlaceOrderResult {
   order_number: string;
   status: OrderStatus;
   total: number;
+  /** How the rest is paid; "ration_wallet" when the wallet covered everything. */
+  payment_method?: PaymentMethod;
+  /** Paise the RATION wallet paid. */
+  wallet_paid?: number;
+  /** Paise still to pay online or on delivery. */
+  to_pay?: number;
   checkout: PaymentCheckout | null;
 }
+
+/**
+ * The RATION wallet plus another way to pay (0089): the wallet pays what it can, the rest is paid
+ * online or on delivery. covers: the wallet pays it all (a wallet order, nothing else to choose).
+ */
+export const walletSplit = (total: number, balance: number, useWallet: boolean): { wallet: number; rest: number; covers: boolean } => {
+  const wallet = useWallet ? Math.max(0, Math.min(balance, total)) : 0;
+  return { wallet, rest: total - wallet, covers: total > 0 && wallet >= total };
+};
+
+/** What is still to pay on an order (online, or to the delivery partner): the total less the wallet's part. */
+export const amountDue = (o: Pick<Order, "total"> & { wallet_paid?: number | null }): number => Math.max(0, o.total - (o.wallet_paid ?? 0));
 
 /** What checkout may offer, from the server's own settings (payment-options). */
 export interface PaymentOptions {
@@ -153,8 +175,9 @@ export const NO_ONLINE_PAYMENTS: PaymentOptions = { online: false, provider: nul
 export const PAYMENT_FAILED_MESSAGE = "Payment did not go through. Try another UPI app or card.";
 /** Shown when the order is saved but the payment is not confirmed yet: never place it again. */
 export class PaymentFailedError extends Error {
-  constructor() {
-    super(PAYMENT_FAILED_MESSAGE);
+  /** walletBack: paise of the RATION wallet that went back to it when the order closed (0089). */
+  constructor(public walletBack = 0) {
+    super(walletBack > 0 ? `${PAYMENT_FAILED_MESSAGE} The ${formatInr(walletBack)} from your RATION wallet is back in your wallet.` : PAYMENT_FAILED_MESSAGE);
   }
 }
 export const PAYMENT_CHECKING_MESSAGE =
@@ -242,7 +265,7 @@ export const createOrdersApi = (client: Client) => ({
    * stock is free again at once; anything else is refused (ORDER_CANNOT_BE_CANCELLED).
    */
   closeUnpaid: (order_id: string, reason: "Payment cancelled" | "Payment failed") =>
-    invoke<{ order_id: string; status: OrderStatus; refund_online: number }>(client, "cancel-order", { order_id, reason }),
+    invoke<{ order_id: string; status: OrderStatus; refund_online: number; refund_wallet?: number }>(client, "cancel-order", { order_id, reason }),
 
   /** Money given back on the order without a ticket: short picks and cheaper replacements. */
   adjustments: async (orderId: string): Promise<OrderAdjustment[]> => {

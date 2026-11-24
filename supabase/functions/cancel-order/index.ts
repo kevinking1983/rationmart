@@ -11,7 +11,8 @@
  * "placed"); one still waiting (UPI) refuses with PAYMENT_PENDING, so the customer never pays for
  * a second order while the first may still be charged. Otherwise the Cashfree order is stopped
  * before RATION's order closes. Should a refund still be queued, it is worked here straight away,
- * and by payments-worker if the gateway does not answer.
+ * and by payments-worker if the gateway does not answer. A RATION wallet part (0089) comes back to
+ * the wallet at once (refund_wallet).
  */
 import { cashfreeConfigFromEnv, cashfreeConfigured, terminateCashfreeOrder } from "../_shared/cashfree.ts";
 import { gatewayConfigs } from "../_shared/gateway.ts";
@@ -47,7 +48,7 @@ Deno.serve(async (req) => {
       for (const p of open) {
         const cf = p.provider_order_id as string;
         const state = await settleCashfreeOrder(db as unknown as Db, cfg, order_id, cf);
-        if (state === "paid") return json({ order_id, status: "placed", refund_online: 0 });
+        if (state === "paid") return json({ order_id, status: "placed", refund_online: 0, refund_wallet: 0 });
         if (state === "pending") throw new HttpError(409, "PAYMENT_PENDING", "Your payment is still being confirmed");
         await terminateCashfreeOrder(cfg, cf);
       }
@@ -60,7 +61,7 @@ Deno.serve(async (req) => {
       p_by_customer: true,
     });
     if (error) throw new Error(error.message);
-    const result = data as { refund_online: number };
+    const result = data as { refund_online: number; refund_wallet?: number };
 
     if (result.refund_online > 0) {
       try {
@@ -69,7 +70,7 @@ Deno.serve(async (req) => {
         console.error("refund will be retried by payments-worker:", e instanceof Error ? e.message : e);
       }
     }
-    return json({ order_id, status: "cancelled", refund_online: result.refund_online });
+    return json({ order_id, status: "cancelled", refund_online: result.refund_online, refund_wallet: result.refund_wallet ?? 0 });
   } catch (e) {
     return errorResponse(e);
   }
