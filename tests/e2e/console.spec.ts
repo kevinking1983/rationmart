@@ -47,6 +47,15 @@ test("admin works the order board: moves an order on, assigns a rider, cancels a
   await board.reload();
   await expect(boardCard(board, moving.number).locator("select")).toHaveValue(rider.id);
 
+  // From 0088 a 10-minute order leaves the store only once its items are checked: the order page's
+  // Check items card (the CI catalogue has no barcodes, so the item is picked from the list).
+  await board.goto(`${CONSOLE_URL}/orders/${moving.id}`);
+  const checkCard = consoleCard(board, "Check items");
+  await checkCard.locator("select").filter({ hasText: "Choose the item" }).selectOption({ index: 1 });
+  await checkCard.getByRole("button", { name: "One unit" }).click();
+  await expect(checkCard.getByText("All match")).toBeVisible();
+  await board.goto(`${CONSOLE_URL}/orders`);
+
   await boardCard(board, moving.number).getByRole("button", { name: /Picked up by rider/ }).click();
   await expect(boardCard(board, moving.number).getByText("Picked up by rider", { exact: true })).toBeVisible();
   await boardCard(board, moving.number).getByRole("button", { name: /On the way/ }).click();

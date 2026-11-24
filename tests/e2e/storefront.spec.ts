@@ -38,10 +38,11 @@ test("customer orders, pays through the mock gateway, and the rider delivers", a
   // Back on the order page, verified and placed
   await page.waitForURL(/\/account\/orders\//, { timeout: 60_000 });
   await expect(page.getByText("Order placed.")).toBeVisible();
-  const heading = await page.getByRole("heading", { name: /Order #RT\d{2}-\d{7}/ }).textContent();
-  const orderNumber = heading?.match(/RT\d{2}-\d{7}/)?.[0];
+  const heading = await page.getByRole("heading", { name: /Order #RT\d{2}-\d{12}/ }).textContent();
+  const orderNumber = heading?.match(/RT\d{2}-\d{12}/)?.[0];
   expect(orderNumber).toBeTruthy();
-  await expect(page.getByText("Paid via online payment")).toBeVisible();
+  // The bill (0077) names how it was paid: "Paid by UPI" for the mock gateway's UPI.
+  await expect(page.getByText(/^Paid by /).first()).toBeVisible();
 
   // Rider simulator drives it to delivered; the page updates over realtime
   const log = simulateRider(orderNumber!);
