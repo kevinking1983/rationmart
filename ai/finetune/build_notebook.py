@@ -367,8 +367,20 @@ def cells() -> list[tuple[str, str, dict]]:
             tok = getattr(processor, "tokenizer", processor)
             if tok.pad_token_id is None:
                 tok.pad_token = CHAT["pad"]
+            _bad = lambda i: not isinstance(i, int) or i < 0 or i == tok.unk_token_id
             END_ID = tok.convert_tokens_to_ids(CHAT["end"])   # the end of an answer (Qwen's <|im_end|>, Gemma's end of turn)
-            if not isinstance(END_ID, int) or END_ID < 0 or END_ID == tok.unk_token_id:
+            if _bad(END_ID) and CHAT["follow_model_template"]:
+                # A newer release may end its turns with another token: the one its own template writes after an answer.
+                try:
+                    _full = tok.apply_chat_template([{"role": "user", "content": "x"}, {"role": "assistant", "content": "@@ANSWER@@"}], tokenize=False, enable_thinking=False)
+                    _end = _full.split("@@ANSWER@@", 1)[1].split("\\n", 1)[0].strip()
+                    if _end and not _bad(tok.convert_tokens_to_ids(_end)):
+                        print(f"Note: answers end with {_end!r} (the model's own template), not {CHAT['end']!r}.")
+                        CHAT = {**CHAT, "end": _end}
+                        END_ID = tok.convert_tokens_to_ids(_end)
+                except Exception:
+                    pass
+            if _bad(END_ID):
                 raise RuntimeError(f"{MODEL_ID} has no {CHAT['end']!r} token: CHAT_FORMAT {CHAT['name']!r} does not fit this model (chat_format.py).")
             EOS_IDS = sorted({i for i in [END_ID, tok.eos_token_id] if isinstance(i, int) and i >= 0})
             EOS_SET = set(EOS_IDS)
