@@ -163,6 +163,16 @@ export interface TwoStepPerson {
 
 /** Admins: close and open locations now, the store open/close log, and lost authenticators. */
 export const createStoreControlApi = (client: Client) => ({
+  /**
+   * Each location's open state and, for a shop closed by its own pause or holiday, when it takes
+   * orders again (store_open_states, 0095): what customers are told ("Paused · back at 3:30 pm").
+   */
+  openStates: async (storeIds: string[]): Promise<{ id: string; state: "open" | "closed_now" | "closed_hours"; reopens_at: string | null }[]> => {
+    if (!storeIds.length) return [];
+    const { data, error } = await rpc(client)("store_open_states", { p_ids: storeIds });
+    if (error) throw error;
+    return (data ?? []) as { id: string; state: "open" | "closed_now" | "closed_hours"; reopens_at: string | null }[];
+  },
   /** Close now (stays closed, whatever the hours, until an admin opens it). Returns the new state. */
   close: async (storeId: string, reason: CloseReason | null, note?: string): Promise<StoreState> => {
     const { data, error } = await rpc(client)("admin_close_store", { p_store_id: storeId, p_reason: reason, p_note: note?.trim() || null });

@@ -11,6 +11,7 @@ import { admin, desk, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
 import { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
 
+import { ConsoleAlertRinger } from "./alert-ringer";
 import { SosBanner } from "./door";
 import { TwoStepLogin } from "./two-step";
 import { Button, Spinner } from "./ui";
@@ -432,6 +433,8 @@ function Gate({ children }: { children: React.ReactNode }) {
         ) : null}
         {/* Riders' emergency alerts (0073): on every page for admins until one marks them handled. */}
         {adminUser ? <SosBanner /> : null}
+        {/* Cold-wait and road-map alerts (0095): a sound and a pop-up on every page while the Console is open. */}
+        {adminUser || (area === "console" && profile?.role === "store_staff") ? <ConsoleAlertRinger /> : null}
         <main className="flex-1 p-4 md:p-6">{children}</main>
       </div>
     </div>

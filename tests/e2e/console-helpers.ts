@@ -108,7 +108,9 @@ export const placeCashOrder = async (page: Page, productName: string): Promise<{
   await page.getByRole("button", { name: /^Cart, 1 item/ }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();
   // Choose cash once the payment options have loaded, and see that it stuck (the button turns into
-  // "Place order") before ordering: a choice made while checkout is still loading can be redrawn away.
+  // "Place order") before ordering. Since 0095 checkout shows no payment choice until the options are
+  // known and a click on a ticked option counts, so the first try sticks; the retry stays only as a
+  // guard against a slow page and should never be needed.
   await expect(page.getByRole("button", { name: "More ways to pay" })).toBeVisible();
   await expect(async () => {
     await page.getByLabel("Cash on delivery").check();

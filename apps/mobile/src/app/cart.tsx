@@ -123,8 +123,11 @@ export default function CartScreen() {
   // Console > Settings > Payment options (0087): which online methods and whether cash on delivery is offered.
   const methodOn = (m: PayChoice) => (ONLINE.includes(m) ? onlineOk && (b2b || paymentOptions.methods.includes(m as "upi" | "card" | "netbanking")) : m === "cod" ? b2b || paymentOptions.cod : true);
   const firstOnline: PayChoice = (paymentOptions.methods[0] as PayChoice | undefined) ?? "upi";
-  const otherwise: PayChoice | null = b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : null;
-  const chosenPay: PayChoice | null = askedPay && methodOn(askedPay) && (!b2b || askedPay === "upi" || askedPay === "cod") ? askedPay : otherwise;
+  // Nothing is offered or marked until the options are known (as the website's checkout, 0095): the
+  // placeholder (cash only) would show cash as chosen and then redraw it to UPI.
+  const optionsLoading = paymentOptions.loading;
+  const otherwise: PayChoice | null = optionsLoading ? null : b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : null;
+  const chosenPay: PayChoice | null = optionsLoading ? null : askedPay && methodOn(askedPay) && (!b2b || askedPay === "upi" || askedPay === "cod") ? askedPay : otherwise;
   // Open dues turn cash on delivery off (0073): online instead, where it is offered.
   const dues = useMyDues();
   const codOff = !!dues.data?.cod_blocked;
@@ -229,6 +232,8 @@ export default function CartScreen() {
           ? "Choose a delivery slot."
           : sectionStatus?.has_access === false
             ? "This section is invite-only for now."
+            : !split.covers && pay === null && optionsLoading
+              ? "Checking ways to pay…"
             : !split.covers && pay === null
               ? (split.wallet > 0 ? "Your wallet does not cover this order, and no other way to pay is on right now." : "No way to pay is on right now. Please try again later.")
             : !split.covers && pay === "cod" && codOff
@@ -390,7 +395,9 @@ export default function CartScreen() {
             <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Pay dues</Typography>
           </Pressable>
         ) : null}
-        {b2b ? (
+        {b2b && optionsLoading ? (
+          <Typography variant="caption" tone="muted">Checking ways to pay…</Typography>
+        ) : b2b ? (
           <View style={styles.options}>
             {codOff ? null : <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
             {onlineOk ? <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
@@ -411,7 +418,9 @@ export default function CartScreen() {
                 right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel="Use RATION wallet" trackColor={{ true: colors.primary }} />}
               />
             ) : null}
-            {split.covers ? null : (
+            {split.covers ? null : optionsLoading ? (
+              <Typography variant="caption" tone="muted">Checking ways to pay…</Typography>
+            ) : (
               <>
                 {split.wallet > 0 ? <Typography variant="caption" tone="muted">Pay the other {formatInr(split.rest)} with</Typography> : null}
                 {methodOn("upi") ? <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}

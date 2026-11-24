@@ -1,8 +1,11 @@
 // The road map: OSRM (free, open source road routing) with an OpenStreetMap extract cut to
 // Hyderabad and its surroundings (the Outer Ring Road and the godowns), an optional service of the
-// PC's stack. The 2-day planner (supabase/functions/plan-two-day) asks it for road travel times; when
-// it is off or not running, the planner uses the straight line x road factor, so CI and computers
-// without the map keep working.
+// PC's stack. The 2-day planner (supabase/functions/plan-two-day) asks it for road travel times. There
+// is no straight-line backup any more (decided 23 Nov 2026, 0088): when the road map is off or not
+// running, no plan is saved or released; the admins get the alert "Road map engine is off: plan not
+// released" on the Dashboard, and the Console rings it with a sound and a browser pop-up (0095). The
+// planner tries again on its next run (within 10 minutes), so starting the road map is enough. Only a
+// single pair it cannot route (a pin off the map) still takes the straight line x road factor.
 //
 //   <cli> road-map prepare   download the southern-zone extract from Geofabrik (checked against its
 //                            MD5), cut it to the box with osmium, and prepare it for OSRM (MLD:
@@ -132,13 +135,13 @@ export const startRoadMap = (sys, { exec = runStatus, log = console.log } = {}) 
   const dirs = roadMapDirs(sys.profile);
   const info = preparedInfo(dirs);
   if (!info) {
-    log(`  (The road map is on but not prepared yet: run ${sys.profile.cli} road-map prepare. Until then the 2-day plan uses straight-line travel times.)`);
+    log(`  (The road map is on but not prepared yet: run ${sys.profile.cli} road-map prepare. Until then no 2-day plan is released and the Console alerts the admins.)`);
     return "not prepared";
   }
   exec("docker", ["rm", "-f", CONTAINER], { quiet: true });
   const res = exec("docker", serviceArgs({ dirs, port: r.port }), { quiet: true });
   if (!ok(res)) {
-    log(`  (The road map did not start: ${(res?.stderr ?? "").trim().split("\n")[0] || "docker failed"}. The 2-day plan uses straight-line travel times.)`);
+    log(`  (The road map did not start: ${(res?.stderr ?? "").trim().split("\n")[0] || "docker failed"}. No 2-day plan is released until it runs; the Console alerts the admins.)`);
     return "failed";
   }
   const age = ageDays(info);

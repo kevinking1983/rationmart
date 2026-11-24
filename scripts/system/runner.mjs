@@ -74,7 +74,7 @@ ${profile.title} is running.
 ${extra.length ? `\n${extra.map(([label, text]) => `  ${pad(label)}${text}`).join("\n")}\n` : ""}
   ${pad("Online payments")}${f.onlinePayments ? `on (${f.paymentProvider === "cashfree" ? "Cashfree" : "Razorpay"} ${f.liveKeys ? "live" : "test"} keys)` : "off: pay on delivery only"}
   ${pad("SMS")}${f.smsOn ? "on (MSG91)" : profile.testOtp(sys).length ? "off: only the fixed login codes work" : `off: nobody can log in until MSG91 is set up (${profile.readme})`}
-  ${pad("Road map")}${f.roadMap ? "on: the 2-day plan uses road travel times (road-map status)" : "off: the 2-day plan uses straight-line travel times"}
+  ${pad("Road map")}${f.roadMap ? "on: the 2-day plan uses road travel times (road-map status)" : "off: no 2-day plan is released (the Console alerts the admins)"}
   ${pad("Reading photos")}${f.vision ? "on: list photos, documents and Lens on this computer (vision status)" : "off: photos are read as before; no Lens"}
   ${pad("AI features")}${f.aiProviders.length ? `${f.aiProviders.join(", ")}; switch features on in ${profile.labels.console} > AI features` : "no provider set up: AI features stay off"}
 
@@ -105,7 +105,7 @@ export const start = async (sys, { build = false } = {}) => {
   const st = await startStack(sys, { beforeMigrations: (pending) => backupBeforeMigrations(sys, pending) });
   await profile.hooks.afterStack?.(sys, st);
 
-  // The road map for the 2-day plan, when it is on (a problem only warns: the plan uses straight lines).
+  // The road map for the 2-day plan, when it is on (a problem only warns here: no plan is released and the Console alerts the admins).
   if (sys.features.roadMap) {
     say("Starting the road map");
     startRoadMap(sys);

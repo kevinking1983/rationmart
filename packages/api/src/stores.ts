@@ -31,6 +31,8 @@ export interface ServingStore {
   open_state?: OpenState;
   /** closed_hours: the time it opens ("07:00:00"). */
   opens_next?: string | null;
+  /** closed_now by the shop's own pause or holiday (0095): when it takes orders again (ISO time). */
+  reopens_at?: string | null;
   /**
    * Dark stores, the busy rule (store_busy_states, 0081): normal, stretched (the promise is the
    * stretched range), or new 10-minute orders paused because riders are busy or none is online.
@@ -64,14 +66,44 @@ export const busyNotice = (s: Pick<ServingStore, "busy_state" | "retry_minutes">
       : null;
 };
 
+const IST = "Asia/Kolkata";
+const istParts = (d: Date) => {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", { timeZone: IST, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(d).map((x) => [x.type, x.value]),
+  );
+  return { day: Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day)) / 86_400_000, hour: Number(p.hour), minute: Number(p.minute) };
+};
+
+/** "3:30 pm", "9:00 am" (India time). */
+const clock = (hour: number, minute: number) => `${hour % 12 === 0 ? 12 : hour % 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`;
+
+/**
+ * When a paused shop takes orders again (store_open_states' reopens_at, 0095), as customers read it
+ * (India time): "Paused · back at 3:30 pm" today, "Closed for today · opens tomorrow 9:00 am", or
+ * "Closed · opens Thu 26 Nov, 9:00 am" further away.
+ */
+export const reopenLabel = (reopensAt: string, now: Date = new Date()): string => {
+  const at = new Date(reopensAt);
+  const a = istParts(at);
+  const days = a.day - istParts(now).day;
+  const time = clock(a.hour, a.minute);
+  if (days <= 0) return `Paused · back at ${time}`;
+  if (days === 1) return `Closed for today · opens tomorrow ${time}`;
+  const date = new Intl.DateTimeFormat("en-GB", { timeZone: IST, weekday: "short", day: "numeric", month: "short" }).format(at).replace(",", "");
+  return `Closed · opens ${date}, ${time}`;
+};
+
 /**
  * What customers see for a location that is not taking orders now, or null when it is open:
- * closed (0066), or open with new 10-minute orders paused because riders are busy (0081).
+ * closed (0066; a shop's own pause or holiday says when it is back, 0095), or open with new
+ * 10-minute orders paused because riders are busy (0081).
  */
-export const closedNotice = (s: Pick<ServingStore, "open_state" | "opens_next" | "busy_state" | "retry_minutes"> | null | undefined): string | null =>
+export const closedNotice = (s: Pick<ServingStore, "open_state" | "opens_next" | "busy_state" | "retry_minutes" | "reopens_at"> | null | undefined, now: Date = new Date()): string | null =>
   !s?.open_state || s.open_state === "open" ? busyNotice(s)
     : s.open_state === "closed_hours" && s.opens_next ? `Closed, opens at ${timeLabel(s.opens_next)}`
-      : "Closed for now";
+      : s.open_state === "closed_now" && s.reopens_at ? reopenLabel(s.reopens_at, now)
+        : "Closed for now";
 
 /**
  * An order refused because new 10-minute orders are paused (0081): "RIDERS_BUSY:10" from the
@@ -89,13 +121,13 @@ export const ridersPausedText = (p: { code: "RIDERS_BUSY" | "NO_RIDERS"; minutes
   `${p.code === "NO_RIDERS" ? "No riders are available right now." : "All our riders are busy right now."} Try again in about ${p.minutes} minutes. Your cart is saved.`;
 
 /** The line under that notice: when ordering opens again. */
-export const closedHint = (s: Pick<ServingStore, "open_state" | "busy_state"> | null | undefined): string =>
-  s?.open_state === "closed_hours" ? "You can look around and fill your cart; ordering opens then."
+export const closedHint = (s: Pick<ServingStore, "open_state" | "busy_state" | "reopens_at"> | null | undefined): string =>
+  s?.open_state === "closed_hours" || (s?.open_state === "closed_now" && s.reopens_at) ? "You can look around and fill your cart; ordering opens then."
     : (!s?.open_state || s.open_state === "open") && busyNotice(s) ? "You can look around and fill your cart; ordering opens again by itself."
       : "You can look around and fill your cart; ordering opens when the store opens again.";
 
 type BusyRow = { id: string; state: BusyState; promise_from: number | null; promise_to: number | null; retry_minutes: number | null };
-type StateExtras = { open_state?: OpenState; opens_next?: string | null; busy_state?: BusyState; promise_from?: number | null; promise_to?: number | null; retry_minutes?: number | null };
+type StateExtras = { open_state?: OpenState; opens_next?: string | null; reopens_at?: string | null; busy_state?: BusyState; promise_from?: number | null; promise_to?: number | null; retry_minutes?: number | null };
 
 /** Adds the busy rule's answer (store_busy_states) to locations: one row per location asked about. */
 export const withBusy = <T extends { id: string }>(rows: T[], busy: BusyRow[]): (T & StateExtras)[] => {
@@ -113,10 +145,10 @@ export const withOpenStates = async <T extends { id: string }>(client: Client, r
   const ids = rows.map((r) => r.id);
   const [open, busy] = await Promise.all([call("store_open_states", { p_ids: ids }), call("store_busy_states", { p_ids: ids })]);
   // Without an answer the location stays as it was (the order is still checked when placed).
-  const states = new Map(open.error || !Array.isArray(open.data) ? [] : (open.data as { id: string; state: OpenState; opens_at: string }[]).map((r) => [r.id, r]));
+  const states = new Map(open.error || !Array.isArray(open.data) ? [] : (open.data as { id: string; state: OpenState; opens_at: string; reopens_at?: string | null }[]).map((r) => [r.id, r]));
   const withOpen = rows.map((r) => {
     const st = states.get(r.id);
-    return st ? { ...r, open_state: st.state, opens_next: st.state === "closed_hours" ? st.opens_at : null } : r;
+    return st ? { ...r, open_state: st.state, opens_next: st.state === "closed_hours" ? st.opens_at : null, reopens_at: st.state === "closed_now" ? st.reopens_at ?? null : null } : r;
   });
   return busy.error || !Array.isArray(busy.data) ? withOpen : withBusy(withOpen, busy.data as BusyRow[]);
 };

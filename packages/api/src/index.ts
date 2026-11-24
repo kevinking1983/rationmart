@@ -62,3 +62,5 @@ export * from "./door";
 export * from "./riderApp";
 /** Console controls (0087): low-stock levels and alerts, payment options and figures, wallet credit, login codes, missing-item rule. */
 export * from "./controls";
+/** "Get the app" on the website (0095): the setting, what visitors read, downloads counted, the visitor's device. */
+export * from "./appDownload";

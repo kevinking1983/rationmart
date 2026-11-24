@@ -6,6 +6,7 @@ import { Providers } from "@/components/providers";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { LocationModal } from "@/components/location/LocationModal";
 import { Footer } from "@/components/layout/Footer";
+import { GetTheAppPopup } from "@/components/layout/GetTheApp";
 import { Header } from "@/components/layout/Header";
 import { InstallableSite } from "@/components/layout/InstallableSite";
 import { env } from "@/lib/env";
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <LocationModal />
           <WakeListener />
           <InstallableSite />
+          <GetTheAppPopup />
         </Providers>
       </body>
     </html>

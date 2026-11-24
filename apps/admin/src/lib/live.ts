@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 // One shared 1-second clock for countdowns, so render stays pure and every timer ticks together.
 let now = Date.now();
@@ -34,6 +34,26 @@ export const countdown = (until: string, at: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} left`;
 };
 
+/** The Console's three-note chime (Web Audio, no audio files), once, if the browser lets it play. */
+export const playChime = (ctx: AudioContext) => {
+  if (ctx.state === "suspended") ctx.resume().catch(() => undefined);
+  if (ctx.state !== "running") return;
+  const t = ctx.currentTime;
+  [880, 660, 990].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const start = t + i * 0.18;
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.3, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.17);
+  });
+};
+
 /**
  * A short three-note chime, repeated every 2.5 s while `active`, made with the Web Audio API (no
  * audio files). Browsers keep audio muted until the person has clicked or typed on the page, so
@@ -45,24 +65,7 @@ export function useAlertSound(active: boolean) {
   useEffect(() => {
     if (!active || typeof window.AudioContext === "undefined") return;
     const ctx = (ctxRef.current ??= new AudioContext());
-    const chime = () => {
-      if (ctx.state === "suspended") ctx.resume().catch(() => undefined);
-      if (ctx.state !== "running") return;
-      const t = ctx.currentTime;
-      [880, 660, 990].forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const start = t + i * 0.18;
-        osc.type = "sine";
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.3, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
-        osc.connect(gain).connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + 0.17);
-      });
-    };
+    const chime = () => playChime(ctx);
     const unlock = () => void ctx.resume().catch(() => undefined);
     chime();
     const interval = setInterval(chime, 2500);
@@ -82,4 +85,28 @@ export function useAlertSound(active: boolean) {
     },
     [],
   );
+}
+
+/**
+ * The same chime played once per call (alerts that ring once, 0095). The audio is set up on mount and
+ * unmuted by the first click or key press, so a later alert can play even with the tab behind others.
+ */
+export function useChimeOnce(): () => void {
+  const ctxRef = useRef<AudioContext | null>(null);
+  useEffect(() => {
+    if (typeof window.AudioContext === "undefined") return;
+    const ctx = (ctxRef.current ??= new AudioContext());
+    const unlock = () => void ctx.resume().catch(() => undefined);
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+      void ctx.close();
+      ctxRef.current = null;
+    };
+  }, []);
+  return useCallback(() => {
+    if (ctxRef.current) playChime(ctxRef.current);
+  }, []);
 }

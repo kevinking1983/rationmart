@@ -11,7 +11,9 @@ export type AnalyticsEventName =
   | "checkout_view"
   | "checkout_started"
   | "checkout_error"
-  | "order_placed";
+  | "order_placed"
+  /** The website's "Get the app" download button (0095); payload.from: popup or top_bar. */
+  | "app_download";
 
 export interface AnalyticsEvent {
   event: AnalyticsEventName;

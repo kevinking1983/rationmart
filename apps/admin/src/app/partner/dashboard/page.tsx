@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { Card, Spinner, rupees } from "@/components/ui";
 import { describeWorkError, partner } from "@/lib/api";
+import { useReopenLabel } from "@/lib/reopen";
 import { useMyShops } from "@/lib/shop";
 
 function Stat({ label, value, href, tone }: { label: string; value: string | number; href?: string; tone?: "danger" | "accent" }) {
@@ -22,6 +23,8 @@ export default function ShopDashboardPage() {
   const { shop } = useMyShops();
   const storeId = shop?.id ?? "";
   const d = useQuery({ queryKey: ["shop-dashboard", storeId], queryFn: () => partner.dashboard(storeId), enabled: !!storeId, refetchInterval: 30_000 });
+  // A pause or holiday: what customers are told about when it is back (0095).
+  const reopen = useReopenLabel(storeId, !!shop && !shop.is_open && shop.closed_by === "shop");
 
   if (!shop || d.isLoading) return <Spinner />;
   if (d.error || !d.data) return <p className="text-sm text-danger">{describeWorkError(d.error)}</p>;
@@ -31,7 +34,7 @@ export default function ShopDashboardPage() {
       <div>
         <h1 className="text-2xl font-bold">{shop.name}</h1>
         <p className="text-sm text-muted">
-          {shop.is_open ? "Open for orders" : <span className="font-semibold text-danger">{shop.closed_by === "shop" ? "Closed: customers cannot order" : "Closed by RATION. Contact RATION to reopen."}</span>}
+          {shop.is_open ? "Open for orders" : <span className="font-semibold text-danger">{shop.closed_by === "shop" ? (reopen ? `Closed: customers see "${reopen}"` : "Closed: customers cannot order") : "Closed by RATION. Contact RATION to reopen."}</span>}
           {" · "}
           {shop.order_mode === "auto" ? "Orders for in-stock items are accepted at once" : `You confirm each order within ${Math.round((shop.confirm_minutes / 60) * 10) / 10} hours`}
           {" · "}

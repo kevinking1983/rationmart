@@ -12,6 +12,7 @@ import { deliveryPromise } from "@ration/api";
 import { formatInr } from "@ration/shared";
 
 import { useAiFeature } from "@/components/ai";
+import { GetTheAppButton } from "@/components/layout/GetTheApp";
 import { useLocationModal } from "@/components/location/LocationModal";
 import { SectionSwitcher } from "@/components/sections/sections";
 
@@ -67,6 +68,8 @@ export function Header() {
         </form>
 
         <nav className="flex items-center gap-2">
+          {/* "Get the app" (0095): while Console > Settings > App download on the website is on. */}
+          <GetTheAppButton />
           {authStatus === "signed_in" ? (
             <Link href="/account" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-white/10">
               {profile?.full_name?.split(" ")[0] ?? "Account"}

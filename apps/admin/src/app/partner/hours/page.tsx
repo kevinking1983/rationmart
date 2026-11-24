@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeWorkError } from "@/lib/api";
+import { useReopenLabel } from "@/lib/reopen";
 import { useMyShops } from "@/lib/shop";
 import { shops, type ShopExtras } from "@/lib/store-ops";
 
@@ -37,14 +38,20 @@ function HoursCard({ storeId, x, onSaved }: { storeId: string; x: ShopExtras; on
 }
 
 function PauseCard({ storeId, x, isOpen, closedBy, onSaved }: { storeId: string; x: ShopExtras; isOpen: boolean; closedBy: string | null; onSaved: () => void }) {
-  const pause = useMutation({ mutationFn: (m: 30 | 60 | null) => shops.pause(storeId, m), onSuccess: onSaved });
-  const resume = useMutation({ mutationFn: () => shops.resume(storeId), onSuccess: onSaved });
+  const qc = useQueryClient();
+  const saved = () => {
+    onSaved();
+    void qc.invalidateQueries({ queryKey: ["store-reopens", storeId] });
+  };
+  const pause = useMutation({ mutationFn: (m: 30 | 60 | null) => shops.pause(storeId, m), onSuccess: saved });
+  const resume = useMutation({ mutationFn: () => shops.resume(storeId), onSuccess: saved });
+  const reopen = useReopenLabel(storeId, !!x.paused_until);
   const error = pause.error ?? resume.error;
   return (
     <Card title="Pause taking orders">
       <div className="space-y-3 text-sm">
         {x.paused_until ? (
-          <p className="font-semibold text-danger">Paused until {fmtDate(x.paused_until)}. Customers see your shop as closed for now; it opens again by itself.</p>
+          <p className="font-semibold text-danger">Paused until {fmtDate(x.paused_until)}. Customers see {reopen ? <>&ldquo;{reopen}&rdquo;</> : "your shop as closed"}; it opens again by itself.</p>
         ) : !isOpen ? (
           <p className="font-semibold text-danger">{closedBy === "shop" ? "Closed by you. Open it in Shop settings, or with Open now below." : "Closed by RATION. Contact RATION to reopen."}</p>
         ) : <p className="text-muted">Too busy, short of staff, or stepping out? Pause new orders; orders you already have carry on.</p>}

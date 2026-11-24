@@ -1,4 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { reopenLabel } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
@@ -50,6 +51,8 @@ export function RetailerPicker() {
                 </View>
               )}
             </View>
+            {/* The shop's own pause or holiday: when it takes orders again (0095). */}
+            {r.open_state === "closed_now" && r.reopens_at ? <Typography variant="caption" tone="danger" weight="semibold">{reopenLabel(r.reopens_at)}</Typography> : null}
             <Typography variant="caption" tone="muted">
               Minimum order {formatInr(r.min_order_amount)} · delivery {r.delivery_fee ? formatInr(r.delivery_fee) : "free"}
               {r.free_delivery_above && r.delivery_fee ? ` (free above ${formatInr(r.free_delivery_above)})` : ""} · {r.delivery_mode === "self" ? "delivered by the shop" : "delivered by RATION"}

@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk, storeControl } from "@/lib/api";
+import { useReopenLabel } from "@/lib/reopen";
 import { useAuth } from "@/stores/auth";
 
 // MapLibre needs the browser, so the map loads only when it is opened.
@@ -306,6 +307,7 @@ function OpenControl({ store }: { store: StoreRow }) {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const state = storeStateOf(store);
+  const reopen = useReopenLabel(store.id, state === "closed_shop");
   const done = () => {
     setError(null);
     setClosing(false);
@@ -332,6 +334,7 @@ function OpenControl({ store }: { store: StoreRow }) {
       {state === "closed_admin" || state === "closed_shop" ? (
         <span className="block text-xs text-muted">{[why, store.closed_note].filter(Boolean).join(": ") || "No reason given"}{store.closed_at ? ` · since ${fmtDate(store.closed_at)}` : ""}</span>
       ) : null}
+      {reopen ? <span className="block text-xs font-semibold text-danger">Customers see: {reopen}</span> : null}
       {store.is_open ? (
         closing ? (
           <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); close.mutate(); }}>

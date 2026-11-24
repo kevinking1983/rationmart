@@ -4,6 +4,7 @@ import { USAGE_CHANNEL_LABEL, type UsageChannel, type UsageReport } from "@ratio
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { AppDownloadsCard } from "@/components/app-download";
 import { Definitions } from "@/components/definitions";
 import { Card, Select, Field, Spinner, Table } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
@@ -121,11 +122,13 @@ export default function UsagePage() {
       {rep.error ? <p className="text-sm text-danger">{describeError(rep.error)}</p> : null}
       {!r ? (from <= to ? <Spinner /> : null) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <Card><p className="text-xs text-muted">Visits</p><p className="text-2xl font-bold">{opened}</p><p className="text-xs text-muted">{r.funnel[0]?.people ?? 0} people</p></Card>
             <Card><p className="text-xs text-muted">Visits that ordered</p><p className="text-2xl font-bold">{pct(share(ordered, opened))}</p><p className="text-xs text-muted">{ordered} of {opened}</p></Card>
             <Card><p className="text-xs text-muted">Carts left before checkout</p><p className="text-2xl font-bold">{r.checkouts.carts_left}</p><p className="text-xs text-muted">visits with a cart that never pressed Place order</p></Card>
             <Card><p className="text-xs text-muted">Checkouts that failed</p><p className="text-2xl font-bold">{r.checkouts.failed_visits}</p><p className="text-xs text-muted">{r.checkouts.payment_failed} failed payments · {r.checkouts.ordered_after_failing} ordered after trying again</p></Card>
+            {/* "Get the app" on the website (0095): all channels and locations (a visit downloads before it orders). */}
+            <AppDownloadsCard from={from} to={to} />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">

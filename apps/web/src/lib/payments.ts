@@ -38,10 +38,14 @@ export const PENDING_ORDER_KEY = "ration.pendingOrder";
 /** The app link to go back to after paying on the app's payment page (/pay/cashfree). */
 export const APP_RETURN_KEY = "ration.appReturn";
 
-/** Whether checkout offers online payment: the server answers from its own keys. */
+/**
+ * Whether checkout offers online payment: the server answers from its own keys. `loading` until the
+ * first answer: until then the options are only a placeholder (no online payment), and checkout
+ * must not show them as a choice (a choice made on them was redrawn once the answer came).
+ */
 export const usePaymentOptions = () => {
   const q = useQuery({ queryKey: ["payment-options"], queryFn: ordersApi.paymentOptions, staleTime: 60_000 });
-  return q.data ?? NO_ONLINE_PAYMENTS;
+  return { ...(q.data ?? NO_ONLINE_PAYMENTS), loading: q.isPending };
 };
 
 /** Cashfree's checkout in a window over the page; the server then says whether money was taken. */

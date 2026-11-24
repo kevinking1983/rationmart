@@ -82,14 +82,15 @@ export function InviteOnlyNotice({ status }: { status: SectionStatus }) {
 }
 
 /**
- * A location that is not taking orders now: "Closed for now" or "Closed, opens at 7 am" (0066), or
- * new 10-minute orders paused while riders are busy (0081), with the reason and when to try again.
- * While paused it looks again every minute, so ordering reopens on its own when it clears.
+ * A location that is not taking orders now: "Closed for now" or "Closed, opens at 7 am" (0066), a
+ * shop's own pause with when it is back ("Paused · back at 3:30 pm", 0095), or new 10-minute orders
+ * paused while riders are busy (0081), with the reason and when to try again. While paused it looks
+ * again every minute, so ordering reopens on its own when it clears.
  */
 export function StoreClosedNotice() {
   const store = useLocation((s) => s.store);
   const refreshStore = useLocation((s) => s.refreshStore);
-  const paused = !!busyNotice(store);
+  const paused = !!busyNotice(store) || !!store?.reopens_at;
   useEffect(() => {
     if (!paused) return;
     const t = setInterval(() => void refreshStore(), 60_000);

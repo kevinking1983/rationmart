@@ -1,5 +1,6 @@
 "use client";
 
+import { reopenLabel } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 
 import { Button, Spinner } from "@/components/ui";
@@ -38,6 +39,8 @@ export function RetailerPicker() {
                 {/* Offline while ordering is closed (launch event): people still browse the shop. */}
                 {r.is_open ? null : <span className="rounded-full bg-danger-tint px-2 py-0.5 text-xs text-danger">Offline</span>}
               </div>
+              {/* The shop's own pause or holiday: when it takes orders again (0095). */}
+              {r.open_state === "closed_now" && r.reopens_at ? <p className="mt-1 text-xs font-semibold text-danger">{reopenLabel(r.reopens_at)}</p> : null}
               <p className="mt-2 text-xs text-muted">
                 Minimum order {formatInr(r.min_order_amount)} · delivery {r.delivery_fee ? formatInr(r.delivery_fee) : "free"}
                 {r.free_delivery_above && r.delivery_fee ? ` (free above ${formatInr(r.free_delivery_above)})` : ""} · {r.delivery_mode === "self" ? "delivered by the shop" : "delivered by RATION"}

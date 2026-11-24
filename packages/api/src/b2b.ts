@@ -21,6 +21,8 @@ export interface Retailer {
   /** Whether it takes orders now (withOpenStates). */
   open_state?: OpenState;
   opens_next?: string | null;
+  /** Paused by the shop (0095): when it takes orders again. */
+  reopens_at?: string | null;
   distance_m: number;
 }
 
@@ -132,5 +134,6 @@ export const retailerAsStore = (r: Retailer): ServingStore => ({
   delivery_mode: r.delivery_mode,
   open_state: r.open_state,
   opens_next: r.opens_next,
+  reopens_at: r.reopens_at,
   order_mode: r.order_mode,
 });

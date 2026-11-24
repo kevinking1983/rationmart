@@ -125,8 +125,12 @@ export default function CheckoutPage() {
   // Console > Settings > Payment options (0087): which online methods and whether cash on delivery is offered.
   const methodOn = (m: PayChoice) => (ONLINE.includes(m) ? onlineOk && (b2b || paymentOptions.methods.includes(m as "upi" | "card" | "netbanking")) : m === "cod" ? b2b || paymentOptions.cod : true);
   const firstOnline: PayChoice = (paymentOptions.methods[0] as PayChoice | undefined) ?? "upi";
-  const fallback: PayChoice | null = b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : null;
-  const picked: PayChoice | null = chosenPay && methodOn(chosenPay) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : fallback;
+  // Nothing is offered, and nothing ticked, until the options are known: the placeholder (cash only)
+  // used to tick "Cash on delivery" as the fallback, so a click on it changed nothing (a ticked radio
+  // sends no change) and the real options then redrew the choice to UPI.
+  const optionsLoading = paymentOptions.loading;
+  const fallback: PayChoice | null = optionsLoading ? null : b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : null;
+  const picked: PayChoice | null = optionsLoading ? null : chosenPay && methodOn(chosenPay) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : fallback;
   // Open dues turn cash on delivery off (0073): online instead, where it is offered.
   const dues = useMyDues();
   const codOff = !!dues.data?.cod_blocked;
@@ -293,7 +297,7 @@ export default function CheckoutPage() {
                 </span>
               </label>
             ) : null}
-            {split.covers ? null : <>
+            {split.covers ? null : optionsLoading ? <p className="px-1 py-2 text-sm text-muted" role="status">Checking ways to pay…</p> : <>
             {split.wallet > 0 ? <p className="px-1 text-xs font-semibold text-muted">Pay the other {formatInr(split.rest)} with</p> : null}
             {((b2b ? [
               ["cod", "Pay on delivery", "Cash or UPI when the order arrives", true],
@@ -375,7 +379,8 @@ export default function CheckoutPage() {
 function PayOption({ value, title, subtitle, ok, checked, onChoose }: { value: PayChoice; title: string; subtitle: string; ok: boolean; checked: boolean; onChoose: (v: PayChoice) => void }) {
   return (
     <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${checked ? "border-primary bg-primary-tint" : "border-border"} ${ok ? "" : "opacity-50"}`}>
-      <input type="radio" name="pay" value={value} checked={checked} disabled={!ok} onChange={() => onChoose(value)} className="accent-primary" />
+      {/* onClick too: a click on the option already ticked (the fallback) makes it the customer's own choice. */}
+      <input type="radio" name="pay" value={value} checked={checked} disabled={!ok} onChange={() => onChoose(value)} onClick={() => onChoose(value)} className="accent-primary" />
       <span><span className="block text-sm font-semibold">{title}</span><span className="block text-xs text-muted">{subtitle}</span></span>
     </label>
   );

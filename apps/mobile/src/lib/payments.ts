@@ -32,7 +32,8 @@ export const usePaymentOptions = () => {
   const q = useQuery({ queryKey: ["payment-options"], queryFn: ordersApi.paymentOptions, staleTime: 60_000 });
   const options = q.data ?? NO_ONLINE_PAYMENTS;
   // The app can pay only where the server says so (Cashfree needs the website's payment page).
-  return { ...options, online: options.online && options.app };
+  // loading: until the first answer the options are only a placeholder; the cart offers none yet.
+  return { ...options, online: options.online && options.app, loading: q.isPending };
 };
 
 /**

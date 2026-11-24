@@ -105,7 +105,7 @@ test("prepare: a damaged download or a failed step leaves the map in use alone",
   await assert.rejects(prepareRoadMap(sys, { exec: fakeDocker({ fail: "info" }).exec, fetchFn: fakeFetch(), sayFn: () => {}, log: () => {} }), /Docker is not running/);
 });
 
-test("start: off, not prepared or failing only warns (the plan uses straight lines); old maps are flagged", () => {
+test("start: off, not prepared or failing only warns (no plan is released, the Console alerts); old maps are flagged", () => {
   const logs = [];
   const log = (s) => logs.push(s);
   assert.equal(startRoadMap(system(), { exec: fakeDocker().exec, log }), "off");

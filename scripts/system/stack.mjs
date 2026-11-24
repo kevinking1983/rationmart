@@ -201,7 +201,7 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f, urls 
     : {}),
   ...(f.razorpay ? { RAZORPAY_KEY_ID: S.RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET: S.RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET: S.RAZORPAY_WEBHOOK_SECRET ?? "" } : {}),
   ...(f.paymentProvider ? { PAYMENT_PROVIDER: f.paymentProvider } : {}),
-  // The road map (osrm.mjs) for the 2-day planner; without it the planner uses straight lines.
+  // The road map (osrm.mjs) for the 2-day planner; without it no plan is released (the admins are alerted, 0088).
   ...(osrmUrl(S) ? { OSRM_URL: osrmUrl(S) } : {}),
   // The vision service (vision.mjs): reading photos and Lens; without it photos are read as before.
   ...(visionUrl(S) ? { VISION_URL: visionUrl(S) } : {}),

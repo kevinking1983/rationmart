@@ -69,6 +69,18 @@ export interface ConsoleAlert {
   seen_at: string | null;
 }
 
+/** An alert that rings in the Console (0095). */
+export interface RingingAlert {
+  id: string;
+  kind: "cold_wait" | "road_map";
+  store_id: string | null;
+  store_code: string | null;
+  store_name: string | null;
+  /** cold_wait: order_id, order_number, since, cold (chilled | frozen); road_map: why (off | down), slot_start. */
+  details: Record<string, unknown>;
+  opened_at: string;
+}
+
 export interface PaymentSettings {
   online_on: boolean;
   upi_on: boolean;
@@ -180,6 +192,11 @@ export const createControlsApi = (client: Client) => ({
   },
 
   alerts: {
+    /**
+     * Open cold-wait and road-map alerts nobody has marked seen (0095), for the Console's sound and
+     * pop-up: admins both kinds, store staff their locations' cold waits.
+     */
+    toRing: (): Promise<RingingAlert[]> => call(client, "console_alerts_to_ring"),
     /** Open alerts: admins every one; store staff their locations' low stock. */
     open: (storeId?: string | null): Promise<ConsoleAlert[]> => call(client, "console_alerts_open", { p_store_id: storeId ?? null }),
     seen: (id: string): Promise<void> => call(client, "console_alert_seen", { p_id: id }),
