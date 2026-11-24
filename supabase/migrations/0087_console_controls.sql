@@ -915,28 +915,12 @@ language sql stable set search_path = public as $$
   limit p_limit;
 $$;
 
--- Reviews: each customer reads and writes their own; admins read all. The public reads ratings and
--- words without who wrote them or for which order (product_reviews_public). A review stays on its
--- product, order and customer.
-drop policy "reviews public read" on public.product_reviews;
-drop policy "reviews owner write" on public.product_reviews;
+-- Reviews: who reads and writes them was settled in 0084 (customers read their own, writes only
+-- through rate_product, which may move a rating to a newer order). Here only the public view of the
+-- ratings and words, without who wrote them or for which order (product_reviews_public).
+-- Who wrote a review is kept from everyone but the customer and admins (0084 let any staff read it).
+drop policy if exists "reviews own read" on public.product_reviews;
 create policy "reviews own read" on public.product_reviews for select using (user_id = auth.uid() or public.is_admin());
-create policy "reviews own insert" on public.product_reviews for insert with check (user_id = auth.uid());
-create policy "reviews own update" on public.product_reviews for update using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "reviews own delete" on public.product_reviews for delete using (user_id = auth.uid());
-
-create or replace function public.product_reviews_keep()
-returns trigger language plpgsql set search_path = public as $$
-begin
-  if new.product_id is distinct from old.product_id or new.user_id is distinct from old.user_id or new.order_id is distinct from old.order_id then
-    raise exception 'REVIEW_FIXED' using errcode = 'P0001';
-  end if;
-  return new;
-end;
-$$;
-create trigger product_reviews_keep before update on public.product_reviews
-  for each row execute function public.product_reviews_keep();
-
 create or replace function public.product_reviews_public(p_product_id uuid, p_limit integer default 20)
 returns table (rating smallint, body text, created_at timestamptz) language sql stable security definer set search_path = public as $$
   select r.rating, r.body, r.created_at from public.product_reviews r
@@ -1450,7 +1434,6 @@ revoke execute on function
   public.login_codes_usual(timestamptz),
   public.login_codes_note(boolean, text),
   public.login_codes_advice(),
-  public.product_reviews_keep(),
   public.ist_hour(timestamptz)
   from public, anon, authenticated, service_role;
 

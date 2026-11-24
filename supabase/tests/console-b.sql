@@ -312,12 +312,6 @@ begin
   perform public.advance_order(v_o, 'delivered', null, null);
   insert into public.product_reviews (product_id, user_id, order_id, rating, body)
   select oi.product_id, v_user, v_o, 4, 'Good' from public.order_items oi where oi.order_id = v_o limit 1 returning id into v_id;
-  begin
-    update public.product_reviews set product_id = v_milk where id = v_id;
-    raise exception 'expected REVIEW_FIXED';
-  exception when others then
-    if sqlerrm <> 'REVIEW_FIXED' then raise; end if;
-  end;
   if not exists (select 1 from public.product_reviews_public((select product_id from public.product_reviews where id = v_id)) where body = 'Good') then
     raise exception 'the public reads the review words';
   end if;
@@ -330,9 +324,9 @@ begin
   perform set_config('request.jwt.claim.sub', v_user::text, true);
   execute 'set local role authenticated';
   v_n := (select count(*) from public.product_reviews where id = v_id);
-  update public.product_reviews set rating = 5 where id = v_id;
   execute 'reset role';
-  if v_n <> 1 or (select rating from public.product_reviews where id = v_id) <> 5 then raise exception 'the reviewer reads and changes their own review'; end if;
+  -- (Changing a rating goes through rate_product, 0084; tested in custb.sql.)
+  if v_n <> 1 then raise exception 'the reviewer reads their own review'; end if;
   -- Rider locations: no direct writes
   execute 'set local role authenticated';
   begin
