@@ -119,6 +119,7 @@ const ADMIN_NAV: NavGroup[] = [
     items: [
       ["/company", "Company"],
       ["/ai", "AI features"],
+      ["/ai/scorecard", "AI scorecard"],
       ["/rules", "Words, plan and freshness"],
       ["/settings", "Settings"],
     ],

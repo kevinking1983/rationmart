@@ -45,6 +45,14 @@ def load_score():
     return mod
 
 
+def load_chat_format():
+    """The kit's chat formats (ai/finetune/chat_format.py): which models the notebook can fine-tune."""
+    spec = importlib.util.spec_from_file_location("ration_finetune_chat_format", FT / "chat_format.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def load_candidates(path: Path | None = None) -> dict:
     return json.loads((path or HERE / "candidates.json").read_text(encoding="utf-8"))
 
@@ -89,12 +97,24 @@ class BakeOff:
     # Fine-tuning
     # ------------------------------------------------------------------------------------------
     def settings_for(self, c: dict) -> dict:
-        return {**self.cand.get("pc_settings", {}), **c.get("settings", {}), "MODEL_ID": c["hf_model"], "OUTPUT_NAME": f"bakeoff-{c['name']}"}
+        extra = {"CHAT_FORMAT": c["chat_format"]} if c.get("chat_format") else {}
+        return {**self.cand.get("pc_settings", {}), **c.get("settings", {}), "MODEL_ID": c["hf_model"], "OUTPUT_NAME": f"bakeoff-{c['name']}", **extra}
+
+    def chat_format(self, c: dict) -> str | None:
+        """The chat format the kit trains this candidate in (chosen by its model, as the notebook does), or None."""
+        try:
+            return load_chat_format().pick(c["hf_model"], c.get("chat_format") or "auto")["name"]
+        except ValueError:
+            return None
 
     def tune_job(self, c: dict) -> Job:
         def fine_tune(ctx):
             if not c.get("tune"):
                 return {"skipped": "measured untuned: " + c.get("why", "")}
+            fmt = self.chat_format(c)
+            if fmt is None:
+                # Training in another model's format would teach it a prompt it never sees in use: measured plain instead.
+                return {"skipped": f"measured untuned: the kit has no chat format for {c['hf_model']} (ai/finetune/chat_format.py)"}
             work = self.ft_home / c["name"] / "ration_finetune"
             env = {"RATION_FT_SETTINGS": json.dumps(self.settings_for(c)), "RATION_FT_WORK": str(work), "RATION_GGUF_DIR": str(self.gguf_dir)}
             log = self.root / "logs" / f"tune-{c['name']}.log"
@@ -103,7 +123,7 @@ class BakeOff:
                 raise RuntimeError(f"the fine-tuning run stopped with an error (log: {log}); run tune again to carry on")
             comp = T.read_json(work / "comparison.json") or {}
             gguf = self.gguf_dir / f"bakeoff-{c['name']}-q4_k_m.gguf"
-            return {"gguf": str(gguf) if gguf.exists() else None, "decision": comp.get("decision"),
+            return {"gguf": str(gguf) if gguf.exists() else None, "decision": comp.get("decision"), "chat_format": fmt,
                     "plain_overall": (comp.get("decision") or {}).get("overall_base"), "tuned_overall": (comp.get("decision") or {}).get("overall_tuned")}
 
         return Job(f"bakeoff-tune-{c['name']}", [Step("fine_tune", fine_tune)], {"settings": self.settings_for(c), "tune": bool(c.get("tune"))})

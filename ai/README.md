@@ -95,16 +95,28 @@ Beside them, never read by models for training:
 CI does it on the CI twin, and all 15 pass on the small twin. Same size, seed and start give the same
 tables; a stopped run carries on to the same result.
 
-### Feeding the test system (interface for ration-test; not wired there)
+### Feeding the test system
 
 `python -m ai.twin.run --copy <twin folder> <out>` writes the twin like Test Set 1's files: one COPY-text
-`<table>.tsv` per table, `tables.json` ([{name, columns, rows}]) and `answer-key.json` (the planted truths as
-answer-key entries: id, title, what, expect, value). To load it, ration-test's `testset/load.mjs` needs one
-mapping step (to be built there): map the twin's products to the real catalogue's ids by `slug`, its stores
-to test stores (or create `TWnn` stores), add the columns the live tables require that the twin leaves out
-(made-up names, phone numbers and addresses as Test Set 1 makes them; `address_snapshot` from `pincode`;
-`order_items.name` and `unit_label` from the product), and `profiles` rows for the twin's customers and
-staff. `testset score` could then compare what the Console and the AI show against `answer-key.json`.
+`<table>.tsv` per table, `tables.json` ([{name, columns, rows}]), `answer-key.json` (the planted truths as
+answer-key entries: id, title, what, expect, value, kind, tolerance, the product's slug, and whether the
+test system measures it) and `twin.json` (size, seed, window, counts). Copy `<out>` to the PC's Windows side
+and load it into the test system (never production):
+
+`node test-system/run.mjs testset load --twin <out> [--stores RC01,HYD02] [--keep-dates]`
+
+ration-test's `testset/twin.mjs` maps it, then loads it like a test set (a backup first; `testset clear`
+puts the working data back; pushing is locked while it is loaded, and a push package holding any twin row
+is refused): the twin's products to the real catalogue's items by `slug`; its stores to the test system's
+dark stores (they stay, with their settings; extra twin stores become `TWnn` stores); made-up people with
+made-up numbers (`91599...`, the 5-series no Indian mobile uses), names, homes near their store, profiles,
+store staff, riders' bikes, support agents and one operations manager, with logins in `accounts.csv`; the
+live tables' remaining columns (`address_snapshot`, item names and tax from the catalogue, Influx IDs,
+ticket numbers). Its dates move by whole weeks so its last day is this week (weekdays stay; `calendar.tsv`
+beside it has the moved salary days, festivals and rain). The answer key stays beside the loaded data, and
+`node test-system/run.mjs testset score --twin` compares what the database says (the AI scorecard's and
+supplier scorecard's definitions, orders by weekday and in the rain, milk on salary days, oil's cost)
+against the planted truths, with `truths.py`'s scoring rules.
 
 ## The analytics store (`analytics/`)
 
@@ -145,10 +157,11 @@ real orders only.
 
 `powershell -ExecutionPolicy Bypass -File ai\bakeoff\bakeoff.ps1 [-TuneUntil 03:30] [-Until 06:45] [-Limit 60] [-Only qwen3.5-2b]`
 
-Candidates (`bakeoff/candidates.json`, the names of docs/TODO.md A14): Qwen3.5-0.8B, 2B, 4B and 9B
-(fine-tuned on the PC in turn), Gemma 4 E4B (measured untuned until the kit writes Gemma's chat format),
-Qwen3.6-27B (untuned, partly on the processor: use `-Limit`), and the two mixture-of-experts models listed
-as "not on the PC". Each night:
+Candidates (`bakeoff/candidates.json`, the names of docs/TODO.md A14): Qwen3.5-0.8B, 2B, 4B and 9B and
+Gemma 4 E4B (fine-tuned on the PC in turn; each candidate's prompts in its own chat format, picked from its
+model by `finetune/chat_format.py`: Qwen's, or Gemma's for Gemma), Qwen3.6-27B (untuned, partly on the
+processor: use `-Limit`), and the two mixture-of-experts models listed as "not on the PC". A candidate
+whose model the kit has no chat format for is measured plain (the report says so). Each night:
 
 1. stops Ollama and fine-tunes the next candidates with the kit (`finetune/local/run.sh`, the candidate's
    `MODEL_ID`, the PC's 4-bit settings, its own work folder; the notebook carries on from its checkpoints);

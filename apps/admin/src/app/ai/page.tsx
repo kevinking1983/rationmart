@@ -2,6 +2,7 @@
 
 import { AI_PROVIDER_LABEL, type AiFeature, type AiFeatureRow, type AiFeatureStats, type AiMode, type AiProvider, type AiProvidersStatus } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
@@ -229,6 +230,7 @@ export default function AiFeaturesPage() {
           Company rule: AI recommends and serves; people decide. Every AI output is a suggestion shown with an AI label, and a person accepts, edits or rejects it.
           The AI service has its own database role that can only read what it needs and record its suggestions. Every feature starts off. Use Admins only to test it first.
         </p>
+        <p className="text-sm"><Link href="/ai/scorecard" className="text-primary hover:underline">AI scorecard</Link>: how each assistant serves people (tasks, accepted, time, rejections with a note).</p>
       </div>
       <ProviderStatus status={status.data} />
       {status.error ? <p className="text-sm text-muted">The AI service did not answer the status check; it may not be deployed yet.</p> : null}
