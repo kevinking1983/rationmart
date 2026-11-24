@@ -75,6 +75,17 @@ export default function RiderOrderScreen() {
     enabled: !!id,
     refetchInterval: 60_000,
   });
+  // Cold items (0088): in the insulated bag, delivered first.
+  const cold = useQuery({
+    queryKey: ["rider-order-cold", id],
+    queryFn: async () => {
+      const { data, error: e } = await (supabase as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: Error | null }> }).rpc("order_cold", { p_order_id: id });
+      if (e) throw e;
+      return data as { frozen: number; chilled: number } | null;
+    },
+    enabled: !!id,
+    staleTime: 5 * 60_000,
+  });
   const atDoor = order.data?.status === "picked_up" || order.data?.status === "out_for_delivery";
   const door = useQuery({ queryKey: ["rider-door", id], queryFn: () => doorApi.rider.state(id), enabled: !!id && atDoor, refetchInterval: 20_000 });
   const pull = usePullRefresh(async () => {
@@ -218,6 +229,13 @@ export default function RiderOrderScreen() {
           <View style={[styles.collect, { backgroundColor: collect > 0 ? colors.accentTint : colors.successTint }]}>
             <Typography variant="title" style={{ color: collect > 0 ? colors.goldText : colors.success }}>{collect > 0 ? `Collect ${formatInr(collect)}` : "Prepaid"}</Typography>
             <Typography variant="caption" tone="muted">{collect > 0 ? "Cash, or UPI to RATION's QR" : "Nothing to collect"}</Typography>
+          </View>
+        ) : null}
+
+        {open && cold.data && cold.data.frozen + cold.data.chilled > 0 ? (
+          <View style={[styles.note, { backgroundColor: colors.primaryTint }]}>
+            <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Cold items: insulated bag, deliver first</Typography>
+            <Typography variant="caption" tone="muted">{cold.data.frozen ? "Frozen" : "Chilled"} items in this order. Keep them in the insulated bag and make this stop first.</Typography>
           </View>
         ) : null}
 
