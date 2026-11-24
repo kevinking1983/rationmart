@@ -37,6 +37,7 @@ import { MessageTranslation, ReplyTranslation, ThreadSummary, TriageCard } from 
 import { DESTINATION_LABEL, MAX_PHOTO_BYTES, PHOTO_TYPES, PRIORITY_LABEL, SOURCE_LABEL, TicketPhoto, requestSummary, textarea, useDeskRefs } from "@/components/support";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { CHANNEL_LABEL, KIND_LABEL, PAYMENT_LABEL, admin as adminApi, ai, describeDeskError, desk, qk, supportApi } from "@/lib/api";
+import { COLD_LABEL, productsCold } from "@/lib/store-ops";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared";
@@ -470,6 +471,7 @@ function RefundsCard({ data, refs, admin }: { data: TicketData; refs: Refs; admi
                 <span>
                   <Badge value="resolved" label="Paid" /> {DESTINATION_LABEL[r.destination]}
                   <span className="block text-xs text-muted">{fmtDate(r.created_at)}{r.items.length ? ` · ${r.items.reduce((n, i) => n + i.quantity, 0)} item(s)` : ""}{r.reference ? ` · ref ${r.reference}` : ""}{r.approved_by ? ` · approved by ${refs.agentName(r.approved_by) ?? "an admin"}` : ""}</span>
+                  {r.destination === "original" && r.to_wallet ? <span className="block text-xs text-muted">{r.amount > r.to_wallet ? `${formatInr(r.amount - r.to_wallet)} to the payment · ` : ""}{formatInr(r.to_wallet)} back to the wallet (it came from the wallet)</span> : null}
                 </span>
                 <span className="font-semibold">{formatInr(r.amount)}</span>
               </li>
@@ -753,7 +755,7 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
   const location = stores.data?.find((s) => s.id === t.store_id);
   const [search, setSearch] = useState("");
   const [product, setProduct] = useState<Product | null>(null);
-  const [f, setF] = useState({ kind: "intake" as StockAction, quantity: "", note: "", reference: "", cost: "", to: "" });
+  const [f, setF] = useState({ kind: "intake" as StockAction, quantity: "", note: "", reference: "", cost: "", to: "", cold: "" });
   const [holding, setHolding] = useState<Awaited<ReturnType<typeof desk.ordersHoldingStock>> | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -775,6 +777,9 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
     },
     enabled: !!product && !!t.store_id,
   });
+  // Cold chain (0088, 0093): goods in of a chilled or frozen item asks "arrived cold?", as the stock form does.
+  const coldOf = useQuery({ queryKey: ["product-cold", product?.id ?? ""], queryFn: () => productsCold([product!.id]), enabled: !!product });
+  const cold = product ? (coldOf.data?.get(product.id) ?? null) : null;
   const left = useMutation({
     mutationFn: () => {
       const quantity = Number(f.quantity);
@@ -793,14 +798,16 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
     onError: (e) => { setDone(null); setError(describeDeskError(e)); },
   });
   const change = useMutation({
-    mutationFn: (force: boolean) => {
+    mutationFn: async (force: boolean) => {
       const quantity = Number(f.quantity);
       if (!product) throw new Error("Choose the product");
       if (f.kind === "stock_left") throw new Error("Choose what happened");
       if (!Number.isInteger(quantity) || quantity <= 0) throw new Error("Enter a whole number quantity");
       if (!f.note.trim() && !isAdminUser) throw new Error("Write what happened (it is kept in the stock history)");
       if (f.kind === "transfer" && !f.to) throw new Error("Choose where the stock goes");
-      return desk.stockChange(t.id, {
+      const askCold = f.kind === "intake" && !!cold;
+      if (askCold && !f.cold) throw new Error("Say whether it arrived cold.");
+      const after = await desk.stockChange(t.id, {
         product_id: product.id,
         kind: f.kind,
         quantity,
@@ -809,15 +816,19 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
         unit_cost: isAdminUser && f.kind === "intake" && f.cost ? toPaise(f.cost) : null,
         to_store: f.kind === "transfer" ? f.to : null,
         force,
+        arrived_cold: askCold ? f.cold === "yes" : null,
       });
+      return { after, refused: askCold && f.cold === "no" };
     },
-    onSuccess: (after) => {
+    onSuccess: ({ after, refused }) => {
       setError(null);
       setHolding(null);
       // Admins are not asked first; tell them when open orders now hold more than is left.
       const held = stock.data?.reserved ?? 0;
-      setDone(`Done: ${product?.name} is now ${after} in stock.${f.kind !== "transfer" && after < held ? ` Open orders hold ${held}, so some of them cannot be filled: tell the store which ones.` : ""}`);
-      setF({ ...f, quantity: "", note: "", reference: "", cost: "" });
+      setDone(refused
+        ? `Refused: it did not arrive cold, so nothing entered stock (${product?.name} is still ${after}). The ticket notes why; ask the supplier to replace it.`
+        : `Done: ${product?.name} is now ${after} in stock.${f.kind !== "transfer" && after < held ? ` Open orders hold ${held}, so some of them cannot be filled: tell the store which ones.` : ""}`);
+      setF({ ...f, quantity: "", note: "", reference: "", cost: "", cold: "" });
       void qc.invalidateQueries({ queryKey: ["stock-at"] });
       onDone();
     },
@@ -876,6 +887,15 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
               <Field label="Supplier bill no." value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} />
               {/* Cost prices are for admins only (point 82): an agent's delivery takes its cost from the purchase order and bill. */}
               {isAdminUser ? <Field label="Unit cost (₹, optional)" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} inputMode="decimal" /> : <p className="self-end text-xs text-muted">The cost comes from the purchase order and the bill (admins).</p>}
+              {cold ? (
+                <div className="col-span-2">
+                  <Select label={`Arrived cold? (${COLD_LABEL[cold]})`} value={f.cold} onChange={(e) => setF({ ...f, cold: e.target.value })} required>
+                    <option value="">Choose…</option>
+                    <option value="yes">Yes, it arrived cold</option>
+                    <option value="no">No: refuse it (nothing enters stock)</option>
+                  </Select>
+                </div>
+              ) : null}
             </div>
           ) : f.kind === "stock_left" ? (
             <p className="text-xs text-muted">The register shows {stock.data?.quantity ?? "…"} now.</p>
@@ -907,6 +927,7 @@ const ACTION_LABEL: Record<string, string> = {
   assigned: "Assigned",
   requeued: "Back in the queue",
   stock_change: "Stock changed",
+  stock_refused: "Stock refused (did not arrive cold)",
   updated: "Updated",
   linked_duplicate: "Closed as a duplicate",
   refunded: "Refund paid",
@@ -935,7 +956,7 @@ function actionDetails(a: TicketAction, refs: Refs): string {
         d.unassigned ? "unassigned" : null,
       ].filter(Boolean).join(", ");
     case "refunded":
-      return `${money(d.amount)} to ${DESTINATION_LABEL[String(d.destination)] ?? d.destination}${d.approved_by ? `, approved by ${refs.agentName(String(d.approved_by)) ?? "an admin"}` : ""}`;
+      return `${money(d.amount)} to ${DESTINATION_LABEL[String(d.destination)] ?? d.destination}${d.to_wallet ? ` (${Number(d.to_original) > 0 ? `${money(d.to_original)} to the payment, ` : ""}${money(d.to_wallet)} back to the wallet it came from)` : ""}${d.approved_by ? `, approved by ${refs.agentName(String(d.approved_by)) ?? "an admin"}` : ""}`;
     case "approval_requested":
       return d.kind && d.kind !== "refund"
         ? requestSummary({ kind: d.kind as Approval["kind"], details: d as Approval["details"], destination: (d.destination as Approval["destination"]) ?? null })
@@ -953,7 +974,9 @@ function actionDetails(a: TicketAction, refs: Refs): string {
     case "stock_change":
       return d.order_number
         ? `order #${String(d.order_number)}: ${(d.lines as { kind: string; quantity: number }[] | undefined)?.map((l) => `${l.kind} ${Math.abs(l.quantity)}`).join(", ") ?? ""}`
-        : `${STOCK_KIND_LABEL[String(d.kind)] ?? String(d.kind).replace("_", " ")} ${d.quantity} × ${d.product}, stock now ${d.stock_after}${d.forced ? " (below open orders, confirmed)" : ""}`;
+        : `${STOCK_KIND_LABEL[String(d.kind)] ?? String(d.kind).replace("_", " ")} ${d.quantity} × ${d.product}, stock now ${d.stock_after}${d.arrived_cold ? " (arrived cold)" : ""}${d.forced ? " (below open orders, confirmed)" : ""}`;
+    case "stock_refused":
+      return `${d.quantity} × ${d.product} not entered: it did not arrive cold (${d.cold === "frozen" ? "frozen" : "chilled"} item), stock still ${d.stock_after}`;
     case "order_edit_requested":
       return ((d.lines as { name: string; from: number; to: number }[] | undefined) ?? []).map((l) => `${l.name} ${l.from} → ${l.to}`).join(", ");
     case "order_edit_decided":

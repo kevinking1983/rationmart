@@ -133,6 +133,19 @@ test("how it was paid, refunds and credits, net paid", () => {
   assert.equal(txt(kept.after[0]), "Failed delivery charge, kept from the refund | +₹45 | Already taken from the refund");
 });
 
+test("a refund that went back two ways is one line, only when it really splits (0093)", () => {
+  const line = (extra) => ({ kind: "refund", label: "Refund: Order cancelled", amount: 30000, to: "original", method: "upi", state: "on_the_way", counts: true, sign: -1, at: "x", ...extra });
+  const v = B.billView({ ...bill, after: [line({ wallet_part: 10000 }), line({ wallet_part: 10000, state: "done", at: "2026-11-20T20:00:00Z", method: "card" }), line({ wallet_part: 0 }), line({})] });
+  assert.deepEqual(v.after.map(txt), [
+    "Refund: Order cancelled | -₹300 | ₹200 back to your UPI · ₹100 back to your wallet (it came from your wallet) · UPI part on its way, usually 5 to 7 working days",
+    "Refund: Order cancelled | -₹300 | ₹200 back to your card · ₹100 back to your wallet (it came from your wallet) · card part done on 21 Nov 2026",
+    "Refund: Order cancelled | -₹300 | To your UPI · on its way, usually 5 to 7 working days",
+    "Refund: Order cancelled | -₹300 | To your UPI · on its way, usually 5 to 7 working days",
+  ]);
+  assert.equal(B.refundSplitText(20000, "netbanking", 10050), "₹200 back to your bank account · ₹100.50 back to your wallet (it came from your wallet)");
+  assert.equal(B.refundSplitText(0, "upi", 5000), "₹50 back to your wallet (it came from your wallet)", "nothing back to UPI: no ₹0 part");
+});
+
 test("GST by rate, CGST + SGST, IGST, rate not set", () => {
   const v = B.billView(bill);
   assert.deepEqual(v.gst.map(txt), [

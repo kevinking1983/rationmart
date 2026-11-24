@@ -31,7 +31,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, amountDue, formatSlot, settlePayment } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, adjustmentWhere, amountDue, formatSlot, settlePayment } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { goBack } from "@/lib/nav";
@@ -172,7 +172,7 @@ export default function OrderScreen() {
                 {adjustments.data.map((a) => (
                   <Typography key={a.id} variant="label">
                     <Typography variant="label" weight="semibold" tone="success">{a.note}</Typography>
-                    {a.destination === "wallet" ? " To your RATION wallet." : " To your original payment."}
+                    {` ${adjustmentWhere(a, o.payment_method)}`}
                   </Typography>
                 ))}
               </View>

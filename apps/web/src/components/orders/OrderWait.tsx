@@ -50,7 +50,7 @@ export function OrderWait({ orderId, status }: { orderId: string; status: string
       {stage === "cancel" ? (
         <>
           <p className="mt-1 text-muted">Sorry for the wait. You can keep waiting, or cancel this order and get a full refund.</p>
-          <Button className="mt-3" variant="secondary" loading={cancel.isPending} onClick={() => confirm("Cancel this order? You get a full refund: to your RATION wallet or your payment method, as you paid.") && cancel.mutate()}>Cancel for a full refund</Button>
+          <Button className="mt-3" variant="secondary" loading={cancel.isPending} onClick={() => confirm("Cancel this order? You get a full refund: back to how you paid, or all to your RATION wallet if you chose wallet refunds.") && cancel.mutate()}>Cancel for a full refund</Button>
           {error ? <p className="mt-2 text-danger">{error}</p> : null}
         </>
       ) : (

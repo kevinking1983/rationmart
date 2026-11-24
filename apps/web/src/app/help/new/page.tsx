@@ -215,7 +215,7 @@ function NewRequest() {
               <div className="mt-2 space-y-2 text-sm">
                 {([
                   ["wallet", "RATION wallet", "Instant. Use it on your next order."],
-                  ...(online ? [["original", "Original payment method", `Takes ${settings.data?.refund_settlement_text ?? "5 to 7 working days to the original payment method"}.`]] : []),
+                  ...(online ? [["original", "Original payment method", `Takes ${settings.data?.refund_settlement_text ?? "5 to 7 working days to the original payment method"}.${order?.wallet_paid ? " Anything more than you paid that way goes back to your RATION wallet, where it came from." : ""}`]] : []),
                   ["coupon", "A coupon", "A code worth the refund for one order in the next 90 days, at any store, with no minimum order."],
                 ] as [RefundPreference, string, string][]).map(([v, title, sub]) => (
                   <label key={v} className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === v ? "border-primary bg-primary-tint" : "border-border"}`}>

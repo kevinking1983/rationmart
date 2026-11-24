@@ -64,6 +64,11 @@ export interface BillAfterLine {
   /** -1 money back, +1 money paid. */
   sign: -1 | 1;
   at: string;
+  /**
+   * A refund to the original payment that was bigger than what the payment still held: the part
+   * that went back to the RATION wallet because it came from there (0093). It is in amount.
+   */
+  wallet_part?: number;
 }
 
 export interface BillGstGroup {
@@ -232,6 +237,20 @@ const billDay = (iso: string): string | null => {
   return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 };
 
+/** Where money back to the original payment lands: "UPI", "card", "bank account". */
+export const refundMethodText = (method: PaymentMethod | null | undefined): string =>
+  method === "upi" ? "UPI" : method === "card" ? "card" : method === "netbanking" ? "bank account" : method === "wallet" ? "wallet app" : "payment";
+
+/**
+ * A refund "back to how I paid" that was bigger than what the online payment still held (0093):
+ * the rest went back to the wallet it came from (wallet money cannot go out to UPI). One line,
+ * "₹200 back to your UPI · ₹100 back to your wallet (it came from your wallet)"; used only when
+ * part of it went to the wallet.
+ */
+export const refundSplitText = (online: number, method: PaymentMethod | null | undefined, wallet: number): string =>
+  [online > 0 ? `${formatInr(online)} back to your ${refundMethodText(method)}` : null,
+   wallet > 0 ? `${formatInr(wallet)} back to your wallet (it came from your wallet)` : null].filter(Boolean).join(" · ");
+
 /**
  * Where a refund to the original payment stands (UPI, card, netbanking): on its way until the
  * gateway confirms it, then done on the day it was confirmed (order_bill carries that time, 0083).
@@ -244,6 +263,12 @@ const refundState = (a: BillAfterLine): string | null => {
 };
 
 const afterRow = (a: BillAfterLine): BillRow => {
+  const walletPart = a.to === "original" && a.wallet_part ? a.wallet_part : 0;
+  if (walletPart > 0) {
+    const state = refundState(a);
+    const sub = [refundSplitText(a.amount - walletPart, a.method, walletPart), state ? `${refundMethodText(a.method)} part ${state}` : null].filter(Boolean).join(" · ");
+    return { label: a.label, value: signed(a.amount, a.sign), sub, tone: !a.counts ? "muted" : a.sign < 0 ? "success" : "danger" };
+  }
   const where =
     a.to === "original" ? `To your ${a.method ? BILL_METHOD_LABEL[a.method] : "payment"}`
     : a.to === "wallet" ? (a.sign < 0 ? "To your RATION wallet" : "From your RATION wallet")

@@ -1,7 +1,8 @@
 -- Runs after smoke.sql (0089). The RATION wallet plus UPI, card or cash: the wallet pays what it
 -- can and the rest is paid online or at the door. Wallet + UPI paid (the gateway's order is the
--- rest only); a short pick and a help-request refund shared between the wallet and UPI in
--- proportion; the bill and the CA's books agree; an online payment that failed, never completed or
+-- rest only); a short pick and help-request refunds go back whole, as the customer chose (0093:
+-- all to UPI up to what it holds, only the rest back to the wallet, never shared in proportion);
+-- the bill and the CA's books agree; an online payment that failed, never completed or
 -- came late (the wallet part always comes back); cancelled before delivery after a short pick (no
 -- money back twice); the customer's choice of wallet refunds; a wallet that covers everything; cash
 -- on delivery with a wallet part (the rider collects only the rest: next stop, today's cash, the
@@ -76,44 +77,58 @@ begin
   end;
   if public.order_amount_due(v_a) <> 0 then raise exception 'A still shows something due'; end if;
 
-  -- A short pick (4 of 5): ₹100 back, ₹59.40 to the wallet and ₹40.60 to UPI (300 : 205).
+  -- A short pick (4 of 5): ₹100 back, all of it to UPI (0093; 0089 shared it ₹59.40 wallet, ₹40.60 UPI).
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   v := public.staff_short_pick((select id from public.order_items where order_id = v_a), 4);
   if (v->>'refunded')::bigint <> 10000 or (v->>'total')::bigint <> 40500 then raise exception 'A short pick: %', v; end if;
-  if (select wallet_balance from public.profiles where id = v_user) <> 5940
-     or (select r.amount from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = v_a) <> 4060
-     or (select back_to_wallet || ':' || status from public.payments where order_id = v_a and provider = 'wallet') <> '5940:partially_refunded'
-     or (select wallet_paid from public.orders where id = v_a) <> 24060
-     or (select array_agg(destination || ':' || amount order by destination) from public.order_adjustments where order_id = v_a)
-        <> array['original:4060', 'wallet:5940']
+  if (select wallet_balance from public.profiles where id = v_user) <> 0
+     or (select r.amount from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = v_a) <> 10000
+     or (select back_to_wallet || ':' || status from public.payments where order_id = v_a and provider = 'wallet') <> '0:captured'
+     or (select wallet_paid from public.orders where id = v_a) <> 30000
+     or (select array_agg(destination || ':' || amount || ':' || to_wallet order by destination) from public.order_adjustments where order_id = v_a)
+        <> array['original:10000:0']
      or not exists (select 1 from public.order_events where order_id = v_a
-                     and note = '₹100 refunded: Split Rice was out of stock (₹59.40 to your RATION wallet, ₹40.60 to your original payment)') then
-    raise exception 'A short pick not shared in proportion';
+                     and note = '₹100 refunded: Split Rice was out of stock (to your original payment)') then
+    raise exception 'A short pick not refunded whole to UPI';
   end if;
   -- Called again with nothing changed, nothing more goes back.
   if public.refund_order_difference(v_a, 'short_pick', 'Split Rice') <> 0 then raise exception 'A refunded twice'; end if;
 
-  -- Delivered; a help request refunds ₹20 "to the original payment": ₹11.88 wallet, ₹8.12 UPI.
+  -- Delivered; a help request refunds ₹20 "to the original payment": all ₹20 to UPI (0089: ₹11.88
+  -- wallet, ₹8.12 UPI).
   perform public.advance_order(v_a, 'delivered', null, null);
   insert into public.support_tickets (ticket_number, user_id, order_id, category, first_response_due)
   values ('SPLIT-T1', v_user, v_a, 'other', now()) returning id into v_ticket;
   perform public.pay_support_refund(v_ticket, 2000, 'original', '[]', null, null);
-  if (select wallet_balance from public.profiles where id = v_user) <> 5940 + 1188
-     or (select f.amount from public.support_refunds s join public.refunds f on f.id = s.refund_id where s.ticket_id = v_ticket) <> 812
-     or (select amount from public.wallet_transactions where order_id = v_a and note = 'Support SPLIT-T1') <> 1188
-     or (select back_to_wallet from public.payments where order_id = v_a and provider = 'wallet') <> 5940 + 1188 then
-    raise exception 'A help-request refund not shared in proportion';
+  if (select wallet_balance from public.profiles where id = v_user) <> 0
+     or (select f.amount from public.support_refunds s join public.refunds f on f.id = s.refund_id where s.ticket_id = v_ticket) <> 2000
+     or (select to_wallet from public.support_refunds where ticket_id = v_ticket) <> 0
+     or exists (select 1 from public.wallet_transactions where order_id = v_a and note = 'Support SPLIT-T1')
+     or (select back_to_wallet from public.payments where order_id = v_a and provider = 'wallet') <> 0 then
+    raise exception 'A help-request refund not whole to UPI';
+  end if;
+  -- ₹100 more "to the original payment": UPI holds only ₹85 now, so ₹85 to UPI and the ₹15 left
+  -- back to the wallet, where it came from (one refund, one line).
+  perform public.pay_support_refund(v_ticket, 10000, 'original', '[]', null, null);
+  if (select wallet_balance from public.profiles where id = v_user) <> 1500
+     or (select f.amount || ':' || s.to_wallet from public.support_refunds s join public.refunds f on f.id = s.refund_id where s.ticket_id = v_ticket and s.amount = 10000) <> '8500:1500'
+     or (select w.split_refund_id from public.wallet_transactions w where w.order_id = v_a and w.note = 'Support SPLIT-T1')
+        is distinct from (select refund_id from public.support_refunds where ticket_id = v_ticket and amount = 10000)
+     or (select back_to_wallet from public.payments where order_id = v_a and provider = 'wallet') <> 1500
+     or (select wallet_paid from public.orders where id = v_a) <> 28500 then
+    raise exception 'A help-request refund beyond UPI: the rest not back to the wallet';
   end if;
   perform set_config('request.jwt.claim.sub', '', true);
 
-  -- The bill: two payments adding up to the total paid, every refund listed, net paid = ₹405 - ₹20.
+  -- The bill: two payments adding up to the total paid, every refund listed (the split one as one
+  -- line carrying its wallet part), net paid = ₹405 - ₹20 - ₹100.
   v_bill := public.order_bill(v_a);
   if (v_bill->>'total')::bigint <> 40500 or (v_bill->>'paid')::bigint <> 50500 or (v_bill->>'to_pay')::bigint <> 0
-     or (v_bill->>'refunded')::bigint <> 12000 or (v_bill->>'net_paid')::bigint <> 38500
+     or (v_bill->>'refunded')::bigint <> 22000 or (v_bill->>'net_paid')::bigint <> 28500
      or (select array_agg((p->>'method') || ':' || (p->>'amount') || ':' || (p->>'state') order by p->>'method') from jsonb_array_elements(v_bill->'payments') p)
         <> array['ration_wallet:30000:paid', 'upi:20500:paid']
-     or (select array_agg((a->>'to') || ':' || (a->>'amount') order by a->>'to', (a->>'amount')::bigint) from jsonb_array_elements(v_bill->'after') a)
-        <> array['original:812', 'original:4060', 'wallet:1188', 'wallet:5940'] then
+     or (select array_agg((a->>'to') || ':' || (a->>'amount') || ':' || (a->>'wallet_part') order by a->>'to', (a->>'amount')::bigint) from jsonb_array_elements(v_bill->'after') a)
+        <> array['original:2000:0', 'original:10000:0', 'original:10000:1500'] then
     raise exception 'A bill: %', v_bill;
   end if;
   -- The CA's books agree: the payments (online + wallet = paid), the refunds to the wallet, and
@@ -121,7 +136,7 @@ begin
   v := public.books_payments(current_date, null, null, array[v_a]);
   if (v->'totals'->>'online')::bigint <> 20500 or (v->'totals'->>'wallet_payments')::bigint <> 30000
      or (v->'totals'->>'online')::bigint + (v->'totals'->>'wallet_payments')::bigint <> (v_bill->>'paid')::bigint
-     or (v->'totals'->>'refunds_to_wallet')::bigint <> 5940 + 1188 then
+     or (v->'totals'->>'refunds_to_wallet')::bigint <> 1500 then
     raise exception 'A books payments: %', v->'totals';
   end if;
   v := public.books_sales_register(current_date, null, null, array[v_a]);
@@ -168,13 +183,19 @@ begin
   perform public.confirm_payment(v_c, 'RT_split_c', 'pay_split_c', null, null, null, 'razorpay');
   if (select amount from public.payments where order_id = v_c and provider = 'razorpay') <> 20500 then raise exception 'C online part wrong'; end if;
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
-  perform public.staff_short_pick((select id from public.order_items where order_id = v_c), 3);   -- ₹200 back: ₹118.81 wallet, ₹81.19 UPI
-  if (select wallet_balance from public.profiles where id = v_user) <> 11881 then raise exception 'C short pick wallet share'; end if;
+  perform public.staff_short_pick((select id from public.order_items where order_id = v_c), 3);   -- ₹200 back, all to UPI (0089: ₹118.81 wallet)
+  if (select wallet_balance from public.profiles where id = v_user) <> 0
+     or (select sum(r.amount) from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = v_c) <> 20000 then
+    raise exception 'C short pick not whole to UPI';
+  end if;
   v := public.cancel_order(v_c, v_admin, 'Store could not pack the order', false);
-  -- What is left of each part, never the first refund again: wallet 300 - 118.81, UPI 205 - 81.19.
-  if (v->>'refund_wallet')::bigint <> 18119 or (v->>'refund_online')::bigint <> 12381
+  -- What is left of each part, never the first refund again: UPI 205 - 200, the wallet's 300 back to the wallet.
+  if (v->>'refund_wallet')::bigint <> 30000 or (v->>'refund_online')::bigint <> 500
      or (select wallet_balance from public.profiles where id = v_user) <> 30000
-     or (select sum(r.amount) from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = v_c) <> 20500 then
+     or (select sum(r.amount) from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = v_c) <> 20500
+     -- one refund, one line on the bill: ₹5 back to UPI · ₹300 back to the wallet
+     or (select array_agg((a->>'amount') || ':' || (a->>'wallet_part') order by (a->>'amount')::bigint) from jsonb_array_elements(public.order_bill(v_c)->'after') a)
+        <> array['20000:0', '30500:30000'] then
     raise exception 'C cancellation gave back the wrong amounts: %', v;
   end if;
   perform set_config('request.jwt.claim.sub', '', true);
@@ -185,15 +206,21 @@ begin
   perform public.attach_provider_order(v_h, 'RT_split_h', 'cashfree');
   perform public.confirm_payment(v_h, 'RT_split_h', 'cf_split_h', 'upi', null, 20500, 'cashfree');
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
-  perform public.staff_short_pick((select id from public.order_items where order_id = v_h), 4);   -- ₹100, all to the wallet
+  perform public.staff_short_pick((select id from public.order_items where order_id = v_h), 4);   -- ₹100, all to the wallet, off its wallet part
   if (select wallet_balance from public.profiles where id = v_user) <> 10000
      or (select array_agg(destination || ':' || amount) from public.order_adjustments where order_id = v_h) <> array['wallet:10000']
      or exists (select 1 from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = v_h)
-     or (select back_to_wallet from public.payments where order_id = v_h and provider = 'cashfree') <> 4060 then
+     or (select back_to_wallet from public.payments where order_id = v_h and provider = 'wallet') <> 10000
+     or (select back_to_wallet from public.payments where order_id = v_h and provider = 'cashfree') <> 0 then
     raise exception 'H wallet refunds';
   end if;
+  -- Cancelled: the wallet choice takes the whole refund, the UPI part too (0089 sent ₹164.40 to UPI).
   v := public.cancel_order(v_h, v_admin, 'Customer asked us to cancel', false);
-  if (v->>'refund_wallet')::bigint <> 24060 or (v->>'refund_online')::bigint <> 16440 then raise exception 'H cancellation: %', v; end if;
+  if (v->>'refund_wallet')::bigint <> 40500 or (v->>'refund_online')::bigint <> 0
+     or exists (select 1 from public.refunds r join public.payments p on p.id = r.payment_id where p.order_id = v_h)
+     or (select wallet_balance from public.profiles where id = v_user) <> 50500 then
+    raise exception 'H cancellation: %', v;
+  end if;
   perform set_config('request.jwt.claim.sub', '', true);
   delete from public.customer_preferences where user_id = v_user;
 
@@ -291,11 +318,12 @@ begin
   if not (v->>'delivered')::boolean or (public.rider_cash_today()->>'to_collect_orders')::bigint <> v_n then raise exception 'D3 delivery: %', v; end if;
   perform set_config('request.jwt.claim.sub', '', true);
 
-  -- ================================================================ The split itself
-  -- ₹1 shared 300 : 205 gives the wallet 59 paise and the online payment 41; nothing beyond what is left.
+  -- ================================================================ Where a refund comes from (0093)
+  -- Whole: "original" takes UPI first, then the wallet part; "wallet" the wallet part first; nothing
+  -- beyond what is left.
   v_res := public.place_order(v_user, v_store, v_addr, v_items5, 'upi', null, 0, null, null, null, false);
   begin
-    perform * from core.refund_split((v_res->>'order_id')::uuid, 100);   -- nothing paid yet
+    perform * from core.refund_whole((v_res->>'order_id')::uuid, 100, 'original');   -- nothing paid yet
     raise exception 'expected REFUND_EXCEEDS_PAYMENT';
   exception when others then
     if sqlerrm <> 'REFUND_EXCEEDS_PAYMENT' then raise; end if;
@@ -304,12 +332,14 @@ begin
   v_res := public.place_order(v_user, v_store, v_addr, v_items5, 'upi', null, 0, null, null, null, true);
   perform public.attach_provider_order((v_res->>'order_id')::uuid, 'RT_split_s', 'cashfree');
   perform public.confirm_payment((v_res->>'order_id')::uuid, 'RT_split_s', 'cf_split_s', 'upi', null, 20500, 'cashfree');
-  if (select array_agg(provider || ':' || share order by provider) from core.refund_split((v_res->>'order_id')::uuid, 100)) <> array['cashfree:41', 'wallet:59']
-     or (select sum(share) from core.refund_split((v_res->>'order_id')::uuid, 50500)) <> 50500 then
-    raise exception 'refund split wrong';
+  if (select array_agg(provider || ':' || share) from core.refund_whole((v_res->>'order_id')::uuid, 100, 'original')) <> array['cashfree:100']
+     or (select array_agg(provider || ':' || share) from core.refund_whole((v_res->>'order_id')::uuid, 100, 'wallet')) <> array['wallet:100']
+     or (select array_agg(provider || ':' || share) from core.refund_whole((v_res->>'order_id')::uuid, 25000, 'original')) <> array['cashfree:20500', 'wallet:4500']
+     or (select sum(share) from core.refund_whole((v_res->>'order_id')::uuid, 50500, 'wallet')) <> 50500 then
+    raise exception 'refund whole wrong';
   end if;
   begin
-    perform * from core.refund_split((v_res->>'order_id')::uuid, 50501);
+    perform * from core.refund_whole((v_res->>'order_id')::uuid, 50501, 'original');
     raise exception 'expected REFUND_EXCEEDS_PAYMENT';
   exception when others then
     if sqlerrm <> 'REFUND_EXCEEDS_PAYMENT' then raise; end if;
@@ -318,7 +348,8 @@ begin
   -- Nobody but the service calls the new money functions.
   if has_function_privilege('authenticated', 'public.order_amount_due(uuid)', 'execute')
      or has_function_privilege('anon', 'public.order_amount_due(uuid)', 'execute')
-     or has_function_privilege('authenticated', 'core.refund_split(uuid, bigint)', 'execute') then
+     or has_function_privilege('authenticated', 'core.refund_whole(uuid, bigint, text)', 'execute')
+     or to_regprocedure('core.refund_split(uuid, bigint)') is not null then
     raise exception 'wallet split functions are open to the apps';
   end if;
 end;

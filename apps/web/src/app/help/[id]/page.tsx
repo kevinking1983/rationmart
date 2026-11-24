@@ -1,6 +1,6 @@
 "use client";
 
-import { TICKET_STATUS_CUSTOMER, describeSupportError, type RefundDestination, type Ticket } from "@ration/api";
+import { TICKET_STATUS_CUSTOMER, describeSupportError, refundSplitText, type RefundDestination, type Ticket } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -177,10 +177,10 @@ export default function HelpRequestPage() {
             <ul className="mt-2 space-y-2 text-sm">
               {refunds.map((r) => (
                 <li key={r.id}>
-                  <b>{formatInr(r.amount)}</b> {REFUNDED_TO[r.destination]}
+                  <b>{formatInr(r.amount)}</b> {r.destination === "original" && r.to_wallet ? `refunded: ${refundSplitText(r.amount - r.to_wallet, order.data?.payment_method, r.to_wallet)}` : REFUNDED_TO[r.destination]}
                   <span className="block text-xs text-muted">
                     {formatDate(r.created_at)}
-                    {r.destination === "original" ? ` · takes ${settings.data?.refund_settlement_text ?? "5 to 7 working days"}` : ""}
+                    {r.destination === "original" && r.amount > (r.to_wallet ?? 0) ? ` · ${r.to_wallet ? "the payment part " : ""}takes ${settings.data?.refund_settlement_text ?? "5 to 7 working days"}` : ""}
                     {r.destination === "manual" && r.reference ? ` · reference ${r.reference}` : ""}
                   </span>
                 </li>
