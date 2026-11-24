@@ -145,10 +145,11 @@ real orders only.
 
 `powershell -ExecutionPolicy Bypass -File ai\bakeoff\bakeoff.ps1 [-TuneUntil 03:30] [-Until 06:45] [-Limit 60] [-Only qwen3.5-2b]`
 
-Candidates (`bakeoff/candidates.json`, the names of docs/TODO.md A14): Qwen3.5-0.8B, 2B, 4B and 9B
-(fine-tuned on the PC in turn), Gemma 4 E4B (measured untuned until the kit writes Gemma's chat format),
-Qwen3.6-27B (untuned, partly on the processor: use `-Limit`), and the two mixture-of-experts models listed
-as "not on the PC". Each night:
+Candidates (`bakeoff/candidates.json`, the names of docs/TODO.md A14): Qwen3.5-0.8B, 2B, 4B and 9B and
+Gemma 4 E4B (fine-tuned on the PC in turn; each candidate's prompts in its own chat format, picked from its
+model by `finetune/chat_format.py`: Qwen's, or Gemma's for Gemma), Qwen3.6-27B (untuned, partly on the
+processor: use `-Limit`), and the two mixture-of-experts models listed as "not on the PC". A candidate
+whose model the kit has no chat format for is measured plain (the report says so). Each night:
 
 1. stops Ollama and fine-tunes the next candidates with the kit (`finetune/local/run.sh`, the candidate's
    `MODEL_ID`, the PC's 4-bit settings, its own work folder; the notebook carries on from its checkpoints);

@@ -74,6 +74,15 @@ class Selection(unittest.TestCase):
             self.assertIn(label, [c["label"] for c in cands["candidates"]])
         four = next(c for c in cands["candidates"] if c["name"] == "qwen3.5-4b")
         self.assertEqual(four["hf_model"], "unsloth/Qwen3.5-4B")  # the notebook's own MODEL_ID
+        # Every candidate the PC fine-tunes has a chat format in the kit; Gemma 4 E4B is fine-tuned in Gemma's.
+        b = R.BakeOff(tmpdir("bakeoff-formats"), candidates=cands, quiet=True)
+        for c in cands["candidates"]:
+            if c.get("tune"):
+                self.assertIsNotNone(b.chat_format(c), c["name"])
+        gemma = next(c for c in cands["candidates"] if c["name"] == "gemma4-e4b")
+        self.assertTrue(gemma["tune"])
+        self.assertEqual(b.chat_format(gemma), "gemma")
+        self.assertEqual(b.chat_format(four), "qwen")
 
 
 class FakeOllama:
@@ -118,9 +127,9 @@ class WholeRun(unittest.TestCase):
         self.data, self.gold = tiny_data(tmpdir("bakeoff-data"))
         self.gguf = tmpdir("bakeoff-gguf")
         self.cands = {"pc_settings": {"LOAD_IN_4BIT": True}, "candidates": [
-            {"name": "tiny", "label": "Tiny 0.8B", "params_b": 0.8, "hf_model": "x/tiny", "ollama_base": "tiny:plain", "tune": True, "pc": True},
-            {"name": "mid", "label": "Mid 4B", "params_b": 4, "hf_model": "x/mid", "ollama_base": "mid:plain", "tune": True, "pc": True},
-            {"name": "big", "label": "Big 27B", "params_b": 27, "hf_model": "x/big", "ollama_base": "big:plain", "tune": False, "pc": True},
+            {"name": "tiny", "label": "Tiny 0.8B", "params_b": 0.8, "hf_model": "x/Qwen-tiny", "ollama_base": "tiny:plain", "tune": True, "pc": True},
+            {"name": "mid", "label": "Mid 4B", "params_b": 4, "hf_model": "x/Qwen-mid", "ollama_base": "mid:plain", "tune": True, "pc": True},
+            {"name": "big", "label": "Big 27B", "params_b": 27, "hf_model": "x/Qwen-big", "ollama_base": "big:plain", "tune": False, "pc": True},
             {"name": "moe", "label": "MoE", "params_b": 35, "hf_model": "x/moe", "ollama_base": "moe:plain", "tune": False, "pc": False},
         ]}
         self.jobs = {"default_target": 90.0, "jobs": {"support_triage": {}, "rider_command": {}}}
@@ -144,7 +153,7 @@ class WholeRun(unittest.TestCase):
         self.assertEqual(b.model_name(self.cands["candidates"][0]), None)  # waits for its fine-tune
         out = b.tune()
         self.assertEqual(out, {"tiny": "done", "mid": "done", "big": "done"})
-        self.assertEqual([c[1]["MODEL_ID"] for c in self.commands], ["x/tiny", "x/mid"])  # big is measured untuned; moe is not on the PC
+        self.assertEqual([c[1]["MODEL_ID"] for c in self.commands], ["x/Qwen-tiny", "x/Qwen-mid"])  # big is measured untuned; moe is not on the PC
         self.assertEqual(self.commands[0][1]["OUTPUT_NAME"], "bakeoff-tiny")
         self.assertTrue(self.commands[0][1]["LOAD_IN_4BIT"])
         plan = b.install_plan()
@@ -162,6 +171,24 @@ class WholeRun(unittest.TestCase):
         self.assertEqual(res["mid"]["memory_gb"], 3.0)
         self.assertEqual(res["mid"]["tokens_per_s"], 100.0)
         self.assertTrue((self.home / "bakeoff" / "report.md").exists())
+
+    def test_gemma_is_fine_tuned_in_its_own_format_and_an_unknown_model_is_measured_plain(self):
+        self.cands["candidates"] = [
+            {"name": "gem", "label": "Gem 4B", "params_b": 4, "hf_model": "unsloth/gemma-4-E4B-it", "ollama_base": "gem:plain", "tune": True, "pc": True},
+            {"name": "odd", "label": "Odd 3B", "params_b": 3, "hf_model": "x/odd-3b", "ollama_base": "odd:plain", "tune": True, "pc": True},
+            {"name": "forced", "label": "Forced 3B", "params_b": 3, "hf_model": "x/odd-3b-chat", "ollama_base": "forced:plain", "tune": True, "pc": True, "chat_format": "qwen"},
+        ]
+        b = self.bake()
+        self.assertEqual(b.tune(), {"gem": "done", "odd": "done", "forced": "done"})
+        # The notebook gets Gemma's MODEL_ID (it picks Gemma's format from it); the unknown model is not run;
+        # a candidate that names its format passes it on.
+        self.assertEqual([c[1]["MODEL_ID"] for c in self.commands], ["unsloth/gemma-4-E4B-it", "x/odd-3b-chat"])
+        self.assertNotIn("CHAT_FORMAT", self.commands[0][1])
+        self.assertEqual(self.commands[1][1]["CHAT_FORMAT"], "qwen")
+        self.assertEqual(b.tune_result(self.cands["candidates"][0])["chat_format"], "gemma")
+        self.assertIn("no chat format", b.tune_result(self.cands["candidates"][1])["skipped"])
+        self.assertEqual([p.split("\t")[3] for p in b.install_plan()], ["bakeoff-gem", "odd:plain", "bakeoff-forced"])
+        self.assertEqual(b.model_name(self.cands["candidates"][1]), "odd:plain")
 
     def test_a_stopped_measurement_carries_on_without_asking_twice(self):
         b = self.bake()

@@ -239,6 +239,7 @@ words (`OTHER_SCRIPTS` in `lexicon.mjs`) deserve a check by a Tamil and a Kannad
 | `data/manifest.json` | Per feature: counts, language mix, answer schema, production settings; checksums. |
 | `data/samples_for_review.csv` | The 120 phrases for the native speaker. |
 | `score.py` | eval.ts's rules for every feature in Python (and the production figures check). The notebook uses this file as it is. |
+| `chat_format.py` | The chat formats the prompts and answers are written in, picked by the model trained (`MODEL_ID`, or the `CHAT_FORMAT` setting): Qwen's (unchanged) and Gemma 4's, for the bake-off's voice challenger. The notebook uses this file as it is. |
 | `crosscheck_eval.mjs` | Runs the real eval.ts against a stand-in Ollama with thousands of answers and checks that score.py agrees; also with production's own checks of the admin assistant's summaries (`admin.ts` phrase), themes and drafts. |
 | `build_notebook.py` | Makes the notebook from `data/` and `score.py`, and checks it. |
 | `ration_assistant_finetune.ipynb` | The Colab notebook, with the data inside it. |
@@ -396,7 +397,14 @@ the assistant and the admin assistant also per intent.
 
 The notebook trains on the prompt exactly as Ollama writes it for `qwen3.5:4b` with `think: false`:
 Qwen's chat format plus an empty `<think></think>` block. It also checks that this matches the model's own
-chat template. When measuring, it forces answers into each feature's JSON shape, keys in order, with
+chat template. Another model's prompts follow that model's format (`chat_format.py`, picked from `MODEL_ID`):
+for Gemma 4 (the bake-off's `unsloth/gemma-4-E4B-it`) Gemma's turns, a system turn and thinking left off, the
+answer ending with Gemma's end of turn; if the Gemma model's own chat template writes it differently, the
+notebook says so and measures and trains with the model's template instead. `--check` runs the no-GPU cells
+for both: Qwen's prompts exactly as before, Gemma's in its turns. A model in neither family stops at the start
+(`local/run.sh` checks before the long run); set `CHAT_FORMAT` if it uses one of them. Installing a Gemma
+file: `install-tuned-model.mjs ... --base gemma4:e4b` (it copies Gemma's prompt format from Ollama);
+`local/overnight.ps1 -Base gemma4:e4b` does the same. When measuring, it forces answers into each feature's JSON shape, keys in order, with
 lm-format-enforcer, as Ollama's `format` does on the server, and decodes greedily (temperature 0).
 lm-format-enforcer allows only plain ASCII inside strings unless told otherwise; the notebook allows
 Latin, the Indian scripts, Urdu, punctuation and ₹, so Hindi and Telugu answers can be written (Ollama

@@ -68,6 +68,7 @@ def data_blob() -> str:
 
 def cells() -> list[tuple[str, str, dict]]:
     score_src = (HERE / "score.py").read_text(encoding="utf-8")
+    chat_src = (HERE / "chat_format.py").read_text(encoding="utf-8")
     manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
     feats = manifest["features"]
     rows = "\n".join(f"| {f['label']} | {', '.join(f.get('cards') or [f['card']])} | {f['counts']['test']} | {f['counts']['train']} |" for f in feats.values())
@@ -82,6 +83,9 @@ def cells() -> list[tuple[str, str, dict]]:
         | Feature | Card on the AI features page | Test cases | Training examples |
         |---|---|---|---|
         {rows}
+
+        The base-model bake-off (`ai/bakeoff`) runs this same notebook for other models by setting `MODEL_ID`;
+        the prompts follow that model's chat format (Qwen's, or Gemma 4's for the voice challenger: `CHAT_FORMAT`).
 
         Photos (supplier bills, delivery slips and price lists, product photos, photos of lists) are not trained:
         there are no real labelled photos, and those cards keep Gemini or Claude.
@@ -110,6 +114,7 @@ def cells() -> list[tuple[str, str, dict]]:
         code(
             """
             MODEL_ID = "unsloth/Qwen3.5-4B"    # Qwen 3.5 4B (the model behind Ollama's qwen3.5:4b), as Unsloth trains it
+            CHAT_FORMAT = "auto"                # the prompt format: "auto" picks it from MODEL_ID (Qwen or Gemma); or "qwen", "gemma"
             GOOD_ENOUGH_PERCENT = 95.0          # every feature at or above this with the plain model: no fine-tuning needed
             EPOCHS = 1                          # passes over the training examples (1 or 2)
             TRAIN_EXAMPLES = "auto"             # all features together. "auto": 1000 on a free T4 (it trains slowly there), all on faster GPUs; or a number
@@ -255,21 +260,26 @@ def cells() -> list[tuple[str, str, dict]]:
             """,
             tags=["no-gpu"],
         ),
+        md("## 7. Chat formats (the prompt as each model family is served)\nThis cell writes `chat_format.py` from the repository unchanged."),
+        code("%%writefile {WORK}/chat_format.py\n" + chat_src.rstrip("\n"), tags=["writefile-chat"], cellView="form"),
         md("""
-        ## 7. Helpers: the prompt exactly as Ollama builds it, the training mix, the decision
-        RATION's server calls Ollama's `/api/chat` with `think: false`. For Qwen 3.5, Ollama then writes the
-        system and user messages in Qwen's chat format and starts the answer with an empty thinking block.
+        ## 8. Helpers: the prompt exactly as Ollama builds it, the training mix, the decision
+        RATION's server calls Ollama's `/api/chat` with `think: false`. Ollama then writes the system and user
+        messages in the model's chat format: for Qwen 3.5, Qwen's format with an empty thinking block to start
+        the answer; for Gemma 4, Gemma's turns with thinking left off. `CHAT_FORMAT` (or `MODEL_ID`) picks it.
         Training and testing here use exactly that text.
         """),
         code(
             """
-            import hashlib, json, random, time
+            import hashlib, importlib, json, random, time
+            import chat_format
+            importlib.reload(chat_format)
+            CHAT = chat_format.pick(MODEL_ID, CHAT_FORMAT)
+            print(f"Chat format: {CHAT['label']} (for {MODEL_ID})")
 
             def render_prompt(system, user):
-                \"\"\"Ollama's qwen3.5 renderer with think=false (no tools, one system and one user message).\"\"\"
-                return (f"<|im_start|>system\\n{system.strip()}<|im_end|>\\n"
-                        f"<|im_start|>user\\n{user.strip()}<|im_end|>\\n"
-                        f"<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\n")
+                \"\"\"Ollama's renderer for the model with think=false (no tools, one system and one user message).\"\"\"
+                return chat_format.render_prompt(CHAT, system, user)
 
             def load_jsonl(path):
                 with open(path, encoding="utf-8") as f:
@@ -338,7 +348,7 @@ def cells() -> list[tuple[str, str, dict]]:
             tags=["no-gpu"],
         ),
         md("""
-        ## 8. Load the plain Qwen 3.5 4B model
+        ## 9. Load the plain model (Qwen 3.5 4B unless MODEL_ID says otherwise)
         Downloads about 9 GB from Hugging Face (a few minutes).
         """),
         code(
@@ -356,13 +366,15 @@ def cells() -> list[tuple[str, str, dict]]:
                 ) from e
             tok = getattr(processor, "tokenizer", processor)
             if tok.pad_token_id is None:
-                tok.pad_token = "<|endoftext|>"
-            IM_END = tok.convert_tokens_to_ids("<|im_end|>")
-            EOS_IDS = sorted({i for i in [IM_END, tok.eos_token_id] if isinstance(i, int) and i >= 0})
+                tok.pad_token = CHAT["pad"]
+            END_ID = tok.convert_tokens_to_ids(CHAT["end"])   # the end of an answer (Qwen's <|im_end|>, Gemma's end of turn)
+            if not isinstance(END_ID, int) or END_ID < 0 or END_ID == tok.unk_token_id:
+                raise RuntimeError(f"{MODEL_ID} has no {CHAT['end']!r} token: CHAT_FORMAT {CHAT['name']!r} does not fit this model (chat_format.py).")
+            EOS_IDS = sorted({i for i in [END_ID, tok.eos_token_id] if isinstance(i, int) and i >= 0})
             EOS_SET = set(EOS_IDS)
             PAD_ID = tok.pad_token_id
             BF16 = is_bfloat16_supported()
-            print(f"Loaded {MODEL_ID}; bfloat16 on this GPU: {BF16} (a T4 has none, so Unsloth trains Qwen 3.5 in float32 there: slower)")
+            print(f"Loaded {MODEL_ID}; bfloat16 on this GPU: {BF16} (a T4 has none, so Unsloth trains in float32 there: slower)")
 
             # The prompt above must be what the model's own chat template makes with thinking off.
             _c = TEST_CASES[FEATURES[0]][0]
@@ -373,6 +385,17 @@ def cells() -> list[tuple[str, str, dict]]:
                 _hf = f"(no chat template: {e})"
             if _hf == _c["prompt"]:
                 print("Prompt format: identical to the model's chat template with thinking off, and to Ollama's.")
+            elif CHAT["follow_model_template"] and not _hf.startswith("(no chat template"):
+                # A newer release may write its turns differently: train and measure the way the model's own template says.
+                print("Note: this model's own chat template differs from chat_format.py's; measuring and training use the model's template.")
+                print("  chat template ends:", repr(_hf[-160:]))
+                print("  chat_format.py ends:", repr(_c["prompt"][-160:]))
+                def render_prompt(system, user):
+                    return tok.apply_chat_template([{"role": "system", "content": system.strip()}, {"role": "user", "content": user.strip()}],
+                                                   tokenize=False, add_generation_prompt=True, enable_thinking=False)
+                for _f in FEATURES:
+                    for _x in TEST_CASES[_f]:
+                        _x["prompt"] = render_prompt(_x["messages"][0]["content"], _x["messages"][1]["content"])
             else:
                 print("Note: the model's chat template differs from Ollama's prompt in places; this notebook uses Ollama's, as your server does.")
                 print("  chat template ends:", repr(_hf[-160:]))
@@ -380,7 +403,7 @@ def cells() -> list[tuple[str, str, dict]]:
             """
         ),
         md("""
-        ## 9. Measuring: answers in each feature's JSON shape, scored like `eval.ts`
+        ## 10. Measuring: answers in each feature's JSON shape, scored like `eval.ts`
         Ollama's `format` forces the answer into the feature's JSON shape, keys in order; `lm-format-enforcer`
         does the same here. Greedy decoding is temperature 0. Each feature's measurement is saved as soon as it
         is done, so a disconnect loses at most one feature's.
@@ -502,13 +525,13 @@ def cells() -> list[tuple[str, str, dict]]:
             """
         ),
         md("""
-        ## 10. Measure the plain model
+        ## 11. Measure the plain model
         About 45 to 75 minutes on a T4 for all features.
         """),
         code(
             """
             check_batching()
-            BASE = measure("Plain Qwen 3.5 4B", "base")
+            BASE = measure(f"Plain {MODEL_ID.rsplit('/', 1)[-1]}", "base")
             print()
             score.print_table(BASE, None, FEATURE_LABELS)
             for _f in ("assistant", "admin_intents"):
@@ -517,7 +540,7 @@ def cells() -> list[tuple[str, str, dict]]:
                     score.print_intents(BASE[_f])
             """
         ),
-        md("## 11. Stop here if every feature is already good enough"),
+        md("## 12. Stop here if every feature is already good enough"),
         code(
             """
             BELOW = [f for f in FEATURES if BASE[f]["percent"] < GOOD_ENOUGH_PERCENT]
@@ -531,7 +554,7 @@ def cells() -> list[tuple[str, str, dict]]:
             """
         ),
         md("""
-        ## 12. Prepare the training examples (all features together)
+        ## 13. Prepare the training examples (all features together)
         Each example is the prompt above plus the right answer. The model learns only from the answers (the
         prompt part is not graded). `TRAIN_MIX` decides how many examples each feature gets.
         """),
@@ -554,7 +577,7 @@ def cells() -> list[tuple[str, str, dict]]:
             _examples, _skipped = [], {}
             for r in _rows:
                 prompt_ids = tok(render_prompt(r["messages"][0]["content"], r["messages"][1]["content"]), add_special_tokens=False)["input_ids"]
-                answer_ids = tok(r["messages"][2]["content"] + "<|im_end|>", add_special_tokens=False)["input_ids"]
+                answer_ids = tok(chat_format.answer_text(CHAT, r["messages"][2]["content"]), add_special_tokens=False)["input_ids"]
                 ids = prompt_ids + answer_ids
                 if len(ids) > MAX_LENGTH:
                     _skipped[r["feature"]] = _skipped.get(r["feature"], 0) + 1
@@ -580,7 +603,7 @@ def cells() -> list[tuple[str, str, dict]]:
             """
         ),
         md("""
-        ## 13. Add LoRA adapters
+        ## 14. Add LoRA adapters
         Only small adapter layers are trained (about 1% of the model). If an earlier run already finished
         training (saved in Drive), that result is loaded instead.
         """),
@@ -609,7 +632,7 @@ def cells() -> list[tuple[str, str, dict]]:
             """
         ),
         md("""
-        ## 14. Fine-tune
+        ## 15. Fine-tune
         On a free T4 this takes 1.5 to 2.5 hours (the estimate appears after the first steps; it stops at
         `MAX_TRAINING_MINUTES` and keeps what it learned). Progress is saved to Drive every 25 steps; after a
         disconnect, **Run all** continues from the last save.
@@ -682,14 +705,14 @@ def cells() -> list[tuple[str, str, dict]]:
                       + (" (stopped at the time limit; what it learned so far is kept)" if _limit.hit else ""))
             """
         ),
-        md("## 15. Measure the fine-tuned model (same test cases, same settings)"),
+        md("## 16. Measure the fine-tuned model (same test cases, same settings)"),
         code(
             """
             TUNED = measure("Fine-tuned model", "tuned", extra=TRAIN_FP)
             """
         ),
         md("""
-        ## 16. Compare, feature by feature
+        ## 17. Compare, feature by feature
         The file is made only if no feature got worse and the average over the features got better.
         """),
         code(
@@ -715,7 +738,7 @@ def cells() -> list[tuple[str, str, dict]]:
             """
         ),
         md("""
-        ## 17. Make the GGUF file (q4_k_m) for Ollama
+        ## 18. Make the GGUF file (q4_k_m) for Ollama
         Unsloth merges the adapters into the model, builds llama.cpp and converts (15 to 25 minutes).
         """),
         code(
@@ -759,7 +782,7 @@ def cells() -> list[tuple[str, str, dict]]:
             """
         ),
         md("""
-        ## 18. Download the file
+        ## 19. Download the file
         Your browser asks where to save it (about 2.7 GB). If the download stops or never starts, use the copy
         in Google Drive instead (drive.google.com → My Drive → ration_finetune → right-click the file → Download).
         """),
@@ -774,7 +797,7 @@ def cells() -> list[tuple[str, str, dict]]:
                 print(f"The browser download did not start ({e}). Use the copy in Google Drive.")
             """
         ),
-        md("## 19. Summary"),
+        md("## 20. Summary"),
         code(
             """
             score.print_table(BASE, TUNED, FEATURE_LABELS)
@@ -841,6 +864,13 @@ def python_of(cell_source: str) -> str:
     return "\n".join(out)
 
 
+def qwen_prompt(system: str, user: str) -> str:
+    """Ollama's qwen3.5 renderer with think=false, written out here so the check catches any change to Qwen's prompts."""
+    return (f"<|im_start|>system\n{system.strip()}<|im_end|>\n"
+            f"<|im_start|>user\n{user.strip()}<|im_end|>\n"
+            f"<|im_start|>assistant\n<think>\n\n</think>\n\n")
+
+
 def check() -> None:
     def ok(cond, msg):
         if not cond:
@@ -869,24 +899,42 @@ def check() -> None:
     # The score.py cell is score.py exactly.
     wf = next(c for c in code_cells if "writefile" in c["metadata"].get("tags", []))
     ok(python_of("".join(wf["source"])) == (HERE / "score.py").read_text(encoding="utf-8").rstrip("\n"), "the score.py cell differs from score.py")
+    cf = next(c for c in code_cells if "writefile-chat" in c["metadata"].get("tags", []))
+    ok(python_of("".join(cf["source"])) == (HERE / "chat_format.py").read_text(encoding="utf-8").rstrip("\n"), "the chat_format.py cell differs from chat_format.py")
 
     # Run the cells that need no GPU, in order, in a temporary folder.
     with tempfile.TemporaryDirectory() as tmp:
         os.environ["RATION_WORK"] = tmp
-        ns: dict = {"__name__": "__notebook__"}
         sys.path.insert(0, tmp)
         (Path(tmp) / "score.py").write_text(python_of("".join(wf["source"])) + "\n", encoding="utf-8")
-        for c in code_cells:
-            if "no-gpu" in c["metadata"].get("tags", []):
-                exec(compile(python_of("".join(c["source"])), c["id"], "exec"), ns)
+        (Path(tmp) / "chat_format.py").write_text(python_of("".join(cf["source"])) + "\n", encoding="utf-8")
+
+        def run_no_gpu(settings: dict | None) -> dict:
+            """The no-GPU cells in order, as Run all does them, with these settings (as local/run.sh passes them)."""
+            before = os.environ.get("RATION_SETTINGS")
+            os.environ["RATION_SETTINGS"] = json.dumps(settings or {})
+            try:
+                space: dict = {"__name__": "__notebook__"}
+                for c in code_cells:
+                    if "no-gpu" in c["metadata"].get("tags", []):
+                        exec(compile(python_of("".join(c["source"])), c["id"], "exec"), space)
+                return space
+            finally:
+                if before is None:
+                    os.environ.pop("RATION_SETTINGS", None)
+                else:
+                    os.environ["RATION_SETTINGS"] = before
+
+        ns = run_no_gpu(None)
         for name in data_files():
             ok((Path(tmp) / "data" / name).read_bytes() == (DATA / name).read_bytes(), f"{name} inside the notebook differs from data/{name}")
         sc = ns["score"]
         cases = ns["TEST_CASES"]
-        end = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
         lines = []
+        ok(ns["CHAT"]["name"] == "qwen", "the default MODEL_ID is trained in Qwen's format")
         for f, fc in cases.items():
-            ok(all(c["prompt"].startswith("<|im_start|>system\n") and c["prompt"].endswith(end) and "<|im_end|>\n<|im_start|>user\n" in c["prompt"] for c in fc), f"{f}: prompt format")
+            # Qwen's prompts are exactly what Ollama's qwen3.5 renderer writes with think=false (as before chat_format.py).
+            ok(all(c["prompt"] == qwen_prompt(c["messages"][0]["content"], c["messages"][1]["content"]) for c in fc), f"{f}: Qwen prompt format")
             gold = [c for c in fc if c.get("answer") is not None]
             results = [sc.score_answer(c, json.dumps(c["answer"], ensure_ascii=False), ns["SCHEMAS"][f]) for c in gold]
             ok(all(r["passed"] for r in results), f"{f}: gold answers must pass inside the notebook too")
@@ -908,6 +956,14 @@ def check() -> None:
         ok(decide(b, {"a": {"percent": 99.0}, "b": {"percent": 79.5}}, 1.0)["export"], "NOT_WORSE_BY allows a small drop")
         ok(not decide(b, {"a": {"percent": 90.0}, "b": {"percent": 80.0}})["export"], "the same: no export")
         print("no-GPU cells ran: data unpacked and identical to data/, score.py self-test passed; " + "; ".join(lines))
+
+        # The bake-off's Gemma candidate: the same cells with its MODEL_ID write Gemma's format.
+        gem = run_no_gpu({"MODEL_ID": "unsloth/gemma-4-E4B-it"})
+        ok(gem["CHAT"]["name"] == "gemma", "a Gemma MODEL_ID picks Gemma's format")
+        for f, fc in gem["TEST_CASES"].items():
+            ok(all(c["prompt"].startswith("<bos><|turn>system\n") and c["prompt"].endswith("<turn|>\n<|turn>model\n") and "<turn|>\n<|turn>user\n" in c["prompt"]
+                   and "<|im_start|>" not in c["prompt"] for c in fc), f"{f}: Gemma prompt format")
+        print(f"Gemma's format checked on all {sum(len(v) for v in gem['TEST_CASES'].values())} prompts (MODEL_ID unsloth/gemma-4-E4B-it)")
         print(f"training mix on a T4: {t4}; export decision rules checked")
 
         # The JSON-shape enforcer, when it is installed here (pip install lm-format-enforcer==0.11.3).

@@ -30,6 +30,16 @@ fi
 [ -n "${RATION_FT_SETTINGS:-}" ] && SETTINGS="$RATION_FT_SETTINGS"
 [ -n "${RATION_FT_WORK:-}" ] && WORK="$RATION_FT_WORK"
 export RATION_SETTINGS="$SETTINGS" RATION_WORK="$WORK" PYTHONUNBUFFERED=1
+# The prompts follow the trained model's chat format (chat_format.py: Qwen's or Gemma's, from MODEL_ID or
+# CHAT_FORMAT). Checked before the long run, so a model the kit has no format for stops here, not hours later.
+FORMAT="$(cd "$HERE/.." && python -c 'import json, os, chat_format as cf
+s = json.loads(os.environ["RATION_SETTINGS"])
+m = s.get("MODEL_ID", "unsloth/Qwen3.5-4B")
+try:
+    print(cf.pick(m, s.get("CHAT_FORMAT", "auto"))["name"])
+except ValueError as e:
+    print("ERROR " + str(e))')"
+case "$FORMAT" in ERROR*) echo "${FORMAT#ERROR }"; exit 1 ;; esac
 export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"   # less memory lost to fragmentation on a small GPU
 mkdir -p "$WORK" "$FT/runs"
 
@@ -45,6 +55,7 @@ DONE="$FT/runs/.done-$STAMP"
 echo "open('$DONE', 'w').close()" >> "$SCRIPT"
 echo "Run $STAMP: log $LOG"
 echo "Settings: $SETTINGS" | tee "$LOG"
+echo "Chat format: $FORMAT" | tee -a "$LOG"
 nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | tee -a "$LOG"
 set +e
 ( cd "$WORK" && ipython --no-banner --colors=NoColor "$SCRIPT" ) 2>&1 | tee -a "$LOG"

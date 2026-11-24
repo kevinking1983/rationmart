@@ -5,7 +5,9 @@
 # What it does: stops Ollama (it holds the GPU's memory), keeps Windows awake while it runs (not the screen),
 # runs ai/finetune/local/run.sh inside Ubuntu, starts Ollama again, and, if a new model file was made,
 # installs it in Ollama as "ration-assistant" (your AI cards keep using qwen3.5:4b until you switch them).
-param([switch]$Trial, [string]$Distro = "Ubuntu-24.04")
+#   -Base gemma4:e4b   the plain Ollama model whose prompt format the new file copies, when ~/ration-ft/settings.json
+#                      trains another model than Qwen 3.5 4B (its MODEL_ID); the default is qwen3.5:4b
+param([switch]$Trial, [string]$Distro = "Ubuntu-24.04", [string]$Base = "qwen3.5:4b")
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 
@@ -39,7 +41,7 @@ $gguf = "D:\ollama-models\$name-q4_k_m.gguf"
 if ($code -eq 0 -and (Test-Path $gguf) -and ((Get-Item $gguf).LastWriteTime -gt $started)) {
   Write-Host "Installing the new model in Ollama as '$name' (it sends one test request per feature)..." -ForegroundColor Cyan
   Push-Location $repo
-  node scripts\ai\install-tuned-model.mjs $gguf --name $name
+  node scripts\ai\install-tuned-model.mjs $gguf --name $name --base $Base
   Pop-Location
   if ($Trial) { Write-Host "Trial done: everything works. Remove the trial model with: ollama rm ration-assistant-trial" -ForegroundColor Green }
   else { Write-Host "Done. Next: set Local model = ration-assistant on the AI cards it lists (test system first)." -ForegroundColor Green }
