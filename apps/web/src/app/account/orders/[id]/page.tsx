@@ -12,6 +12,7 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { DoorCode } from "@/components/door/DoorCode";
 import { PenaltyNote } from "@/components/door/PenaltyNote";
 import { OrderBill } from "@/components/orders/OrderBill";
+import { RateDelivery } from "@/components/orders/RateDelivery";
 import { Button, Card, Empty, Spinner, formatTime } from "@/components/ui";
 import { b2bApi, ordersApi, queryKeys, supportApi } from "@/lib/api";
 import { useMyDues } from "@/lib/door";
@@ -187,6 +188,7 @@ function OrderDetail() {
         </Card>
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? <DoorCode orderId={o.id} status={o.status} /> : null}
         {o.status === "cancelled" ? <PenaltyNote orderId={o.id} /> : null}
+        {o.status === "delivered" && o.rider_id ? <RateDelivery orderId={o.id} /> : null}
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? (
           <LiveMap orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
         ) : null}

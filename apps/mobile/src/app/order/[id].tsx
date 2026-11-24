@@ -13,6 +13,7 @@ import { DoorCode } from "@/components/orders/DoorCode";
 import { MapOrFallback } from "@/components/orders/MapOrFallback";
 import { OrderBill } from "@/components/orders/OrderBill";
 import { PenaltyNote } from "@/components/orders/PenaltyNote";
+import { RateDelivery } from "@/components/orders/RateDelivery";
 import { RateItem } from "@/components/orders/RateItem";
 import { isActive, STATUS_LABEL, STATUS_STEPS, stepIndex } from "@/components/orders/status";
 import { Button, Screen, Typography } from "@/components/ui";
@@ -285,6 +286,7 @@ export default function OrderScreen() {
 
           {isActive(o.status) && !reviewing ? <DoorCode orderId={o.id} status={o.status} /> : null}
           {o.status === "cancelled" ? <PenaltyNote orderId={o.id} /> : null}
+          {o.status === "delivered" && o.rider_id ? <RateDelivery orderId={o.id} /> : null}
 
           {isActive(o.status) && !reviewing ? (
             <MapOrFallback orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />

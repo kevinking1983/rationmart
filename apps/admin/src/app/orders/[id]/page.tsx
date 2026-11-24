@@ -8,6 +8,7 @@ import { Fragment, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
 import { OrderDoorCard } from "@/components/door";
+import { OrderRetripCard } from "@/components/riders-app";
 import { OrderBillCard } from "@/components/order-bill";
 import { PackerAssistant } from "@/components/packer-assistant";
 import { SubstitutePanel, prefText } from "@/components/substitute";
@@ -179,6 +180,7 @@ export default function AdminOrderPage() {
           </Card>
         ) : null}
         <OrderDoorCard orderId={id} admin={isAdmin(profile)} onChanged={refresh} />
+        <OrderRetripCard orderId={id} canAsk={canAct} />
         <ExtensionOrderPanel order={o} refresh={refresh} />
       </div>
     </div>
