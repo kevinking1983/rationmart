@@ -1,0 +1,7 @@
+# The AI workshop on the PC (ai/README.md): the twin, the analytics store, the workshop, the bake-off's
+# logic. CPU only; the GPU fine-tuning keeps its own packages (ai/finetune/local/setup-ubuntu.sh).
+# Not part of the npm workspace. CI installs the same.
+numpy>=1.26,<3
+pandas>=2.2,<4
+# Parquet files for the analytics store and the twin (without it they are written as .csv.gz).
+pyarrow>=15

@@ -1,0 +1,102 @@
+{
+  "about": "Every role at RATION and each daily moment: what AI serves there today (feature keys from ai_features) and the gaps, with the batch of the AI programme (docs/TODO.md A14) that closes each. AI recommends and serves; people decide (CLAUDE.md). Checked by ai/tests/test_service.py: every feature named here is registered, and every registered feature appears.",
+  "roles": [
+    {
+      "role": "customer",
+      "label": "Customer (household)",
+      "moments": [
+        {"moment": "Opens the app and looks for something", "serves": ["smart_search", "lens_search", "photo_search"], "gaps": ["meaning-based search and a product graph", "personal ranking and home rails"], "batch": ["D"]},
+        {"moment": "Builds the basket", "serves": ["voice_order", "list_to_cart", "photo_reading"], "gaps": ["next-basket suggestions", "'running low' reminders", "recipe and meal baskets"], "batch": ["D", "H", "I"]},
+        {"moment": "Checks out and waits for the order", "serves": ["delivery_time_estimate"], "gaps": ["a per-order delivery time", "proactive delay messages"], "batch": ["E", "K"]},
+        {"moment": "Something went wrong (missing, late, damaged)", "serves": [], "gaps": ["one help assistant across the apps (agents' drafts exist; refunds stay with people)", "complaint-photo checks"], "batch": ["H", "K"]},
+        {"moment": "Comes back next week", "serves": [], "gaps": ["churn and win-back offers (a person approves each campaign)", "lifetime value"], "batch": ["D", "I"]}
+      ]
+    },
+    {
+      "role": "b2b_shop",
+      "label": "B2B shop owner",
+      "moments": [
+        {"moment": "Places the weekly stock order", "serves": ["voice_order", "list_to_cart"], "gaps": ["a suggested order from the shop's own history"], "batch": ["D"]},
+        {"moment": "Asks about a bill or delivery", "serves": [], "gaps": ["the service-layer assistant, later on WhatsApp"], "batch": ["H"]}
+      ]
+    },
+    {
+      "role": "packer",
+      "label": "Packer (dark store)",
+      "moments": [
+        {"moment": "Packs an order", "serves": ["packer_assistant"], "gaps": ["a packing check by camera"], "batch": ["F"]},
+        {"moment": "Puts stock away and finds items", "serves": ["shelf_guide"], "gaps": ["shelf counting by photo"], "batch": ["F"]},
+        {"moment": "Learns the job", "serves": [], "gaps": ["staff coaching from the day's mistakes"], "batch": ["J"]}
+      ]
+    },
+    {
+      "role": "rider",
+      "label": "Rider",
+      "moments": [
+        {"moment": "Picks up and delivers", "serves": ["rider_assistant"], "gaps": ["routing for grouped trips", "accent-tuned speech"], "batch": ["E", "F"]},
+        {"moment": "At the door (cash, no answer)", "serves": ["rider_assistant"], "gaps": [], "batch": []},
+        {"moment": "Plans the shift", "serves": [], "gaps": ["surge prediction and staffing suggestions (a manager sets the roster)"], "batch": ["E"]}
+      ]
+    },
+    {
+      "role": "store_manager",
+      "label": "Store or godown manager",
+      "moments": [
+        {"moment": "Morning: what to order", "serves": ["demand_forecast", "admin_reorder"], "gaps": ["machine-learning and deep forecasts with festivals, salary days and weather (the twin's planted truths show the gain)", "replenishment and transfers between stores", "expiry risk"], "batch": ["B"]},
+        {"moment": "Goods arrive", "serves": ["bill_reader", "admin_documents"], "gaps": ["bill matching", "produce grading at intake"], "batch": ["J", "K"]},
+        {"moment": "During the day: how are we doing", "serves": ["analytics_alerts", "delivery_time_estimate", "admin_assistant"], "gaps": ["shrinkage and fraud signals"], "batch": ["E"]},
+        {"moment": "Near-expiry stock", "serves": ["admin_pricing"], "gaps": ["markdown optimisation", "assortment per store"], "batch": ["B", "C"]}
+      ]
+    },
+    {
+      "role": "support_agent",
+      "label": "Support agent",
+      "moments": [
+        {"moment": "A new ticket arrives", "serves": ["support_triage", "support_translate"], "gaps": [], "batch": []},
+        {"moment": "Picks up a long thread", "serves": ["support_summary"], "gaps": [], "batch": []},
+        {"moment": "Replies", "serves": ["support_reply_draft", "support_translate"], "gaps": ["memory of the customer with consent"], "batch": ["H"]},
+        {"moment": "Decides a refund", "serves": [], "gaps": ["complaint-photo checks as information (refunds stay with people)"], "batch": ["K"]}
+      ]
+    },
+    {
+      "role": "buyer",
+      "label": "Buyer and pricing admin",
+      "moments": [
+        {"moment": "Sets prices", "serves": ["admin_pricing", "price_sensitivity", "market_prices", "price_review"], "gaps": ["cross-price effects", "offer uplift and bundles", "a pricing policy learned in the twin"], "batch": ["C"]},
+        {"moment": "Talks to suppliers", "serves": ["admin_assistant", "admin_documents"], "gaps": ["supplier scorecards from the twin's reliability truths"], "batch": ["B", "J"]},
+        {"moment": "Keeps the catalogue", "serves": ["admin_assistant"], "gaps": ["product descriptions, tags and translations drafted for review"], "batch": ["I"]}
+      ]
+    },
+    {
+      "role": "ops_admin",
+      "label": "Operations admin (control room)",
+      "moments": [
+        {"moment": "Watches the day", "serves": ["analytics_alerts", "delivery_time_estimate", "ask_data", "admin_assistant"], "gaps": ["early warnings per area (the company-health cockpit)"], "batch": ["N"]},
+        {"moment": "Keeps the system safe", "serves": ["login_code_advice"], "gaps": ["account security signals", "incident diagnosis"], "batch": ["K", "L"]}
+      ]
+    },
+    {
+      "role": "owner",
+      "label": "Owner",
+      "moments": [
+        {"moment": "Weekly review", "serves": ["ask_data", "admin_assistant"], "gaps": ["the consultant: weekly board review, scenario planner", "where to open next"], "batch": ["G", "I"]},
+        {"moment": "Decides what AI to trust", "serves": [], "gaps": ["the service scorecard on a Console page (the data is there: admin_ai_scorecard)", "the workshop's champions and drift in the Console"], "batch": ["A", "N"]}
+      ]
+    },
+    {
+      "role": "accountant",
+      "label": "Accountant (CA)",
+      "moments": [
+        {"moment": "Month end", "serves": [], "gaps": ["GST help and odd entries flagged for the CA"], "batch": ["J"]}
+      ]
+    },
+    {
+      "role": "developer",
+      "label": "Developer (building and running RATION)",
+      "moments": [
+        {"moment": "Before an update", "serves": [], "gaps": ["every update run through simulated days in the twin", "persona testers in the twin"], "batch": ["L", "M"]},
+        {"moment": "When something breaks", "serves": [], "gaps": ["incident diagnosis"], "batch": ["L"]}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# One night of the AI workshop (ai/README.md, "Every night"), from Windows. In PowerShell, in D:\r:
+#   powershell -ExecutionPolicy Bypass -File ai\overnight.ps1 [-Until 06:30]
+# Keeps Windows awake, runs ai/overnight.sh inside Ubuntu (WSL). CPU only: Ollama and the AI features
+# keep running. For the base-model bake-off (GPU) use ai\bakeoff\bakeoff.ps1 on another night.
+param([string]$Until = "06:30", [string]$Distro = "Ubuntu-24.04")
+$ErrorActionPreference = "Stop"
+Add-Type -Namespace Ration -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);'
+[void][Ration.Power]::SetThreadExecutionState([uint32]"0x80000001")   # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+$wslDir = (wsl -d $Distro -- wslpath -a "$PSScriptRoot").Trim()
+wsl -d $Distro -- bash -lc "bash '$wslDir/overnight.sh' $Until"
+Write-Host "Done. The morning report is in Ubuntu: ~/ration-ai/reports/ (from Windows: \\wsl$\$Distro\home\<your Ubuntu name>\ration-ai\reports)."
+[void][Ration.Power]::SetThreadExecutionState([uint32]"0x80000000")
