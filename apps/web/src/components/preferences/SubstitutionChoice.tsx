@@ -33,7 +33,7 @@ export function SubstitutionChoice({ title = "If an item runs out" }: { title?: 
           </label>
         ))}
       </div>
-      <p className="mt-3 text-sm font-semibold">Money back for items we could not deliver (paid orders)</p>
+      <p className="mt-3 text-sm font-semibold">Money back on paid orders (missing items, cancellations)</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {(["original", "wallet"] as const).map((r) => (
           <label key={r} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm ${(current.refund_to ?? "original") === r ? "border-primary bg-primary-tint" : "border-border"}`}>

@@ -282,7 +282,7 @@ export default function NewHelpScreen() {
             <View style={styles.options}>
               <OptionCard icon="wallet-outline" title="RATION wallet" subtitle="Instant. Use it on your next order." selected={refundPreference === "wallet"} onPress={() => setRefundTo("wallet")} />
               {online ? (
-                <OptionCard icon="card-outline" title="Original payment method" subtitle="Back to the card, UPI or bank you paid with in 5 to 7 working days." selected={refundPreference === "original"} onPress={() => setRefundTo("original")} />
+                <OptionCard icon="card-outline" title="Original payment method" subtitle={`Back to the card, UPI or bank you paid with in 5 to 7 working days.${o.wallet_paid ? " Anything more than you paid that way goes back to your RATION wallet, where it came from." : ""}`} selected={refundPreference === "original"} onPress={() => setRefundTo("original")} />
               ) : null}
               <OptionCard icon="pricetag-outline" title="A coupon" subtitle="A code worth the refund for one order in the next 90 days, at any store, with no minimum order." selected={refundPreference === "coupon"} onPress={() => setRefundTo("coupon")} />
               {!online ? (

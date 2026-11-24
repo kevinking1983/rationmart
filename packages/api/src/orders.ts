@@ -1,5 +1,6 @@
 import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared";
 
+import { refundSplitText } from "./bill";
 import { sessionUserId, type Client } from "./client";
 import { errorMessage } from "./errors";
 import { timeLabel } from "./storeControl";
@@ -202,10 +203,21 @@ export interface OrderAdjustment {
   item_name: string;
   amount: number;
   destination: "original" | "wallet";
+  /**
+   * To the original payment: the part of amount that went back to the RATION wallet because it
+   * came from there (the refund was bigger than what the online payment still held, 0093).
+   */
+  to_wallet?: number;
   /** "₹80 refunded: Amul Butter was out of stock" */
   note: string;
   created_at: string;
 }
+
+/** Where a short pick's money went, in one line: "To your RATION wallet.", or both parts when it split (0093). */
+export const adjustmentWhere = (a: Pick<OrderAdjustment, "amount" | "destination" | "to_wallet">, method: PaymentMethod | null | undefined): string =>
+  a.destination === "wallet" ? "To your RATION wallet."
+    : a.to_wallet && a.to_wallet > 0 ? `${refundSplitText(a.amount - a.to_wallet, method, a.to_wallet)}.`
+      : "To your original payment.";
 
 export class OrderError extends Error {
   constructor(
@@ -270,7 +282,7 @@ export const createOrdersApi = (client: Client) => ({
   /** Money given back on the order without a ticket: short picks and cheaper replacements. */
   adjustments: async (orderId: string): Promise<OrderAdjustment[]> => {
     const { data, error } = await (client as unknown as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { order: (c: string) => PromiseLike<{ data: unknown; error: unknown }> } } } })
-      .from("order_adjustments").select("id, kind, item_name, amount, destination, note, created_at").eq("order_id", orderId).order("created_at");
+      .from("order_adjustments").select("id, kind, item_name, amount, destination, to_wallet, note, created_at").eq("order_id", orderId).order("created_at");
     if (error) throw error;
     return (data ?? []) as OrderAdjustment[];
   },

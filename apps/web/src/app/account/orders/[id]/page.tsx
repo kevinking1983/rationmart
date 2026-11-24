@@ -1,6 +1,6 @@
 "use client";
 
-import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, amountDue, describeOrderError, formatSlot, isActiveStatus, settlePayment, stepIndex } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, STATUS_LABEL, STATUS_STEPS, TICKET_STATUS_CUSTOMER, adjustmentWhere, amountDue, describeOrderError, formatSlot, isActiveStatus, settlePayment, stepIndex } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -128,7 +128,7 @@ function OrderDetail() {
         {adjustments.data?.length ? (
           <div className="space-y-1 rounded-xl bg-success-tint p-3 text-sm">
             {adjustments.data.map((a) => (
-              <p key={a.id}><b className="text-success">{a.note}</b> <span className="text-muted">{a.destination === "wallet" ? "To your RATION wallet." : "To your original payment."}</span></p>
+              <p key={a.id}><b className="text-success">{a.note}</b> <span className="text-muted">{adjustmentWhere(a, o.payment_method)}</span></p>
             ))}
           </div>
         ) : null}

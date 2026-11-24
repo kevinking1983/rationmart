@@ -116,6 +116,11 @@ export interface SupportRefund {
   reference: string | null;
   approved_by: string | null;
   created_at: string;
+  /**
+   * To the original payment: the part of amount that went back to the RATION wallet because it
+   * came from there (more than the online payment still held, 0093).
+   */
+  to_wallet?: number;
 }
 
 /** What an approval is for: a refund, or a request from a ticket (0052). */
@@ -293,7 +298,7 @@ export const createSupportApi = (client: Client) => ({
     const [t, m, r] = await Promise.all([
       client.from("support_tickets").select(TICKET_COLUMNS).eq("id", id).maybeSingle(),
       client.from("support_messages").select("id, ticket_id, author_id, author_kind, body, internal, attachments, created_at").eq("ticket_id", id).order("created_at"),
-      client.from("support_refunds").select("id, ticket_id, amount, destination, items, reference, approved_by, created_at").eq("ticket_id", id).order("created_at"),
+      client.from("support_refunds").select("id, ticket_id, amount, destination, items, reference, approved_by, created_at, to_wallet").eq("ticket_id", id).order("created_at"),
     ]);
     if (t.error) throw t.error;
     if (m.error) throw m.error;
@@ -355,7 +360,7 @@ export const createSupportDeskApi = (client: Client) => ({
       client.from("support_tickets").select(`${TICKET_COLUMNS}, profiles!support_tickets_user_id_fkey(full_name, phone, wallet_balance)`).eq("id", id).maybeSingle(),
       client.from("support_messages").select("id, ticket_id, author_id, author_kind, body, internal, attachments, created_at").eq("ticket_id", id).order("created_at"),
       client.from("support_ticket_items").select("order_item_id, quantity").eq("ticket_id", id),
-      client.from("support_refunds").select("id, ticket_id, amount, destination, items, reference, approved_by, created_at").eq("ticket_id", id).order("created_at"),
+      client.from("support_refunds").select("id, ticket_id, amount, destination, items, reference, approved_by, created_at, to_wallet").eq("ticket_id", id).order("created_at"),
       client.from("support_approvals").select("*").eq("ticket_id", id).order("created_at"),
       client.from("support_actions").select("id, actor_id, kind, details, created_at").eq("ticket_id", id).order("created_at"),
       client.from("support_order_edits").select("*").eq("ticket_id", id).order("created_at"),
@@ -499,10 +504,12 @@ export const createSupportDeskApi = (client: Client) => ({
 
   /**
    * Change stock at the ticket's location (the assigned agent, or an admin). force: go below what
-   * open orders hold; without it that is refused with STOCK_BELOW_RESERVED. Returns the new stock.
+   * open orders hold; without it that is refused with STOCK_BELOW_RESERVED. Returns the new stock
+   * (a refused cold delivery: the stock as it was).
    */
   stockChange: async (ticketId: string, input: StockChangeInput): Promise<number> => {
-    const { data, error } = await client.rpc("support_stock_change", {
+    // p_arrived_cold (0093) is newer than the generated types.
+    const { data, error } = await (client as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> }).rpc("support_stock_change", {
       p_ticket_id: ticketId,
       p_product_id: input.product_id,
       p_kind: input.kind,
@@ -512,6 +519,7 @@ export const createSupportDeskApi = (client: Client) => ({
       p_unit_cost: input.unit_cost ?? undefined,
       p_to_store: input.to_store ?? undefined,
       p_force: input.force ?? false,
+      p_arrived_cold: input.arrived_cold ?? undefined,
     });
     if (error) throw error;
     return data as number;
@@ -596,6 +604,11 @@ export interface StockChangeInput {
   unit_cost?: number | null;
   to_store?: string | null;
   force?: boolean;
+  /**
+   * Goods in of a chilled or frozen product: did it arrive cold (0093)? Required for those (else
+   * ARRIVED_COLD_ASK); false refuses the stock (nothing enters) and the ticket notes why.
+   */
+  arrived_cold?: boolean | null;
 }
 
 export interface AgentSettings {

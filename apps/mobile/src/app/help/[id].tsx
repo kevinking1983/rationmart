@@ -23,7 +23,8 @@ import {
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
-import { formatInr } from "@ration/shared";
+import { refundMethodText, refundSplitText } from "@ration/api";
+import { formatInr, type PaymentMethod } from "@ration/shared";
 import { goBack } from "@/lib/nav";
 
 /** New messages arrive over realtime; status and refunds (not published) are polled. */
@@ -31,9 +32,12 @@ const POLL_MS = 15_000;
 
 const stamp = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-const refundLine = (r: SupportRefund) =>
+const refundLine = (r: SupportRefund, method: PaymentMethod | null | undefined) =>
   r.destination === "wallet"
     ? "to your RATION wallet"
+    : r.destination === "original" && r.to_wallet
+      // More than the online payment still held: the rest went back to the wallet it came from (0093).
+      ? `${refundSplitText(r.amount - r.to_wallet, method, r.to_wallet)}${r.amount > r.to_wallet ? ` (the ${refundMethodText(method)} part in 5 to 7 working days)` : ""}`
     : r.destination === "original"
       ? "to your original payment method (5 to 7 working days)"
       : r.destination === "coupon"
@@ -223,7 +227,7 @@ export default function HelpRequestScreen() {
                     <View key={r.id} style={styles.refund}>
                       <Ionicons name="checkmark-circle" size={18} color={colors.success} />
                       <Typography variant="label" style={{ flex: 1 }}>
-                        <Typography variant="label" weight="bold">{formatInr(r.amount)}</Typography> refunded {refundLine(r)} · {stamp(r.created_at)}
+                        <Typography variant="label" weight="bold">{formatInr(r.amount)}</Typography> refunded{r.destination === "original" && r.to_wallet ? ":" : ""} {refundLine(r, order.data?.payment_method)} · {stamp(r.created_at)}
                       </Typography>
                     </View>
                   ))}

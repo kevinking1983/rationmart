@@ -255,6 +255,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/aia.sql
       - name: Two-step login for people who log in by phone only (0092; the authenticator entry's hidden name, admins and the accountant only)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/two-step-name.sql
+      - name: Refunds go back whole where the customer chose, a failed delivery after a missing item, and "arrived cold?" on a help ticket (0093)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/money2.sql
       - name: Website build (0095; the app download setting and its clicks, when a paused shop is back, Console alerts that ring)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/web2.sql
 
