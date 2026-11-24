@@ -14,7 +14,8 @@ type Env = { get(k: string): string | undefined };
 export interface CheckoutOrder {
   id: string;
   order_number: string;
-  total: number;
+  /** Paise to pay online: the total, or the rest after the RATION wallet's part (0089). */
+  amount: number;
 }
 
 const attach = async (db: ReturnType<typeof adminClient>, orderId: string, providerOrderId: string, provider: Gateway) => {
@@ -44,7 +45,7 @@ export const startCheckout = async (
     const cfg = cashfreeConfigFromEnv(env);
     const cf = await createCashfreeOrder(cfg, {
       orderId: cashfreeOrderId(order.order_number),
-      amountPaise: order.total,
+      amountPaise: order.amount,
       customerId: user.id,
       phone: await phoneFor(db, user),
       methods: paymentMethodsFor(method),
@@ -58,12 +59,12 @@ export const startCheckout = async (
       payment_session_id: cf.payment_session_id,
       mode: cfg.env,
       hosted_url: cfg.hostedUrl,
-      amount: order.total,
+      amount: order.amount,
       order_number: order.order_number,
     };
   }
   const cfg = razorpayConfigFromEnv(env);
-  const rzp = await createRazorpayOrder(cfg, { amountPaise: order.total, receipt: order.order_number, notes: { order_id: order.id, user_id: user.id } });
+  const rzp = await createRazorpayOrder(cfg, { amountPaise: order.amount, receipt: order.order_number, notes: { order_id: order.id, user_id: user.id } });
   await attach(db, order.id, rzp.id, "razorpay");
   return {
     provider: "razorpay",

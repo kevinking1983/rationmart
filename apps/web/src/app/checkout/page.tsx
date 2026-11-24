@@ -1,6 +1,6 @@
 "use client";
 
-import { GSTIN_PATTERN, OrderError, codBlockedText, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, type PlaceOrderResult } from "@ration/api";
+import { GSTIN_PATTERN, OrderError, codBlockedText, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,8 +22,8 @@ import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
-/** UPI first; cards and netbanking under "More ways to pay". */
-type PayChoice = "upi" | "card" | "netbanking" | "cod" | "ration_wallet";
+/** UPI first; cards and netbanking under "More ways to pay". The RATION wallet is a switch on top (0089). */
+type PayChoice = "upi" | "card" | "netbanking" | "cod";
 const ONLINE: PayChoice[] = ["upi", "card", "netbanking"];
 const TIPS = [0, 1000, 2000, 3000];
 const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -55,8 +55,10 @@ export default function CheckoutPage() {
   // The assistant may have opened checkout with the method the customer said; they still choose and pay.
   const [chosenPay, setPay] = useState<PayChoice | null>(() => {
     const asked = useCart.getState().prefillPay;
-    return asked === "online" ? "upi" : asked;
+    return asked === "online" ? "upi" : asked === "ration_wallet" ? null : asked;
   });
+  // The RATION wallet pays what it can (on unless the customer turns it off); the rest by the method chosen below.
+  const [walletOff, setWalletOff] = useState(false);
   const [moreWays, setMoreWays] = useState(false);
   useEffect(() => {
     if (useCart.getState().prefillPay) useCart.getState().setPrefillPay(null);
@@ -123,23 +125,27 @@ export default function CheckoutPage() {
   // Console > Settings > Payment options (0087): which online methods and whether cash on delivery is offered.
   const methodOn = (m: PayChoice) => (ONLINE.includes(m) ? onlineOk && (b2b || paymentOptions.methods.includes(m as "upi" | "card" | "netbanking")) : m === "cod" ? b2b || paymentOptions.cod : true);
   const firstOnline: PayChoice = (paymentOptions.methods[0] as PayChoice | undefined) ?? "upi";
-  const fallback: PayChoice = b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : "ration_wallet";
-  const picked: PayChoice = chosenPay && methodOn(chosenPay) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : fallback;
+  const fallback: PayChoice | null = b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : null;
+  const picked: PayChoice | null = chosenPay && methodOn(chosenPay) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : fallback;
   // Open dues turn cash on delivery off (0073): online instead, where it is offered.
   const dues = useMyDues();
   const codOff = !!dues.data?.cod_blocked;
-  const pay: PayChoice = picked === "cod" && codOff && onlineOk ? firstOnline : picked;
-  const online = ONLINE.includes(pay);
+  const pay: PayChoice | null = picked === "cod" && codOff && onlineOk ? firstOnline : picked;
+  // Wallet first (not for B2B orders, which are paid after the shop confirms them).
+  const walletUsable = !b2b && wallet > 0;
+  const split = walletSplit(payable, wallet, walletUsable && !walletOff);
+  const method: PaymentMethod | null = split.covers ? "ration_wallet" : pay;
+  const online = !split.covers && pay !== null && ONLINE.includes(pay);
 
   const place = useMutation({
     mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
       if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
-      const method: PaymentMethod = pay;
+      if (!method) throw new Error("Choose how to pay.");
       // Place order pressed: the Usage report's "started checkout" step.
       analytics.track({ event: "checkout_started", section, store_id: store.id, quantity: lines.length });
       const result: PlaceOrderResult = await ordersApi.place(
-        { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note: note.trim() || null, expected_total: payable, slot_start: twoDay ? slot : null, section },
+        { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note: note.trim() || null, expected_total: payable, slot_start: twoDay ? slot : null, section, use_wallet: split.wallet > 0 && !split.covers },
         key.current,
       );
       if (result.checkout) {
@@ -148,7 +154,8 @@ export default function CheckoutPage() {
         // the order page shows its payment state (audit X-H3).
         const sheet = await openCheckout(result.order_id, result.checkout);
         const outcome = await settlePayment(ordersApi, result.order_id, sheet);
-        if (outcome === "failed") throw new PaymentFailedError();
+        // The order closed: a wallet part went back to the wallet with it.
+        if (outcome === "failed") throw new PaymentFailedError(result.wallet_paid ?? 0);
         return { orderId: result.order_id, paid: outcome === "paid" };
       }
       return { orderId: result.order_id, paid: true };
@@ -165,7 +172,9 @@ export default function CheckoutPage() {
     onError: (e) => {
       // A payment that failed has its own code, so the Usage report can count failed payments.
       analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof PaymentFailedError ? "PAYMENT_FAILED" : e instanceof OrderError ? e.code : "other" } });
-      setError(e instanceof PaymentFailedError ? PAYMENT_FAILED_MESSAGE : describeOrderError(e));
+      setError(e instanceof PaymentFailedError ? e.message || PAYMENT_FAILED_MESSAGE : describeOrderError(e));
+      // A wallet part taken and given back, or a balance that changed: show the wallet as it is now.
+      if (walletUsable) void useAuth.getState().refreshProfile();
       // Paused while riders are busy (0081): show it on the store too, which then looks again each minute.
       if (ridersPaused(e)) void useLocation.getState().refreshStore();
       const total = priceChangedTotal(e);
@@ -271,13 +280,27 @@ export default function CheckoutPage() {
             <p className="mt-2 rounded-lg bg-danger-tint p-2 text-sm text-danger">{codBlockedText(dues.data)} <Link href="/account/dues" className="font-semibold text-primary">Pay dues</Link></p>
           ) : null}
           <div className="mt-2 space-y-2">
+            {walletUsable ? (
+              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${walletOff ? "border-border" : "border-primary bg-primary-tint"}`}>
+                <input type="checkbox" checked={!walletOff} onChange={(e) => setWalletOff(!e.target.checked)} className="accent-primary" />
+                <span>
+                  <span className="block text-sm font-semibold">Use RATION wallet</span>
+                  <span className="block text-xs text-muted">
+                    {walletOff ? `Balance ${formatInr(wallet)}`
+                      : split.covers ? `${formatInr(split.wallet)} from your balance of ${formatInr(wallet)}: pays the whole order`
+                      : `${formatInr(split.wallet)} from your wallet · pay the other ${formatInr(split.rest)} below`}
+                  </span>
+                </span>
+              </label>
+            ) : null}
+            {split.covers ? null : <>
+            {split.wallet > 0 ? <p className="px-1 text-xs font-semibold text-muted">Pay the other {formatInr(split.rest)} with</p> : null}
             {((b2b ? [
               ["cod", "Pay on delivery", "Cash or UPI when the order arrives", true],
               ...(onlineOk ? [["upi", "Pay online after the shop confirms", "We will ask you to pay once your order is confirmed", true]] : []),
             ] : [
               ...(methodOn("upi") ? [["upi", "UPI", "Google Pay, PhonePe, Paytm, BHIM or any UPI app", true]] : []),
-              ...(methodOn("cod") ? [["cod", "Cash on delivery", "Pay the delivery partner when your order arrives", true]] : []),
-              ["ration_wallet", "RATION wallet", `Balance ${formatInr(wallet)}${wallet < payable ? " · not enough for this order" : ""}`, wallet >= payable],
+              ...(methodOn("cod") ? [["cod", "Cash on delivery", split.wallet > 0 ? `Pay the delivery partner ${formatInr(split.rest)} when your order arrives` : "Pay the delivery partner when your order arrives", true]] : []),
             ]) as [PayChoice, string, string, boolean][]).filter(([v]) => !(v === "cod" && codOff)).map(([v, t, sub, ok]) => (
               <PayOption key={v} value={v} title={t} subtitle={sub} ok={ok} checked={pay === v} onChoose={setPay} />
             ))}
@@ -292,6 +315,8 @@ export default function CheckoutPage() {
                 <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => setMoreWays(true)}>More ways to pay</button>
               )
             ) : null}
+            {!split.covers && pay === null ? <p className="text-sm text-danger">{split.wallet > 0 ? "Your wallet does not cover this order, and no other way to pay is on right now." : "No way to pay is on right now. Please try again later."}</p> : null}
+            </>}
           </div>
         </Card>
 
@@ -333,9 +358,12 @@ export default function CheckoutPage() {
           {sectionStatus && !sectionStatus.has_access ? (
             <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>
           ) : (
-            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot) || b2bBlocked || !!closedNotice(store) || (pay === "cod" && codOff)} onClick={() => { setError(null); place.mutate(); }}>
-              {b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"} · {formatInr(payable)}
+            <>
+            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot) || b2bBlocked || !!closedNotice(store) || method === null || (!split.covers && pay === "cod" && codOff)} onClick={() => { setError(null); place.mutate(); }}>
+              {b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"} · {formatInr(split.covers ? payable : split.rest)}
             </Button>
+            {split.wallet > 0 ? <p className="mt-2 text-center text-xs text-muted">{split.covers ? `Paid from your RATION wallet` : `+ ${formatInr(split.wallet)} from your RATION wallet`}</p> : null}
+            </>
           )}
           {!addressId ? <p className="mt-2 text-center text-xs text-muted">Add a delivery address to continue.</p> : null}
         </Card>

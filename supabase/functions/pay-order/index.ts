@@ -4,6 +4,8 @@
  * an accepted photo-order bill, or a checkout the customer left before paying. Returns the same
  * checkout parameters as place-order; the website or app then calls verify-payment as usual.
  *
+ * The amount is what is still due (order_amount_due): the total, less a RATION wallet part (0089).
+ *
  * Cashfree: an order whose Cashfree checkout is still open gets the same checkout again (another
  * UPI app or a card on the same Cashfree order, which takes one payment only), so trying again
  * never charges twice. A Cashfree order that was paid meanwhile is recorded instead.
@@ -13,6 +15,7 @@ import { startCheckout } from "../_shared/checkout.ts";
 import { chosenGateway, readPaymentSettings } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { type Db, settleCashfreeOrder } from "../_shared/payments.ts";
+import { sameAmount } from "../_shared/split.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
 
 Deno.serve(async (req) => {
@@ -41,7 +44,12 @@ Deno.serve(async (req) => {
     // Online payment switched off in the Console (0087): the order waits to be paid on delivery.
     const gateway = (await readPaymentSettings(db)).online_on ? chosenGateway(Deno.env) : null;
     if (!gateway) throw new HttpError(400, "PAYMENT_UNAVAILABLE", "Online payment is not set up yet");
-    const answer = { order_id: order.id, order_number: order.order_number, status: order.status, total: order.total };
+    // What is still due: the total, less what the RATION wallet paid of it (0089).
+    const { data: dueData, error: dueError } = await db.rpc("order_amount_due", { p_order_id: order.id });
+    if (dueError) throw new Error(dueError.message);
+    const due = Number(dueData ?? order.total);
+    if (!(due > 0)) throw new HttpError(400, "NOT_AWAITING_PAYMENT");
+    const answer = { order_id: order.id, order_number: order.order_number, status: order.status, total: order.total, to_pay: due };
 
     if (open.provider === "cashfree" && open.provider_order_id && gateway === "cashfree") {
       const cfg = cashfreeConfigFromEnv(Deno.env);
@@ -50,7 +58,7 @@ Deno.serve(async (req) => {
         await settleCashfreeOrder(db as unknown as Db, cfg, order.id, open.provider_order_id);
         return json({ ...answer, status: "placed", checkout: null });
       }
-      if (cf.order_status === "ACTIVE" && Math.round(cf.order_amount * 100) === order.total && cf.payment_session_id) {
+      if (cf.order_status === "ACTIVE" && sameAmount(cf.order_amount, due) && cf.payment_session_id) {
         return json({
           ...answer,
           checkout: {
@@ -59,7 +67,7 @@ Deno.serve(async (req) => {
             payment_session_id: cf.payment_session_id,
             mode: cfg.env,
             hosted_url: cfg.hostedUrl,
-            amount: order.total,
+            amount: due,
             order_number: order.order_number,
           },
         });
@@ -68,7 +76,7 @@ Deno.serve(async (req) => {
       await terminateCashfreeOrder(cfg, open.provider_order_id);
     }
 
-    const checkout = await startCheckout(db, Deno.env, gateway, { id: order.id, order_number: order.order_number, total: order.total }, user, order.payment_method);
+    const checkout = await startCheckout(db, Deno.env, gateway, { id: order.id, order_number: order.order_number, amount: due }, user, order.payment_method);
     return json({ ...answer, checkout });
   } catch (e) {
     return errorResponse(e);

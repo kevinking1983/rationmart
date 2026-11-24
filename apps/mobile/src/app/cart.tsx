@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BasketSuggestions } from "@/components/cart/BasketSuggestions";
@@ -28,11 +28,11 @@ import { askLogin } from "@/lib/login";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { OrderError, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel } from "@ration/api";
+import { OrderError, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
-/** UPI first; cards and netbanking under "More ways to pay". */
-type PayChoice = "upi" | "card" | "netbanking" | "cod" | "ration_wallet";
+/** UPI first; cards and netbanking under "More ways to pay". The RATION wallet is a switch on top (0089). */
+type PayChoice = "upi" | "card" | "netbanking" | "cod";
 const ONLINE: PayChoice[] = ["upi", "card", "netbanking"];
 const TIPS = [0, 1000, 2000, 3000];
 
@@ -66,8 +66,10 @@ export default function CartScreen() {
   const onlineOk = paymentOptions.online;
   const [askedPay, setPay] = useState<PayChoice | null>(() => {
     const asked = useCart.getState().prefillPay;
-    return asked === "online" ? "upi" : asked;
+    return asked === "online" ? "upi" : asked === "ration_wallet" ? null : asked;
   });
+  // The RATION wallet pays what it can (on unless the customer turns it off); the rest by the method chosen below.
+  const [walletOff, setWalletOff] = useState(false);
   const [moreWays, setMoreWays] = useState(false);
   useEffect(() => {
     if (useCart.getState().prefillPay) useCart.getState().setPrefillPay(null);
@@ -121,15 +123,17 @@ export default function CartScreen() {
   // Console > Settings > Payment options (0087): which online methods and whether cash on delivery is offered.
   const methodOn = (m: PayChoice) => (ONLINE.includes(m) ? onlineOk && (b2b || paymentOptions.methods.includes(m as "upi" | "card" | "netbanking")) : m === "cod" ? b2b || paymentOptions.cod : true);
   const firstOnline: PayChoice = (paymentOptions.methods[0] as PayChoice | undefined) ?? "upi";
-  const otherwise: PayChoice = b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : "ration_wallet";
-  const chosenPay: PayChoice = askedPay && methodOn(askedPay) && (!b2b || askedPay === "upi" || askedPay === "cod") ? askedPay : otherwise;
-  // The wallet cannot pay a total above its balance: then it is pay on delivery (or online when that is off).
-  const fallback: PayChoice = chosenPay === "ration_wallet" && walletBalance < payable ? (methodOn("cod") ? "cod" : firstOnline) : chosenPay;
+  const otherwise: PayChoice | null = b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : null;
+  const chosenPay: PayChoice | null = askedPay && methodOn(askedPay) && (!b2b || askedPay === "upi" || askedPay === "cod") ? askedPay : otherwise;
   // Open dues turn cash on delivery off (0073): online instead, where it is offered.
   const dues = useMyDues();
   const codOff = !!dues.data?.cod_blocked;
-  const pay: PayChoice = fallback === "cod" && codOff && onlineOk ? firstOnline : fallback;
-  const online = ONLINE.includes(pay);
+  const pay: PayChoice | null = chosenPay === "cod" && codOff && onlineOk ? firstOnline : chosenPay;
+  // Wallet first (not for B2B orders, which are paid after the shop confirms them).
+  const walletUsable = !b2b && !guest && walletBalance > 0;
+  const split = walletSplit(payable, walletBalance, walletUsable && !walletOff);
+  const method: PaymentMethod | null = split.covers ? "ration_wallet" : pay;
+  const online = !split.covers && pay !== null && ONLINE.includes(pay);
   const addressId = location?.addressId ?? null;
   const serviceable = status === "ready" && !!store;
   const belowMinimum = store ? bill.subtotal < store.min_order_amount : false;
@@ -138,7 +142,7 @@ export default function CartScreen() {
     mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
       if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
-      const method: PaymentMethod = pay;
+      if (!method) throw new Error("Choose how to pay.");
       // Place order pressed: the Usage report's "started checkout" step.
       analytics.track({ event: "checkout_started", section, store_id: store.id, quantity: lines.length });
       const result: PlaceOrderResult = await ordersApi.place(
@@ -153,6 +157,7 @@ export default function CartScreen() {
           expected_total: payable,
           slot_start: twoDay ? slot : null,
           section,
+          use_wallet: split.wallet > 0 && !split.covers,
         },
         idempotencyKey.current,
       );
@@ -161,7 +166,8 @@ export default function CartScreen() {
         // cart stays for another try. Not sure yet: never place it again from here; the order page
         // shows its payment state (and "Pay now" if it really is unpaid).
         const outcome = await settlePayment(ordersApi, result.order_id, await openCheckout(result.checkout));
-        if (outcome === "failed") throw new PaymentFailedError();
+        // The order closed: a wallet part went back to the wallet with it.
+        if (outcome === "failed") throw new PaymentFailedError(result.wallet_paid ?? 0);
         return { orderId: result.order_id, paid: outcome === "paid" };
       }
       return { orderId: result.order_id, paid: true };
@@ -181,7 +187,9 @@ export default function CartScreen() {
     onError: (e) => {
       // A payment that failed has its own code, so the Usage report can count failed payments.
       analytics.track({ event: "checkout_error", section, store_id: store?.id ?? null, payload: { code: e instanceof PaymentFailedError ? "PAYMENT_FAILED" : e instanceof OrderError ? e.code : "other" } });
-      const message = e instanceof PaymentFailedError ? PAYMENT_FAILED_MESSAGE : coerceOrderError(e);
+      const message = e instanceof PaymentFailedError ? e.message || PAYMENT_FAILED_MESSAGE : coerceOrderError(e);
+      // A wallet part taken and given back, or a balance that changed: show the wallet as it is now.
+      if (walletUsable) void useAuth.getState().refreshProfile();
       setError(message);
       // Paused while riders are busy (0081): show it on the store too, which then looks again each minute.
       if (ridersPaused(e)) void useLocation.getState().refreshStore();
@@ -221,14 +229,16 @@ export default function CartScreen() {
           ? "Choose a delivery slot."
           : sectionStatus?.has_access === false
             ? "This section is invite-only for now."
-            : pay === "cod" && codOff
+            : !split.covers && pay === null
+              ? (split.wallet > 0 ? "Your wallet does not cover this order, and no other way to pay is on right now." : "No way to pay is on right now. Please try again later.")
+            : !split.covers && pay === "cod" && codOff
               ? "Cash on delivery is off until your dues are paid."
             : b2b && !guest && !business.data?.gstin
               ? "Add your business name and GSTIN above."
               : b2bBlocked
                 ? (bill.coupon_error ?? "This order cannot be sent yet.")
                 : null;
-  const canPlace = !blockReason && lines.length > 0 && !!addressId && !place.isPending && (pay !== "ration_wallet" || walletBalance >= payable);
+  const canPlace = !blockReason && lines.length > 0 && !!addressId && !place.isPending && method !== null;
 
   const confirmPlace = () => {
     if (guest) {
@@ -387,27 +397,38 @@ export default function CartScreen() {
           </View>
         ) : (
           <View style={styles.options}>
-            {methodOn("upi") ? <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
-            {codOff || !methodOn("cod") ? null : <OptionCard icon="cash-outline" title="Cash on delivery" subtitle="Pay the delivery partner when your order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
-            {guest ? null : <OptionCard
-              icon="wallet-outline"
-              title="RATION wallet"
-              subtitle={`Balance ${formatInr(walletBalance)}${walletBalance < payable ? " · not enough for this order" : ""}`}
-              selected={pay === "ration_wallet"}
-              disabled={walletBalance < payable}
-              onPress={() => setPay("ration_wallet")}
-            />}
-            {methodOn("card") || methodOn("netbanking") ? (
-              moreWays || pay === "card" || pay === "netbanking" ? (
-                <>
-                  <Typography variant="caption" tone="muted">More ways to pay</Typography>
-                  {methodOn("card") ? <OptionCard icon="card-outline" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" selected={pay === "card"} onPress={() => setPay("card")} /> : null}
-                  {methodOn("netbanking") ? <OptionCard icon="business-outline" title="Netbanking" subtitle="All major banks" selected={pay === "netbanking"} onPress={() => setPay("netbanking")} /> : null}
-                </>
-              ) : (
-                <Button title="More ways to pay" variant="ghost" onPress={() => setMoreWays(true)} />
-              )
+            {walletUsable ? (
+              <OptionCard
+                icon="wallet-outline"
+                title="Use RATION wallet"
+                subtitle={
+                  walletOff ? `Balance ${formatInr(walletBalance)}`
+                  : split.covers ? `${formatInr(split.wallet)} from your balance of ${formatInr(walletBalance)}: pays the whole order`
+                  : `${formatInr(split.wallet)} from your wallet · pay the other ${formatInr(split.rest)} below`
+                }
+                selected={!walletOff}
+                onPress={() => setWalletOff((v) => !v)}
+                right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel="Use RATION wallet" trackColor={{ true: colors.primary }} />}
+              />
             ) : null}
+            {split.covers ? null : (
+              <>
+                {split.wallet > 0 ? <Typography variant="caption" tone="muted">Pay the other {formatInr(split.rest)} with</Typography> : null}
+                {methodOn("upi") ? <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
+                {codOff || !methodOn("cod") ? null : <OptionCard icon="cash-outline" title="Cash on delivery" subtitle={split.wallet > 0 ? `Pay the delivery partner ${formatInr(split.rest)} when your order arrives` : "Pay the delivery partner when your order arrives"} selected={pay === "cod"} onPress={() => setPay("cod")} />}
+                {methodOn("card") || methodOn("netbanking") ? (
+                  moreWays || pay === "card" || pay === "netbanking" ? (
+                    <>
+                      <Typography variant="caption" tone="muted">More ways to pay</Typography>
+                      {methodOn("card") ? <OptionCard icon="card-outline" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" selected={pay === "card"} onPress={() => setPay("card")} /> : null}
+                      {methodOn("netbanking") ? <OptionCard icon="business-outline" title="Netbanking" subtitle="All major banks" selected={pay === "netbanking"} onPress={() => setPay("netbanking")} /> : null}
+                    </>
+                  ) : (
+                    <Button title="More ways to pay" variant="ghost" onPress={() => setMoreWays(true)} />
+                  )
+                ) : null}
+              </>
+            )}
           </View>
         )}
 
@@ -448,8 +469,9 @@ export default function CartScreen() {
         ) : null}
         <View style={styles.footerRow}>
         <View>
-          <Typography variant="caption" tone="muted">To pay</Typography>
-          <Typography variant="heading">{formatInr(payable)}</Typography>
+          <Typography variant="caption" tone="muted">{split.covers ? "From your wallet" : "To pay"}</Typography>
+          <Typography variant="heading">{formatInr(split.covers ? payable : split.rest)}</Typography>
+          {split.wallet > 0 && !split.covers ? <Typography variant="caption" tone="muted">+ {formatInr(split.wallet)} from wallet</Typography> : null}
         </View>
         <Button
           title={guest ? "Log in to place order" : b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"}
