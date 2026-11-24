@@ -12,7 +12,7 @@ export function OrderTile({ order, action }: { order: Order; action?: React.Reac
   const a = order.address_snapshot;
   const items = order.order_items.reduce((n, i) => n + i.quantity, 0);
   const collect = amountToCollect(order);
-  const when = order.channel === "two_day" && order.slot_start && order.slot_end ? ` · ${formatSlot({ slot_start: order.slot_start, slot_end: order.slot_end })}` : order.promised_at ? ` · by ${new Date(order.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}` : "";
+  const when = order.channel === "two_day" && order.slot_start && order.slot_end ? ` · ${formatSlot({ slot_start: order.slot_start, slot_end: order.slot_end })}` : order.promised_at ? ` · by ${new Date(order.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : "";
   const money = order.status === "cancelled" ? "Cancelled" : collect > 0 ? (order.status === "delivered" ? `Collected ${formatInr(collect)}` : `Collect ${formatInr(collect)} cash/UPI`) : "Prepaid";
   const address = [a.line1, a.line2, a.landmark].filter(Boolean).join(", ");
   // The action (e.g. "Accept delivery") sits outside the tappable summary so screen readers reach both.

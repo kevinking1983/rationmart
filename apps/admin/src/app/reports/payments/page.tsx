@@ -9,9 +9,8 @@ import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, controls, describeControlError, qk } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
-import { formatInr } from "@ration/shared";
+import { formatInr, indiaDay, indiaDaysAgo } from "@ration/shared";
 
-const istDay = (d: Date) => new Date(d.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(Number(v) * 1000) / 10}%`);
 const METHOD: Record<string, string> = { upi: "UPI", card: "Cards", netbanking: "Netbanking", wallet: "Gateway wallets", cod: "Cash on delivery", ration_wallet: "RATION wallet" };
 
@@ -22,8 +21,8 @@ const METHOD: Record<string, string> = { upi: "UPI", card: "Cards", netbanking: 
  */
 export default function PaymentsReportPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
-  const [from, setFrom] = useState(() => istDay(new Date(Date.now() - 29 * 86_400_000)));
-  const [to, setTo] = useState(() => istDay(new Date()));
+  const [from, setFrom] = useState(() => indiaDaysAgo(29));
+  const [to, setTo] = useState(() => indiaDay());
   const [storeId, setStoreId] = useState("");
   useUrlFilters({ from: setFrom, to: setTo, store: setStoreId });
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });

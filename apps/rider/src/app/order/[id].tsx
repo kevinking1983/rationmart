@@ -222,7 +222,7 @@ export default function RiderOrderScreen() {
       <ScrollView contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={pull.pulling} onRefresh={pull.onRefresh} tintColor={colors.primary} />}>
         <View style={styles.statusRow}>
           <View style={styles.badge}><Typography variant="label" weight="semibold" style={{ color: colors.primary }}>{STATUS_LABEL[o.status]}</Typography></View>
-          {slot ? <Typography variant="caption" tone="muted">Slot {slot}</Typography> : o.promised_at ? <Typography variant="caption" tone="muted">Deliver by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</Typography> : null}
+          {slot ? <Typography variant="caption" tone="muted">Slot {slot}</Typography> : o.promised_at ? <Typography variant="caption" tone="muted">Deliver by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</Typography> : null}
         </View>
 
         {open ? (

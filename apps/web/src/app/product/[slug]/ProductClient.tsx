@@ -100,7 +100,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
         {fresh.data ? (
           <p className="mt-4 rounded-lg border border-success bg-success-tint p-3 text-sm">
             <span className="font-semibold text-success">Freshness promise:</span> at least {fresh.data.days} day{fresh.data.days === 1 ? "" : "s"} before its expiry date when it reaches you
-            {fresh.data.fresh_until ? <>, today best before {new Date(fresh.data.fresh_until).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} or later</> : null}
+            {fresh.data.fresh_until ? <>, today best before {new Date(fresh.data.fresh_until).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} or later</> : null}
             . If not, <Link href="/account/orders" className="text-primary underline">get help on the order</Link> for a full refund.
           </p>
         ) : null}

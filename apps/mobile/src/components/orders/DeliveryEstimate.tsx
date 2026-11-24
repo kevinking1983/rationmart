@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Typography } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 /**
  * The estimated arrival of the customer's active 10-minute order, from the store's recent deliveries

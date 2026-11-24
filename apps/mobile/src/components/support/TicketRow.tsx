@@ -20,7 +20,7 @@ export function TicketRow({ ticket, label }: { ticket: Ticket; label: string }) 
       <View style={{ flex: 1, gap: 2 }}>
         <Typography variant="label" weight="semibold" numberOfLines={1}>{label}</Typography>
         <Typography variant="caption" tone="muted">
-          #{ticket.ticket_number} · {new Date(ticket.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+          #{ticket.ticket_number} · {new Date(ticket.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}
         </Typography>
       </View>
       <View style={[styles.status, replied ? styles.replied : open ? styles.open : styles.done]}>

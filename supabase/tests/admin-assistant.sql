@@ -54,7 +54,7 @@ begin
   -- People cannot run the AI role's read functions directly.
   execute 'set local role authenticated';
   begin
-    perform public.ai_admin_sales(current_date - 7, current_date, null);
+    perform public.ai_admin_sales((now() at time zone 'Asia/Kolkata')::date - 7, (now() at time zone 'Asia/Kolkata')::date, null);
     raise exception 'expected permission denied (ai_admin_sales as a person)';
   exception when insufficient_privilege then null;
   end;
@@ -73,15 +73,15 @@ begin
   -- What the admin may read: every location; no customer names, phone numbers or addresses.
   v := public.ai_admin_context();
   if v->>'role' <> 'admin' or jsonb_array_length(v->'stores') < 3 then raise exception 'admin context wrong: %', v; end if;
-  v := public.ai_admin_sales(current_date - 30, current_date, null);
+  v := public.ai_admin_sales((now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date, null);
   if (v->'totals'->>'orders')::int < 1 then raise exception 'sales empty: %', v; end if;
-  v := public.ai_admin_tickets(current_date - 30, current_date);
+  v := public.ai_admin_tickets((now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date);
   if v::text ~ '9848022338|919999900001' then raise exception 'phone number in the ticket figures'; end if;
   v := public.ai_admin_ticket_queue(50);
   if v::text ~ '"user_id"|919999900001' then raise exception 'customer in the ticket queue'; end if;
   v := public.ai_admin_supplier_facts('');
   if v::text ~ '"phone"|"email"|"address"|"gstin"|"contact_name"' then raise exception 'supplier contact details in the facts: %', v; end if;
-  v := public.ai_admin_register_explain(v_rc, 'GK02-0001', current_date - 30, current_date);
+  v := public.ai_admin_register_explain(v_rc, 'GK02-0001', (now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date);
   if v->'product'->>'product_id' is null or v->'net' is null or v::text ~ 'recorded_by|raised_by|full_name' then raise exception 'register explain wrong: %', v; end if;
   v := public.ai_admin_price_facts(v_rc, 'toor dal', 5);
   if jsonb_array_length(v) < 1 then raise exception 'price facts empty'; end if;
@@ -90,15 +90,15 @@ begin
   perform public.ai_admin_busy_hours(v_rc, 28);
   perform public.ai_admin_expiring(null, 30);
   perform public.ai_admin_low_stock(null, 5, 10);
-  perform public.ai_admin_period_figures(current_date - 7, current_date, null);
-  perform public.ai_admin_item_margins(current_date - 30, current_date, null);
-  perform public.ai_admin_stock_lost(current_date - 30, current_date, null);
-  perform public.ai_admin_ratings(current_date - 30, current_date);
+  perform public.ai_admin_period_figures((now() at time zone 'Asia/Kolkata')::date - 7, (now() at time zone 'Asia/Kolkata')::date, null);
+  perform public.ai_admin_item_margins((now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date, null);
+  perform public.ai_admin_stock_lost((now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date, null);
+  perform public.ai_admin_ratings((now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date);
   perform public.ai_admin_register_mismatches(null, 10);
   perform public.ai_admin_duplicate_products(10);
   perform public.ai_admin_product_facts('toor dal');
   perform public.admin_supplier_scorecard(90);
-  perform public.admin_failed_deliveries(current_date - 7, current_date, null);
+  perform public.admin_failed_deliveries((now() at time zone 'Asia/Kolkata')::date - 7, (now() at time zone 'Asia/Kolkata')::date, null);
   perform count(*) from public.admin_reorder_suggestions(v_rc);
 
   -- The AI role cannot do what Accept does, nor decide, nor change its own record.
@@ -271,16 +271,16 @@ begin
   end;
   v := public.ai_admin_context();
   if v->>'role' <> 'store_staff' or jsonb_array_length(v->'stores') <> 1 or v->'stores'->0->>'code' <> 'RC01' then raise exception 'staff context wrong: %', v; end if;
-  v := public.ai_admin_sales(current_date - 30, current_date, null);
+  v := public.ai_admin_sales((now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date, null);
   if jsonb_array_length(v->'stores') <> 1 or v->'stores'->0->>'code' <> 'RC01' then raise exception 'staff sales not limited to their location: %', v; end if;
   begin
-    perform public.ai_admin_sales(current_date - 30, current_date, v_gd);
+    perform public.ai_admin_sales((now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date, v_gd);
     raise exception 'expected FORBIDDEN for another location';
   exception when others then
     if sqlerrm <> 'FORBIDDEN' then raise; end if;
   end;
   begin
-    perform public.ai_admin_tickets(current_date - 30, current_date);
+    perform public.ai_admin_tickets((now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date);
     raise exception 'expected FORBIDDEN (tickets) for staff';
   exception when others then
     if sqlerrm <> 'FORBIDDEN' then raise; end if;
@@ -292,12 +292,12 @@ begin
     if sqlerrm <> 'FORBIDDEN' then raise; end if;
   end;
   begin
-    perform public.admin_margin_report(current_date - 7, current_date, null);
+    perform public.admin_margin_report((now() at time zone 'Asia/Kolkata')::date - 7, (now() at time zone 'Asia/Kolkata')::date, null);
     raise exception 'expected FORBIDDEN (margins) for staff';
   exception when others then
     if sqlerrm <> 'FORBIDDEN' then raise; end if;
   end;
-  perform public.ai_admin_rider_performance(current_date - 30, current_date, v_rc);
+  perform public.ai_admin_rider_performance((now() at time zone 'Asia/Kolkata')::date - 30, (now() at time zone 'Asia/Kolkata')::date, v_rc);
   v := public.ai_admin_rider_options(v_order_number);
   v_rec := public.ai_record_recommendation('admin_assistant', 'rider_for_order', v_order::text, '{}', jsonb_build_object('recommendation',
              jsonb_build_object('type', 'rider_for_order', 'order_id', v_order, 'rider_id', v_rider)), null, 'ai-assist 5', 'pending', null, 10, 0, 0, 0, 'rules', '[]');
@@ -334,7 +334,7 @@ begin
   execute 'set local role ai_service';
   perform public.ai_admin_ticket_queue(10);
   begin
-    perform public.ai_admin_sales(current_date - 7, current_date, null);
+    perform public.ai_admin_sales((now() at time zone 'Asia/Kolkata')::date - 7, (now() at time zone 'Asia/Kolkata')::date, null);
     raise exception 'expected FORBIDDEN (sales) for support';
   exception when others then
     if sqlerrm <> 'FORBIDDEN' then raise; end if;
@@ -346,7 +346,7 @@ begin
   execute 'set local role ai_service';
   begin
     perform public.ai_begin('admin_assistant');
-    perform public.ai_admin_sales(current_date - 7, current_date, null);
+    perform public.ai_admin_sales((now() at time zone 'Asia/Kolkata')::date - 7, (now() at time zone 'Asia/Kolkata')::date, null);
     raise exception 'expected FORBIDDEN for a customer';
   exception when others then
     if sqlerrm <> 'FORBIDDEN' then raise; end if;

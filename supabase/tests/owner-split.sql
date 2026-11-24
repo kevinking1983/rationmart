@@ -379,29 +379,29 @@ begin
   perform public.staff_record_stock(v_store, v_dal, 'intake', 2, null, 'BILL-SPLIT-2', 1000, false, 'SPLIT-EXP', current_date + 1);
 
   -- Margin report
-  v := public.report_admin_margin_report_core(current_date - 1, current_date, v_store);
-  if v <> public.admin_margin_report(current_date - 1, current_date, v_store) then raise exception 'the margin report differs from its core'; end if;
+  v := public.report_admin_margin_report_core((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date, v_store);
+  if v <> public.admin_margin_report((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date, v_store) then raise exception 'the margin report differs from its core'; end if;
   v_n := (v->'stores'->0->>'orders')::int;
-  if v_n < 2 or v_n <> (select count(*) from public.orders where store_id = v_store and status = 'delivered' and delivered_at >= current_date - 1) then
+  if v_n < 2 or v_n <> (select count(*) from public.orders where store_id = v_store and status = 'delivered' and delivered_at >= ((((now() at time zone 'Asia/Kolkata')::date - 1)::timestamp) at time zone 'Asia/Kolkata')) then
     raise exception 'margin core should count every delivered order: %', v;
   end if;
-  if (public.report_admin_margin_report_core(current_date - 1, current_date, v_store, array[v_a])->'stores'->0->>'orders')::int <> v_n - 1 then
+  if (public.report_admin_margin_report_core((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date, v_store, array[v_a])->'stores'->0->>'orders')::int <> v_n - 1 then
     raise exception 'margin core: p_exclude not honoured';
   end if;
-  v := public.report_admin_margin_report_core(current_date - 1, current_date, v_store, null, array[v_a, v_b]);
+  v := public.report_admin_margin_report_core((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date, v_store, null, array[v_a, v_b]);
   if (v->'stores'->0->>'orders')::int <> 2
      or (v->'stores'->0->>'item_sales')::bigint <> (select sum(line_total) from public.order_items where order_id in (v_a, v_b)) then
     raise exception 'margin core: p_only not honoured: %', v;
   end if;
-  if (public.report_admin_margin_report_core(current_date - 1, current_date, v_store, array[v_a], array[v_a, v_b])->'stores'->0->>'orders')::int <> 1 then
+  if (public.report_admin_margin_report_core((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date, v_store, array[v_a], array[v_a, v_b])->'stores'->0->>'orders')::int <> 1 then
     raise exception 'margin core: the two lists together wrong';
   end if;
-  if coalesce((select (s->>'write_offs')::bigint from jsonb_array_elements(public.report_admin_margin_report_core(current_date - 1, current_date, v_store)->'stores') s), 0) <= 0
+  if coalesce((select (s->>'write_offs')::bigint from jsonb_array_elements(public.report_admin_margin_report_core((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date, v_store)->'stores') s), 0) <= 0
      or (v->'stores'->0->>'write_offs')::bigint <> 0 then
     raise exception 'margin core: write-offs belong to no order (in without lists, out with p_only): %', v;
   end if;
-  if jsonb_array_length(public.report_admin_margin_report_core(current_date - 1, current_date, null, null, '{}')->'stores') <> 0 then
-    raise exception 'margin core: an empty p_only should leave nothing: %', public.report_admin_margin_report_core(current_date - 1, current_date, null, null, '{}');
+  if jsonb_array_length(public.report_admin_margin_report_core((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date, null, null, '{}')->'stores') <> 0 then
+    raise exception 'margin core: an empty p_only should leave nothing: %', public.report_admin_margin_report_core((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date, null, null, '{}');
   end if;
 
   -- Control room
@@ -475,14 +475,14 @@ begin
   -- The AI role still reads the reports it was given, through the public functions
   execute 'set local role ai_service';
   v := public.admin_control_room();
-  v := public.admin_margin_report(current_date - 1, current_date, v_store);
+  v := public.admin_margin_report((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date, v_store);
   execute 'reset role';
 
   -- Customers: no reports
   perform set_config('request.jwt.claim.sub', v_user::text, true);
   if public.staff_dashboard(null) is not null then raise exception 'a customer saw the dashboard'; end if;
   begin
-    perform public.admin_margin_report(current_date - 1, current_date);
+    perform public.admin_margin_report((now() at time zone 'Asia/Kolkata')::date - 1, (now() at time zone 'Asia/Kolkata')::date);
     raise exception 'expected FORBIDDEN (admin_margin_report)';
   exception when others then
     if sqlerrm <> 'FORBIDDEN' then raise; end if;

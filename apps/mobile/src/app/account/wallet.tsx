@@ -64,7 +64,7 @@ export default function WalletScreen() {
             <View style={styles.row}>
               <View style={{ flex: 1 }}>
                 <Typography variant="label" weight="medium">{KIND_LABEL[item.kind] ?? item.kind}</Typography>
-                <Typography variant="caption" tone="muted">{[item.note, new Date(item.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })].filter(Boolean).join(" · ")}</Typography>
+                <Typography variant="caption" tone="muted">{[item.note, new Date(item.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })].filter(Boolean).join(" · ")}</Typography>
               </View>
               <Typography variant="label" weight="bold" tone={item.amount >= 0 ? "success" : "default"}>{item.amount >= 0 ? "+" : "-"}{formatInr(Math.abs(item.amount))}</Typography>
             </View>

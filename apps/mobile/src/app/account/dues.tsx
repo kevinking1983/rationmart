@@ -68,7 +68,7 @@ export default function DuesScreen() {
                 <Typography variant="heading">Order #{d.order_number}</Typography>
                 <Typography variant="label" weight="semibold" tone={d.status === "open" ? "danger" : "success"}>{DUES_STATUS_LABEL[d.status]}</Typography>
               </View>
-              <Typography variant="caption" tone="muted">{DUES_REASON_LABEL[d.reason]} · {new Date(d.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</Typography>
+              <Typography variant="caption" tone="muted">{DUES_REASON_LABEL[d.reason]} · {new Date(d.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</Typography>
               {penaltyLines(d.breakdown).map((l) => (
                 <View key={l.label} style={styles.line}><Typography variant="label">{l.label}</Typography><Typography variant="label">{formatInr(l.amount)}</Typography></View>
               ))}

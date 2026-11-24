@@ -10,7 +10,7 @@ import { CHANNEL_LABEL, PAYMENT_LABEL, admin, describeError, qk } from "@/lib/ap
 import { allOrders, searchOrders, type OrderFilters, type OrderSearchRow } from "@/lib/console-a";
 import { downloadCsv } from "@/lib/csv";
 import { isAdmin, useAuth } from "@/stores/auth";
-import { formatInr, type OrderStatus, type PaymentMethod } from "@ration/shared";
+import { formatInr, indiaDay, type OrderStatus, type PaymentMethod } from "@ration/shared";
 
 const PAGE = 50;
 const OPEN: OrderStatus[] = ["awaiting_confirmation", "awaiting_customer", "pending_payment", "placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery"];
@@ -80,7 +80,7 @@ export default function OrderHistoryPage() {
     setError(null);
     try {
       const all = await allOrders(filters);
-      downloadCsv(`orders-${new Date().toISOString().slice(0, 10)}.csv`, exportRows(all));
+      downloadCsv(`orders-${indiaDay()}.csv`, exportRows(all));
     } catch (e) {
       setError(describeError(e));
     } finally {

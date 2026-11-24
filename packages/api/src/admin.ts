@@ -1,4 +1,4 @@
-import type { Json, OrderStatus } from "@ration/shared";
+import { addDays, indiaDay, type Json, type OrderStatus } from "@ration/shared";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Client } from "./client";
@@ -706,7 +706,7 @@ export const createAdminApi = (client: Client) => ({
       if (opts.productId) q = q.eq("product_id", opts.productId);
       if (opts.view === "blocked") q = q.eq("status", "blocked");
       else if (opts.view === "expiring") {
-        const until = new Date(Date.now() + (opts.days ?? 14) * 86_400_000).toISOString().slice(0, 10);
+        const until = addDays(indiaDay(), opts.days ?? 14); // India days, like the expiry dates
         q = q.eq("status", "active").gt("quantity_left", 0).not("expiry_date", "is", null).lte("expiry_date", until);
       } else q = q.or("quantity_left.gt.0,held.gt.0");
       const { data, error } = await q.order("expiry_date", { ascending: true, nullsFirst: false }).limit(500);

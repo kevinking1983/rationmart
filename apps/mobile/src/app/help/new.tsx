@@ -35,7 +35,7 @@ import { selectionFeedback } from "@/lib/haptics";
 const OTHER = "other";
 const RECENT_ORDERS = 10;
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 /** "Choose" that turns into a − qty + stepper, capped at the quantity delivered. */
 function AffectedItem({ item, quantity, closed, onChange }: { item: OrderItem; quantity: number; closed: string | null; onChange: (q: number) => void }) {

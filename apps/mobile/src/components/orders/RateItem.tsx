@@ -15,7 +15,7 @@ interface Props {
   mine?: MyRating;
 }
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 /**
  * Five stars for an item in a delivered order: one rating per product, the newest replacing older
