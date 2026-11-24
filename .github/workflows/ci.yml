@@ -222,6 +222,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/custb.sql
       - name: Console controls (0087; low-stock levels and alerts, coupon and banner targeting, payment settings and figures, costs for admins only, tightening, login codes, missing items by agents)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/console-b.sql
+      - name: Store operations (0088; check items before delivery, cold chain, 2-day at any hour and no straight-line plans, slot view, shop hours and pauses, item unavailable and clawbacks)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/storeops.sql
       - name: Wallet plus UPI, card or cash (0089; the rest paid online or at the door, refunds in proportion, failed payments, rider cash)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/wallet-split.sql
 

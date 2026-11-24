@@ -1,8 +1,10 @@
 /**
  * Travel times between points for the planner: OSRM's table API (the road-routing engine the PC's
  * stack runs with the Hyderabad map, scripts/system/osrm.mjs) when it is set (OSRM_URL) and
- * answers; otherwise, or for any pair it cannot route, the straight line x the road factor at the
- * average speed (delivery_rules). CI and computers without the map keep working.
+ * answers. Any pair it cannot route (a pin off the map) takes the straight line x the road factor
+ * at the average speed (delivery_rules). When the engine is off (no OSRM_URL) or down, the matrix is
+ * the straight line with why = off | down: the planner does not save or release such a plan
+ * (decided 23 Nov 2026, no silent straight-line backup; index.ts).
  */
 import { haversine, type Matrix, type Point } from "./planner.ts";
 
@@ -18,6 +20,8 @@ export interface TravelOptions {
 
 export interface TravelMatrix extends Matrix {
   source: "osrm" | "straight_line";
+  /** Straight line only: the engine is not set (off) or did not answer properly (down). */
+  why?: "off" | "down";
 }
 
 /** Straight line x road factor at the average speed. */
@@ -51,5 +55,6 @@ export const osrmTable = async (points: Point[], opts: TravelOptions): Promise<M
 
 export const travelMatrix = async (points: Point[], opts: TravelOptions): Promise<TravelMatrix> => {
   const osrm = await osrmTable(points, opts);
-  return osrm ? { ...osrm, source: "osrm" } : { ...straightLine(points, opts.avgSpeedKmh, opts.roadFactor), source: "straight_line" };
+  if (osrm) return { ...osrm, source: "osrm" };
+  return { ...straightLine(points, opts.avgSpeedKmh, opts.roadFactor), source: "straight_line", why: opts.osrmUrl ? "down" : "off" };
 };

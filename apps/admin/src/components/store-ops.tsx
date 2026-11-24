@@ -1,0 +1,87 @@
+"use client";
+
+import type { ConsoleAlert } from "@ration/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState } from "react";
+
+import { Button, Card, Field, fmtDate, fmtTime } from "@/components/ui";
+import { describeError } from "@/lib/api";
+import { storeOpsSettings } from "@/lib/store-ops";
+
+// Store operations (0088): the cold-chain setting and the alerts it and the 2-day planner raise.
+
+/** Settings > Cold chain: how long a packed cold order may wait before the store and admins are alerted. */
+export function StoreOpsSettingsCard() {
+  const qc = useQueryClient();
+  const s = useQuery({ queryKey: ["store-ops-settings"], queryFn: storeOpsSettings.get });
+  const [minutes, setMinutes] = useState<string | null>(null);
+  const save = useMutation({
+    mutationFn: () => {
+      const n = Number(minutes);
+      if (!Number.isInteger(n) || n < 1 || n > 240) throw new Error("Enter 1 to 240 minutes.");
+      return storeOpsSettings.update({ cold_wait_min: n });
+    },
+    onSuccess: (v) => { qc.setQueryData(["store-ops-settings"], v); setMinutes(null); },
+  });
+  if (!s.data) return null;
+  return (
+    <Card title="Cold chain">
+      <div className="space-y-3 text-sm">
+        <p className="text-xs text-muted">
+          Items marked Cold chain (Products) are picked last, checked into the insulated bag, shown to the rider as &quot;deliver first&quot; and asked
+          &quot;arrived cold?&quot; at intake. A packed order with cold items that waits longer than this opens an alert for the store and the admins (10 min, 2 day, B2B).
+        </p>
+        <div className="flex flex-wrap items-end gap-2">
+          <Field label="Alert when a packed cold order waits more than (minutes)" value={minutes ?? String(s.data.cold_wait_min)} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className="w-28" />
+          <Button disabled={minutes === null} loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
+        </div>
+        {save.error ? <p className="text-xs text-danger">{describeError(save.error)}</p> : null}
+      </div>
+    </Card>
+  );
+}
+
+/** Dashboard > Alerts: packed cold orders waiting, and the road-map engine being off (2-day plans). */
+export function StoreOpsAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[]; onSeen: (id: string) => void; busy: boolean }) {
+  const all = alerts as (Omit<ConsoleAlert, "kind"> & { kind: string })[];
+  const road = all.filter((a) => a.kind === "road_map");
+  const cold = all.filter((a) => a.kind === "cold_wait");
+  if (!road.length && !cold.length) return null;
+  return (
+    <div className="space-y-2">
+      {road.map((a) => {
+        const d = a.details as { why?: string; slot_start?: string };
+        return (
+          <div key={a.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-danger-tint p-2">
+            <span className="min-w-0 flex-1">
+              <b>Road map engine is {d.why === "down" ? "down" : "off"}: plan not released.</b> {a.store_name ?? "Godown"}{d.slot_start ? `, slot ${fmtDate(d.slot_start)}` : ""}.
+              Start the road map on the PC (road-map status); the plan is made again within 10 minutes.{" "}
+              <Link href="/ops/two-day" className="font-semibold text-primary">2-day plan</Link>
+            </span>
+            <Button size="sm" variant="ghost" loading={busy} onClick={() => onSeen(a.id)}>Seen</Button>
+          </div>
+        );
+      })}
+      {cold.length ? (
+        <div>
+          <p className="mb-1 text-xs text-muted">Packed orders with cold items waiting for a rider. Each closes once the order is picked up.</p>
+          <ul className="divide-y divide-divider rounded-lg border border-border">
+            {cold.map((a) => {
+              const d = a.details as { order_id?: string; order_number?: string; since?: string; cold?: string };
+              return (
+                <li key={a.id} className={`flex flex-wrap items-center gap-2 px-3 py-1.5 ${a.seen_at ? "opacity-60" : ""}`}>
+                  <span className="min-w-0 flex-1">
+                    <Link href={`/orders/${d.order_id}`} className="font-bold text-primary">#{d.order_number}</Link> · {d.cold === "frozen" ? "frozen" : "chilled"} items · packed since {d.since ? fmtTime(d.since) : "—"}
+                    <span className="text-muted"> · {a.store_code}</span>
+                  </span>
+                  {a.seen_at ? <span className="text-xs text-muted">seen</span> : <Button size="sm" variant="ghost" loading={busy} onClick={() => onSeen(a.id)}>Seen</Button>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}

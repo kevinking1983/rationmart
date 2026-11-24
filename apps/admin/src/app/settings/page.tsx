@@ -10,6 +10,7 @@ import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OrderWaitSettingsCard } from "@/components/order-wait";
 import { OwnerSettingsCard } from "@/components/owner-settings";
 import { PricingSettingsCard } from "@/components/prices";
+import { StoreOpsSettingsCard } from "@/components/store-ops";
 import { Card, Spinner } from "@/components/ui";
 import { ExtensionSettingsCards } from "@/extension";
 import { describeError, ownerSettings, qk, tools } from "@/lib/api";
@@ -68,6 +69,7 @@ export default function SettingsPage() {
         </Card>
       ))}
       <OrderWaitSettingsCard />
+      <StoreOpsSettingsCard />
       <PricingSettingsCard />
       <CatalogSettingsCard />
       <ConsoleControlsCards />

@@ -11,7 +11,7 @@ import { downloadCsv, parseCsv } from "@/lib/csv";
 import { useAuth } from "@/stores/auth";
 
 const COLUMNS = ["slug", "name", "brand", "subcategories", "unit_label", "mrp", "price", "tax_rate", "hsn_code", "description", "image_url", "image_credit", "is_veg", "tags", "orderable", "active", "stock",
-  "packed_by", "manufacturer", "manufacturer_address", "country_of_origin", "best_before", "customer_care"] as const;
+  "packed_by", "manufacturer", "manufacturer_address", "country_of_origin", "best_before", "customer_care", "barcode", "cold_chain"] as const;
 const REQUIRED = ["name", "subcategories", "unit_label", "mrp", "price"] as const;
 const BATCH = 200;
 const TAX = new Set([0, 5, 12, 18, 28, 40]);
@@ -29,8 +29,11 @@ const paise = (v: string) => {
   return Number.isFinite(n) ? Math.round(n * 100) : NaN;
 };
 
+/** The import's row with the barcode and the cold chain (0088: empty keeps what is there; cold_chain "none" clears it). */
+type ImportRow = ProductImportRow & { barcode?: string | null; cold_chain?: "chilled" | "frozen" | "none" | null };
+
 interface Parsed {
-  rows: ProductImportRow[];
+  rows: ImportRow[];
   problems: { row: number; message: string }[];
 }
 
@@ -42,7 +45,7 @@ const parse = (text: string, shelves: Set<string>): Parsed => {
   const missing = REQUIRED.filter((c) => !header.includes(c));
   if (missing.length) return { rows: [], problems: [{ row: 1, message: `Missing column(s): ${missing.join(", ")}. Download the template for the exact headers.` }] };
   const col = (r: string[], name: string) => (header.indexOf(name) >= 0 ? (r[header.indexOf(name)] ?? "").trim() : "");
-  const rows: ProductImportRow[] = [];
+  const rows: ImportRow[] = [];
   const problems: Parsed["problems"] = [];
   const slugs = new Set<string>();
   table.slice(1).forEach((r, i) => {
@@ -62,6 +65,8 @@ const parse = (text: string, shelves: Set<string>): Parsed => {
     const active = yesNo(col(r, "active"), true);
     const slug = col(r, "slug") ? slugify(col(r, "slug")) : slugify(`${name} ${unit}`);
     const packedBy = col(r, "packed_by").toLowerCase().replace(/\s+/g, "_");
+    const barcode = col(r, "barcode").replace(/\s/g, "");
+    const cold = col(r, "cold_chain").toLowerCase();
     const before = problems.length;
     if (!name) bad("name is empty");
     if (!unit) bad("unit_label is empty");
@@ -75,6 +80,8 @@ const parse = (text: string, shelves: Set<string>): Parsed => {
     if (stock !== null && (!Number.isInteger(stock) || stock < 0)) bad("stock must be a whole number, 0 or more");
     if (isVeg === undefined || orderable === undefined || active === undefined) bad("is_veg, orderable and active take yes or no");
     if (packedBy && !["brand", "supplier", "we_pack"].includes(packedBy)) bad("packed_by takes brand, supplier or we_pack");
+    if (barcode && !/^\d{8,14}$/.test(barcode)) bad("barcode must be 8 to 14 digits");
+    if (cold && !["chilled", "frozen", "none"].includes(cold)) bad("cold_chain takes chilled, frozen or none");
     if (slugs.has(slug)) bad(`duplicate product "${slug}" in this file`);
     slugs.add(slug);
     if (problems.length > before) return;
@@ -86,6 +93,7 @@ const parse = (text: string, shelves: Set<string>): Parsed => {
       packed_by: (packedBy || null) as ProductImportRow["packed_by"], manufacturer: col(r, "manufacturer") || null,
       manufacturer_address: col(r, "manufacturer_address") || null, country_of_origin: col(r, "country_of_origin") || null,
       best_before: col(r, "best_before") || null, customer_care: col(r, "customer_care") || null,
+      barcode: barcode || null, cold_chain: (cold || null) as ImportRow["cold_chain"],
     });
   });
   return { rows, problems };
@@ -142,8 +150,8 @@ export default function ProductImportPage() {
   const template = () =>
     downloadCsv("ration-products-template.csv", [
       [...COLUMNS],
-      ["", "Aashirvaad Whole Wheat Atta", "Aashirvaad", "atta-rice-dal-atta", "5 kg", "295", "279", "5", "1101", "Whole wheat flour for soft everyday rotis.", "https://example.com/atta.jpg", "Photo: Aashirvaad", "yes", "atta|gehu atta", "yes", "yes", "40", "brand", "", "", "India", "", ""],
-      ["amul-butter-100g", "Amul Butter", "Amul", "dairy-bread-eggs-cheese-butter", "100 g", "60", "58", "12", "0405", "Salted table butter for toast and cooking.", "", "", "yes", "butter|makhan", "yes", "yes", "", "", "", "", "", "", ""],
+      ["", "Aashirvaad Whole Wheat Atta", "Aashirvaad", "atta-rice-dal-atta", "5 kg", "295", "279", "5", "1101", "Whole wheat flour for soft everyday rotis.", "https://example.com/atta.jpg", "Photo: Aashirvaad", "yes", "atta|gehu atta", "yes", "yes", "40", "brand", "", "", "India", "", "", "8901725121624", ""],
+      ["amul-butter-100g", "Amul Butter", "Amul", "dairy-bread-eggs-cheese-butter", "100 g", "60", "58", "12", "0405", "Salted table butter for toast and cooking.", "", "", "yes", "butter|makhan", "yes", "yes", "", "", "", "", "", "", "", "8901262150187", "chilled"],
     ]);
   const shelfList = () => downloadCsv("ration-subcategories.csv", [["subcategory_slug", "department", "category", "subcategory"], ...shelves.map((s) => [s.shelf.slug, s.dept, s.category, s.shelf.name])]);
 
@@ -164,6 +172,7 @@ export default function ProductImportPage() {
           <li><b>slug</b> identifies the product. Leave it empty to build one from name and unit; re-importing the same slug updates that product.</li>
           <li><b>brand</b> is matched by name; new brands are created. <b>tags</b> are separated by <code>|</code>. is_veg, orderable and active take yes or no.</li>
           <li><b>stock</b> sets the quantity at the store chosen below; leave it empty to keep current stock. image_credit is required when the image licence asks for attribution.</li>
+          <li><b>barcode</b> is the printed EAN / UPC (8 to 14 digits; each size has its own), scanned when items are checked; empty keeps the one there. <b>cold_chain</b> takes chilled, frozen or none (empty keeps it).</li>
           <li><b>tax_rate</b> is the GST % included in the price and <b>hsn_code</b> the product&apos;s HSN code (4 to 8 digits); both are printed on tax invoices.</li>
           <li><b>Product details</b> for the product page, as printed on the pack: <b>packed_by</b> (brand, supplier or we_pack), <b>manufacturer</b> (or packer), <b>manufacturer_address</b>, <b>country_of_origin</b>, <b>best_before</b> and <b>customer_care</b>. Empty cells keep what the product has.</li>
         </ul>

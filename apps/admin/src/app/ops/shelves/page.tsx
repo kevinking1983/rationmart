@@ -133,7 +133,7 @@ function Reasons({ item }: { item: ShelfGuideItem }) {
   if (r.forecast_change !== undefined) parts.push(`forecast next week ${r.forecast_change >= 0 ? "+" : ""}${pct(r.forecast_change)}${r.peak ? " (peak)" : ""}`);
   if (r.together) parts.push(`moved nearer from ${SHELF_LIST_LABEL[r.list_by_picks]}: bought with ${r.together.name} in ${r.together.orders} of ${r.together.of} orders`);
   if (r.heavy) parts.push(`heavy (${r.weight_g ? `${r.weight_g / 1000} kg` : "large pack"}): keep low`);
-  if (r.cold) parts.push(`${r.cold === "frozen" ? "freezer" : "fridge"} (${r.cold_set === "admin" ? "set by an admin" : "guessed from the category"})`);
+  if (r.cold) parts.push(`${r.cold === "frozen" ? "freezer" : "fridge"} (${(r.cold_set as string | undefined) === "product" ? "the item's Cold chain setting" : r.cold_set === "admin" ? "set by an admin" : "guessed from the category"})`);
   return <span className="text-xs text-muted">{parts.join(" · ")}</span>;
 }
 

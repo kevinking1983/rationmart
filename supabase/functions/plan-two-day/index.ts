@@ -9,8 +9,11 @@
  *                                        staff or an admin: one order to another rostered rider.
  *
  * Reads the slot through two_day_plan_input (pins, weights and drops only) and saves through
- * two_day_plan_save, which checks the hard limits again. Travel: OSRM (OSRM_URL) or the straight
- * line (travel.ts). It checks the caller itself: verify_jwt = false in supabase/config.toml.
+ * two_day_plan_save, which checks the hard limits again. Travel: OSRM (OSRM_URL) only. When the
+ * road-map engine is off or down no plan is saved (no silent straight-line backup, decided 23 Nov
+ * 2026): the admins are alerted (two_day_road_map_down) and the answer is ROAD_MAP_OFF ("Road map
+ * engine is off: plan not released"); the 10-minute job tries again while the slot has no plan.
+ * It checks the caller itself: verify_jwt = false in supabase/config.toml.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -56,6 +59,11 @@ const load = async (db: Db, storeId: string, slotStart: string) => {
     avgSpeedKmh: Number(raw.rules.avg_speed_kmh),
     roadFactor: Number(raw.rules.road_factor),
   });
+  // No silent straight-line plan: the admins are alerted and nothing is saved or released.
+  if (matrix.source !== "osrm") {
+    await rpc<null>(db, "two_day_road_map_down", { p_store_id: storeId, p_slot_start: raw.slot_start, p_why: matrix.why ?? "off" });
+    throw new HttpError(503, "ROAD_MAP_OFF");
+  }
   return { raw, input, matrix };
 };
 

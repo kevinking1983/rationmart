@@ -137,6 +137,9 @@ begin
   exception when others then
     if sqlerrm <> 'NOT_OUT_FOR_DELIVERY' then raise; end if;
   end;
+  -- The store checked every item (0088: the rider cannot pick up an unchecked order).
+  insert into public.order_item_checks (order_item_id, order_id, checked, cold_bag)
+  select id, order_id, quantity, true from public.order_items where order_id = v_order and quantity > 0;
   perform public.rider_advance_order(v_order, 'picked_up');
   perform public.rider_advance_order(v_order, 'out_for_delivery');
   perform set_config('request.jwt.claim.sub', v_rider2::text, true);

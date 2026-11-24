@@ -13,6 +13,7 @@ import { DoorCode } from "@/components/door/DoorCode";
 import { PenaltyNote } from "@/components/door/PenaltyNote";
 import { OrderBill } from "@/components/orders/OrderBill";
 import { OrderWait } from "@/components/orders/OrderWait";
+import { OrderCold } from "@/components/orders/OrderCold";
 import { RateDelivery } from "@/components/orders/RateDelivery";
 import { RateItem } from "@/components/orders/RateItem";
 import { browseApi } from "@/lib/browse";
@@ -193,6 +194,7 @@ function OrderDetail() {
           ) : null}
         </Card>
         <OrderWait orderId={o.id} status={o.status} />
+        <OrderCold orderId={o.id} status={o.status} />
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? <DoorCode orderId={o.id} status={o.status} /> : null}
         {o.status === "cancelled" ? <PenaltyNote orderId={o.id} /> : null}
         {o.status === "delivered" && o.rider_id ? <RateDelivery orderId={o.id} /> : null}

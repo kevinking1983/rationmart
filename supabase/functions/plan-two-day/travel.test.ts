@@ -39,3 +39,10 @@ Deno.test("OSRM down, refusing or answering nonsense: straight line", async () =
   assertEquals((await travelMatrix(points, { ...opts, osrmUrl: "http://osrm:5000", fetch: fakeFetch({ code: "NoTable" }) })).source, "straight_line");
   assertEquals(await osrmTable(points, { ...opts, osrmUrl: "http://osrm:5000", maxPoints: 2, fetch: fakeFetch({ code: "Ok" }) }), null);
 });
+
+Deno.test("why the road map was not used: off without OSRM_URL, down when it fails", async () => {
+  assertEquals((await travelMatrix(points, opts)).why, "off");
+  const down = (() => Promise.reject(new Error("refused"))) as unknown as typeof fetch;
+  assertEquals((await travelMatrix(points, { ...opts, osrmUrl: "http://osrm:5000", fetch: down })).why, "down");
+  assertEquals((await travelMatrix(points, { ...opts, osrmUrl: "http://osrm:5000", fetch: fakeFetch({ code: "Ok", durations: [[0, 1, 1], [1, 0, 1], [1, 1, 0]] }) })).why, undefined);
+});

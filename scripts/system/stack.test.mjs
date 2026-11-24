@@ -283,6 +283,7 @@ test("every start switches on the database's timetable: refunds, unpaid-order sw
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_analytics_jobs\(\);/);
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_shelf_guide_job\(\);/);
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_order_wait_job\(\);/);
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_store_ops_job\(\);/);
 });
 
 test("config.toml: authenticator apps on for the admins' two-step login, no SMS second step", () => {

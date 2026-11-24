@@ -99,10 +99,12 @@ export type ConsoleProduct = ProductRow & {
   image_credit: string | null;
   /** Weight in grams (0085, the riders' bag weight). */
   weight_g: number | null;
+  /** Cold chain (0088): chilled (2 to 8 °C) or frozen (−18 °C); null for a shelf item. */
+  cold_chain: "chilled" | "frozen" | null;
 };
 
 const PRODUCT_COLUMNS =
-  "id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden, group_id, is_basin, packed_by, manufacturer, manufacturer_address, country_of_origin, best_before, customer_care, hsn_code, orderable, image_credit, weight_g";
+  "id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden, group_id, is_basin, packed_by, manufacturer, manufacturer_address, country_of_origin, best_before, customer_care, hsn_code, orderable, image_credit, weight_g, cold_chain";
 
 export const listProducts = (): Promise<ConsoleProduct[]> =>
   fetchAll<ConsoleProduct>((from, to) => db.from("products").select(PRODUCT_COLUMNS).order("name").order("id").range(from, to));

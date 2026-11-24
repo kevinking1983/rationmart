@@ -43,18 +43,18 @@ const exportProducts = async (products: ProductRow[], categories: { id: string; 
       p.unit_label, rupee(p.mrp), rupee(p.price), p.tax_rate, p.hsn_code, p.description, p.images[0] ?? "", p.image_credit,
       p.is_veg === null ? "" : p.is_veg ? "veg" : "non-veg", p.tags.join("|"), yesNo(p.orderable), yesNo(p.is_active), "",
       p.packed_by, p.manufacturer, p.manufacturer_address, p.country_of_origin, p.best_before, p.customer_care,
-      p.item_code, p.barcode, p.weight_g,
+      p.item_code, p.barcode, p.weight_g, p.cold_chain ?? "",
     ]);
   downloadCsv(`products-${new Date().toISOString().slice(0, 10)}.csv`, [
     ["slug", "name", "brand", "subcategories", "unit_label", "mrp", "price", "tax_rate", "hsn_code", "description", "image_url", "image_credit", "is_veg", "tags", "orderable", "active", "stock",
-      "packed_by", "manufacturer", "manufacturer_address", "country_of_origin", "best_before", "customer_care", "item_code", "barcode", "weight_g"],
+      "packed_by", "manufacturer", "manufacturer_address", "country_of_origin", "best_before", "customer_care", "item_code", "barcode", "weight_g", "cold_chain"],
     ...rows,
   ]);
 };
 
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
-const empty = (categoryId: string): Partial<ProductRow> => ({ name: "", slug: "", category_id: categoryId, unit_label: "", mrp: 0, price: 0, tax_rate: 0, images: [], tags: [], is_veg: null, is_active: true, orderable: true, description: "", brand_id: null, hsn_code: null, image_credit: null, weight_g: null });
+const empty = (categoryId: string): Partial<ProductRow> => ({ name: "", slug: "", category_id: categoryId, unit_label: "", mrp: 0, price: 0, tax_rate: 0, images: [], tags: [], is_veg: null, is_active: true, orderable: true, description: "", brand_id: null, hsn_code: null, image_credit: null, weight_g: null, cold_chain: null });
 
 function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone: () => void }) {
   const qc = useQueryClient();
@@ -115,6 +115,16 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
         <datalist id="product-brands">{(brands.data ?? []).map((b) => <option key={b.id} value={b.name} />)}</datalist>
       </div>
       <Field label="HSN code (4 to 8 digits, for GST bills)" value={f.hsn_code ?? ""} onChange={(e) => set("hsn_code", e.target.value.replace(/\D/g, "") || null)} inputMode="numeric" maxLength={8} />
+      <div className="space-y-1">
+        <Checkbox label="Cold chain (kept cold from intake to the door)" checked={!!f.cold_chain} onChange={(e) => set("cold_chain", e.target.checked ? "chilled" : null)} />
+        {f.cold_chain ? (
+          <Select aria-label="Cold chain" value={f.cold_chain} onChange={(e) => set("cold_chain", e.target.value as "chilled" | "frozen")}>
+            <option value="chilled">Chilled (2 to 8 °C)</option>
+            <option value="frozen">Frozen (−18 °C)</option>
+          </Select>
+        ) : null}
+        <p className="text-xs text-muted">Cold items are picked last, packed in the insulated bag, delivered first, and asked &quot;arrived cold?&quot; at intake.</p>
+      </div>
       <Field label="Weight in grams (packed, for the rider's bag)" value={weight} onChange={(e) => setWeight(e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={6} placeholder="e.g. 520" />
       <Field label="MRP (₹)" value={mrp} onChange={(e) => setMrp(e.target.value)} inputMode="decimal" />
       <Field label="Selling price (₹)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />

@@ -233,7 +233,7 @@ begin
   -- Hard limits, whoever makes the plan.
   foreach v_err in array array['PLAN_OVER_WEIGHT', 'PLAN_RIDER_NOT_ROSTERED', 'PLAN_OUTSIDE_WINDOW', 'PLAN_ORDER_TWICE', 'PLAN_ORDER_NOT_IN_SLOT'] loop
     begin
-      perform core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'straight_line', 'routes', case v_err
+      perform core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'osrm', 'routes', case v_err
         when 'PLAN_OVER_WEIGHT' then jsonb_build_array(jsonb_build_object('rider_id', v_a, 'stops', jsonb_build_array(
                jsonb_build_object('order_id', v_bulky1, 'eta', v_slot + interval '10 minutes'), jsonb_build_object('order_id', v_bulky2, 'eta', v_slot + interval '20 minutes'))))
         when 'PLAN_RIDER_NOT_ROSTERED' then jsonb_build_array(jsonb_build_object('rider_id', v_c, 'stops', jsonb_build_array(jsonb_build_object('order_id', v_small, 'eta', v_slot))))
@@ -253,7 +253,7 @@ begin
   -- With 1 drop per 3 hours the auto takes 1 drop in this slot; a bulky order is 2.
   perform public.admin_set_delivery_rules('{"auto_drops": 1}');
   begin
-    perform core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'straight_line', 'routes', jsonb_build_array(jsonb_build_object('rider_id', v_b,
+    perform core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'osrm', 'routes', jsonb_build_array(jsonb_build_object('rider_id', v_b,
               'stops', jsonb_build_array(jsonb_build_object('order_id', v_bulky1, 'eta', v_slot))))), v_admin);
     raise exception 'plan over drops accepted';
   exception when others then if sqlerrm <> 'PLAN_OVER_DROPS' then raise; end if; end;
@@ -261,7 +261,7 @@ begin
   if exists (select 1 from public.two_day_plans where store_id = v_gd and slot_start = v_slot) then raise exception 'refused plan kept'; end if;
 
   -- A plan within the limits: the bike takes the small order, the auto both bulky ones.
-  v_plan := core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'straight_line', 'routes', jsonb_build_array(
+  v_plan := core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'osrm', 'routes', jsonb_build_array(
     jsonb_build_object('rider_id', v_a, 'distance_m', 4200, 'stops', jsonb_build_array(jsonb_build_object('order_id', v_small, 'eta', v_slot + interval '5 minutes'))),
     jsonb_build_object('rider_id', v_b, 'distance_m', 9100, 'stops', jsonb_build_array(
       jsonb_build_object('order_id', v_bulky2, 'eta', v_slot + interval '12 minutes'), jsonb_build_object('order_id', v_bulky1, 'eta', v_slot + interval '30 minutes'))))), v_admin);
@@ -282,7 +282,7 @@ begin
       jsonb_build_object('order_id', v_small, 'eta', v_slot), jsonb_build_object('order_id', v_bulky2, 'eta', v_slot + interval '12 minutes'),
       jsonb_build_object('order_id', v_bulky1, 'eta', v_slot + interval '30 minutes'))))), null);
   if (select status from public.two_day_plans where id = v_plan) <> 'superseded' then raise exception 'old plan not superseded'; end if;
-  v_plan := core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'straight_line', 'routes', jsonb_build_array(
+  v_plan := core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'osrm', 'routes', jsonb_build_array(
     jsonb_build_object('rider_id', v_a, 'stops', jsonb_build_array(jsonb_build_object('order_id', v_small, 'eta', v_slot + interval '5 minutes'))),
     jsonb_build_object('rider_id', v_b, 'stops', jsonb_build_array(
       jsonb_build_object('order_id', v_bulky2, 'eta', v_slot + interval '12 minutes'), jsonb_build_object('order_id', v_bulky1, 'eta', v_slot + interval '30 minutes'))))), v_admin);
@@ -305,14 +305,14 @@ begin
     perform core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'osrm', 'routes', '[]'::jsonb), v_admin);
     raise exception 'released plan replaced';
   exception when others then if sqlerrm <> 'PLAN_RELEASED' then raise; end if; end;
-  v_plan2 := core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'straight_line', 'routes', jsonb_build_array(
+  v_plan2 := core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'osrm', 'routes', jsonb_build_array(
     jsonb_build_object('rider_id', v_a, 'stops', jsonb_build_array(jsonb_build_object('order_id', v_small, 'eta', v_slot + interval '5 minutes'))),
     jsonb_build_object('rider_id', v_b, 'stops', jsonb_build_array(jsonb_build_object('order_id', v_bulky2, 'eta', v_slot + interval '12 minutes'))),
     jsonb_build_object('rider_id', v_a, 'stops', '[]'::jsonb))), v_admin, true);
   if (select status from public.two_day_plans where id = v_plan2) <> 'released' or (select rider_id from public.orders where id = v_small) <> v_a then
     raise exception 'moved plan not released';
   end if;
-  v_plan2 := core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'straight_line', 'routes', jsonb_build_array(
+  v_plan2 := core.two_day_plan_save(v_gd, v_slot, jsonb_build_object('travel', 'osrm', 'routes', jsonb_build_array(
     jsonb_build_object('rider_id', v_b, 'stops', jsonb_build_array(jsonb_build_object('order_id', v_bulky2, 'eta', v_slot + interval '12 minutes'),
                                                                    jsonb_build_object('order_id', v_small, 'eta', v_slot + interval '20 minutes'))))), v_admin, true);
   if (select rider_id from public.orders where id = v_small) <> v_b
