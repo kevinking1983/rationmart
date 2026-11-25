@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alert, ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import { LanguagePicker } from "@/components/assistant/LanguagePicker";
+import { MIC_NOTICE } from "@/components/assistant/MicNotice";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { askMicrophone, canListen } from "@/lib/speech";
@@ -27,8 +28,10 @@ export default function AssistantSettingsScreen() {
       Alert.alert("Not on this version", "Update the RATION app to use your voice.");
       return;
     }
-    if (!(await askMicrophone())) {
-      Alert.alert("Microphone not allowed", "Allow the microphone for RATION in your phone's settings to use Hey RATION.");
+    const mic = await askMicrophone(MIC_NOTICE);
+    if (mic !== "granted") {
+      // "Not now" asks nothing; blocked already offered "Open settings" on the permission screen.
+      if (mic === "denied") Alert.alert("Microphone not allowed", "Hey RATION needs the microphone. Switch it on again to allow it.");
       return;
     }
     // The text below says how speech becomes text; switching on counts as seeing the first-use note.

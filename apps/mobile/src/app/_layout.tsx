@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { UpdateNotice, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
 import { WakeListener } from "@/components/assistant/WakeListener";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { ScreenError } from "@/components/ScreenError";
 import { colors } from "@/constants/theme";
 import { takeLoginReturn } from "@/lib/login";
@@ -37,6 +38,8 @@ export default function RootLayout() {
 
   useEffect(() => initialise(), [initialise]);
 
+  // Registers this phone when notifications are already allowed; asking waits for the first order
+  // (order/[id].tsx) or Account > Turn on notifications: never every permission on first open.
   useEffect(() => {
     if (userId) void registerForPush(userId);
   }, [userId]);
@@ -107,6 +110,8 @@ export default function RootLayout() {
         {update.need === "available" && update.status ? <UpdateNotice status={update.status} /> : null}
         {/* "Hey RATION": only when the customer switched it on, and only while the app is on screen. */}
         {status === "signed_in" ? <WakeListener /> : null}
+        {/* Why RATION asks for a permission, before Android's popup (lib/permissions.ts). */}
+        <PermissionPrompt />
       </QueryClientProvider>
     </SafeAreaProvider>
   );

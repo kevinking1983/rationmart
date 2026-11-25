@@ -7,12 +7,17 @@ import type { ReactNode } from "react";
 import { aiApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 
-/** Whether an AI feature is open to the signed-in customer (on, or admins only while it is tested). */
+/**
+ * Whether an AI feature works for the signed-in customer. The server says which features this
+ * person may use (ai_feature_modes_for_me, the same check as each AI request), so "admins only"
+ * shows for an admin only when the server counts them as one (after the two-step login, which the
+ * website does not have), never by the profile's role alone.
+ */
 export function useAiFeature(feature: AiFeature): boolean {
-  const role = useAuth((s) => s.profile?.role);
-  const modes = useQuery({ queryKey: ["ai-modes"], queryFn: aiApi.modes, staleTime: 60_000 });
+  const userId = useAuth((s) => s.session?.user.id ?? null);
+  const modes = useQuery({ queryKey: ["ai-modes-for-me", userId], queryFn: aiApi.modesForMe, staleTime: 60_000 });
   const mode = modes.data?.[feature] ?? "off";
-  return mode === "on" || (mode === "admins_only" && role === "admin");
+  return mode !== "off";
 }
 
 /** Every AI suggestion is labelled as AI; the customer chooses what to do with it. */

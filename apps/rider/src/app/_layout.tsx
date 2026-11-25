@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { UpdateNotice, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
 import { NetworkBar } from "@/components/NetworkBar";
 import { OfferAlert } from "@/components/OfferAlert";
+import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { colors } from "@/constants/theme";
 import { registerForPush, useNotificationTaps } from "@/lib/push";
 import { queryClient } from "@/lib/query";
@@ -29,7 +30,8 @@ export default function RootLayout() {
 
   useEffect(() => initialise(), [initialise]);
   useEffect(() => {
-    if (userId && isRider(profile)) void registerForPush(userId);
+    // New orders need notifications: asked kindly at login (why first); location waits for going online.
+    if (userId && isRider(profile)) void registerForPush(userId, { ask: "auto" });
   }, [userId, profile]);
   useEffect(() => {
     if (status !== "loading" && update.checked) SplashScreen.hideAsync();
@@ -70,6 +72,8 @@ export default function RootLayout() {
         {rider ? <OfferAlert online={online} /> : null}
         {rider ? <NetworkBar /> : null}
         {update.need === "available" && update.status ? <UpdateNotice status={update.status} /> : null}
+        {/* Why the app asks for a permission, before Android's popup (lib/permissions.ts). */}
+        <PermissionPrompt />
       </QueryClientProvider>
     </SafeAreaProvider>
   );

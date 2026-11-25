@@ -3,8 +3,9 @@ import * as Notifications from "expo-notifications";
 import { AndroidImportance, AndroidNotificationVisibility } from "expo-notifications";
 import { router } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Platform } from "react-native";
+import { Linking, Platform } from "react-native";
 
+import { askPermission } from "@/lib/permissions";
 import { supabase } from "@/lib/supabase";
 
 Notifications.setNotificationHandler({
@@ -17,10 +18,12 @@ Notifications.setNotificationHandler({
 });
 
 /**
- * Asks for permission (once) and stores the Expo push token for the signed-in user.
- * Safe to call on every app start; it is a no-op on simulators and when denied.
+ * Stores the Expo push token for the signed-in rider. Notifications are asked kindly
+ * (lib/permissions.ts): the why screen first, Android's popup after Allow. At login (`auto`) a
+ * "Not now" holds for a day and a blocked permission is left to the home screen's "Notifications
+ * are off" box (PhoneChecks); without `ask` it only registers when already allowed. No-op on simulators.
  */
-export const registerForPush = async (userId: string): Promise<void> => {
+export const registerForPush = async (userId: string, opts: { ask?: "auto" | "tap" } = {}): Promise<void> => {
   if (!Device.isDevice) return;
   try {
     if (Platform.OS === "android") {
@@ -43,9 +46,11 @@ export const registerForPush = async (userId: string): Promise<void> => {
         lightColor: "#D9A441",
       });
     }
-    const existing = await Notifications.getPermissionsAsync();
-    const status = existing.granted ? existing.status : (await Notifications.requestPermissionsAsync()).status;
-    if (status !== "granted") return;
+    // Android shows its notifications popup only once the app has a channel: made above, before asking.
+    const allowed = opts.ask
+      ? (await askPermission("notifications", { auto: opts.ask === "auto", laterDays: 1 })) === "granted"
+      : (await Notifications.getPermissionsAsync()).granted;
+    if (!allowed) return;
     const { data: token } = await Notifications.getExpoPushTokenAsync();
     await supabase.from("push_tokens").upsert({ user_id: userId, token, platform: Platform.OS === "ios" ? "ios" : "android", updated_at: new Date().toISOString() });
     registeredToken = token;
@@ -54,6 +59,17 @@ export const registerForPush = async (userId: string): Promise<void> => {
     if (/FirebaseApp is not initialized|Firebase Messaging/i.test(String(e))) return;
     console.warn("push registration failed", e);
   }
+};
+
+/**
+ * "Turn on notifications" on the home screen: asks kindly, or "Open settings" when Android blocked
+ * them; when they are allowed but the new-orders channel is off or silent, the phone's settings open.
+ */
+export const turnOnAlerts = async (userId: string | undefined): Promise<void> => {
+  const answer = await askPermission("notifications");
+  if (answer !== "granted") return;
+  if (userId) await registerForPush(userId);
+  if ((await alertsReachable()) === false) void Linking.openSettings();
 };
 
 /** The Android channel for new orders (the server's notify-order uses the same id). */

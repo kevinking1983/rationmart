@@ -19,9 +19,9 @@ import { useLocalNames } from "@/lib/api/usp";
 import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { goBack } from "@/lib/nav";
-import { pickPhoto } from "@/lib/photo";
-import { askMicrophone, canListen, listen } from "@/lib/speech";
-import { MicNotice } from "@/components/assistant/MicNotice";
+import { PHOTO_WHY, pickPhoto } from "@/lib/photo";
+import { askMicrophone, canListen, listen, microphoneAllowed } from "@/lib/speech";
+import { MIC_NOTICE, MicNotice } from "@/components/assistant/MicNotice";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
 import { useRecentSearches } from "@/stores/recentSearches";
 
@@ -77,7 +77,7 @@ export default function SearchScreen() {
     });
   const photoSearch = async () => {
     try {
-      const picked = await pickPhoto("camera", "RATION needs it to find the product in your photo.");
+      const picked = await pickPhoto("camera", PHOTO_WHY.product);
       if (!picked) return;
       await runAi(async () => {
         const image = { media_type: picked.media_type, data: picked.data };
@@ -109,8 +109,11 @@ export default function SearchScreen() {
   // Speak a search: the phone turns it into text in the assistant's language; nothing else.
   const [micNotice, setMicNotice] = useState(false);
   const dictate = async () => {
-    if (!useVoice.getState().micNoticeSeen) return setMicNotice(true);
-    if (listening || !(await askMicrophone())) return;
+    // The speech notice once; when the microphone is still to be allowed, its why screen says it.
+    const noticeSeen = useVoice.getState().micNoticeSeen;
+    if (!noticeSeen && (await microphoneAllowed())) return setMicNotice(true);
+    if (listening || (await askMicrophone(MIC_NOTICE)) !== "granted") return;
+    if (!noticeSeen) useVoice.getState().setMicNoticeSeen();
     const release = takeMic();
     setListening(true);
     let finished = false;

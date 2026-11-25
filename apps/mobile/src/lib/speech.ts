@@ -1,6 +1,8 @@
 import { requireOptionalNativeModule } from "expo";
 import type { ExpoSpeechRecognitionNativeEventMap, ExpoSpeechRecognitionOptions } from "expo-speech-recognition";
 
+import { askPermission, type PermissionAnswer } from "@/lib/permissions";
+
 /**
  * Speech in and out for the shopping assistant. Speech becomes text on the phone (Android or iOS
  * speech recognition through expo-speech-recognition; on the phone itself where it has the
@@ -35,14 +37,15 @@ export const canListen = (): boolean => {
   }
 };
 
-/** Asks for the microphone (and, on iOS, speech recognition) once; true when allowed. */
-export const askMicrophone = async (): Promise<boolean> => {
-  if (!recognizer) return false;
-  try {
-    return (await recognizer.requestPermissionsAsync()).granted;
-  } catch {
-    return false;
-  }
+/**
+ * Asks for the microphone (and, on iOS, speech recognition) kindly (lib/permissions.ts): the why
+ * screen first, Android's popup only after Allow, "Open settings" when Android has blocked it.
+ * note: a line under the why (the customer app's speech notice).
+ */
+export const askMicrophone = async (note?: string): Promise<PermissionAnswer> => {
+  if (!recognizer) return "unavailable";
+  const r = recognizer;
+  return askPermission("microphone", { note, access: { check: () => r.getPermissionsAsync(), request: () => r.requestPermissionsAsync() } });
 };
 
 /** Whether the microphone is already allowed (never asks). */

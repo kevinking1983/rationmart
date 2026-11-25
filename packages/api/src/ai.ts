@@ -456,6 +456,13 @@ const assist = async <T>(client: Client, body: Record<string, unknown>): Promise
 export const createAiApi = (client: Client) => ({
   /** Each feature's mode; off features are hidden in the apps. */
   modes: async (): Promise<Partial<Record<AiFeature, AiMode>>> => (await ok(client.rpc("ai_feature_modes"))) as Partial<Record<AiFeature, AiMode>>,
+  /**
+   * Each feature's mode as the signed-in person can use it (0100): what the server's own check
+   * (ai_begin_checks) would let through, so "admins only" reads off for an admin who has not done
+   * the two-step login, and everything reads off for a visitor. The apps show a card only when it is not off.
+   */
+  modesForMe: async (): Promise<Partial<Record<AiFeature, AiMode>>> =>
+    (await ok((client as unknown as { rpc: (fn: string) => PromiseLike<{ data: unknown; error: unknown }> }).rpc("ai_feature_modes_for_me"))) as Partial<Record<AiFeature, AiMode>>,
 
   supportReplyDraft: (ticketId: string) => assist<SupportReplyDraft>(client, { feature: "support_reply_draft", ticket_id: ticketId }),
   listToCart: (storeId: string, input: { text?: string; image?: AiImage }) => assist<ListToCart>(client, { feature: "list_to_cart", store_id: storeId, ...input }),

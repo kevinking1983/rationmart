@@ -2,9 +2,10 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 import { router } from "expo-router";
-import { useEffect, useRef } from "react";
-import { Platform } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, Platform } from "react-native";
 
+import { askPermission } from "@/lib/permissions";
 import { supabase } from "@/lib/supabase";
 
 Notifications.setNotificationHandler({
@@ -17,12 +18,16 @@ Notifications.setNotificationHandler({
 });
 
 /**
- * Asks for permission (once) and stores the Expo push token for the signed-in user.
- * Safe to call on every app start; it is a no-op on simulators and when denied.
+ * Stores the Expo push token for the signed-in user when notifications are allowed. Safe to call on
+ * every app start: it asks nothing then (never all permissions at once on first open). With `ask`,
+ * the moment notifications matter (an order was just placed): the why screen first, Android's popup
+ * after Allow (lib/permissions.ts); "Not now" holds for a week and a blocked permission is not
+ * raised by itself (Account > Turn on notifications offers "Open settings"). No-op on simulators.
  */
-export const registerForPush = async (userId: string): Promise<void> => {
+export const registerForPush = async (userId: string, opts: { ask?: "auto" | "tap" } = {}): Promise<void> => {
   if (!Device.isDevice) return;
   try {
+    // Android shows its notifications popup only once the app has a channel: made before asking.
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("orders", {
         name: "Order updates",
@@ -31,9 +36,10 @@ export const registerForPush = async (userId: string): Promise<void> => {
         lightColor: "#D9A441",
       });
     }
-    const existing = await Notifications.getPermissionsAsync();
-    const status = existing.granted ? existing.status : (await Notifications.requestPermissionsAsync()).status;
-    if (status !== "granted") return;
+    const allowed = opts.ask
+      ? (await askPermission("notifications", { auto: opts.ask === "auto" })) === "granted"
+      : (await Notifications.getPermissionsAsync()).granted;
+    if (!allowed) return;
     const { data: token } = await Notifications.getExpoPushTokenAsync();
     registeredToken = token;
     await supabase.from("push_tokens").upsert({ user_id: userId, token, platform: Platform.OS === "ios" ? "ios" : "android", updated_at: new Date().toISOString() });
@@ -42,6 +48,24 @@ export const registerForPush = async (userId: string): Promise<void> => {
     if (/FirebaseApp is not initialized|Firebase Messaging/i.test(String(e))) return;
     console.warn("push registration failed", e);
   }
+};
+
+/**
+ * Whether notifications are allowed on this phone (null: not known, e.g. a simulator), checked again
+ * whenever the app comes back (the customer may have allowed them in the phone's settings).
+ */
+export const usePushAllowed = (): [boolean | null, () => void] => {
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+  const check = useCallback(() => {
+    if (!Device.isDevice) return;
+    void Notifications.getPermissionsAsync().then((p) => setAllowed(p.granted), () => setAllowed(null));
+  }, []);
+  useEffect(() => {
+    check();
+    const sub = AppState.addEventListener("change", (s) => s === "active" && check());
+    return () => sub.remove();
+  }, [check]);
+  return [allowed, check];
 };
 
 /** This phone's push token once registered: logging out removes it, so the next person on the phone does not get the previous person's alerts. */

@@ -4,10 +4,11 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { colors, radius, spacing } from "@/constants/theme";
 import { supportApi } from "@/lib/api/support";
+import { PHOTO_WHY, allowPhotos } from "@/lib/photo";
 import { queryKeys } from "@/lib/query";
 
 export const MAX_PHOTOS = 5;
@@ -24,14 +25,7 @@ export function usePhotoPicker(max = MAX_PHOTOS) {
   const pick = async (from: "camera" | "library") => {
     const room = max - photos.length;
     if (room < 1) return;
-    const permission = from === "camera" ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(from === "camera" ? "Allow camera access" : "Allow photo access", "RATION needs it to add photos to your help request.", [
-        { text: "Not now", style: "cancel" },
-        { text: "Open settings", onPress: () => void Linking.openSettings() },
-      ]);
-      return;
-    }
+    if (!(await allowPhotos(from, PHOTO_WHY.support))) return;
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7 };
     const result = from === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: true, selectionLimit: room });
     if (result.canceled) return;
