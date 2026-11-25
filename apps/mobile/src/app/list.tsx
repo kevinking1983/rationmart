@@ -187,6 +187,7 @@ export default function ListToCartScreen() {
                   {l.as_written}
                   {l.quantity !== null ? <Typography tone="muted"> · {l.quantity}{l.unit ? ` ${l.unit}` : ""}</Typography> : null}
                 </Typography>
+                {l.corrected && l.candidates.length ? <Typography variant="caption" tone="muted">Showing results for {l.corrected}</Typography> : null}
                 {l.candidates.length === 0 ? (
                   <Pressable onPress={() => router.push({ pathname: "/search", params: { q: l.search_terms[0] ?? l.as_written } })} accessibilityRole="link">
                     <Typography variant="caption" style={{ color: colors.primary }}>No match at this store. Search for it</Typography>

@@ -164,6 +164,7 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
                   {l.ai ? <span className="mr-1 rounded bg-accent px-1 text-[10px] font-bold text-ink">AI</span> : null}
                   <span className="font-semibold">{l.as_written}</span>{l.quantity !== null ? <span className="text-muted"> · {l.quantity}{l.unit ? ` ${l.unit}` : ""}</span> : null}
                 </p>
+                {l.corrected && l.candidates.length ? <p className="text-xs text-muted">Showing results for {l.corrected}</p> : null}
                 {l.candidates.length === 0 ? (
                   <p className="text-sm text-muted">No match at this store. <Link className="text-primary underline" href={`/search?q=${encodeURIComponent(l.search_terms[0] ?? l.as_written)}`}>Search for it</Link></p>
                 ) : (

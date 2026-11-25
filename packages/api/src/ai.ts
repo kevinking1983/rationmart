@@ -118,8 +118,11 @@ export interface ListCandidate {
 }
 
 export interface ListToCart {
-  /** ai: the AI read this line (labelled AI); otherwise fixed rules matched it. */
-  lines: { as_written: string; quantity: number | null; unit: string | null; search_terms: string[]; packs: number; candidates: ListCandidate[]; ai?: boolean }[];
+  /**
+   * ai: the AI read this line (labelled AI); otherwise fixed rules matched it. corrected: the fixed rules
+   * matched it through a corrected spelling, shown as "Showing results for ..." (0104).
+   */
+  lines: { as_written: string; quantity: number | null; unit: string | null; search_terms: string[]; packs: number; candidates: ListCandidate[]; ai?: boolean; corrected?: string | null }[];
   unreadable: string[];
   /** Some lines were not matched and no AI could answer; the customer searches for those. */
   ai_unavailable?: boolean;
