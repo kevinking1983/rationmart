@@ -52,6 +52,25 @@ class Measure(unittest.TestCase):
             M.run("qwen3.5:4b", ["smart_search"], 5, f2, out, fresh=True, quiet=True)
             self.assertEqual(f2.calls, 5)
 
+    def test_wrong_explains_the_failures(self):
+        import contextlib
+        import io
+
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "m.json"
+            M.run("qwen3.5:4b", M.CUSTOMER_JOBS, 8, Fake(), out, quiet=True)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                self.assertEqual(M.wrong(out, "English", 2), 0)
+            text = buf.getvalue()
+            self.assertIn("Shopping assistant (voice ordering):", text)
+            self.assertIn("answer in the wrong shape", text)
+            self.assertIn("said:", text)
+            self.assertNotIn("\n    Atta", text)  # a typed list stays on one line
+        self.assertEqual(M.kind("intent help, expected add_items"), "read as help instead of add_items")
+        self.assertEqual(M.kind("tomato: quantity 2, expected 1"), "wrong quantity")
+        self.assertEqual(M.wrong(Path(tempfile.mkdtemp()) / "none.json", "English", 2), 2)
+
     def test_default_is_the_customer_app(self):
         self.assertEqual(M.CUSTOMER_JOBS, ["assistant", "smart_search", "list_to_cart"])
         with self.assertRaises(SystemExit):

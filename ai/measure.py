@@ -5,6 +5,8 @@ the score table: before any fine-tuning ("measure first"), and again after one.
     python -m ai.measure --model ration-assistant          another model
     python -m ai.measure --jobs assistant,smart_search     some features only (any of ai/finetune/data)
     python -m ai.measure --limit 40                        a quick look: the first 40 cases of each
+    python -m ai.measure --wrong                           why the English answers failed (from the saved
+                                                           file, nothing asked again; --language all)
 
 Plain Python 3 (standard library only), so it runs on Windows as it is, next to Ollama. Each case is
 the feature's real prompt with its JSON answer shape, temperature 0, scored by ai/finetune/score.py
@@ -130,6 +132,80 @@ def show(model: str, summaries: dict, out: Path) -> None:
     print(f"Every wrong answer, with what was said and why: {out}")
 
 
+KINDS = [
+    (r"^intent (\S+), expected (.+)$", lambda m: f"read as {m[1]} instead of {m[2]}"),
+    (r"^no item whose first search term matches", lambda m: "a product missing or named wrong"),
+    (r"^.+: quantity .+, expected", lambda m: "wrong quantity"),
+    (r"^.+: unit .+, expected", lambda m: "wrong unit"),
+    (r"^expected (at most )?\d+ items, got", lambda m: "wrong number of items"),
+    (r"^slot (\S+) = ", lambda m: f"detail {m[1]} wrong"),
+    (r"^an amount in the items", lambda m: "an amount in the items"),
+    (r"^no search matching", lambda m: "a search missing or named wrong"),
+    (r"^only \d+ searches", lambda m: "too few searches"),
+    (r"^price limit", lambda m: "wrong price limit"),
+    (r"^veg_only", lambda m: "wrong veg filter"),
+    (r"^empty note", lambda m: "no note"),
+    (r"^note not in English", lambda m: "note not in English"),
+    (r"^expected (at most )?\d+ lines, got", lambda m: "wrong number of lines"),
+    (r"^no search term matching", lambda m: "a line's product missing or named wrong"),
+    (r"^answer in the wrong shape", lambda m: "answer in the wrong shape"),
+    (r"^the answer was not valid JSON", lambda m: "not valid JSON"),
+    (r"^the answer was cut off", lambda m: "answer cut off"),
+    (r"^contains ", lambda m: "says something it must not"),
+]
+
+
+def kind(problem: str) -> str:
+    for rx, name in KINDS:
+        m = re.match(rx, problem)
+        if m:
+            return name(m)
+    return problem[:60]
+
+
+def brief(answer) -> str:
+    """The answer in one short line: the intent and the products or searches it gave."""
+    if not isinstance(answer, dict):
+        return str(answer)[:160]
+    parts = []
+    if answer.get("intent"):
+        parts.append(str(answer["intent"]))
+    for key in ("items", "lines"):
+        if isinstance(answer.get(key), list):
+            parts.append("; ".join(" ".join(str(x) for x in [i.get("quantity"), i.get("unit")] if x is not None) + " " + ",".join(i.get("search_terms") or [])
+                                   for i in answer[key] if isinstance(i, dict)).strip())
+    if isinstance(answer.get("searches"), list):
+        parts.append("searches " + ", ".join(str(x) for x in answer["searches"]))
+    for key in ("max_price_rupees", "veg_only", "search"):
+        if answer.get(key) not in (None, False, ""):
+            parts.append(f"{key} {answer[key]}")
+    return " | ".join(p for p in parts if p)[:200] or json.dumps(answer, ensure_ascii=False)[:160]
+
+
+def wrong(out: Path, language: str, most: int) -> int:
+    if not out.exists():
+        print(f"Nothing measured yet for this model ({out}).", file=sys.stderr)
+        return 2
+    state = json.loads(out.read_text(encoding="utf-8"))
+    for job, js in state.get("jobs", {}).items():
+        rows = [r for r in js["results"] if not r["passed"] and (language == "all" or r.get("language") == language)]
+        print(f"\n== {LABELS.get(job, job)}: {len(rows)} wrong" + ("" if language == "all" else f" in {language}"))
+        if not rows:
+            continue
+        counts: dict = {}
+        for r in rows:
+            for k in {kind(p) for p in r.get("problems") or []}:
+                counts[k] = counts.get(k, 0) + 1
+        for k, n in sorted(counts.items(), key=lambda kv: -kv[1])[:12]:
+            print(f"  {n:3}  {k}")
+        print("  Examples:")
+        for r in rows[:most]:
+            print(f"  - said: {r.get('said', '').replace(chr(10), ' / ')[:150]}")
+            print(f"    gave: {brief(r.get('answer'))}")
+            print(f"    why:  {'; '.join(r.get('problems') or [])[:220]}")
+    return 0
+
+
 def main(argv: list | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m ai.measure", description="Score a model in Ollama on the AI features' test cases.")
     ap.add_argument("--model", default="qwen3.5:4b")
@@ -137,8 +213,13 @@ def main(argv: list | None = None) -> int:
     ap.add_argument("--limit", type=int, default=None, help="only the first N cases of each feature")
     ap.add_argument("--ollama", default="auto", help="Ollama's address (default: this computer)")
     ap.add_argument("--fresh", action="store_true", help="start over instead of carrying on")
+    ap.add_argument("--wrong", action="store_true", help="show why answers failed (from the saved file)")
+    ap.add_argument("--language", default="English", help="with --wrong: English (default), Hindi-English, ... or all")
+    ap.add_argument("--examples", type=int, default=12, help="with --wrong: examples per feature")
     a = ap.parse_args(argv)
     jobs = [j.strip() for j in a.jobs.split(",") if j.strip()]
+    if a.wrong:
+        return wrong(home() / "measure" / (re.sub(r"[^A-Za-z0-9._-]+", "_", a.model) + ".json"), a.language, a.examples)
     ol = Ollama(a.ollama)
     names = ol.models()
     if a.model not in names and f"{a.model}:latest" not in names:

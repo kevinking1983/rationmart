@@ -173,6 +173,7 @@ runs in PowerShell on the PC next to Ollama, with nothing installed but Python:
     python -m ai.measure                              the customer app's features on qwen3.5:4b
     python -m ai.measure --model ration-assistant     a fine-tuned model, to compare
     python -m ai.measure --jobs assistant --limit 40  one feature, a quick look
+    python -m ai.measure --wrong                      why the English answers failed (nothing asked again)
 
 It prints each feature's score by language (English first) and the assistant's score per intent. Every
 wrong answer (what was said, what the model answered, why it failed) is saved in
