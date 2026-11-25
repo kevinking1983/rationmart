@@ -115,28 +115,23 @@ Deno.test("summary: every number must be in the conversation, or the next provid
   assertStringIncludes(local.seen[0].text, "<conversation>\n");
 });
 
-Deno.test("translation: an agent's reply is masked before the model and put back after", async () => {
+Deno.test("translation: masking an agent's text, and the check of a translation", () => {
   const m = maskPersonal("Hi Ravi Kumar, your order RT26-0100001 is on its way. Call 98480 22338 or mail help@ration.in, PIN 500081.", ["Ravi Kumar"]);
   assertEquals(m.masked, "Hi [[4]], your order RT26-0100001 is on its way. Call [[2]] or mail [[1]], PIN [[3]].");
   assertEquals(m.restore("Namaste [[4]], aapka order RT26-0100001 aa raha hai. [[2]] / [[1]] / [[3]]"), "Namaste Ravi Kumar, aapka order RT26-0100001 aa raha hai. 98480 22338 / help@ration.in / 500081");
   assertEquals(translationProblem("call [[1]] about RT100231", "[[1]] ko call karo"), "number left out: RT100231");
   assertEquals(translationProblem("call [[1]]", "call karo"), "placeholders left out: [[1]]");
+});
 
+Deno.test("translation: an agent's reply is not translated for the customer (English only), and no model is asked", async () => {
   const { call, asked } = calls({ ai_ticket_names: [{ name: "Ravi Kumar", label: "Customer" }] });
-  const local = new FakeProvider("local", [{ translation: "Namaste [[1]], aapka refund RT26-0100001 par process ho gaya hai.", source_language: "en", notes: [] }]);
-  const out = await supportTranslate({ call, providers: [local], skipped: [], body: { ticket_id: TICKET, text: "Hello Ravi, your refund on RT26-0100001 is processed.", to: "hi", latin: true } });
-  assertEquals((out.output as Json).translation, "Namaste Ravi, aapka refund RT26-0100001 par process ho gaya hai.");
-  assertEquals(local.seen[0].system, SUPPORT_TRANSLATE_SYSTEM("Hindi", true, true));
-  assertEquals(local.seen[0].text, "<text>\nHello [[1]], your refund on RT26-0100001 is processed.\n</text>");
-  assert(!JSON.stringify(out.modelInput).includes("Ravi"), "the name never reaches the model or the kept request");
-  assertStringIncludes(JSON.stringify(out.modelInput?.answer), "Namaste [[1]]", "the model's own answer, placeholders kept");
-  assertEquals(asked[0], { fn: "ai_ticket_names", args: { p_ticket_id: TICKET } });
-
-  // Into Hindi script: not the local model.
-  const out2 = await supportTranslate({ call, providers: [new FakeProvider("local", [{}]), new FakeProvider("gemini", [{ translation: "आपका रिफंड हो गया है।", source_language: "en", notes: [] }])], skipped: [], body: { ticket_id: TICKET, text: "Your refund is done.", to: "hi" } });
-  assertEquals(out2.provider?.name, "gemini");
-  assertEquals(out2.attempts[0], { provider: "local", error: "Indian-language script" });
-  await assertRejects(() => supportTranslate({ call, providers: [local], skipped: [], body: { ticket_id: TICKET, text: "x", to: "fr" } }), HttpError);
+  const local = new FakeProvider("local", [{ translation: "Namaste [[1]]", source_language: "en", notes: [] }]);
+  for (const to of ["hi", "te", "en"]) {
+    const e = await assertRejects(() => supportTranslate({ call, providers: [local], skipped: [], body: { ticket_id: TICKET, text: "Hello Ravi, your refund is processed.", to, latin: true } }), HttpError);
+    assertEquals(e.code, "ENGLISH_ONLY");
+  }
+  assertEquals(local.seen.length, 0);
+  assertEquals(asked.length, 0);
 });
 
 Deno.test("translation: a customer's message into English, read through the AI role", async () => {
@@ -145,8 +140,16 @@ Deno.test("translation: a customer's message into English, read through the AI r
   const out = await supportTranslate({ call, providers: [local], skipped: [], body: { message_id: MESSAGE } });
   assertEquals(out.subjectId, TICKET);
   assertEquals((out.output as Json).direction, "to_agent");
-  assertEquals(local.seen[0].system, SUPPORT_TRANSLATE_SYSTEM("English", false, false));
-  assertEquals(out.modelInput?.params, ["English", false, false]);
+  assertEquals(local.seen[0].system, SUPPORT_TRANSLATE_SYSTEM);
+  assertStringIncludes(SUPPORT_TRANSLATE_SYSTEM, "into plain English");
+  assertEquals(out.modelInput?.params, []);
+  assertEquals(out.output as Json, { translation: "The milk did not come in my order.", source_language: "te", notes: [], to: "en", latin: false, direction: "to_agent", checked: true });
+
+  // In an Indian script: not the local model.
+  const native = calls({ ai_ticket_message: { ticket_id: TICKET, text: "मेरे ऑर्डर में दूध नहीं आया" } });
+  const out2 = await supportTranslate({ call: native.call, providers: [new FakeProvider("local", [{}]), new FakeProvider("gemini", [{ translation: "The milk did not come in my order.", source_language: "hi", notes: [] }])], skipped: [], body: { message_id: MESSAGE } });
+  assertEquals(out2.provider?.name, "gemini");
+  assertEquals(out2.attempts[0], { provider: "local", error: "Indian-language script" });
 });
 
 Deno.test("situation replies: the situation's guidance on top of the reply rules", async () => {

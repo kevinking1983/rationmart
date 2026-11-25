@@ -20,7 +20,7 @@
  * staff_substitute_item or create_store_ticket as the packer; stock never changes from here.
  */
 import { HttpError } from "../_shared/http.ts";
-import { LANGUAGES, languageOf } from "./order.ts";
+import { languageOf } from "./order.ts";
 import { ask, NoProviderAnswered, type Provider, route } from "./providers.ts";
 import { cleanPackerRead, cleanRiderRead, EMPTY_PACKER_SLOTS, EMPTY_RIDER_SLOTS, packerRule, riderRule } from "./ops_rules.ts";
 import { PACKER_SCHEMA, PACKER_SYSTEM, RIDER_SCHEMA, RIDER_SYSTEM } from "./prompts.ts";
@@ -39,7 +39,7 @@ const languageSkip = (providers: Provider[], lang: string) => {
 /** What was said, as the AI may see it: at most 300 characters, phone numbers and e-mail addresses removed. */
 export const commandText = (v: unknown): string => redact(String(v ?? "").slice(0, 300)).replace(/\s+/g, " ").trim();
 
-type Reader<T> = { rule: (said: string) => T | null; clean: (raw: unknown) => T; system: (language: string) => string; schema: Json; unknown: T };
+type Reader<T> = { rule: (said: string) => T | null; clean: (raw: unknown) => T; system: string; schema: Json; unknown: T };
 
 const readCommand = async <T>({ providers, skipped, body }: ShopCtx, subjectType: string, r: Reader<T>): Promise<Outcome> => {
   const text = commandText(body.text);
@@ -50,7 +50,7 @@ const readCommand = async <T>({ providers, skipped, body }: ShopCtx, subjectType
   // The fixed rules are sure: no AI, nothing recorded (the app records nothing either).
   if (rules) return { ...subject, inputSummary: {}, output: { ...rules, by: "rules" }, provider: null, attempts: [] };
   try {
-    const res = await route(providers, skipped, (p) => ask<unknown>(p, { system: r.system(LANGUAGES[lang]), text: `<said>\n${text}\n</said>` }, r.schema, 600), {
+    const res = await route(providers, skipped, (p) => ask<unknown>(p, { system: r.system, text: `<said>\n${text}\n</said>` }, r.schema, 600), {
       skip: languageSkip(providers, lang),
     });
     return { ...subject, inputSummary: { characters: text.length, language: lang }, output: { ...r.clean(res.value), by: "ai" }, provider: res.provider, attempts: res.attempts };

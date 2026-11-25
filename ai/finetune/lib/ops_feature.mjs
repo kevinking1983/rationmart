@@ -81,7 +81,7 @@ export const opsFeature = (kind) => {
 
     make(r, { split }) {
       const c = makeCommand(r, kind, split);
-      const { system, user } = k.frame(c.text, c.lang);
+      const { system, user } = k.frame(c.text);
       const said = user.replace(/^<said>\n|\n<\/said>$/g, "");
       const answer = { intent: c.intent, slots: { ...c.slots }, unclear: [] };
       // The scorer checks the command and every slot said except the free-text item.
@@ -103,7 +103,7 @@ export const opsFeature = (kind) => {
     /** eval.ts's cases, sent as eval.ts sends them. */
     evalCases() {
       return EVAL_CASES[kind].map((c) => {
-        const { system, user } = k.frameEval(c.text, c.lang);
+        const { system, user } = k.frameEval(c.text);
         return { name: c.name, group: evalGroup(c.lang, c.text), kind: "eval", intent: c.intent, lang: c.lang, scorer: kind, case: c, system, user };
       });
     },
@@ -120,7 +120,7 @@ export const opsFeature = (kind) => {
     /** eval.ts must send exactly this request for the case. */
     testProblem(t) {
       if (t.source !== "eval") return null;
-      const { system, user } = k.frameEval(t.case.text, t.case.lang);
+      const { system, user } = k.frameEval(t.case.text);
       return system === t.messages[0].content && user === t.messages[1].content ? null : "eval.ts would send a different request for this case";
     },
 

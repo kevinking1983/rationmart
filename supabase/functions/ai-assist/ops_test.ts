@@ -3,7 +3,7 @@ import { assert, assertEquals, assertRejects, assertStringIncludes } from "jsr:@
 import { HttpError } from "../_shared/http.ts";
 import { commandText, packerAssistant, riderAssistant, stockCheckSuggestion } from "./ops.ts";
 import { cleanPackerRead, cleanRiderRead, numberIn, PACKER_COMMANDS, packerRule, RIDER_COMMANDS, riderRule } from "./ops_rules.ts";
-import { PACKER_INTENTS, PACKER_SCHEMA, RIDER_INTENTS, RIDER_SCHEMA } from "./prompts.ts";
+import { PACKER_INTENTS, PACKER_SCHEMA, RIDER_INTENTS, RIDER_SCHEMA, RIDER_SYSTEM } from "./prompts.ts";
 import { type Input, NoProviderAnswered, type Provider, ProviderError, type ProviderName } from "./providers.ts";
 import type { Call } from "./shopping.ts";
 import { type Json, schemaProblem } from "./util.ts";
@@ -107,7 +107,7 @@ Deno.test("a command the rules are not sure of: the AI reads only the words (pho
   assertEquals(p.seen.length, 1);
   assert(!p.seen[0].text.includes("98480"), "phone number sent");
   assertStringIncludes(p.seen[0].text, "<said>\naunty ne scan karke bhej diya [number]\n</said>");
-  assertStringIncludes(p.seen[0].system, "Hindi");
+  assertEquals(p.seen[0].system, RIDER_SYSTEM, "the same prompt whatever the app's language (English only)");
   assert(!JSON.stringify(p.seen[0]).includes("6f1d0c7e"), "the order id is not sent");
 });
 

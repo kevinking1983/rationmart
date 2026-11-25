@@ -59,10 +59,12 @@ Deno.test("the schema: one intent enum, every slot required (nullable), the add_
   assert(schemaProblem(ASSIST_SCHEMA, { ...said("track_order"), slots: {} }) !== null);
   assert(schemaProblem(ASSIST_SCHEMA, said("cancel_everything")) !== null);
   // The prompt lists every intent, and says the AI never answers.
-  const system = ASSIST_SYSTEM("Telugu", false);
+  const system = ASSIST_SYSTEM(false);
   for (const k of INTENTS) assertStringIncludes(system, `- ${k}: `);
   assertStringIncludes(system, "Never give prices, products, order details or answers");
-  assertStringIncludes(system, "The customer chose Telugu");
+  // English only until the language upgrade: it reads customers' everyday words, and names no language for them to be answered in.
+  assertStringIncludes(system, "everyday Indian words");
+  assert(!/Telugu|Hindi|Tamil|chose/.test(system), "no language named");
 });
 
 Deno.test("slots are cleaned: known values, sensible numbers, short texts; anything else is null", () => {

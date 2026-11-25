@@ -6,10 +6,11 @@
  * (ai_store_candidates) after the AI answered; nothing is added to a cart here. The customer
  * confirms in the app, which adds the items through the normal add-to-cart path and records the
  * decision (ai_decide). Prompts carry the customer's words (phone numbers, e-mail addresses and PIN
- * codes removed) and the chosen language, nothing else about the person.
+ * codes removed), nothing else about the person. The AI writes English only (its notes and
+ * descriptions; prompts.ts); the app's language still picks the route (languageSkip).
  */
 import { HttpError } from "../_shared/http.ts";
-import { type OrderLine, type ParsedItem, buildLine, cleanItems, interleave, LANGUAGES, languageOf, type StoreCandidate, toUnit } from "./order.ts";
+import { type OrderLine, type ParsedItem, buildLine, cleanItems, interleave, languageOf, type StoreCandidate, toUnit } from "./order.ts";
 import { ask, type Attempt, NoProviderAnswered, type Provider, route } from "./providers.ts";
 import { type AssistRead, cleanRead, legacyIntent, PRODUCT_INTENTS, QUESTION_INTENTS, ruleRead, unitPrice } from "./intents.ts";
 import { ASSIST_SCHEMA, ASSIST_SYSTEM, PHOTO_SEARCH_SCHEMA, PHOTO_SEARCH_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM } from "./prompts.ts";
@@ -108,7 +109,7 @@ export const voiceOrder = async ({ call, providers, skipped, body }: ShopCtx): P
   const text = stripWake(redact(String(body.text ?? "").slice(0, 600))).trim();
   if (!storeId || !text) throw new HttpError(400, "BAD_REQUEST");
   const subject = { subjectType: "cart", subjectId: storeId };
-  const input = { system: ASSIST_SYSTEM(LANGUAGES[lang], wholesale), text: `<said>\n${text}\n</said>` };
+  const input = { system: ASSIST_SYSTEM(wholesale), text: `<said>\n${text}\n</said>` };
   let read: AssistRead;
   let r;
   try {
@@ -160,7 +161,7 @@ export const smartSearch = async ({ call, providers, skipped, body }: ShopCtx): 
   const lang = languageOf(body.lang);
   const query = redact(String(body.query ?? "").slice(0, 300)).trim();
   if (!storeId || !query) throw new HttpError(400, "BAD_REQUEST");
-  const input = { system: SMART_SEARCH_SYSTEM(LANGUAGES[lang]), text: `<request>\n${query}\n</request>` };
+  const input = { system: SMART_SEARCH_SYSTEM, text: `<request>\n${query}\n</request>` };
   const r = await route(providers, skipped, (p) => ask<SearchPlan>(p, input, SMART_SEARCH_SCHEMA, 1000), { skip: languageSkip(providers, lang) });
   const plan = r.value;
   const searches = [...new Set(plan.searches.map((s) => s.trim().toLowerCase().slice(0, 60)).filter((s) => s.length >= 2))].slice(0, 8);
@@ -196,7 +197,7 @@ export const photoSearch = async ({ call, providers, skipped, body }: ShopCtx): 
   const lang = languageOf(body.lang);
   const image = readImage(body.image);
   if (!storeId || !image) throw new HttpError(400, "BAD_REQUEST");
-  const input = { system: PHOTO_SEARCH_SYSTEM(LANGUAGES[lang]), text: "The product is in the photo.", image };
+  const input = { system: PHOTO_SEARCH_SYSTEM, text: "The product is in the photo.", image };
   const r = await route(providers, skipped, (p) => ask<PhotoRead>(p, input, PHOTO_SEARCH_SCHEMA, 800), { needsImage: true, skip: languageSkip(providers, lang) });
   const read = r.value;
   const named = [read.brand && read.product_name ? `${read.brand} ${read.product_name}` : null, read.product_name];

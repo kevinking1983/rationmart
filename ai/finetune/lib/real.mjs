@@ -14,7 +14,9 @@
  * one in Hindi, Telugu or another Indian language only when "native_checked" is true as well. Its
  * system prompt is today's (prompts.ts, the prompt and parameters the request was made with), its
  * answer must fit the feature's schema (put in the schema's key order) and pass the feature's own
- * check of real answers; a request that is also a test case (made-up or eval.ts's) is left out, so
+ * check of real answers (given the request's parameters too: what the AI writes for people must be
+ * English since 25 Nov 2026, so an older reply in Hindi or Telugu, or one translated for a customer, is
+ * left out); a request that is also a test case (made-up or eval.ts's) is left out, so
  * real examples never enter what eval.ts and the notebook compare; duplicates keep the latest decision.
  */
 import { createHash } from "node:crypto";
@@ -121,7 +123,7 @@ export const mergeReal = ({ folder, out, features, dataDir }) => {
       continue;
     }
     const answer = inSchemaOrder(f.schema, row.answer);
-    const problem = schemaProblem(f.schema, answer) ?? f.realProblem?.(answer, row.user) ?? null;
+    const problem = schemaProblem(f.schema, answer) ?? f.realProblem?.(answer, row.user, params) ?? null;
     if (problem) {
       skip(name, `answer not usable (${problem})`);
       continue;

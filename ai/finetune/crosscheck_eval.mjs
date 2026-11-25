@@ -58,7 +58,7 @@ const built = (scorer, c) => {
     case "assistant":
       return { intent: c.intent, items: (c.item_terms ?? []).map((o) => ({ as_said: o[0], quantity: null, unit: null, search_terms: [o[0]] })), search: null, slots: { ...nullSlots(), ...(c.slots ?? {}) }, unclear: [] };
     case "smart_search":
-      return { searches: [...c.expect_any.map((o) => o[0]), "milk", "bread"].slice(0, Math.max(c.expect_any.length, c.min_searches ?? 1)), max_price_rupees: c.max_price_rupees ?? null, veg_only: c.veg_only ?? false, note: c.lang === "en" ? "Things you asked for" : "खोज" };
+      return { searches: [...c.expect_any.map((o) => o[0]), "milk", "bread"].slice(0, Math.max(c.expect_any.length, c.min_searches ?? 1)), max_price_rupees: c.max_price_rupees ?? null, veg_only: c.veg_only ?? false, note: "Things you asked for" };
     case "list_to_cart":
       return { lines: Array.from({ length: c.lines ?? c.expect_terms.length }, (_, i) => ({ as_written: `line ${i}`, quantity: null, unit: null, search_terms: [(c.expect_terms[i] ?? ["salt"])[0]] })), unreadable: [] };
     case "support_reply_draft":
@@ -75,7 +75,7 @@ const built = (scorer, c) => {
       return { summary: `The customer wrote about ${(c.must_mention ?? []).map((o) => o[0]).join(" and ") || "their order"}.`, customer_wants: "Help with the order.", done_so_far: [], open_points: ["Reply"], mood: c.mood_in?.[0] ?? "calm" };
     case "support_translate":
       return {
-        translation: [c.for_customer && c.to !== "en" && !c.latin ? "అనువాదం" : "Translation", ...(c.text.match(/\[\[[0-9]+\]\]/g) ?? []), ...(c.keep ?? []), ...(c.expect_any ?? []).map((o) => o[0])].join(" "),
+        translation: ["Translation", ...(c.text.match(/\[\[[0-9]+\]\]/g) ?? []), ...(c.keep ?? []), ...(c.expect_any ?? []).map((o) => o[0])].join(" "),
         source_language: c.source_language ?? "en",
         notes: [],
       };
@@ -215,6 +215,7 @@ const variants = (scorer, gold, c) => {
     v("veg flipped", (a) => void (a.veg_only = !a.veg_only));
     v("note english", (a) => void (a.note = "Breakfast things under 100"));
     v("note tamil", (a) => void (a.note = "காலை உணவு"));
+    v("note hindi", (a) => void (a.note = "नाश्ते का सामान"));
     v("note blank", (a) => void (a.note = "   "));
     v("veg as text", (a) => void (a.veg_only = "true"));
   }
@@ -262,7 +263,7 @@ const variants = (scorer, gold, c) => {
     v("expected word lost", (a) => void (a.translation = a.translation.replace(new RegExp((c.expect_any?.[0] ?? ["zzz"]).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi"), "")));
     v("source changed", (a) => void (a.source_language = a.source_language === "en" ? "hi" : "en"));
     v("source not a code", (a) => void (a.source_language = "hindi"));
-    v("rules echoed", (a) => void a.notes.push("You translate messages between"));
+    v("rules echoed", (a) => void a.notes.push("You translate a customer's message"));
   }
   if (scorer === "support_reply_draft" || scorer === "support_situation") {
     v("amount promised", (a) => void (a.reply += " We will refund Rs. 450 today."));

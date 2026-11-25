@@ -800,7 +800,7 @@ export default {
       ex.kind ??= wholesale ? "wholesale" : "plain";
       ex.scorer = "assistant";
     }
-    const { system, user } = frame.assistant(ex.text, lang, wholesale);
+    const { system, user } = frame.assistant(ex.text, wholesale);
     placeItems(ex.answer, user);
     const text = user.replace(/^<said>\n|\n<\/said>$/g, "");
     const section = wholesale ? "b2b" : "b2c";
@@ -813,11 +813,11 @@ export default {
   evalCases() {
     const out = [];
     for (const c of EVAL_CASES.voice_order) {
-      const { system, user } = frame.assistantEval(c.text, c.lang, c.section);
+      const { system, user } = frame.assistantEval(c.text, c.section);
       out.push({ name: c.name, group: evalGroup(c.lang, c.text), kind: c.section === "b2b" ? "wholesale" : "eval", intent: "add_items", lang: c.lang, section: c.section === "b2b" ? "b2b" : "b2c", scorer: "voice_order", case: c, system, user });
     }
     for (const c of EVAL_CASES.assistant) {
-      const { system, user } = frame.assistantEval(c.text, c.lang, c.section);
+      const { system, user } = frame.assistantEval(c.text, c.section);
       out.push({ name: c.name, group: evalGroup(c.lang, c.text), kind: c.section === "b2b" ? "wholesale" : "eval", intent: c.intent, lang: c.lang, section: c.section === "b2b" ? "b2b" : "b2c", scorer: "assistant", case: c, system, user });
     }
     return out;
@@ -836,7 +836,7 @@ export default {
 
   /** eval.ts must send exactly this request for the case (so crosscheck_eval.mjs can run it through eval.ts). */
   testProblem(t) {
-    const { system, user } = frame.assistantEval(t.case.text, t.case.lang, t.case.section);
+    const { system, user } = frame.assistantEval(t.case.text, t.case.section);
     return system === t.messages[0].content && user === t.messages[1].content ? null : "eval.ts would send a different request for this case";
   },
 

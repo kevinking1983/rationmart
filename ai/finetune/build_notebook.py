@@ -92,8 +92,10 @@ def cells() -> list[tuple[str, str, dict]]:
         # RATION: fine-tune the local model for every text AI feature
 
         This notebook teaches **Qwen 3.5 4B** (the model your PC runs in Ollama as `qwen3.5:4b`) all of RATION's
-        text AI features at once, the customers' and the Business Console's admin assistant's, in English,
-        Hindi-English and Telugu-English in Latin letters, and Hindi and Telugu in their own scripts:
+        text AI features at once, the customers' and the Business Console's admin assistant's. It reads requests in
+        English, Hindi-English and Telugu-English in Latin letters, and Hindi and Telugu in their own scripts, and
+        writes everything people read in English (replies, notes, translations, drafts; English only until the
+        language upgrade):
 
         | Feature | Card on the AI features page | Test cases | Training examples |
         |---|---|---|---|

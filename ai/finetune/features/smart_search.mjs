@@ -1,18 +1,19 @@
 /**
  * AI search (card "AI search", feature smart_search): a typed request ("breakfast things under
  * 100", "something for dal tadka", "party ke liye veg snacks") becomes catalogue searches, a price
- * limit, a veg filter and a one-line note in the customer's chosen language, in the
- * SMART_SEARCH_SCHEMA shape, exactly as shopping.ts smartSearch asks the model. Every search word is
- * checked against the catalogue.
+ * limit, a veg filter and a one-line note in English (English only until the language upgrade, 25
+ * Nov 2026, whatever language the request is in), in the SMART_SEARCH_SCHEMA shape, exactly as
+ * shopping.ts smartSearch asks the model. Every search word is checked against the catalogue.
  */
-import { EVAL_CASES, fail, frame, hasIndicScript, inCatalogue, prompts } from "../lib/production.mjs";
+import { EVAL_CASES, fail, frame, inCatalogue, prompts, supportTs } from "../lib/production.mjs";
 import { applyCase, bareItem, caseStyle, evalGroup, expectTerms, GROUPS, pickItems } from "../lib/words.mjs";
 
 const { SMART_SEARCH_SCHEMA } = prompts;
 
 /**
  * Situations: how people ask (per script), the catalogue searches that answer them, what a scorer
- * accepts (eval.ts expect_any groups), and the topic for the note in English, Hindi and Telugu.
+ * accepts (eval.ts expect_any groups), and the topic for the note. The note is English; its Hindi and
+ * Telugu wordings are kept for the language upgrade, when a native speaker has checked them.
  */
 const S = (key, searches, expect, topic, say, { veg = false } = {}) => ({ key, searches, expect, topic, say, vegOk: veg });
 const SITUATIONS = [
@@ -138,7 +139,8 @@ export default {
     const groupKey = r.weighted(GROUP_WEIGHTS);
     const s = GROUPS[groupKey].script;
     const lang = r.weighted(GROUPS[groupKey].langs);
-    const noteLang = lang === "hi" || lang === "te" ? lang : "en";
+    // The note is English whatever the request's language (English only until the language upgrade).
+    const noteLang = "en";
     let query;
     let searches;
     let expect;
@@ -173,7 +175,7 @@ export default {
     query = applyCase(query, caseStyle(r, s), true);
     const note = `${topic[noteLang]}${veg ? NOTE[noteLang].veg : ""}${price ? NOTE[noteLang].price(price) : ""}`;
     const answer = { searches, max_price_rupees: price, veg_only: veg, note };
-    const { system, user } = frame.smart_search(query, lang);
+    const { system, user } = frame.smart_search(query);
     const q = user.replace(/^<request>\n|\n<\/request>$/g, "");
     return {
       group: groupKey,
@@ -188,19 +190,19 @@ export default {
 
   evalCases() {
     return EVAL_CASES.smart_search.map((c) => {
-      const { system, user } = frame.smartSearchEval(c.query, c.lang);
+      const { system, user } = frame.smartSearchEval(c.query);
       return { name: c.name, group: evalGroup(c.lang, c.query), kind: "eval", lang: c.lang, scorer: "smart_search", case: c, system, user };
     });
   },
 
   check(ex) {
-    if (ex.lang !== "en" && !hasIndicScript(ex.answer.note)) return `note not in the customer's language: ${ex.answer.note}`;
+    if (supportTs.hasNativeScript(ex.answer.note)) return `note not in English: ${ex.answer.note}`;
     if (!ex.answer.searches.length || ex.answer.searches.length > 8) return "one to eight searches";
     return null;
   },
 
   testProblem(t) {
-    const { system, user } = frame.smartSearchEval(t.case.query, t.case.lang);
+    const { system, user } = frame.smartSearchEval(t.case.query);
     return system === t.messages[0].content && user === t.messages[1].content ? null : "eval.ts would send a different request for this case";
   },
 

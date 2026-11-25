@@ -419,6 +419,24 @@ export const readFunctions = (r, today, opts = {}) => {
         };
       }).sort((a, b) => b.sold_28d - a.sold_28d || (a.name < b.name ? -1 : 1));
     },
+    // The price-change context (0078, price_rules.ts contextSuggestions): the same items as ai_admin_price_facts,
+    // with the context the rules weigh. Only the margin floor and slow stock give reasons here (no forecast, cost
+    // trend, expiry, similar items or market rate), with the owner's default limits; nothing when nothing happened.
+    ai_admin_price_context: ({ p_store_id, p_query, p_limit }) => {
+      const s = storeById(p_store_id);
+      const items = (quiet ? [] : fns.ai_admin_price_facts({ p_store_id, p_query, p_limit })).map((p) => ({
+        product_id: p.product_id, name: p.name, unit_label: p.unit_label, item_code: p.item_code, group_name: null, branded: false,
+        mrp: p.mrp, ration_price: p.ration_price, price: p.price, own_price: p.own_price, unit_cost: p.unit_cost, cost_recent: null, cost_before: null,
+        available: p.available, sold_7d: Math.round(p.sold_28d / 4), sold_28d: p.sold_28d, forecast_past_7d: null, forecast_next_7d: null,
+        wanted_while_out: 0, hours_out_28d: 0, expiring_qty: 0, expiring_days: null, staple: false, elasticity: null, elasticity_confidence: null,
+        per_unit: null, similar_per_unit: null, similar_items: 0, size_unit: null, market: null, last_change_at: null,
+      }));
+      return jsonbOrder({
+        store: { id: s.id, code: s.code, name: s.name, kind: s.kind, price_area: null, follows_list: true },
+        guard: { max_step_pct: 10, min_days_between: 7, profit_floor_pct: 8, clearing_days: 7, staples_never_surged: true },
+        today, items,
+      });
+    },
     // Past price changes beside a price-change suggestion (information; a table only, not in the summary's facts).
     ai_admin_price_sensitivity: () => [],
     ai_admin_ticket_queue: () => {
@@ -456,6 +474,12 @@ export const readFunctions = (r, today, opts = {}) => {
       });
       return jsonbOrder({ days, store: { id: s.id, code: s.code, name: s.name, opens_at: "07:00:00", closes_at: "23:00:00" }, orders: Math.round(hours.reduce((n, h) => n + h.orders_per_day, 0) * days), hours, by_weekday: [], staff: r.int(1, 8), riders: r.int(1, 12) });
     },
+    // A store with no measured pick and delivery times yet (0078): the plan uses the fixed rates and says so.
+    // No random draws, so the other read functions' data stays as it was.
+    ai_admin_staffing_rates: ({ p_store_id }) => jsonbOrder({
+      store_id: p_store_id, orders_measured: 0, needed: 50, weeks: 4, learned: false, pick_minutes: null, delivery_minutes: null,
+      packer: 12, rider: 4, fixed_packer: 12, fixed_rider: 4,
+    }),
     ai_admin_product_facts: ({ p_query }) => {
       const p = memo.productFacts ?? productFor(r, p_query);
       return [jsonbOrder({ product_id: p.product_id, name: p.name, item_code: p.item_code, unit_label: p.unit_label, brand: p.brand, ...categoryNames(p.category), is_veg: p.veg, tags: p.tags, description: null, mrp: p.mrp, price: p.price, names: {} })];
