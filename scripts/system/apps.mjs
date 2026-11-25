@@ -264,13 +264,16 @@ export const builtUrls = (profile) => {
 export const startApps = (sys, st, only = null) => {
   const { profile } = sys;
   // Next.js directly with node: npm and PowerShell can swallow "--" and take -p as their own flag.
-  const nextBin = path.join("node_modules", "next", "dist", "bin", "next");
+  const nextBin = path.join(profile.root, "node_modules", "next", "dist", "bin", "next");
   for (const t of appTargets(profile, sys.extension).filter((x) => !only || only.includes(x.key))) {
     // Also clears a server left over from an earlier start that could not be closed.
     freePort(t.port);
     // A console extension's own Console listens on this computer only (--hostname).
-    const args = [nextBin, "start", t.dir, "--port", String(t.port), ...(t.host ? ["--hostname", t.host] : [])];
-    startProcess(profile, t.name, "node", args, targetEnv(sys, st, t), { log: t.log, label: t.window });
+    // Started in the app's own folder: Next.js loads next.config.ts's own imports (../../packages/...,
+    // ./src/...) from the folder it was started in, not from the config's folder. Started from the code
+    // folder, the website could not start (Cannot find module './src/lib/privatePaths', 25 Nov 2026).
+    const args = [nextBin, "start", ".", "--port", String(t.port), ...(t.host ? ["--hostname", t.host] : [])];
+    startProcess(profile, t.name, "node", args, targetEnv(sys, st, t), { log: t.log, label: t.window, cwd: path.join(profile.root, t.dir) });
   }
 };
 

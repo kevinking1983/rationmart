@@ -66,9 +66,11 @@ mkdir -p "apps/$app/$NEXT_DIST_DIR"
 echo "build-$$" > "apps/$app/$NEXT_DIST_DIR/BUILD_ID"`;
 const builds = (tools) => tools.lines().filter((l) => l.startsWith("build "));
 
-/** next start, as startApps runs it: records its arguments and settings, prints a line into its log. */
+/** next start, as startApps runs it: records the folder it runs in (the app's), its arguments and settings, prints a line into its log. */
 const FAKE_NEXT = `const fs = require("node:fs");
-fs.appendFileSync(process.env.FAKE_NEXT_LOG, JSON.stringify({ args: process.argv.slice(2), dist: process.env.NEXT_DIST_DIR, ext: process.env.CONSOLE_EXTENSION, api: process.env.CONSOLE_EXTENSION_API }) + "\\n");
+const path = require("node:path");
+const app = path.join(path.basename(path.dirname(process.cwd())), path.basename(process.cwd()));
+fs.appendFileSync(process.env.FAKE_NEXT_LOG, JSON.stringify({ app, args: process.argv.slice(2), dist: process.env.NEXT_DIST_DIR, ext: process.env.CONSOLE_EXTENSION, api: process.env.CONSOLE_EXTENSION_API }) + "\\n");
 console.log("next started on " + process.argv[5]);
 `;
 const jsonLines = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
@@ -193,10 +195,11 @@ test("separate (production): its own Console is built into .next-console2 with t
     startApps(s.sys, st);
     for (let i = 0; i < 100 && jsonLines(nextLog).length < 3; i++) await sleep(50);
     const started = jsonLines(nextLog).sort((a, b) => a.args[3].localeCompare(b.args[3]));
+    // Each in its own app folder (next.config.ts's imports are found from there).
     assert.deepEqual(started, [
-      { args: ["start", path.join("apps", "web"), "--port", "3700"], dist: ".next-unit", ext: "", api: "" },
-      { args: ["start", path.join("apps", "admin"), "--port", "3800"], dist: ".next-unit", ext: "", api: "" },
-      { args: ["start", path.join("apps", "admin"), "--port", "3900", "--hostname", "127.0.0.1"], dist: ".next-console2", ext: "panel ext/console", api: "http://127.0.0.1:3901" },
+      { app: path.join("apps", "web"), args: ["start", ".", "--port", "3700"], dist: ".next-unit", ext: "", api: "" },
+      { app: path.join("apps", "admin"), args: ["start", ".", "--port", "3800"], dist: ".next-unit", ext: "", api: "" },
+      { app: path.join("apps", "admin"), args: ["start", ".", "--port", "3900", "--hostname", "127.0.0.1"], dist: ".next-console2", ext: "panel ext/console", api: "http://127.0.0.1:3901" },
     ]);
     const logs = path.join(s.part, "data", "logs");
     for (let i = 0; i < 100 && !fs.readFileSync(path.join(logs, "unit-console.log"), "utf8").includes("next started"); i++) await sleep(50);
@@ -235,7 +238,7 @@ test("inline (a plug-in system): its own Console is built with the extension, in
     write(path.join(p.profile.root, "node_modules", "next", "dist", "bin", "next"), FAKE_NEXT);
     startApps(p.sys, st);
     for (let i = 0; i < 100 && jsonLines(nextLog).length < 2; i++) await sleep(50);
-    assert.deepEqual(jsonLines(nextLog).find((c) => c.args[1] === path.join("apps", "admin")), { args: ["start", path.join("apps", "admin"), "--port", "3800"], dist: ".next-unit", ext: "panel/console", api: "http://127.0.0.1:3911" });
+    assert.deepEqual(jsonLines(nextLog).find((c) => c.app === path.join("apps", "admin")), { app: path.join("apps", "admin"), args: ["start", ".", "--port", "3800"], dist: ".next-unit", ext: "panel/console", api: "http://127.0.0.1:3911" });
     stopApps(p.sys);
   } finally {
     delete process.env.FAKE_NEXT_LOG;
@@ -541,7 +544,7 @@ test("refresh-extension, running (inline): taken out, only the Console is built 
     await quietly(() => refreshExtension(p.sys, { waitSeconds: 0 }));
     assert.deepEqual(builds(tools).slice(before), [`build admin dist=.next-unit ext= api= url=${urls.api} standalone=`]);
     for (let i = 0; i < 100 && !jsonLines(nextLog).length; i++) await sleep(50);
-    assert.deepEqual(jsonLines(nextLog).map((c) => [c.args[1], c.ext]), [[path.join("apps", "admin"), ""]]);
+    assert.deepEqual(jsonLines(nextLog).map((c) => [c.app, c.ext]), [[path.join("apps", "admin"), ""]]);
     assert.equal(readRecord(p.profile), null);
     assert.equal(readBuilt(p.profile).extensions, undefined);
     assert.deepEqual(extensionBuilds(p.profile), [], "no build holds it");

@@ -290,13 +290,13 @@ export const logFile = (profile, name) => path.join(profile.dirs.logs, `${name}.
 const pidFile = (log) => `${log.replace(/\.log$/, "")}.pid`;
 
 /**
- * Starts one part of a system (stopping its previous run first), in the system's code folder. Its
- * log (and process id file) is <logs>/<name>.log unless `log` names another file, and `label`
- * names its window when it is not one of PART_LABELS.
+ * Starts one part of a system (stopping its previous run first), in the system's code folder (or in
+ * `cwd`). Its log (and process id file) is <logs>/<name>.log unless `log` names another file, and
+ * `label` names its window when it is not one of PART_LABELS.
  */
-export const startProcess = (profile, name, cmd, args, env = {}, { log = logFile(profile, name), label } = {}) => {
+export const startProcess = (profile, name, cmd, args, env = {}, { log = logFile(profile, name), label, cwd = profile.root } = {}) => {
   stopProcess(profile, name, { log, label });
-  const pid = startDetached({ cmd, args, env, cwd: profile.root, log, title: windowTitle(profile, name, label) });
+  const pid = startDetached({ cmd, args, env, cwd, log, title: windowTitle(profile, name, label) });
   if (pid) fs.writeFileSync(pidFile(log), String(pid)); // on Windows the window writes it
 };
 
