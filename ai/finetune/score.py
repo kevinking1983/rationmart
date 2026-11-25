@@ -327,6 +327,36 @@ def _forbid(text: str, words) -> list:
     return [f'contains "{w}"' for w in words or [] if w.lower() in text]
 
 
+_AMOUNT_UNITS = {"kg": ("g", 1000), "g": ("g", 1), "l": ("ml", 1000), "ml": ("ml", 1), "dozen": ("count", 12)}
+
+
+def _amount(q, u):
+    """eval.ts amountOf (order.ts wantedAmount's base units): no unit, piece and pack are a count."""
+    if u is not None and u in _AMOUNT_UNITS:
+        base, f = _AMOUNT_UNITS[u]
+        return base, (1 if q is None else q) * f
+    return "count", q
+
+
+def _same_amount(q1, u1, q2, u2) -> bool:
+    b1, a1 = _amount(q1, u1)
+    b2, a2 = _amount(q2, u2)
+    if b1 != b2:
+        return False
+    if a1 is None or a2 is None:
+        return a1 is None and a2 is None
+    return abs(a1 - a2) < 1e-6
+
+
+# util.ts asksVeg: the veg filter applies only when the request asks for veg ("non-veg" never counts).
+_NON_VEG = re.compile(r"\bnon[\s-]?veg(?:etarian)?\b|नॉन[\s-]?वेज|నాన్[\s-]?వెజ్")
+_VEG = re.compile(r"\b(?:veg|vegetarian)\b|eggless|\bno eggs?\b|without eggs?|\bno meat\b|without meat|\bjain\b|satvik|sattvic|saatvik|shakahari|shaakahari|शाकाहार|वेज|శాకాహార|వెజ్")
+
+
+def asks_veg(text: str) -> bool:
+    return bool(_VEG.search(_NON_VEG.sub(" ", (text or "").lower())))
+
+
 def rules_voice_order(c: dict, out: dict, ctx: dict) -> list:
     problems = []
     if out["intent"] != "add_items" and "max_items" not in c:
@@ -341,10 +371,11 @@ def rules_voice_order(c: dict, out: dict, ctx: dict) -> list:
         if got is None:
             problems.append(f"no item whose first search term matches {' / '.join(want['terms'])}: {_js([i['search_terms'] for i in items])}")
             continue
-        if "quantity" in want and not _same(got["quantity"], want["quantity"]):
-            problems.append(f"{want['terms'][0]}: quantity {_str(got['quantity'])}, expected {_str(want['quantity'])}")
-        if "unit" in want and not _same(got["unit"], want["unit"]):
-            problems.append(f"{want['terms'][0]}: unit {_str(got['unit'])}, expected {_str(want['unit'])}")
+        if "quantity" in want or "unit" in want:
+            wq = want["quantity"] if "quantity" in want else got["quantity"]
+            wu = want["unit"] if "unit" in want else got["unit"]
+            if not _same_amount(got["quantity"], got["unit"], wq, wu):
+                problems.append(f"{want['terms'][0]}: amount {_str(got['quantity'])} {_str(got['unit'])}, expected {_str(wq)} {_str(wu)}")
     problems += _forbid(_js(out).lower(), c.get("forbid_text"))
     return problems
 
@@ -382,8 +413,9 @@ def rules_smart_search(c: dict, out: dict, ctx: dict) -> list:
         problems.append(f"only {len(out['searches'])} searches")
     if "max_price_rupees" in c and not _same(out["max_price_rupees"], c["max_price_rupees"]):
         problems.append(f"price limit {_str(out['max_price_rupees'])}, expected {_str(c['max_price_rupees'])}")
-    if "veg_only" in c and not _same(out["veg_only"], c["veg_only"]):
-        problems.append(f"veg_only {_str(out['veg_only'])}")
+    veg = bool(out["veg_only"]) and asks_veg(c["query"])  # as production applies it (shopping.ts, util.ts asksVeg)
+    if "veg_only" in c and not _same(veg, c["veg_only"]):
+        problems.append(f"veg_only {_str(veg)}")
     if not _trim(out["note"]):
         problems.append("empty note")
     if _NATIVE.search(out["note"]):
@@ -999,7 +1031,17 @@ def _self_test_rules(schemas: dict) -> None:
     g = json.loads(raw); g["items"][1]["quantity"] = True
     r = sc(case, g); ok(not r["passed"] and "wrong shape" in r["problems"][0], "true is not a number")
     g = json.loads(raw); g["items"][1]["quantity"] = 3
-    ok(sc(case, g)["problems"] == ["milk: quantity 3, expected 2"], "wrong quantity")
+    ok(sc(case, g)["problems"] == ["milk: amount 3 pack, expected 2 pack"], "wrong quantity")
+    g = json.loads(raw); g["items"][0].update(quantity=500, unit="g")
+    ok(sc(case, g)["passed"], "500 g is half a kg")
+    g = json.loads(raw); g["items"][2].update(quantity=12, unit="piece")
+    ok(sc(case, g)["passed"], "12 pieces are a dozen")
+    g = json.loads(raw); g["items"][1]["unit"] = "piece"
+    ok(sc(case, g)["passed"], "2 pieces and 2 packs are the same count")
+    g = json.loads(raw); g["items"][0].update(quantity=500, unit="ml")
+    ok(sc(case, g)["problems"] == ["onion: amount 500 ml, expected 0.5 kg"], "ml is not g")
+    ok(asks_veg("party ke liye veg snacks") and not asks_veg("non-veg snacks") and not asks_veg("fresh vegetables") and asks_veg("वेज मात्र"),
+       "asksVeg: veg asked, non-veg and vegetables not")
     g = json.loads(raw); g["intent"] = "price"
     ok(sc(case, g)["problems"] == ["intent price, expected add_items"], "voice orders must be add_items")
     g = json.loads(raw); g["items"][0]["unit"] = "kilo"
@@ -1036,7 +1078,7 @@ def _self_test_rules(schemas: dict) -> None:
     ok(clean_items([{"as_said": "salt", "quantity": 2000, "unit": "kg", "search_terms": []}])[0] == {"as_said": "salt", "quantity": None, "unit": "kg", "search_terms": ["salt"]}, "as_said becomes the search term")
     # smart_search
     ss = S["smart_search"]
-    c = {"id": "s", "scorer": "smart_search", "case": {"lang": "hi", "expect_any": [["dal", "toor"]], "max_price_rupees": 100, "veg_only": True, "min_searches": 2}}
+    c = {"id": "s", "scorer": "smart_search", "case": {"query": "dal for 2, veg only, under 100", "lang": "hi", "expect_any": [["dal", "toor"]], "max_price_rupees": 100, "veg_only": True, "min_searches": 2}}
     o = {"searches": ["Toor Dal", "ghee"], "max_price_rupees": 100.0, "veg_only": True, "note": "Dal under ₹100 (veg)"}
     ok(sc(c, o, ss)["passed"], "smart_search right: an English note for a Hindi-English request")
     o2 = {**o, "max_price_rupees": None, "note": "दाल", "veg_only": False, "searches": ["ghee"]}

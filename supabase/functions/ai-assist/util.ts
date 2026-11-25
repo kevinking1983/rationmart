@@ -138,3 +138,10 @@ export const parseJson = (text: string): unknown => {
   const trimmed = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   return JSON.parse(trimmed);
 };
+
+// Whether a request asks for vegetarian food. AI search's veg filter applies only then (a fixed rule): small
+// models turned it on for almost everything ("things for a birthday party", "good sugar"), which hides eggs,
+// meat and fish from people who never asked for veg (measured 26 Nov 2026). "non-veg" never counts.
+const NON_VEG = /\bnon[\s-]?veg(?:etarian)?\b|नॉन[\s-]?वेज|నాన్[\s-]?వెజ్/gu;
+const VEG = /\b(?:veg|vegetarian)\b|eggless|\bno eggs?\b|without eggs?|\bno meat\b|without meat|\bjain\b|satvik|sattvic|saatvik|shakahari|shaakahari|शाकाहार|वेज|శాకాహార|వెజ్/u;
+export const asksVeg = (text: string): boolean => VEG.test(text.toLowerCase().replace(NON_VEG, " "));

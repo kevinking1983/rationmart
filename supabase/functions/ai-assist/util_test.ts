@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1.0.14";
 
 import { LIST_SCHEMA } from "./prompts.ts";
-import { documentNumber, hasIndicScript, parseJson, redact, schemaProblem } from "./util.ts";
+import { asksVeg, documentNumber, hasIndicScript, parseJson, redact, schemaProblem } from "./util.ts";
 
 Deno.test("personal details are removed", () => {
   assertEquals(redact("Call +91 98480 22338 or a.b@example.com, pin 500081"), "Call [number] or [email], pin [pin]");
@@ -115,4 +115,9 @@ Deno.test("answers are checked against the schema", () => {
 
 Deno.test("JSON in code fences is read", () => {
   assertEquals(parseJson('```json\n{"a": 1}\n```'), { a: 1 });
+});
+
+Deno.test("asksVeg: veg, vegetarian, eggless, Jain and the scripts' words; never non-veg or vegetables", () => {
+  for (const t of ["veg snacks", "Pure Veg thali", "vegetarian biryani", "eggless cake", "no egg please", "Jain food", "सिर्फ़ वेज", "వెజ్ మాత్రమే", "shakahari khana"]) assertEquals(asksVeg(t), true, t);
+  for (const t of ["things for a birthday party", "fresh vegetables", "non-veg starters", "Non Veg biryani", "नॉन वेज", "good sugar"]) assertEquals(asksVeg(t), false, t);
 });

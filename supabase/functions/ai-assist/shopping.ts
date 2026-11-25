@@ -14,7 +14,7 @@ import { type OrderLine, type ParsedItem, buildLine, cleanItems, interleave, lan
 import { ask, type Attempt, NoProviderAnswered, type Provider, route } from "./providers.ts";
 import { type AssistRead, cleanRead, legacyIntent, PRODUCT_INTENTS, QUESTION_INTENTS, ruleRead, unitPrice } from "./intents.ts";
 import { ASSIST_SCHEMA, ASSIST_SYSTEM, PHOTO_SEARCH_SCHEMA, PHOTO_SEARCH_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM } from "./prompts.ts";
-import { documentNumber, type Json, redact } from "./util.ts";
+import { asksVeg, documentNumber, type Json, redact } from "./util.ts";
 
 /** A read-only database function, run as the AI service's role. */
 export type Call = <T>(fn: string, args?: Json) => Promise<T>;
@@ -163,7 +163,8 @@ export const smartSearch = async ({ call, providers, skipped, body }: ShopCtx): 
   if (!storeId || !query) throw new HttpError(400, "BAD_REQUEST");
   const input = { system: SMART_SEARCH_SYSTEM, text: `<request>\n${query}\n</request>` };
   const r = await route(providers, skipped, (p) => ask<SearchPlan>(p, input, SMART_SEARCH_SCHEMA, 1000), { skip: languageSkip(providers, lang) });
-  const plan = r.value;
+  // The veg filter only when the request asks for veg (a fixed rule; util.ts asksVeg).
+  const plan = { ...r.value, veg_only: r.value.veg_only && asksVeg(query) };
   const searches = [...new Set(plan.searches.map((s) => s.trim().toLowerCase().slice(0, 60)).filter((s) => s.length >= 2))].slice(0, 8);
   const maxPrice = plan.max_price_rupees !== null && plan.max_price_rupees > 0 ? Math.round(plan.max_price_rupees * 100) : null;
   const groups = searches.length

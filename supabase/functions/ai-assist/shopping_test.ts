@@ -146,6 +146,15 @@ Deno.test("AI search: searches and a price limit become filters on real products
   assertEquals(out.subjectType, "search");
 });
 
+Deno.test("AI search: the veg filter only when the request asks for veg (a fixed rule)", async () => {
+  const plan = { searches: ["cake", "chips"], max_price_rupees: null, veg_only: true, note: "Party things" };
+  for (const [query, veg] of [["things for a birthday party", false], ["veg snacks for a party", true], ["non-veg starters", false], ["eggless cake", true]] as const) {
+    const db = fakeDb();
+    const out = await smartSearch({ call: db.call, providers: [new FakeProvider("local", plan)], skipped: [], body: { store_id: STORE, query, lang: "en" } });
+    assertEquals([db.calls[0].args.p_veg_only, out.output.veg_only], [veg, veg], query);
+  }
+});
+
 Deno.test("AI search: when no AI answers, the caller falls back to the normal search", async () => {
   await assertRejects(
     () => smartSearch({ call: fakeDb().call, providers: [new FakeProvider("local", { nope: 1 })], skipped: [], body: { store_id: STORE, query: "something for dal tadka" } }),

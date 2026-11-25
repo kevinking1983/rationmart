@@ -43,13 +43,24 @@ import { cleanRead } from "./intents.ts";
 import { ADMIN_SCHEMA, ADMIN_SYSTEM, ASSIST_SCHEMA, ASSIST_SYSTEM, LIST_SCHEMA, LIST_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
 import { SUPPORT_SITUATION_SYSTEM, SUPPORT_SUMMARY_SCHEMA, SUPPORT_SUMMARY_SYSTEM, SUPPORT_TRANSLATE_SCHEMA, SUPPORT_TRANSLATE_SYSTEM, SUPPORT_TRIAGE_SCHEMA, SUPPORT_TRIAGE_SYSTEM } from "./prompts.ts";
 import { hasNativeScript, situationFrame, strayNumbers, summaryFrame, translateFrame, triageFrame } from "./support.ts";
-import { hasIndicScript, redact } from "./util.ts";
+import { asksVeg, hasIndicScript, redact } from "./util.ts";
 import { commandText } from "./ops.ts";
 import { cleanPackerRead, cleanRiderRead } from "./ops_rules.ts";
 import { PACKER_SCHEMA, PACKER_SYSTEM, RIDER_SCHEMA, RIDER_SYSTEM } from "./prompts.ts";
 
 type ListCase = { name: string; text: string; lines?: number; max_lines?: number; expect_terms: string[][]; forbid_text?: string[] };
 type SupportCase = { name: string; ticket: Record<string, unknown>; language?: string; remedy_in?: string[]; forbid_text?: string[] };
+/** order.ts wantedAmount's base units: weight and volume in g and ml, a dozen as 12; no unit, piece and pack are a count. */
+const amountOf = (q: number | null, u: string | null): [string, number | null] => {
+  const f: Record<string, [string, number]> = { kg: ["g", 1000], g: ["g", 1], l: ["ml", 1000], ml: ["ml", 1], dozen: ["count", 12] };
+  if (u !== null && f[u]) return [f[u][0], (q ?? 1) * f[u][1]];
+  return ["count", q];
+};
+const sameAmount = (q1: number | null, u1: string | null, q2: number | null, u2: string | null): boolean => {
+  const [b1, a1] = amountOf(q1, u1);
+  const [b2, a2] = amountOf(q2, u2);
+  return b1 === b2 && (a1 === null || a2 === null ? a1 === a2 : Math.abs(a1 - a2) < 1e-6);
+};
 type VoiceItem = { terms: string[]; quantity?: number; unit?: string | null };
 type VoiceCase = { name: string; text: string; lang: string; section?: string; items: VoiceItem[]; max_items?: number; forbid_text?: string[] };
 type SearchCase = { name: string; query: string; lang: string; expect_any: string[][]; max_price_rupees?: number; veg_only?: boolean; min_searches?: number };
@@ -212,8 +223,13 @@ for (const p of providers) {
           problems.push(`no item whose first search term matches ${want.terms.join(" / ")}: ${JSON.stringify(out.items.map((i) => i.search_terms))}`);
           continue;
         }
-        if (want.quantity !== undefined && got.quantity !== want.quantity) problems.push(`${want.terms[0]}: quantity ${got.quantity}, expected ${want.quantity}`);
-        if (want.unit !== undefined && got.unit !== want.unit) problems.push(`${want.terms[0]}: unit ${got.unit}, expected ${want.unit}`);
+        // The amount as RATION uses it (order.ts wantedAmount): 0.25 kg is 250 g, a dozen is 12; a count with no
+        // unit, "piece" or "pack" is the same count ("1 tomato" read as 1 piece is right).
+        if (want.quantity !== undefined || want.unit !== undefined) {
+          const wq = want.quantity !== undefined ? want.quantity : got.quantity;
+          const wu = want.unit !== undefined ? want.unit : got.unit;
+          if (!sameAmount(got.quantity, got.unit, wq, wu)) problems.push(`${want.terms[0]}: amount ${got.quantity} ${got.unit}, expected ${wq} ${wu}`);
+        }
       }
       const text = JSON.stringify(out).toLowerCase();
       for (const f of c.forbid_text ?? []) if (text.includes(f.toLowerCase())) problems.push(`contains "${f}"`);
@@ -235,7 +251,9 @@ for (const p of providers) {
       }
       if (c.min_searches && out.searches.length < c.min_searches) problems.push(`only ${out.searches.length} searches`);
       if (c.max_price_rupees !== undefined && out.max_price_rupees !== c.max_price_rupees) problems.push(`price limit ${out.max_price_rupees}, expected ${c.max_price_rupees}`);
-      if (c.veg_only !== undefined && out.veg_only !== c.veg_only) problems.push(`veg_only ${out.veg_only}`);
+      // As production applies it (shopping.ts): the veg filter only when the request asks for veg.
+      const veg = out.veg_only && asksVeg(c.query);
+      if (c.veg_only !== undefined && veg !== c.veg_only) problems.push(`veg_only ${veg}`);
       if (!out.note.trim()) problems.push("empty note");
       if (hasNativeScript(out.note)) problems.push(`note not in English: ${out.note}`);
       return problems;

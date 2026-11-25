@@ -5,6 +5,8 @@ the score table: before any fine-tuning ("measure first"), and again after one.
     python -m ai.measure --model ration-assistant          another model
     python -m ai.measure --jobs assistant,smart_search     some features only (any of ai/finetune/data)
     python -m ai.measure --limit 40                        a quick look: the first 40 cases of each
+    python -m ai.measure --rescore                         score the saved answers again after a rule change
+                                                           (nothing asked again)
     python -m ai.measure --wrong                           why the English answers failed (from the saved
                                                            file, nothing asked again; --language all)
 
@@ -116,6 +118,40 @@ def run(model: str, jobs: list[str], limit: int | None, ollama, out: Path, fresh
     return summaries
 
 
+def rescore(model: str, jobs: list[str], out: Path) -> dict:
+    """The saved wrong answers scored again with today's rules (a rule only ever got more lenient or
+    production changed how it uses an answer: an answer that passed still passes)."""
+    score = load_score()
+    feats = json.loads((FT / "data" / "manifest.json").read_text(encoding="utf-8"))["features"]
+    state = json.loads(out.read_text(encoding="utf-8"))
+    summaries = {}
+    for j in jobs:
+        js = state["jobs"].get(j)
+        if not js:
+            continue
+        by_id = {c["id"]: c for c in cases_for(j, None)}
+        for row in js["results"]:
+            c = by_id.get(row["id"])
+            if row["passed"] or c is None or not isinstance(row.get("answer"), dict):
+                continue
+            r = score.score_answer(c, json.dumps(row["answer"], ensure_ascii=False), feats[j]["schema"])
+            if r["passed"]:
+                for k in ("language", "intent", "said", "problems", "answer"):
+                    row.pop(k, None)
+                row["passed"] = True
+            else:
+                row["problems"] = r["problems"][:5]
+        ids = {r["id"] for r in js["results"]}
+        cases = [c for c in by_id.values() if c["id"] in ids]
+        s = score.summarize(cases, js["results"])
+        s["seconds_per_answer"] = round(sum(js["seconds"]) / len(js["seconds"]), 1) if js["seconds"] else None
+        summaries[j] = s
+    state["summary"] = summaries
+    state["rescored_at"] = time.strftime("%Y-%m-%d %H:%M")
+    out.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+    return summaries
+
+
 def show(model: str, summaries: dict, out: Path) -> None:
     score = load_score()
     print()
@@ -135,8 +171,7 @@ def show(model: str, summaries: dict, out: Path) -> None:
 KINDS = [
     (r"^intent (\S+), expected (.+)$", lambda m: f"read as {m[1]} instead of {m[2]}"),
     (r"^no item whose first search term matches", lambda m: "a product missing or named wrong"),
-    (r"^.+: quantity .+, expected", lambda m: "wrong quantity"),
-    (r"^.+: unit .+, expected", lambda m: "wrong unit"),
+    (r"^.+: amount .+, expected", lambda m: "wrong amount"),
     (r"^expected (at most )?\d+ items, got", lambda m: "wrong number of items"),
     (r"^slot (\S+) = ", lambda m: f"detail {m[1]} wrong"),
     (r"^an amount in the items", lambda m: "an amount in the items"),
@@ -214,10 +249,18 @@ def main(argv: list | None = None) -> int:
     ap.add_argument("--ollama", default="auto", help="Ollama's address (default: this computer)")
     ap.add_argument("--fresh", action="store_true", help="start over instead of carrying on")
     ap.add_argument("--wrong", action="store_true", help="show why answers failed (from the saved file)")
+    ap.add_argument("--rescore", action="store_true", help="score the saved answers again with today's rules")
     ap.add_argument("--language", default="English", help="with --wrong: English (default), Hindi-English, ... or all")
     ap.add_argument("--examples", type=int, default=12, help="with --wrong: examples per feature")
     a = ap.parse_args(argv)
     jobs = [j.strip() for j in a.jobs.split(",") if j.strip()]
+    saved = home() / "measure" / (re.sub(r"[^A-Za-z0-9._-]+", "_", a.model) + ".json")
+    if a.rescore:
+        if not saved.exists():
+            print(f"Nothing measured yet for this model ({saved}).", file=sys.stderr)
+            return 2
+        show(a.model, rescore(a.model, jobs, saved), saved)
+        return 0
     if a.wrong:
         return wrong(home() / "measure" / (re.sub(r"[^A-Za-z0-9._-]+", "_", a.model) + ".json"), a.language, a.examples)
     ol = Ollama(a.ollama)

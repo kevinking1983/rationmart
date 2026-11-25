@@ -68,8 +68,26 @@ class Measure(unittest.TestCase):
             self.assertIn("said:", text)
             self.assertNotIn("\n    Atta", text)  # a typed list stays on one line
         self.assertEqual(M.kind("intent help, expected add_items"), "read as help instead of add_items")
-        self.assertEqual(M.kind("tomato: quantity 2, expected 1"), "wrong quantity")
+        self.assertEqual(M.kind("tomato: amount 2 kg, expected 1 kg"), "wrong amount")
         self.assertEqual(M.wrong(Path(tempfile.mkdtemp()) / "none.json", "English", 2), 2)
+
+    def test_rescore_uses_todays_rules(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "m.json"
+            M.run("qwen3.5:4b", ["assistant"], 3, Fake(), out, quiet=True)
+            state = json.loads(out.read_text(encoding="utf-8"))
+            case = M.cases_for("assistant", 1)[0]  # "add 1 tomato and 1 aloo"
+            ans = {"intent": "add_items", "items": [{"as_said": "1 tomato", "quantity": 1, "unit": "piece", "search_terms": ["tomato"]},
+                                                    {"as_said": "1 aloo", "quantity": 1, "unit": "piece", "search_terms": ["potato"]}],
+                   "search": None, "slots": {k: None for k in json.loads((M.FT / "data" / "manifest.json").read_text(encoding="utf-8"))["features"]["assistant"]["schema"]["properties"]["slots"]["properties"]},
+                   "unclear": []}
+            row = next(r for r in state["jobs"]["assistant"]["results"] if r["id"] == case["id"])
+            row.update(passed=False, answer=ans, problems=["tomato: unit piece, expected null"], said=case["case"]["text"], language="English")
+            out.write_text(json.dumps(state), encoding="utf-8")
+            before = sum(r["passed"] for r in state["jobs"]["assistant"]["results"])
+            s = M.rescore("qwen3.5:4b", ["assistant"], out)
+            self.assertEqual(s["assistant"]["passed"], before + 1)  # 1 piece is the count asked for
+            self.assertTrue(next(r for r in json.loads(out.read_text(encoding="utf-8"))["jobs"]["assistant"]["results"] if r["id"] == case["id"])["passed"])
 
     def test_default_is_the_customer_app(self):
         self.assertEqual(M.CUSTOMER_JOBS, ["assistant", "smart_search", "list_to_cart"])
