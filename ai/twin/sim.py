@@ -86,6 +86,10 @@ TABLES = {
                            "input_tokens", "output_tokens", "cost_usd", "decided_by", "decided_at", "has_note", "applied", "applied_at", "created_at"],
     # The twin's own context (not a live table): the calendar and weather each day.
     "twin_days": ["day", "dow", "salary_day", "festival", "festival_lift", "rain", "heat"],
+    # Each help request's refund and where it went, whole (migration 0093): back to the online payment
+    # (it is then also a `refunds` row) or to the RATION wallet (the live system's support_refunds and
+    # wallet lines, which the analytics views leave out; the test system loads them from here).
+    "twin_refunds": ["ticket_id", "order_id", "payment_id", "amount", "destination", "refund_id", "created_at"],
 }
 CHUNK_DAYS = 30
 DRAWS = 5  # candidate items per wanted item; each kept with probability multiplier / DRAWS
@@ -500,7 +504,8 @@ class Twin:
                 self.c_reason[c] = 2
         # Tickets: a missing item (most customers report it), a very late order (some do).
         if missing is not None and r.random() < 0.85:
-            self._ticket(oid, cid, sid, "missing_item", t_del + pd.Timedelta(minutes=float(r.uniform(5, 180))), pay_id, int(price[missing]))
+            self._ticket(oid, cid, sid, "missing_item", t_del + pd.Timedelta(minutes=float(r.uniform(5, 180))), pay_id, int(price[missing]),
+                         to_wallet=method == "cod" or W.refund_to_wallet(c))
         elif late_min > 8 and r.random() < 0.3:
             self._ticket(oid, cid, sid, "late_delivery", t_del + pd.Timedelta(minutes=float(r.uniform(1, 60))), None, 0)
         if r.random() < 0.2:
@@ -514,7 +519,7 @@ class Twin:
         self.buf["analytics_events"].append((self.counters["ev"], t, cid, f"s-{cid[:8]}-{t.strftime('%Y%m%d')}", "customer", event, "ten_min", sid,
                                              self.prod_ids[p] if p is not None else None, None, None, available, quantity))
 
-    def _ticket(self, oid, cid, sid, category, t, pay_id, refund) -> None:
+    def _ticket(self, oid, cid, sid, category, t, pay_id, refund, to_wallet: bool = False) -> None:
         r = self.rng
         self.counters["ticket"] += 1
         tid = _id("ticket", self.counters["ticket"])
@@ -524,8 +529,14 @@ class Twin:
                                             t, resp, resp + pd.Timedelta(minutes=float(r.uniform(5, 90))), int(r.choice([3, 4, 5, 5]))))
         self._recommend("support_reply_draft", "ticket", tid, agent, {"category": category}, t + pd.Timedelta(seconds=30), None, actor=agent)
         if refund and pay_id:
-            self.counters["refund"] += 1
-            self.buf["refunds"].append((_id("refund", self.counters["refund"]), pay_id, refund, "missing_item", "processed", resp, resp + pd.Timedelta(days=2)))
+            # Whole, where the customer chose (0093): the wallet (always for cash on delivery), or the
+            # online payment, which the gateway refunds.
+            refund_id = None
+            if not to_wallet:
+                self.counters["refund"] += 1
+                refund_id = _id("refund", self.counters["refund"])
+                self.buf["refunds"].append((refund_id, pay_id, refund, "missing_item", "processed", resp, resp + pd.Timedelta(days=2)))
+            self.buf["twin_refunds"].append((tid, oid, pay_id, refund, "wallet" if to_wallet else "original", refund_id, resp))
 
     def _recommend(self, feature, subject_type, subject_id, requester, output, t, applied, actor) -> str:
         """An AI suggestion and the person's decision, at the planted rates (truth service.acceptance)."""

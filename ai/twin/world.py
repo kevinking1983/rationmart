@@ -184,3 +184,13 @@ AI_FEATURES = {
     "voice_order": {"name": "Voice ordering", "accept": 0.78, "edit": 0.12, "reject": 0.10, "latency_ms": 1300, "decide_min": 0.5, "note_share": 0.05},
 }
 VOICE_SHARE = 0.06  # orders started by voice
+# Where a customer wants a refund to go (customer_preferences.refund_to). The whole-refund rule
+# (migration 0093): a refund goes back whole to the RATION wallet or the online payment, as the
+# customer chose; an order paid on delivery can only get it in the wallet.
+REFUND_TO_WALLET_SHARE = 0.6
+
+
+def refund_to_wallet(customer: int) -> bool:
+    """The customer's choice, fixed per customer and drawn from no random stream (so the rest of the
+    twin is the same with or without it)."""
+    return (customer * 7919 + 13) % 100 < REFUND_TO_WALLET_SHARE * 100
