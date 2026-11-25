@@ -16,7 +16,7 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
 import { useLocalNames } from "@/lib/api/usp";
 import { queryKeys } from "@/lib/query";
-import { useLocation } from "@/stores/location";
+import { useCatalogSource } from "@/stores/location";
 import { useCategories } from "@/lib/categories";
 import { goBack } from "@/lib/nav";
 import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
@@ -30,7 +30,8 @@ const RAIL_WIDTH = 84;
 export default function CategoryScreen() {
   const { slug, sub } = useLocalSearchParams<{ slug: string; sub?: string }>();
   const { width } = useWindowDimensions();
-  const storeId = useLocation((s) => s.store?.id ?? "");
+  // The store, or before a location is set the default list (0098).
+  const storeId = useCatalogSource() ?? "";
   const bottomSpace = useCartBarSpace();
   const categories = useCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);

@@ -11,6 +11,7 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { ScreenError } from "@/components/ScreenError";
 import { colors } from "@/constants/theme";
+import { useCartFollowsStore } from "@/lib/cartFollows";
 import { takeLoginReturn } from "@/lib/login";
 import { useOnlineWatch } from "@/lib/online";
 import { registerForPush, useNotificationTaps } from "@/lib/push";
@@ -60,6 +61,8 @@ export default function RootLayout() {
   }, [status]);
   // No internet: a banner, and queries wait instead of failing (lib/online.ts).
   useOnlineWatch();
+  // Before a location the cart holds the default list's prices; once set, it moves to the store (0098).
+  useCartFollowsStore();
 
   useEffect(() => {
     if (status !== "loading" && update.checked) SplashScreen.hideAsync();

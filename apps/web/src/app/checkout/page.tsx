@@ -1,6 +1,6 @@
 "use client";
 
-import { OrderError, gstinValid, codBlockedText, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit, type PlaceOrderResult } from "@ration/api";
+import { OrderError, cartIssuesBlock, cartLineIssueText, gstinValid, codBlockedText, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,7 +21,7 @@ import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
-import { useLocation } from "@/stores/location";
+import { useCatalogSource, useLocation } from "@/stores/location";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RATION wallet is a switch on top (0089). */
@@ -34,7 +34,7 @@ export default function CheckoutPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const lines = useCartLines();
-  const { couponCode, tip, setCoupon, setTip, clear, increment, decrement, refreshPrices } = useCart();
+  const { couponCode, tip, setCoupon, setTip, clear, increment, decrement, remove, priceAt } = useCart();
   const { location, store, status, section } = useLocation();
   const sectionStatus = useSectionStatus(section);
   // Opening the cart with items goes to the demand report (checkouts that never became an order).
@@ -93,16 +93,20 @@ export default function CheckoutPage() {
   }, [b2b, lines, store, coupon, tip]);
   const business = useBusinessProfile(b2b && !!userId);
   const b2bBlocked = b2b && (!gstinValid(business.data?.gstin) || !!bill.coupon_error);
-  // Saved carts keep the price from when an item was added; bring them up to date.
+  // Saved carts keep the price from when an item was added; bring them up to date at the store (or,
+  // before a location is set, the default list), which also moves the cart there (0098).
+  const source = useCatalogSource();
   const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
   const prices = useQuery({
-    queryKey: ["cart-prices", store?.id, productIds],
-    queryFn: () => catalogApi.byIds(store!.id, productIds.split(",")),
-    enabled: !!store && productIds.length > 0,
+    queryKey: ["cart-prices", source, productIds],
+    queryFn: () => catalogApi.byIds(source!, productIds.split(",")),
+    enabled: !!source && productIds.length > 0,
   });
   useEffect(() => {
-    if (prices.data) refreshPrices(prices.data);
-  }, [prices.data, refreshPrices]);
+    if (prices.data && source) priceAt(source, productIds.split(","), prices.data);
+  }, [prices.data, priceAt, source, productIds]);
+  // Items the store is out of or does not sell stay in the cart, marked, until removed.
+  const issues = cartIssuesBlock(lines);
   // The total the server quoted after a PRICE_CHANGED refusal, valid until the customer edits the order.
   const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}`;
   const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
@@ -202,7 +206,14 @@ export default function CheckoutPage() {
               <li key={l.productId} className="flex items-center gap-3 py-2">
                 <ProductImage uri={l.image} alt={l.name} size={48} />
                 <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{l.name}</p><p className="text-xs text-muted">{l.unit_label}</p></div>
-                <span className="inline-flex h-8 items-center rounded-lg bg-primary text-white"><button type="button" className="w-7" onClick={() => decrement(l.productId)} aria-label={`Remove one ${l.name}`}>−</button><span className="w-6 text-center text-sm font-bold">{l.quantity}</span><button type="button" className="w-7" onClick={() => increment(l.productId)} disabled={l.quantity >= l.available} aria-label={`Add one ${l.name}`}>+</button></span>
+                {l.available <= 0 ? (
+                  <span className="flex flex-col items-end text-right">
+                    <span className="text-xs font-semibold text-danger">{cartLineIssueText(l, !!store)}</span>
+                    <button type="button" className="text-sm font-semibold text-primary" onClick={() => remove(l.productId)} aria-label={`Remove ${l.name} from the cart`}>Remove</button>
+                  </span>
+                ) : (
+                  <span className="inline-flex h-8 items-center rounded-lg bg-primary text-white"><button type="button" className="w-7" onClick={() => decrement(l.productId)} aria-label={`Remove one ${l.name}`}>−</button><span className="w-6 text-center text-sm font-bold">{l.quantity}</span><button type="button" className="w-7" onClick={() => increment(l.productId)} disabled={l.quantity >= l.available} aria-label={`Add one ${l.name}`}>+</button></span>
+                )}
                 <span className="w-20 text-right text-sm font-bold">{formatInr(l.price * l.quantity)}</span>
               </li>
             ))}
@@ -214,7 +225,7 @@ export default function CheckoutPage() {
           {addressId && location ? (
             <p className="mt-1 text-sm"><b className="capitalize">{location.label}</b> · <span className="text-muted">{location.line1}</span></p>
           ) : (
-            <p className="mt-1 text-sm text-muted">{status === "unserviceable" ? "This location is not serviceable." : "Save an address with your house or flat number to continue."}</p>
+            <p className="mt-1 text-sm text-muted">{status === "unserviceable" ? "This location is not serviceable." : !location && !b2b ? "Add your delivery address. Your cart then moves to your nearest store, at its prices." : "Save an address with your house or flat number to continue."}</p>
           )}
           <Button variant="secondary" size="sm" className="mt-3" onClick={openLocation}>{addressId ? "Change" : "Add address"}</Button>
         </Card>
@@ -335,12 +346,13 @@ export default function CheckoutPage() {
             <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>
           ) : (
             <>
-            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || (twoDay && !slot) || b2bBlocked || !!closedNotice(store) || method === null || (!split.covers && pay === "cod" && codOff)} onClick={() => { setError(null); place.mutate(); }}>
+            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || !!issues || (twoDay && !slot) || b2bBlocked || !!closedNotice(store) || method === null || (!split.covers && pay === "cod" && codOff)} onClick={() => { setError(null); place.mutate(); }}>
               {b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"} · {formatInr(split.covers ? payable : split.rest)}
             </Button>
             {split.wallet > 0 ? <p className="mt-2 text-center text-xs text-muted">{split.covers ? `Paid from your RATION wallet` : `+ ${formatInr(split.wallet)} from your RATION wallet`}</p> : null}
             </>
           )}
+          {issues ? <p className="mt-2 text-center text-xs text-danger" role="status">{issues}</p> : null}
           {!addressId ? <p className="mt-2 text-center text-xs text-muted">Add a delivery address to continue.</p> : null}
         </Card>
       </aside>

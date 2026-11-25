@@ -1,6 +1,6 @@
 "use client";
 
-import { buildCategoryTree, categoryPath, hasSizes, productUrl, shareText } from "@ration/api";
+import { buildCategoryTree, categoryPath, hasSizes, productUrl, shareText, storeIdOf } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -51,17 +51,24 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
   const p = product.data;
   const section = useLocation((s) => s.section);
   const localName = useLocalNames(p ? [p.id] : [])[p?.id ?? ""];
-  const fresh = useQuery({ queryKey: ["freshness", storeId, p?.id ?? ""], queryFn: () => uspApi.freshness(storeId, p!.id), enabled: !!p, staleTime: 5 * 60_000 });
+  // Before a location is set the page shows the default list's product (0098): no store, so no
+  // freshness promise of its stock yet.
+  const store = storeIdOf(storeId);
+  const fresh = useQuery({ queryKey: ["freshness", storeId, p?.id ?? ""], queryFn: () => uspApi.freshness(store!, p!.id), enabled: !!p && !!store, staleTime: 5 * 60_000 });
   // Views (and whether the item was in stock) go to the demand report.
   useEffect(() => {
-    if (p) analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: storeId });
+    if (p) analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: store });
   }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const path = useMemo(() => {
     const shelf = categories.data?.find((c) => c.id === p?.category_id);
     return shelf ? categoryPath(buildCategoryTree(categories.data ?? []), shelf.slug) : [];
   }, [categories.data, p?.category_id]);
   if (product.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
-  if (!p) return <Empty title="Not available at your store" body="This product is not stocked at the store serving your location." action="Back to home" href="/" />;
+  if (!p) {
+    return store
+      ? <Empty title="Not available at your store" body="This product is not stocked at the store serving your location." action="Back to home" href="/" />
+      : <Empty title="Not available right now" body="This product is not in our shop at the moment." action="Back to home" href="/" />;
+  }
   const off = discountPercent(p);
   return (
     <article className="grid gap-8 py-8 md:grid-cols-2">
@@ -118,5 +125,5 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
 
 export function ProductClient() {
   const { slug } = useParams<{ slug: string }>();
-  return <StoreGate>{(storeId) => <ProductDetail storeId={storeId} slug={slug} />}</StoreGate>;
+  return <StoreGate explore>{(storeId) => <ProductDetail storeId={storeId} slug={slug} />}</StoreGate>;
 }

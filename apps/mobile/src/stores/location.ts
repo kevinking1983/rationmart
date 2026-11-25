@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { catalogSource } from "@ration/api";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -125,3 +126,14 @@ export const useLocation = create<LocationState>()(
     },
   ),
 );
+
+/**
+ * What the catalogue screens show (0098): the serving store, or before a location is set the
+ * section's active default list (10-minute and 2-day; never B2B). Null: nothing to show yet.
+ */
+export const useCatalogSource = (): string | null => useLocation((s) => catalogSource(s.section, s.store, !!s.location));
+/** The same, outside React. */
+export const catalogSourceNow = (): string | null => {
+  const s = useLocation.getState();
+  return catalogSource(s.section, s.store, !!s.location);
+};

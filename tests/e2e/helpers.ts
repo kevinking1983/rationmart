@@ -45,10 +45,18 @@ export const login = async (page: Page, phone = TEST_PHONE) => {
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
 };
 
+/**
+ * Opens the location modal. The shop opens without a location (it shows the default list, 0098, with
+ * no location bar), so a logged-in customer adds the address from their account, as at checkout.
+ */
+const openLocationModal = async (page: Page) => {
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Add address" }).click();
+};
+
 /** Through the real modal: search, pick, confirm serviceability, save with a house number. */
 export const setDeliveryAddress = async (page: Page) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Set delivery location" }).click();
+  await openLocationModal(page);
   const dialog = page.getByRole("dialog", { name: "Set delivery location" });
   await dialog.getByPlaceholder(/Search for area/).fill("MG Road");
   // Anchored: a saved "home …MG Road…" entry must not be mistaken for the geocoder suggestion.
@@ -58,17 +66,18 @@ export const setDeliveryAddress = async (page: Page) => {
   await dialog.getByLabel("House / Flat / Building").fill("12, Test Apartments");
   await dialog.getByRole("button", { name: "Save and deliver here" }).click();
   await expect(dialog).toBeHidden();
+  await page.goto("/");
   await expect(page.getByText(/Delivery in (\d+–)?\d+ min/)).toBeVisible();
 };
 
 /** Picks the address saved by setDeliveryAddress in an earlier test (fresh browser context). */
 export const useSavedAddress = async (page: Page) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Set delivery location" }).click();
+  await openLocationModal(page);
   const dialog = page.getByRole("dialog", { name: "Set delivery location" });
   // The label is stored lowercase and only capitalised with CSS, so the accessible name is "home …".
   await dialog.getByRole("button", { name: /^home/i }).first().click();
   await expect(dialog).toBeHidden();
+  await page.goto("/");
   await expect(page.getByText(/Delivery in (\d+–)?\d+ min/)).toBeVisible();
 };
 

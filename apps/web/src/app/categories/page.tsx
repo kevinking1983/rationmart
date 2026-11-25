@@ -18,7 +18,7 @@ export default function CategoriesPage() {
   const b2bAccess = useB2bAccess();
   // B2B shows nothing before login and a GSTIN (0099), not even RATION's shelves to explore.
   if (section === "b2b" && b2bAccess !== "ok") return <B2bGate />;
-  if (categories.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
+  if (categories.isPending) return <div className="py-20 text-center"><Spinner /></div>;
   return (
     <div className="space-y-10 py-6">
       <h1 className="text-2xl font-bold">All categories</h1>

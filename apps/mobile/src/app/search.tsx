@@ -3,7 +3,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, type BrowseOptions } from "@ration/api";
+import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, storeIdOf, type BrowseOptions } from "@ration/api";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { AiResults } from "@/components/assistant/AiResults";
@@ -17,7 +17,7 @@ import { aiApi, useAiFeature } from "@/lib/api/ai";
 import { catalogApi } from "@/lib/api/catalog";
 import { useLocalNames } from "@/lib/api/usp";
 import { queryKeys } from "@/lib/query";
-import { useLocation } from "@/stores/location";
+import { useCatalogSource, useLocation } from "@/stores/location";
 import { goBack } from "@/lib/nav";
 import { PHOTO_WHY, pickPhoto } from "@/lib/photo";
 import { askMicrophone, canListen, listen, microphoneAllowed } from "@/lib/speech";
@@ -33,7 +33,9 @@ const looksLikeRequest = (q: string) => q.split(/\s+/).length >= 3 || /\d/.test(
 const SUGGESTIONS = ["Milk", "Bread", "Atta", "Rice", "Eggs", "Chips", "Onion", "Juice"];
 
 export default function SearchScreen() {
-  const storeId = useLocation((s) => s.store?.id ?? "");
+  // Search reads the store, or before a location is set the default list (0098); AI needs a store.
+  const source = useCatalogSource() ?? "";
+  const storeId = storeIdOf(source) ?? "";
   const section = useLocation((s) => s.section);
   // Opened with ?q= (e.g. from a shopping-list line with no match), it starts with that search.
   const { q } = useLocalSearchParams<{ q?: string }>();
@@ -148,9 +150,9 @@ export default function SearchScreen() {
     </Pressable>
   ) : null;
   const results = useQuery({
-    queryKey: queryKeys.search(storeId, debounced),
-    queryFn: () => catalogApi.search(storeId, debounced, 100),
-    enabled: !!storeId && debounced.length >= 2,
+    queryKey: queryKeys.search(source, debounced),
+    queryFn: () => catalogApi.search(source, debounced, 100),
+    enabled: !!source && debounced.length >= 2,
   });
   // Sort and filter the matches (they stay the best matches; "Relevance" keeps their order).
   const [options, setOptions] = useState<BrowseOptions>({});
@@ -250,7 +252,7 @@ export default function SearchScreen() {
             ))}
           </View>
         </View>
-      ) : !storeId ? (
+      ) : !source ? (
         <View style={styles.empty}>
           <Typography variant="heading" center>Set your delivery location</Typography>
           <Typography tone="muted" center>We search the store that delivers to you.</Typography>

@@ -1,6 +1,6 @@
 "use client";
 
-import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, type BrowseOptions } from "@ration/api";
+import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, storeIdOf, type BrowseOptions } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -172,12 +172,13 @@ function Results({ storeId }: { storeId: string }) {
   // something goes to the recent searches (this browser only).
   useEffect(() => {
     if (!results.data) return;
-    analytics.search(q, results.data, { section, store_id: storeId });
+    analytics.search(q, results.data, { section, store_id: storeIdOf(storeId) });
     if (results.data.length) useRecentSearches.getState().add(q);
   }, [results.data, q, section, storeId]);
   return (
     <div className="space-y-4 py-6">
-      <AiTools storeId={storeId} q={q} />
+      {/* The AI tools search a store: not before a location is set (the default list, 0098). */}
+      {storeIdOf(storeId) ? <AiTools storeId={storeId} q={q} /> : null}
       {q.length < 2 ? (
         <>
           {recent.list.length ? (
@@ -209,7 +210,7 @@ function Results({ storeId }: { storeId: string }) {
 export default function SearchPage() {
   return (
     <Suspense fallback={<div className="py-20 text-center"><Spinner /></div>}>
-      <StoreGate>{(storeId) => <Results storeId={storeId} />}</StoreGate>
+      <StoreGate explore>{(storeId) => <Results storeId={storeId} />}</StoreGate>
     </Suspense>
   );
 }

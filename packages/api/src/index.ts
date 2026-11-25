@@ -3,6 +3,8 @@ export * from "./errors";
 export * from "./humanCheck";
 export * from "./catalog";
 export * from "./catalogTree";
+/** Explore from the default list before a location is set; the cart moving to the store (0098). */
+export * from "./explore";
 /** Ratings shown, sort and filter, recent searches, sharing, own ratings and the area waitlist (0084). */
 export * from "./browse";
 /** Sizes under one product and loose stock from a basin (Console > Sizes, Loose stock leeway). */

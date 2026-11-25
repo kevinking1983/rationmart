@@ -275,6 +275,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/default-list-batches.sql
       - name: Console loose ends (0101; every settings change logged, QR scans counted, yesterday's looked-for list until noon)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/console-ops.sql
+      - name: Explore from the default list before a location is set (0098; active lists only, list prices, never B2B or the backup)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/explore.sql
 
   e2e:
     name: End-to-end on the open-source stack

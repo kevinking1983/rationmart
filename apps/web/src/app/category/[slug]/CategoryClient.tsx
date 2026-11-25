@@ -133,7 +133,7 @@ function CategoryListing({ storeId, slug }: { storeId: string; slug: string }) {
 export function CategoryClient() {
   const { slug } = useParams<{ slug: string }>();
   return (
-    <StoreGate>
+    <StoreGate explore>
       {(storeId) => (
         <Suspense fallback={<div className="py-20 text-center"><Spinner /></div>}>
           <CategoryListing storeId={storeId} slug={slug} />

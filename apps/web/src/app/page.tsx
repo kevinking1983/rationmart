@@ -62,7 +62,7 @@ function Storefront({ storeId }: { storeId: string }) {
     [tree, categories.data],
   );
 
-  if (categories.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
+  if (categories.isPending) return <div className="py-20 text-center"><Spinner /></div>;
 
   return (
     <div className="space-y-10 py-6">
@@ -117,7 +117,7 @@ function Storefront({ storeId }: { storeId: string }) {
 }
 
 export default function HomePage() {
-  return <StoreGate>{(storeId) => <Storefront storeId={storeId} />}</StoreGate>;
+  return <StoreGate explore>{(storeId) => <Storefront storeId={storeId} />}</StoreGate>;
 }
 
 /** Shopping list to cart: matched by fixed rules, or read by AI (also photos) when that feature is on. */
