@@ -16,6 +16,7 @@ The store's departments, categories, subcategories and sample products, built fr
 | `IMAGE_COVERAGE.md`, `image-tracker.csv`, `family-classification.csv` | Generated coverage report, row-level image mapping and family classification (`node scripts/catalog/image-tracker.mjs`). |
 | `visual-audit.json` | Photos a person has checked and approved. |
 | `AGENT_BRIEF.md` | The rules the product files were written to. |
+| `images-v1/` | The new default list from the owner's photo set images-v1 (25 Nov 2026): every name of the set (`names.json`, in batches of 500, staples first), how the names match today's products (`MATCHES.md`), the filled batches (`batch-NN.json`: sizes, MRP, price = MRP, shelf, description, veg mark, GST, search words, each with its source and confidence) and the brief for filling the next ones (`RESEARCH-BRIEF.md`). Checked by `node scripts/catalog/images-v1.mjs check` and the tests; brought into the test system by its `catalog-import` command. Not part of `seeds/catalog.sql`. |
 
 `../seeds/catalog.sql` is generated from these files and loaded after `../seed.sql` on every
 local reset. Do not edit it by hand:
