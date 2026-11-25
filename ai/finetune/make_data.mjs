@@ -17,7 +17,8 @@
  * lib/production.mjs, which stops with an error when production changed (prompts, framing, or the
  * eval.ts rules that score.py mirrors). The test set of a feature holds eval.ts's own cases for it
  * (as eval.ts sends them) plus generated cases; no test example is in the training set, and eval.ts
- * cases are never trained on.
+ * cases are never trained on. The customer app's three features keep their earlier generated cases
+ * as they were (frozen/), and add targeted ones after them (makeFocus, ids <feature>-focus-NNNN).
  *
  * Deterministic: the same seed gives byte-identical files, and each feature has its own random
  * stream, so adding a feature does not change the others' data. No personal data: every example is
@@ -95,6 +96,21 @@ if (realAt >= 0) {
   process.exit(0);
 }
 
+/**
+ * A feature's kept test cases (frozen/<feature>.jsonl: each case as it was made, without its messages),
+ * with the request framed as production frames it today (the feature's testMessages).
+ */
+const loadFrozen = (f) => {
+  const file = path.join(HERE, f.frozenTests);
+  if (!existsSync(file)) fail(`${f.name}: ${f.frozenTests} is missing`);
+  return readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => {
+    const row = JSON.parse(line);
+    if (row.feature !== f.name) fail(`${f.frozenTests}: ${row.id} is not a ${f.name} case`);
+    const { system, user } = f.testMessages(row.case);
+    return { ...row, system, user };
+  });
+};
+
 const files = {};
 const manifestFeatures = {};
 const reviewPool = [];
@@ -107,20 +123,24 @@ for (const f of FEATURES) {
 
   // eval.ts's cases for this feature: never trained on, always in the test set.
   const evalTests = ((await f.evalCases?.()) ?? []).map((c, i) => ({ ...c, id: `${f.name}-eval-${String(i + 1).padStart(3, "0")}`, source: "eval" }));
-  const taken = new Set(evalTests.map((c) => normal(c.user)));
+  // A feature whose generated test cases are kept as they were (frozen/<feature>.jsonl): the same ids, the
+  // same cases in the same order, so earlier measurements stay comparable; only the request is framed again
+  // as production frames it now. Its new test cases (makeFocus) come after them, with their own ids.
+  const frozen = f.frozenTests ? loadFrozen(f) : null;
+  const taken = new Set([...evalTests, ...(frozen ?? [])].map((c) => normal(c.user)));
 
   const validate = (ex, where) => {
     const p = schemaProblem(f.schema, ex.answer) ?? schemaOrderProblem(f.schema, ex.answer) ?? f.check?.(ex) ?? null;
     if (p) fail(`${f.name} made a ${where} answer that is not right (${p}):\n  ${JSON.stringify(ex.answer).slice(0, 600)}\n  for ${JSON.stringify(ex.user).slice(0, 300)}`);
   };
-  const generate = async (n, split) => {
+  const generate = async (n, split, maker = f.make) => {
     const r = new Rand(SEED, `${f.name}:${split}`);
     const out = [];
     let tries = 0;
     while (out.length < n) {
       if (++tries > n * 60) fail(`${f.name}: could not make ${n} different ${split} examples (only ${out.length}); add phrasings`);
       // A module may run production code that answers asynchronously (the admin assistant's handler).
-      const ex = await f.make(r, { split });
+      const ex = await maker.call(f, r, { split: split === "focus" ? "test" : split });
       if (!ex) continue;
       const key = normal(ex.user);
       if (taken.has(key)) continue;
@@ -132,7 +152,9 @@ for (const f of FEATURES) {
   };
 
   const trainEx = await generate(f.counts.train, "train");
-  const testEx = await generate(Math.max(0, f.counts.test), "test");
+  for (const ex of frozen ?? []) if (ex.answer) validate(ex, "frozen test");
+  const testEx = frozen ? [] : await generate(Math.max(0, f.counts.test), "test");
+  const focusEx = f.makeFocus ? await generate(f.counts.focus ?? 0, "focus", f.makeFocus) : [];
 
   const train = trainEx.map((ex, i) => ({
     id: `${f.name}-train-${String(i + 1).padStart(5, "0")}`,
@@ -164,7 +186,13 @@ for (const f of FEATURES) {
     ],
     answer: ex.answer ?? null,
   });
-  const test = [...evalTests.map((ex) => testRow(ex, ex.id, "eval")), ...testEx.map((ex, i) => testRow(ex, `${f.name}-test-${String(i + 1).padStart(4, "0")}`, "generated"))];
+  const test = [
+    ...evalTests.map((ex) => testRow(ex, ex.id, "eval")),
+    ...(frozen ?? []).map((ex) => testRow(ex, ex.id, ex.source)),
+    ...testEx.map((ex, i) => testRow(ex, `${f.name}-test-${String(i + 1).padStart(4, "0")}`, "generated")),
+    ...focusEx.map((ex, i) => testRow(ex, `${f.name}-focus-${String(i + 1).padStart(4, "0")}`, "focus")),
+  ];
+  if (new Set(test.map((t) => t.id)).size !== test.length) fail(`${f.name}: two test cases have the same id`);
 
   // Nothing of the test set in the training set, after framing (what the model sees).
   const trainUser = new Set(train.map((r) => normal(r.messages[1].content)));
@@ -186,7 +214,7 @@ for (const f of FEATURES) {
     scorer: f.scorer,
     max_tokens: f.maxTokens,
     schema: f.schema,
-    counts: { train: train.length, test: test.length, test_from_evals: evalTests.length },
+    counts: { train: train.length, test: test.length, test_from_evals: evalTests.length, ...(frozen ? { test_kept: frozen.length } : {}), ...(focusEx.length ? { test_focus: focusEx.length } : {}) },
     train_by_group: count(train, "group"),
     test_by_group: count(test, "group"),
     train_by_kind: count(train, "kind"),

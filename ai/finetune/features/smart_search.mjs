@@ -3,9 +3,17 @@
  * 100", "something for dal tadka", "party ke liye veg snacks") becomes catalogue searches, a price
  * limit, a veg filter and a one-line note in English (English only until the language upgrade, 25
  * Nov 2026, whatever language the request is in), in the SMART_SEARCH_SCHEMA shape, exactly as
- * shopping.ts smartSearch asks the model. Every search word is checked against the catalogue.
+ * shopping.ts smartSearch asks the model. Every search word is checked against the catalogue (today's
+ * and the new list, lib/vocab.mjs).
+ *
+ * English first (26 Nov 2026): about 70% of the requests are English, the rest Hindi-English,
+ * Telugu-English and the two scripts. Requests for ideas ("quick breakfast ideas under 300") are answered
+ * with real items, never a search for the request's own words ("breakfast things"); the veg filter only
+ * when veg is asked (production applies it only then: util.ts asksVeg). The earlier test cases are kept
+ * as they were (frozen/smart_search.jsonl); targeted ones follow them (makeFocus).
  */
-import { EVAL_CASES, fail, frame, inCatalogue, prompts, supportTs } from "../lib/production.mjs";
+import { EVAL_CASES, fail, frame, prompts, supportTs } from "../lib/production.mjs";
+import { CUSTOMER_LEXICON, inVocab, searchable } from "../lib/vocab.mjs";
 import { applyCase, bareItem, caseStyle, evalGroup, expectTerms, GROUPS, pickItems } from "../lib/words.mjs";
 
 const { SMART_SEARCH_SCHEMA } = prompts;
@@ -92,8 +100,39 @@ const SITUATIONS = [
   S("pooja", ["ghee", "coconut", "jaggery", "dates"], [["ghee", "coconut", "jaggery", "date", "flower", "sugar"]],
     { en: "Things for a pooja", hi: "पूजा का सामान", te: "పూజ కోసం వస్తువులు" },
     { en: ["things for a pooja at home", "pooja items for the festival"], hi: ["pooja ka saman", "ghar pe pooja hai"], te: ["pooja ki kavalsinavi", "intlo vratham undi, pooja saamaanlu"], hiD: ["पूजा का सामान"], teT: ["పూజకి కావలసినవి"] }),
+  // More everyday occasions (26 Nov 2026), English first; the searches are real items of either product list.
+  S("evening_snacks", ["namkeen", "chips", "biscuits", "rusk", "tea", "peanuts"], [["namkeen", "chips", "biscuit", "bhujia", "peanut", "mixture", "rusk", "snack"]],
+    { en: "Evening snacks" },
+    { en: ["evening snacks", "something to munch with evening tea", "snacks for the evening", "4 pm snacks for the family"], hi: ["shaam ke snacks", "shaam ko khane ke liye kuch"], te: ["saayantram snacks", "evening ki tinadaniki"], hiD: ["शाम के स्नैक्स"], teT: ["సాయంత్రం స్నాక్స్"] }, { veg: true }),
+  S("movie_night", ["popcorn", "chips", "nachos", "soft drink", "chocolate"], [["popcorn", "chips", "nachos", "drink", "chocolate", "namkeen"]],
+    { en: "Movie night snacks" },
+    { en: ["movie night snacks", "things to eat while watching a movie", "snacks for a cricket match at home", "match night munchies"], hi: ["movie dekhte hue khane ke liye", "match ke liye snacks"], te: ["movie chustu tinadaniki", "match ki snacks"] }, { veg: true }),
+  S("guests", ["namkeen", "biscuits", "soft drink", "sweets", "dry fruits", "juice"], [["namkeen", "biscuit", "drink", "sweet", "dry fruit", "juice", "cashew", "almond", "chips"]],
+    { en: "Things for guests" },
+    { en: ["guests are coming in the evening", "something to serve guests", "snacks for visitors", "relatives coming tomorrow, what to keep ready"], hi: ["mehmaan aa rahe hain", "guests ke liye kuch"], te: ["intiki guests vastunnaru", "chuttalu vastunnaru, emi konali"] }, { veg: true }),
+  S("monthly", ["atta", "rice", "toor dal", "oil", "sugar", "salt", "tea", "detergent"], [["atta", "rice", "dal", "oil", "sugar", "salt", "tea", "detergent"]],
+    { en: "Monthly groceries" },
+    { en: ["monthly groceries for a family of four", "monthly ration list", "things for the whole month", "basic groceries for a new house"], hi: ["mahine ka ration", "monthly saman ki list"], te: ["nelaki saamaanlu", "monthly saamaanlu"], hiD: ["महीने का राशन"], teT: ["నెల సామాన్లు"] }),
+  S("protein", ["eggs", "paneer", "soya chunks", "peanut butter", "oats", "milk", "tofu"], [["egg", "paneer", "soya", "peanut butter", "oats", "milk", "tofu", "curd", "whey", "sprouts", "chicken"]],
+    { en: "High-protein foods" },
+    { en: ["high protein food", "protein rich things for the gym", "foods with more protein", "protein breakfast ideas"], hi: ["protein wala khana", "gym ke liye protein"], te: ["protein ekkuva unna food", "gym ki protein items"] }),
+  S("kids_snacks", ["biscuits", "chocolate", "juice", "cake", "chips", "cornflakes"], [["biscuit", "chocolate", "juice", "cake", "chips", "cornflakes", "corn flakes", "cookies"]],
+    { en: "Snacks for kids" },
+    { en: ["snacks my kids will like", "after school snacks for children", "treats for the kids", "something sweet for the children"], hi: ["bacchon ke liye snacks", "school ke baad bacchon ka khana"], te: ["pillalaki snacks", "pillalu ishtapadevi"] }, { veg: true }),
+  S("south_breakfast", ["idli dosa batter", "sooji", "coconut", "curry leaves", "urad dal", "poha"], [["batter", "idli", "dosa", "sooji", "rava", "upma", "coconut", "urad", "poha"]],
+    { en: "South Indian breakfast items" },
+    { en: ["south indian breakfast", "idli dosa upma stuff", "tiffin items for tomorrow morning", "things for a South Indian tiffin"], hi: ["south indian nashta", "idli dosa ka saman"], te: ["tiffin items", "repu tiffin ki kavalsinavi"] }, { veg: true }),
+  S("sandwich", ["bread", "cheese", "butter", "cucumber", "tomato", "mayonnaise"], [["bread"], ["cheese", "butter", "cucumber", "tomato", "mayonnaise", "mayo", "ketchup"]],
+    { en: "Things for sandwiches" },
+    { en: ["sandwich ingredients", "things to make sandwiches", "stuff for a quick sandwich", "cheese sandwich for the kids"], hi: ["sandwich banane ka saman", "sandwich ke liye kya chahiye"], te: ["sandwich cheyyadaniki emi kavali", "sandwich items"] }, { veg: true }),
+  S("pav_bhaji", ["pav", "potato", "tomato", "onion", "capsicum", "butter", "green peas"], [["pav", "bun"], ["potato", "tomato", "onion", "capsicum", "butter", "peas"]],
+    { en: "Things for pav bhaji" },
+    { en: ["pav bhaji tonight", "what do I need for pav bhaji", "pav bhaji ingredients"], hi: ["pav bhaji ka saman", "aaj pav bhaji banana hai"], te: ["pav bhaji ki kavalsinavi"] }, { veg: true }),
+  S("sweet_tooth", ["chocolate", "ice cream", "sweets", "cake", "biscuits"], [["chocolate", "ice cream", "sweet", "cake", "cookies", "biscuit", "kulfi", "rasgulla", "gulab jamun"]],
+    { en: "Something sweet" },
+    { en: ["something sweet after dinner", "dessert ideas", "a sweet treat", "sweets for a small celebration"], hi: ["kuch meetha", "khane ke baad kuch meetha"], te: ["edaina sweet ga", "dinner tarvata sweet"] }, { veg: true }),
 ];
-for (const s of SITUATIONS) for (const t of s.searches) if (!inCatalogue(t)) fail(`smart_search: "${t}" (${s.key}) is not a word of any catalogue product`);
+for (const s of SITUATIONS) for (const t of s.searches) if (!inVocab(t)) fail(`smart_search: "${t}" (${s.key}) is not a word of any product in either product list`);
 
 const PRICE = {
   en: ["under {p}", "below {p} rupees", "under ₹{p}", "less than {p} rupees", "within {p}"],
@@ -117,12 +156,102 @@ const NOTE = {
 };
 const NOTE_ITEM = { en: (x) => `${x[0].toUpperCase()}${x.slice(1)}` };
 
-const GROUP_WEIGHTS = [["en", 34], ["hi_latn", 22], ["te_latn", 22], ["hi_deva", 11], ["te_telu", 11]];
+// English first (26 Nov 2026): about 70% English, with the targeted examples (mostly English) counted.
+const GROUP_WEIGHTS = [["en", 64], ["hi_latn", 12], ["te_latn", 12], ["hi_deva", 6], ["te_telu", 6]];
+
+/** Asking for ideas, so the answer must be real items ("quick breakfast ideas under 300"). */
+const IDEAS = {
+  en: ["{x} ideas", "ideas for {x}", "suggest {x}", "what should I buy for {x}", "any {x} suggestions", "quick {x} ideas", "easy {x} options", "{x}, what do you suggest", "I need some {x} ideas", "recommend {x}"],
+  hi: ["{x} ke ideas", "{x} ke liye kya lun", "{x} suggest karo"],
+  te: ["{x} ki ideas", "{x} ki emi konali", "{x} suggest cheyyi"],
+};
+/** Short names of occasions to ask ideas for (the situation's key, English words). */
+const IDEA_WORDS = {
+  breakfast: ["breakfast", "morning breakfast", "healthy breakfast", "kids breakfast"], tea_time: ["tea time snacks", "chai time"], tiffin: ["lunch box", "school tiffin", "office lunch box"],
+  healthy_snacks: ["healthy snacks", "guilt free snacks"], party_snacks: ["party snacks", "birthday party food"], evening_snacks: ["evening snacks", "snack"],
+  movie_night: ["movie night snacks", "match day snacks"], guests: ["food for guests", "snacks for guests"], protein: ["protein food", "high protein snacks"],
+  kids_snacks: ["kids snacks", "after school snacks"], south_breakfast: ["south indian breakfast", "tiffin"], sandwich: ["sandwich"], sweet_tooth: ["dessert", "sweet"],
+  summer_drinks: ["summer drinks", "cool drinks"], fasting: ["fasting food", "vrat food"], dinner_veg: [],
+};
+/** Asking about meat, eggs or fish: no veg filter (the filter is only for a request that asks for veg). */
+const NON_VEG_ASK = { en: ["non veg", "with eggs", "chicken and egg", "non-vegetarian"], hi: ["non veg"], te: ["non veg"] };
 const heldOut = (list, i) => list.length >= 3 && i % 3 === 2;
 const choose = (r, list, split) => {
   const idx = list.map((_, i) => i).filter((i) => (split === "test" ? heldOut(list, i) : !heldOut(list, i)));
   return list[r.pick(idx.length ? idx : list.map((_, i) => i))];
 };
+
+/**
+ * One request and its answer. `focus` asks for ideas (real items), a brand the shop sells, or meat and
+ * eggs (no veg filter), mostly in English.
+ */
+const makeOne = (r, split, focus = null) => {
+  const groupKey = focus ? (r.chance(0.85) ? "en" : r.pick(["hi_latn", "te_latn"])) : r.weighted(GROUP_WEIGHTS);
+  const s = GROUPS[groupKey].script;
+  const lang = r.weighted(GROUPS[groupKey].langs);
+  // The note is English whatever the request's language (English only until the language upgrade).
+  const noteLang = "en";
+  let query;
+  let searches;
+  let expect;
+  let topic;
+  let vegOk;
+  let kind;
+  let nonVeg = false;
+  const mode = focus ?? (r.chance(0.3) ? "one_item" : "situation");
+  if (mode === "one_item" || mode === "brand") {
+    // One kind of product, often with a price limit ("sasta atta 300 se kam"); a brand the shop sells ("Amul butter under 60").
+    const pool = mode === "brand" ? CUSTOMER_LEXICON.filter((it) => it.brands.length) : CUSTOMER_LEXICON;
+    const [it] = pickItems(r, 1, s, pool);
+    const b = bareItem(r, it, s, { brandP: mode === "brand" ? 1 : 0.1 });
+    query = choose(r, ITEM_ASK[s], split).replace("{x}", b.said);
+    const brand = b.answer.search_terms.find((x) => it.brands.includes(x));
+    searches = [brand ? `${brand} ${it.en}` : it.en];
+    expect = [expectTerms(it)];
+    topic = { en: NOTE_ITEM.en(brand ? `${brand} ${it.en}` : it.en) };
+    vegOk = false;
+    kind = mode;
+  } else {
+    const ideas = mode === "ideas" && !!IDEAS[s];
+    const sits = ideas ? SITUATIONS.filter((x) => IDEA_WORDS[x.key]?.length) : SITUATIONS.filter((x) => x.say[s]?.length);
+    // Breakfast ideas most of all (the plain model searched for "breakfast things").
+    const sit = r.weighted(sits.map((x) => [x, ideas && x.key === "breakfast" ? 4 : 1]));
+    if (ideas) query = choose(r, IDEAS[s], split).replace("{x}", r.pick(IDEA_WORDS[sit.key]));
+    else query = choose(r, sit.say[s], split);
+    searches = [...sit.searches];
+    expect = sit.expect;
+    topic = sit.topic;
+    vegOk = sit.vegOk;
+    kind = ideas ? `ideas_${sit.key}` : sit.key;
+    // Meat and eggs asked for: no veg filter, whatever the occasion.
+    nonVeg = mode === "non_veg" && NON_VEG_ASK[s] && sit.searches.some((x) => ["eggs", "chicken", "fish"].includes(x));
+    if (mode === "non_veg" && !nonVeg) return null;
+  }
+  const price = r.chance(focus === "ideas" ? 0.5 : 0.35) ? r.pick([50, 100, 150, 200, 250, 300, 500]) : null;
+  const veg = !nonVeg && vegOk && r.chance(focus ? 0.4 : 0.3);
+  if (veg) searches = searches.filter((x) => !["eggs", "chicken", "fish", "mutton"].includes(x));
+  if (veg) query = r.chance(0.5) ? `${query}, ${r.pick(VEG[s])}` : `${r.pick(VEG[s])} ${query}`;
+  if (nonVeg) query = `${query}, ${r.pick(NON_VEG_ASK[s])}`;
+  if (price) query = `${query}${r.chance(0.3) ? ", " : " "}${r.pick(PRICE[s]).replace("{p}", price)}`;
+  query = applyCase(query, caseStyle(r, s), true);
+  const note = `${topic[noteLang]}${veg ? NOTE[noteLang].veg : ""}${price ? NOTE[noteLang].price(price) : ""}`;
+  const answer = { searches, max_price_rupees: price, veg_only: veg, note };
+  const { system, user } = frame.smart_search(query);
+  const q = user.replace(/^<request>\n|\n<\/request>$/g, "");
+  return {
+    group: groupKey,
+    kind,
+    lang,
+    system,
+    user,
+    answer,
+    case: { name: `${GROUPS[groupKey].label}: ${kind}`, query: q, lang, expect_any: expect, max_price_rupees: price, veg_only: veg, ...(searches.length >= 3 ? { min_searches: mode === "ideas" ? 3 : 2 } : {}) },
+  };
+};
+const FOCUS = [["ideas", 55], ["brand", 20], ["non_veg", 10], ["situation", 15]];
+/** The targeted test cases, in turn: [what, how many in a round of 20]. */
+const FOCUS_TEST = [["ideas", 12], ["brand", 4], ["non_veg", 2], ["situation", 2]].flatMap(([w, n]) => Array(n).fill(w));
+let focusTurn = 0;
 
 export default {
   name: "smart_search",
@@ -132,60 +261,19 @@ export default {
   schema: SMART_SEARCH_SCHEMA,
   maxTokens: 1000,
   scorer: "smart_search",
-  counts: { train: 500, test: 45 },
+  counts: { train: 700, test: 45, focus: 20 },
+  frozenTests: "frozen/smart_search.jsonl",
   groups: Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, g.label])),
 
   make(r, { split }) {
-    const groupKey = r.weighted(GROUP_WEIGHTS);
-    const s = GROUPS[groupKey].script;
-    const lang = r.weighted(GROUPS[groupKey].langs);
-    // The note is English whatever the request's language (English only until the language upgrade).
-    const noteLang = "en";
-    let query;
-    let searches;
-    let expect;
-    let topic;
-    let vegOk;
-    let kind;
-    if (r.chance(0.3)) {
-      // One kind of product, often with a price limit ("sasta atta 300 se kam").
-      const [it] = pickItems(r, 1, s);
-      const b = bareItem(r, it, s, { brandP: 0.1 });
-      query = choose(r, ITEM_ASK[s], split).replace("{x}", b.said);
-      const brand = b.answer.search_terms.find((x) => it.brands.includes(x));
-      searches = [brand ? `${brand} ${it.en}` : it.en];
-      expect = [expectTerms(it)];
-      topic = { en: NOTE_ITEM.en(it.en), hi: `${it.hiD[0]?.split("|")[0] ?? it.en} की खोज`, te: `${it.teT[0]?.split("|")[0] ?? it.en} కోసం శోధన` };
-      vegOk = false;
-      kind = "one_item";
-    } else {
-      const sit = r.pick(SITUATIONS);
-      query = choose(r, sit.say[s], split);
-      searches = [...sit.searches];
-      expect = sit.expect;
-      topic = sit.topic;
-      vegOk = sit.vegOk;
-      kind = sit.key;
-    }
-    const price = r.chance(0.35) ? r.pick([50, 100, 150, 200, 250, 300, 500]) : null;
-    const veg = vegOk && r.chance(0.3);
-    if (veg) searches = searches.filter((x) => !["eggs", "chicken", "fish", "mutton"].includes(x));
-    if (veg) query = r.chance(0.5) ? `${query}, ${r.pick(VEG[s])}` : `${r.pick(VEG[s])} ${query}`;
-    if (price) query = `${query}${r.chance(0.3) ? ", " : " "}${r.pick(PRICE[s]).replace("{p}", price)}`;
-    query = applyCase(query, caseStyle(r, s), true);
-    const note = `${topic[noteLang]}${veg ? NOTE[noteLang].veg : ""}${price ? NOTE[noteLang].price(price) : ""}`;
-    const answer = { searches, max_price_rupees: price, veg_only: veg, note };
-    const { system, user } = frame.smart_search(query);
-    const q = user.replace(/^<request>\n|\n<\/request>$/g, "");
-    return {
-      group: groupKey,
-      kind,
-      lang,
-      system,
-      user,
-      answer,
-      case: { name: `${GROUPS[groupKey].label}: ${kind}`, query: q, lang, expect_any: expect, max_price_rupees: price, veg_only: veg, ...(searches.length >= 3 ? { min_searches: 2 } : {}) },
-    };
+    return makeOne(r, split, split === "train" && r.chance(0.3) ? r.weighted(FOCUS) : null);
+  },
+
+  /** A targeted request, mostly English: ideas answered with real items, the shop's brands, meat and eggs without the veg filter. */
+  makeFocus(r, { split }) {
+    const ex = makeOne(r, split, split === "test" ? FOCUS_TEST[focusTurn % FOCUS_TEST.length] : r.weighted(FOCUS));
+    if (ex && split === "test") focusTurn++;
+    return ex;
   },
 
   evalCases() {
@@ -198,9 +286,14 @@ export default {
   check(ex) {
     if (supportTs.hasNativeScript(ex.answer.note)) return `note not in English: ${ex.answer.note}`;
     if (!ex.answer.searches.length || ex.answer.searches.length > 8) return "one to eight searches";
+    // The request's own words are never the search when it asks for ideas ("breakfast things").
+    if (ex.answer.searches.some((x) => /\b(things|ideas|items|stuff|snacks for)\b/.test(x))) return `a search that is not a product: ${ex.answer.searches.join(", ")}`;
+    for (const t of ex.answer.searches) if (!searchable(t)) return `search "${t}" is not a word of any product`;
     return null;
   },
 
+  /** The request eval.ts sends for a test case. */
+  testMessages: (c) => frame.smartSearchEval(c.query),
   testProblem(t) {
     const { system, user } = frame.smartSearchEval(t.case.query);
     return system === t.messages[0].content && user === t.messages[1].content ? null : "eval.ts would send a different request for this case";

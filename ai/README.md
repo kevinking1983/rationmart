@@ -172,6 +172,7 @@ runs in PowerShell on the PC next to Ollama, with nothing installed but Python:
     cd D:\r
     python -m ai.measure                              the customer app's features on qwen3.5:4b
     python -m ai.measure --model ration-assistant     a fine-tuned model, to compare
+    python -m ai.measure --model ration-customer      the customer-only model (finetune/README, -Customer)
     python -m ai.measure --jobs assistant --limit 40  one feature, a quick look
     python -m ai.measure --wrong                      why the English answers failed (nothing asked again)
     python -m ai.measure --rescore                    the saved answers scored again after a rule change
@@ -179,6 +180,9 @@ runs in PowerShell on the PC next to Ollama, with nothing installed but Python:
 It prints each feature's score by language (English first) and the assistant's score per intent. Every
 wrong answer (what was said, what the model answered, why it failed) is saved in
 `%USERPROFILE%\ration-ai\measure\<model>.json`; a stopped run carries on when run again (`--fresh` starts over).
+Results are kept by test case id: when the data gains test cases (the targeted ones of 26 Nov 2026,
+`<feature>-focus-NNNN`), only those are asked, and a case whose request changed is asked again. The table then
+shows the earlier cases (comparable with earlier measurements) and the targeted ones apart.
 
 ## The bake-off (`bakeoff/`; GPU nights)
 

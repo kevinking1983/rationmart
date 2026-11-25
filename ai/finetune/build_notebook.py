@@ -157,6 +157,8 @@ def cells() -> list[tuple[str, str, dict]]:
             DRIVE_FOLDER = "/content/drive/MyDrive/ration_finetune"
             OUTPUT_NAME = "ration-assistant"    # the file is called ration-assistant-q4_k_m.gguf
             FINE_TUNE_ANYWAY = False            # True: fine-tune even when every feature is good enough (testing)
+            ONLY_FEATURES = None                # None = every feature; or a list: only those are measured, trained and decided on
+                                                # (the customer-only run, local/run.sh --customer: local/customer.json)
             # A run on your own PC (local/run.sh) sets its own values here, e.g. 4-bit for a 6 GB GPU.
             import json as _json, os as _os
             for _k, _v in _json.loads(_os.environ.get("RATION_SETTINGS") or "{}").items():
@@ -250,6 +252,15 @@ def cells() -> list[tuple[str, str, dict]]:
                 if _name not in ("manifest.json", "real/manifest.json") and hashlib.sha256(_text.encode("utf-8")).hexdigest() != _sums[_name]["sha256"]:
                     raise RuntimeError(f"{{_name}} is damaged inside the notebook; get the notebook again")
             FEATURES = list(MANIFEST["features"])
+            # A run for some features only (the customer app's three: local/customer.json): only they are measured,
+            # trained on and compared, and the file is kept only if it is not worse on any of them and better overall.
+            _only = globals().get("ONLY_FEATURES")
+            if _only:
+                _unknown = [f for f in _only if f not in FEATURES]
+                if _unknown:
+                    raise RuntimeError(f"ONLY_FEATURES names features the data does not have: {{_unknown}} (it has {{FEATURES}})")
+                FEATURES = [f for f in FEATURES if f in _only]
+                print("Only these features in this run:", ", ".join(FEATURES))
             SCHEMAS = {{f: MANIFEST["features"][f]["schema"] for f in FEATURES}}
             FEATURE_LABELS = {{f: MANIFEST["features"][f]["label"] for f in FEATURES}}
             GROUP_LABELS = MANIFEST["group_labels"]
@@ -833,7 +844,8 @@ def cells() -> list[tuple[str, str, dict]]:
             print(f"File: {os.path.basename(GGUF_FILE)} ({GGUF_GB:.2f} GB), sha256 {GGUF_SHA256}")
             print()
             print("Next, on your Windows PC (README: Install it on your PC):")
-            print(f"  node scripts\\\\ai\\\\install-tuned-model.mjs <where you saved it>\\\\{os.path.basename(GGUF_FILE)} --name {OUTPUT_NAME}")
+            _only_arg = f" --features {','.join(FEATURES)}" if globals().get("ONLY_FEATURES") else ""
+            print(f"  node scripts\\\\ai\\\\install-tuned-model.mjs <where you saved it>\\\\{os.path.basename(GGUF_FILE)} --name {OUTPUT_NAME}{_only_arg}")
             print(f"Then Business Console > AI features > Local model: {OUTPUT_NAME} on each of these cards (test system first):")
             for _card in sorted({c for f in FEATURES for c in (MANIFEST["features"][f].get("cards") or [MANIFEST["features"][f]["card"]])}):
                 print("  -", _card)
@@ -987,6 +999,17 @@ def check() -> None:
         ok(decide(b, {"a": {"percent": 99.0}, "b": {"percent": 79.5}}, 1.0)["export"], "NOT_WORSE_BY allows a small drop")
         ok(not decide(b, {"a": {"percent": 90.0}, "b": {"percent": 80.0}})["export"], "the same: no export")
         print("no-GPU cells ran: data unpacked and identical to data/, score.py self-test passed; " + "; ".join(lines))
+
+        # The customer-only run (local/run.sh --customer): its settings, the three features only, its own mix.
+        cust_settings = json.loads((HERE / "local" / "customer.json").read_text(encoding="utf-8"))
+        cust = run_no_gpu(cust_settings)
+        ok(cust["FEATURES"] == ["assistant", "smart_search", "list_to_cart"] and list(cust["TEST_CASES"]) == cust["FEATURES"], f"the customer-only run measures the three customer features: {cust['FEATURES']}")
+        ok(set(cust["TRAIN_MIX"]) == set(cust["FEATURES"]) and abs(sum(cust["TRAIN_MIX"].values()) - 1.0) < 1e-9, "local/customer.json's TRAIN_MIX names the three features and adds up to 1")
+        cavail = {f: cust["MANIFEST"]["features"][f]["counts"]["train"] for f in cust["FEATURES"]}
+        cmix = cust["mix_counts"](int(cust["TRAIN_EXAMPLES"]), cavail, cust["TRAIN_MIX"])
+        ok(set(cmix) == set(cust["FEATURES"]) and abs(sum(cmix.values()) - int(cust["TRAIN_EXAMPLES"])) <= 3, f"the customer-only mix: {cmix}")
+        ok(cust["OUTPUT_NAME"] == "ration-customer", "the customer-only model is ration-customer (ration-assistant stays the full model)")
+        print(f"customer-only run: {', '.join(cust['FEATURES'])}; {sum(len(v) for v in cust['TEST_CASES'].values())} test cases; training mix {cmix}")
 
         # The bake-off's Gemma candidate: the same cells with its MODEL_ID write Gemma's format.
         gem = run_no_gpu({"MODEL_ID": "unsloth/gemma-4-E4B-it"})

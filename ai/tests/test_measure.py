@@ -89,6 +89,42 @@ class Measure(unittest.TestCase):
             self.assertEqual(s["assistant"]["passed"], before + 1)  # 1 piece is the count asked for
             self.assertTrue(next(r for r in json.loads(out.read_text(encoding="utf-8"))["jobs"]["assistant"]["results"] if r["id"] == case["id"])["passed"])
 
+    def test_keeps_earlier_results_by_case_id_and_asks_only_new_cases(self):
+        """A file saved before the targeted cases were added (no case keys): only the new cases are asked."""
+        seed = json.loads((M.FT / "data" / "manifest.json").read_text(encoding="utf-8"))["seed"]
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "m.json"
+            jobs, earlier, new = {}, 0, 0
+            for job in M.CUSTOMER_JOBS:
+                cases = M.cases_for(job, None)
+                old = [c for c in cases if c.get("source") != "focus"]
+                earlier += len(old)
+                new += len(cases) - len(old)
+                jobs[job] = {"results": [{"id": c["id"], "passed": i % 3 == 0} for i, c in enumerate(old)], "seconds": [2.0] * len(old)}
+            self.assertGreater(new, 0)
+            out.write_text(json.dumps({"model": "qwen3.5:4b", "data": seed, "jobs": jobs}), encoding="utf-8")
+            f = Fake()
+            s = M.run("qwen3.5:4b", M.CUSTOMER_JOBS, None, f, out, quiet=True)
+            self.assertEqual(f.calls, new)  # the owner's earlier answers are kept
+            for job in M.CUSTOMER_JOBS:
+                self.assertEqual(s[job]["parts"]["earlier"]["total"] + s[job]["parts"]["targeted"]["total"], s[job]["total"])
+                kept = [r for r in json.loads(out.read_text(encoding="utf-8"))["jobs"][job]["results"] if r["id"].startswith(f"{job}-test-")]
+                self.assertTrue(kept and not any("key" in r for r in kept))
+            # Run again: nothing to ask.
+            f2 = Fake()
+            M.run("qwen3.5:4b", M.CUSTOMER_JOBS, None, f2, out, quiet=True)
+            self.assertEqual(f2.calls, 0)
+            # A case whose request changed is asked again; another seed drops only the results saved without a key.
+            state = json.loads(out.read_text(encoding="utf-8"))
+            row = next(r for r in state["jobs"]["smart_search"]["results"] if r.get("key"))
+            row["key"] = "changed"
+            state["data"] = seed + 1
+            out.write_text(json.dumps(state), encoding="utf-8")
+            f3 = Fake()
+            M.run("qwen3.5:4b", ["smart_search"], None, f3, out, quiet=True)
+            no_key = len([c for c in M.cases_for("smart_search", None) if c.get("source") != "focus"])
+            self.assertEqual(f3.calls, no_key + 1)
+
     def test_default_is_the_customer_app(self):
         self.assertEqual(M.CUSTOMER_JOBS, ["assistant", "smart_search", "list_to_cart"])
         with self.assertRaises(SystemExit):
