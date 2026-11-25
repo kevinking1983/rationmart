@@ -11,8 +11,10 @@
  * ANTHROPIC_API_KEY, ONLY=local|gemini|anthropic, FEATURE=list_to_cart|support_reply_draft|voice_order|smart_search|assistant|admin|support_triage|support_summary|support_translate|support_situation|packer|rider
  * (one feature only), INTENT=track_order (assistant cases of one intent only). Cases are in
  * evals/cases.json; add one whenever a real suggestion was wrong.
- * The voice_order and smart_search cases cover English and the Indian languages the assistant
- * offers, with mixed speech; small local models usually fail more of the non-English ones.
+ * The voice_order and smart_search cases cover English and the everyday Indian words customers use,
+ * with mixed speech; small local models usually fail more of the non-English ones. Everything the AI
+ * writes for people is English (AI search notes, support replies, translations, drafts): English only
+ * until the language upgrade (25 Nov 2026).
  * The assistant cases check what the customer wants (one intent of ASSIST_INTENTS, and its slots)
  * for every intent, in English, Hindi-English and Telugu-English in Latin letters and other
  * languages; "cancel" requests must be read as cancel_order (the app then says a placed order
@@ -27,8 +29,8 @@
  * The support AI for agents (FEATURE=support_triage, support_summary, support_translate or
  * support_situation; support.ts): triage (a category the ticket has, the urgency, the queue, the
  * customer's language), thread summaries (no number that is not in the conversation, what must be
- * mentioned), translation (placeholders and RATION's numbers kept, the target language's script or
- * Latin letters, no amount added) and reply drafts for a situation (as support_reply_draft), in
+ * mentioned), translation of a customer's message into English (placeholders and RATION's numbers
+ * kept, Latin letters, no amount added) and reply drafts for a situation (as support_reply_draft), in
  * English, Hindi-English and Telugu-English; Telugu and Hindi script go to Gemini, as in production.
  * The packer and rider cases (FEATURE=packer or rider; INTENT=done for one command) check the reading of
  * a packer's or rider's voice command (PACKER_SCHEMA, RIDER_SCHEMA, after ops_rules.ts cleanPackerRead /
@@ -36,7 +38,6 @@
  * and Telugu-English, sent as production sends them (ops.ts commandText); the table shows each command.
  */
 import { ask, buildProviders, type Provider, ProviderError } from "./providers.ts";
-import { LANGUAGES } from "./order.ts";
 import { cleanAdminRead } from "./admin_intents.ts";
 import { cleanRead } from "./intents.ts";
 import { ADMIN_SCHEMA, ADMIN_SYSTEM, ASSIST_SCHEMA, ASSIST_SYSTEM, LIST_SCHEMA, LIST_SYSTEM, SMART_SEARCH_SCHEMA, SMART_SEARCH_SYSTEM, SUPPORT_SCHEMA, SUPPORT_SYSTEM } from "./prompts.ts";
@@ -95,12 +96,8 @@ type TriageCase = {
 type SummaryCase = { name: string; thread: { messages: { text: string }[] } & Record<string, unknown>; must_mention?: string[][]; mood_in?: string[]; forbid_text?: string[] };
 type TranslateCase = {
   name: string;
-  /** As the model sees it (a customer's message redacted, or an agent's reply masked: [[1]]). */
+  /** A customer's message as the model sees it (redacted), translated into English. */
   text: string;
-  /** Language code; for_customer: the agent's reply into it, else the customer's message into English (to "en"). */
-  to: string;
-  latin?: boolean;
-  for_customer: boolean;
   /** Must be in the translation as written (order numbers, amounts). */
   keep?: string[];
   expect_any?: string[][];
@@ -202,7 +199,7 @@ for (const p of providers) {
   for (const c of wanted("voice_order") ? cases.voice_order : []) {
     await run(p, `voice_order: ${c.name}`, async () => {
       type Out = { intent: string; items: { as_said: string; quantity: number | null; unit: string | null; search_terms: string[] }[] };
-      const out = await ask<Out>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? "English", c.section === "b2b"), text: `<said>\n${c.text}\n</said>` }, ASSIST_SCHEMA, 2000);
+      const out = await ask<Out>(p, { system: ASSIST_SYSTEM(c.section === "b2b"), text: `<said>\n${c.text}\n</said>` }, ASSIST_SCHEMA, 2000);
       const problems: string[] = [];
       if (out.intent !== "add_items" && c.max_items === undefined) problems.push(`intent ${out.intent}, expected add_items`);
       if (c.max_items !== undefined ? out.items.length > c.max_items : out.items.length !== c.items.length) {
@@ -227,7 +224,7 @@ for (const p of providers) {
     await run(p, `smart_search: ${c.name}`, async () => {
       const out = await ask<{ searches: string[]; max_price_rupees: number | null; veg_only: boolean; note: string }>(
         p,
-        { system: SMART_SEARCH_SYSTEM(LANGUAGES[c.lang] ?? "English"), text: `<request>\n${c.query}\n</request>` },
+        { system: SMART_SEARCH_SYSTEM, text: `<request>\n${c.query}\n</request>` },
         SMART_SEARCH_SCHEMA,
         1000,
       );
@@ -240,9 +237,7 @@ for (const p of providers) {
       if (c.max_price_rupees !== undefined && out.max_price_rupees !== c.max_price_rupees) problems.push(`price limit ${out.max_price_rupees}, expected ${c.max_price_rupees}`);
       if (c.veg_only !== undefined && out.veg_only !== c.veg_only) problems.push(`veg_only ${out.veg_only}`);
       if (!out.note.trim()) problems.push("empty note");
-      if (c.lang !== "en" && !hasIndicScript(out.note) && !/[\u0B80-\u0BFF\u0C80-\u0CFF\u0D00-\u0D7F\u0980-\u09FF\u0A80-\u0AFF\u0A00-\u0A7F\u0B00-\u0B7F\u0600-\u06FF]/.test(out.note)) {
-        problems.push(`note not in the customer's language: ${out.note}`);
-      }
+      if (hasNativeScript(out.note)) problems.push(`note not in English: ${out.note}`);
       return problems;
     });
   }
@@ -254,7 +249,7 @@ const byIntent: Record<string, { right: number; wrong: number; misread: Record<s
 for (const p of providers) {
   for (const c of wanted("assistant") ? (cases.assistant ?? []).filter((x) => !onlyIntent || x.intent === onlyIntent) : []) {
     await run(p, `assistant: ${c.name}`, async () => {
-      const raw = await ask<Record<string, unknown>>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? "English", c.section === "b2b"), text: `<said>\n${redact(c.text)}\n</said>` }, ASSIST_SCHEMA, 2000);
+      const raw = await ask<Record<string, unknown>>(p, { system: ASSIST_SYSTEM(c.section === "b2b"), text: `<said>\n${redact(c.text)}\n</said>` }, ASSIST_SCHEMA, 2000);
       const out = cleanRead(raw);
       const problems: string[] = [];
       const ok = (c.intent_in ?? [c.intent]).includes(out.intent);
@@ -319,10 +314,6 @@ for (const p of providers) {
 }
 
 // The support AI for agents: triage, summaries, translation, situation replies.
-const SCRIPTS: Record<string, RegExp> = {
-  hi: /[\u0900-\u097F]/, mr: /[\u0900-\u097F]/, te: /[\u0C00-\u0C7F]/, ta: /[\u0B80-\u0BFF]/, kn: /[\u0C80-\u0CFF]/, ml: /[\u0D00-\u0D7F]/,
-  bn: /[\u0980-\u09FF]/, gu: /[\u0A80-\u0AFF]/, pa: /[\u0A00-\u0A7F]/, or: /[\u0B00-\u0B7F]/, ur: /[\u0600-\u06FF]/,
-};
 const listed = (got: string, want: string[] | undefined, what: string) => (want && !want.includes(got) ? [`${what} ${got}, expected ${want.join(" or ")}`] : []);
 for (const p of providers) {
   for (const c of wanted("support_triage") ? cases.support_triage ?? [] : []) {
@@ -365,22 +356,19 @@ for (const p of providers) {
     });
   }
   for (const c of wanted("support_translate") ? cases.support_translate ?? [] : []) {
-    if (p.name === "local" && (hasNativeScript(c.text) || (c.for_customer && c.to !== "en" && !c.latin))) {
+    if (p.name === "local" && hasNativeScript(c.text)) {
       console.log(`skip  local  support_translate: ${c.name} (Indian-language script goes to Gemini)`);
       continue;
     }
     await run(p, `support_translate: ${c.name}`, async () => {
-      const to = c.for_customer ? c.to : "en";
       const out = await ask<{ translation: string; source_language: string; notes: string[] }>(
-        p, { system: SUPPORT_TRANSLATE_SYSTEM(LANGUAGES[to], !!c.latin && to !== "en", c.for_customer), text: translateFrame(c.text) }, SUPPORT_TRANSLATE_SCHEMA, 2000);
+        p, { system: SUPPORT_TRANSLATE_SYSTEM, text: translateFrame(c.text) }, SUPPORT_TRANSLATE_SCHEMA, 2000);
       const problems: string[] = [];
       const t = out.translation;
       if (!t.trim()) problems.push("empty translation");
       for (const ph of c.text.match(/\[\[[0-9]+\]\]/g) ?? []) if (!t.includes(ph)) problems.push(`placeholder ${ph} left out`);
       for (const k of c.keep ?? []) if (!t.toLowerCase().includes(k.toLowerCase())) problems.push(`left out "${k}"`);
-      if (to === "en" || c.latin) {
-        if (hasNativeScript(t)) problems.push("not in Latin letters");
-      } else if (!SCRIPTS[to]?.test(t)) problems.push(`not in ${LANGUAGES[to]} script`);
+      if (hasNativeScript(t)) problems.push("not in Latin letters");
       for (const options of c.expect_any ?? []) if (!options.some((o) => t.toLowerCase().includes(o.toLowerCase()))) problems.push(`no ${options.join(" / ")} in the translation`);
       problems.push(...listed(out.source_language, c.source_language ? [c.source_language] : undefined, "source language"));
       if (AMOUNT.test(t) && !AMOUNT.test(c.text)) problems.push("adds an amount");
@@ -414,7 +402,7 @@ for (const p of providers) {
   for (const kind of ["packer", "rider"] as const) {
     for (const c of wanted(kind) ? (cases[kind] ?? []).filter((x) => !onlyIntent || x.intent === onlyIntent) : []) {
       await run(p, `${kind}: ${c.name}`, async () => {
-        const raw = await ask<Record<string, unknown>>(p, { system: OPS[kind].system(LANGUAGES[c.lang] ?? "English"), text: `<said>\n${commandText(c.text)}\n</said>` }, OPS[kind].schema, 600);
+        const raw = await ask<Record<string, unknown>>(p, { system: OPS[kind].system, text: `<said>\n${commandText(c.text)}\n</said>` }, OPS[kind].schema, 600);
         const out = OPS[kind].clean(raw);
         const problems: string[] = [];
         const ok = (c.intent_in ?? [c.intent]).includes(out.intent);

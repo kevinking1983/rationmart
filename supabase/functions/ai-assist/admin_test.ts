@@ -406,7 +406,7 @@ Deno.test("ticket, purchase order and order numbers reach the AI and the read fu
   assertEquals((await run({ text: "sales at gd 01", classify: read("ask_data", "sales", { location: "GD01" }), data: DATA, answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")]] })).ai.seen[0].input.text, "<request>\nsales at GD01\n</request>");
 });
 
-Deno.test("draft: product description and Telugu/Hindi names without prices; offers without invented numbers", async () => {
+Deno.test("draft: product description in English without prices; no names in other languages; offers without invented numbers", async () => {
   const product = [{ product_id: "p-dal", name: "Toor Dal", item_code: "GK02-0001", unit_label: "1 kg", category: "Dal", mrp: 18000, price: 16500, description: null, names: {} }];
   const desc = await run({ text: "write a description for toor dal", classify: read("draft", "product_description", { product: "toor dal" }), data: { ai_admin_product_facts: product },
     answers: [[ADMIN_DRAFT_SCHEMA, { drafts: [{ label: "Description", language: "en", text: "Split pigeon peas for everyday dal." }], check_before_using: [] }]] });
@@ -414,19 +414,30 @@ Deno.test("draft: product description and Telugu/Hindi names without prices; off
   assert(!desc.ai.prompts().includes("16500") && !desc.ai.prompts().includes("18000"), "no prices in a product text prompt");
   assertEquals([desc.out.subjectType, desc.out.subjectId], ["product", "p-dal"]);
   assertEquals(desc.output.subject, { kind: "product", id: "p-dal", name: "Toor Dal" });
+  // English only until the language upgrade: names in other languages are not drafted (no AI asked), and every draft prompt says English.
+  assertStringIncludes(desc.ai.seen.at(-1)!.input.system, 'one draft in plain English (language "en")');
+  assert(!desc.ai.seen.at(-1)!.input.text.includes("languages"), "no languages asked for");
   const names = await run({ text: "toor dal ki telugu aur hindi naam", classify: read("draft", "regional_names", { product: "toor dal" }), data: { ai_admin_product_facts: product },
-    answers: [[ADMIN_DRAFT_SCHEMA, { drafts: [{ label: "Telugu name", language: "te", text: "కందిపప్పు" }, { label: "Hindi name", language: "hi", text: "तूर दाल" }], check_before_using: [] }]] });
-  assertEquals(names.output.drafts?.map((d) => d.language), ["te", "hi"]);
-  assertStringIncludes(names.ai.seen.at(-1)!.input.text, '"languages":["te","hi"]');
+    answers: [[ADMIN_DRAFT_SCHEMA, { drafts: [{ label: "Telugu name", language: "te", text: "కందిపప్పు" }], check_before_using: [] }]] });
+  assertEquals(names.output.kind, "refusal");
+  assertStringIncludes(names.output.reply, "Drafts are written in English only for now.");
+  assertEquals(names.ai.seen.filter((x) => x.schema === ADMIN_DRAFT_SCHEMA).length, 0);
+  assert(!/Telugu|Hindi/.test(names.output.reply));
   const offer = await run({ text: "offer text: 10% off on dal this weekend", classify: read("draft", "offer_text", { details: "10% off on dal this weekend" }),
     answers: [[ADMIN_DRAFT_SCHEMA, { drafts: [{ label: "Offer", language: "en", text: "Get 25% off on dal this weekend!" }], check_before_using: [] }]] });
   assertEquals(offer.output.notes, ["Some numbers in the draft were not in your request: check them before using it."]);
   const ok = await run({ text: "offer text: 10% off on dal this weekend", classify: read("draft", "offer_text", { details: "10% off on dal this weekend" }),
     answers: [[ADMIN_DRAFT_SCHEMA, { drafts: [{ label: "Offer", language: "en", text: "10% off on dal this weekend." }], check_before_using: [] }]] });
   assertEquals(ok.output.notes, []);
-  const news = await run({ text: "announcement: store closed on Diwali", classify: read("draft", "announcement", { details: "store closed on Diwali", language: "te" }),
-    answers: [[ADMIN_DRAFT_SCHEMA, { drafts: [{ label: "English", language: "en", text: "Closed on Diwali." }, { label: "Telugu", language: "te", text: "దీపావళి రోజు మూసివేయబడుతుంది." }], check_before_using: [] }]] });
-  assertEquals(news.output.drafts?.length, 2);
+  // Asked for another language: an English draft all the same, and the note says so.
+  const news = await run({ text: "announcement: store closed on Diwali, telugu lo", classify: read("draft", "announcement", { details: "store closed on Diwali", language: "te" }),
+    answers: [[ADMIN_DRAFT_SCHEMA, { drafts: [{ label: "Announcement", language: "en", text: "Closed on Diwali." }], check_before_using: [] }]] });
+  assertEquals(news.output.drafts?.map((d) => d.language), ["en"]);
+  assertEquals(news.output.notes, ["Drafts are written in English only for now."]);
+  // A draft that is not English is a problem: the next provider is asked (none here), and the console shows only English drafts.
+  const telugu = await run({ text: "announcement: store closed on Diwali", classify: read("draft", "announcement", { details: "store closed on Diwali" }),
+    answers: [[ADMIN_DRAFT_SCHEMA, { drafts: [{ label: "Telugu", language: "te", text: "దీపావళి రోజు మూసివేయబడుతుంది." }], check_before_using: [] }]] });
+  assertEquals(telugu.out.attempts.map((x) => x.error), ["a draft not in English"]);
 });
 
 Deno.test("draft: a supplier message from the supplier's record, without contact details", async () => {

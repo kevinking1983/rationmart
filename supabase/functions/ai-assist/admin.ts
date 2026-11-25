@@ -134,7 +134,7 @@ export const HELP: Record<string, string[]> = {
     "Figures: sales, orders, margins, stock, low stock, expiring batches, unmet demand, failed deliveries, register mismatches, riders, tickets, demand forecasts",
     "Explain: why an item's register does not match, why the margin fell, what changed versus last week",
     "Summaries: a daily brief, ticket themes, supplier performance, stock lost per store, customer ratings",
-    "Drafts to edit: support replies, product descriptions, Telugu and Hindi names, offer and announcement texts, supplier messages",
+    "Drafts to edit, in English: support replies, product descriptions, offer and announcement texts, supplier messages",
     "Suggestions you accept or reject: purchase orders, price cuts near expiry, price changes, tickets first, duplicate products, a rider, staffing",
     "Read a photo: a supplier bill, a delivery slip, a supplier price list",
   ],
@@ -687,11 +687,12 @@ const summarise = async (ctx: AdminCtx, read: AdminRead, store: Store | null): P
 };
 
 // ---------------------------------------------------------------------------------------------
-// draft: texts to edit and use
+// draft: texts to edit and use, in English (English only until the language upgrade, 25 Nov 2026:
+// packages/api OFFERED_LANGUAGES). Names in other languages (topic regional_names) are not drafted.
 // ---------------------------------------------------------------------------------------------
+const ENGLISH_ONLY = "Drafts are written in English only for now.";
 const DRAFT_KIND: Record<string, string> = {
   product_description: "a product description for the RATION catalogue (two or three short sentences: what it is and how it is used; no health claims)",
-  regional_names: "the product's everyday name in Telugu and in Hindi (one draft per language, the name only)",
   offer_text: "a short offer text for customers (app banner or message)",
   announcement: "a short announcement",
   supplier_message: "a short, polite message to the supplier (WhatsApp or e-mail)",
@@ -720,10 +721,11 @@ const draft = async (ctx: AdminCtx, read: AdminRead, said: string): Promise<Step
       provider: r.provider, attempts: r.attempts, subjectType: "ticket", subjectId: id,
     };
   }
-  if (!read.topic || !DRAFT_KIND[read.topic]) return { output: { ...blank(read), kind: "unknown", title: "Draft what?", reply: "I can draft a support reply, a product description, Telugu and Hindi names, an offer or announcement text, or a supplier message." } };
+  if (read.topic === "regional_names") return refuse(read, `${ENGLISH_ONLY} I can draft a product description, an offer or announcement text, a supplier message or a support reply.`);
+  if (!read.topic || !DRAFT_KIND[read.topic]) return { output: { ...blank(read), kind: "unknown", title: "Draft what?", reply: "I can draft a support reply, a product description, an offer or announcement text, or a supplier message." } };
   let facts: Row = {};
   let product: Row | null = null;
-  if (read.topic === "product_description" || read.topic === "regional_names" || (read.topic === "offer_text" && read.slots.product)) {
+  if (read.topic === "product_description" || (read.topic === "offer_text" && read.slots.product)) {
     const found = await call<Row[]>("ai_admin_product_facts", { p_query: read.slots.product ?? "" });
     product = found[0] ?? null;
     if (!product && read.topic !== "offer_text") return refuse(read, read.slots.product ? `No product called "${read.slots.product}".` : "Which product?");
@@ -736,19 +738,22 @@ const draft = async (ctx: AdminCtx, read: AdminRead, said: string): Promise<Step
     if (!s) return refuse(read, read.slots.supplier ? `No supplier called "${read.slots.supplier}".` : "Which supplier?");
     facts = { supplier: { name: s.name, lead_time_days: s.lead_time_days, open_orders: s.open_orders, late_deliveries_90d: s.late_90d, claims_open: s.claims_open, claims_open_amount_rupees: Math.round(num(s.claims_open_amount) / 100) } };
   }
-  const languages = read.topic === "regional_names" ? ["te", "hi"] : read.slots.language && read.slots.language !== "en" ? ["en", read.slots.language] : ["en"];
-  const request = { asked: said, details: read.slots.details, languages };
+  const request = { asked: said, details: read.slots.details };
   const allowed = { request, facts };
   const r = await route(ctx.providers, ctx.skipped, (p) => ask<{ drafts: Draft[]; check_before_using: string[] }>(p,
     { system: ADMIN_DRAFT_SYSTEM(DRAFT_KIND[read.topic!]), text: `<request>\n${JSON.stringify(request)}\n</request>\n<facts>\n${JSON.stringify(facts)}\n</facts>` }, ADMIN_DRAFT_SCHEMA, 1500), {
-    skip: (p) => (languages.some((l) => l !== "en") && p.name === "local" && ctx.providers.some((x) => x.name !== "local") ? "weaker at Telugu and Hindi" : null),
-    // No number the request and the facts do not have (prices, discounts, dates).
+    // In English, and no number the request and the facts do not have (prices, discounts, dates).
     check: (v) => {
+      if (v.drafts.some((d) => d.language !== "en" || hasIndicScript(d.text))) return "a draft not in English";
       const stray = v.drafts.flatMap((d) => strayNumbers(d.text, allowed));
       return !v.drafts.length ? "no draft" : stray.length ? `numbers not in the request: ${stray.join(", ")}` : null;
     },
   });
-  const notes = r.problem ? ["Some numbers in the draft were not in your request: check them before using it."] : [];
+  // Asked for another language: English all the same, and said so.
+  const notes = [
+    ...(read.slots.language && read.slots.language !== "en" ? [ENGLISH_ONLY] : []),
+    ...(r.problem?.startsWith("numbers") ? ["Some numbers in the draft were not in your request: check them before using it."] : []),
+  ];
   return {
     output: {
       ...blank(read), kind: "drafts", title: `Draft: ${read.topic.replace(/_/g, " ")}${product ? ` (${product.name})` : ""}`,
@@ -760,7 +765,7 @@ const draft = async (ctx: AdminCtx, read: AdminRead, said: string): Promise<Step
       links: product ? [{ label: `Open products (${product.name})`, href: "/products" }] : [],
       ...(product ? { tables: [{ title: "Product", columns: ["Name", "Code", "Pack"], rows: [[String(product.name), (product.item_code as string) ?? null, String(product.unit_label)]] }] } : {}),
     },
-    provider: r.provider, attempts: r.attempts, subjectType: read.topic === "regional_names" || read.topic === "product_description" ? "product" : "assistant",
+    provider: r.provider, attempts: r.attempts, subjectType: read.topic === "product_description" ? "product" : "assistant",
     subjectId: product ? String(product.product_id) : null,
   };
 };

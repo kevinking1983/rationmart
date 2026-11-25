@@ -5,22 +5,28 @@ text AI features, the customers' and the Business Console's admin assistant's, i
 on a free GPU. If fine-tuning helps, you get one file to load into Ollama, and you use that one model on
 every text feature's card.
 
+**English only until the language upgrade (25 Nov 2026).** The model reads what people say or type in
+English, Hindi-English and Telugu-English, and in Hindi and Telugu script, but everything it writes for
+people is English: support replies, AI search notes, translations (only a customer's message into English
+for the agent) and the admin assistant's drafts, exactly as the server's prompts now ask
+(`prompts.ts`). The "Languages" column below is what the model reads.
+
 | What the model learns | Card on the AI features page | Languages |
 |---|---|---|
 | The shopping assistant: which of its 35 intents a customer means and the details (items and amounts, order number, dish, budget, coupon...). Cancel requests are read as `cancel_order` (the app then says a placed order cannot be cancelled). Shop owners' (B2B) wording, small talk, requests with no items, and attempts to give it orders ("ignore your rules...") | Voice ordering | English, Hindi-English and Telugu-English in Latin letters, Hindi and Telugu script |
-| AI search: a request becomes catalogue searches, a price limit, a veg filter and a one-line note | AI search | the same five |
+| AI search: a request becomes catalogue searches, a price limit, a veg filter and a one-line note in English | AI search | the same five |
 | Typed shopping lists: the lines RATION's fixed rules could not match | Shopping list to cart | the same five, plus a few Tamil and Kannada words |
-| Support reply drafts for made-up tickets of every problem type (missing, damaged, wrong, stale, near expiry, late, payment, refund, rider, B2B shop, other) | Support reply drafts | English, Hindi-English, Telugu-English |
+| Support reply drafts, in English, for made-up tickets of every problem type (missing, damaged, wrong, stale, near expiry, late, payment, refund, rider, B2B shop, other) | Support reply drafts | tickets in English, Hindi-English, Telugu-English |
 | Ask your data, step 1: which reports answer a manager's question, with dates or days | Ask your data | English, some Hindi-English and Telugu-English |
 | Ask your data, step 2 (the report digests): the answer from the reports' summaries, using only figures that are in them | Ask your data | English |
 | The admin assistant's reading: which of its 9 intents and 36 topics a manager means and the details (page, location such as HYD01 or Kondapur, period or dates, product, supplier, order number, days, percentage, budget). Help, requests it does not handle, and instructions to the AI inside a request | Admin assistant | English, Hindi-English and Telugu-English in Latin letters |
 | The admin assistant's summaries: two to four sentences about figures RATION worked out (sales, margins, stock, expiring batches, failed deliveries, riders, tickets, the daily brief, why the margin fell, what changed, suggestions), using only those figures | Admin assistant, Assistant: purchase orders to place, Assistant: price cuts and price changes | English |
 | The admin assistant's themes: made-up ticket messages and rating notes grouped into themes, with a summary that has no numbers | Admin assistant | English (the texts mix in Hindi and Telugu words) |
-| The admin assistant's drafts: product descriptions, Telugu and Hindi product names, offer texts, announcements, messages to suppliers | Admin assistant | English, and Telugu and Hindi in their own scripts where asked |
+| The admin assistant's drafts, in English: product descriptions, offer texts, announcements, messages to suppliers (names in other languages are not drafted; asked for Telugu or Hindi, the draft is English) | Admin assistant | requests in English, Hindi-English, Telugu-English |
 | Ticket triage: a new ticket's category (one of the 16 customer and store topics), its queue, the urgency and the customer's language, with a one-line reason; instructions to the AI inside a ticket | Ticket triage | English, Hindi-English, Telugu-English |
 | Ticket thread summaries: what happened, what was done, what is open and the customer's mood, with no number that is not in the conversation | Ticket thread summary | conversations in English, Hindi-English, Telugu-English; summaries in English |
-| Ticket translation: a customer's message into English for the agent, and an agent's reply into Hindi or Telugu in Latin letters, keeping order numbers and the hidden names and phone numbers ([[1]]) | Ticket translation | Hindi-English, Telugu-English, English |
-| Support reply drafts for a situation the agent picks (missing item, late, damaged, refund status, payment, B2B shop issue) | Support reply drafts | English, Hindi-English, Telugu-English |
+| Ticket translation: a customer's message into English for the agent, keeping order numbers (an agent's reply is not translated for the customer until the language upgrade) | Ticket translation | Hindi-English, Telugu-English, English |
+| Support reply drafts, in English, for a situation the agent picks (missing item, late, damaged, refund status, payment, B2B shop issue) | Support reply drafts | tickets in English, Hindi-English, Telugu-English |
 | The packer's spoken commands while packing (next, previous, repeat, done, out of stock, can't find, a count on the shelf, start, order ready, help), with the count and an item named; instructions to the AI inside a command | Packer assistant | English, Hindi-English and Telugu-English in Latin letters, Hindi and Telugu script |
 | The rider's spoken commands (picked up, on my way, reached, delivered with cash or UPI, customer not answering, next stop, cash today, call, directions, repeat, help), with how the customer paid and an order number | Rider assistant | the same five |
 
@@ -69,7 +75,7 @@ does not lose work. Keep the tab open. Roughly:
 | Step | Time on a free T4 |
 |---|---|
 | Install and load the model | 10 to 15 min |
-| Measure the plain model (1,278 test cases over 16 features) | 65 to 105 min |
+| Measure the plain model (1,275 test cases over 16 features) | 65 to 105 min |
 | Fine-tune (1,000 examples of all features; the estimate shows after a few steps; it stops after 2.5 hours at most) | 1.5 to 2.5 hours |
 | Measure the fine-tuned model | 65 to 105 min |
 | Make the GGUF file | 15 to 25 min |
@@ -90,7 +96,7 @@ ways. All three are normal:
 A score is the share of a feature's test cases the model got completely right, with the rules of
 RATION's own check (`supabase/functions/ai-assist/eval.ts`; see "How it is scored" below). The test
 cases include every eval.ts case the local model is asked (140 for the assistant, 5 for AI search, 7 for
-lists, 2 English support tickets, 125 for the admin assistant, 10 triage, 4 summaries, 6 translations and 6
+lists, 2 English support tickets, 125 for the admin assistant, 10 triage, 4 summaries, 3 translations and 6
 situation replies, 33 packer and 33 rider commands) and generated ones written differently from anything in
 the training data.
 
@@ -140,8 +146,8 @@ own "Local model (Ollama name)" field. On each of these thirteen cards type `rat
 8. **Assistant: price cuts and price changes** (its summaries of the suggested prices)
 9. **Ticket triage**
 10. **Ticket thread summary**
-11. **Ticket translation** (Latin letters only: Hindi and Telugu in their own scripts, and the other ten
-    languages, keep Gemini or Claude)
+11. **Ticket translation** (customers' messages in Latin letters only: Hindi and Telugu in their own scripts,
+    and the other ten languages, keep Gemini or Claude)
 12. **Packer assistant** (the packers' spoken commands in the Console)
 13. **Rider assistant** (the riders' spoken commands in the delivery app)
 
@@ -150,13 +156,12 @@ price lists** as they are (photos). Keep each feature on **Admins only** and try
 on a phone and on the website, a typed list with Telugu or Hindi words, a reply draft on an English and a
 Hinglish ticket, a question in Ask your data, and in the Console's **Assistant (AI)**: "show today's failed
 deliveries at RC01", "kal kitne orders aaye", "ee vaaram sales enti", "daily brief", "why did margin fall
-this week", "what should we reorder at RC01", "Telugu and Hindi names for toor dal". You can also switch one
+this week", "what should we reorder at RC01", "write a description for toor dal". You can also switch one
 card at a time and compare with the old model.
 
 - **Indian languages:** voice ordering and AI search skip the local model for non-English requests
-  whenever Gemini or Claude is also on that card's route, support drafts skip it for tickets in
-  Telugu or Hindi script, and the admin assistant skips it for drafts in Telugu or Hindi (RUNBOOK section
-  18). To let `ration-assistant` answer those too, the card's route must have only RATION's computer. If no
+  whenever Gemini or Claude is also on that card's route, and support drafts and translations skip it for
+  tickets in Telugu or Hindi script (RUNBOOK section 18); what any model writes is English. To let `ration-assistant` answer those too, the card's route must have only RATION's computer. If no
   model answers, the fixed rules still read simple orders and the admin assistant's fixed phrases still work.
 - **Checking it on the server PC with RATION's own check:**
   `cd supabase\functions` then
@@ -202,14 +207,13 @@ A bigger card can use the notebook's own settings: put `{"SAVE_TO_DRIVE": false}
 ## Native speaker check
 `data/samples_for_review.csv` holds 120 phrases: 34 Hindi-English, 34 Telugu-English, 26 Hindi script and
 26 Telugu script, half for the voice-ordering assistant and the rest for AI search, typed lists, support
-replies, Ask your data, the admin assistant (managers' requests in Hinglish and Tenglish, and its
-Telugu and Hindi drafts: product names, offers, announcements, product texts, supplier messages) and the
-support AI for agents (tickets to triage, conversations to summarise, and customers' messages and agents'
-replies with their Hinglish and Tenglish translations, which `features/support_translate.mjs` writes
-itself and a native speaker should check first). Each row
-shows what the customer or manager says or writes, what RATION should understand, and, where the AI writes
-a sentence (an AI search note, a support reply in Hinglish or Tenglish, a Telugu or Hindi draft), that
-sentence. Open the file in Excel or Google Sheets. The reviewer marks each row **yes** or
+replies, Ask your data, the admin assistant (managers' requests in Hinglish and Tenglish) and the
+support AI for agents (tickets to triage, conversations to summarise, and customers' messages with their
+English translations, which `features/support_translate.mjs` writes itself and a native speaker should
+check first). Each row shows what the customer or manager says or writes, what RATION should understand,
+and, where the AI writes a sentence (an AI search note, a support reply, a translation), that sentence,
+which is English (English only until the language upgrade). The Hindi and Telugu replies, notes and drafts
+kept in `features/` for the language upgrade are not in the data until a native speaker checks them. Open the file in Excel or Google Sheets. The reviewer marks each row **yes** or
 **no** and writes a correction where something is wrong, such as a word nobody says, a wrong amount or an
 unnatural reply. Send the file back. The corrections go into `lexicon.mjs` or the feature's phrases in
 `features/`, then the data and the notebook are made again (see below). The few Tamil and Kannada list
@@ -258,15 +262,15 @@ Data in this version (seed 20261101):
 | admin_intents | 1,500 | 235 (125) | English 731, Hindi-English 399, Telugu-English 370 |
 | admin_summary | 450 | 50 | English 450 |
 | admin_themes | 200 | 30 | English 200 (ticket texts 118, rating notes 82) |
-| admin_drafts | 350 | 40 | English only 187, with Telugu 54, with Hindi 40, Telugu and Hindi names 69 |
+| admin_drafts | 350 | 40 | English 230, English with Telugu asked for 55, with Hindi asked for 65 (every draft English) |
 | support_triage | 450 | 55 (10) | English 218, Hindi-English 124, Telugu-English 108 |
 | support_summary | 300 | 34 (4) | English 143, Hindi-English 77, Telugu-English 80 |
-| support_translate | 500 | 56 (6) | English 32, Hindi-English 224, Telugu-English 244 (half each way) |
+| support_translate | 500 | 53 (3) | English 48, Hindi-English 236, Telugu-English 216 (customers' messages into English) |
 | support_situation | 360 | 42 (6) | English 181, Hindi-English 91, Telugu-English 88 |
 | packer_command | 400 | 93 (33) | English 157, Hindi-English 90, Telugu-English 68, Hindi script 42, Telugu script 43 |
 | rider_command | 400 | 93 (33) | English 129, Hindi-English 109, Telugu-English 88, Hindi script 37, Telugu script 37 |
 
-In all 9,500 training examples and 1,278 test cases; `data/` is about 39 MB (most of it the system prompts,
+In all 9,500 training examples and 1,275 test cases; `data/` is about 39 MB (most of it the system prompts,
 repeated in every example), the notebook 2.2 MB.
 
 The assistant's 2,400 cover every intent (spoken orders about 42%, every other intent 20 to 70 examples),
@@ -326,8 +330,8 @@ the notebook's JSON-shape enforcer accepts every right answer, Hindi, Telugu and
   if one of those lines changed in `shopping.ts`, `index.ts`, `ask_data.ts`, `providers.ts`, `admin.ts` or `eval.ts`:
   - the assistant: wake phrase removed with shopping.ts's own expression, personal details removed and
     order numbers written as RATION writes them (`util.ts` redact: "rt 26 0100231" is RT26-0100231, so the
-    right answer's order number is the one the model sees), `<said>…</said>`, `ASSIST_SYSTEM(language,
-    wholesale)`; the old `ORDER_SCHEMA` format is gone everywhere;
+    right answer's order number is the one the model sees), `<said>…</said>`, `ASSIST_SYSTEM(wholesale)`
+    (the same prompt in every app language: English only); the old `ORDER_SCHEMA` format is gone everywhere;
   - AI search: `<request>…</request>`; lists: the unmatched lines inside `<list>…</list>`;
   - support: `ai_ticket_context`'s JSON in PostgreSQL's key order (shorter keys first), with the real
     playbooks of migrations 0017 and 0041 and messages redacted as `ai_redact` does;
@@ -349,7 +353,7 @@ the notebook's JSON-shape enforcer accepts every right answer, Hindi, Telugu and
     number not in the request).
 - Every gold answer fits its schema, keys in the schema's order (Ollama's `format` forces that order);
   assistant answers are unchanged by production's `cleanRead`; every `as_said` is in what was said;
-  support drafts never promise an amount; AI search notes are in the customer's language; every figure
+  support drafts never promise an amount and are English; AI search notes and drafts are English; every figure
   of an Ask-your-data answer passes production's figures check and is in a report summary, and the answer
   text has no other number.
 - Every English item word and every search is in `supabase/seeds/catalog.sql`, every brand is a catalogue
@@ -385,12 +389,12 @@ A case passes only when the answer is JSON in the feature's shape (production re
   order number; text compared without case), nothing forbidden. Production asks the AI only when its fixed rules are
   not sure, so most training examples are free phrasings ("kind" free); fixed phrases are trained too.
 - **Admin assistant, drafts:** production's check (no number that is not in the request or the facts), one
-  draft per language asked in its own script, the accepted Telugu and Hindi names, the product or supplier
-  named, the offer's percentage given.
+  English draft (no Telugu or Devanagari letters), the product or supplier named, the offer's percentage given.
 - **Ticket triage, summaries, translation, situation replies** (`support_triage`, `support_summary`,
   `support_translate`, `support_situation` cases): eval.ts's rules for them (a category the ticket has and
   the expected category, queue, urgency and language; no number that is not in the conversation and what
-  must be mentioned; placeholders and numbers kept, the right script, no amount added; the reply rules).
+  must be mentioned; placeholders and numbers kept, English (no Indian script), no amount added; the reply
+  rules, with the reply's language en).
 
 The notebook prints each feature's score, overall (the average of the features) and per language; for
 the assistant and the admin assistant also per intent.

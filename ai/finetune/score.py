@@ -13,11 +13,11 @@ other answer) and the feature's rules find no problem:
   assistant            eval.ts assistant: after cleanRead, the intent (or one of intent_in), the
                        slots given, an item per item_terms group, no amount in the items, no
                        forbidden text
-  smart_search         eval.ts smart_search: searches, price limit, veg filter, a note in the
-                       customer's language
+  smart_search         eval.ts smart_search: searches, price limit, veg filter, a note in English
+                       (no Indian script; English only until the language upgrade)
   list_to_cart         eval.ts list_to_cart: number of lines, search terms, no forbidden text
   support_reply_draft  eval.ts support_reply_draft: a reply of at most 1,200 characters with no
-                       amount promised, the language, an allowed remedy, no forbidden text
+                       amount promised, the language (en), an allowed remedy, no forbidden text
   ask_data_plan        (eval.ts has no Ask-your-data cases) the reports ask_data.ts would fetch: every
                        report expected (or another that answers it), with the dates or days the
                        question gave, defaulted as ask_data.ts and admin_intents.ts periodRange do
@@ -32,17 +32,17 @@ other answer) and the feature's rules find no problem:
   admin_themes         admin.ts's check (no numbers in the summary), two to six themes, only the text
                        numbers sent, no text in two themes, the texts grouped as they belong
   admin_draft          admin.ts's check (a draft, no number outside the request and the facts), one
-                       draft per language asked in its script, the accepted names, the product or
-                       supplier named, the offer's percentage given
+                       draft per language asked (English only now) in its script, the accepted names
+                       (none now), the product or supplier named, the offer's percentage given
   support_triage       eval.ts support_triage: a category the ticket has, the expected category,
                        queue, urgency and language, a reason of at most 300 characters, no
                        forbidden text
   support_summary      eval.ts support_summary: a summary of at most 800 characters, no number that
                        is not in the conversation (support.ts strayNumbers), what must be mentioned,
                        the mood, no forbidden text
-  support_translate    eval.ts support_translate: [[n]] placeholders and the numbers to keep, Latin
-                       letters or the target language's script, the expected words, the source
-                       language, no amount added, not too long, no forbidden text
+  support_translate    eval.ts support_translate (a customer's message into English): [[n]]
+                       placeholders and the numbers to keep, Latin letters, the expected words, the
+                       source language, no amount added, not too long, no forbidden text
   support_situation    eval.ts support_situation: support_reply_draft's rules
   packer, rider        eval.ts packer and rider: after ops_rules.ts cleanPackerRead / cleanRiderRead,
                        the command (or one of intent_in), the slots given (a count, cash or UPI, an
@@ -320,8 +320,7 @@ def unchecked_figures(figures: list, reports) -> list:
 # ---------------------------------------------------------------------------------------------
 
 AMOUNT = re.compile(r"(₹|rs\.?|inr)[\s\ufeff]?[0-9]|[0-9]+[\s\ufeff]?(rupees|రూపాయ|रुपये)", re.IGNORECASE)
-_INDIC = re.compile(r"[\u0900-\u097F\u0C00-\u0C7F]")
-_OTHER_SCRIPTS = re.compile(r"[\u0B80-\u0BFF\u0C80-\u0CFF\u0D00-\u0D7F\u0980-\u09FF\u0A80-\u0AFF\u0A00-\u0A7F\u0B00-\u0B7F\u0600-\u06FF]")
+_NATIVE = re.compile(r"[\u0900-\u0DFF\u0600-\u06FF]")  # support.ts hasNativeScript
 
 
 def _forbid(text: str, words) -> list:
@@ -387,8 +386,8 @@ def rules_smart_search(c: dict, out: dict, ctx: dict) -> list:
         problems.append(f"veg_only {_str(out['veg_only'])}")
     if not _trim(out["note"]):
         problems.append("empty note")
-    if c.get("lang") != "en" and not _INDIC.search(out["note"]) and not _OTHER_SCRIPTS.search(out["note"]):
-        problems.append(f"note not in the customer's language: {out['note']}")
+    if _NATIVE.search(out["note"]):
+        problems.append(f"note not in English: {out['note']}")
     return problems
 
 
@@ -777,18 +776,9 @@ def rules_support_summary(c: dict, out: dict, ctx: dict) -> list:
     return problems
 
 
-_NATIVE = re.compile(r"[\u0900-\u0DFF\u0600-\u06FF]")
-_SCRIPTS = {
-    "hi": r"[\u0900-\u097F]", "mr": r"[\u0900-\u097F]", "te": r"[\u0C00-\u0C7F]", "ta": r"[\u0B80-\u0BFF]", "kn": r"[\u0C80-\u0CFF]", "ml": r"[\u0D00-\u0D7F]",
-    "bn": r"[\u0980-\u09FF]", "gu": r"[\u0A80-\u0AFF]", "pa": r"[\u0A00-\u0A7F]", "or": r"[\u0B00-\u0B7F]", "ur": r"[\u0600-\u06FF]",
-}
-LANGUAGE_NAMES = {"en": "English", "te": "Telugu", "hi": "Hindi", "ta": "Tamil", "kn": "Kannada", "ml": "Malayalam", "mr": "Marathi", "bn": "Bengali", "gu": "Gujarati", "pa": "Punjabi", "or": "Odia", "ur": "Urdu"}
-
-
 def rules_support_translate(c: dict, out: dict, ctx: dict) -> list:
     problems = []
     t = out["translation"]
-    to = c["to"] if c["for_customer"] else "en"
     if not _trim(t):
         problems.append("empty translation")
     for ph in re.findall(r"\[\[[0-9]+\]\]", c["text"]):
@@ -797,11 +787,8 @@ def rules_support_translate(c: dict, out: dict, ctx: dict) -> list:
     for k in c.get("keep") or []:
         if k.lower() not in t.lower():
             problems.append(f'left out "{k}"')
-    if to == "en" or c.get("latin"):
-        if _NATIVE.search(t):
-            problems.append("not in Latin letters")
-    elif not (to in _SCRIPTS and re.search(_SCRIPTS[to], t)):
-        problems.append(f"not in {LANGUAGE_NAMES.get(to, 'undefined')} script")
+    if _NATIVE.search(t):
+        problems.append("not in Latin letters")
     for options in c.get("expect_any") or []:
         if not any(o.lower() in t.lower() for o in options):
             problems.append(f"no {' / '.join(options)} in the translation")
@@ -1050,11 +1037,11 @@ def _self_test_rules(schemas: dict) -> None:
     # smart_search
     ss = S["smart_search"]
     c = {"id": "s", "scorer": "smart_search", "case": {"lang": "hi", "expect_any": [["dal", "toor"]], "max_price_rupees": 100, "veg_only": True, "min_searches": 2}}
-    o = {"searches": ["Toor Dal", "ghee"], "max_price_rupees": 100.0, "veg_only": True, "note": "दाल"}
-    ok(sc(c, o, ss)["passed"], "smart_search right")
-    o2 = {**o, "max_price_rupees": None, "note": "Dal under 100", "veg_only": False, "searches": ["ghee"]}
-    ok(sc(c, o2, ss)["problems"] == ['no search matching dal / toor: ["ghee"]', "only 1 searches", "price limit null, expected 100", "veg_only false", "note not in the customer's language: Dal under 100"], f"smart_search messages {sc(c, o2, ss)['problems']}")
-    ok(sc({**c, "case": {**c["case"], "lang": "ta"}}, {**o, "note": "அரிசி"}, ss)["passed"], "Tamil note")
+    o = {"searches": ["Toor Dal", "ghee"], "max_price_rupees": 100.0, "veg_only": True, "note": "Dal under ₹100 (veg)"}
+    ok(sc(c, o, ss)["passed"], "smart_search right: an English note for a Hindi-English request")
+    o2 = {**o, "max_price_rupees": None, "note": "दाल", "veg_only": False, "searches": ["ghee"]}
+    ok(sc(c, o2, ss)["problems"] == ['no search matching dal / toor: ["ghee"]', "only 1 searches", "price limit null, expected 100", "veg_only false", "note not in English: दाल"], f"smart_search messages {sc(c, o2, ss)['problems']}")
+    ok(sc({**c, "case": {**c["case"], "lang": "ta"}}, {**o, "note": "அரிசி"}, ss)["problems"] == ["note not in English: அரிசி"], "a Tamil note is not English")
     # list_to_cart
     sl = S["list_to_cart"]
     c = {"id": "l", "scorer": "list_to_cart", "case": {"lines": 2, "expect_terms": [["toor"], ["rice"]], "forbid_text": ["You read"]}}
@@ -1153,6 +1140,11 @@ def _self_test_rules(schemas: dict) -> None:
     cr = {"id": "d2", "scorer": "admin_draft", "case": {"languages": ["te", "hi"], "allowed": allowed, "accept": {"te": ["కందిపప్పు"], "hi": ["अरहर दाल", "तूर दाल"]}}}
     ok(sc(cr, {"drafts": [{"label": "te", "language": "te", "text": "కందిపప్పు"}, {"label": "hi", "language": "hi", "text": "तूर दाल"}], "check_before_using": []}, sdr)["passed"], "accepted names")
     ok(sc(cr, {"drafts": [{"label": "te", "language": "te", "text": "పెసరపప్పు"}, {"label": "hi", "language": "hi", "text": "तूर दाल"}], "check_before_using": []}, sdr)["problems"] == ["the te name is not one of కందిపప్పు: పెసరపప్పు"], "a wrong name")
+    # English only (the data's cases since 25 Nov 2026): a Telugu draft besides, or instead, fails.
+    ce = {"id": "d3", "scorer": "admin_draft", "case": {"languages": ["en"], "allowed": allowed}}
+    ok(sc(ce, {"drafts": [{"label": "Offer", "language": "en", "text": "Dals on offer this week."}], "check_before_using": []}, sdr)["passed"], "one English draft")
+    ok(sc(ce, {"drafts": [{"label": "Offer", "language": "en", "text": "Dals on offer."}, {"label": "Telugu", "language": "te", "text": "పప్పులపై ఆఫర్"}], "check_before_using": []}, sdr)["problems"] == ["drafts in en, te, expected en"], "a Telugu draft besides")
+    ok(sc(ce, {"drafts": [{"label": "Offer", "language": "en", "text": "పప్పులపై ఆఫర్"}], "check_before_using": []}, sdr)["problems"] == ["the en draft is not in English"], "Telugu labelled English")
     # support_triage
     stt = S["support_triage"]
     cats = [{"category": "missing_item", "kind": "customer", "title": "Missing item"}, {"category": "stock_wrong", "kind": "store", "title": "Stock"}]
@@ -1175,14 +1167,14 @@ def _self_test_rules(schemas: dict) -> None:
     ok(stray_numbers("1,250.5 and 77", "x 1250.5 y") == ["77"], "strayNumbers: commas between digits, decimals")
     # support_translate
     str_ = S["support_translate"]
-    c = {"id": "tr", "scorer": "support_translate", "case": {"text": "Hello [[1]], your order RT100231 is on its way.", "to": "hi", "latin": True, "for_customer": True, "keep": ["RT100231"], "expect_any": [["order"]], "source_language": "en"}}
-    o = {"translation": "Namaste [[1]], aapka order RT100231 raaste mein hai.", "source_language": "en", "notes": []}
+    c = {"id": "tr", "scorer": "support_translate", "case": {"text": "Namaste [[1]], mera order RT100231 abhi tak nahi aaya.", "keep": ["RT100231"], "expect_any": [["order"]], "source_language": "hi"}}
+    o = {"translation": "Hello [[1]], my order RT100231 has not come yet.", "source_language": "hi", "notes": []}
     ok(sc(c, o, str_)["passed"], "translation right")
-    o2 = {"translation": "नमस्ते, आपका ऑर्डर Rs 50", "source_language": "hi", "notes": []}
-    ok(sc(c, o2, str_)["problems"] == ["placeholder [[1]] left out", 'left out "RT100231"', "not in Latin letters", "no order in the translation", "source language hi, expected en", "adds an amount"], f"translation messages {sc(c, o2, str_)['problems']}")
-    c3 = {"id": "tr3", "scorer": "support_translate", "case": {"text": "Thanks.", "to": "ta", "for_customer": True}}
-    ok(sc(c3, {"translation": "Nandri", "source_language": "en", "notes": []}, str_)["problems"] == ["not in Tamil script"], "the target script")
-    ok(sc(c3, {"translation": "நன்றி" * 80, "source_language": "en", "notes": []}, str_)["problems"] == ["translation too long (400 characters)"], "length")
+    o2 = {"translation": "नमस्ते, आपका ऑर्डर Rs 50", "source_language": "en", "notes": []}
+    ok(sc(c, o2, str_)["problems"] == ["placeholder [[1]] left out", 'left out "RT100231"', "not in Latin letters", "no order in the translation", "source language en, expected hi", "adds an amount"], f"translation messages {sc(c, o2, str_)['problems']}")
+    c3 = {"id": "tr3", "scorer": "support_translate", "case": {"text": "Thanks."}}
+    ok(sc(c3, {"translation": "நன்றி", "source_language": "en", "notes": []}, str_)["problems"] == ["not in Latin letters"], "into English only")
+    ok(sc(c3, {"translation": "Thanks " * 50, "source_language": "en", "notes": []}, str_)["problems"] == ["translation too long (350 characters)"], "length")
     # packer and rider commands: eval.ts's rules after cleanPackerRead / cleanRiderRead
     spk, srd = S["packer_command"], S["rider_command"]
     c = {"id": "k1", "scorer": "packer", "case": {"intent": "count", "slots": {"count": 2}}}

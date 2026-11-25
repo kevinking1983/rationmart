@@ -8,19 +8,17 @@
  *   { feature: "support_summary", ticket_id }         a short summary of the thread (served)
  *   { feature: "support_translate", message_id }      a customer's message into English for the agent
  *   { feature: "support_translate", ticket_id, text, to, latin? }
- *                                                     the agent's reply into the customer's language;
- *                                                     the agent sees both and sends it themselves
+ *                                                     an agent's reply for the customer: refused
+ *                                                     (ENGLISH_ONLY) until the language upgrade
  *   { feature: "support_reply_draft", ticket_id, situation }   a reply draft for a situation (index.ts)
  *
  * What the model sees comes from the AI role's read functions (migration 0057): messages redacted
- * and people's names as labels ("Customer", "Agent A"). An agent's own reply is masked here before it
- * is translated: phone numbers, e-mail addresses, PIN codes and the ticket's people's names become
- * [[1]], [[2]]... and are put back afterwards, so they never reach a model.
+ * and people's names as labels ("Customer", "Agent A"). Everything the AI writes is English (replies,
+ * summaries, translations): English only until the language upgrade (25 Nov 2026, packages/api
+ * OFFERED_LANGUAGES); it still reads customers' messages in any language.
  */
 import { HttpError } from "../_shared/http.ts";
-import { LANGUAGES } from "./order.ts";
 import {
-  ASSIST_LANGUAGE_CODES,
   SUPPORT_SITUATION_KEYS,
   SUPPORT_SITUATION_SYSTEM,
   SUPPORT_SCHEMA,
@@ -194,7 +192,8 @@ export const translateFrame = (text: string) => `<text>\n${text}\n</text>`;
 /**
  * An agent's text with personal details masked: e-mail addresses, phone numbers, six-digit PIN codes
  * and the given names become [[1]], [[2]]...; RATION's own document numbers are kept as they are.
- * restore() puts the originals back into a translation.
+ * restore() puts the originals back into a translation. Used when an agent's reply is translated for
+ * the customer, which comes back with the language upgrade (not offered now: supportTranslate).
  */
 export const maskPersonal = (text: string, names: string[] = []): { masked: string; tokens: string[]; restore: (s: string) => string } => {
   const kept: string[] = [];
@@ -239,55 +238,36 @@ export const translationProblem = (source: string, translation: string): string 
 type Translation = { translation: string; source_language: string; notes: string[] };
 
 export const supportTranslate = async ({ call, providers, skipped, body }: SupportCtx): Promise<Outcome & { modelInput?: ModelInput }> => {
-  let text: string;
-  let ticketId: string;
-  let restore = (s: string) => s;
-  let to = "en";
-  let latin = false;
-  const forCustomer = body.message_id === undefined;
-  if (!forCustomer) {
-    // A customer's message for the agent, read through the AI role (redacted, names as labels).
-    const messageId = String(body.message_id ?? "");
-    if (!/^[0-9a-f-]{36}$/i.test(messageId)) throw new HttpError(400, "BAD_REQUEST");
-    const m = await call<{ ticket_id: string; text: string }>("ai_ticket_message", { p_message_id: messageId });
-    ticketId = m.ticket_id;
-    text = m.text;
-  } else {
-    // The agent's reply for the customer: masked here, put back after.
-    ticketId = ticketIdOf(body);
-    to = typeof body.to === "string" && (ASSIST_LANGUAGE_CODES as string[]).includes(body.to) ? body.to : "";
-    if (!to) throw new HttpError(400, "BAD_REQUEST");
-    latin = body.latin === true && to !== "en";
-    const typed = String(body.text ?? "").slice(0, 2000).trim();
-    if (!typed) throw new HttpError(400, "BAD_REQUEST");
-    const names = await call<{ name: string; label: string }[]>("ai_ticket_names", { p_ticket_id: ticketId });
-    const m = maskPersonal(typed, (names ?? []).map((n) => n.name));
-    text = m.masked;
-    restore = m.restore;
-  }
-  const native = hasNativeScript(text) || (forCustomer && to !== "en" && !latin);
-  const input = { system: SUPPORT_TRANSLATE_SYSTEM(LANGUAGES[to], latin, forCustomer), text: translateFrame(text) };
+  // Only a customer's message into English for the agent. Replies are written in English and are not
+  // translated for the customer until the language upgrade (the console does not offer it either).
+  if (body.message_id === undefined) throw new HttpError(400, "ENGLISH_ONLY", "Replies are written in English for now.");
+  const messageId = String(body.message_id ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(messageId)) throw new HttpError(400, "BAD_REQUEST");
+  // Read through the AI role (redacted, names as labels).
+  const m = await call<{ ticket_id: string; text: string }>("ai_ticket_message", { p_message_id: messageId });
+  const text = m.text;
+  const native = hasNativeScript(text);
+  const input = { system: SUPPORT_TRANSLATE_SYSTEM, text: translateFrame(text) };
   const r = await route(providers, skipped, (p) => ask<Translation>(p, input, SUPPORT_TRANSLATE_SCHEMA, 2000), {
     skip: (p) => (native && p.name === "local" ? "Indian-language script" : null),
     check: (v) => translationProblem(text, v.translation),
   });
   return {
     subjectType: "ticket",
-    subjectId: ticketId,
-    inputSummary: { characters: text.length, direction: forCustomer ? "to_customer" : "to_agent", to, latin },
+    subjectId: m.ticket_id,
+    inputSummary: { characters: text.length, direction: "to_agent", to: "en", latin: false },
     output: {
-      translation: restore(r.value.translation.trim()).slice(0, 4000),
+      translation: r.value.translation.trim().slice(0, 4000),
       source_language: r.value.source_language,
       notes: r.value.notes.map((n) => n.trim().slice(0, 200)).filter(Boolean).slice(0, 6),
-      to,
-      latin,
-      direction: forCustomer ? "to_customer" : "to_agent",
+      to: "en",
+      latin: false,
+      direction: "to_agent",
       checked: r.problem === null,
     },
     provider: r.provider,
     attempts: r.attempts,
-    // The answer as the model wrote it: names and numbers still as [[1]], [[2]] (never put back here).
-    modelInput: { prompt: "SUPPORT_TRANSLATE_SYSTEM", params: [LANGUAGES[to], latin, forCustomer], user: input.text, answer: r.value },
+    modelInput: { prompt: "SUPPORT_TRANSLATE_SYSTEM", params: [], user: input.text, answer: r.value },
   };
 };
 

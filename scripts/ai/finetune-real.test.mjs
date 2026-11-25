@@ -42,12 +42,23 @@ test("make_data.mjs --real: reviewed candidates become real training examples ap
         model_input: { prompt: "SUPPORT_SYSTEM", params: [], user: "<ticket>\n{}\n</ticket>\n\nDraft the agent's next reply to the customer.", answer: { reply: "Sorry.", language: "en", suggested_remedy: "refund", remedy_reason: "x", check_before_sending: [] } },
         output: null, final: { reply: "Sorry, we refunded Rs 45 to your wallet." }, note: null,
       },
+      // From before English only (25 Nov 2026): a Hinglish reply, and an agent's reply translated for the customer.
+      {
+        id: "d2", feature: "support_reply_draft", status: "accepted", decided_at: "2026-11-01T09:30:00+00:00",
+        model_input: { prompt: "SUPPORT_SYSTEM", params: [], user: "<ticket>\n{\"a\":1}\n</ticket>\n\nDraft the agent's next reply to the customer.", answer: { reply: "Maaf kijiye, hum check kar rahe hain.", language: "hi", suggested_remedy: "none", remedy_reason: "x", check_before_sending: [] } },
+        output: null, final: null, note: null,
+      },
+      {
+        id: "t1", feature: "support_translate", status: "accepted", decided_at: "2026-11-01T09:40:00+00:00",
+        model_input: { prompt: "SUPPORT_TRANSLATE_SYSTEM", params: ["Hindi", true, true], user: "<text>\nHello [[1]], your order is on its way.\n</text>", answer: { translation: "Namaste [[1]], aapka order raaste mein hai.", source_language: "en", notes: [] } },
+        output: null, final: null, note: null,
+      },
     ];
     const exportDir = path.join(tmp, "ai-export", "20261102-1030");
     writeExport(exportDir, rows);
-    // The reviewer's marks: everything reviewed but a4; a native speaker checked a2, not a5.
+    // The reviewer's marks: everything reviewed but a4; a native speaker checked a2, d2 and t1, not a5.
     for (const f of fs.readdirSync(exportDir).filter((x) => x.endsWith(".jsonl"))) {
-      const lines = read(path.join(exportDir, f)).map((c) => ({ ...c, reviewed: c.id !== "a4", ...(c.id === "a2" ? { native_checked: true } : {}) }));
+      const lines = read(path.join(exportDir, f)).map((c) => ({ ...c, reviewed: c.id !== "a4", ...(["a2", "d2", "t1"].includes(c.id) ? { native_checked: true } : {}) }));
       fs.writeFileSync(path.join(exportDir, f), lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
     }
     const out = path.join(tmp, "real");
@@ -64,7 +75,11 @@ test("make_data.mjs --real: reviewed candidates become real training examples ap
       "answer not usable (category and queue do not match)": 1,
       "same request as a test case (never trained on)": 1,
     });
-    assert.deepEqual(m.features.support_reply_draft, { train: 0, hard: 0, skipped: { "answer not usable (the reply promises an amount)": 1 } });
+    assert.deepEqual(m.features.support_reply_draft, { train: 0, hard: 0, skipped: {
+      "answer not usable (the reply promises an amount)": 1,
+      "answer not usable (the reply is not in English (English only until the language upgrade))": 1,
+    } });
+    assert.deepEqual(m.features.support_translate, { train: 0, hard: 0, skipped: { "answer not usable (a reply translated for the customer (English only until the language upgrade))": 1 } });
     assert.deepEqual(m.features.voice_order.skipped, { "no kit feature for the prompt ASSIST_SYSTEM": 1 });
 
     const train = read(path.join(out, "support_triage/train.jsonl"));

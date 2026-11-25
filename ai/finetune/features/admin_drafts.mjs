@@ -1,19 +1,19 @@
 /**
- * The admin assistant's drafts (card "Admin assistant"): a product description, a product's Telugu
- * and Hindi names, an offer text, an announcement or a message to a supplier, for the manager to edit
- * and use, in the ADMIN_DRAFT_SCHEMA shape. The request is captured from production's own admin.ts
- * answering a made-up request with the catalogue's products and a made-up supplier record:
- * ADMIN_DRAFT_SYSTEM(what to draft) and `<request>{asked, details, languages}</request>` plus
- * `<facts>…</facts>`, exactly as admin.ts sends them. (A support reply drafted from the assistant is
- * the support_reply_draft feature's request and is trained there.)
+ * The admin assistant's drafts (card "Admin assistant"): a product description, an offer text, an
+ * announcement or a message to a supplier, for the manager to edit and use, in the ADMIN_DRAFT_SCHEMA
+ * shape. The request is captured from production's own admin.ts answering a made-up request with the
+ * catalogue's products and a made-up supplier record: ADMIN_DRAFT_SYSTEM(what to draft) and
+ * `<request>{asked, details}</request>` plus `<facts>…</facts>`, exactly as admin.ts sends them. (A
+ * support reply drafted from the assistant is the support_reply_draft feature's request and is
+ * trained there.)
  *
- * English, and Telugu and Hindi in their own scripts where asked (admin.ts sends those to the local
- * model when it is the only provider on the route). The right drafts use no number that is not in
- * the request or the facts, as production checks (admin.ts: "numbers not in the request"); scored
- * with that check plus: one draft per language asked, in that language's script, the product's
- * accepted Telugu and Hindi names, the product or supplier named, the offer's percentage given
- * (score.py "admin_draft"). A native speaker checks the Telugu and Hindi texts
- * (samples_for_review.csv).
+ * English only (until the language upgrade, 25 Nov 2026): one English draft, also when the manager
+ * asks for Telugu or Hindi (admin.ts then says drafts are English only for now); names in other
+ * languages are not drafted at all (admin.ts answers that itself, no AI). The Hindi and Telugu
+ * wordings below are kept for the language upgrade. The right drafts use no number that is not in the
+ * request or the facts, as production checks (admin.ts: "numbers not in the request"); scored with
+ * that check plus: one English draft, the product or supplier named, the offer's percentage given
+ * (score.py "admin_draft").
  */
 import { adminRead, LOCATIONS, productFor, readFunctions, runAdmin, someToday, SUPPLIERS, supplierRecord } from "../lib/admin_world.mjs";
 import { fail, figures, prompts } from "../lib/production.mjs";
@@ -160,7 +160,8 @@ const choose = (r, list, split) => {
   return list[r.pick(idx.length ? idx : list.map((_, i) => i))];
 };
 const sayItem = (r, it, lang) => first(r.pick(lang === "en" ? it.say : [...(it[lang] ?? []), ...it.say]));
-const TOPIC_WEIGHTS = [["product_description", 3], ["regional_names", 2.5], ["offer_text", 2.5], ["announcement", 2.5], ["supplier_message", 3]];
+// No regional_names: admin.ts answers it without AI (drafts are English only for now).
+const TOPIC_WEIGHTS = [["product_description", 3], ["offer_text", 2.5], ["announcement", 2.5], ["supplier_message", 3]];
 
 /** A request for a draft: what is said, the reading, the scenario the right drafts are written from. */
 const scenario = (r, split, today) => {
@@ -169,7 +170,7 @@ const scenario = (r, split, today) => {
   const slots = {};
   const sc = { topic, lang };
   let said;
-  if (topic === "product_description" || topic === "regional_names") {
+  if (topic === "product_description") {
     const it = r.pick(DESCRIBE_ITEMS);
     sc.item = it;
     slots.product = it.en;
@@ -226,12 +227,9 @@ const scenario = (r, split, today) => {
   return { said, read: adminRead("draft", topic, slots), sc };
 };
 
-/** The right drafts for the request admin.ts sent ({ request, facts } from its text). */
+/** The right drafts for the request admin.ts sent ({ request, facts } from its text): one, in English. */
 const writeDrafts = (sc, request, facts, r) => {
-  const langs = request.languages;
-  if (sc.topic === "regional_names") {
-    return { drafts: [{ label: "Telugu name", language: "te", text: first(sc.item.teT[0]) }, { label: "Hindi name", language: "hi", text: first(sc.item.hiD[0]) }], check_before_using: ["Ask a Telugu and a Hindi speaker to confirm the names before saving them"] };
-  }
+  const langs = ["en"];
   if (sc.topic === "product_description") {
     const p = facts.product;
     const [en, hi, te] = usesOf(sc.item);
@@ -264,7 +262,8 @@ const writeDrafts = (sc, request, facts, r) => {
   };
 };
 
-const SCRIPT = { te: /[ఀ-౿]/, hi: /[ऀ-ॿ]/ };
+const SCRIPT = /[ఀ-౿ऀ-ॿ]/;
+const ENGLISH_ONLY = "Drafts are written in English only for now.";
 
 export default {
   name: "admin_drafts",
@@ -275,7 +274,7 @@ export default {
   maxTokens: 1500,
   scorer: "admin_draft",
   counts: { train: 350, test: 40 },
-  groups: { draft_en: "English", draft_te: "English and Telugu", draft_hi: "English and Hindi", draft_te_hi: "Telugu and Hindi names" },
+  groups: { draft_en: "English", draft_te: "English (Telugu asked for)", draft_hi: "English (Hindi asked for)" },
 
   async make(r, { split }) {
     const today = someToday(r, split);
@@ -297,36 +296,31 @@ export default {
     const req = run.requests.find((x) => x.kind === "draft");
     if (!req) fail(`admin.ts sent no draft request for ${sc.topic}: ${run.output.reply}`);
     if (req.maxTokens !== this.maxTokens || JSON.stringify(req.schema) !== JSON.stringify(ADMIN_DRAFT_SCHEMA)) fail("admin.ts asks for drafts with another schema or answer limit; update features/admin_drafts.mjs");
-    if (run.output.notes.length) fail(`production flagged the right draft: ${run.output.notes.join(" ")}\n  ${JSON.stringify(req.answer).slice(0, 400)}`);
-    const langs = parsed.request.languages;
-    const group = sc.topic === "regional_names" ? "draft_te_hi" : langs.includes("te") ? "draft_te" : langs.includes("hi") ? "draft_hi" : "draft_en";
+    const asked = read.slots.language;
+    // Asked for another language: production says drafts are English only for now; any other note flags the draft.
+    const flagged = run.output.notes.filter((n) => !(asked && n === ENGLISH_ONLY));
+    if (flagged.length) fail(`production flagged the right draft: ${flagged.join(" ")}\n  ${JSON.stringify(req.answer).slice(0, 400)}`);
+    const langs = ["en"];
+    const group = asked === "te" ? "draft_te" : asked === "hi" ? "draft_hi" : "draft_en";
     const mention = sc.topic === "product_description" ? [sc.item.en, parsed.facts.product.name.toLowerCase()] : sc.topic === "supplier_message" ? [parsed.facts.supplier.name.toLowerCase()] : sc.loc ? [sc.loc.toLowerCase()] : [];
     return {
-      group, reviewGroup: langs.includes("te") && (langs.length === 1 || sc.topic !== "regional_names" || r.chance(0.5)) ? "te_telu" : langs.includes("hi") ? "hi_deva" : "en",
+      group,
       kind: sc.topic, intent: sc.topic, lang: sc.lang, system: req.system, user: req.user, answer: req.answer,
       case: {
-        name: `draft/${sc.topic} (${langs.join(", ")})`, topic: sc.topic, languages: langs, allowed: parsed,
-        ...(sc.topic === "regional_names" ? { accept: { te: sc.item.teT.flatMap((f) => f.split("|")), hi: sc.item.hiD.flatMap((f) => f.split("|")) } } : {}),
+        name: `draft/${sc.topic} (${asked ? `${asked} asked, ` : ""}en)`, topic: sc.topic, languages: langs, allowed: parsed,
         ...(mention.length ? { mention } : {}),
         ...(sc.percent ? { key_numbers: [sc.percent] } : {}),
       },
     };
   },
 
-  /** No number outside the request and the facts (production's check), one draft per language in its script. */
+  /** No number outside the request and the facts (production's check), one draft, in English. */
   check(ex) {
     const allowed = figures.numbersIn(ex.case.allowed);
     const stray = ex.answer.drafts.flatMap((d) => figures.numbersInValue(d.text).filter((x) => !figures.inReports(x, allowed)));
     if (stray.length) return `numbers not in the request: ${stray.join(", ")}`;
-    if (JSON.stringify(ex.answer.drafts.map((d) => d.language)) !== JSON.stringify(ex.case.languages)) return "languages differ from those asked";
-    for (const d of ex.answer.drafts) if (d.language !== "en" && !SCRIPT[d.language].test(d.text)) return `the ${d.language} draft is not in its script`;
+    if (JSON.stringify(ex.answer.drafts.map((d) => d.language)) !== JSON.stringify(["en"])) return "not one English draft";
+    if (ex.answer.drafts.some((d) => SCRIPT.test(d.text))) return "a draft not in English";
     return null;
-  },
-
-  review(ex) {
-    const d = ex.answer.drafts.find((x) => x.language !== "en");
-    if (!d) return null;
-    const req = JSON.parse(ex.user.match(/^<request>\n(.*)\n<\/request>/s)[1]);
-    return { said: req.asked, understood: `draft: ${ex.kind} (${ex.case.languages.join(", ")})`, written: ex.answer.drafts.filter((x) => x.language !== "en").map((x) => `${LABEL[x.language]}: ${x.text}`).join(" | ") };
   },
 };

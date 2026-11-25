@@ -585,7 +585,7 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   typed shopping lists, support reply drafts, both steps of Ask your data (with its seven reports from the
   admin assistant's figures), and the admin assistant (section 22): its reading of a request (9 intents,
   36 topics and the details), its summaries of RATION's figures, the themes of tickets and rating notes,
-  and its drafts (product texts, Telugu and Hindi names, offers, announcements, supplier messages). 895 test
+  and its drafts (product texts, offers, announcements, supplier messages, in English). 895 test
   cases: every eval.ts case the local model gets (119 of them admin), plus new English, Hindi-English,
   Telugu-English, Hindi and Telugu ones. It stops if every feature scores 95% or more; otherwise it
   fine-tunes (LoRA) on all features together (the mix is a setting), measures again, and only if no feature
@@ -721,7 +721,7 @@ them, or RATION's own sentences are shown instead ("RATION's own figures" under 
 | Figures: sales, orders, margin, stock, low stock, expiring batches, unmet demand, failed deliveries, register mismatches, riders, tickets | A figures table and the detail tables, with a link to the report |
 | Explain: why an item's net register does not match at a location, why the margin fell, what changed versus last week | The first stock line that does not follow; the two periods side by side and the items whose margin fell; every measure now and before |
 | Summaries: daily brief, ticket themes, suppliers, stock lost per store, customer ratings | Figures, plus themes the AI groups and RATION counts (from the latest 40 texts, phone numbers and e-mails removed) |
-| Drafts: support reply, product description, Telugu and Hindi names, offer or announcement text, supplier message | Texts to edit; **Copy and use**; for a product, **Save** through the product's own edit or Rules' product names. A draft with a number you did not give is flagged |
+| Drafts: support reply, product description, offer or announcement text, supplier message (in English: English only until the language upgrade; names in other languages are not drafted) | Texts to edit; **Copy and use**; for a product, **Save** through the product's own edit. A draft with a number you did not give is flagged |
 | Suggestions (below) | Labelled AI with the lines to edit, **Accept** and **Reject** |
 | A photo: supplier bill, delivery slip, supplier price list | The lines read, matched to the purchase order or the supplier's items, to check and accept |
 
@@ -765,17 +765,18 @@ and nothing happens until the agent acts (company rule, CLAUDE.md):
 |---|---|---|
 | **Triage** (card "Triage" on a ticket): category, urgency and queue for a new ticket, with a reason | `support_triage` | **Accept** sets the category and priority through the ticket's own controls (`support_update_ticket`, in the audit trail under the agent); they can change both first (recorded as edited), or **Reject**. Tickets never move between the customer and store queues: a suggestion of the other queue is only shown |
 | **Thread summary** ("Summarise this thread (AI)" above the conversation) | `support_summary` | Reads it, marks it **Helpful** or **Not helpful**. Any number in it must be in the conversation, or the next provider is asked; otherwise a warning shows |
-| **Translation** ("Translate to English (AI)" under a customer's message; "Translate my reply into" under the reply box, 12 languages, optionally in Latin letters as the customer types) | `support_translate` | Sees the English and the translation side by side, **uses** it in the reply box, edits it and sends it with **Send reply**, or rejects it. A customer's message translation can be corrected or marked wrong |
-| **Reply for a situation** (missing item, late, damaged, refund status, payment, B2B shop issue) | `support_reply_draft` | With reply drafts on: an AI draft for that situation, used like the other drafts. With them off, or when no AI answers: RATION's fixed template (English, Hindi or Telugu in Latin letters), marked as a template, not AI |
+| **Translation** ("Translate to English (AI)" under a customer's message). Replies are written in English and are not translated for the customer until the language upgrade (the server refuses it: `ENGLISH_ONLY`) | `support_translate` | Reads the English beside the message; can correct it or mark it wrong |
+| **Reply for a situation** (missing item, late, damaged, refund status, payment, B2B shop issue) | `support_reply_draft` | With reply drafts on: an AI draft for that situation, in English whatever language the customer writes in, used like the other drafts. With them off, or when no AI answers: RATION's fixed template (English, Hindi or Telugu in Latin letters), marked as a template, not AI |
 
 Privacy: the AI reads tickets only through the AI role's functions (migration 0057), which take phone
 numbers, e-mail addresses and PIN codes out and replace the customer's and agents' names with "Customer",
-"Agent A"... An agent's own reply is masked before translation (names, phone numbers, e-mails and PIN
-codes become [[1]], [[2]]...) and put back afterwards, so they never reach a model. Addresses a customer
+"Agent A"... Everything the AI writes for agents and customers (reply drafts, summaries, translations) is
+English (English only until the language upgrade, 25 Nov 2026); it still reads messages in any language.
+Addresses a customer
 types into a message are not detected: agents should not paste addresses into replies.
 
 Routes: the local model handles English and Hindi or Telugu in Latin letters; tickets in Telugu or Hindi
-script, and translations from or into any Indian script, skip it (Gemini or Claude; use a paid key or
+script, and translations from any Indian script, skip it (Gemini or Claude; use a paid key or
 Claude for real customers' tickets). With no AI, triage falls back to fixed rules (priority from lateness,
 repeat contact and payment problems), and the agent can always do everything by hand.
 

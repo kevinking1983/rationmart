@@ -3,9 +3,9 @@
  * support_reply_draft with a situation: missing item, late, damaged, refund status, payment, B2B shop
  * issue): the same made-up tickets and drafts as support_reply_draft.mjs, for the tickets whose
  * category is one of the situations, asked with SUPPORT_SITUATION_SYSTEM(situation) and framed as
- * support.ts sends them. The draft follows the situation's guidance, which matches the playbook's.
- *
- * Only English and Hindi or Telugu in Latin letters, as for the plain drafts.
+ * support.ts sends them. The draft follows the situation's guidance, which matches the playbook's, and
+ * is in English whatever the customer writes, as for the plain drafts (tickets in English and Hindi or
+ * Telugu in Latin letters).
  */
 import { EVAL_CASES, frame, hasIndicScript, prompts } from "../lib/production.mjs";
 import supportReplyDraft from "./support_reply_draft.mjs";
@@ -17,7 +17,7 @@ export default {
   card: "Support reply drafts",
   production: "support_reply_draft",
   prompt: "SUPPORT_SITUATION_SYSTEM",
-  label: "Support reply drafts for a situation (English, Hindi and Telugu in Latin letters)",
+  label: "Support reply drafts for a situation (in English, to tickets in English, Hindi and Telugu in Latin letters)",
   schema: SUPPORT_SCHEMA,
   maxTokens: 3000,
   scorer: "support_situation",

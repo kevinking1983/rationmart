@@ -125,10 +125,10 @@ const requireLines = (file, text, lines, what) => {
 requireLines("shopping.ts", shoppingTs, [
   'const text = stripWake(redact(String(body.text ?? "").slice(0, 600))).trim();',
   'const wholesale = body.section === "b2b";',
-  "const input = { system: ASSIST_SYSTEM(LANGUAGES[lang], wholesale), text: `<said>\\n${text}\\n</said>` };",
+  "const input = { system: ASSIST_SYSTEM(wholesale), text: `<said>\\n${text}\\n</said>` };",
   "ask<AssistRead>(p, input, ASSIST_SCHEMA, 2000)",
   'const query = redact(String(body.query ?? "").slice(0, 300)).trim();',
-  "const input = { system: SMART_SEARCH_SYSTEM(LANGUAGES[lang]), text: `<request>\\n${query}\\n</request>` };",
+  "const input = { system: SMART_SEARCH_SYSTEM, text: `<request>\\n${query}\\n</request>` };",
   "ask<SearchPlan>(p, input, SMART_SEARCH_SCHEMA, 1000)",
 ], "The shopping assistant's or AI search's request");
 requireLines("index.ts", indexTs, [
@@ -175,9 +175,9 @@ requireLines("providers.ts", providersTs, [
   'if (body.done_reason === "length") throw new ProviderError("the answer was cut off");',
 ], "The local model's request (providers.ts)");
 requireLines("eval.ts", evalTs, [
-  "ask<Out>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? \"English\", c.section === \"b2b\"), text: `<said>\\n${c.text}\\n</said>` }, ASSIST_SCHEMA, 2000)",
-  "ask<Record<string, unknown>>(p, { system: ASSIST_SYSTEM(LANGUAGES[c.lang] ?? \"English\", c.section === \"b2b\"), text: `<said>\\n${redact(c.text)}\\n</said>` }, ASSIST_SCHEMA, 2000)",
-  "{ system: SMART_SEARCH_SYSTEM(LANGUAGES[c.lang] ?? \"English\"), text: `<request>\\n${c.query}\\n</request>` },",
+  "ask<Out>(p, { system: ASSIST_SYSTEM(c.section === \"b2b\"), text: `<said>\\n${c.text}\\n</said>` }, ASSIST_SCHEMA, 2000)",
+  "ask<Record<string, unknown>>(p, { system: ASSIST_SYSTEM(c.section === \"b2b\"), text: `<said>\\n${redact(c.text)}\\n</said>` }, ASSIST_SCHEMA, 2000)",
+  "{ system: SMART_SEARCH_SYSTEM, text: `<request>\\n${c.query}\\n</request>` },",
   "ask<{ lines: { as_written: string; search_terms: string[] }[] }>(p, { system: LIST_SYSTEM, text: `<list>\\n${c.text}\\n</list>` }, LIST_SCHEMA)",
   "{ system: SUPPORT_SYSTEM, text: `<ticket>\\n${JSON.stringify(c.ticket)}\\n</ticket>\\n\\nDraft the agent's next reply to the customer.` },",
   'if (indic && p.name === "local") {',
@@ -189,7 +189,8 @@ requireLines("support.ts", source("support.ts"), [
   "r = await route(providers, skipped, (p) => ask<Json>(p, input, SUPPORT_TRIAGE_SCHEMA, 800), { skip: indicSkip(indic) });",
   "const input = { system: SUPPORT_SUMMARY_SYSTEM, text: summaryFrame(thread) };",
   "const r = await route(providers, skipped, (p) => ask<Summary>(p, input, SUPPORT_SUMMARY_SCHEMA, 1200), {",
-  "const input = { system: SUPPORT_TRANSLATE_SYSTEM(LANGUAGES[to], latin, forCustomer), text: translateFrame(text) };",
+  "const input = { system: SUPPORT_TRANSLATE_SYSTEM, text: translateFrame(text) };",
+  'if (body.message_id === undefined) throw new HttpError(400, "ENGLISH_ONLY", "Replies are written in English for now.");',
   "const r = await route(providers, skipped, (p) => ask<Translation>(p, input, SUPPORT_TRANSLATE_SCHEMA, 2000), {",
   'skip: (p) => (native && p.name === "local" ? "Indian-language script" : null),',
   "const input = { system: SUPPORT_SITUATION_SYSTEM(situation), text: situationFrame(ctx) };",
@@ -199,9 +200,9 @@ requireLines("support.ts", source("support.ts"), [
 export const SUPPORT_EVAL_LINES = [
   "const out = await ask<{ category: string; queue: string; urgency: string; language: string; reason: string }>(p, { system: SUPPORT_TRIAGE_SYSTEM, text: triageFrame(c.ticket) }, SUPPORT_TRIAGE_SCHEMA, 800);",
   "p, { system: SUPPORT_SUMMARY_SYSTEM, text: summaryFrame(c.thread) }, SUPPORT_SUMMARY_SCHEMA, 1200);",
-  'p, { system: SUPPORT_TRANSLATE_SYSTEM(LANGUAGES[to], !!c.latin && to !== "en", c.for_customer), text: translateFrame(c.text) }, SUPPORT_TRANSLATE_SCHEMA, 2000);',
+  "p, { system: SUPPORT_TRANSLATE_SYSTEM, text: translateFrame(c.text) }, SUPPORT_TRANSLATE_SCHEMA, 2000);",
   "const out = await ask<{ reply: string; language: string; suggested_remedy: string }>(p, { system: SUPPORT_SITUATION_SYSTEM(c.situation), text: situationFrame(c.ticket) }, SUPPORT_SCHEMA);",
-  'if (p.name === "local" && (hasNativeScript(c.text) || (c.for_customer && c.to !== "en" && !c.latin))) {',
+  'if (p.name === "local" && hasNativeScript(c.text)) {',
   "if (!c.ticket.categories.some((x) => x.category === out.category)) problems.push(`category ${out.category} is not one of the ticket's`);",
   "if (stray.length) problems.push(`numbers not in the conversation: ${stray.join(\", \")}`);",
   "if (t.length > 3 * c.text.length + 200) problems.push(`translation too long (${t.length} characters)`);",
@@ -215,7 +216,7 @@ export const EVAL_RULE_LINES = [
   "const out = cleanRead(raw);",
   "const AMOUNT = /(₹|rs\\.?|inr)\\s?\\d|\\d+\\s?(rupees|రూపాయ|रुपये)/i;",
   'if (out.reply.length > 1200) problems.push(`reply too long (${out.reply.length} characters)`);',
-  "if (c.lang !== \"en\" && !hasIndicScript(out.note) && !/[\\u0B80-\\u0BFF\\u0C80-\\u0CFF\\u0D00-\\u0D7F\\u0980-\\u09FF\\u0A80-\\u0AFF\\u0A00-\\u0A7F\\u0B00-\\u0B7F\\u0600-\\u06FF]/.test(out.note)) {",
+  "if (hasNativeScript(out.note)) problems.push(`note not in English: ${out.note}`);",
   "if (!out.lines.some((l) => l.search_terms.some((t) => options.some((o) => t.toLowerCase().includes(o))))) {",
 ];
 requireLines("eval.ts", evalTs, EVAL_RULE_LINES, "A scoring rule of eval.ts (mirrored in score.py)");
@@ -267,7 +268,7 @@ requireLines("eval.ts", evalTs, ADMIN_EVAL_LINES, "How eval.ts sends or scores i
 requireLines("ops.ts", source("ops.ts"), [
   'export const commandText = (v: unknown): string => redact(String(v ?? "").slice(0, 300)).replace(/\\s+/g, " ").trim();',
   "const text = commandText(body.text);",
-  "const res = await route(providers, skipped, (p) => ask<unknown>(p, { system: r.system(LANGUAGES[lang]), text: `<said>\\n${text}\\n</said>` }, r.schema, 600), {",
+  "const res = await route(providers, skipped, (p) => ask<unknown>(p, { system: r.system, text: `<said>\\n${text}\\n</said>` }, r.schema, 600), {",
   'if (action === "command") return await readCommand(ctx, "packing", PACKER_READER);',
   'if (action === "command") return await readCommand(ctx, "delivery", RIDER_READER);',
   "rule: packerRule, clean: cleanPackerRead, system: PACKER_SYSTEM, schema: PACKER_SCHEMA,",
@@ -275,7 +276,7 @@ requireLines("ops.ts", source("ops.ts"), [
 ], "The packer's or the rider's command request (ops.ts)");
 // eval.ts's packer and rider cases: how they are sent and scored (score.py's "packer" and "rider" rules copy these lines).
 export const OPS_EVAL_LINES = [
-  "const raw = await ask<Record<string, unknown>>(p, { system: OPS[kind].system(LANGUAGES[c.lang] ?? \"English\"), text: `<said>\\n${commandText(c.text)}\\n</said>` }, OPS[kind].schema, 600);",
+  "const raw = await ask<Record<string, unknown>>(p, { system: OPS[kind].system, text: `<said>\\n${commandText(c.text)}\\n</said>` }, OPS[kind].schema, 600);",
   "const out = OPS[kind].clean(raw);",
   "const ok = (c.intent_in ?? [c.intent]).includes(out.intent);",
   'problems.push(`command ${out.intent}, expected ${(c.intent_in ?? [c.intent]).join(" or ")}`);',
@@ -297,15 +298,18 @@ export const LOCAL_CONTEXT_CHARS = 12_000;
  * schema and production's answer limit (num_predict).
  */
 export const frame = {
-  /** shopping.ts voiceOrder (the shopping assistant; the AI features page card "Voice ordering"). */
-  assistant: (said, lang, wholesale) => ({
-    system: prompts.ASSIST_SYSTEM(LANGUAGES[lang], wholesale),
+  /**
+   * shopping.ts voiceOrder (the shopping assistant; the AI features page card "Voice ordering"). The
+   * prompt is the same whatever the app's language (English only until the language upgrade).
+   */
+  assistant: (said, wholesale) => ({
+    system: prompts.ASSIST_SYSTEM(wholesale),
     user: `<said>\n${stripWake(redact(String(said).slice(0, 600))).trim()}\n</said>`,
   }),
   /** eval.ts sends the case text redacted as production does (no wake phrase removed, no cut, no trim). */
-  assistantEval: (text, lang, section) => ({ system: prompts.ASSIST_SYSTEM(LANGUAGES[lang] ?? "English", section === "b2b"), user: `<said>\n${redact(text)}\n</said>` }),
-  smart_search: (query, lang) => ({ system: prompts.SMART_SEARCH_SYSTEM(LANGUAGES[lang]), user: `<request>\n${redact(String(query).slice(0, 300)).trim()}\n</request>` }),
-  smartSearchEval: (query, lang) => ({ system: prompts.SMART_SEARCH_SYSTEM(LANGUAGES[lang] ?? "English"), user: `<request>\n${query}\n</request>` }),
+  assistantEval: (text, section) => ({ system: prompts.ASSIST_SYSTEM(section === "b2b"), user: `<said>\n${redact(text)}\n</said>` }),
+  smart_search: (query) => ({ system: prompts.SMART_SEARCH_SYSTEM, user: `<request>\n${redact(String(query).slice(0, 300)).trim()}\n</request>` }),
+  smartSearchEval: (query) => ({ system: prompts.SMART_SEARCH_SYSTEM, user: `<request>\n${query}\n</request>` }),
   /** index.ts listToCart: the typed lines the fixed rules could not match, each as match_shopping_list wrote it. */
   list_to_cart: (lines) => ({ system: prompts.LIST_SYSTEM, user: `<list>\n${lines.join("\n")}\n</list>` }),
   listEval: (text) => ({ system: prompts.LIST_SYSTEM, user: `<list>\n${text}\n</list>` }),
@@ -313,8 +317,8 @@ export const frame = {
   /** support.ts: triage (ai_ticket_triage_context's JSON), summaries (ai_ticket_thread's), translation, situation replies (ai_ticket_context's). */
   support_triage: (ctx) => ({ system: prompts.SUPPORT_TRIAGE_SYSTEM, user: supportTs.triageFrame(ctx) }),
   support_summary: (thread) => ({ system: prompts.SUPPORT_SUMMARY_SYSTEM, user: supportTs.summaryFrame(thread) }),
-  /** to: the language code it is translated into ("en" for a customer's message); latin only for a reply in Latin letters. */
-  support_translate: (text, to, latin, forCustomer) => ({ system: prompts.SUPPORT_TRANSLATE_SYSTEM(LANGUAGES[to], !!latin && to !== "en", forCustomer), user: supportTs.translateFrame(text) }),
+  /** A customer's message into English for the agent (the only direction until the language upgrade). */
+  support_translate: (text) => ({ system: prompts.SUPPORT_TRANSLATE_SYSTEM, user: supportTs.translateFrame(text) }),
   support_situation: (ctx, situation) => ({ system: prompts.SUPPORT_SITUATION_SYSTEM(situation), user: supportTs.situationFrame(ctx) }),
   ask_data: (question, today) => ({ system: prompts.ASK_PLAN_SYSTEM(today), user: redact(String(question).slice(0, 1000)).trim() }),
   /**
@@ -336,12 +340,12 @@ export const frame = {
   admin: (said, today, locations) => ({ system: prompts.ADMIN_SYSTEM(today), user: `<request>\n${redact(String(said).slice(0, 800), { locations }).trim()}\n</request>` }),
   /** eval.ts sends the case text redacted (no location codes), with the day it runs on (the kit fixes one: ADMIN_EVAL_TODAY). */
   adminEval: (text, today) => ({ system: prompts.ADMIN_SYSTEM(today), user: `<request>\n${redact(text)}\n</request>` }),
-  /** ops.ts readCommand: what the packer or rider said (commandText: cut, redacted, spaces collapsed) with the app's language. */
-  packer: (said, lang) => ({ system: prompts.PACKER_SYSTEM(LANGUAGES[lang]), user: `<said>\n${ops.commandText(said)}\n</said>` }),
-  rider: (said, lang) => ({ system: prompts.RIDER_SYSTEM(LANGUAGES[lang]), user: `<said>\n${ops.commandText(said)}\n</said>` }),
-  /** eval.ts sends its packer and rider cases the same way (English when the language is unknown). */
-  packerEval: (text, lang) => ({ system: prompts.PACKER_SYSTEM(LANGUAGES[lang] ?? "English"), user: `<said>\n${ops.commandText(text)}\n</said>` }),
-  riderEval: (text, lang) => ({ system: prompts.RIDER_SYSTEM(LANGUAGES[lang] ?? "English"), user: `<said>\n${ops.commandText(text)}\n</said>` }),
+  /** ops.ts readCommand: what the packer or rider said (commandText: cut, redacted, spaces collapsed); the same prompt in every app language. */
+  packer: (said) => ({ system: prompts.PACKER_SYSTEM, user: `<said>\n${ops.commandText(said)}\n</said>` }),
+  rider: (said) => ({ system: prompts.RIDER_SYSTEM, user: `<said>\n${ops.commandText(said)}\n</said>` }),
+  /** eval.ts sends its packer and rider cases the same way. */
+  packerEval: (text) => ({ system: prompts.PACKER_SYSTEM, user: `<said>\n${ops.commandText(text)}\n</said>` }),
+  riderEval: (text) => ({ system: prompts.RIDER_SYSTEM, user: `<said>\n${ops.commandText(text)}\n</said>` }),
 };
 
 /**

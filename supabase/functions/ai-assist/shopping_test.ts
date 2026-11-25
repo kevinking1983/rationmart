@@ -91,10 +91,10 @@ Deno.test("voice order: the AI reads items; products and prices come only from t
   assertEquals(out.provider?.name, "gemini");
   assertEquals(out.inputSummary, { characters: 42, lines: 3, language: "hi", intent: "add_items" });
   assertEquals([out.output.intent, out.output.kind], ["add", "add_items"]);
-  // The prompt: the customer's words without the wake phrase or phone number, and the language.
+  // The prompt: the customer's words without the wake phrase or phone number; English only, so no language is named.
   assertStringIncludes(ai.seen[0].text, "ek kilo tamatar aur do aloo, call [number]");
   assert(!ai.seen[0].text.includes("98480"));
-  assertStringIncludes(ai.seen[0].system, "The customer chose Hindi");
+  assert(!/Hindi|chose/.test(ai.seen[0].system));
   // The AI role read only the catalogue.
   assertEquals([...new Set(db.calls.map((c) => c.fn))], ["ai_store_candidates"]);
 });
