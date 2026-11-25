@@ -72,3 +72,19 @@ export const imagePatterns = (env: Env, dev = env.NODE_ENV !== "production"): Re
   }
   return patterns;
 };
+
+/**
+ * Whether the image optimiser may fetch from private addresses. Next.js 16 refuses any image whose
+ * host resolves to a private address (protection against requests to internal machines), and on
+ * the PC this system's own address on Tailscale (<machine>.<tailnet>.ts.net, a 100.x address there)
+ * or this computer counts as private: every photo in the system's own storage was refused, so the
+ * website showed none (found on rationmart.in's preview, 25 Nov 2026). Allowed only then; the
+ * optimiser still fetches only from imagePatterns' hosts (this storage and the catalogue's photo
+ * hosts), so it is no open door. A public API address (api.rationmart.in) keeps the protection.
+ */
+export const allowLocalImages = (env: Env, dev = env.NODE_ENV !== "production"): boolean => {
+  const api = (env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim() || (dev ? "http://127.0.0.1:54321" : "");
+  if (!api) return false;
+  const host = new URL(api).hostname.toLowerCase();
+  return host.endsWith(".ts.net") || host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+};

@@ -3,7 +3,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
-import { imagePatterns, requireBuildSettings, securityHeaders } from "../../packages/shared/src/next-security";
+import { allowLocalImages, imagePatterns, requireBuildSettings, securityHeaders } from "../../packages/shared/src/next-security";
 
 // A Console extension (src/extension/types.ts) is built in only when the build is asked for one:
 //   CONSOLE_EXTENSION=<folder>       its folder, relative to the code root and inside it (Turbopack
@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
   ...(process.env.CONSOLE_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   cacheComponents: false,
   // Only known image hosts (this system's storage and the catalogue's photo sources), never any host.
-  images: { remotePatterns: imagePatterns(process.env) },
+  images: { remotePatterns: imagePatterns(process.env), dangerouslyAllowLocalIP: allowLocalImages(process.env) },
   // Security headers on every page (packages/shared/src/next-security.ts).
   headers: async () => [{ source: "/:path*", headers: securityHeaders() }],
   turbopack: {

@@ -3,7 +3,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 
-import { imagePatterns, requireBuildSettings, securityHeaders } from "../../packages/shared/src/next-security";
+import { allowLocalImages, imagePatterns, requireBuildSettings, securityHeaders } from "../../packages/shared/src/next-security";
 
 import { PRIVATE_PATHS } from "./src/lib/privatePaths";
 
@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   // Only known image hosts (this system's storage and the catalogue's photo sources), never any host;
   // product photos resized per screen and served as AVIF or WebP.
-  images: { remotePatterns: imagePatterns(process.env), formats: ["image/avif", "image/webp"], minimumCacheTTL: 86400 },
+  images: { remotePatterns: imagePatterns(process.env), dangerouslyAllowLocalIP: allowLocalImages(process.env), formats: ["image/avif", "image/webp"], minimumCacheTTL: 86400 },
   // Security headers on every page (packages/shared/src/next-security.ts); a customer's own pages never
   // appear in search results; the service worker is always fetched fresh.
   headers: async () => [
