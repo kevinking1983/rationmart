@@ -9,7 +9,10 @@ columns, \\N for null) with a tables.json list, and an answer key of planted inc
     <out>/<table>.tsv         COPY text, columns as in tables.json (twin_days: the twin's calendar)
     <out>/tables.json         [{name, columns, rows}]
     <out>/answer-key.json     the planted truths as answer-key entries: {id, title, what, expect, value,
-                              kind, tolerance, area, product, product_slug, measured_in_test_system}
+                              kind, tolerance, area, product, product_slug, measured_in_test_system};
+                              the two customer truths also name whom they are about (subjects: the
+                              punctual customers, each customer's segment), from the hidden truth/
+                              folder, as the estimators use it, so the test system can score them
     <out>/twin.json           the twin's size, seed, window and counts (the test system shows them)
 
 Only the twin's columns are written (the analytics views' columns: no names, phones or addresses).
@@ -69,10 +72,11 @@ def export(folder: Path | str, out: Path | str) -> list[dict]:
     products = T.read_table(folder, "products")
     if not products.empty:
         slugs = dict(zip(products["id"], products["slug"]))
+    subjects = _subjects(folder)
     key = [{"id": t["id"], "title": title(t["statement"]), "from": None, "to": None, "stores": None, "product": t.get("product_id"),
             "product_slug": slugs.get(t.get("product_id")), "supplier": None, "area": t["area"], "kind": t["kind"], "tolerance": t["tolerance"],
             "what": t["statement"], "expect": f"A model scores {t['kind']} against {t['id']} within {t['tolerance']} (ai/twin/truths.py)", "value": t["value"],
-            "measured_in_test_system": t["id"] in MEASURED}
+            "measured_in_test_system": t["id"] in MEASURED, **({"subjects": subjects[t["id"]]} if t["id"] in subjects else {})}
            for t in TR.load(folder).values()]
     (out / "answer-key.json").write_text(json.dumps(key, indent=1, default=str) + "\n", encoding="utf-8")
     summary = T.read_json(folder / "summary.json") or {}
@@ -84,10 +88,23 @@ def export(folder: Path | str, out: Path | str) -> list[dict]:
     return info
 
 
+def _subjects(folder: Path) -> dict:
+    """Whom the customer truths are about (truth/customers): the test system cannot tell a punctual
+    customer or a segment from the data, as the estimators cannot."""
+    cust = T.read_table(Path(folder) / "truth", "customers")
+    if cust.empty:
+        return {}
+    punctual = cust["punctual"].astype(str).str.lower().isin(["true", "1"])
+    return {"customers.late_churn": {"punctual": sorted(cust.loc[punctual, "id"].astype(str))},
+            "customers.segment_churn_month": {"segment_of": dict(zip(cust["id"].astype(str), cust["segment"].astype(str)))}}
+
+
 # The truths ration-test's `testset score --twin` measures from the loaded database (testset/twin.mjs,
-# twinScore): from the Console's reports' own definitions and the orders, stock and buying tables.
-MEASURED = {"demand.milk_salary_day_lift", "demand.weekday_index", "demand.rain_order_lift", "supply.on_time_rate", "supply.fill_rate",
-            "supply.oil_cost_trend", "service.acceptance"}
+# twinScore): every one, from the Console's reports' own definitions and the orders, stock, buying and
+# ticket tables (decided 25 Nov 2026: the report card checks them all).
+MEASURED = {"demand.milk_salary_day_lift", "pricing.atta_elasticity", "demand.weekday_index", "demand.diwali_lift", "demand.rain_order_lift",
+            "demand.heat_icecream_lift", "ops.rain_travel_slowdown", "ops.rider_minutes_per_km", "ops.packer_items_per_minute", "ops.packer_error_rate",
+            "customers.late_churn", "customers.segment_churn_month", "supply.on_time_rate", "supply.fill_rate", "supply.oil_cost_trend", "service.acceptance"}
 
 
 def title(statement: str) -> str:

@@ -97,10 +97,30 @@ class TwinShapes(unittest.TestCase):
         views = view_columns()
         self.assertIn("orders", views)
         for table, cols in sim.TABLES.items():
-            if table == "twin_days":
-                continue  # the twin's own calendar and weather
+            if table.startswith("twin_"):
+                continue  # the twin's own context: its calendar and weather, its refunds' destinations
             self.assertIn(table, views, f"the twin writes {table}, which has no analytics view")
             self.assertLessEqual(set(cols), views[table], f"{table}: twin columns not in the view: {set(cols) - views[table]}")
+
+    def test_refunds_go_back_whole_where_the_customer_chose(self):
+        """The whole-refund rule (migration 0093): a help request's refund goes back whole, to the online
+        payment (a gateway refund) or to the RATION wallet; cash on delivery only to the wallet."""
+        folder = ci_twin()
+        refunds = T.read_table(folder, "refunds")
+        dest = T.read_table(folder, "twin_refunds")
+        pays = T.read_table(folder, "payments").set_index("id")
+        self.assertGreater(len(dest), 10)
+        self.assertEqual(set(dest["destination"]), {"wallet", "original"})
+        # Every gateway refund is a refund to the original payment, of the whole amount, on an online payment.
+        orig = dest[dest["destination"] == "original"]
+        self.assertEqual(sorted(orig["refund_id"]), sorted(refunds["id"]))
+        self.assertTrue((pays.loc[refunds["payment_id"], "provider"] != "cod").all())
+        merged = orig.merge(refunds, left_on="refund_id", right_on="id")
+        self.assertTrue((merged["amount_x"] == merged["amount_y"]).all())
+        # Cash on delivery: to the wallet; no gateway refund.
+        cod = dest[pays.loc[dest["payment_id"], "provider"].to_numpy() == "cod"]
+        self.assertTrue(len(cod) > 0 and (cod["destination"] == "wallet").all())
+        self.assertTrue(dest.loc[dest["destination"] == "wallet", "refund_id"].isna().all())
 
     def test_no_personal_columns_in_views(self):
         for view, cols in view_columns().items():
@@ -136,7 +156,16 @@ class TwinShapes(unittest.TestCase):
         milk = next(k for k in key if k["id"] == "demand.milk_salary_day_lift")
         self.assertEqual(milk["product_slug"], W.MILK)  # the test system maps it to its own catalogue item by slug
         self.assertEqual({k["id"] for k in key if k["measured_in_test_system"]}, export_copy.MEASURED)
-        self.assertTrue(export_copy.MEASURED <= ids)
+        self.assertEqual(export_copy.MEASURED, ids, "the test system's report card checks every planted truth")
+        # The customer truths name whom they are about (the hidden flags), so the test system can score them.
+        late = next(k for k in key if k["id"] == "customers.late_churn")
+        seg = next(k for k in key if k["id"] == "customers.segment_churn_month")
+        hidden = T.read_table(src / "truth", "customers")
+        self.assertEqual(len(late["subjects"]["punctual"]), int(hidden["punctual"].astype(bool).sum()))
+        self.assertEqual(len(seg["subjects"]["segment_of"]), len(hidden))
+        heat = next(k for k in key if k["id"] == "demand.heat_icecream_lift")
+        self.assertEqual(heat["product_slug"], W.ICE_CREAM)
+        self.assertIn("twin_refunds", names)  # where each help request's refund went
         meta = json.loads((out / "twin.json").read_text())
         self.assertEqual((meta["twin"]["seed"], meta["first_day"], meta["tables"]["orders"]), (2, TINY.start, info_rows(info, "orders")))
         self.assertIn("twin_days", names)  # the calendar the test system scores on

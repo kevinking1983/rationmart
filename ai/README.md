@@ -81,26 +81,32 @@ catalogue items (slugs and prices from `supabase/seeds/catalog.sql`).
 It writes the **same tables as the analytics store** (the 0091 views' columns: orders, order_items,
 order_events, payments, refunds, stock_movements, stock_outages, inventory, purchase orders and receipts,
 supplier price history, analytics_events, support_tickets, order_ratings, ai_recommendations in
-production's shapes, e.g. the reorder suggestion's `ReorderPlan`), plus `twin_days` (calendar and weather).
+production's shapes, e.g. the reorder suggestion's `ReorderPlan`), plus `twin_days` (calendar and weather)
+and `twin_refunds` (where each help request's refund went). Refunds follow the whole-refund rule (migration
+0093): a refund goes back whole to the online payment or to the RATION wallet, as the customer chose
+(`world.refund_to_wallet`), and an order paid on delivery only to the wallet; only a refund to the online
+payment is a `refunds` row (the analytics views carry no wallet lines, as for the real business).
 Beside them, never read by models for training:
 
 - `truths.json`: the **planted truths** and how a model is scored on each (`twin/truths.py`): milk +30 %
   on salary days; atta elasticity -1.6; weekday pattern; Diwali 1.6x orders; rain 1.15x orders and 1.35x
-  travel time; heat 3x ice cream; each rider's minutes per km; each packer's error rate; the punctual
+  travel time; heat 3x ice cream; each rider's minutes per km; each packer's speed (items a minute) and
+  error rate; the punctual
   segment leaves after two late deliveries (90 %); each segment's churn; each supplier's on-time and fill
   rates; sunflower oil cost +1.5 % a month; each AI feature's acceptance rates.
 - `truth/`: the hidden agents (customers' segments and traits, riders, packers, suppliers, products).
 
 `python -m ai.twin.run --check <folder>` recovers every truth with a simple estimator (`twin/estimators.py`);
-CI does it on the CI twin, and all 15 pass on the small twin. Same size, seed and start give the same
+CI does it on the CI twin, and all 16 pass on the small twin. Same size, seed and start give the same
 tables; a stopped run carries on to the same result.
 
 ### Feeding the test system
 
 `python -m ai.twin.run --copy <twin folder> <out>` writes the twin like Test Set 1's files: one COPY-text
 `<table>.tsv` per table, `tables.json` ([{name, columns, rows}]), `answer-key.json` (the planted truths as
-answer-key entries: id, title, what, expect, value, kind, tolerance, the product's slug, and whether the
-test system measures it) and `twin.json` (size, seed, window, counts). Copy `<out>` to the PC's Windows side
+answer-key entries: id, title, what, expect, value, kind, tolerance, the product's slug, whether the
+test system measures it (all of them), and for the two customer truths whom they are about: the punctual
+customers and each customer's segment, from `truth/`) and `twin.json` (size, seed, window, counts). Copy `<out>` to the PC's Windows side
 and load it into the test system (never production):
 
 `node test-system/run.mjs testset load --twin <out> [--stores RC01,HYD02] [--keep-dates]`
@@ -112,11 +118,15 @@ dark stores (they stay, with their settings; extra twin stores become `TWnn` sto
 made-up numbers (`91599...`, the 5-series no Indian mobile uses), names, homes near their store, profiles,
 store staff, riders' bikes, support agents and one operations manager, with logins in `accounts.csv`; the
 live tables' remaining columns (`address_snapshot`, item names and tax from the catalogue, Influx IDs,
-ticket numbers). Its dates move by whole weeks so its last day is this week (weekdays stay; `calendar.tsv`
+ticket numbers, the help requests' refunds and wallet lines from `twin_refunds`). Its dates move by whole weeks so its last day is this week (weekdays stay; `calendar.tsv`
 beside it has the moved salary days, festivals and rain). The answer key stays beside the loaded data, and
-`node test-system/run.mjs testset score --twin` compares what the database says (the AI scorecard's and
-supplier scorecard's definitions, orders by weekday and in the rain, milk on salary days, oil's cost)
-against the planted truths, with `truths.py`'s scoring rules.
+`node test-system/run.mjs testset score --twin` checks every planted truth against what the database says,
+each on its own line with a pass or a miss and a plain sentence on how it is measured (the AI scorecard's
+and supplier scorecard's definitions, orders by weekday, in the rain and on Diwali, milk on salary days, atta
+against its price, ice cream on heat days, riders' and packers' speeds, packers' missing items, customers
+leaving, oil's cost), with `truths.py`'s scoring rules; a truth the twin's window cannot show (no Diwali, no
+heat) says so. Then it checks the test system's own demand forecast against the same truths (its weekday
+pattern, milk on salary days), so a weak forecast shows on the report card.
 
 ## The analytics store (`analytics/`)
 

@@ -163,6 +163,18 @@ def rider_minutes_per_km(D: Data) -> dict:
     return {k: float(v) for k, v in legs.groupby("rider")["minutes"].median().items()}
 
 
+def packer_items_per_minute(D: Data) -> dict:
+    """Items an order holds over the minutes from accepted to ready, per packer (the median order)."""
+    ev = D["order_events"]
+    acc = ev[ev["status"] == "accepted"][["order_id", "created_at"]].rename(columns={"created_at": "accepted"})
+    ready = ev[ev["status"] == "ready"][["order_id", "created_at", "actor_id"]].rename(columns={"created_at": "ready"})
+    items = D["order_items"].groupby("order_id")["quantity"].sum().rename("items")
+    p = acc.merge(ready, on="order_id").join(items, on="order_id")
+    p["minutes"] = (p["ready"] - p["accepted"]).dt.total_seconds() / 60
+    p = p[p["minutes"] > 0]
+    return {k: float(v) for k, v in (p["items"] / p["minutes"]).groupby(p["actor_id"]).median().items()}
+
+
 def packer_error_rate(D: Data) -> dict:
     ev = D["order_events"]
     packed = ev[ev["status"] == "ready"][["order_id", "actor_id"]]
@@ -250,6 +262,7 @@ ESTIMATORS = {
     "demand.heat_icecream_lift": heat_icecream_lift,
     "ops.rain_travel_slowdown": rain_travel_slowdown,
     "ops.rider_minutes_per_km": rider_minutes_per_km,
+    "ops.packer_items_per_minute": packer_items_per_minute,
     "ops.packer_error_rate": packer_error_rate,
     "customers.late_churn": late_churn,
     "customers.segment_churn_month": segment_churn_month,
