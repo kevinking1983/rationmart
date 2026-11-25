@@ -4,13 +4,20 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View, useWin
 
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { CategoryTile } from "@/components/catalog/CategoryTile";
+import { B2bGate } from "@/components/sections/B2bGate";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, spacing } from "@/constants/theme";
+import { useB2bAccess } from "@/lib/api/b2b";
 import { useCategories } from "@/lib/categories";
+import { useLocation } from "@/stores/location";
 
 export default function CategoriesScreen() {
   const { width } = useWindowDimensions();
   const categories = useCategories();
+  // B2B shows nothing before login and a GSTIN (0099), not even RATION's shelves to explore.
+  const section = useLocation((s) => s.section);
+  const b2bAccess = useB2bAccess();
+  const b2bClosed = section === "b2b" && b2bAccess !== "ok";
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   const tileWidth = Math.floor((width - spacing.lg * 2) / 4);
   const bottomSpace = useCartBarSpace({ inTabs: true });
@@ -24,7 +31,9 @@ export default function CategoriesScreen() {
   return (
     <Screen padded={false}>
       <Typography variant="title" style={styles.title} accessibilityRole="header">All categories</Typography>
-      {categories.isLoading ? (
+      {b2bClosed ? (
+        <B2bGate />
+      ) : categories.isLoading ? (
         <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
       ) : categories.isError ? (
         <View style={styles.notice}>

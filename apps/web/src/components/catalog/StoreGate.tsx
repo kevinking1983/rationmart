@@ -5,12 +5,15 @@ import { useEffect } from "react";
 
 import { Button, Spinner } from "@/components/ui";
 import { useLocationModal } from "@/components/location/LocationModal";
+import { B2bGate } from "@/components/sections/B2bGate";
 import { RetailerPicker } from "@/components/sections/RetailerPicker";
 import { InviteOnlyNotice, SectionClosed, useSectionStatus } from "@/components/sections/sections";
+import { useB2bAccess } from "@/lib/b2b";
 import { useLocation } from "@/stores/location";
 
 /**
- * Wraps catalog pages: shows "coming soon" for a switched-off section, prompts for a location,
+ * Wraps catalog pages: shows "coming soon" for a switched-off section, asks for login and a GSTIN
+ * before B2B shows anything (0099), prompts for a location,
  * explains unserviceable areas, else renders children with the store id (with an invite-only
  * notice for visitors who cannot order yet).
  */
@@ -18,9 +21,12 @@ export function StoreGate({ children }: { children: (storeId: string) => React.R
   const { store, status, hydrated, section, location, chooseRetailer } = useLocation();
   const open = useLocationModal((s) => s.open);
   const sectionStatus = useSectionStatus(section);
+  const b2bAccess = useB2bAccess();
 
   if (!hydrated || status === "resolving" || !sectionStatus) return <div className="py-20 text-center"><Spinner /></div>;
   if (!sectionStatus.is_enabled) return <SectionClosed status={sectionStatus} />;
+  // B2B shows nothing before login and a GSTIN that passes (0099): no shops, items or prices.
+  if (section === "b2b" && b2bAccess !== "ok") return <B2bGate />;
   // B2B: pick a wholesale shop first (it then serves as the section's store).
   if (section === "b2b" && location && !store) return <RetailerPicker />;
   if (status === "unserviceable") {

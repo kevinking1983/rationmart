@@ -1,12 +1,13 @@
 "use client";
 
-import { codBlockedText, describeOrderError, formatSlot, slotLabel } from "@ration/api";
+import { codBlockedText, describeOrderError, formatSlot, gstinValid, slotLabel } from "@ration/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { StoreGate } from "@/components/catalog/StoreGate";
+import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
 import { Button, Card, TextField } from "@/components/ui";
 import { b2bApi, queryKeys, sectionsApi } from "@/lib/api";
 import { useMyDues } from "@/lib/door";
@@ -53,8 +54,8 @@ function PhotoOrder({ storeId }: { storeId: string }) {
     onSuccess: () => router.replace("/account/orders?photo=1"),
   });
 
-  if (section === "b2b" && business.isSuccess && !business.data?.gstin) {
-    return <Card className="mt-6"><p>Add your business name and GSTIN at checkout first: open the cart, go to checkout and save your business details, then come back.</p></Card>;
+  if (section === "b2b" && business.isSuccess && !gstinValid(business.data?.gstin)) {
+    return <div className="mt-6 max-w-2xl"><BusinessProfileCard footer="B2B orders need your business name and GSTIN. Save them once and they are used for every B2B order." /></div>;
   }
 
   return (

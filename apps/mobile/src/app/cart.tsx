@@ -13,7 +13,7 @@ import { OptionCard } from "@/components/checkout/OptionCard";
 import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
-import { useBusinessProfile } from "@/lib/api/b2b";
+import { gstinValid, useBusinessProfile } from "@/lib/api/b2b";
 import { catalogApi } from "@/lib/api/catalog";
 import { couponsApi } from "@/lib/api/coupons";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
@@ -100,7 +100,7 @@ export default function CartScreen() {
   }, [b2b, lines, store, coupon, tip]);
   const business = useBusinessProfile(b2b);
   // B2B orders need a business profile and the shop's minimum (computeB2bBill reports it as coupon_error).
-  const b2bBlocked = b2b && ((!guest && !business.data?.gstin) || !!bill.coupon_error);
+  const b2bBlocked = b2b && ((!guest && !gstinValid(business.data?.gstin)) || !!bill.coupon_error);
   // Saved carts keep the price from when an item was added; bring them up to date.
   const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
   const prices = useQuery({
@@ -238,7 +238,7 @@ export default function CartScreen() {
               ? (split.wallet > 0 ? "Your wallet does not cover this order, and no other way to pay is on right now." : "No way to pay is on right now. Please try again later.")
             : !split.covers && pay === "cod" && codOff
               ? "Cash on delivery is off until your dues are paid."
-            : b2b && !guest && !business.data?.gstin
+            : b2b && !guest && !gstinValid(business.data?.gstin)
               ? "Add your business name and GSTIN above."
               : b2bBlocked
                 ? (bill.coupon_error ?? "This order cannot be sent yet.")

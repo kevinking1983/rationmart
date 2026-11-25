@@ -372,6 +372,8 @@ export const describeOrderError = (e: unknown): string => {
         return "Add your business name and GSTIN before ordering from B2B.";
       case "BUYER_GSTIN_REQUIRED":
         return "Add your GSTIN before ordering from B2B: shops bill B2B orders with GST.";
+      case "BUYER_GSTIN_INVALID":
+        return "Your saved GSTIN does not look right. Correct it under Your business, then order.";
       case "SHOP_GSTIN_REQUIRED":
         return "This shop cannot take orders until it adds its GSTIN. Choose another shop.";
       case "GSTIN_REQUIRED":

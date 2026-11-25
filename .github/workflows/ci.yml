@@ -269,6 +269,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ai-modes-for-me.sql
       - name: The rules that counted world-time days count India days (0102; expiry, freshness, batch labels, AI budget, registrations; 23:30 and 00:30 India time)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ist-days-rest.sql
+      - name: B2B only after login and a GSTIN with its check character (0099)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2b-gstin.sql
 
   e2e:
     name: End-to-end on the open-source stack

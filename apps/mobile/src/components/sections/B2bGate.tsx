@@ -1,0 +1,41 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import type { ReactNode } from "react";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+
+import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
+import { Button, Typography } from "@/components/ui";
+import { colors, spacing } from "@/constants/theme";
+import { B2B_LOGIN_TEXT, useB2bAccess } from "@/lib/api/b2b";
+import { askLogin } from "@/lib/login";
+
+/**
+ * B2B only after login and a GSTIN (decided 25 Nov 2026): a visitor is asked to log in, a login
+ * without a business name and a GSTIN that passes is asked for them, and only then does B2B show
+ * its shops (nothing to explore before that; the server shows nothing either, 0099).
+ */
+export function B2bGate({ children }: { children?: ReactNode }) {
+  const access = useB2bAccess();
+  if (access === "ok") return <>{children}</>;
+  if (access === "loading") return <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} accessibilityLabel="Loading" />;
+  if (access === "login") {
+    return (
+      <View style={styles.notice}>
+        <Ionicons name="briefcase-outline" size={44} color={colors.primary} />
+        <Typography variant="heading" center>{B2B_LOGIN_TEXT}</Typography>
+        <Button title="Log in" variant="accent" onPress={() => askLogin({ reason: B2B_LOGIN_TEXT })} />
+      </View>
+    );
+  }
+  return (
+    <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      <Typography variant="title">B2B for your business</Typography>
+      <Typography tone="muted">B2B is for GST-registered businesses. Add your business name and GSTIN to see the wholesale shops near you.</Typography>
+      <BusinessProfileCard />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  notice: { marginTop: spacing.xxxl, alignItems: "center", gap: spacing.md, padding: spacing.lg },
+  scroll: { padding: spacing.lg, paddingBottom: 120, gap: spacing.md },
+});

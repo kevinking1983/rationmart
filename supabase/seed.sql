@@ -30,9 +30,9 @@ update public.stores set slots_from_roster = false where kind = 'godown';
 
 -- B2B: a wholesale shop near RATION Central that delivers itself. Link a partner login to it
 -- from the Business Console (Stores, Retailer staff) after that number has logged in once.
--- B2B shops need a GSTIN (a sample one here) before buyers see them.
+-- B2B shops need a GSTIN (a sample one here, with a correct check character) before buyers see them.
 insert into public.stores (name, code, address, lat, lng, service_radius_m, kind, delivery_mode, min_order_amount, delivery_fee, free_delivery_above, confirm_minutes, gstin)
-values ('RATION Test Wholesale', 'RT01', 'Wholesale market, Chickpet', 12.9700, 77.5800, 15000, 'retailer', 'self', 10000, 3000, 200000, 30, '29AABCR1234M1Z2');
+values ('RATION Test Wholesale', 'RT01', 'Wholesale market, Chickpet', 12.9700, 77.5800, 15000, 'retailer', 'self', 10000, 3000, 200000, 30, '29AABCR1234M1Z9');
 
 -- Local and test stacks are open to everyone; production starts invite-only (migration 0013).
 update public.sections set invite_only = false where channel in ('ten_min', 'two_day');

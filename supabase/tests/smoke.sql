@@ -483,7 +483,7 @@ begin
     exception when others then
       if sqlerrm not like 'BUSINESS_PROFILE_REQUIRED%' then raise; end if;
     end;
-    insert into public.business_profiles (user_id, business_name, gstin) values (v_user, 'Smoke Cafe', '29ABCDE1234F1Z5');
+    insert into public.business_profiles (user_id, business_name, gstin) values (v_user, 'Smoke Cafe', '29ABCDE1234F1ZW');
     -- 3 x 16000 + 2 x 2700 = 53400, delivery 3000 => 56400
     v_res := public.b2b_place_order(v_user, v_shop, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 3), jsonb_build_object('product_id', v_milk, 'quantity', 2)), 'cod', null, 56400);
     v_o := (v_res->>'order_id')::uuid;
@@ -516,7 +516,7 @@ begin
          jsonb_build_array(jsonb_build_object('substitute_for', v_milk_line, 'product_id', v_bread, 'quantity', 1)), 'No milk today') <> 'awaiting_customer' then
       raise exception 'changes should go to the customer';
     end if;
-    if (public.partner_order_contact(v_o)->'business'->>'gstin') <> '29ABCDE1234F1Z5' then raise exception 'partner should see the business details'; end if;
+    if (public.partner_order_contact(v_o)->'business'->>'gstin') <> '29ABCDE1234F1ZW' then raise exception 'partner should see the business details'; end if;
     perform set_config('request.jwt.claim.sub', '', true);
     -- 2 x 16000 + bread; prices unchanged
     if (select subtotal from public.orders where id = v_o) <> 32000 + (select price from public.products where id = v_bread)
