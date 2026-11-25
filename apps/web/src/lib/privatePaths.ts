@@ -16,4 +16,5 @@ export const PRIVATE_PATHS = [
   "/help",
   "/search",
   "/offline",
+  "/get-app",
 ];

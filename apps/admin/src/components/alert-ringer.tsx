@@ -153,7 +153,7 @@ export function ConsoleAlertRinger() {
               </div>
             );
           })}
-          {permission === "denied" ? <p className="text-xs text-muted">Browser pop-ups are blocked for the Console; alerts show here instead. No sound? Click anywhere on the page once.</p> : null}
+          {permission === "denied" ? <p className="text-xs text-muted">Browser pop-ups are blocked for the Console; alerts show here instead. No sound? Press <b>Turn on sounds</b> at the top.</p> : null}
         </div>
       ) : null}
     </>

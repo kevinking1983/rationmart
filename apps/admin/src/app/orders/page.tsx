@@ -96,7 +96,7 @@ export default function OrdersBoardPage() {
       {unacked.length ? (
         <div className="flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-tint px-4 py-3">
           <span className="font-semibold text-danger">{unacked.length} new order{unacked.length === 1 ? "" : "s"} to accept</span>
-          <span className="text-xs text-muted">No sound? Click anywhere on the page once; browsers only play sound after that.</span>
+          <span className="text-xs text-muted">No sound? Press <b>Turn on sounds</b> at the top; browsers only play sound after a click.</span>
           <Button size="sm" variant="danger" className="ml-auto" onClick={() => setAcked(new Set([...acked, ...unacked.map((o) => o.id)]))}>Acknowledge</Button>
         </div>
       ) : null}

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Button, Card, Field, fmtDate, fmtTime } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { storeOpsSettings } from "@/lib/store-ops";
+import { SettingChanges } from "./setting-changes";
 
 // Store operations (0088): the cold-chain setting and the alerts it and the 2-day planner raise.
 
@@ -38,6 +39,7 @@ export function StoreOpsSettingsCard() {
         </div>
         {save.error ? <p className="text-xs text-danger">{describeError(save.error)}</p> : null}
       </div>
+      <SettingChanges setting="cold_chain" />
     </Card>
   );
 }

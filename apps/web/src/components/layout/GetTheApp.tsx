@@ -1,6 +1,6 @@
 "use client";
 
-import { APP_DOWNLOAD_OFF, appPopupBlocked, appPopupDue, createAppDownloadApi, visitorDevice, type VisitorDevice } from "@ration/api";
+import { APP_DOWNLOAD_OFF, APP_DOWNLOAD_QR_PATH, appPopupBlocked, appPopupDue, createAppDownloadApi, visitorDevice, type VisitorDevice } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -153,13 +153,17 @@ function AndroidDownload({ link, from }: { link: string; from: OpenedFrom }) {
   );
 }
 
-/** On a computer: a QR code of the download link, made in the browser (the qrcode package the download page uses). */
+/**
+ * On a computer: a QR code, made in the browser (the qrcode package the download page uses). It points
+ * to this website's short address (rationmart.in/get-app, 0101), which counts the scan and passes the
+ * phone on to the download link, so scans are counted beside the phones' taps. Remade when the link changes.
+ */
 function QrDownload({ link }: { link: string }) {
   const [qr, setQr] = useState<{ link: string; svg: string } | null>(null);
   useEffect(() => {
     let live = true;
     import("qrcode")
-      .then((m) => m.default.toString(link, { type: "svg", margin: 1, width: 200, errorCorrectionLevel: "M" }))
+      .then((m) => m.default.toString(`${window.location.origin}${APP_DOWNLOAD_QR_PATH}`, { type: "svg", margin: 1, width: 200, errorCorrectionLevel: "M" }))
       .then((svg) => { if (live) setQr({ link, svg }); })
       .catch(() => undefined);
     return () => { live = false; };
@@ -167,7 +171,7 @@ function QrDownload({ link }: { link: string }) {
   return (
     <figure className="mt-5 flex flex-col items-center gap-2">
       {qr?.link === link ? (
-        // The SVG comes from the qrcode package, built from the link the admin saved (https only).
+        // The SVG comes from the qrcode package, built from this website's own address.
         <div className="h-[200px] w-[200px] rounded-lg bg-white p-2" role="img" aria-label="QR code to download the RATION app" dangerouslySetInnerHTML={{ __html: qr.svg }} />
       ) : <div className="h-[200px] w-[200px] animate-pulse rounded-lg bg-surface-muted" aria-hidden />}
       <figcaption className="text-center text-sm text-muted">Scan with your Android phone&apos;s camera to download the app. On an iPhone? The iPhone app is coming soon.</figcaption>

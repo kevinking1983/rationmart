@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { ProductPicker } from "@/components/product-picker";
+import { SettingChanges } from "@/components/setting-changes";
 import { Badge, Button, Card, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
 import { describeSizeError, qk, sizes } from "@/lib/api";
 
@@ -236,6 +237,7 @@ export default function SizesPage() {
           {few !== null ? <Button type="submit" size="sm" loading={saveFew.isPending}>Save</Button> : null}
         </form>
       </div>
+      <SettingChanges setting="sizes" className="" />
 
       {groups.isLoading ? <Spinner /> : shown.length ? (
         <div className="space-y-3">{shown.map((g) => <GroupCard key={g.id} g={g} kinds={kinds} branded={branded} onError={setError} />)}</div>

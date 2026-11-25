@@ -7,6 +7,7 @@ import { useState } from "react";
 import { OptionRow } from "@/components/option-row";
 import { Button, Card, Field, Spinner, fmtDate } from "@/components/ui";
 import { ownerSettings, qk } from "@/lib/api";
+import { SettingChanges } from "./setting-changes";
 
 const APP_LABEL: Record<AppStatus["app"], string> = { customer: "Customer app (RATION)", delivery: "Delivery app (RATION Delivery)" };
 
@@ -89,6 +90,8 @@ export function OwnerSettingsCard() {
           <Spinner />
         )}
       </div>
+      <SettingChanges setting="customer_ordering" />
+      <SettingChanges setting="app_versions" />
     </Card>
   );
 }

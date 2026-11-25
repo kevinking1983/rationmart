@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { consoleAudio } from "./live";
 import { supabase } from "./supabase";
 
 // Store operations (0088): check items, cold chain, the 2-day slot view, shops' hours and pauses,
@@ -202,11 +203,10 @@ export const clawbacks = {
 // ---------------------------------------------------------------------------------------------
 // Sounds: a low beep for a wrong item, a short tick for a match (Web Audio, no files).
 // ---------------------------------------------------------------------------------------------
-let audio: AudioContext | null = null;
 export const beep = (kind: "ok" | "wrong") => {
-  if (typeof window === "undefined" || typeof window.AudioContext === "undefined") return;
-  audio ??= new AudioContext();
-  const ctx = audio;
+  // The Console's one audio context (lib/live.ts), so "Turn on sounds" covers these too.
+  const ctx = consoleAudio();
+  if (!ctx) return;
   void ctx.resume().catch(() => undefined);
   const tone = (freq: number, at: number, length: number) => {
     const osc = ctx.createOscillator();

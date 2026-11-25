@@ -8,6 +8,7 @@ import { describeError } from "@/lib/api";
 import { orderWaitRules, setOrderWaitRules, waitingOrders, type OrderWaitRules } from "@/lib/console-a";
 
 import { Button, Card, Field, Spinner, fmtTime } from "./ui";
+import { SettingChanges } from "./setting-changes";
 
 const STAGE_TEXT: Record<string, string> = {
   store: "store alerted",
@@ -84,6 +85,7 @@ export function OrderWaitSettingsCard() {
           </div>
         </form>
       )}
+      <SettingChanges setting="order_wait" />
     </Card>
   );
 }

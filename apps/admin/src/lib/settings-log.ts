@@ -1,0 +1,144 @@
+"use client";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import { supabase } from "./supabase";
+
+// Every settings change, logged under the admin who made it (0101, admin_settings_log): who, which
+// setting, before and after, when. Written by the database for every settings table, so this only reads.
+const db = supabase as unknown as SupabaseClient;
+
+export interface SettingChange {
+  id: number;
+  setting: string;
+  at: string;
+  admin_name: string | null;
+  admin_phone: string | null;
+  /** No login made it: a timed job or an update shipped with the code. */
+  by_system: boolean;
+  /** Only the values that changed (and, for a setting with many rows, which row); null when a row was added. */
+  before: Record<string, unknown> | null;
+  /** Null when a row was removed. */
+  after: Record<string, unknown> | null;
+}
+
+export interface SettingChangesFilter {
+  setting?: string | null;
+  from?: string | null;
+  to?: string | null;
+  beforeId?: number | null;
+  limit?: number;
+}
+
+/** Admins: newest first; dates are India days, both included. */
+export const settingChanges = async (f: SettingChangesFilter = {}): Promise<SettingChange[]> => {
+  const { data, error } = await db.rpc("admin_settings_changes", {
+    p_setting: f.setting || null,
+    p_from: f.from || null,
+    p_to: f.to || null,
+    p_before_id: f.beforeId ?? null,
+    p_limit: f.limit ?? 50,
+  });
+  if (error) throw error;
+  return (data ?? []) as SettingChange[];
+};
+
+/** The settings by their name in the log, as the Console's cards call them. */
+export const SETTING_LABEL: Record<string, string> = {
+  payment_options: "Payment options",
+  login_codes: "Login codes",
+  wallet_credit: "Wallet credit by admins",
+  support: "Support rules (missing-item refunds)",
+  stock_levels: "Low-stock levels",
+  cold_chain: "Cold chain",
+  busy_rule: "When riders are busy",
+  delivery_rules: "Delivery rules",
+  door_rules: "At the door",
+  catalogue: "Ratings and the area waitlist",
+  rider_rules: "Rider app rules",
+  rider_pay: "Rider pay rates",
+  order_wait: "Orders nobody accepts",
+  pricing: "Price guard limits",
+  staffing: "Staffing",
+  shelf_guide: "Shelf guide",
+  sizes: "Sizes",
+  alerts: "Alert thresholds",
+  freshness_days: "Freshness promise days",
+  console_options: "Console options (freshness promise, owner options)",
+  customer_ordering: "Customer ordering",
+  app_versions: "App versions",
+  ai_features: "AI features",
+  app_download: "App download on the website",
+};
+
+export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
+
+// Names for values where the column name alone would puzzle; the rest are read from the name.
+const FIELD_LABEL: Record<string, string> = {
+  online_on: "Online payment",
+  upi_on: "UPI",
+  card_on: "Card",
+  netbanking_on: "Net banking",
+  cod_on: "Cash on delivery",
+  is_on: "On",
+  customer_ordering_open: "Customer ordering open",
+  freshness_promise: "Keep the freshness promise",
+  cold_wait_min: "Cold items wait at most (min)",
+  max_credit: "Most credit at once",
+  confirm_above: "Second confirmation above",
+  per_hour: "Codes per hour",
+  category_slug: "Category",
+  key: "Feature",
+  app: "App",
+  link: "Link",
+  missing_claims: "Missing-item claims allowed",
+  missing_claims_days: "In days",
+};
+
+/** Columns kept in paise: shown in rupees. */
+const MONEY = new Set([
+  "max_credit", "confirm_above", "code_cash_above", "code_any_above", "packing_cost", "approval_above", "goodwill_limit",
+  "stock_lost_min_value", "rating_band_low", "rating_band_high", "own_per_drop", "own_per_km", "own_minimum",
+  "company_per_drop", "company_per_km", "company_minimum",
+]);
+
+export const fieldLabel = (key: string): string => {
+  if (FIELD_LABEL[key]) return FIELD_LABEL[key];
+  const s = key
+    .replace(/_pct$/, " (%)")
+    .replace(/_min$/, " (min)")
+    .replace(/_kg$/, " (kg)")
+    .replace(/_m$/, " (m)")
+    .replace(/_s$/, " (s)")
+    .replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+export const fieldValue = (key: string, v: unknown): string => {
+  if (v === null || v === undefined) return "not set";
+  if (typeof v === "boolean") return v ? "on" : "off";
+  if (typeof v === "number" && MONEY.has(key)) return `₹${(v / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  if (Array.isArray(v)) return v.length ? v.map((x) => String(x)).join(", ") : "none";
+  if (typeof v === "object") return JSON.stringify(v);
+  const s = String(v);
+  return s.length > 80 ? `${s.slice(0, 79)}…` : s;
+};
+
+/** What changed, one line per value: "Cash on delivery: on → off" (an added or removed row says so). */
+export const describeChange = (c: SettingChange): string[] => {
+  const before = c.before ?? {};
+  const after = c.after ?? {};
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+  // The row's name (a category, an app, a feature) leads, unchanged, when the setting has many rows.
+  const rowKey = keys.find((k) => k === "category_slug" || k === "app" || k === "key");
+  const row = rowKey ? `${fieldLabel(rowKey)} ${String(after[rowKey] ?? before[rowKey])}` : null;
+  if (!c.before) return [`${row ?? "Added"}: added`, ...keys.filter((k) => k !== rowKey).map((k) => `${fieldLabel(k)}: ${fieldValue(k, after[k])}`)];
+  if (!c.after) return [`${row ?? "Removed"}: removed`];
+  const lines = keys
+    .filter((k) => k !== rowKey && JSON.stringify(before[k]) !== JSON.stringify(after[k]))
+    .map((k) => `${fieldLabel(k)}: ${fieldValue(k, before[k])} → ${fieldValue(k, after[k])}`);
+  return row ? [row, ...lines] : lines;
+};
+
+/** Who made it: the admin's name (or phone), else the system. */
+export const changedBy = (c: SettingChange) => (c.by_system ? "System" : c.admin_name ?? c.admin_phone ?? "An admin");

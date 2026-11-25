@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
 import { Button, Card, Field, Select, Spinner, fmtDate } from "@/components/ui";
+import { SettingChanges } from "@/components/setting-changes";
 import { describeShelfGuideError, shelf } from "@/lib/api";
 import { useWorkLocations } from "@/lib/shop";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -185,6 +186,7 @@ function SettingsCard({ settings }: { settings: ShelfSettings }) {
         {save.isSuccess ? <span className="text-xs text-success">Saved. The next guide uses them.</span> : null}
         {save.error ? <span className="text-xs text-danger">{describeShelfGuideError(save.error)}</span> : null}
       </div>
+      <SettingChanges setting="shelf_guide" />
     </Card>
   );
 }

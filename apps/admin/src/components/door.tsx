@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Button, Card, Checkbox, Field, fmtDate, fmtTime } from "@/components/ui";
 import { door } from "@/lib/api";
 import { formatInr } from "@ration/shared";
+import { SettingChanges } from "./setting-changes";
 
 /**
  * At the door (0073, owner's point 29) and rider help (point 77) in Console 1, and so in Console 2.
@@ -173,6 +174,7 @@ export function DoorRulesCard({ admin }: { admin: boolean }) {
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         {done ? <p className="text-sm text-success">{done}</p> : null}
       </div>
+      <SettingChanges setting="door_rules" />
     </Card>
   );
 }

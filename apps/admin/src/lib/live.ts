@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 // One shared 1-second clock for countdowns, so render stays pure and every timer ticks together.
 let now = Date.now();
@@ -54,59 +54,91 @@ export const playChime = (ctx: AudioContext) => {
   });
 };
 
+// ---------------------------------------------------------------------------------------------
+// Sounds (0101, "Turn on sounds"): browsers keep a page silent until it has been clicked or typed on
+// once, so a Console opened and left alone would stay silent for new orders and alerts (the pop-ups
+// still show). One audio context serves the whole Console: the top bar's "Turn on sounds" button
+// (or any click or key press) unmutes it once, and every chime after that plays, on any page.
+// ---------------------------------------------------------------------------------------------
+let audioCtx: AudioContext | null = null;
+const soundListeners = new Set<() => void>();
+const soundChanged = () => soundListeners.forEach((l) => l());
+const unlockSound = () => {
+  const ctx = consoleAudio();
+  if (ctx && ctx.state !== "running") ctx.resume().then(soundChanged, () => undefined);
+};
+
+/** The Console's one audio context (null where the browser has no Web Audio). */
+export const consoleAudio = (): AudioContext | null => {
+  if (typeof window === "undefined" || typeof window.AudioContext === "undefined") return null;
+  if (!audioCtx || audioCtx.state === "closed") {
+    audioCtx = new AudioContext();
+    audioCtx.onstatechange = soundChanged;
+    // The first click or key press anywhere unmutes it too (listeners stay: a browser may suspend it again).
+    window.addEventListener("pointerdown", unlockSound);
+    window.addEventListener("keydown", unlockSound);
+  }
+  return audioCtx;
+};
+
+export type SoundState = "off" | "on" | "unsupported";
+const readSound = (): SoundState => {
+  if (typeof window === "undefined" || typeof window.AudioContext === "undefined") return "unsupported";
+  return audioCtx?.state === "running" ? "on" : "off";
+};
+const subscribeSound = (listener: () => void) => {
+  soundListeners.add(listener);
+  // Made on first use, after the page has loaded; a browser that allows sound starts it running.
+  if (!audioCtx) queueMicrotask(() => {
+    consoleAudio();
+    soundChanged();
+  });
+  return () => void soundListeners.delete(listener);
+};
+
+/** Whether the Console can play sounds now ("off" until the page has been clicked once). */
+export const useSoundState = (): SoundState => useSyncExternalStore(subscribeSound, readSound, () => "off");
+
+/** From a click: unmute the Console and play the chime once, so the person hears that it works. */
+export const turnOnSounds = async () => {
+  const ctx = consoleAudio();
+  if (!ctx) return;
+  try {
+    await ctx.resume();
+  } catch {
+    // Refused: the button stays, and the next click tries again.
+  }
+  playChime(ctx);
+  soundChanged();
+};
+
 /**
  * A short three-note chime, repeated every 2.5 s while `active`, made with the Web Audio API (no
- * audio files). Browsers keep audio muted until the person has clicked or typed on the page, so
- * the first click or key press anywhere also unmutes it.
+ * audio files). Silent until sounds are on (the top bar's "Turn on sounds", or any click or key press).
  */
 export function useAlertSound(active: boolean) {
-  const ctxRef = useRef<AudioContext | null>(null);
-
   useEffect(() => {
-    if (!active || typeof window.AudioContext === "undefined") return;
-    const ctx = (ctxRef.current ??= new AudioContext());
+    if (!active) return;
+    const ctx = consoleAudio();
+    if (!ctx) return;
     const chime = () => playChime(ctx);
-    const unlock = () => void ctx.resume().catch(() => undefined);
     chime();
     const interval = setInterval(chime, 2500);
-    window.addEventListener("pointerdown", unlock, { once: true });
-    window.addEventListener("keydown", unlock, { once: true });
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-    };
+    return () => clearInterval(interval);
   }, [active]);
-
-  useEffect(
-    () => () => {
-      void ctxRef.current?.close();
-      ctxRef.current = null;
-    },
-    [],
-  );
 }
 
 /**
- * The same chime played once per call (alerts that ring once, 0095). The audio is set up on mount and
- * unmuted by the first click or key press, so a later alert can play even with the tab behind others.
+ * The same chime played once per call (alerts that ring once, 0095). Plays once sounds are on, even
+ * with the tab behind others.
  */
 export function useChimeOnce(): () => void {
-  const ctxRef = useRef<AudioContext | null>(null);
   useEffect(() => {
-    if (typeof window.AudioContext === "undefined") return;
-    const ctx = (ctxRef.current ??= new AudioContext());
-    const unlock = () => void ctx.resume().catch(() => undefined);
-    window.addEventListener("pointerdown", unlock);
-    window.addEventListener("keydown", unlock);
-    return () => {
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-      void ctx.close();
-      ctxRef.current = null;
-    };
+    // Set up on mount, so the first click anywhere unmutes it before an alert comes.
+    consoleAudio();
   }, []);
   return useCallback(() => {
-    if (ctxRef.current) playChime(ctxRef.current);
+    const ctx = consoleAudio();
+    if (ctx) playChime(ctx);
   }, []);
 }

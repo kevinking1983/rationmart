@@ -69,6 +69,8 @@ export interface ControlRoomItem {
   title: string;
   count: number;
   examples: { label: string; href: string }[];
+  /** The India day a list is about (YYYY-MM-DD): "Customers looked for it" today, and yesterday until noon (0101). */
+  day?: string;
 }
 
 /** What needs a person now (admin_control_room). */
