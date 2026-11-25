@@ -9,7 +9,7 @@ begin;
 do $$
 declare
   v_expected text[] := array[
-    'app_download_link', 'assistant_related', 'available', 'available_slots', 'basket_suggestions', 'browse_products', 'can_see_person', 'can_work_store',
+    'ai_feature_modes_for_me', 'app_download_link', 'assistant_related', 'available', 'available_slots', 'basket_suggestions', 'browse_products', 'can_see_person', 'can_work_store',
     'company_details', 'current_role', 'customer_banners', 'event_sign_up_state', 'is_location_staff', 'is_store_member', 'local_names',
     'log_events', 'match_shopping_list', 'order_photo_access', 'ordering_open', 'ordering_settings_get',
     'product_details', 'product_freshness', 'product_reviews_public', 'rider_serves_store', 'section_status', 'store_busy_states', 'store_categories', 'store_open_states'];
