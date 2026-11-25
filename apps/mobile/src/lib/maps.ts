@@ -11,6 +11,7 @@ import * as Location from "expo-location";
 import { Platform } from "react-native";
 
 import { env } from "./env";
+import { askPermission } from "./permissions";
 
 export interface GeoPoint {
   lat: number;
@@ -218,8 +219,8 @@ export const maps = {
 /** Why the phone's position could not be read, with a message fit to show the user. */
 export class LocationError extends Error {
   constructor(
-    /** denied: can ask again; blocked: only Settings can allow it; off: location services are off; timeout: no fix in time. */
-    readonly code: "denied" | "blocked" | "off" | "timeout",
+    /** later: "Not now" on the why screen; denied: can ask again; blocked: only Settings can allow it; off: location services are off; timeout: no fix in time. */
+    readonly code: "later" | "denied" | "blocked" | "off" | "timeout",
     message: string,
   ) {
     super(message);
@@ -267,11 +268,13 @@ const bestFix = (ms: number, goodEnough: number): Promise<Location.LocationObjec
  * none arrives, e.g. deep indoors). Throws LocationError with a user-facing message; never hangs.
  */
 export const getDevicePosition = async (): Promise<GeoPoint> => {
-  const permission = await Location.requestForegroundPermissionsAsync();
-  if (permission.status !== "granted") {
-    throw permission.canAskAgain
-      ? new LocationError("denied", "Allow location access to find your address, or search for it above.")
-      : new LocationError("blocked", "Location access is turned off for RATION. Open Settings to allow it, or search for your address above.");
+  // Asked kindly (lib/permissions.ts): why first, Android's popup after Allow, "Open settings" when blocked.
+  const permission = await askPermission("location");
+  if (permission === "later") throw new LocationError("later", "No problem. Search for your address above instead.");
+  if (permission !== "granted") {
+    throw permission === "blocked"
+      ? new LocationError("blocked", "Location access is turned off for RATION. Open Settings to allow it, or search for your address above.")
+      : new LocationError("denied", "Allow location access to find your address, or search for it above.");
   }
   if (!(await Location.hasServicesEnabledAsync().catch(() => true))) {
     // Android shows the system "Turn on location" dialog; it throws if the user says no.

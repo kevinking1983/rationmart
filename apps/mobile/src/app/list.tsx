@@ -2,10 +2,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { describeAiError, isVisionUnavailable, type ListToCart, type PhotoReading } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useMutation } from "@tanstack/react-query";
-import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PhotoReadingReview } from "@/components/assistant/PhotoReading";
@@ -15,6 +14,7 @@ import { aiApi, useAiFeature } from "@/lib/api/ai";
 import { catalogApi } from "@/lib/api/catalog";
 import { uspApi } from "@/lib/api/usp";
 import { goBack } from "@/lib/nav";
+import { PHOTO_WHY, pickPhoto } from "@/lib/photo";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { usePendingPhoto } from "@/stores/pendingPhoto";
@@ -48,24 +48,12 @@ export default function ListToCartScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const pick = async (from: "camera" | "library") => {
-    const permission = from === "camera" ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(from === "camera" ? "Allow camera access" : "Allow photo access", "RATION needs it to read your shopping list.", [
-        { text: "Not now", style: "cancel" },
-        { text: "Open settings", onPress: () => void Linking.openSettings() },
-      ]);
-      return;
+    try {
+      const picked = await pickPhoto(from, PHOTO_WHY.list);
+      if (picked) setPhoto(picked);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not use that photo. Try again.");
     }
-    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.6, base64: true };
-    const res = from === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-    if (res.canceled || !res.assets[0]?.base64) return;
-    const a = res.assets[0];
-    const type = a.mimeType === "image/png" || a.mimeType === "image/webp" ? a.mimeType : "image/jpeg";
-    if ((a.base64?.length ?? 0) > 6_000_000) {
-      setError("The photo is too large. Take it again a little further away.");
-      return;
-    }
-    setPhoto({ uri: a.uri, media_type: type, data: a.base64! });
   };
 
   const [photoFailed, setPhotoFailed] = useState(false);

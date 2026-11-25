@@ -26,7 +26,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AiChip, AiResults } from "@/components/assistant/AiResults";
 import { AssistantCard } from "@/components/assistant/AssistantCard";
 import { LanguagePicker } from "@/components/assistant/LanguagePicker";
-import { MicNotice } from "@/components/assistant/MicNotice";
+import { MIC_NOTICE, MicNotice } from "@/components/assistant/MicNotice";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, fontSize, radius, spacing } from "@/constants/theme";
 import { aiApi, useAiFeature } from "@/lib/api/ai";
@@ -41,8 +41,8 @@ import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { goBack } from "@/lib/nav";
-import { pickPhoto } from "@/lib/photo";
-import { askMicrophone, canListen, hasVoiceFor, listen, speak, stopSpeaking } from "@/lib/speech";
+import { PHOTO_WHY, pickPhoto } from "@/lib/photo";
+import { askMicrophone, canListen, hasVoiceFor, listen, microphoneAllowed, speak, stopSpeaking } from "@/lib/speech";
 import { MAX_PER_LINE, selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
@@ -211,8 +211,10 @@ export default function AssistantScreen() {
   // ----- listening -------------------------------------------------------------------------
   async function startListening() {
     setError(null);
-    // First time: say how speech becomes text, and listen only after the customer says OK.
-    if (!useVoice.getState().micNoticeSeen) {
+    // First time: say how speech becomes text, and listen only after the customer says OK. When
+    // the microphone is still to be allowed, its why screen says it (one screen, not two).
+    const noticeSeen = useVoice.getState().micNoticeSeen;
+    if (!noticeSeen && (await microphoneAllowed())) {
       setMicNotice(true);
       return;
     }
@@ -220,10 +222,13 @@ export default function AssistantScreen() {
       setError("Talking needs the newest RATION app. Type below instead.");
       return;
     }
-    if (!(await askMicrophone())) {
-      setError("Allow the microphone in your phone's settings to talk to RATION, or type below.");
+    const mic = await askMicrophone(MIC_NOTICE);
+    if (mic !== "granted") {
+      // "Not now" is no refusal: nothing to say. Blocked: the screen already offered "Open settings".
+      if (mic === "denied" || mic === "blocked") setError("Without the microphone, type below. Tap the microphone to allow it.");
       return;
     }
+    if (!noticeSeen) setMicNoticeSeen();
     await stopSpeaking();
     stopListening();
     let latest = "";
@@ -254,7 +259,7 @@ export default function AssistantScreen() {
         setError(
           e === "no-speech" ? "I did not hear anything. Tap the microphone and speak, or type below."
           : e === "language-not-supported" ? `This phone cannot listen in ${language.name} yet. Type below instead.`
-          : e === "not-allowed" ? "Allow the microphone in your phone's settings, or type below."
+          : e === "not-allowed" ? "The microphone is off for RATION. Tap the microphone to allow it, or type below."
           : e === "network" ? "Listening needs the internet on this phone for this language. Type below instead."
           : "Listening stopped. Tap the microphone to try again, or type below.",
         );
@@ -446,7 +451,7 @@ export default function AssistantScreen() {
     if (!store) return;
     setError(null);
     try {
-      const picked = await pickPhoto(from, kind === "list" ? "RATION needs it to read your shopping list." : "RATION needs it to find the product in your photo.");
+      const picked = await pickPhoto(from, kind === "list" ? PHOTO_WHY.list : PHOTO_WHY.product);
       if (!picked) return;
       setThinking(true);
       const image = { media_type: picked.media_type, data: picked.data };

@@ -12,7 +12,7 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { aiApi, opsApi } from "@/lib/api";
 import { useOpsLang } from "@/lib/assistant";
 import { openUrl } from "@/lib/maps";
-import { canListen, listen, speak, stopSpeaking } from "@/lib/speech";
+import { askMicrophone, canListen, listen, speak, stopSpeaking } from "@/lib/speech";
 
 /**
  * The rider assistant on the order screen (AI feature rider_assistant, migration 0058). Company rule
@@ -153,10 +153,16 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
     setText("");
     command.mutate(t.trim());
   };
-  const toggleMic = () => {
+  const toggleMic = async () => {
     if (listening) {
       stop.current?.();
       setListening(false);
+      return;
+    }
+    // Asked kindly: why first, Android's popup after Allow, "Open settings" when Android blocked it.
+    const allowed = await askMicrophone();
+    if (allowed !== "granted") {
+      if (allowed === "denied" || allowed === "blocked") setError("Without the microphone, type the command or use the buttons. Tap the microphone to allow it.");
       return;
     }
     void stopSpeaking();
@@ -206,7 +212,7 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
       <View style={styles.row}>
         <TextInput value={text} onChangeText={setText} onSubmitEditing={() => send(text)} placeholder="Say or type a command" placeholderTextColor={colors.textMuted} style={styles.input} accessibilityLabel="Command" returnKeyType="send" />
         {mic ? (
-          <Pressable onPress={toggleMic} style={[styles.mic, listening && styles.micOn]} accessibilityRole="button" accessibilityLabel={listening ? "Stop listening" : "Speak a command"}>
+          <Pressable onPress={() => void toggleMic()} style={[styles.mic, listening && styles.micOn]} accessibilityRole="button" accessibilityLabel={listening ? "Stop listening" : "Speak a command"}>
             <Ionicons name={listening ? "stop" : "mic"} size={22} color={listening ? colors.textOnPrimary : colors.primary} />
           </Pressable>
         ) : null}

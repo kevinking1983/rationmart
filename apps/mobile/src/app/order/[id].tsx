@@ -26,6 +26,7 @@ import { useMyDues } from "@/lib/api/door";
 import { coerceOrderError, ordersApi, type OrderItem } from "@/lib/api/orders";
 import { isOpenTicket, isPendingOrder, TICKET_STATUS_CUSTOMER, useSupportTickets } from "@/lib/api/support";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
+import { registerForPush } from "@/lib/push";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
@@ -63,6 +64,14 @@ export default function OrderScreen() {
       void supabase.removeChannel(channel);
     };
   }, [id, qc, userId]);
+
+  // Just ordered: the moment notifications matter. Asked kindly (why first), a moment after the
+  // "Order placed" screen shows; "Not now" holds for a week.
+  useEffect(() => {
+    if (placed !== "1" || !userId) return;
+    const t = setTimeout(() => void registerForPush(userId, { ask: "auto" }), 1200);
+    return () => clearTimeout(t);
+  }, [placed, userId]);
 
   // The customer's rating of a delivered order (within 14 days).
   const [now] = useState(() => Date.now());

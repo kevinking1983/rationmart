@@ -1,11 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { useMocked } from "@/lib/location";
-import { alertsReachable } from "@/lib/push";
+import { alertsReachable, turnOnAlerts } from "@/lib/push";
+import { useAuth } from "@/stores/auth";
 
 const BATTERY_KEY = "ration-rider-battery-asked";
 
@@ -24,13 +25,14 @@ export function PhoneChecks({ online }: { online: boolean }) {
   const [alerts, setAlerts] = useState<boolean | null>(null);
   const [battery, setBattery] = useState(false);
   const mocked = useMocked((s) => s.mocked);
+  const userId = useAuth((s) => s.session?.user.id);
+  const check = useCallback(() => void alertsReachable().then(setAlerts), []);
   useEffect(() => {
-    const check = () => void alertsReachable().then(setAlerts);
     check();
     void AsyncStorage.getItem(BATTERY_KEY).then((v) => setBattery(Platform.OS === "android" && v !== "done"), () => undefined);
     const sub = AppState.addEventListener("change", (s) => s === "active" && check());
     return () => sub.remove();
-  }, []);
+  }, [check]);
   const batteryDone = () => {
     setBattery(false);
     void AsyncStorage.setItem(BATTERY_KEY, "done").catch(() => undefined);
@@ -42,7 +44,7 @@ export function PhoneChecks({ online }: { online: boolean }) {
         <View style={[styles.box, { backgroundColor: colors.dangerTint }]} accessibilityLiveRegion="polite">
           <Typography variant="label" weight="semibold" tone="danger">Notifications are off</Typography>
           <Typography variant="caption" tone="danger">You will miss new orders with the app closed. Turn on notifications for RATION Delivery, with sound.</Typography>
-          <Button title="Open settings" size="sm" variant="secondary" onPress={() => void Linking.openSettings()} />
+          <Button title="Turn on notifications" size="sm" variant="secondary" onPress={() => void turnOnAlerts(userId).then(check)} />
         </View>
       ) : null}
       {mocked ? (

@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
@@ -23,6 +23,7 @@ import { useLocation } from "@/stores/location";
 import { usePendingPhoto } from "@/stores/pendingPhoto";
 import { formatSlot, slotLabel } from "@ration/api";
 import { goBack } from "@/lib/nav";
+import { PHOTO_WHY, allowPhotos } from "@/lib/photo";
 
 const MAX_PHOTOS = 5;
 
@@ -65,14 +66,7 @@ export default function PhotoOrderScreen() {
   const pick = async (from: "camera" | "library") => {
     const room = MAX_PHOTOS - photos.length;
     if (room < 1) return;
-    const permission = from === "camera" ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      Alert.alert(from === "camera" ? "Allow camera access" : "Allow photo access", "RATION needs it to send your shopping list.", [
-        { text: "Not now", style: "cancel" },
-        { text: "Open settings", onPress: () => void Linking.openSettings() },
-      ]);
-      return;
-    }
+    if (!(await allowPhotos(from, PHOTO_WHY.photoOrder))) return;
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7 };
     const result = from === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: true, selectionLimit: room });
     if (result.canceled) return;

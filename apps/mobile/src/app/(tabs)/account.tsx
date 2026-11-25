@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
+import { useEffect, useRef } from "react";
 import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 
 import { APP_VERSION } from "@/components/AppUpdate";
@@ -16,6 +17,7 @@ import { assistantLanguage, LANGUAGE_CHOICE_SHOWN, LOCAL_ITEM_NAMES_SHOWN } from
 
 import { useAiFeature } from "@/lib/api/ai";
 import { useMyDues } from "@/lib/api/door";
+import { registerForPush, usePushAllowed } from "@/lib/push";
 import { useAssistantLang } from "@/stores/voice";
 
 interface RowProps {
@@ -58,6 +60,22 @@ export default function AccountScreen() {
   const profile = useAuth((s) => s.profile);
   const signedIn = useAuth((s) => s.status === "signed_in");
   const dues = useMyDues();
+  // Notifications off on this phone: one tap asks kindly, or offers "Open settings" when Android blocked them.
+  const userId = useAuth((s) => s.session?.user.id);
+  const [pushAllowed, recheckPush] = usePushAllowed();
+  const turnOnPush = async () => {
+    if (userId) await registerForPush(userId, { ask: "tap" });
+    recheckPush();
+  };
+  // Allowed in the phone's settings and back: register this phone now, not at the next app start.
+  const pushWasOff = useRef(false);
+  useEffect(() => {
+    if (pushAllowed === false) pushWasOff.current = true;
+    else if (pushAllowed && pushWasOff.current && userId) {
+      pushWasOff.current = false;
+      void registerForPush(userId);
+    }
+  }, [pushAllowed, userId]);
   const signOut = useAuth((s) => s.signOut);
   const code = profile?.referral_code ?? "";
 
@@ -165,6 +183,9 @@ export default function AccountScreen() {
           {assistantOn ? <Row icon="mic-outline" title="Shopping assistant" subtitle={LANGUAGE_CHOICE_SHOWN ? `Voice and language: ${assistantLanguage(assistantLang).native}` : "Voice and speaking aloud"} onPress={() => router.push("/account/assistant")} /> : null}
           <Row icon="bookmark-outline" title="What RATION remembers" subtitle="Out-of-stock choices and shopping history" onPress={() => router.push("/account/memory")} />
           <Row icon="help-circle-outline" title="Help and support" subtitle="Chat with us about an order" onPress={() => router.push("/account/support")} />
+          {pushAllowed === false ? (
+            <Row icon="notifications-off-outline" title="Turn on notifications" subtitle="Know when your order is on its way and when support answers" onPress={() => void turnOnPush()} />
+          ) : null}
         </View>
 
         {legal}
