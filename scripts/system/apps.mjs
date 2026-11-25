@@ -10,7 +10,7 @@ import path from "node:path";
 
 import { EXTENSION_DIST_DIR, EXTENSION_PROCESS, abandonExtension, extensionConsoleLog, extensionLabel, readRecord } from "./extension.mjs";
 import { shown, turnstileKeys } from "./profile.mjs";
-import { fail, freePort, run, say, startProcess, stopProcess } from "./procs.mjs";
+import { fail, freePort, green, has, hideSecrets, run, runStatus, say, startProcess, stopProcess } from "./procs.mjs";
 import { isPublic } from "./tunnel.mjs";
 
 /** What the website and console are built and started with. */
@@ -330,23 +330,111 @@ export const appLinkEnv = (sys) => {
   return /^https:\/\//.test(web) ? { EXPO_PUBLIC_SITE_URL: web, APP_LINK_HOST: new URL(web).host } : {};
 };
 
-/** The EAS commands that point the Android apps at this system (its public API and its public app key). */
-export const appKeysText = (sys, st) => {
+/**
+ * The settings the Android apps are built with, from the system's own files: its public API
+ * address, its public app key (.workdir/secrets.json, the key the running system checks), the
+ * website and its host for app links, "Are you human?" when on, and the profile's own (production's
+ * maps provider and Ola Maps key).
+ */
+export const appKeyValues = (sys, st) => {
   const { profile } = sys;
-  const urls = sys.urls();
-  const values = { EXPO_PUBLIC_SUPABASE_URL: urls.api, EXPO_PUBLIC_SUPABASE_ANON_KEY: st.ANON_KEY, ...appLinkEnv(sys), ...appCheckEnv(sys), ...(profile.eas.buildEnv?.(sys) ?? {}) };
-  const lines = Object.entries(values).map(([k, v]) => `  eas env:create --environment ${profile.eas.environment} --name ${k} --value ${v} --visibility plaintext --force`);
-  const [mobile, rider] = appDirs(profile);
-  return `Run these once in ${mobile} and again in ${rider} (after eas init):\n
-${lines.join("\n")}
-  eas build --profile ${profile.eas.buildProfile} --platform android\n
-The apps will reach ${profile.title} at ${urls.api}. If this address ever changes (renamed
-machine or tailnet), run these again and rebuild the apps.${profile.eas.note ? `\n\n${profile.eas.note(sys)}` : ""}`;
+  return {
+    EXPO_PUBLIC_SUPABASE_URL: sys.urls().api,
+    EXPO_PUBLIC_SUPABASE_ANON_KEY: ownAnonKey(profile) ?? st.ANON_KEY,
+    ...appLinkEnv(sys),
+    ...appCheckEnv(sys),
+    ...(profile.eas.buildEnv?.(sys) ?? {}),
+  };
 };
 
-export const appKeys = (sys, st) => {
-  if (!isPublic(sys.urls())) fail(`There is no public address yet, so phones could not reach the API. ${sys.tunnel.problem() ?? ""}\nStart again once that is fixed, then run app-keys.`);
-  console.log(appKeysText(sys, st));
+/** The app key in the system's secrets file (what its API accepts), or null before the first start. */
+const ownAnonKey = (profile) => {
+  try {
+    return JSON.parse(fs.readFileSync(profile.files.secrets, "utf8")).anonKey || null;
+  } catch {
+    return null;
+  }
+};
+
+/** Keys: never printed in full, only their first 8 characters. */
+export const KEY_NAMES = new Set(["EXPO_PUBLIC_SUPABASE_ANON_KEY", "EXPO_PUBLIC_OLA_MAPS_API_KEY"]);
+
+/** A value as app-keys shows it: a key only by its first 8 characters. */
+export const shownValue = (name, value) => (KEY_NAMES.has(name) ? `${String(value).slice(0, 8)}... (only its first 8 characters shown)` : String(value));
+
+/**
+ * Why a value cannot be stored for the apps, or null. Only printable ASCII without spaces: a masked
+ * copy ("eyJhbGci••••", found 25 Nov 2026), a space or a line break would break every request the
+ * apps make. A double quote or % cannot be passed safely on a Windows command line either.
+ */
+export const badValue = (value) => {
+  const s = String(value ?? "");
+  if (!s) return "it is empty";
+  if (!/^[\x21-\x7e]+$/.test(s)) return "it has characters outside plain printable ASCII (a masked copy such as \"eyJhbGci•••\", a space or a line break)";
+  if (/["%]/.test(s)) return "it has a double quote or %, which a Windows command line cannot carry";
+  return null;
+};
+
+/**
+ * Expo's command that stores one setting in an EAS environment (eas env:set, which replaces
+ * env:create): it creates the setting or replaces its value, and with --non-interactive it never
+ * asks anything (env:create --force still asked before overwriting).
+ */
+export const easSetArgs = (environment, name, value) => ["env:set", "--environment", environment, "--name", name, "--value", value, "--type", "string", "--visibility", "plaintext", "--non-interactive"];
+
+/** The Android apps' folders in the system's code, as full paths. */
+const appFolders = (profile) => ["mobile", "rider"].map((app) => path.join(profile.root, "apps", app));
+
+/** What app-keys stores in Expo and what comes next, never with a key in full. */
+export const appKeysText = (sys, st) => {
+  const { profile } = sys;
+  const values = appKeyValues(sys, st);
+  const width = Math.max(...Object.keys(values).map((k) => k.length));
+  const [mobile, rider] = appDirs(profile);
+  return `In Expo's "${profile.eas.environment}" environment of both apps (${mobile} and ${rider}):\n
+${Object.entries(values)
+  .map(([k, v]) => `  ${k.padEnd(width)}  ${shownValue(k, v)}`)
+  .join("\n")}
+
+Build the apps (in each of those folders): eas build --profile ${profile.eas.buildProfile} --platform android
+
+The apps will reach ${profile.title} at ${sys.urls().api}. If this address ever changes (renamed
+machine or tailnet), run app-keys again and rebuild the apps.${profile.eas.note ? `\n\n${profile.eas.note(sys)}` : ""}`;
+};
+
+/** Runs Expo's command line tool (eas) in a folder; returns spawnSync's result. */
+const runEas = (args, cwd) => runStatus("eas", args, { quiet: true, cwd });
+
+/**
+ * app-keys: stores the apps' settings in Expo by itself (eas env:set in apps/mobile and apps/rider of
+ * the system's code), so nobody copies a key by hand, then shows what it stored. Every value is
+ * checked first: nothing is stored when one is wrong. `eas` runs Expo's tool (tests pass a fake).
+ */
+export const appKeys = (sys, st, { eas = runEas, hasEas = () => has("eas") } = {}) => {
+  const { profile } = sys;
+  if (!isPublic(sys.urls())) fail(`There is no public address yet, so phones could not reach the API. ${sys.tunnel?.problem?.() ?? ""}\nStart again once that is fixed, then run app-keys.`);
+  const values = appKeyValues(sys, st);
+  const keys = Object.entries(values).filter(([k]) => KEY_NAMES.has(k)).map(([, v]) => v);
+  const wrong = Object.entries(values).map(([k, v]) => [k, badValue(v)]).filter(([, why]) => why);
+  if (wrong.length) fail(`Nothing was stored in Expo: ${wrong.map(([k, why]) => `${k} (${why})`).join("; ")}. ${profile.readme} says where each comes from.`);
+  if (!hasEas()) fail(`Expo's tool is not installed on this computer. Install it and log in once (PowerShell): npm install -g eas-cli, then eas login. Then run ${profile.cli} app-keys again.`);
+  const folders = appFolders(profile);
+  const who = eas(["whoami"], folders[0]);
+  if (who.status !== 0) fail(`Expo's tool is not logged in on this computer: run eas login, then ${profile.cli} app-keys again. Nothing was stored.`);
+  say(`Storing the apps' settings in Expo ("${profile.eas.environment}" environment, logged in as ${(who.stdout ?? "").trim().split(/\r?\n/)[0] || "you"})`);
+  for (const folder of folders) {
+    console.log(`  ${shown(profile, folder)}`);
+    for (const [name, value] of Object.entries(values)) {
+      const res = eas(easSetArgs(profile.eas.environment, name, value), folder);
+      if (res.status !== 0) {
+        // Expo's own words, with every key hidden.
+        process.stderr.write(hideSecrets(`${res.stdout ?? ""}${res.stderr ?? ""}${res.error ? res.error.message : ""}`, keys));
+        fail(`Expo did not store ${name} for ${shown(profile, folder)} (see above). If it says the command is unknown, update Expo's tool: npm install -g eas-cli. Then run app-keys again.`);
+      }
+      console.log(`    ${green("✓")} ${name}`);
+    }
+  }
+  console.log(`\n${appKeysText(sys, st)}`);
 };
 
 /** apps/mobile/.env and apps/rider/.env (git-ignored) for running the apps on this computer (emulator) against this system. */

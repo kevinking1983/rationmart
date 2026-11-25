@@ -145,7 +145,9 @@ npm run prod -- start
 
 The first run downloads the database images and builds the website and Console 1 (10 to 20
 minutes). Later starts take a minute or two. It ends with the addresses and a summary. Check
-everything, including what customers reach over the internet: `npm run prod -- status`.
+everything, including what customers reach over the internet: `npm run prod -- status`. It also
+opens a category page and a product photo through the website as a visitor would, with a red ✗ and the
+reason when either fails ("-" while there is nothing to open yet, before the first push).
 
 Every start checks that production uses only its own keys (made once, in `.workdir\secrets.json`)
 and none of the keys every copy of the database tools shares. If that check ever fails, production
@@ -369,11 +371,23 @@ The apps for customers and riders are built in Expo's cloud with production's ad
 npm run prod -- app-keys
 ```
 
-prints the commands that store production's API address and public app key in the EAS
-**production** environment, and the build command (profile `production-apk`: a signed APK for the
-download page; `eas build --profile production` makes the Play Store build). Run them once in
-`apps\mobile` and again in `apps\rider`. GitHub > Actions > **Android apps** starts the same
-builds on Expo without uploading anything from this computer. To run the apps in the Android emulator against production: `npm run prod -- app-env`,
+stores production's settings for the apps in Expo by itself, in the EAS **production**
+environment of `apps\mobile` and `apps\rider` (Expo's `eas env:set`): the API address, the public app
+key from `infra\production\.workdir\secrets.json`, the website and its host for app links, the maps
+provider (and the Ola Maps key from `production.env` when Ola Maps is on). Nobody copies a key by hand:
+it refuses a value with anything but plain printable characters, and shows each setting it stored, a key
+only by its first 8 characters. Once per computer first: `npm install -g eas-cli`, then `eas login`.
+Then build (profile `production-apk`: a signed APK for the download page;
+`eas build --profile production` makes the Play Store build) in `apps\mobile` and again in
+`apps\rider`. GitHub > Actions > **Android apps** starts the same builds on Expo without uploading
+anything from this computer.
+
+Screen and text fixes reach installed apps over the air, with no new download: GitHub > Actions >
+**App update** > Run workflow, channel `production` (the code of the `production` branch, Expo's
+production environment). It is packed on GitHub's Linux computers because Expo's packing step crashes
+on the Windows PC (Hermes's compiler, code 3221226505). Only apps built from the same `version` in
+`app.json` get it; changes to native parts need a new build. The test apps: `node test-system/run.mjs
+app-update` (the test system's guide). To run the apps in the Android emulator against production: `npm run prod -- app-env`,
 then `npx expo run:android` in `apps\mobile` or `apps\rider`.
 
 Put a built app on the website's download page with

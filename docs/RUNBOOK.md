@@ -1053,8 +1053,8 @@ versions) at the same time.
 
 **Switching on (with the app update).** `npm run prod -- start`: the runner writes the login service's
 check (`[auth.captcha]`, Turnstile, the secret key), puts the site key into the website and Console
-builds (they are built again), and `npm run prod -- app-keys` prints the site key and website address
-for the app builds (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`, `EXPO_PUBLIC_SITE_URL`). The secret key never goes
+builds (they are built again), and `npm run prod -- app-keys` stores the site key and website address
+in Expo for the app builds (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`, `EXPO_PUBLIC_SITE_URL`). The secret key never goes
 into a build. **Switching off:** empty either key and start again.
 
 CI: `scripts/system/turnstile.test.mjs` (the runner, on and off), `scripts/busy.test.mjs` (the token

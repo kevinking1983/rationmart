@@ -48,6 +48,7 @@ import { startVision, stopVision, visionCommand, visionSettings } from "./vision
 import { features, loadSettings, normalisePhone, showPhone, shown } from "./profile.mjs";
 import { dbRunning, ensurePackages, psql, sqlText, startStack, stackStatus, stopStack, writeWorkdir } from "./stack.mjs";
 import { createTunnel, isPublic } from "./tunnel.mjs";
+import { visitorStatus } from "./visitor.mjs";
 
 /** A system ready to run: its profile, settings, what they switch on, and its tunnel. */
 export const openSystem = (profile) => {
@@ -184,7 +185,12 @@ export const stop = async (sys) => {
   else console.log("  (Docker is not running, so the database is already stopped.)");
 };
 
-export const statusCmd = async (sys) => {
+/**
+ * status: every service on this computer, then through the public address (what people reach),
+ * with a category page and a product photo opened as a visitor would (visitor.mjs). `visitor` is
+ * visitorStatus (tests pass a fake).
+ */
+export const statusCmd = async (sys, { visitor = visitorStatus } = {}) => {
   const { profile } = sys;
   say("This computer");
   await check("API", `${profile.localApi}/rest/v1/`, [200, 401]);
@@ -198,12 +204,17 @@ export const statusCmd = async (sys) => {
   const urls = sys.urls();
   if (!isPublic(urls)) {
     console.log(`\n  No public address yet, so nobody outside this computer can reach it.\n  ${(sys.tunnel.problem() ?? "").replace(/\n/g, "\n  ")}`);
+    // What a visitor sees, on this computer for now.
+    say("What a visitor sees (on this computer)");
+    await visitor(sys, { web: `http://127.0.0.1:${profile.ports.web}`, api: profile.localApi }, { timeoutMs: 30_000 });
     return;
   }
   say(`Through ${sys.tunnel.label} (what people reach)`);
   await check("API", `${urls.api}/auth/v1/health`, [200, 401], 15_000);
   await check("Website", `${urls.web}/terms`, [200], 15_000);
   await check(profile.labels.console, `${urls.console}/login`, [200], 15_000);
+  // A category page with its products and a product photo, opened through the website as a visitor would.
+  await visitor(sys, { web: urls.web, api: urls.api });
   // Built for its usual address while the tunnel is not connected right now: say why.
   const problem = sys.tunnel.problem();
   if (problem) console.log(`\n  ${problem.replace(/\n/g, "\n  ")}`);

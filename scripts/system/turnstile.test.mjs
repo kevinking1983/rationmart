@@ -10,7 +10,7 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { production } from "../prod.mjs";
-import { appCheckEnv, appEnv, appKeysText, fingerprint } from "./apps.mjs";
+import { appCheckEnv, appEnv, appKeyValues, appKeysText, fingerprint } from "./apps.mjs";
 import { fakeProfile, tmpDir } from "./fixtures.mjs";
 import { features, newSigningKey, signJwt, turnstileKeys } from "./profile.mjs";
 import { configToml, writeWorkdir } from "./stack.mjs";
@@ -96,9 +96,11 @@ test("the apps: the site key and the website address in the EAS commands only wh
   assert.deepEqual(appCheckEnv(prodSys()), {});
   assert.deepEqual(appCheckEnv(prodSys(ON)), { EXPO_PUBLIC_TURNSTILE_SITE_KEY: SITE, EXPO_PUBLIC_SITE_URL: "https://ration-prod.tail1234.ts.net" });
   assert.doesNotMatch(appKeysText(prodSys(), st), /TURNSTILE/);
+  assert.equal(appKeyValues(prodSys(ON), st).EXPO_PUBLIC_TURNSTILE_SITE_KEY, SITE);
   const text = appKeysText(prodSys(ON), st);
-  assert.match(text, new RegExp(`--name EXPO_PUBLIC_TURNSTILE_SITE_KEY --value ${SITE} `));
+  assert.match(text, new RegExp(`EXPO_PUBLIC_TURNSTILE_SITE_KEY\\s+${SITE}`));
   assert.ok(!text.includes(SECRET));
+  assert.ok(!Object.values(appKeyValues(prodSys(ON), st)).includes(SECRET));
 });
 
 test("the production settings example names both keys, empty", () => {

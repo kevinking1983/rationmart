@@ -1,0 +1,108 @@
+name: App update
+
+# Sends a screen or text fix to the Android apps people already installed, over the air (EAS
+# Update), with no new download. Packed here on Linux: on the owner's Windows PC Expo's packing step
+# stops in Hermes's compiler (Windows code 3221226505; scripts/app-update.mjs says more).
+#
+# The test system's command does it for the test apps: node test-system/run.mjs app-update
+# customer|delivery|both "what changed" (it starts this with the test build's settings from
+# test-system/infra/eas.test.json). By hand: Actions > App update > Run workflow, choose the app and
+# the channel, say what changed; leave the rest empty.
+#
+# An update reaches apps built from the same app version ("version" in app.json) on that channel
+# (test: the test apps; production: the real apps). The installed app downloads it when it opens and
+# shows it from the next open. Changes to the app's native parts (new permissions, a new native
+# library, the opening screen) still need a new build.
+#
+# Needs the repository secret EXPO_TOKEN (the same one the "Android apps" workflow uses): expo.dev >
+# account zrainbowpride.tech > Settings > Access tokens > Create, then GitHub > Settings > Secrets
+# and variables > Actions > New repository secret.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Which app"
+        type: choice
+        options: [both, customer, delivery]
+        default: both
+      channel:
+        description: "Which installed apps (test: the test apps; production: the real apps)"
+        type: choice
+        options: [test, production]
+        default: test
+      message:
+        description: "What changed (shown in Expo)"
+        type: string
+        required: true
+      ref:
+        description: "Code to send: a commit or branch (empty: main for test, production for production)"
+        type: string
+        default: ""
+      build_env:
+        description: "Build settings as JSON (empty: the channel's own; the test system's command fills it in)"
+        type: string
+        default: ""
+
+concurrency:
+  group: app-update-${{ inputs.channel }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: customer
+            dir: apps/mobile
+          - name: delivery
+            dir: apps/rider
+    steps:
+      - name: Get the checks
+        uses: actions/checkout@v4
+        with:
+          path: tools
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the inputs
+        id: plan
+        # Inputs only through the environment, never pasted into the script.
+        env:
+          APP: ${{ inputs.app }}
+          CHANNEL: ${{ inputs.channel }}
+          MESSAGE: ${{ inputs.message }}
+          REF: ${{ inputs.ref }}
+          BUILD_ENV: ${{ inputs.build_env }}
+        run: node tools/scripts/app-update.mjs
+      - name: Skip unless chosen
+        id: chosen
+        run: echo "run=${{ contains(format(',{0},', steps.plan.outputs.apps), format(',{0},', matrix.name)) }}" >> "$GITHUB_OUTPUT"
+      - name: Get the code
+        if: steps.chosen.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.plan.outputs.ref }}
+          path: code
+      - name: Install
+        if: steps.chosen.outputs.run == 'true'
+        working-directory: code
+        run: npm ci
+      - name: Send the update
+        if: steps.chosen.outputs.run == 'true'
+        working-directory: code/${{ matrix.dir }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CHANNEL: ${{ inputs.channel }}
+          EAS_ENVIRONMENT: ${{ steps.plan.outputs.environment }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first (see the top of this workflow file)."
+            exit 1
+          fi
+          npx --yes eas-cli@25.0.0 update --channel "$CHANNEL" --environment "$EAS_ENVIRONMENT" --platform android --message "$MESSAGE" --non-interactive

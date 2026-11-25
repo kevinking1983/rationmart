@@ -23,8 +23,9 @@
 //                                     only its hash is kept, and it is never shown again)
 //   npm run prod -- event-code status seats used and left, the time window, and whether customers can order
 //   npm run prod -- event-code close  nobody else signs up with the code
-//   npm run prod -- app-keys          print the EAS "production" settings and the signed APK build
-//                                     (profile production-apk) of the Android apps
+//   npm run prod -- app-keys          store production's settings for the Android apps in Expo (the EAS
+//                                     "production" environment of apps/mobile and apps/rider: API address,
+//                                     app key, website, maps) and print the build (profile production-apk)
 //   npm run prod -- app-env           write apps/mobile/.env and apps/rider/.env for production (emulator)
 //   npm run prod -- publish-app customer|delivery URL-or-file   put a built APK (ration.apk or
 //                                     ration-delivery.apk) on the website's /download page
@@ -149,16 +150,16 @@ export const production = defineProfile({
     environment: "production",
     // The signed APK for the /download page (publish-app); the Play Store build is profile "production".
     buildProfile: "production-apk",
+    // app-keys stores these too (with the API address and app key), from production.env.
     buildEnv: (sys) => ({
       EXPO_PUBLIC_MAPS_PROVIDER: sys.features.olaMaps ? "ola" : "osm",
+      ...(sys.features.olaMaps ? { EXPO_PUBLIC_OLA_MAPS_API_KEY: sys.settings.OLA_MAPS_API_KEY } : {}),
     }),
     localEnv: (sys) => ({
       EXPO_PUBLIC_MAPS_PROVIDER: sys.features.olaMaps ? "ola" : "osm",
       ...(sys.features.olaMaps ? { EXPO_PUBLIC_OLA_MAPS_API_KEY: sys.settings.OLA_MAPS_API_KEY } : {}),
     }),
-    note: (sys) =>
-      `${sys.features.olaMaps ? "Ola Maps: also add EXPO_PUBLIC_OLA_MAPS_API_KEY (plaintext) with the OLA_MAPS_API_KEY value from production.env (not printed here).\n" : ""}` +
-      "Production's app key comes from infra/production/.workdir/secrets.json: keep that file (and a private copy of it) safe, or every installed app stops working.",
+    note: () => "Production's app key comes from infra/production/.workdir/secrets.json: keep that file (and a private copy of it) safe, or every installed app stops working.",
   },
   cli: "npm run prod --",
   readme: "infra/production/README.md",
