@@ -50,7 +50,21 @@ const appLinks = (host) => {
   ];
 };
 
+// The server address and the public app key go into every request the app makes. A copy with
+// characters a request cannot carry (a masked "eyJhbGci••••" saved as the key in Expo's settings,
+// found 25 Nov 2026: every request failed and the app said "No internet") stops the build here with
+// a clear message instead of making a broken app. Values come from the EAS environment or .env.
+const checkPublicSettings = (env) => {
+  for (const name of ["EXPO_PUBLIC_SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_ANON_KEY"]) {
+    const value = env[name];
+    if (value && !/^[\x21-\x7e]+$/.test(value)) {
+      throw new Error(`${name} has characters a request cannot carry (a masked copy such as "eyJhbGci•••", a space or a line break). Set it again with the real value: node test-system/run.mjs app-keys (or npm run prod -- app-keys) prints it.`);
+    }
+  }
+};
+
 module.exports = ({ config }) => {
+  checkPublicSettings(process.env);
   config = { ...config, plugins: [...(config.plugins ?? []), ...permissionPlugins] };
   const links = appLinks(process.env.APP_LINK_HOST ?? "");
   if (links.length) config = { ...config, android: { ...config.android, intentFilters: [...(config.android.intentFilters ?? []), ...links] } };
