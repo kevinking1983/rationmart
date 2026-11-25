@@ -490,62 +490,8 @@
    "zip": "Folder 2/Grocery_Photos_Batch_25.zip",
    "file": "Matched/Cello - Lunch boxes – Insulated.jpg",
    "result": "Matched",
-   "photo": {
-    "review": null
-   },
-   "slug": "cello-insulated-lunch-box",
-   "existing_slug": "cello-insulated-lunch-box-1pc",
-   "name": "Cello Insulated Lunch Box",
-   "brand": "Cello",
-   "subcategory": "kitchenware-appliances-lunch-boxes",
-   "description": "Lunch box set in an insulated bag that keeps food warm for a few hours. Wash before first use. Wipe the bag clean with a damp cloth.",
-   "is_veg": null,
-   "tax_rate": 18,
-   "tags": [
-    "lunch box",
-    "tiffin",
-    "insulated tiffin",
-    "hot case"
-   ],
-   "sizes": [
-    {
-     "unit_label": "1 pc",
-     "slug": "cello-insulated-lunch-box-1pc",
-     "existing": true,
-     "mrp": 90000,
-     "price": 82000,
-     "source": "existing catalogue product (sample price, kept as it is)",
-     "confidence": "low"
-    }
-   ],
-   "exists": "known",
-   "basis": {
-    "name": {
-     "source": "the set's name, linked to the catalogue product and kept as its name",
-     "confidence": "high"
-    },
-    "subcategory": {
-     "source": "catalogue shelf chosen by the product family",
-     "confidence": "high"
-    },
-    "description": {
-     "source": "written for this catalogue from general product knowledge",
-     "confidence": "medium"
-    },
-    "is_veg": {
-     "source": "not a food",
-     "confidence": "high"
-    },
-    "tax_rate": {
-     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification)",
-     "confidence": "low"
-    },
-    "tags": {
-     "source": "common search words and Indian names for the product",
-     "confidence": "medium"
-    }
-   },
-   "notes": ""
+   "same_as": "cello-insulated-lunch-box",
+   "notes": "Same product as batch 4's cello-insulated-lunch-box (found when the batches were merged)."
   },
   {
    "label": "Tupperware - Lunch boxes – Insulated",
@@ -20640,62 +20586,8 @@
    "zip": "Folder 2/Grocery_Photos_Batch_30.zip",
    "file": "Matched/Farmley - Seed-nut snacks — Trail mix.jpg",
    "result": "Matched",
-   "photo": {
-    "review": null
-   },
-   "slug": "farmley-trail-mix",
-   "existing_slug": "farmley-trail-mix-200g",
-   "name": "Farmley Trail Mix",
-   "brand": "Farmley",
-   "subcategory": "chips-namkeen-healthy-snacks",
-   "description": "Mix of nuts, seeds and dried fruit for a filling snack at work or on a hike. Store in a cool, dry place and close the pack well after opening.",
-   "is_veg": true,
-   "tax_rate": 5,
-   "tags": [
-    "trail mix",
-    "dry fruits",
-    "nuts",
-    "seeds"
-   ],
-   "sizes": [
-    {
-     "unit_label": "200 g",
-     "slug": "farmley-trail-mix-200g",
-     "existing": true,
-     "mrp": 29900,
-     "price": 28000,
-     "source": "existing catalogue product (sample price, kept as it is)",
-     "confidence": "low"
-    }
-   ],
-   "exists": "known",
-   "basis": {
-    "name": {
-     "source": "the set's name, linked to the catalogue product and kept as its name",
-     "confidence": "high"
-    },
-    "subcategory": {
-     "source": "catalogue shelf chosen by the product family",
-     "confidence": "high"
-    },
-    "description": {
-     "source": "written for this catalogue from general product knowledge",
-     "confidence": "medium"
-    },
-    "is_veg": {
-     "source": "general product knowledge (not checked against the pack)",
-     "confidence": "high"
-    },
-    "tax_rate": {
-     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification)",
-     "confidence": "medium"
-    },
-    "tags": {
-     "source": "common search words and Indian names for the product",
-     "confidence": "medium"
-    }
-   },
-   "notes": ""
+   "same_as": "farmley-trail-mix",
+   "notes": "Same product as batch 3's farmley-trail-mix (found when the batches were merged)."
   },
   {
    "label": "Yoga Bar - Seed/nut snacks — Trail mix",
@@ -20825,247 +20717,32 @@
    "zip": "Folder 2/Grocery_Photos_Batch_30.zip",
    "file": "Matched/Happilo - Seed-nut snacks — Trail mix.jpg",
    "result": "Matched",
-   "photo": {
-    "review": null
-   },
-   "slug": "happilo-trail-mix",
-   "existing_slug": "happilo-trail-mix-200g",
-   "name": "Happilo Trail Mix",
-   "brand": "Happilo",
-   "subcategory": "dry-fruits-cereals-dry-fruits-snacks",
-   "description": "Mix of nuts, seeds and dried fruit for a filling snack at work or on a hike. Store in a cool, dry place and close the pack well after opening.",
-   "is_veg": true,
-   "tax_rate": 5,
-   "tags": [
-    "trail mix",
-    "dry fruits",
-    "nuts",
-    "seeds"
-   ],
-   "sizes": [
-    {
-     "unit_label": "200 g",
-     "slug": "happilo-trail-mix-200g",
-     "existing": true,
-     "mrp": 30000,
-     "price": 27500,
-     "source": "existing catalogue product (sample price, kept as it is)",
-     "confidence": "low"
-    }
-   ],
-   "exists": "known",
-   "basis": {
-    "name": {
-     "source": "the set's name, linked to the catalogue product and kept as its name",
-     "confidence": "high"
-    },
-    "subcategory": {
-     "source": "catalogue shelf chosen by the product family",
-     "confidence": "high"
-    },
-    "description": {
-     "source": "written for this catalogue from general product knowledge",
-     "confidence": "medium"
-    },
-    "is_veg": {
-     "source": "general product knowledge (not checked against the pack)",
-     "confidence": "high"
-    },
-    "tax_rate": {
-     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification)",
-     "confidence": "medium"
-    },
-    "tags": {
-     "source": "common search words and Indian names for the product",
-     "confidence": "medium"
-    }
-   },
-   "notes": ""
+   "same_as": "happilo-trail-mix",
+   "notes": "Same product as batch 3's happilo-trail-mix (found when the batches were merged)."
   },
   {
    "label": "Farmley - Seed/nut snacks — Seed mix",
    "zip": "Folder 2/Grocery_Photos_Batch_30.zip",
    "file": "Matched/Farmley - Seed-nut snacks — Seed mix.jpg",
    "result": "Matched",
-   "photo": {
-    "review": null
-   },
-   "slug": "farmley-seed-mix",
-   "existing_slug": null,
-   "name": "Farmley Seed Mix",
-   "brand": "Farmley",
-   "subcategory": "dry-fruits-cereals-seeds",
-   "description": "Roasted mix of seeds such as pumpkin, sunflower, flax and watermelon. Eat a spoonful or add to salads and smoothies. Store in a cool, dry place and close the pack well after opening.",
-   "is_veg": true,
-   "tax_rate": 5,
-   "tags": [
-    "seed mix",
-    "seeds",
-    "pumpkin seeds",
-    "flax seeds"
-   ],
-   "sizes": [
-    {
-     "unit_label": "200 g",
-     "slug": "farmley-seed-mix-200g",
-     "mrp": 24900,
-     "price": 24900,
-     "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
-     "confidence": "low"
-    }
-   ],
-   "exists": "known",
-   "basis": {
-    "name": {
-     "source": "the set's name, written as the shop shows it",
-     "confidence": "high"
-    },
-    "subcategory": {
-     "source": "catalogue shelf chosen by the product family",
-     "confidence": "high"
-    },
-    "description": {
-     "source": "written for this catalogue from general product knowledge",
-     "confidence": "medium"
-    },
-    "is_veg": {
-     "source": "general product knowledge (not checked against the pack)",
-     "confidence": "high"
-    },
-    "tax_rate": {
-     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification)",
-     "confidence": "medium"
-    },
-    "tags": {
-     "source": "common search words and Indian names for the product",
-     "confidence": "medium"
-    }
-   },
-   "notes": "Probably the same product as the batch 3 name \"Farmley - Trail Mix – Seed Mix\" (filled at the same time): keep one at merge."
+   "same_as": "farmley-seed-mix",
+   "notes": "Same product as batch 3's farmley-seed-mix (found when the batches were merged)."
   },
   {
    "label": "Yoga Bar - Seed/nut snacks — Seed mix",
    "zip": "Folder 2/Grocery_Photos_Batch_30.zip",
    "file": "Matched/Yoga Bar - Seed-nut snacks — Seed mix.jpg",
    "result": "Matched",
-   "photo": {
-    "review": "promotional picture with text (\"Goodness of 7 super seeds\"), no pack shown"
-   },
-   "slug": "yoga-bar-seed-mix",
-   "existing_slug": "yoga-bar-seed-mix-200g",
-   "name": "Yoga Bar Seed Mix",
-   "brand": "Yoga Bar",
-   "subcategory": "dry-fruits-cereals-seeds",
-   "description": "Roasted mix of seeds such as pumpkin, sunflower, flax and watermelon. Eat a spoonful or add to salads and smoothies. Store in a cool, dry place and close the pack well after opening.",
-   "is_veg": true,
-   "tax_rate": 5,
-   "tags": [
-    "seed mix",
-    "seeds",
-    "pumpkin seeds",
-    "flax seeds"
-   ],
-   "sizes": [
-    {
-     "unit_label": "200 g",
-     "slug": "yoga-bar-seed-mix-200g",
-     "existing": true,
-     "mrp": 23000,
-     "price": 21000,
-     "source": "existing catalogue product (sample price, kept as it is)",
-     "confidence": "low"
-    }
-   ],
-   "exists": "known",
-   "basis": {
-    "name": {
-     "source": "the set's name, linked to the catalogue product and kept as its name",
-     "confidence": "high"
-    },
-    "subcategory": {
-     "source": "catalogue shelf chosen by the product family",
-     "confidence": "high"
-    },
-    "description": {
-     "source": "written for this catalogue from general product knowledge",
-     "confidence": "medium"
-    },
-    "is_veg": {
-     "source": "general product knowledge (not checked against the pack)",
-     "confidence": "high"
-    },
-    "tax_rate": {
-     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification)",
-     "confidence": "medium"
-    },
-    "tags": {
-     "source": "common search words and Indian names for the product",
-     "confidence": "medium"
-    }
-   },
-   "notes": ""
+   "same_as": "yoga-bar-seed-mix",
+   "notes": "Same product as batch 4's yoga-bar-seed-mix (found when the batches were merged)."
   },
   {
    "label": "True Elements - Seed/nut snacks — Seed mix",
    "zip": "Folder 2/Grocery_Photos_Batch_30.zip",
    "file": "Matched/True Elements - Seed-nut snacks — Seed mix.jpg",
    "result": "Matched",
-   "photo": {
-    "review": "promotional picture with text (\"The 7 seeds that make you 1-up\")"
-   },
-   "slug": "true-elements-seed-mix",
-   "existing_slug": "true-elements-seed-mix-250g",
-   "name": "True Elements Seed Mix",
-   "brand": "True Elements",
-   "subcategory": "dry-fruits-cereals-seeds",
-   "description": "Roasted mix of seeds such as pumpkin, sunflower, flax and watermelon. Eat a spoonful or add to salads and smoothies. Store in a cool, dry place and close the pack well after opening.",
-   "is_veg": true,
-   "tax_rate": 5,
-   "tags": [
-    "seed mix",
-    "seeds",
-    "pumpkin seeds",
-    "flax seeds"
-   ],
-   "sizes": [
-    {
-     "unit_label": "250 g",
-     "slug": "true-elements-seed-mix-250g",
-     "existing": true,
-     "mrp": 25000,
-     "price": 23000,
-     "source": "existing catalogue product (sample price, kept as it is)",
-     "confidence": "low"
-    }
-   ],
-   "exists": "known",
-   "basis": {
-    "name": {
-     "source": "the set's name, linked to the catalogue product and kept as its name",
-     "confidence": "high"
-    },
-    "subcategory": {
-     "source": "catalogue shelf chosen by the product family",
-     "confidence": "high"
-    },
-    "description": {
-     "source": "written for this catalogue from general product knowledge",
-     "confidence": "medium"
-    },
-    "is_veg": {
-     "source": "general product knowledge (not checked against the pack)",
-     "confidence": "high"
-    },
-    "tax_rate": {
-     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification)",
-     "confidence": "medium"
-    },
-    "tags": {
-     "source": "common search words and Indian names for the product",
-     "confidence": "medium"
-    }
-   },
-   "notes": ""
+   "same_as": "true-elements-seed-mix",
+   "notes": "Same product as batch 4's true-elements-seed-mix (found when the batches were merged)."
   },
   {
    "label": "Happilo - Seed/nut snacks — Seed mix",
