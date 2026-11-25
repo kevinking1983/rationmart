@@ -14,7 +14,15 @@ import { create } from "zustand";
 import { env } from "@/lib/env";
 import { queryClient } from "@/lib/query";
 
-export const useOnline = create<{ online: boolean; checking: boolean }>(() => ({ online: true, checking: false }));
+/** `reason`: why the last check failed and after how long (shown on the banner of test builds only). */
+export const useOnline = create<{ online: boolean; checking: boolean; reason: string | null }>(() => ({ online: true, checking: false, reason: null }));
+
+/**
+ * How long the check waits for an answer. The test system is reached through Tailscale Funnel, whose
+ * first connection from a phone network can take several seconds; 6 seconds marked phones offline
+ * that were online (the first test build, 25 Nov 2026).
+ */
+const CHECK_TIMEOUT_MS = 20000;
 
 /** Messages a request carries when there was no connection at all (not a refusal from the server). */
 const NETWORK_ERROR = /network request failed|failed to fetch|networkerror|fetch failed|load failed|network error|timed? ?out|aborted|could not connect/i;
@@ -40,12 +48,18 @@ export const checkOnline = (): Promise<boolean> => {
   useOnline.setState({ checking: true });
   inFlight = (async () => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6000);
+    const timer = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
+    const started = Date.now();
     try {
       await fetch(`${env.supabaseUrl}/auth/v1/health`, { headers: { apikey: env.supabaseAnonKey }, signal: controller.signal });
+      useOnline.setState({ reason: null });
       setOnline(true);
       return true;
-    } catch {
+    } catch (e) {
+      const secs = ((Date.now() - started) / 1000).toFixed(1);
+      const what = controller.signal.aborted ? `no answer within ${CHECK_TIMEOUT_MS / 1000} s` : `${e instanceof Error ? e.message : String(e)} after ${secs} s`;
+      // The address without https:// (React Native's URL has no host getter on every version).
+      useOnline.setState({ reason: `${env.supabaseUrl.replace(/^https?:\/\//, "")}: ${what}` });
       setOnline(false);
       return false;
     } finally {
