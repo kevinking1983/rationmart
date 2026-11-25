@@ -526,10 +526,11 @@ export const checkBatch = (batch, ctx) => {
       continue;
     }
     if (e.same_as) {
-      if (!batch.entries.some((x) => x.slug === e.same_as)) bad(at, `same_as ${e.same_as} is not a slug in this batch`);
+      if (!batch.entries.some((x) => x.slug === e.same_as && x.sizes) && !ctx.productSlugs?.has(e.same_as)) bad(at, `same_as ${e.same_as} is not a product of this batch or an earlier one`);
       continue;
     }
     if (typeof e.slug !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.slug)) bad(at, "slug must be lowercase kebab-case");
+    ctx.productSlugs?.add(e.slug);
     if (typeof e.name !== "string" || e.name.length < 3 || e.name.length > 90) bad(at, "name must be 3-90 characters");
     if (e.brand !== null && (typeof e.brand !== "string" || !e.brand.trim())) bad(at, "brand must be a name or null");
     if (!ctx.subcategories.has(e.subcategory)) bad(at, `unknown subcategory ${e.subcategory}`);
@@ -598,7 +599,7 @@ export const loadSubcategories = () => {
 
 /** Checks every batch file; returns the problems. */
 export const checkAll = (dir = DIR) => {
-  const ctx = { names: readNames(dir), subcategories: loadSubcategories(), catalogue: loadCatalogue(), taken: new Map(), productNames: new Map() };
+  const ctx = { names: readNames(dir), subcategories: loadSubcategories(), catalogue: loadCatalogue(), taken: new Map(), productNames: new Map(), productSlugs: new Set() };
   return batchNumbers(dir).flatMap((n) => checkBatch(readBatch(n, dir), ctx));
 };
 

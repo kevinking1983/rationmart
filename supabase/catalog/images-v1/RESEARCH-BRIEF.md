@@ -71,7 +71,11 @@ test system's default lists (an exception to "AI never decides", for this catalo
   website, <page>, <date>". Never present an estimate as checked.
 - **Two names for one product** (the set has some: "Mixed Masala – Rasam" and "Regional Powders –
   Rasam" of one brand): keep the one with the better photo; the other gets only `label`, `zip`, `file`,
-  `result`, `"same_as": "<the kept entry's slug>"` and a note.
+  `result`, `"same_as": "<the kept entry's slug>"` and a note. `same_as` may also name a product of an
+  earlier batch (the set repeats some names: "Jaggery for Summer Drinks – Powder" in batch 1 and
+  "Jaggery – Powder" in batch 2).
+- **Sizes of a catalogue product**: price the new sizes from that product's own MRP (a little cheaper
+  per unit for a bigger pack), so one product's sizes agree with each other.
 - **A name that cannot be a product** (no brand and a generic description, repeated rows): `"skip":
   "<why>"` with `label`, `zip`, `file`, `result`. Keep these rare.
 
