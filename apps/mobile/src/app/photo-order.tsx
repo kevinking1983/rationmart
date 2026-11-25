@@ -12,7 +12,7 @@ import { OptionCard } from "@/components/checkout/OptionCard";
 import { InviteOnlyNotice, SectionClosed } from "@/components/sections/Sections";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
-import { b2bApi, useBusinessProfile } from "@/lib/api/b2b";
+import { b2bApi, gstinValid, useBusinessProfile } from "@/lib/api/b2b";
 import { codBlockedText, useMyDues } from "@/lib/api/door";
 import { coerceOrderError } from "@/lib/api/orders";
 import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
@@ -113,7 +113,7 @@ export default function PhotoOrderScreen() {
     submit.mutate();
   };
 
-  const needsBusiness = b2b && !business.data?.gstin;
+  const needsBusiness = b2b && !gstinValid(business.data?.gstin);
   const canSend = !!store && photos.length > 0 && (!twoDay || !!slot) && !needsBusiness && sectionStatus?.has_access !== false;
 
   const header = (

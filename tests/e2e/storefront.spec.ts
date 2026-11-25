@@ -98,16 +98,22 @@ test("business customer orders from a B2B shop and waits for it to confirm stock
   await login(page);
   await useSavedAddress(page);
   await page.getByRole("button", { name: /^B2B/ }).click();
+  // B2B shows nothing before the business name and a GSTIN that passes its check character (0099).
+  await expect(page.getByRole("heading", { name: "B2B for your business" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Shop here" })).toHaveCount(0);
+  await page.getByPlaceholder("Business name").fill("E2E Cafe");
+  await page.getByPlaceholder("GSTIN").fill("29ABCDE1234F1Z5");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/That GSTIN does not look right/)).toBeVisible();
+  await page.getByPlaceholder("GSTIN").fill("29ABCDE1234F1ZW");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Wholesale shops near you" })).toBeVisible();
   await page.getByRole("button", { name: "Shop here" }).first().click();
   await expect(page.getByText(/Shopping at/)).toBeVisible();
   await addToCart(page, "Toor Dal", 1);
   await page.getByRole("button", { name: /^Cart, 1 item/ }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();
-  await page.getByPlaceholder("Business name").fill("E2E Cafe");
-  await page.getByPlaceholder("GSTIN").fill("29ABCDE1234F1Z5");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText(/E2E Cafe · GSTIN 29ABCDE1234F1Z5/)).toBeVisible();
+  await expect(page.getByText(/E2E Cafe · GSTIN 29ABCDE1234F1ZW/)).toBeVisible();
   await page.getByLabel(/Pay on delivery/).check();
   await page.getByRole("button", { name: /^Send order to the shop/ }).click();
   await page.waitForURL(/\/account\/orders\//, { timeout: 60_000 });

@@ -45,11 +45,62 @@ export interface PhotoRequest {
 }
 
 export const GSTIN_PATTERN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+/** A made-up GSTIN with a correct check character, for hints on screen. */
+export const GSTIN_EXAMPLE = "29ABCDE1234F1ZW";
+
+/** What a visitor sees on B2B (decided 25 Nov 2026). */
+export const B2B_LOGIN_TEXT = "B2B is for GST-registered businesses. Log in to continue.";
+
+const GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/** A GSTIN as typed, tidied: no spaces, capital letters. */
+export const tidyGstin = (typed: string): string => typed.replace(/\s+/g, "").toUpperCase();
+
+/**
+ * A GSTIN's shape and its check character (the standard GSTIN checksum, base 36), as the database
+ * checks it (public.gstin_valid, 0099): catches a mistyped or made-up number before saving.
+ */
+export const gstinValid = (gstin: string | null | undefined): boolean => {
+  if (!gstin || !GSTIN_PATTERN.test(gstin)) return false;
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const v = GSTIN_CHARS.indexOf(gstin[i]) * (i % 2 === 0 ? 1 : 2);
+    sum += Math.floor(v / 36) + (v % 36);
+  }
+  return GSTIN_CHARS[(36 - (sum % 36)) % 36] === gstin[14];
+};
+
+/** Why a business name and GSTIN cannot be saved yet, or null when they can. */
+export const businessProfileProblem = (name: string, gstin: string): string | null => {
+  if (name.trim().length < 2) return "Enter your business name.";
+  const code = tidyGstin(gstin);
+  if (!code) return "Enter your GSTIN.";
+  if (code.length !== 15 || !GSTIN_PATTERN.test(code)) return `A GSTIN has 15 letters and numbers, for example ${GSTIN_EXAMPLE}. Check yours.`;
+  if (!gstinValid(code)) return "That GSTIN does not look right: one of its letters or numbers may be mistyped. Check it against your GST certificate.";
+  return null;
+};
+
+/** The business profile's save error as a sentence (the database refuses a GSTIN that fails its check). */
+export const describeBusinessError = (e: unknown): string => {
+  const m = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: unknown }).message) : "";
+  if (/GSTIN_INVALID|business_profiles_gstin_check/.test(m)) return "That GSTIN does not look right: one of its letters or numbers may be mistyped. Check it against your GST certificate.";
+  if (/GSTIN_REQUIRED/.test(m)) return "Enter your GSTIN.";
+  if (/business_name_check/.test(m)) return "Enter your business name.";
+  return m || "Could not save. Check your internet connection and try again.";
+};
+
+/**
+ * Whether B2B opens for this person (0099): "login" for a visitor, "business" for a login without
+ * a business name and a GSTIN that passes, "ok" otherwise. The server applies the same rule.
+ */
+export type B2bAccess = "login" | "business" | "ok";
+export const b2bAccessFor = (signedIn: boolean, profile: BusinessProfile | null | undefined): B2bAccess =>
+  !signedIn ? "login" : profile && gstinValid(profile.gstin) ? "ok" : "business";
 export const PHOTO_BUCKET = "order-photos";
 
 /** Customer side of B2B ordering and photo orders. */
 export const createB2bApi = (client: Client) => ({
-  /** B2B shops that deliver to a point, nearest first. */
+  /** B2B shops that deliver to a point, nearest first (none without a login and a GSTIN, 0099). */
   retailers: async (lat: number, lng: number): Promise<Retailer[]> => {
     const { data, error } = await client.rpc("b2b_retailers", { p_lat: lat, p_lng: lng });
     if (error) throw error;
@@ -63,7 +114,7 @@ export const createB2bApi = (client: Client) => ({
   },
 
   saveBusinessProfile: async (userId: string, profile: BusinessProfile): Promise<void> => {
-    const gstin = profile.gstin?.trim().toUpperCase() || null;
+    const gstin = profile.gstin ? tidyGstin(profile.gstin) || null : null;
     const { error } = await client.from("business_profiles").upsert({ user_id: userId, business_name: profile.business_name.trim(), gstin });
     if (error) throw error;
   },

@@ -5,12 +5,19 @@ import Link from "next/link";
 import { useMemo } from "react";
 
 import { CategoryTile } from "@/components/catalog/CategoryTile";
+import { B2bGate } from "@/components/sections/B2bGate";
 import { Spinner } from "@/components/ui";
+import { useB2bAccess } from "@/lib/b2b";
 import { useCategories } from "@/lib/categories";
+import { useLocation } from "@/stores/location";
 
 export default function CategoriesPage() {
   const categories = useCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
+  const section = useLocation((s) => s.section);
+  const b2bAccess = useB2bAccess();
+  // B2B shows nothing before login and a GSTIN (0099), not even RATION's shelves to explore.
+  if (section === "b2b" && b2bAccess !== "ok") return <B2bGate />;
   if (categories.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
   return (
     <div className="space-y-10 py-6">

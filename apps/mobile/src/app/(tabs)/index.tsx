@@ -13,12 +13,14 @@ import { SearchBar } from "@/components/catalog/SearchBar";
 import { SectionHeader } from "@/components/catalog/SectionHeader";
 import { ShelfRail } from "@/components/catalog/ShelfRail";
 import { DeliveryHeader } from "@/components/home/DeliveryHeader";
+import { B2bGate } from "@/components/sections/B2bGate";
 import { RetailerPicker } from "@/components/sections/RetailerPicker";
 import { InviteOnlyNotice, SectionClosed, SectionSwitcher, StoreClosedNotice } from "@/components/sections/Sections";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
 import { useAiFeature } from "@/lib/api/ai";
+import { useB2bAccess } from "@/lib/api/b2b";
 import { useSectionStatus } from "@/lib/api/sections";
 import { queryKeys } from "@/lib/query";
 import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
@@ -45,6 +47,9 @@ export default function HomeScreen() {
   useLightStatusBar();
   const { status, store, location, refreshStore, section, chooseRetailer, error } = useLocation();
   const sectionStatus = useSectionStatus(section);
+  // B2B shows nothing before login and a GSTIN (0099).
+  const b2bAccess = useB2bAccess();
+  const b2bClosed = section === "b2b" && b2bAccess !== "ok";
   const listToCart = useAiFeature("list_to_cart");
   // "Snap" (a photo) only while "Reading list photos" is on (photo reading off for now, 25 Nov 2026).
   const listPhotos = useAiFeature("photo_reading");
@@ -93,10 +98,12 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <DeliveryHeader />
       <SectionSwitcher />
-      <SearchBar />
+      {b2bClosed ? null : <SearchBar />}
       <View style={styles.body}>
         {sectionStatus && !sectionStatus.is_enabled ? (
           <SectionClosed status={sectionStatus} />
+        ) : b2bClosed ? (
+          <B2bGate />
         ) : section === "b2b" && location && !store ? (
           // B2B: pick a wholesale shop first (it then serves as the section's store).
           sectionStatus ? <RetailerPicker /> : <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />

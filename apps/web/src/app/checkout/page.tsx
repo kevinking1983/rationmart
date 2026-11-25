@@ -1,6 +1,6 @@
 "use client";
 
-import { GSTIN_PATTERN, OrderError, codBlockedText, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit, type PlaceOrderResult } from "@ration/api";
+import { OrderError, gstinValid, codBlockedText, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,11 +10,13 @@ import { StoreClosedNotice } from "@/components/catalog/StoreGate";
 import { useLocationModal } from "@/components/location/LocationModal";
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
+import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
 import { Button, Card, TextField } from "@/components/ui";
 import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
 import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { analytics } from "@/lib/analytics";
-import { b2bApi, catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
+import { catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
+import { useBusinessProfile } from "@/lib/b2b";
 import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
@@ -89,20 +91,8 @@ export default function CheckoutPage() {
     const fees = store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 };
     return b2b ? computeB2bBill(lines, fees) : computeBill(lines, fees, coupon, tip);
   }, [b2b, lines, store, coupon, tip]);
-  const business = useQuery({ queryKey: queryKeys.business(userId), queryFn: () => b2bApi.businessProfile(userId), enabled: b2b && !!userId });
-  const [biz, setBiz] = useState({ name: "", gstin: "" });
-  const saveBusiness = useMutation({
-    mutationFn: () => {
-      const gstin = biz.gstin.trim().toUpperCase();
-      const name = biz.name.trim() || business.data?.business_name || "";
-      if (name.length < 2) throw new Error("Enter your business name.");
-      if (!GSTIN_PATTERN.test(gstin)) throw new Error("Enter your 15-character GSTIN (for example 29ABCDE1234F1Z5). B2B orders need one.");
-      return b2bApi.saveBusinessProfile(userId, { business_name: name, gstin });
-    },
-    onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: queryKeys.business(userId) }); },
-    onError: (e) => setError(e instanceof Error ? e.message : "Could not save"),
-  });
-  const b2bBlocked = b2b && (!business.data?.gstin || !!bill.coupon_error);
+  const business = useBusinessProfile(b2b && !!userId);
+  const b2bBlocked = b2b && (!gstinValid(business.data?.gstin) || !!bill.coupon_error);
   // Saved carts keep the price from when an item was added; bring them up to date.
   const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
   const prices = useQuery({
@@ -229,25 +219,7 @@ export default function CheckoutPage() {
           <Button variant="secondary" size="sm" className="mt-3" onClick={openLocation}>{addressId ? "Change" : "Add address"}</Button>
         </Card>
 
-        {b2b ? (
-          <Card>
-            <h2 className="font-semibold">Your business</h2>
-            {business.data?.gstin ? (
-              <p className="mt-1 text-sm">{business.data.business_name} · GSTIN {business.data.gstin}</p>
-            ) : (
-              <>
-                {business.data ? <p className="mt-1 text-sm">{business.data.business_name}: add your GSTIN to order from shops.</p> : null}
-                <form className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault(); saveBusiness.mutate(); }}>
-                  {business.data ? null : <TextField name="business_name" placeholder="Business name" value={biz.name} onChange={(e) => setBiz({ ...biz, name: e.target.value })} />}
-                  <TextField name="gstin" placeholder="GSTIN" aria-label="GSTIN" value={biz.gstin} onChange={(e) => setBiz({ ...biz, gstin: e.target.value.toUpperCase() })} maxLength={15} />
-                  <Button type="submit" variant="secondary" loading={saveBusiness.isPending}>Save</Button>
-                </form>
-                <p className="mt-1 text-xs text-muted">B2B orders are billed with GST, so the shop needs your GSTIN.</p>
-              </>
-            )}
-            <p className="mt-2 text-xs text-muted">{shopOrderPromise(store)}</p>
-          </Card>
-        ) : null}
+        {b2b ? <BusinessProfileCard footer={shopOrderPromise(store)} /> : null}
 
         {b2b ? null : <>
         <Card><SubstitutionChoice /></Card>
