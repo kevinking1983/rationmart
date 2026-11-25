@@ -19,6 +19,7 @@ import { queryKeys } from "@/lib/query";
 import { useLocation } from "@/stores/location";
 import { useCategories } from "@/lib/categories";
 import { goBack } from "@/lib/nav";
+import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
 
 const RAIL_WIDTH = 84;
 
@@ -124,6 +125,7 @@ export default function CategoryScreen() {
           ) : products.isError ? (
             <View style={styles.notice}>
               <Typography tone="muted" center>Could not load products.</Typography>
+              {SHOW_TEST_DETAILS ? <Typography variant="caption" tone="muted" center>Test build: {errorDetail(products.error)}</Typography> : null}
               <Button title="Try again" size="sm" onPress={() => void products.refetch()} />
             </View>
           ) : (

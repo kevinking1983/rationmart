@@ -21,6 +21,7 @@ import { catalogApi } from "@/lib/api/catalog";
 import { useAiFeature } from "@/lib/api/ai";
 import { useSectionStatus } from "@/lib/api/sections";
 import { queryKeys } from "@/lib/query";
+import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
 import { useLocation } from "@/stores/location";
 import { useCategories } from "@/lib/categories";
 import { useLightStatusBar } from "@/lib/statusBar";
@@ -123,6 +124,7 @@ export default function HomeScreen() {
           <View style={styles.notice}>
             <Typography variant="heading" center>Could not load the shelves</Typography>
             <Typography tone="muted" center>Check your internet connection and try again.</Typography>
+            {SHOW_TEST_DETAILS ? <Typography variant="caption" tone="muted" center>Test build: {errorDetail(categories.error)}</Typography> : null}
             <Button title="Try again" onPress={() => void categories.refetch()} />
           </View>
         ) : (
