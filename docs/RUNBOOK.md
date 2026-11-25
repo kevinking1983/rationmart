@@ -646,8 +646,21 @@ decides. Admin > **Words, plan and freshness** holds the rules; changes apply st
   Account > Item names). An item's own Telugu or Hindi name (Products > Edit, under the form) wins.
 - **Shopping list to cart** (`/list` on the website, home screen card in the app) works without
   AI: each typed line is matched by search, with the quantity read from the line ("Atta 5kg"
-  puts the 5 kg pack first). With the AI feature on (section 18) the AI reads the list instead,
-  photos too, and its suggestions are labelled AI.
+  puts the 5 kg pack first). With the AI feature on (section 18) the AI reads only the lines the
+  fixed rules could not match, photos too, and its suggestions are labelled AI.
+  - **Misspellings** (0104): a word of 4 letters or more that RATION does not know is changed to the
+    one closest word it knows: one letter wrong, missing, extra or two swapped for words of 4-6
+    letters, up to two for longer words ("Gralic" garlic, "mlik" milk, "Snflower" sunflower). The
+    words it knows are the customer words first, then the store's product and shelf names. Brand
+    names are never corrected and nothing is corrected into a brand. When two words are as close
+    ("waer": water or wafer) the customer words decide (here "paani" makes water one); if they do
+    not, the word stays as written. With other words on the line, only a word that goes with them
+    in a product name ("Bron bread" is Brown Bread). The line says "Showing results for Garlic";
+    the customer still picks the item. To teach it a word, add a customer word.
+  - **Customer words in Latin letters** are searched as the catalogue word they mean ("haldi" as
+    turmeric, so Haldiram's does not come first), unless the store's own product names use that
+    word ("Kesar Mango", "Masala Chai"). If that finds nothing, the line as written is searched.
+  - Pack words without a number ("2 pkt", "1 kilo") are not searched for; the amount is read as before.
 - **Complete your basket** (cart): the customer's usual items that are due (bought in 2 or more
   orders in 120 days, and it has been about their usual gap since the last time) and items often
   bought with what is in the cart (at least 3 orders in 90 days).
