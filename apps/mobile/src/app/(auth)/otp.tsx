@@ -70,7 +70,7 @@ export default function OtpScreen() {
 
   return (
     <Screen background={colors.background} keyboard>
-      <Pressable onPress={() => goBack("/(auth)")} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Change number">
+      <Pressable onPress={() => goBack("/(auth)/login")} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Change number">
         <Typography variant="label" tone="muted">‹ Change number</Typography>
       </Pressable>
       <Typography variant="title">Enter the code</Typography>

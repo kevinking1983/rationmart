@@ -31,7 +31,7 @@ export default function EventCodeScreen() {
 
   return (
     <Screen keyboard>
-      <Pressable onPress={() => goBack("/(auth)")} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Log in with your phone number instead">
+      <Pressable onPress={() => goBack("/(auth)/login")} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Log in with your phone number instead">
         <Typography variant="label" tone="muted">‹ Log in with your phone number</Typography>
       </Pressable>
       <Typography variant="title">Join with an event code</Typography>

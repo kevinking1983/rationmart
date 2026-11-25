@@ -13,6 +13,12 @@ import { normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { useLightStatusBar } from "@/lib/statusBar";
 
+/**
+ * The login screen, at /login (never "/"): the shop's home screen ((tabs)/index) is "/", so a
+ * visitor who is not logged in opens the app on the shop and explores; this opens only when asked
+ * (lib/login.ts). As (auth)/index it also matched "/", and a fresh install opened on login with
+ * no way to close it (found on the first test build, 25 Nov 2026).
+ */
 export default function PhoneScreen() {
   useLightStatusBar();
   const [phone, setPhone] = useState("");

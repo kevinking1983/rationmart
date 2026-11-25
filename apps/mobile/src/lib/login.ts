@@ -23,7 +23,7 @@ export const isSignedIn = () => useAuth.getState().status === "signed_in";
 /** Opens the login screens; once logged in the app goes on to `next`, or back to this screen. */
 export const askLogin = (opts: { next?: Href; reason?: string } = {}) => {
   useLoginReturn.setState({ next: opts.next ?? null, reason: opts.reason ?? null });
-  router.push("/(auth)");
+  router.push("/(auth)/login");
 };
 
 /** Opens a screen that needs an account: straight there when logged in, through login first otherwise. */
