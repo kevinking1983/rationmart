@@ -64,7 +64,7 @@ export const sitemapEntries = async (): Promise<{ categories: { slug: string }[]
     categories.push(...((c.data as { slug: string }[] | null) ?? []));
     // Products a location offers, 1,000 at a time (the API's page size).
     for (let from = 0; from < 50_000; from += 1000) {
-      const p = await client.from("products").select("slug, updated_at, store_stock!inner(listed)").eq("is_active", true).is("owner_store_id", null).eq("inventory.listed", true).order("slug").range(from, from + 999);
+      const p = await client.from("products").select("slug, updated_at, store_stock!inner(listed)").eq("is_active", true).is("owner_store_id", null).eq("store_stock.listed", true).order("slug").range(from, from + 999);
       const rows = (p.data as { slug: string; updated_at: string | null }[] | null) ?? [];
       const seen = new Set(products.map((x) => x.slug));
       products.push(...rows.filter((r) => !seen.has(r.slug)).map((r) => ({ slug: r.slug, updated_at: r.updated_at })));

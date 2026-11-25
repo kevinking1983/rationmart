@@ -95,6 +95,12 @@ test("customer app: browse the nearest store, fill a cart and place a cash order
   assert.ok(dal, "Toor Dal can be ordered");
   const [milk] = (await catalog.search(store.id, "Toned Milk")).filter((p) => p.name.startsWith("Toned Milk") && p.orderable && p.available > 0);
   assert.ok(milk, "Toned Milk can be ordered");
+  // A category page and "Similar items" fetch the products with the store's stock (store_stock): an
+  // old filter name there once stopped every category page (PGRST108, 25 Nov 2026).
+  const page = await catalog.browse(store.id, [dal.category_id], {}, 0, 40);
+  assert.ok(page.products.some((p) => p.id === dal.id), "the category page lists Toor Dal");
+  assert.ok(page.products.every((p) => typeof p.available === "number"), "with the store's stock");
+  await catalog.similar(store.id, dal.id);
 
   const address = await createAddressesApi(customer.client).create(customer.userId, {
     label: "other", recipient_name: "Journey Test", recipient_phone: null, line1: "7, Journey Apartments", line2: "MG Road", landmark: null,

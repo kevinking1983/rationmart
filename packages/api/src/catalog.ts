@@ -319,7 +319,7 @@ export const createCatalogApi = (client: Client) => {
       const r = data as { ids: string[]; total: number; brands: { name: string; count: number }[]; has_veg: boolean };
       let products: Product[] = [];
       if (r.ids.length) {
-        const rows = await raw(client).from("products").select(PRODUCT_COLUMNS).in("id", r.ids).eq("inventory.store_id", storeId).eq("inventory.listed", true);
+        const rows = await raw(client).from("products").select(PRODUCT_COLUMNS).in("id", r.ids).eq("store_stock.store_id", storeId).eq("store_stock.listed", true);
         if (rows.error) throw rows.error;
         const byId = new Map(((rows.data ?? []) as unknown as ProductRow[]).map((x) => [x.id, toProduct(x)]));
         products = await withSizes(storeId, r.ids.map((id) => byId.get(id)).filter((p): p is Product => !!p));
@@ -334,7 +334,7 @@ export const createCatalogApi = (client: Client) => {
       if (error) throw error;
       const ids = ((data ?? []) as (string | { similar_products: string })[]).map((x) => (typeof x === "string" ? x : x.similar_products));
       if (!ids.length) return [];
-      const rows = await raw(client).from("products").select(PRODUCT_COLUMNS).in("id", ids).eq("inventory.store_id", storeId).eq("inventory.listed", true);
+      const rows = await raw(client).from("products").select(PRODUCT_COLUMNS).in("id", ids).eq("store_stock.store_id", storeId).eq("store_stock.listed", true);
       if (rows.error) throw rows.error;
       const byId = new Map(((rows.data ?? []) as unknown as ProductRow[]).map((x) => [x.id, toProduct(x)]));
       return ids.map((id) => byId.get(id)).filter((p): p is Product => !!p);
