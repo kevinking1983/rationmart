@@ -14,11 +14,32 @@ How every listing gets its photo, and how the code enforces it. The current stat
    capsicum, green and black grapes, Kashmiri and Fuji apples. Words that do not change the look
    (hybrid, local, desi, tender, large, imported) do not need a new photo.
 4. **Real photographs only.** No generated packaging, logos, labels, certification marks or
-   claims.
-5. **Only photos licensed for commercial reuse**, with the credit the licence asks for shown under
-   the photo. A photo on a retailer's website is not licensed just because it is public.
+   claims. The owner's photo set images-v1 (below) is RationMart's own.
+5. **Only photos licensed for commercial reuse, or RationMart's own**, with the credit the licence
+   asks for shown under the photo. A photo on a retailer's website is not licensed just because it is
+   public. The owner's photo set images-v1 is RationMart's own (below): no credit needed.
 6. **Finding a photo is not approving it.** Every photo stays `VISUAL_AUDIT_PENDING` until someone
    has looked at it.
+
+## RationMart's own photos: the set images-v1 (owner's decision, 25 Nov 2026)
+
+The photo set images-v1 (RATIONMART3/grocery-product-images, release images-v1: `Folder1.zip` and
+`Folder2.zip`, 4,766 photos for 5,823 names) was made for RationMart by its photo editor and an AI
+agent. The owner decided (option B) that these photos are RationMart's own and are used in the test
+system and in production. Brand names and logos on the packs: a question for the lawyer (TODO, "Brand
+names and logos on RationMart's product photos").
+
+- They are copied into the system's own photo store (`product-images/own/images-v1/`), never linked
+  to another site, by the test system's `catalog-import` command; production gets them through Push.
+- Principles 2 and 3 still hold: a branded listing shows only its own pack. "Matched" photos are
+  used; "Approximate" and "Representative" ones, photos under 300 px, and any a reviewer flagged
+  (another variant, a watermark, a promotional picture) go to the owner's review sheet first, as does
+  the choice when a product already has a photo. Products with no usable photo are parked on the
+  backup default lists until they have one.
+- Folder 2's photos carry a caption strip with the set's name under the pack; the import cuts it off.
+- The set's own reports name the page each pack was found on (`source` in
+  `images-v1/names.json`): kept as a record of where the photo editor's agent found the pack.
+- Data: `images-v1/` (names, matches, batch files) and its `RESEARCH-BRIEF.md`.
 
 ## Classes
 
