@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { Button, Card, Checkbox, Field, Select, Spinner, Table } from "@/components/ui";
+import { SettingChanges } from "@/components/setting-changes";
 import { admin, describeError, qk, usp } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -165,6 +166,7 @@ function Freshness() {
         <Field label="Days" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} />
         <Button type="submit" loading={set.isPending}>Set</Button>
       </form>
+      <SettingChanges setting="freshness_days" />
     </Card>
   );
 }

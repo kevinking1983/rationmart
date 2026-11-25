@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { SettingChanges } from "@/components/setting-changes";
 import { ai, describeError } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { indiaDay } from "@ration/shared";
@@ -232,6 +233,7 @@ export default function AiFeaturesPage() {
           The AI service has its own database role that can only read what it needs and record its suggestions. Every feature starts off. Use Admins only to test it first.
         </p>
         <p className="text-sm"><Link href="/ai/scorecard" className="text-primary hover:underline">AI scorecard</Link>: how each assistant serves people (tasks, accepted, time, rejections with a note).</p>
+        <SettingChanges setting="ai_features" className="mt-2" />
       </div>
       <ProviderStatus status={status.data} />
       {status.error ? <p className="text-sm text-muted">The AI service did not answer the status check; it may not be deployed yet.</p> : null}

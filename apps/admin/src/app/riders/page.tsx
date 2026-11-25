@@ -12,6 +12,7 @@ import { useState } from "react";
 import { RiderWorkCard } from "@/components/rider-work";
 import { RetripsCard, RiderHistoryCard } from "@/components/riders-app";
 import { Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
+import { SettingChanges } from "@/components/setting-changes";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 
@@ -93,6 +94,7 @@ function RatesCard() {
           {error ? <p className="text-sm text-danger">{error}</p> : null}
         </div>
       ) : null}
+      <SettingChanges setting="rider_pay" />
     </Card>
   );
 }

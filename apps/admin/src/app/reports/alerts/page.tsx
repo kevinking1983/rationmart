@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
 import { Badge, Button, Card, Field, Spinner, fmtDate } from "@/components/ui";
+import { SettingChanges } from "@/components/setting-changes";
 import { analytics, describeError } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -72,6 +73,7 @@ function SettingsCard({ settings }: { settings: AlertSettings }) {
         <Button size="sm" disabled={!Object.keys(draft).length} loading={save.isPending} onClick={() => save.mutate()}>Save thresholds</Button>
         {save.error ? <span className="text-sm text-danger">{describeError(save.error)}</span> : null}
       </div>
+      <SettingChanges setting="alerts" />
     </Card>
   );
 }

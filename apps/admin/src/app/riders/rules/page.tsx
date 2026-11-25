@@ -7,6 +7,7 @@ import { useState } from "react";
 import { BusyRulesCard } from "@/components/busy";
 import { DoorRulesCard } from "@/components/door";
 import { RiderRulesCard } from "@/components/riders-app";
+import { SettingChanges } from "@/components/setting-changes";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -118,6 +119,7 @@ export default function DeliveryRulesPage() {
           Fixed rules for rider limits, 2-day slots, the nightly plan, 10-minute grouping and busy times. They apply from the next booking or plan.
           {r.updated_by_name ? ` Last changed by ${r.updated_by_name}${r.updated_at ? `, ${fmtDate(r.updated_at)}` : ""}.` : ""}
         </p>
+        <SettingChanges setting="delivery_rules" className="mt-2" />
       </div>
       {admin && !edit ? (
         <Button variant="secondary" onClick={() => { setDone(null); setEdit(Object.fromEntries(GROUPS.flatMap((g) => g.rows.map((row) => [row.key, shown(r, row.key)])))); }}>Change rules</Button>

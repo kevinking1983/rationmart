@@ -12,6 +12,7 @@ import { useState } from "react";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { SettingChanges } from "./setting-changes";
 
 export const riderApp = createRiderAppApi(supabase);
 const appError = (e: unknown) => describeRiderAppError(e) ?? describeError(e);
@@ -71,6 +72,7 @@ export function RiderRulesCard({ admin }: { admin: boolean }) {
           {error ? <p className="text-sm text-danger">{error}</p> : null}
         </div>
       ) : null}
+      <SettingChanges setting="rider_rules" />
     </Card>
   );
 }

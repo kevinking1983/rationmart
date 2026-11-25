@@ -273,6 +273,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2b-gstin.sql
       - name: Batches on the backup default lists and no photo, no active list (0103)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/default-list-batches.sql
+      - name: Console loose ends (0101; every settings change logged, QR scans counted, yesterday's looked-for list until noon)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/console-ops.sql
 
   e2e:
     name: End-to-end on the open-source stack

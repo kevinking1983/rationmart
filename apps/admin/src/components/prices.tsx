@@ -10,6 +10,7 @@ import { Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from 
 import { ai, describePriceError, prices } from "@/lib/api";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { indiaDay } from "@ration/shared";
+import { SettingChanges } from "./setting-changes";
 
 /**
  * Real prices (0078), admins only. Company rule (CLAUDE.md): every price here from AI or a web
@@ -461,6 +462,8 @@ export function PricingSettingsCard() {
         </div>
         {error ? <p className="text-sm text-danger">{error}</p> : saved ? <p className="text-sm text-success">{saved}</p> : null}
       </div>
+      <SettingChanges setting="pricing" />
+      <SettingChanges setting="staffing" />
     </Card>
   );
 }

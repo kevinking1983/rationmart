@@ -29,12 +29,23 @@ export interface AppDownloadSettings {
 }
 
 export interface AppDownloads {
+  /** Taps on the download button on an Android phone (as before 0101). */
   clicks: number;
+  /** The same as clicks (0101). */
+  taps?: number;
+  /** Scans of the popup's QR code: visits to rationmart.in/get-app (0101). */
+  scans?: number;
+  /** Taps and scans (0101). */
+  total?: number;
+  /** Visits that tapped. */
   visits: number;
   from_popup: number;
   from_top_bar: number;
-  days: { day: string; clicks: number }[];
+  days: { day: string; clicks: number; taps?: number; scans?: number; total?: number }[];
 }
+
+/** The short address the QR code points to: counts the scan, then passes the phone on to the download link (0101). */
+export const APP_DOWNLOAD_QR_PATH = "/get-app";
 
 export const APP_DOWNLOAD_OFF: AppDownloadLink = { on: false, link: null };
 
@@ -92,6 +103,6 @@ export const createAppDownloadApi = (client: Client) => ({
   /** Admins: on needs an https link; logged under the admin. */
   update: (on: boolean, link: string | null): Promise<AppDownloadSettings> =>
     call(client, "admin_update_app_download_settings", { p_on: on, p_link: link?.trim() || null }),
-  /** Admins: download button clicks in the dates (YYYY-MM-DD, India time, both included). */
+  /** Admins: phone taps and QR scans in the dates (YYYY-MM-DD, India time, both included). */
   downloads: (from: string, to: string): Promise<AppDownloads> => call(client, "admin_app_downloads", { p_from: from, p_to: to }),
 });

@@ -9,6 +9,7 @@ import { StoreOpsAlerts } from "@/components/store-ops";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { controls, describeControlError, supportApi } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
+import { SettingChanges } from "./setting-changes";
 
 // Console controls (0087). Fixed settings the team sets here (not AI) and the Console's alerts.
 
@@ -108,6 +109,7 @@ function PaymentOptionsCard() {
         </div>
       )}
       {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
+      <SettingChanges setting="payment_options" />
     </Card>
   );
 }
@@ -120,6 +122,7 @@ function StockLevelSettingsCard() {
     <Card title="Low-stock levels">
       <p className="mb-3 text-xs text-muted">Each item&apos;s low-stock level per dark store and godown: the sales expected over N days plus the supplier&apos;s lead time (from the demand forecast when it is on, otherwise the last 28 days&apos; sales). Loose items work from their basin, plus its leeway. Worked out every night; an admin can set an item&apos;s own level on <Link href="/inventory/levels" className="font-semibold text-primary">Low-stock levels</Link>. The store and admins see an alert when an item falls to its level.</p>
       {!s.data ? <Spinner /> : <StockLevelSettingsForm key={s.data.updated_at} initial={s.data} />}
+      <SettingChanges setting="stock_levels" />
     </Card>
   );
 }
@@ -150,6 +153,7 @@ function LoginCodesCard() {
     <Card title="Login codes">
       <p className="mb-3 text-xs text-muted">Every login code is a paid SMS. The ceiling is for all customers together in an hour; each number also gets at most 3 codes in 10 minutes and 10 a day. <Link href="/reports/login-codes" className="font-semibold text-primary">Codes per hour</Link></p>
       {!s.data ? <Spinner /> : <LoginCodesForm key={s.data.settings.updated_at} initial={s.data.settings} />}
+      <SettingChanges setting="login_codes" />
     </Card>
   );
 }
@@ -188,6 +192,7 @@ function WalletCreditCard() {
         {saved ? <p className="text-xs text-success">Saved: at most ₹{rupees(saved.max_credit)}, confirm above ₹{rupees(saved.confirm_above)}.</p> : null}
       </div>
       {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
+      <SettingChanges setting="wallet_credit" />
     </Card>
   );
 }
@@ -201,6 +206,7 @@ function MissingItemsCard() {
     <Card title="Missing-item refunds">
       <p className="mb-3 text-xs text-muted">Agents settle missing-item refunds alone within their limit of {limit} a ticket when the ticket has a photo of what arrived. A customer with frequent missing-item claims goes back to an admin&apos;s approval.</p>
       {!s.data ? <Spinner /> : <MissingItemsForm key={`${s.data.missing_claims}/${s.data.missing_claims_days}`} claims0={s.data.missing_claims ?? 3} days0={s.data.missing_claims_days ?? 30} onSaved={() => void qc.invalidateQueries({ queryKey: ckey.supportSettings })} />}
+      <SettingChanges setting="support" />
     </Card>
   );
 }

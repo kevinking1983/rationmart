@@ -2,6 +2,7 @@
 
 import type { AdminSettings } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { AppDownloadSettingsCard } from "@/components/app-download";
@@ -11,6 +12,7 @@ import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OrderWaitSettingsCard } from "@/components/order-wait";
 import { OwnerSettingsCard } from "@/components/owner-settings";
 import { PricingSettingsCard } from "@/components/prices";
+import { SettingChanges } from "@/components/setting-changes";
 import { StoreOpsSettingsCard } from "@/components/store-ops";
 import { Card, Spinner } from "@/components/ui";
 import { ExtensionSettingsCards } from "@/extension";
@@ -57,6 +59,7 @@ export default function SettingsPage() {
       <div>
         <h1 className="text-2xl font-bold">Settings</h1>
         <p className="text-sm text-muted">Brackets say which sections an option is for: 10 min, 2 day, B2B, or 10 min and 2 day (B2C).</p>
+        <p className="text-sm text-muted">Every change is logged under the admin who made it: &ldquo;Last changes&rdquo; under each card, and all of them on <Link href="/settings/log" className="font-semibold text-primary">Settings changes</Link>.</p>
       </div>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       {GROUPS.map((g) => (
@@ -67,6 +70,7 @@ export default function SettingsPage() {
               <OptionRow key={o.key} n={i + 1} label={o.label} scope={o.scope} hint={o.hint} checked={!!s[o.key]} disabled={save.isPending} onChange={(v) => save.mutate({ [o.key]: v })} />
             ))}
           </div>
+          <SettingChanges setting="console_options" />
         </Card>
       ))}
       <OrderWaitSettingsCard />

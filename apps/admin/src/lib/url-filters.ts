@@ -5,10 +5,10 @@ import { useEffect } from "react";
 const isDay = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 /**
- * Filters a page was opened with (the assistant's "Open" links: ?from=&to=&store=&view=). Read once,
+ * Filters a page was opened with (the assistant's "Open" links: ?from=&to=&store=&view=; ?setting=). Read once,
  * after the page has loaded, so the page's own defaults stay for everyone else.
  */
-export function useUrlFilters(set: { from?: (v: string) => void; to?: (v: string) => void; store?: (v: string) => void; view?: (v: string) => void }) {
+export function useUrlFilters(set: { from?: (v: string) => void; to?: (v: string) => void; store?: (v: string) => void; view?: (v: string) => void; setting?: (v: string) => void }) {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const from = q.get("from");
@@ -19,6 +19,9 @@ export function useUrlFilters(set: { from?: (v: string) => void; to?: (v: string
     if (store && /^[0-9a-f-]{36}$/i.test(store)) set.store?.(store);
     const view = q.get("view");
     if (view) set.view?.(view);
+    // Settings changes (0101): a settings card's "All changes to this setting".
+    const setting = q.get("setting");
+    if (setting && /^[a-z_]{1,60}$/.test(setting)) set.setting?.(setting);
     // Only on the first render: later changes are the person's own.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

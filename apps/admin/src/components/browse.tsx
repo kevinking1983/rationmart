@@ -8,6 +8,7 @@ import { useState } from "react";
 
 import { Button, Card, Field, Select, Spinner, fmtDate } from "@/components/ui";
 import { admin, browse, describeError } from "@/lib/api";
+import { SettingChanges } from "./setting-changes";
 
 // The map loads in the browser only (MapLibre needs it).
 const WaitlistMap = dynamic(() => import("@/components/area-waitlist-map").then((m) => m.WaitlistMap), { ssr: false, loading: () => <Spinner /> });
@@ -64,6 +65,7 @@ export function CatalogSettingsCard() {
         <Button size="sm" loading={save.isPending} disabled={!f} onClick={() => save.mutate()}>Save</Button>
         {message ? <p className={`text-sm ${message.ok ? "text-success" : "text-danger"}`}>{message.text}</p> : null}
       </div>
+      <SettingChanges setting="catalogue" />
     </Card>
   );
 }

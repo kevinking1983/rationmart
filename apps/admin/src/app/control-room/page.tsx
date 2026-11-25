@@ -11,6 +11,9 @@ import { waitingOrders } from "@/lib/console-a";
 import { isOff } from "@ration/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
+/** A list's India day, "Wed 25 Nov" (the morning shows yesterday's "looked for it" too, 0101). */
+const dayLabel = (day: string) => new Date(`${day}T12:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+
 /** Expected minutes from order to delivery for orders placed now, per dark store (AI estimate from recent deliveries; information). */
 function DeliveryEstimatesCard() {
   const est = useQuery({ queryKey: ["delivery-estimates"], queryFn: analytics.deliveryEstimates, refetchInterval: 5 * 60_000 });
@@ -64,7 +67,10 @@ export default function ControlRoomPage() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {room.data.items.map((i) => (
             <Card key={i.kind}>
-              <div className="flex items-baseline gap-2"><span className="text-3xl font-bold text-danger">{i.count}</span><span className="font-semibold">{i.title}</span></div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-bold text-danger">{i.count}</span>
+                <span className="font-semibold">{i.title}{i.day ? <span className="ml-1 whitespace-nowrap text-xs font-normal text-muted">· {dayLabel(i.day)}</span> : null}</span>
+              </div>
               <ul className="mt-2 space-y-1 text-sm">
                 {i.examples.map((e, n) => <li key={n}><Link href={e.href} className="text-primary hover:underline">{e.label}</Link></li>)}
               </ul>

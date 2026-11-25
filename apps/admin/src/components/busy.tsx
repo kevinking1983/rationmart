@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { Button, Card, Checkbox, Field, fmtDate } from "@/components/ui";
 import { describeError, storeControl } from "@/lib/api";
+import { SettingChanges } from "./setting-changes";
 
 /**
  * When riders are busy (0081, owner's point 33), in Console 1 and so in Console 2: a fixed rule
@@ -82,6 +83,7 @@ export function BusyRulesCard({ admin }: { admin: boolean }) {
         {error ? <p className="text-sm text-danger">{error}</p> : null}
         {done ? <p className="text-sm text-success">{done}</p> : null}
       </div>
+      <SettingChanges setting="busy_rule" />
     </Card>
   );
 }

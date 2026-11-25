@@ -148,6 +148,12 @@ Business Console, **Sections**:
 - **Store staff** work only at the locations they are added to (Stores > Staff shows who works
   where; only the company owner adds and moves them): those locations' orders, photo orders and
   cash. They have no stock access.
+- **Opening a store each day** (dark store, godown, and a B2B shop's own console):
+  1. Open the Business Console on the store's computer and log in.
+  2. Click **Turn on sounds** in the top bar (it then says **Sounds on**). Browsers play no sound
+     on a page until it has been clicked once, so without this new orders, cold waits and road-map
+     alerts only pop up, silently. Do it again after the page is reloaded or the computer restarts.
+  3. Allow the Console's pop-ups if it asks (Turn on pop-ups), and keep the Orders page open.
 - **Inventory** (admins): pick any location (dark store, godown or B2B shop). Every location
   starts with the whole RATION catalogue at RATION's prices, and new catalogue products are added
   to every dark store and godown with no stock (shops add them with *Add all RATION products not
@@ -268,6 +274,15 @@ Admins can also order in the customer website and app, and use the RATION Delive
 deliver any location's orders). Everything is recorded under the
 admin's own account, not as another person.
 
+**Settings changes** (Admin > Settings changes, 0101): every change to a setting (payment options,
+login codes, wallet credit, cold chain, busy rule, delivery, door and rider rules, rider pay,
+catalogue, prices and staffing, sizes, stock levels, shelf guide, alerts, missing-item refunds,
+customer ordering, app versions, AI features, freshness days, the Console's options, app download)
+is logged by the database under the admin who made it: which setting, the values before and after,
+and when. "Last changes" under each settings card shows its own; the page lists them all, by
+setting and dates, with a CSV for the CA. "System" means no one logged in made it (an update to
+the Console, a timed job).
+
 ### Item IDs and GSTIN
 
 - **Item IDs**: every product has a readable ID: department + category number + serial
@@ -305,6 +320,10 @@ Recorded from the customer app and website (no AI; nothing here decides anything
   (how many ordered again 1 to 8 weeks later). Dates, location and channel filters. Counted by visit
   and account; no phones or addresses. Console 2's real-numbers filter applies (a visit follows the
   orders it placed).
+- **App downloads from the website** (on the same page, 0095, 0101): taps on the download button on
+  an Android phone, scans of the popup's QR code, and the total. The QR code points to
+  rationmart.in/get-app, which counts the scan and passes the phone on to the download link (an
+  iPhone, or any phone while App download is off, goes to the website instead).
 
 ## 13. Store accuracy: batches, expiry, recalls, racks, barcodes
 
@@ -375,7 +394,8 @@ Fixed definitions (`metric_definitions`, shown under each report); every order c
 
 - **Control room** (Reports > Control room): only what needs a person now, refreshed every 30 s:
   late 10-minute orders, B2B orders waiting for the shop, open orders with no rider online, items
-  out of stock that customers looked at today, batches expiring within 2 days, items pickers could
+  out of stock that customers looked at today (from midnight India time; until noon also a
+  "yesterday" list under it, each labelled with its day, 0101), batches expiring within 2 days, items pickers could
   not find, overdue purchase orders, approvals waiting, support tickets past their first-response
   time, orders waiting for online payment.
 - **Profit by location**: delivered orders, average order, item sales, cost of items sold, gross

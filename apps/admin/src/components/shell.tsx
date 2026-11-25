@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, useMutation, useQuery, useQueryClient, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 
 import { accountantHome, extensionAccountantNav, extensionName, extensionNav, useExtension } from "@/extension";
 import { admin, desk, qk } from "@/lib/api";
+import { turnOnSounds, useSoundState } from "@/lib/live";
 import { useMyShops } from "@/lib/shop";
 import { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
 
@@ -122,6 +123,7 @@ const ADMIN_NAV: NavGroup[] = [
       ["/ai/scorecard", "AI scorecard"],
       ["/rules", "Words, plan and freshness"],
       ["/settings", "Settings"],
+      ["/settings/log", "Settings changes"],
     ],
   },
   {
@@ -185,6 +187,25 @@ const PARTNER_NAV: NavGroup[] = [
     ],
   },
 ];
+
+/**
+ * "Turn on sounds" (0101): browsers play no sound on a page until it has been clicked once, so a
+ * Console opened and left alone stays silent for new orders and alerts. Shown after login until
+ * sounds are on (then "Sounds on"); after a reload the browser mutes the page again, and it shows again.
+ */
+function SoundsButton() {
+  const sound = useSoundState();
+  if (sound === "unsupported") return null;
+  if (sound === "on") {
+    return <span className="shrink-0 rounded-full bg-success-tint px-2 py-0.5 text-xs font-semibold text-success" title="New orders and alerts ring on this page">Sounds on</span>;
+  }
+  return (
+    <Button size="sm" variant="accent" className="shrink-0 ring-2 ring-accent/50" onClick={() => void turnOnSounds()} title="Browsers keep a page silent until it is clicked once. Click so new orders and alerts ring (you hear the chime once).">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54Z" /></svg>
+      Turn on sounds
+    </Button>
+  );
+}
 
 function Centered({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -390,6 +411,8 @@ function Gate({ children }: { children: React.ReactNode }) {
             </label>
           ) : null}
           {adminUser && area === "partner" ? <ShopPicker highlight /> : null}
+          {/* Sounds for new orders and alerts: everyone who gets them (not the support desk or the Books). */}
+          {area === "console" || area === "partner" || adminUser ? <SoundsButton /> : null}
           {adminUser ? (
             <div className="flex shrink-0 items-center gap-1 text-xs">
               <Button
@@ -443,7 +466,14 @@ function Gate({ children }: { children: React.ReactNode }) {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, retry: 1 } } }));
+  const [client] = useState(() => {
+    // After any save, the open "Last changes" lists under the settings cards (0101) read the log again.
+    const c: QueryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 15_000, retry: 1 } },
+      mutationCache: new MutationCache({ onSuccess: () => void c.invalidateQueries({ queryKey: ["setting-changes"] }) }),
+    });
+    return c;
+  });
   const initialise = useAuth((s) => s.initialise);
   useEffect(() => initialise(), [initialise]);
   return <QueryClientProvider client={client}><Gate>{children}</Gate></QueryClientProvider>;
