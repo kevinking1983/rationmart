@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { ROOT, checkAll, die, has, isWindows, lanIp, run, say, startDetached, waitFor, writeEnv } from "./oss-lib.mjs";
+import { ROOT, checkAll, die, functionNames, has, isWindows, lanIp, run, say, startDetached, waitFor, warmFunctions, writeEnv } from "./oss-lib.mjs";
 
 const args = process.argv.slice(2);
 process.chdir(ROOT);
@@ -118,6 +118,15 @@ if (!args.includes("--no-functions")) {
   await new Promise((r) => setTimeout(r, 5000));
   const ok = await waitFor(fnUrl, [200, 401, 405], 180);
   console.log(ok ? "ready" : "\n  still starting; run npm run oss:check in a minute" + (isWindows ? ", and look at the 'RATION edge functions' window for errors" : ", and check .oss-functions.log"));
+  if (ok) {
+    // Each function boots on its first call: call them all now, so none is still booting when a
+    // page or a test first needs it (see warmFunctions).
+    const names = functionNames();
+    process.stdout.write(`  warming the ${names.length} functions `);
+    const cold = await warmFunctions(API_URL, ANON, names);
+    console.log(cold.length ? `\n  not answering yet: ${cold.join(", ")}` : "done");
+    if (cold.length && process.env.CI) die(`These functions never answered: ${cold.join(", ")} (see .oss-functions.log).`);
+  }
 }
 
 say("Checking services");

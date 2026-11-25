@@ -12,6 +12,48 @@ import * as procs from "./system/procs.mjs";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const { isWindows, say, has, freePort, waitFor, check } = procs;
 
+/** The server functions (supabase/functions/<name>/index.ts; _shared and files are not functions). */
+export const functionNames = (root = ROOT) =>
+  fs.readdirSync(path.join(root, "supabase", "functions"), { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith("_") && !e.name.startsWith(".") && fs.existsSync(path.join(root, "supabase", "functions", e.name, "index.ts")))
+    .map((e) => e.name)
+    .sort();
+
+/**
+ * The local functions runtime boots each function the first time it is called, and the first boot
+ * can take long or be cut off ("early termination", a 5xx boot or worker error). The browser tests
+ * once failed at checkout because payment-options was still booting when the page asked it (run 9,
+ * 24 Nov 2026), so every function is called here until it answers twice in a row with a reply of its
+ * own (any status but a gateway or boot error): booted and warm before any test or person uses it.
+ * Returns the names that never did within `seconds` each. `fetchImpl` is for the tests.
+ */
+export const warmFunctions = async (apiUrl, anonKey, names, { seconds = 120, fetchImpl = fetch, pause = 2000 } = {}) => {
+  const booting = (status, body) => [502, 503, 504].includes(status) || /BOOT_ERROR|WORKER_ERROR|worker boot|InvalidWorkerCreation/i.test(body);
+  const cold = [];
+  for (const name of names) {
+    const until = Date.now() + seconds * 1000;
+    let good = 0;
+    while (good < 2 && Date.now() < until) {
+      try {
+        // A browser's "may I call you?" (OPTIONS): it boots the function and has it answer, but does
+        // nothing (no payment run, no planning, no message), whatever the function does on a real call.
+        const res = await fetchImpl(`${apiUrl}/functions/v1/${name}`, {
+          method: "OPTIONS",
+          headers: { Origin: "http://127.0.0.1:3000", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization, apikey, content-type", apikey: anonKey },
+          signal: AbortSignal.timeout(30_000),
+        });
+        const body = await res.text().catch(() => "");
+        good = booting(res.status, body) ? 0 : good + 1;
+      } catch {
+        good = 0;
+      }
+      if (good < 2) await new Promise((r) => setTimeout(r, pause));
+    }
+    if (good < 2) cold.push(name);
+  }
+  return cold;
+};
+
 export const die = (s) => {
   console.error(`\n${procs.red(s)}`);
   process.exit(1);
