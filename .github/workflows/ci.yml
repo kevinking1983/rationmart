@@ -271,6 +271,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ist-days-rest.sql
       - name: B2B only after login and a GSTIN with its check character (0099)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2b-gstin.sql
+      - name: Batches on the backup default lists and no photo, no active list (0103)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/default-list-batches.sql
 
   e2e:
     name: End-to-end on the open-source stack

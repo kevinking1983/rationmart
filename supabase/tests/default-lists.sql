@@ -57,8 +57,10 @@ begin
   update public.inventory set price_override = null, listed = true where product_id in (v_dal, v_milk) and store_id in (select id from public.stores where kind = 'dark_store');
 
   -- Lists to lists, one location, edits
+  -- (no photo, no active list (0103): only the backup list's products with a photo are copied)
   if public.admin_replace_default_list('dark_store', 'active', 'list', null, 'dark_store', 'backup')
-     <> (select count(*) from public.default_list_items where section = 'dark_store' and slot = 'backup') then
+     <> (select count(*) from public.default_list_items d join public.products p on p.id = d.product_id
+          where d.section = 'dark_store' and d.slot = 'backup' and core.has_photo(p.images)) then
     raise exception 'list copy wrong';
   end if;
   begin
