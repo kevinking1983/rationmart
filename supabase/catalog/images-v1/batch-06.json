@@ -6331,6 +6331,14 @@
      "price": 9900,
      "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
      "confidence": "low"
+    },
+    {
+     "unit_label": "61 g",
+     "slug": "mentos-pure-fresh-sugar-free-gum-61g",
+     "mrp": 15000,
+     "price": 15000,
+     "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
+     "confidence": "low"
     }
    ],
    "exists": "likely",
@@ -6360,7 +6368,7 @@
      "confidence": "medium"
     }
    },
-   "notes": "Probably the same product as the batch 8 name \"Mentos - Gum/mints — Sugar-free\" (filled at the same time): keep one at merge."
+   "notes": "Probably the same product as the batch 8 name \"Mentos - Gum/mints — Sugar-free\" (filled at the same time): keep one at merge. Sizes 61 g added at merge from batch 8 (Mentos - Gum/mints — Sugar-free)."
   },
   {
    "label": "Tic Tac - Mints — Sugar-free",
@@ -8151,6 +8159,14 @@
      "price": 12000,
      "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
      "confidence": "low"
+    },
+    {
+     "unit_label": "70 g",
+     "slug": "muscleblaze-plant-protein-bar-70g",
+     "mrp": 11000,
+     "price": 11000,
+     "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
+     "confidence": "low"
     }
    ],
    "exists": "doubtful",
@@ -8180,7 +8196,7 @@
      "confidence": "medium"
     }
    },
-   "notes": "Not sure this brand sells this exact variant: check before launch."
+   "notes": "Not sure this brand sells this exact variant: check before launch. Sizes 70 g added at merge from batch 8 (MuscleBlaze - Protein bars — Plant)."
   },
   {
    "label": "Happilo - Protein bars — Plant protein",
@@ -8551,6 +8567,14 @@
      "price": 22900,
      "source": "existing catalogue product (sample price, kept as it is)",
      "confidence": "low"
+    },
+    {
+     "unit_label": "38 g",
+     "slug": "yoga-bar-energy-bar-38g",
+     "mrp": 4000,
+     "price": 4000,
+     "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
+     "confidence": "low"
     }
    ],
    "exists": "known",
@@ -8580,7 +8604,7 @@
      "confidence": "medium"
     }
    },
-   "notes": "Linked to the catalogue's Yoga Bar Energy Bar (the multigrain nuts and seeds bar)."
+   "notes": "Linked to the catalogue's Yoga Bar Energy Bar (the multigrain nuts and seeds bar). Sizes 38 g added at merge from batch 8 (Yoga Bar - Nutrition bars — Fruit)."
   },
   {
    "label": "Nature Valley - Energy/cereal bars — Nuts",
@@ -9823,6 +9847,14 @@
      "price": 16000,
      "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
      "confidence": "low"
+    },
+    {
+     "unit_label": "500 g",
+     "slug": "mapro-caramel-syrup-500g",
+     "mrp": 24000,
+     "price": 24000,
+     "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
+     "confidence": "low"
     }
    ],
    "exists": "doubtful",
@@ -9852,7 +9884,7 @@
      "confidence": "medium"
     }
    },
-   "notes": "No photo in the set: No usable photo for the requested brand and variant could be verified. Not sure this brand sells this exact variant: check before launch. Probably the same product as the batch 8 name \"Mapro - Chocolate/fruit syrups — Caramel\" and the batch 9 name \"Mapro - Ice cream toppings — Caramel\" (filled at the same time): keep one at merge."
+   "notes": "No photo in the set: No usable photo for the requested brand and variant could be verified. Not sure this brand sells this exact variant: check before launch. Probably the same product as the batch 8 name \"Mapro - Chocolate/fruit syrups — Caramel\" and the batch 9 name \"Mapro - Ice cream toppings — Caramel\" (filled at the same time): keep one at merge. Sizes 500 g added at merge from batch 8 (Mapro - Chocolate/fruit syrups — Caramel)."
   },
   {
    "label": "Veeba - Dessert syrup — Caramel",
@@ -25850,6 +25882,14 @@
      "price": 59900,
      "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
      "confidence": "low"
+    },
+    {
+     "unit_label": "50 g",
+     "slug": "davidoff-rich-aroma-instant-coffee-50g",
+     "mrp": 35000,
+     "price": 35000,
+     "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
+     "confidence": "low"
     }
    ],
    "exists": "likely",
@@ -25879,7 +25919,7 @@
      "confidence": "medium"
     }
    },
-   "notes": "No photo in the set: Candidate image could not be downloaded or decoded. Rich Aroma variant."
+   "notes": "No photo in the set: Candidate image could not be downloaded or decoded. Rich Aroma variant. Sizes 50 g added at merge from batch 7 (Davidoff - Instant coffee — Premium)."
   },
   {
    "label": "Tata Coffee Grand - Instant coffee — Classic",
