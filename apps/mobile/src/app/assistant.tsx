@@ -6,6 +6,7 @@ import {
   type AssistEffects,
   type AssistantStep,
   assistantLanguage,
+  LANGUAGE_CHOICE_SHOWN,
   type Conversation,
   createProfileApi,
   describeAiError,
@@ -248,7 +249,7 @@ export default function AssistantScreen() {
         setHeardText("");
         setError(
           e === "no-speech" ? "I did not hear anything. Tap the microphone and speak, or type below."
-          : e === "language-not-supported" ? `This phone cannot listen in ${language.name} yet. Choose another language, or type below.`
+          : e === "language-not-supported" ? `This phone cannot listen in ${language.name} yet. Type below instead.`
           : e === "not-allowed" ? "Allow the microphone in your phone's settings, or type below."
           : e === "network" ? "Listening needs the internet on this phone for this language. Type below instead."
           : "Listening stopped. Tap the microphone to try again, or type below.",
@@ -519,10 +520,12 @@ export default function AssistantScreen() {
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
         <Typography variant="heading" accessibilityRole="header" style={{ flex: 1 }}>Shopping assistant</Typography>
-        <Pressable onPress={() => setPicker(true)} style={styles.lang} accessibilityRole="button" accessibilityLabel={`Language: ${language.name}. Change`}>
-          <Ionicons name="language-outline" size={18} color={colors.primary} />
-          <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>{language.native}</Typography>
-        </Pressable>
+        {LANGUAGE_CHOICE_SHOWN ? (
+          <Pressable onPress={() => setPicker(true)} style={styles.lang} accessibilityRole="button" accessibilityLabel={`Language: ${language.name}. Change`}>
+            <Ionicons name="language-outline" size={18} color={colors.primary} />
+            <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>{language.native}</Typography>
+          </Pressable>
+        ) : null}
       </View>
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: spacing.lg }]} keyboardShouldPersistTaps="handled">

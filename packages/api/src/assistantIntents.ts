@@ -16,7 +16,7 @@ import type { OrderStatus } from "@ration/shared";
 import type { Address } from "./addresses";
 import type { AssistSlots, HelpTopic, OrderCandidate, OrderLine, ProblemKind, VoiceOrder } from "./ai";
 import { type Answers, answersFor } from "./assistantAnswers";
-import { ASSISTANT_LANGUAGES, type AssistantLang, phrasesFor } from "./assistantLanguages";
+import { ASSISTANT_LANGUAGES, OFFERED_LANGUAGES, type AssistantLang, phrasesFor } from "./assistantLanguages";
 import type { Product } from "./catalog";
 import type { Coupon } from "./coupons";
 import type { Order } from "./orders";
@@ -584,10 +584,11 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
     }
 
     case "change_language": {
-      const target = ASSISTANT_LANGUAGES.find((l) => l.code === s?.language);
+      // Only offered languages (English only for now, OFFERED_LANGUAGES); another is not understood.
+      const target = OFFERED_LANGUAGES.find((l) => l.code === s?.language);
       if (!target) return card(info(intent, [a.unknown], [], rec));
       const change = (code: AssistantLang): AssistChange => ({ type: "language", lang: code });
-      return card({ kind: "confirm", intent, recommendationId: rec, rows: [a.languageAsk(target.native)], links: [], change: change(target.code), choices: ASSISTANT_LANGUAGES.map((l) => ({ label: `${l.native} · ${l.name}`, change: change(l.code) })), edited: false });
+      return card({ kind: "confirm", intent, recommendationId: rec, rows: [a.languageAsk(target.native)], links: [], change: change(target.code), choices: OFFERED_LANGUAGES.map((l) => ({ label: `${l.native} · ${l.name}`, change: change(l.code) })), edited: false });
     }
 
     // ---------------------------------------------------------------- checkout

@@ -116,6 +116,11 @@ test("the wake phrase in several scripts; the rest of the sentence is kept", () 
   assert.deepEqual(A.wakePhrase("हे राशन एक किलो चीनी"), { heard: true, rest: "एक किलो चीनी" });
   assert.equal(A.wakePhrase("హే రేషన్").heard, true);
   assert.equal(A.wakePhrase("my ration card").heard, false);
-  assert.equal(L.assistantLangFrom("te-IN"), "te");
+  // English only until the language upgrade (OFFERED_LANGUAGES, 25 Nov 2026): a Telugu phone still gets English.
+  assert.equal(L.assistantLangFrom("te-IN"), "en");
   assert.equal(L.assistantLangFrom("fr-FR"), "en");
+  assert.deepEqual(L.OFFERED_LANGUAGES.map((l) => l.code), ["en"]);
+  assert.equal(L.LANGUAGE_CHOICE_SHOWN, false);
+  assert.equal(L.offeredLang("te"), "en");
+  assert.equal(L.offeredLang("en"), "en");
 });

@@ -131,7 +131,7 @@ function ListToCartLink() {
           {ai ? "Type or snap your list, we fill the cart" : "Paste your shopping list, we fill the cart"}
           {ai ? <span className="ml-1 rounded bg-accent px-1.5 py-0.5 text-xs font-bold">AI</span> : null}
         </span>
-        <span className="block text-sm text-muted">Telugu, Hindi or English words. You check every item before it goes in your cart.</span>
+        <span className="block text-sm text-muted">You check every item before it goes in your cart.</span>
       </span>
     </Link>
   );

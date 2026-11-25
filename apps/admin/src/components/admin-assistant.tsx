@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  AI_PROVIDER_LABEL, describeAiError, type AdminAnswer, type AdminDocument, type AdminPriceItem, type AdminRecommendation, type AiDecision, type AiImage, type AiResult,
+  AI_PROVIDER_LABEL, describeAiError, isOfferedLang, type AdminAnswer, type AdminDocument, type AdminPriceItem, type AdminRecommendation, type AiDecision, type AiImage, type AiResult,
   type AiRecommendationRow,
 } from "@ration/api";
 import { canListen, listen, speak, stopSpeaking } from "@ration/shared/src/speech";
@@ -121,7 +121,7 @@ export function AdminAssistant({ feature }: { feature: boolean }) {
                       placeholder={listening ? "Listening…" : "e.g. show today's failed deliveries at RC01"}
                       className="min-w-0 flex-1 rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary" />
             {mic ? (
-              <Button type="button" variant={listening ? "danger" : "secondary"} onClick={toggleMic} aria-label={listening ? "Stop listening" : "Speak"} title="Speak (English; Hindi or Telugu mixed in is fine)">
+              <Button type="button" variant={listening ? "danger" : "secondary"} onClick={toggleMic} aria-label={listening ? "Stop listening" : "Speak"} title="Speak (English)">
                 {listening ? "Stop" : "🎤"}
               </Button>
             ) : null}
@@ -229,7 +229,9 @@ export function AnswerCard({ result }: { result: Pick<AiResult<AdminAnswer>, "ou
 // Drafts: edit, copy, and (for a product) save through the product's own edit
 // ---------------------------------------------------------------------------------------------
 function Drafts({ answer, onDecide, decided }: { answer: AdminAnswer; onDecide: (s: AiDecision, applied?: Applied) => void; decided: string | null }) {
-  const original = answer.drafts ?? [];
+  // Drafts in offered languages only (English only until the language upgrade, OFFERED_LANGUAGES, 25 Nov 2026).
+  const all = answer.drafts ?? [];
+  const original = all.filter((d) => isOfferedLang(d.language));
   const [texts, setTexts] = useState(original.map((d) => d.text));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -256,6 +258,7 @@ function Drafts({ answer, onDecide, decided }: { answer: AdminAnswer; onDecide: 
   };
   return (
     <div className="space-y-2">
+      {all.length && !original.length ? <p className="text-sm text-muted">Drafts are written in English only for now.</p> : null}
       {original.map((d, i) => (
         <label key={i} className="block space-y-1">
           <span className="text-xs font-semibold">{d.label} ({d.language})</span>

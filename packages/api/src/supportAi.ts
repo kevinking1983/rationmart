@@ -10,7 +10,7 @@
  * - Suggested replies by situation (support_reply_draft with a situation): drafts the agent edits and
  *   sends. With the AI off or failing, RATION's fixed template for the situation (no AI) is offered.
  */
-import { ASSISTANT_LANGUAGES, type AssistantLang } from "./assistantLanguages";
+import { ASSISTANT_LANGUAGES, OFFERED_LANGUAGES, type AssistantLang } from "./assistantLanguages";
 
 export type TriageUrgency = "normal" | "high" | "urgent";
 
@@ -61,8 +61,8 @@ export const SITUATIONS: { key: SituationKey; title: string }[] = [
   { key: "shop_issue", title: "B2B shop issue" },
 ];
 
-/** The languages the agent's reply can be translated into (the shopping assistant's twelve). */
-export const TRANSLATE_LANGUAGES = ASSISTANT_LANGUAGES.map((l) => ({ code: l.code, name: l.name, native: l.native }));
+/** The languages the agent's reply can be translated into: the offered ones (English only for now, OFFERED_LANGUAGES). */
+export const TRANSLATE_LANGUAGES = OFFERED_LANGUAGES.map((l) => ({ code: l.code, name: l.name, native: l.native }));
 
 const SCRIPT_OF: [RegExp, AssistantLang][] = [
   [/[ఀ-౿]/, "te"], [/[ऀ-ॿ]/, "hi"], [/[஀-௿]/, "ta"], [/[ಀ-೿]/, "kn"], [/[ഀ-ൿ]/, "ml"],

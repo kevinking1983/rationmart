@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { ASSISTANT_LANGUAGES, type AssistantLang } from "@ration/api";
+import { OFFERED_LANGUAGES, type AssistantLang } from "@ration/api";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
@@ -25,7 +25,7 @@ export function LanguagePicker({ visible, value, onChoose, onClose, followsPhone
               <Ionicons name={followsPhone ? "radio-button-on" : "radio-button-off"} size={22} color={colors.primary} />
               <Typography style={{ flex: 1 }}>Same as my phone</Typography>
             </Pressable>
-            {ASSISTANT_LANGUAGES.map((l) => {
+            {OFFERED_LANGUAGES.map((l) => {
               const on = !followsPhone && l.code === value;
               return (
                 <Pressable key={l.code} onPress={() => onChoose(l.code)} style={styles.row} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={l.name}>

@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
-  ASSISTANT_LANGUAGES, assistantLanguage, customerLangFor, describeOpsError, opsPhrases, spokenRupees, type AssistantLang, type CommandResult, type Order,
+  LANGUAGE_CHOICE_SHOWN, OFFERED_LANGUAGES, assistantLanguage, customerLangFor, describeOpsError, opsPhrases, spokenRupees, type AssistantLang, type CommandResult, type Order,
   type RiderRead,
 } from "@ration/api";
 import { useMutation } from "@tanstack/react-query";
@@ -266,13 +266,16 @@ function NotAnswering({ order, phone, riderLang, onCall, onClose }: { order: Ord
         <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Customer not answering</Typography>
         <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}><Ionicons name="close" size={20} color={colors.textMuted} /></Pressable>
       </View>
+      {/* The customer's language: a choice only when more than one is offered (English only for now). */}
+      {LANGUAGE_CHOICE_SHOWN ? (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
-        {ASSISTANT_LANGUAGES.map((l) => (
+        {OFFERED_LANGUAGES.map((l) => (
           <Pressable key={l.code} onPress={() => setLang(l.code)} style={[styles.chip, lang === l.code && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ checked: lang === l.code }}>
             <Typography variant="caption">{l.native}</Typography>
           </Pressable>
         ))}
       </ScrollView>
+      ) : null}
       <Typography variant="caption" tone="muted">Say on the phone:</Typography>
       <Typography variant="label">{script}</Typography>
       <View style={styles.row}>

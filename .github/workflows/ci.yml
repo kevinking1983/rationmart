@@ -261,6 +261,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ist-days.sql
       - name: Website build (0095; the app download setting and its clicks, when a paused shop is back, Console alerts that ring)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/web2.sql
+      - name: English only on screen until the language upgrade (0096; the AI features' descriptions)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/english-only.sql
 
   e2e:
     name: End-to-end on the open-source stack

@@ -163,7 +163,7 @@ export default function HomeScreen() {
               <Ionicons name={listToCart ? "sparkles-outline" : "list-outline"} size={28} color={colors.goldText} />
               <View style={{ flex: 1 }}>
                 <Typography variant="label" weight="semibold">{listToCart ? "Type or snap your list, we fill the cart (AI)" : "Paste your shopping list, we fill the cart"}</Typography>
-                <Typography variant="caption" tone="muted">Telugu, Hindi or English words. You check every item first.</Typography>
+                <Typography variant="caption" tone="muted">You check every item first.</Typography>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.goldText} />
             </Pressable>
@@ -177,7 +177,7 @@ export default function HomeScreen() {
                 <Ionicons name="mic-outline" size={28} color={colors.goldText} />
                 <View style={{ flex: 1 }}>
                   <Typography variant="label" weight="semibold">Talk or type what you need (AI)</Typography>
-                  <Typography variant="caption" tone="muted">“1 kg tomatoes and 2 milk”, in your language. You confirm every item first.</Typography>
+                  <Typography variant="caption" tone="muted">“1 kg tomatoes and 2 milk”. You confirm every item first.</Typography>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.goldText} />
               </Pressable>

@@ -11,7 +11,7 @@ export default function AssistantPage() {
       <div>
         <h1 className="text-2xl font-bold">Assistant (AI)</h1>
         <p className="text-sm text-muted">
-          Type or speak (English; Hindi or Telugu mixed in is fine). The AI only works out what you asked: figures and lists come from RATION&apos;s
+          Type or speak (English). The AI only works out what you asked: figures and lists come from RATION&apos;s
           reports, and every suggestion waits for you. Accept does it through the console&apos;s own action, as you; nothing happens until you do.
         </p>
       </div>

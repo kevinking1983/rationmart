@@ -66,6 +66,13 @@ export interface RationStaple {
 
 export const LOCAL_LANG_LABEL: Record<LocalLang, string> = { te: "తెలుగు (Telugu)", hi: "हिन्दी (Hindi)" };
 
+/**
+ * Whether customers can choose to see item names in Telugu or Hindi: not until the language upgrade
+ * (decided 25 Nov 2026, see OFFERED_LANGUAGES). The names the team types stay, and search finds items
+ * by them, without saying so.
+ */
+export const LOCAL_ITEM_NAMES_SHOWN = false;
+
 const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> => {
   const { data, error } = await p;
   if (error) throw error;

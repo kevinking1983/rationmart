@@ -12,7 +12,7 @@ import { formatIndianMobile } from "@/lib/phone";
 import { useAuth } from "@/stores/auth";
 import { NAME_LANG_LABEL, useNameLang, type NameLang } from "@/stores/language";
 import { formatInr } from "@ration/shared";
-import { assistantLanguage } from "@ration/api";
+import { assistantLanguage, LANGUAGE_CHOICE_SHOWN, LOCAL_ITEM_NAMES_SHOWN } from "@ration/api";
 
 import { useAiFeature } from "@/lib/api/ai";
 import { useMyDues } from "@/lib/api/door";
@@ -49,9 +49,9 @@ export default function AccountScreen() {
   const assistantOn = useAiFeature("voice_order");
   const assistantLang = useAssistantLang();
   const { lang: nameLang, setLang: setNameLang } = useNameLang();
-  // Item names also in Telugu or Hindi; search understands both either way.
+  // Item names in another language: hidden until the language upgrade (LOCAL_ITEM_NAMES_SHOWN, decided 25 Nov 2026).
   const chooseNameLang = () =>
-    Alert.alert("Item names", "Also show item names in your language. Search understands Telugu and Hindi words either way.", [
+    Alert.alert("Item names", "Also show item names in another language.", [
       ...(Object.keys(NAME_LANG_LABEL) as NameLang[]).map((l) => ({ text: NAME_LANG_LABEL[l], onPress: () => setNameLang(l) })),
       { text: "Cancel", style: "cancel" as const },
     ]);
@@ -97,7 +97,7 @@ export default function AccountScreen() {
             body="Log in with your phone number to order, follow your deliveries, use your wallet and get help. Your cart comes with you."
           />
           <View style={styles.group}>
-            <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} />
+            {LOCAL_ITEM_NAMES_SHOWN ? <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} /> : null}
             <Row icon="call-outline" title="Contact us" subtitle="Call or chat with us" onPress={() => router.push("/account/support")} />
           </View>
           {legal}
@@ -161,8 +161,8 @@ export default function AccountScreen() {
             <Row icon="alert-circle-outline" title="Dues" subtitle={dues.data.open_total > 0 ? `${formatInr(dues.data.open_total)} due · cash on delivery is off` : "Nothing due"} onPress={() => router.push("/account/dues")} />
           ) : null}
           <Row icon="calendar-outline" title="Monthly ration plan" subtitle="A month of staples within your budget" onPress={() => router.push("/account/plan")} />
-          <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} />
-          {assistantOn ? <Row icon="mic-outline" title="Shopping assistant" subtitle={`Voice and language: ${assistantLanguage(assistantLang).native}`} onPress={() => router.push("/account/assistant")} /> : null}
+          {LOCAL_ITEM_NAMES_SHOWN ? <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} /> : null}
+          {assistantOn ? <Row icon="mic-outline" title="Shopping assistant" subtitle={LANGUAGE_CHOICE_SHOWN ? `Voice and language: ${assistantLanguage(assistantLang).native}` : "Voice and speaking aloud"} onPress={() => router.push("/account/assistant")} /> : null}
           <Row icon="bookmark-outline" title="What RATION remembers" subtitle="Out-of-stock choices and shopping history" onPress={() => router.push("/account/memory")} />
           <Row icon="help-circle-outline" title="Help and support" subtitle="Chat with us about an order" onPress={() => router.push("/account/support")} />
         </View>

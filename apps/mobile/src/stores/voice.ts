@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { assistantLangFrom, type AssistantLang } from "@ration/api";
+import { assistantLangFrom, offeredLang, type AssistantLang } from "@ration/api";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -52,7 +52,8 @@ export const useVoice = create<VoiceSettings>()(
 /** The language the assistant uses now. */
 export const useAssistantLang = (): AssistantLang => {
   const lang = useVoice((s) => s.lang);
-  return lang ?? assistantLangFrom(deviceLocale());
+  // Only an offered language (English only for now), whatever was chosen before.
+  return lang ? offeredLang(lang) : assistantLangFrom(deviceLocale());
 };
 
 /** The microphone is in use by a screen (the assistant, voice search): "Hey RATION" waits. */

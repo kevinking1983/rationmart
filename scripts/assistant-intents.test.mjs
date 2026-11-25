@@ -301,9 +301,14 @@ test("confirm cards: coupon, address, substitution, language, rating, pairing, c
   x = await run("substitution_preference", { substitution: "replace_similar" });
   assert.equal(x.r.card.rows[0], "When an item is out of stock at packing: replace it with a similar item. Save this?");
   assert.deepEqual(x.done, [["savePreferences", { substitution_mode: "replace_similar", max_price_increase_pct: 10, same_brand_only: false, personal_suggestions: true }]]);
-  x = await run("change_language", { language: "ta" });
-  assert.deepEqual(x.done, [["setLanguage", "ta"]]);
-  assert.equal(x.said, "சரி, தமிழ்.");
+  // English only until the language upgrade (OFFERED_LANGUAGES, 25 Nov 2026): another language is not
+  // offered (the assistant did not understand), and the choices list English alone.
+  const other = await I.resolve("en", read("change_language", [], { language: "ta" }), "r", data);
+  assert.equal(other.card.kind, "info");
+  x = await run("change_language", { language: "en" });
+  assert.deepEqual(x.r.card.choices.map((c) => c.change.lang), ["en"]);
+  assert.deepEqual(x.done, [["setLanguage", "en"]]);
+  assert.equal(x.said, "OK, English.");
   x = await run("rate_order", { rating: 4 });
   assert.equal(x.r.card.rows[0], "Rate order RT100231 4 out of 5?");
   assert.deepEqual(x.done, [["rateOrder", "o1", 4]]);

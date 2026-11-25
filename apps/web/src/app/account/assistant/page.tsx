@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { LANGUAGE_CHOICE_SHOWN } from "@ration/api";
+
 import { AssistantLanguageSelect } from "@/components/ai/Assistant";
 import { Card } from "@/components/ui";
 import { canListen } from "@/lib/speech";
@@ -30,14 +32,16 @@ export default function AssistantSettingsPage() {
   return (
     <div className="max-w-2xl space-y-4 py-8">
       <h1 className="text-2xl font-bold">Shopping assistant</h1>
-      <Card className="space-y-2">
-        <label htmlFor="assistant-lang" className="block font-semibold">Language</label>
-        <p className="text-sm text-muted">The assistant listens, speaks and asks in this language, and you can mix in English. Product names and prices stay as the store lists them.</p>
-        <AssistantLanguageSelect />
-      </Card>
+      {LANGUAGE_CHOICE_SHOWN ? (
+        <Card className="space-y-2">
+          <label htmlFor="assistant-lang" className="block font-semibold">Language</label>
+          <p className="text-sm text-muted">The assistant listens, speaks and asks in this language, and you can mix in English. Product names and prices stay as the store lists them.</p>
+          <AssistantLanguageSelect />
+        </Card>
+      ) : null}
       <Card className="space-y-2">
         <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="h-4 w-4 accent-primary" checked={speak} onChange={(e) => setSpeak(e.target.checked)} />Speak answers aloud</label>
-        <p className="text-sm text-muted">Everything is also shown on screen. If your browser has no voice for your language, answers are shown only.</p>
+        <p className="text-sm text-muted">Everything is also shown on screen. If your browser has no voice for it, answers are shown only.</p>
       </Card>
       <Card className="space-y-2">
         <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="h-4 w-4 accent-primary" checked={wake} onChange={(e) => void switchWake(e.target.checked)} />“Hey RATION”</label>

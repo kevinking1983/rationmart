@@ -1,4 +1,4 @@
-import { createUspApi, type LocalLang } from "@ration/api";
+import { createUspApi, LOCAL_ITEM_NAMES_SHOWN, type LocalLang } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/lib/supabase";
@@ -9,7 +9,9 @@ export const uspApi = createUspApi(supabase);
 
 /** Telugu or Hindi names for a list of products, when the customer chose to see them. */
 export function useLocalNames(ids: string[]): Record<string, string> {
-  const lang = useNameLang((s) => s.lang);
+  const chosen = useNameLang((s) => s.lang);
+  // English only until the language upgrade (LOCAL_ITEM_NAMES_SHOWN), whatever was chosen before.
+  const lang = LOCAL_ITEM_NAMES_SHOWN ? chosen : "en";
   const key = [...ids].sort().join(",");
   const names = useQuery({
     queryKey: ["local-names", lang, key],

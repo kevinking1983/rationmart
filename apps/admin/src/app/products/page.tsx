@@ -189,7 +189,7 @@ function LocalNames({ productId }: { productId: string }) {
       <Field label="Telugu name (optional)" lang="te" value={te ?? names.data?.te ?? ""} onChange={(e) => { setTe(e.target.value); setSaved(false); }} placeholder="e.g. కందిపప్పు" />
       <Field label="Hindi name (optional)" lang="hi" value={hi ?? names.data?.hi ?? ""} onChange={(e) => { setHi(e.target.value); setSaved(false); }} placeholder="e.g. अरहर दाल" />
       <Button type="button" variant="secondary" loading={save.isPending} onClick={() => save.mutate()}>{saved ? "Saved" : "Save names"}</Button>
-      <p className="text-xs text-muted md:col-span-3">Shown to customers who chose Telugu or Hindi item names, and found by search. Left empty, they see the everyday word for the item (Admin &gt; Words, plan and freshness).</p>
+      <p className="text-xs text-muted md:col-span-3">Used by search only (customers do not see them for now). Left empty, search uses the everyday word for the item (Admin &gt; Words, plan and freshness).</p>
     </div>
   );
 }

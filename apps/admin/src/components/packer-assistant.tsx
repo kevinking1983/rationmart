@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ASSISTANT_LANGUAGES, NEXT_STATUS, STATUS_LABEL, assistantLanguage, describeOpsError, opsPhrases, type AssistantLang, type CommandResult, type PackerRead,
+  LANGUAGE_CHOICE_SHOWN, NEXT_STATUS, OFFERED_LANGUAGES, offeredLang, STATUS_LABEL, assistantLanguage, describeOpsError, opsPhrases, type AssistantLang, type CommandResult, type PackerRead,
   type PickLine, type StockCheckSuggestion, type SubstituteSuggestion,
 } from "@ration/api";
 import { canListen, listen, speak, stopSpeaking } from "@ration/shared/src/speech";
@@ -45,7 +45,8 @@ const writeLocal = (key: string, value: string) => {
 
 const savedLang = (): AssistantLang => {
   const saved = readLocal(LANG_KEY);
-  return saved && ASSISTANT_LANGUAGES.some((l) => l.code === saved) ? (saved as AssistantLang) : "en";
+  // Only an offered language (English only for now), whatever was chosen before.
+  return offeredLang(saved);
 };
 const savedPicks = (orderId: string): string[] => {
   try {
@@ -245,9 +246,11 @@ export function PackerAssistant({ orderId, status, onChanged }: { orderId: strin
       title="Packer assistant"
       actions={
         <span className="flex items-center gap-2 text-xs">
-          <Select aria-label="Language" value={lang} onChange={(e) => { setLang(e.target.value as AssistantLang); writeLocal(LANG_KEY, e.target.value); }}>
-            {ASSISTANT_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
-          </Select>
+          {LANGUAGE_CHOICE_SHOWN ? (
+            <Select aria-label="Language" value={lang} onChange={(e) => { setLang(e.target.value as AssistantLang); writeLocal(LANG_KEY, e.target.value); }}>
+              {OFFERED_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
+            </Select>
+          ) : null}
           <Checkbox label="Speak" checked={voice} onChange={(e) => { setVoice(e.target.checked); if (!e.target.checked) stopSpeaking(); }} />
         </span>
       }

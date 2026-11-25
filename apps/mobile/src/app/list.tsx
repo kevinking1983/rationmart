@@ -150,8 +150,8 @@ export default function ListToCartScreen() {
           <>
             <Typography tone="muted">
               {useAi || useReading
-                ? "Type or paste your list, or add a photo of it, in Telugu, Hindi or English. RATION's AI suggests a matching item for each line; you choose what goes in your cart."
-                : "Type or paste your list, one item per line, in English, Telugu or Hindi words (కందిపప్పు, चावल, kandi pappu). We match each line; you choose what goes in your cart."}
+                ? "Type or paste your list, or add a photo of it. RATION's AI suggests a matching item for each line; you choose what goes in your cart."
+                : "Type or paste your list, one item per line. We match each line; you choose what goes in your cart."}
             </Typography>
             <TextField label="Your list" value={text} onChangeText={setText} multiline numberOfLines={6} maxLength={3000} placeholder={"Toor dal 1 kg\nAtta 5 kg\nPaalu 2"} style={styles.textarea} />
             {photoOn ? (

@@ -33,12 +33,31 @@ export const ASSISTANT_LANGUAGES: AssistantLanguage[] = [
   { code: "ur", name: "Urdu", native: "اردو", locale: "ur-IN", rtl: true },
 ];
 
+/**
+ * The languages RATION offers on screen and speaks: English only until the language upgrade
+ * (decided 25 Nov 2026: Telugu, Hindi and the other languages are not mentioned anywhere until they
+ * are perfect; TODO, linked to the language-upgrade items). The others above stay defined for that
+ * day, but no picker shows them, no assistant answers in them and no setting chooses them. Search
+ * still understands everyday local words for items, without saying so. To bring a language back,
+ * add its code here (after a native speaker checked it).
+ */
+export const OFFERED_LANGUAGES: AssistantLanguage[] = ASSISTANT_LANGUAGES.filter((l) => l.code === "en");
+
+/** Whether a language is offered now (see OFFERED_LANGUAGES). */
+export const isOfferedLang = (code: string | null | undefined): code is AssistantLang => OFFERED_LANGUAGES.some((l) => l.code === code);
+
+/** A saved, detected or asked-for language when it is offered; English otherwise. */
+export const offeredLang = (code: string | null | undefined): AssistantLang => (isOfferedLang(code) ? code : "en");
+
+/** Whether the screens show a language choice at all (only when more than one language is offered). */
+export const LANGUAGE_CHOICE_SHOWN = OFFERED_LANGUAGES.length > 1;
+
 export const assistantLanguage = (code: AssistantLang): AssistantLanguage => ASSISTANT_LANGUAGES.find((l) => l.code === code) ?? ASSISTANT_LANGUAGES[0];
 
-/** The assistant language for a device or browser locale ("te-IN" -> Telugu); English otherwise. */
+/** The assistant language for a device or browser locale, when it is offered ("te-IN" -> Telugu once Telugu is); English otherwise. */
 export const assistantLangFrom = (locale: string | null | undefined): AssistantLang => {
   const base = (locale ?? "").slice(0, 2).toLowerCase();
-  return ASSISTANT_LANGUAGES.find((l) => l.code === base)?.code ?? "en";
+  return offeredLang(ASSISTANT_LANGUAGES.find((l) => l.code === base)?.code);
 };
 
 export interface Phrases {

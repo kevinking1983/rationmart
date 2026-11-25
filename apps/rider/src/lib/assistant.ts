@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { ASSISTANT_LANGUAGES, assistantLangFrom, type AssistantLang } from "@ration/api";
+import { assistantLangFrom, isOfferedLang, type AssistantLang } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
 
@@ -14,7 +14,8 @@ export const useOpsLang = create<{ lang: AssistantLang; loaded: boolean; load: (
   load: async () => {
     if (get().loaded) return;
     const saved = await AsyncStorage.getItem(LANG_KEY).catch(() => null);
-    set({ loaded: true, ...(saved && ASSISTANT_LANGUAGES.some((l) => l.code === saved) ? { lang: saved as AssistantLang } : {}) });
+    // Only an offered language (English only for now), whatever was chosen before.
+    set({ loaded: true, ...(isOfferedLang(saved) ? { lang: saved } : {}) });
   },
   setLang: (lang) => {
     set({ lang });

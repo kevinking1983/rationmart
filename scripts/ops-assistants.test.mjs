@@ -72,12 +72,11 @@ test("every language of the apps has every sentence, in its own script, with RAT
 });
 
 test("the customer's language for the call script, from the delivery city; rupees as spoken", () => {
-  assert.equal(PHRASES.customerLangFor("Hyderabad", "en"), "te");
-  assert.equal(PHRASES.customerLangFor("Bengaluru", "hi"), "kn");
-  assert.equal(PHRASES.customerLangFor("New Delhi", "en"), "hi");
-  assert.equal(PHRASES.customerLangFor("Kolkata", "en"), "bn");
-  assert.equal(PHRASES.customerLangFor("Shimla", "te"), "te", "unknown city: the rider's own language");
-  assert.equal(PHRASES.customerLangFor(null, "en"), "en");
+  // English only until the language upgrade (OFFERED_LANGUAGES, 25 Nov 2026): the city's language is not
+  // offered yet, so every call script is in English.
+  for (const [city, fallback] of [["Hyderabad", "en"], ["Bengaluru", "hi"], ["New Delhi", "en"], ["Kolkata", "en"], ["Shimla", "te"], [null, "en"]]) {
+    assert.equal(PHRASES.customerLangFor(city, fallback), "en", String(city));
+  }
   assert.equal(PHRASES.spokenRupees(45000), "₹450");
   assert.equal(PHRASES.spokenRupees(123456), "₹1,234.56");
 });

@@ -1,8 +1,9 @@
 "use client";
 
 import {
-  ASSISTANT_LANGUAGES,
   Assistant,
+  LANGUAGE_CHOICE_SHOWN,
+  OFFERED_LANGUAGES,
   type AssistCard,
   type AssistData,
   type AssistEffects,
@@ -44,7 +45,7 @@ export function AssistantLanguageSelect({ id = "assistant-lang" }: { id?: string
     <select id={id} aria-label="Assistant language" value={chosen ?? ""} onChange={(e) => setLang((e.target.value || null) as AssistantLang | null)}
       className="h-9 rounded-lg border border-primary bg-surface px-2 text-sm font-semibold text-primary">
       <option value="">Same as my browser ({assistantLanguage(lang).native})</option>
-      {ASSISTANT_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native} · {l.name}</option>)}
+      {OFFERED_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native} · {l.name}</option>)}
     </select>
   );
 }
@@ -478,7 +479,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     <div className="max-w-2xl space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Shopping assistant</h1>
-        <AssistantLanguageSelect />
+        {LANGUAGE_CHOICE_SHOWN ? <AssistantLanguageSelect /> : null}
       </div>
       <AiLabel>
         AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices, stock, orders and amounts come from RATION. Nothing changes (cart, order, help request, settings) until you say yes or press Accept.

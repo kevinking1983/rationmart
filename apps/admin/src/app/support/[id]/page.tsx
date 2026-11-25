@@ -2,6 +2,7 @@
 
 import {
   APPROVAL_KIND_LABEL,
+  LANGUAGE_CHOICE_SHOWN,
   APPROVAL_RULE_LABEL,
   FAILED_GOODS_LABEL,
   FAILED_REASON_LABEL,
@@ -209,11 +210,14 @@ function Composer({ ticketId, onSent, orderNumber = null, customerText = "" }: {
             <option value="">{askSituation.isPending ? "Drafting…" : aiOn ? "Choose (AI draft)…" : "Choose (template)…"}</option>
             {SITUATIONS.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}
           </Select>
-          <Select label="Template language" value={templateLang} onChange={(e) => setTemplateLang(e.target.value as "en" | "hi" | "te")} className="w-36">
-            <option value="en">English</option>
-            <option value="hi">Hindi (Latin)</option>
-            <option value="te">Telugu (Latin)</option>
-          </Select>
+          {/* Templates in English only until the language upgrade (LANGUAGE_CHOICE_SHOWN, decided 25 Nov 2026). */}
+          {LANGUAGE_CHOICE_SHOWN ? (
+            <Select label="Template language" value={templateLang} onChange={(e) => setTemplateLang(e.target.value as "en" | "hi" | "te")} className="w-36">
+              <option value="en">English</option>
+              <option value="hi">Hindi (Latin)</option>
+              <option value="te">Telugu (Latin)</option>
+            </Select>
+          ) : null}
         </div>
       ) : null}
       {templateNote && !internal ? <p className="text-xs text-muted">{templateNote}</p> : null}

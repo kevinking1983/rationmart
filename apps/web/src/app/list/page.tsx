@@ -116,8 +116,8 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
       <h1 className="text-2xl font-bold">Shopping list to cart</h1>
       <p className="text-sm text-muted">
         {useAi || useReading
-          ? <>Type or paste your list, or add a photo of it, in Telugu, Hindi or English. RATION&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
-          : <>Type or paste your list, one item per line, in English, Telugu or Hindi words (కందిపప్పు, चावल, kandi pappu). We match each line; you choose what goes in your cart.</>}
+          ? <>Type or paste your list, or add a photo of it. RATION&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
+          : <>Type or paste your list, one item per line. We match each line; you choose what goes in your cart.</>}
       </p>
       {photoReading && file ? (
         <PhotoReadingReview storeId={storeId} src={photoReading.src} recommendationId={photoReading.id} reading={photoReading.reading}

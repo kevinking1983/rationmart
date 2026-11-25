@@ -1,6 +1,6 @@
 "use client";
 
-import { PhoneError } from "@ration/api";
+import { LOCAL_ITEM_NAMES_SHOWN, PhoneError } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,13 +18,13 @@ import { formatInr } from "@ration/shared";
 
 const NAME_LANGS: [NameLang, string][] = [["en", "English only"], ["te", "తెలుగు (Telugu)"], ["hi", "हिन्दी (Hindi)"]];
 
-/** Item names also in Telugu or Hindi; search understands both either way. */
+/** Item names also in another language: hidden until the language upgrade (LOCAL_ITEM_NAMES_SHOWN, decided 25 Nov 2026). */
 function NameLanguage() {
   const { lang, setLang } = useNameLang();
   return (
     <Card>
       <h2 className="font-semibold">Item names</h2>
-      <p className="mt-1 text-sm text-muted">Also show item names in your language. Search understands Telugu and Hindi words either way (పాలు, दूध, kandi pappu).</p>
+      <p className="mt-1 text-sm text-muted">Also show item names in another language.</p>
       <fieldset className="mt-3 flex flex-wrap gap-2">
         <legend className="sr-only">Language for item names</legend>
         {NAME_LANGS.map(([value, label]) => (
@@ -153,7 +153,7 @@ export default function AccountPage() {
           </form>
         </Card>
         <SavedAddresses userId={userId} />
-        <NameLanguage />
+        {LOCAL_ITEM_NAMES_SHOWN ? <NameLanguage /> : null}
         {msg ? <p className="text-sm text-primary">{msg}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Link href="/account/orders" className="rounded-xl bg-primary px-4 py-2 font-semibold text-white">Your orders</Link>

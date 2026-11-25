@@ -1,4 +1,4 @@
-import { assistantLanguage } from "@ration/api";
+import { assistantLanguage, LANGUAGE_CHOICE_SHOWN } from "@ration/api";
 import { Stack } from "expo-router";
 import { useState } from "react";
 import { Alert, ScrollView, StyleSheet, Switch, View } from "react-native";
@@ -39,18 +39,20 @@ export default function AssistantSettingsScreen() {
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
       <Stack.Screen options={{ title: "Shopping assistant" }} />
+      {LANGUAGE_CHOICE_SHOWN ? (
       <View style={styles.card}>
         <Typography variant="heading">Language</Typography>
         <Typography variant="caption" tone="muted">The assistant listens, speaks and asks in this language, and you can mix in English. Product names and prices stay as the store lists them.</Typography>
         <Button title={`${language.native} (${followsPhone ? "same as my phone" : language.name})`} variant="secondary" onPress={() => setPicker(true)} accessibilityLabel={`Language: ${language.name}. Change`} />
       </View>
+      ) : null}
 
       <View style={styles.card}>
         <View style={styles.row}>
           <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Speak answers aloud</Typography>
           <Switch value={speak} onValueChange={setSpeak} accessibilityLabel="Speak answers aloud" />
         </View>
-        <Typography variant="caption" tone="muted">Everything is also shown on screen. If your phone has no voice for your language, answers are shown only.</Typography>
+        <Typography variant="caption" tone="muted">Everything is also shown on screen. If your phone has no voice for it, answers are shown only.</Typography>
       </View>
 
       <View style={styles.card}>
@@ -67,7 +69,7 @@ export default function AssistantSettingsScreen() {
       <View style={styles.card}>
         <Typography variant="heading">Your privacy</Typography>
         <Typography variant="caption" tone="muted">
-          Your phone turns your speech into text, on the phone itself where it can; for some languages its own speech service (Google or Apple) does it. RATION&apos;s AI then reads the words to find items; leave out phone numbers and addresses. Photos are read and not kept. The conversation stays on this phone. You decide what goes in your cart.
+          Your phone turns your speech into text, on the phone itself where it can, or with its own speech service (Google or Apple). RATION&apos;s AI then reads the words to find items; leave out phone numbers and addresses. Photos are read and not kept. The conversation stays on this phone. You decide what goes in your cart.
         </Typography>
       </View>
       <LanguagePicker visible={picker} value={lang} followsPhone={followsPhone} onChoose={setLang} onClose={() => setPicker(false)} />

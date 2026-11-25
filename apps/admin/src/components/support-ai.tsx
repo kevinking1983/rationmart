@@ -233,7 +233,8 @@ export function ReplyTranslation({ ticketId, body, customerText, onUse }: { tick
     onSuccess: (r) => setS({ id: r.recommendation_id, out: r.output, provider: AI_PROVIDER_LABEL[r.provider], from: body.trim() }),
     onError: (e) => setError(describeAiError(e)),
   });
-  if (!on) return null;
+  // Replies are translated only into offered languages other than English: none for now (OFFERED_LANGUAGES).
+  if (!on || !TRANSLATE_LANGUAGES.some((l) => l.code !== "en")) return null;
   return (
     <div className="space-y-2 rounded-lg border border-border p-2">
       <div className="flex flex-wrap items-end gap-2">

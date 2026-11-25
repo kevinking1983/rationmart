@@ -6,7 +6,7 @@
  * phone number or name. English is the fallback. Have a native speaker check a language before it
  * is used with customers (docs/TODO.md).
  */
-import type { AssistantLang } from "./assistantLanguages";
+import { offeredLang, type AssistantLang } from "./assistantLanguages";
 
 export interface PickSpoken {
   n: number;
@@ -262,5 +262,6 @@ const CITY_LANG: [AssistantLang, RegExp][] = [
 ];
 export const customerLangFor = (city: string | null | undefined, fallback: AssistantLang): AssistantLang => {
   const c = (city ?? "").toLowerCase();
-  return CITY_LANG.find(([, re]) => re.test(c))?.[0] ?? fallback;
+  // Only an offered language (English only for now, OFFERED_LANGUAGES).
+  return offeredLang(CITY_LANG.find(([, re]) => re.test(c))?.[0] ?? fallback);
 };
