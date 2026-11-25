@@ -12,7 +12,7 @@ import { PhotoCarousel } from "@/components/catalog/PhotoCarousel";
 import { SimilarItems } from "@/components/catalog/SimilarItems";
 import { Stars } from "@/components/catalog/Stars";
 import { ProductDetailsBlock, SizeRows } from "@/components/catalog/Sizes";
-import { hasSizes, productUrl, shareText } from "@ration/api";
+import { hasSizes, productUrl, shareText, storeIdOf } from "@ration/api";
 import { discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -20,7 +20,7 @@ import { analytics } from "@/lib/analytics";
 import { catalogApi } from "@/lib/api/catalog";
 import { uspApi, useLocalNames } from "@/lib/api/usp";
 import { queryKeys } from "@/lib/query";
-import { useLocation } from "@/stores/location";
+import { useCatalogSource, useLocation } from "@/stores/location";
 import { formatInr } from "@ration/shared";
 import { goBack } from "@/lib/nav";
 import { env } from "@/lib/env";
@@ -28,8 +28,10 @@ import { env } from "@/lib/env";
 export default function ProductScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { width } = useWindowDimensions();
-  const storeId = useLocation((s) => s.store?.id ?? "");
-  const product = useQuery({ queryKey: queryKeys.product(`${storeId}:${slug}`), queryFn: () => catalogApi.product(storeId, slug), enabled: !!storeId && !!slug });
+  // The store's product, or before a location is set the default list's (0098); freshness needs a store.
+  const source = useCatalogSource() ?? "";
+  const storeId = storeIdOf(source) ?? "";
+  const product = useQuery({ queryKey: queryKeys.product(`${source}:${slug}`), queryFn: () => catalogApi.product(source, slug), enabled: !!source && !!slug });
   const p = product.data;
   const bottomSpace = useCartBarSpace();
   const section = useLocation((s) => s.section);
@@ -37,7 +39,7 @@ export default function ProductScreen() {
   const fresh = useQuery({ queryKey: ["freshness", storeId, p?.id ?? ""], queryFn: () => uspApi.freshness(storeId, p!.id), enabled: !!p && !!storeId, staleTime: 5 * 60_000 });
   // Views (and whether the item was in stock) go to the demand report.
   useEffect(() => {
-    if (p) analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: storeId });
+    if (p) analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: storeId || null });
   }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // The website's link: it opens this app on phones that have it, the website otherwise.
   const share = () => {
@@ -64,7 +66,7 @@ export default function ProductScreen() {
           </Pressable>
         </View>
       </View>
-      {!storeId ? (
+      {!source ? (
         <View style={styles.notice}>
           <Typography tone="muted" center>Set your delivery location to see the price and stock here.</Typography>
           <Button title="Set delivery location" onPress={() => router.push("/location")} />
@@ -77,7 +79,7 @@ export default function ProductScreen() {
           <Button title="Try again" onPress={() => void product.refetch()} />
         </View>
       ) : !p ? (
-        <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>This product is not available at your store.</Typography>
+        <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>{storeId ? "This product is not available at your store." : "This product is not available right now."}</Typography>
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace + spacing.lg }} showsVerticalScrollIndicator={false}>
           <PhotoCarousel images={p.images} name={p.name} size={width - spacing.lg * 2} outOfStock={isOutOfStock(p)} />
@@ -127,14 +129,14 @@ export default function ProductScreen() {
                 <Typography variant="label" tone="muted">{p.is_veg ? "Vegetarian" : "Non-vegetarian"}</Typography>
               </View>
             ) : null}
-            <ProductDetailsBlock storeId={storeId} productId={p.id} />
+            <ProductDetailsBlock storeId={source} productId={p.id} />
             {p.description ? (
               <View style={styles.section}>
                 <Typography variant="heading">About this product</Typography>
                 <Typography tone="muted">{p.description}</Typography>
               </View>
             ) : null}
-            <SimilarItems storeId={storeId} productId={p.id} />
+            <SimilarItems storeId={source} productId={p.id} />
             <View style={styles.section}>
               <Typography variant="heading">Why RATION</Typography>
               <Typography tone="muted">Fresh stock from your nearest store, delivered in minutes. Easy returns on damaged or incorrect items.</Typography>

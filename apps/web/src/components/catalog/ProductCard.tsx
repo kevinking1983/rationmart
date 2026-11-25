@@ -13,7 +13,7 @@ import { canOptimize } from "@/lib/images";
 import { useNameLang } from "@/stores/language";
 
 import { selectQuantity, useCart } from "@/stores/cart";
-import { useLocation } from "@/stores/location";
+import { useCatalogSource } from "@/stores/location";
 import { formatInr } from "@ration/shared";
 
 import { Stars } from "./Stars";
@@ -51,7 +51,8 @@ export function ProductImage({ uri, alt, size = 160, className = "", outOfStock,
 export function AddButton({ product, compact, onAdd }: { product: Product; compact?: boolean; onAdd?: () => void }) {
   const quantity = useCart(selectQuantity(product.id));
   const { add, increment, decrement } = useCart();
-  const storeId = useLocation((s) => s.store?.id);
+  // The store, or before a location is set the default list (0098): adding works without a location.
+  const storeId = useCatalogSource();
   const h = compact ? "h-8" : "h-9";
   if (product.orderable === false) return <span className={`inline-flex ${h} min-w-[76px] items-center justify-center rounded-lg border border-accent bg-accent-tint px-2 text-xs font-semibold text-gold-text`}>Coming soon</span>;
   if (product.available <= 0) return <span className={`inline-flex ${h} min-w-[76px] items-center justify-center rounded-lg border border-border bg-surface-muted px-2 text-xs text-muted`}>Out of stock</span>;

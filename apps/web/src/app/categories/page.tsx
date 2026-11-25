@@ -11,7 +11,7 @@ import { useCategories } from "@/lib/categories";
 export default function CategoriesPage() {
   const categories = useCategories();
   const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
-  if (categories.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
+  if (categories.isPending) return <div className="py-20 text-center"><Spinner /></div>;
   return (
     <div className="space-y-10 py-6">
       <h1 className="text-2xl font-bold">All categories</h1>

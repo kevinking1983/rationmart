@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { BrowseOptions, BrowsePage } from "./browse";
 import type { Client } from "./client";
+import { LIST_AVAILABLE, listSectionOf, type ListSection } from "./explore";
 
 /** Tables and functions newer than the generated database types (0072: sizes, product details). */
 const raw = (client: Client) => client as unknown as SupabaseClient;
@@ -38,8 +39,10 @@ export interface Product {
   is_veg: boolean | null;
   category_id: string;
   brand_name: string | null;
-  /** Units available to sell at the current store. */
+  /** Units available to sell at the current store (on a default list, without a store: LIST_AVAILABLE). */
   available: number;
+  /** Offered at the current store (false: in its inventory but not offered). Absent from search results. */
+  listed?: boolean;
   /** false: listed but not yet sold ("Coming soon"); the database refuses orders for it. */
   orderable: boolean;
   /** Attribution required by the image licence, shown on the product page. */
@@ -159,6 +162,7 @@ const toProduct = (r: ProductRow): Product => {
     category_id: r.category_id,
     brand_name: r.brands?.name ?? null,
     available: inv ? (inv.listed ? (inv.available ?? 0) : 0) : 0,
+    listed: inv?.listed ?? false,
     orderable: r.orderable,
     image_credit: r.image_credit,
     group: liveGroup(r.product_groups),
@@ -197,7 +201,63 @@ export const groupSizes = (list: Product[], sizesByGroup: Map<string, Product[]>
   return out;
 };
 
+// Without a location the catalogue reads the section's active default list (0098, explore.ts): the
+// same products, with the list's price and no stock. "storeId" below is a catalogue source: a
+// store's id or "list:dark_store" / "list:godown".
+const LIST_COLUMNS =
+  `id, slug, name, description, unit_label, mrp, price, images, is_veg, category_id, orderable, image_credit, rating_avg, rating_count, brands(name), ${GROUP_COLUMNS}`;
+
+/** A product of a default list, as a store's product: the list price, offered, nothing counted. */
+const listProduct = (r: Omit<ProductRow, "store_stock">, price: number): Product =>
+  toProduct({ ...r, store_stock: [{ store_id: "", price_override: price, listed: true, available: LIST_AVAILABLE }] });
+
 export const createCatalogApi = (client: Client) => {
+  /** The list's products among `ids` (in no particular order); those not on the list are left out. */
+  const listByIds = async (section: ListSection, ids: string[]): Promise<Product[]> => {
+    if (!ids.length) return [];
+    const prices = await raw(client).rpc("default_list_prices", { p_section: section, p_product_ids: ids });
+    if (prices.error) throw prices.error;
+    const priceOf = new Map(((prices.data ?? []) as { product_id: string; price: number }[]).map((x) => [x.product_id, Number(x.price)]));
+    if (!priceOf.size) return [];
+    const rows = await raw(client).from("products").select(LIST_COLUMNS).in("id", [...priceOf.keys()]);
+    if (rows.error) throw rows.error;
+    return bySize((rows.data ?? []) as unknown as ProductRow[]).map((r) => listProduct(r, priceOf.get(r.id)!));
+  };
+  /** In the order of `ids`. */
+  const listInOrder = async (section: ListSection, ids: string[]): Promise<Product[]> => {
+    const byId = new Map((await listByIds(section, ids)).map((p) => [p.id, p]));
+    return ids.map((id) => byId.get(id)).filter((p): p is Product => !!p);
+  };
+  /** One card per product with sizes, from the sizes on the list (no stock: never "few left"). */
+  const listWithSizes = async (section: ListSection, list: Product[]): Promise<Product[]> => {
+    const groups = [...new Set(list.map((p) => p.group?.id).filter((x): x is string => !!x))];
+    if (!groups.length) return list;
+    const members = await raw(client).from("products").select("id").in("group_id", groups).eq("is_active", true);
+    if (members.error) throw members.error;
+    const byGroup = new Map<string, Product[]>();
+    for (const p of await listByIds(section, ((members.data ?? []) as { id: string }[]).map((m) => m.id))) {
+      if (p.group) byGroup.set(p.group.id, [...(byGroup.get(p.group.id) ?? []), p]);
+    }
+    return groupSizes(list, byGroup, 0);
+  };
+  /** A page of the list (default_list_browse), as browse_products' page. */
+  const listBrowse = async (section: ListSection, categoryIds: string[] | null, options: BrowseOptions, offset: number, pageSize: number): Promise<BrowsePage> => {
+    const { data, error } = await raw(client).rpc("default_list_browse", {
+      p_section: section,
+      p_category_ids: categoryIds?.length ? categoryIds : null,
+      p_sort: options.sort ?? "shelf",
+      p_veg: options.veg ?? null,
+      p_brand: options.brand ?? null,
+      p_offset: offset,
+      p_limit: pageSize,
+    });
+    if (error) throw error;
+    const r = data as { ids: string[]; total: number; brands: { name: string; count: number }[]; has_veg: boolean };
+    const products = r.ids.length ? await listWithSizes(section, await listInOrder(section, r.ids)) : [];
+    const next = offset + r.ids.length;
+    return { products, total: r.total, brands: r.brands, hasVeg: r.has_veg, nextOffset: next < r.total && r.ids.length ? next : null };
+  };
+
   /** Every offered size of the live groups among `list`, and the few-left setting. */
   const sizesFor = async (storeId: string, list: Product[]): Promise<{ byGroup: Map<string, Product[]>; fewLeftAt: number }> => {
     const ids = [...new Set(list.map((p) => p.group?.id).filter((x): x is string => !!x))];
@@ -226,14 +286,17 @@ export const createCatalogApi = (client: Client) => {
      * arrangement (renamed, hidden and reordered categories, and its own). Without a location, RATION's.
      */
     categories: async (storeId?: string | null): Promise<Category[]> => {
-      const { data, error } = await client.rpc("store_categories", { p_store_id: storeId || undefined });
+      const list = listSectionOf(storeId);
+      const { data, error } = list
+        ? await raw(client).rpc("default_list_categories", { p_section: list })
+        : await client.rpc("store_categories", { p_store_id: storeId || undefined });
       if (error) throw error;
-      return (data ?? []).map(({ id, parent_id, name, slug, image_url, sort_order, icon, description }) => ({ id, parent_id, name, slug, image_url, sort_order, icon, description }));
+      return ((data ?? []) as Category[]).map(({ id, parent_id, name, slug, image_url, sort_order, icon, description }) => ({ id, parent_id, name, slug, image_url, sort_order, icon, description }));
     },
 
     /** The home page's banners for this location and customer (dates and targeting, 0087). */
     banners: async (storeId?: string | null, pincode?: string | null): Promise<Banner[]> => {
-      const { data, error } = await raw(client).rpc("customer_banners", { p_store_id: storeId ?? null, p_pincode: pincode ?? null });
+      const { data, error } = await raw(client).rpc("customer_banners", { p_store_id: listSectionOf(storeId) ? null : (storeId ?? null), p_pincode: pincode ?? null });
       if (error) throw error;
       return (data ?? []) as Banner[];
     },
@@ -245,6 +308,8 @@ export const createCatalogApi = (client: Client) => {
      * on several of the requested shelves.
      */
     products: async (storeId: string, categoryIds?: string[], limit = 200): Promise<Product[]> => {
+      const list = listSectionOf(storeId);
+      if (list) return (await listBrowse(list, categoryIds ?? null, {}, 0, Math.min(limit, 100))).products;
       if (!categoryIds?.length) {
         // Only what this location offers (a not-offered product is not shown at all).
         const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("is_active", true).eq("store_stock.store_id", storeId).eq("store_stock.listed", true).limit(limit).order("name");
@@ -275,6 +340,8 @@ export const createCatalogApi = (client: Client) => {
     /** Current price and stock of specific products at a store (refreshes a saved cart). Unstocked products are left out. */
     byIds: async (storeId: string, ids: string[]): Promise<Product[]> => {
       if (!ids.length) return [];
+      const list = listSectionOf(storeId);
+      if (list) return listByIds(list, ids);
       const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).in("id", ids).eq("store_stock.store_id", storeId);
       if (error) throw error;
       return (data as unknown as ProductRow[]).map(toProduct);
@@ -282,6 +349,15 @@ export const createCatalogApi = (client: Client) => {
 
     /** A product page: the product itself, with its other sizes when it has some (shown to choose from). */
     product: async (storeId: string, slug: string): Promise<Product | null> => {
+      const list = listSectionOf(storeId);
+      if (list) {
+        const found = await raw(client).from("products").select("id").eq("slug", slug).eq("is_active", true).maybeSingle();
+        if (found.error) throw found.error;
+        const [p] = found.data ? await listByIds(list, [(found.data as { id: string }).id]) : [];
+        if (!p) return null;
+        const card = (await listWithSizes(list, [p]))[0];
+        return card.sizes && card.sizes.length > 1 ? { ...p, sizes: card.sizes, from_price: card.from_price } : p;
+      }
       const { data, error } = await client.from("products").select(PRODUCT_COLUMNS).eq("slug", slug).eq("store_stock.store_id", storeId).maybeSingle();
       if (error) throw error;
       if (!data) return null;
@@ -295,7 +371,8 @@ export const createCatalogApi = (client: Client) => {
 
     /** The "Product details" block of a product page, for the store serving the customer. */
     details: async (storeId: string, productId: string): Promise<ProductDetails | null> => {
-      const { data, error } = await raw(client).rpc("product_details", { p_store_id: storeId, p_product_id: productId });
+      // Without a store: what the pack says, with RATION's FSSAI number (no basin batch to date).
+      const { data, error } = await raw(client).rpc("product_details", { p_store_id: listSectionOf(storeId) ? null : storeId, p_product_id: productId });
       if (error) throw error;
       return (data as ProductDetails | null) ?? null;
     },
@@ -306,6 +383,8 @@ export const createCatalogApi = (client: Client) => {
      * scrolls. One card per product with sizes; `nextOffset` is null on the last page.
      */
     browse: async (storeId: string, categoryIds: string[] | null, options: BrowseOptions = {}, offset = 0, pageSize = 40): Promise<BrowsePage> => {
+      const list = listSectionOf(storeId);
+      if (list) return listBrowse(list, categoryIds, options, offset, pageSize);
       const { data, error } = await raw(client).rpc("browse_products", {
         p_store_id: storeId,
         p_category_ids: categoryIds?.length ? categoryIds : null,
@@ -330,6 +409,12 @@ export const createCatalogApi = (client: Client) => {
 
     /** "Similar items": offered here, the same shelf and size (similar_products), in stock first. */
     similar: async (storeId: string, productId: string, limit = 12): Promise<Product[]> => {
+      const list = listSectionOf(storeId);
+      if (list) {
+        const { data, error } = await raw(client).rpc("default_list_similar", { p_section: list, p_product_id: productId, p_limit: limit });
+        if (error) throw error;
+        return listInOrder(list, ((data ?? []) as (string | { default_list_similar: string })[]).map((x) => (typeof x === "string" ? x : x.default_list_similar)));
+      }
       const { data, error } = await raw(client).rpc("similar_products", { p_store_id: storeId, p_product_id: productId, p_limit: limit });
       if (error) throw error;
       const ids = ((data ?? []) as (string | { similar_products: string })[]).map((x) => (typeof x === "string" ? x : x.similar_products));
@@ -343,20 +428,25 @@ export const createCatalogApi = (client: Client) => {
     search: async (storeId: string, query: string, limit = 40): Promise<Product[]> => {
       const q = query.trim();
       if (!q) return [];
-      const { data, error } = await client.rpc("search_products", { p_store_id: storeId, p_query: q, p_limit: limit });
+      const list = listSectionOf(storeId);
+      const { data, error } = list
+        ? await raw(client).rpc("default_list_search", { p_section: list, p_query: q, p_limit: limit })
+        : await client.rpc("search_products", { p_store_id: storeId, p_query: q, p_limit: limit });
       if (error) throw error;
-      type Row = Omit<Product, "images" | "image_credit"> & { images: string[] | null; rank: number };
-      const found: Product[] = ((data ?? []) as unknown as Row[]).map(({ rank: _rank, ...p }) => ({ ...p, images: p.images ?? [] }));
+      type Row = Omit<Product, "images" | "image_credit" | "available"> & { images: string[] | null; rank: number; available?: number };
+      // A default list has no stock: everything on it can be added.
+      const found: Product[] = ((data ?? []) as unknown as Row[]).map(({ rank: _rank, ...p }) => ({ ...p, price: Number(p.price), available: list ? LIST_AVAILABLE : (p.available ?? 0), images: p.images ?? [] }));
       if (!found.length) return found;
       // One result per product with sizes: the search names the size it matched, the card all of them.
       const groups = await raw(client).from("products").select(`id, rating_avg, rating_count, ${GROUP_COLUMNS}`).in("id", found.map((p) => p.id));
       if (groups.error) throw groups.error;
       type Extra = Pick<ProductRow, "id" | "product_groups" | "rating_avg" | "rating_count">;
       const extra = new Map(((groups.data ?? []) as unknown as Extra[]).map((r) => [r.id, r]));
-      return withSizes(storeId, found.map((p) => {
+      const rated = found.map((p) => {
         const x = extra.get(p.id);
         return { ...p, group: liveGroup(x?.product_groups), rating_avg: x?.rating_avg == null ? null : Number(x.rating_avg), rating_count: x?.rating_count ?? 0 };
-      }));
+      });
+      return list ? listWithSizes(list, rated) : withSizes(storeId, rated);
     },
   };
 };

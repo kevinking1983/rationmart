@@ -38,12 +38,16 @@ export function Header() {
           <span className="hidden text-xl font-extrabold tracking-wide sm:inline">RATION</span>
         </Link>
 
-        <button type="button" onClick={() => openLocation()} className="flex min-w-0 flex-1 flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-white/10 sm:flex-none sm:max-w-xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-accent">
-            {status === "ready" && store ? deliveryPromise(section, store) : status === "unserviceable" ? "Not serviceable" : "Set location"}
-          </span>
-          <span className="w-full truncate text-sm">{location ? location.label : "Choose a delivery address"} ▾</span>
-        </button>
+        {/* Before a location is set (10-minute and 2-day) there is no location bar: the shop shows the
+            default list and the address is set at checkout (0098). B2B is unchanged. */}
+        {location || section === "b2b" ? (
+          <button type="button" onClick={() => openLocation()} className="flex min-w-0 flex-1 flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-white/10 sm:flex-none sm:max-w-xs">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-accent">
+              {status === "ready" && store ? deliveryPromise(section, store) : status === "unserviceable" ? "Not serviceable" : "Set location"}
+            </span>
+            <span className="w-full truncate text-sm">{location ? location.label : "Choose a delivery address"} ▾</span>
+          </button>
+        ) : <span className="flex-1 sm:hidden" />}
 
         <form
           role="search"

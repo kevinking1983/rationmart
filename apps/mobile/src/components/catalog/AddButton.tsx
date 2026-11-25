@@ -6,7 +6,7 @@ import { Typography } from "@/components/ui";
 import { colors, radius } from "@/constants/theme";
 import type { Product } from "@/lib/api/catalog";
 import { selectQuantity, useCart } from "@/stores/cart";
-import { useLocation } from "@/stores/location";
+import { useCatalogSource } from "@/stores/location";
 import { selectionFeedback } from "@/lib/haptics";
 
 interface Props {
@@ -22,7 +22,8 @@ export function AddButton({ product, compact, onAdd }: Props) {
   const add = useCart((s) => s.add);
   const increment = useCart((s) => s.increment);
   const decrement = useCart((s) => s.decrement);
-  const storeId = useLocation((s) => s.store?.id);
+  // The store, or before a location is set the default list (0098): adding works without a location.
+  const storeId = useCatalogSource();
 
   const tap = (fn: () => void) => () => {
     selectionFeedback();
@@ -52,7 +53,7 @@ export function AddButton({ product, compact, onAdd }: Props) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Add ${product.name} to cart`}
-        // Without a store there is nothing to add to: ask for the delivery location first.
+        // Nothing to add to (B2B without a shop, or a location we do not serve): ask for the location.
         onPress={tap(() => {
           if (!storeId) return router.push("/location");
           add(product, storeId);

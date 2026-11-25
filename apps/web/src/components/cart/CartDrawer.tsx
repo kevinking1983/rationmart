@@ -7,12 +7,13 @@ import { ProductImage } from "@/components/catalog/ProductCard";
 import { Button } from "@/components/ui";
 import { selectSubtotal, useCart, useCartLines } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { deliveryPromise } from "@ration/api";
+import { cartIssuesBlock, cartLineIssueText, deliveryPromise, storeIdOf } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useDialog } from "@/lib/dialog";
 
 export function CartDrawer() {
-  const { open, setOpen, increment, decrement } = useCart();
+  const { open, setOpen, increment, decrement, remove } = useCart();
+  const atStore = useCart((s) => !!storeIdOf(s.storeId));
   const lines = useCartLines();
   const subtotal = useCart(selectSubtotal);
   const store = useLocation((s) => s.store);
@@ -44,11 +45,19 @@ export function CartDrawer() {
                     <p className="text-xs text-muted">{l.unit_label}</p>
                     <p className="text-sm font-bold">{formatInr(l.price * l.quantity)}</p>
                   </div>
-                  <span className="inline-flex h-8 min-w-[84px] items-center justify-between rounded-lg bg-primary text-white">
-                    <button type="button" onClick={() => decrement(l.productId)} className="h-full w-7 font-bold" aria-label={l.quantity === 1 ? `Remove ${l.name} from the cart` : `Remove one ${l.name}`}>{l.quantity === 1 ? "🗑" : "−"}</button>
-                    <span className="text-sm font-bold">{l.quantity}</span>
-                    <button type="button" onClick={() => increment(l.productId)} disabled={l.quantity >= l.available} className="h-full w-7 font-bold disabled:opacity-40" aria-label={`Add one more ${l.name}`}>+</button>
-                  </span>
+                  {l.available <= 0 ? (
+                    // Out of stock at the store, or not sold there: kept, marked, until removed (0098).
+                    <span className="flex max-w-[130px] flex-col items-end gap-1 text-right">
+                      <span className="text-xs font-semibold text-danger">{cartLineIssueText(l, atStore)}</span>
+                      <button type="button" onClick={() => remove(l.productId)} className="text-sm font-semibold text-primary" aria-label={`Remove ${l.name} from the cart`}>Remove</button>
+                    </span>
+                  ) : (
+                    <span className="inline-flex h-8 min-w-[84px] items-center justify-between rounded-lg bg-primary text-white">
+                      <button type="button" onClick={() => decrement(l.productId)} className="h-full w-7 font-bold" aria-label={l.quantity === 1 ? `Remove ${l.name} from the cart` : `Remove one ${l.name}`}>{l.quantity === 1 ? "🗑" : "−"}</button>
+                      <span className="text-sm font-bold">{l.quantity}</span>
+                      <button type="button" onClick={() => increment(l.productId)} disabled={l.quantity >= l.available} className="h-full w-7 font-bold disabled:opacity-40" aria-label={`Add one more ${l.name}`}>+</button>
+                    </span>
+                  )}
                 </li>
               ))}
               {store ? <li className="list-none"><BasketSuggestions storeId={store.id} cartIds={lines.map((l) => l.productId)} /></li> : null}
@@ -58,6 +67,8 @@ export function CartDrawer() {
                 <span className="text-muted">Items total</span>
                 <span className="text-lg font-bold">{formatInr(subtotal)}</span>
               </div>
+              {cartIssuesBlock(lines) ? <p className="mb-3 text-sm text-danger" role="status">{cartIssuesBlock(lines)}</p> : null}
+              {!store && section !== "b2b" ? <p className="mb-3 text-sm text-muted">You set your delivery address at checkout. Your cart then moves to your nearest store, at its prices.</p> : null}
               <Link href="/checkout" onClick={() => setOpen(false)} className="block rounded-xl bg-accent py-3 text-center font-bold text-ink hover:brightness-95">
                 Go to checkout
               </Link>

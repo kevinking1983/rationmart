@@ -3,6 +3,8 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { linesAt, storeIdOf, type CartLineIssue } from "@ration/api";
+
 import { analytics } from "@/lib/analytics";
 
 import type { Product } from "@/lib/api/catalog";
@@ -18,10 +20,13 @@ export interface CartLine {
   mrp: number;
   quantity: number;
   available: number;
+  /** Set when the cart's store cannot sell it: out of stock there, or not sold there (it stays, marked, until removed). */
+  issue?: CartLineIssue | null;
 }
 
 /** One section's cart; the inactive sections' carts wait in `saved`. */
 interface SectionCart {
+  /** The catalogue source the lines are priced at: a store's id, or a default list before a location is set (0098). */
   storeId: string | null;
   lines: Record<string, CartLine>;
   couponCode: string | null;
@@ -46,8 +51,13 @@ interface CartState {
   remove: (productId: string) => void;
   setCoupon: (code: string | null) => void;
   setTip: (paise: number) => void;
-  /** Updates saved lines to the store's current price and stock; lines no longer stocked show 0 available. */
-  refreshPrices: (products: Product[]) => void;
+  /**
+   * The lines `ids` priced at a store (or default list) from its products there (catalog.byIds): its
+   * price, never more than it has, and lines it cannot sell kept, marked (linesAt). A different
+   * store moves the cart there instead of emptying it (a location was set, the address or section
+   * changed). Lines added meanwhile are left as they are.
+   */
+  priceAt: (storeId: string, ids: string[], products: Product[]) => void;
   clear: () => void;
   /** Logout: every section's cart emptied, so the phone keeps nothing of the account. */
   reset: () => void;
@@ -59,7 +69,7 @@ export const MAX_PER_LINE = 50;
 
 /** Cart changes go to RATION's shopping reports (what was added or taken out, and where). */
 const trackLine = (state: { section: Section; storeId: string | null }, productId: string, quantity: number, added: boolean) =>
-  analytics.track({ event: added ? "add_to_cart" : "remove_from_cart", product_id: productId, quantity, section: state.section, store_id: state.storeId });
+  analytics.track({ event: added ? "add_to_cart" : "remove_from_cart", product_id: productId, quantity, section: state.section, store_id: storeIdOf(state.storeId) });
 
 export const useCart = create<CartState>()(
   persist(
@@ -75,8 +85,9 @@ export const useCart = create<CartState>()(
 
       add: (p, storeId) => {
         const current = get();
-        // Switching dark store empties the cart: prices and stock are per store.
-        const lines = current.storeId && current.storeId !== storeId ? {} : { ...current.lines };
+        // The cart keeps its lines when the store changes: CartFollowsStore moves them (moveTo).
+        const lines = { ...current.lines };
+        const cartStore = Object.keys(lines).length ? (current.storeId ?? storeId) : storeId;
         const existing = lines[p.id];
         if (existing) {
           lines[p.id] = { ...existing, quantity: Math.min(existing.quantity + 1, existing.available, MAX_PER_LINE) };
@@ -91,9 +102,10 @@ export const useCart = create<CartState>()(
             mrp: p.mrp,
             quantity: 1,
             available: p.available,
+            issue: null,
           };
         }
-        set({ lines, storeId });
+        set({ lines, storeId: cartStore });
         if (lines[p.id] && lines[p.id].quantity !== existing?.quantity) trackLine({ section: get().section, storeId }, p.id, lines[p.id].quantity, true);
       },
 
@@ -119,20 +131,11 @@ export const useCart = create<CartState>()(
         if (removed) trackLine(get(), id, 0, false);
       },
 
-      refreshPrices: (products) => {
-        const fresh = new Map(products.map((p) => [p.id, p]));
-        const lines: Record<string, CartLine> = {};
-        let changed = false;
-        for (const [id, line] of Object.entries(get().lines)) {
-          const p = fresh.get(id);
-          // Never more in the cart than the store has; sold-out lines stay (shown as out of stock) until removed.
-          const next = p
-            ? { ...line, name: p.name, price: p.price, mrp: p.mrp, available: p.available, quantity: p.available > 0 ? Math.min(line.quantity, p.available) : line.quantity }
-            : { ...line, available: 0 };
-          changed ||= next.price !== line.price || next.mrp !== line.mrp || next.available !== line.available || next.name !== line.name || next.quantity !== line.quantity;
-          lines[id] = next;
-        }
-        if (changed) set({ lines });
+      priceAt: (storeId, ids, products) => {
+        const asked = new Set(ids);
+        const all = get().lines;
+        const { lines, changed } = linesAt(Object.fromEntries(Object.entries(all).filter(([id]) => asked.has(id))), products);
+        if (changed || get().storeId !== storeId) set({ lines: { ...all, ...lines }, storeId });
       },
       setCoupon: (couponCode) => set({ couponCode }),
       setTip: (tip) => set({ tip }),

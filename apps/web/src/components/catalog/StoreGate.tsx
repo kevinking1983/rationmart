@@ -1,6 +1,6 @@
 "use client";
 
-import { busyNotice, closedHint, closedNotice } from "@ration/api";
+import { busyNotice, catalogSource, closedHint, closedNotice } from "@ration/api";
 import { useEffect } from "react";
 
 import { Button, Spinner } from "@/components/ui";
@@ -13,8 +13,13 @@ import { useLocation } from "@/stores/location";
  * Wraps catalog pages: shows "coming soon" for a switched-off section, prompts for a location,
  * explains unserviceable areas, else renders children with the store id (with an invite-only
  * notice for visitors who cannot order yet).
+ *
+ * `explore` (the home, category, search and product pages, 0098): before a location is set,
+ * 10-minute and 2-day render straight away from the section's active default list (children get
+ * "list:dark_store" or "list:godown", which catalogApi reads like a store). No location is asked
+ * for; the customer sets one at checkout. B2B is unchanged.
  */
-export function StoreGate({ children }: { children: (storeId: string) => React.ReactNode }) {
+export function StoreGate({ children, explore = false }: { children: (storeId: string) => React.ReactNode; explore?: boolean }) {
   const { store, status, hydrated, section, location, chooseRetailer } = useLocation();
   const open = useLocationModal((s) => s.open);
   const sectionStatus = useSectionStatus(section);
@@ -30,6 +35,15 @@ export function StoreGate({ children }: { children: (storeId: string) => React.R
         <p className="mx-auto mt-2 max-w-md text-muted">{section === "two_day" ? "RATION 2-day delivery does not reach this location yet." : "RATION 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</p>
         <Button className="mt-4" onClick={open}>Change location</Button>
       </div>
+    );
+  }
+  const list = explore && !location ? catalogSource(section, null, false) : null;
+  if (list) {
+    return (
+      <>
+        {sectionStatus.has_access ? null : <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>}
+        {children(list)}
+      </>
     );
   }
   if (!store) {

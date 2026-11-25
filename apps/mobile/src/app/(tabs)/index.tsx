@@ -22,7 +22,7 @@ import { useAiFeature } from "@/lib/api/ai";
 import { useSectionStatus } from "@/lib/api/sections";
 import { queryKeys } from "@/lib/query";
 import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
-import { useLocation } from "@/stores/location";
+import { useCatalogSource, useLocation } from "@/stores/location";
 import { useCategories } from "@/lib/categories";
 import { useLightStatusBar } from "@/lib/statusBar";
 import { openWithLogin } from "@/lib/login";
@@ -50,15 +50,14 @@ export default function HomeScreen() {
   const listPhotos = useAiFeature("photo_reading");
   const voiceOrder = useAiFeature("voice_order");
   const { width } = useWindowDimensions();
-  const storeId = store?.id ?? "";
+  // The store, or before a location is set the section's default list (0098): the shop opens
+  // straight away, with no location asked; the customer sets one at checkout.
+  const storeId = useCatalogSource() ?? "";
 
-  // First open with no address yet: ask for one straight away (the screen below explains it too,
-  // so closing the picker never leaves a blank page).
-  // The saved address loads from storage just after launch: decide only once it has.
+  // The saved address loads from storage just after launch: refresh its store once it has.
   useEffect(() => {
     const decide = () => {
-      if (!useLocation.getState().location) router.push("/location");
-      else void refreshStore();
+      if (useLocation.getState().location) void refreshStore();
     };
     if (useLocation.persist.hasHydrated()) {
       decide();
@@ -100,7 +99,7 @@ export default function HomeScreen() {
         ) : section === "b2b" && location && !store ? (
           // B2B: pick a wholesale shop first (it then serves as the section's store).
           sectionStatus ? <RetailerPicker /> : <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
-        ) : !location ? (
+        ) : section === "b2b" && !location ? (
           <View style={styles.notice}>
             <Ionicons name="location-outline" size={44} color={colors.primary} />
             <Typography variant="heading" center>Where should we deliver?</Typography>
@@ -188,6 +187,7 @@ export default function HomeScreen() {
             ) : null}
 
             <SectionHeader title="Shop by category" onSeeAll={() => router.navigate("/(tabs)/categories")} />
+            {tree.length === 0 ? <Typography tone="muted" center style={styles.dept}>Nothing on the shelves yet. Please check again soon.</Typography> : null}
             {tree.map((dept) => (
               <View key={dept.id}>
                 <Typography variant="label" weight="bold" style={styles.dept}>{dept.name}</Typography>

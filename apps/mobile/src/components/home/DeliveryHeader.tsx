@@ -5,13 +5,37 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { Typography } from "@/components/ui";
 import { colors, spacing } from "@/constants/theme";
+import { useSectionStatus } from "@/lib/api/sections";
 import { useLocation } from "@/stores/location";
 
 export function DeliveryHeader() {
   const { location, store, status, section } = useLocation();
+  const sectionStatus = useSectionStatus(section);
   const eta = section === "two_day" ? "2 days, in your slot" : section === "b2b" ? (store?.name ?? "—") : store ? promiseLabel(store) : "—";
   // B2B names the chosen wholesale shop; with none chosen yet the home screen lists them.
   const eyebrow = section === "b2b" && location ? (store ? "Wholesale from" : "B2B · choose a shop") : status === "ready" ? "Delivery in" : status === "unserviceable" ? "Not serviceable" : "Set your location";
+
+  const account = (
+    <Pressable onPress={() => router.navigate("/(tabs)/account")} hitSlop={8} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Account">
+      <Ionicons name="person-circle-outline" size={32} color={colors.textOnDark} />
+    </Pressable>
+  );
+
+  // Before a location is set (10-minute and 2-day): no location bar, just the section (0098). The
+  // customer sets the delivery address at checkout.
+  if (!location && section !== "b2b") {
+    return (
+      <View style={styles.wrap}>
+        <View style={styles.address} accessible accessibilityRole="header">
+          <Typography variant="caption" tone="onDark" style={styles.eyebrow}>RATION</Typography>
+          <Typography variant="title" tone="onDark" numberOfLines={1}>
+            {sectionStatus?.tagline ?? (section === "two_day" ? "Bigger shops, delivered in your slot" : "Groceries in 10 minutes")}
+          </Typography>
+        </View>
+        {account}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.wrap}>
@@ -37,9 +61,7 @@ export function DeliveryHeader() {
           <Ionicons name="chevron-down" size={16} color={colors.textOnDark} />
         </View>
       </Pressable>
-      <Pressable onPress={() => router.navigate("/(tabs)/account")} hitSlop={8} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Account">
-        <Ionicons name="person-circle-outline" size={32} color={colors.textOnDark} />
-      </Pressable>
+      {account}
     </View>
   );
 }

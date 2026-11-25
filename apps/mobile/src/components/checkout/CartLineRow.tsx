@@ -5,6 +5,7 @@ import { ProductImage } from "@/components/catalog/ProductImage";
 import { Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { useCart, type CartLine } from "@/stores/cart";
+import { cartLineIssueText, storeIdOf } from "@ration/api";
 import { formatInr } from "@ration/shared";
 
 export function CartLineRow({ line }: { line: CartLine }) {
@@ -12,6 +13,8 @@ export function CartLineRow({ line }: { line: CartLine }) {
   const decrement = useCart((s) => s.decrement);
   const remove = useCart((s) => s.remove);
   const atMax = line.quantity >= line.available;
+  // Out of stock at the store, or not sold there: kept, marked, until removed (0098).
+  const atStore = useCart((s) => !!storeIdOf(s.storeId));
   const soldOut = line.available <= 0;
   return (
     <View style={styles.row}>
@@ -26,7 +29,7 @@ export function CartLineRow({ line }: { line: CartLine }) {
       </View>
       {soldOut ? (
         <View style={styles.soldOut}>
-          <Typography variant="caption" tone="danger" weight="semibold">Out of stock</Typography>
+          <Typography variant="caption" tone="danger" weight="semibold" style={styles.issue}>{cartLineIssueText(line, atStore)}</Typography>
           <Pressable onPress={() => remove(line.productId)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove ${line.name} from cart`}>
             <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Remove</Typography>
           </Pressable>
@@ -65,7 +68,8 @@ const styles = StyleSheet.create({
   body: { flex: 1, gap: 2 },
   price: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   mrp: { textDecorationLine: "line-through" },
-  soldOut: { alignItems: "flex-end", gap: spacing.xs },
+  soldOut: { alignItems: "flex-end", gap: spacing.xs, maxWidth: 120 },
+  issue: { textAlign: "right" },
   stepper: { minHeight: 36, minWidth: 88, backgroundColor: colors.primary, borderRadius: radius.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 2 },
   step: { width: 30, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
 });

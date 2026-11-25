@@ -27,8 +27,8 @@ import { queryKeys } from "@/lib/query";
 import { askLogin } from "@/lib/login";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
-import { useLocation } from "@/stores/location";
-import { OrderError, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
+import { useCatalogSource, useLocation } from "@/stores/location";
+import { OrderError, cartIssuesBlock, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RATION wallet is a switch on top (0089). */
@@ -42,7 +42,7 @@ export default function CartScreen() {
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const lines = useCartLines();
-  const { couponCode, tip, setCoupon, setTip, clear, refreshPrices } = useCart();
+  const { couponCode, tip, setCoupon, setTip, clear, priceAt } = useCart();
   const { location, store, status, section } = useLocation();
   const sectionStatus = useSectionStatus(section);
   // Opening the cart with items goes to the demand report (checkouts that never became an order).
@@ -101,16 +101,18 @@ export default function CartScreen() {
   const business = useBusinessProfile(b2b);
   // B2B orders need a business profile and the shop's minimum (computeB2bBill reports it as coupon_error).
   const b2bBlocked = b2b && ((!guest && !business.data?.gstin) || !!bill.coupon_error);
-  // Saved carts keep the price from when an item was added; bring them up to date.
+  // Saved carts keep the price from when an item was added; bring them up to date at the store (or,
+  // before a location is set, the default list), which also moves the cart there (0098).
+  const source = useCatalogSource();
   const productIds = useMemo(() => lines.map((l) => l.productId).sort().join(","), [lines]);
   const prices = useQuery({
-    queryKey: ["cart-prices", store?.id, productIds],
-    queryFn: () => catalogApi.byIds(store!.id, productIds.split(",")),
-    enabled: !!store && productIds.length > 0,
+    queryKey: ["cart-prices", source, productIds],
+    queryFn: () => catalogApi.byIds(source!, productIds.split(",")),
+    enabled: !!source && productIds.length > 0,
   });
   useEffect(() => {
-    if (prices.data) refreshPrices(prices.data);
-  }, [prices.data, refreshPrices]);
+    if (prices.data && source) priceAt(source, productIds.split(","), prices.data);
+  }, [prices.data, priceAt, source, productIds]);
   // The total the server quoted after a PRICE_CHANGED refusal, valid until the customer edits the order.
   const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}`;
   const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
@@ -219,15 +221,18 @@ export default function CartScreen() {
   };
 
 
-  const soldOut = lines.some((l) => l.available <= 0);
+  // Items the store is out of or does not sell stay in the cart, marked, until removed.
+  const soldOut = cartIssuesBlock(lines);
   const closed = closedNotice(store);
   // Why the order cannot be placed yet, shown next to the button (a saved address is asked for on tap).
-  const blockReason = !serviceable
+  const blockReason = !location
+    ? "Set your delivery location to place your order. Your cart moves to your nearest store."
+    : !serviceable
     ? "We do not deliver to this location right now. Change the delivery address."
     : closed
       ? `${closed}. Your cart is saved: order when the store is open.`
       : soldOut
-        ? "Remove the items that are out of stock."
+        ? soldOut
         : twoDay && !slot
           ? "Choose a delivery slot."
           : sectionStatus?.has_access === false
@@ -248,6 +253,11 @@ export default function CartScreen() {
   const confirmPlace = () => {
     if (guest) {
       askLogin({ reason: "Log in to place your order. Your cart stays as it is." });
+      return;
+    }
+    // Shopping from the default list: the delivery location picks the store the cart moves to.
+    if (!location) {
+      router.push("/location");
       return;
     }
     if (!addressId) {
