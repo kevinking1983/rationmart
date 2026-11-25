@@ -424,7 +424,9 @@ export const readFunctions = (r, today, opts = {}) => {
     // trend, expiry, similar items or market rate), with the owner's default limits; nothing when nothing happened.
     ai_admin_price_context: ({ p_store_id, p_query, p_limit }) => {
       const s = storeById(p_store_id);
-      const items = (quiet ? [] : fns.ai_admin_price_facts({ p_store_id, p_query, p_limit })).map((p) => ({
+      // Drawn even when nothing happened, so the other examples' random numbers stay as they were.
+      const drawn = fns.ai_admin_price_facts({ p_store_id, p_query, p_limit });
+      const items = (quiet ? [] : drawn).map((p) => ({
         product_id: p.product_id, name: p.name, unit_label: p.unit_label, item_code: p.item_code, group_name: null, branded: false,
         mrp: p.mrp, ration_price: p.ration_price, price: p.price, own_price: p.own_price, unit_cost: p.unit_cost, cost_recent: null, cost_before: null,
         available: p.available, sold_7d: Math.round(p.sold_28d / 4), sold_28d: p.sold_28d, forecast_past_7d: null, forecast_next_7d: null,
