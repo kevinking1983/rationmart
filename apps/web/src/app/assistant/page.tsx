@@ -12,7 +12,11 @@ import { useAuth } from "@/stores/auth";
 
 function Gate() {
   const voiceOn = useAiFeature("voice_order");
-  const listPhotoOn = useAiFeature("list_to_cart");
+  // List photos only while "Reading list photos" is on (photo reading off for now, decided 25 Nov 2026):
+  // the local model reads no photos, so a photo button would only fail. Switching that card on brings them back.
+  const listToCartOn = useAiFeature("list_to_cart");
+  const photoReadingOn = useAiFeature("photo_reading");
+  const listPhotoOn = listToCartOn && photoReadingOn;
   const productPhotoOn = useAiFeature("photo_search");
   const lang = useAssistantLang();
   return <StoreGate>{(storeId) => <ShoppingAssistant key={`${storeId}-${lang}`} storeId={storeId} voiceOn={voiceOn} listPhotoOn={listPhotoOn} productPhotoOn={productPhotoOn} />}</StoreGate>;

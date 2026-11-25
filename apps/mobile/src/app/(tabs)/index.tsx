@@ -46,6 +46,8 @@ export default function HomeScreen() {
   const { status, store, location, refreshStore, section, chooseRetailer, error } = useLocation();
   const sectionStatus = useSectionStatus(section);
   const listToCart = useAiFeature("list_to_cart");
+  // "Snap" (a photo) only while "Reading list photos" is on (photo reading off for now, 25 Nov 2026).
+  const listPhotos = useAiFeature("photo_reading");
   const voiceOrder = useAiFeature("voice_order");
   const { width } = useWindowDimensions();
   const storeId = store?.id ?? "";
@@ -160,11 +162,11 @@ export default function HomeScreen() {
               onPress={() => openWithLogin("/list", "Log in to fill your cart from a list.")}
               style={({ pressed }) => [styles.photo, styles.aiCard, pressed && { opacity: 0.8 }]}
               accessibilityRole="button"
-              accessibilityLabel={listToCart ? "Type or snap your list and we fill the cart, using AI. You check every item." : "Paste your shopping list and we fill the cart. You check every item."}
+              accessibilityLabel={listToCart ? `Type ${listPhotos ? "or snap " : ""}your list and we fill the cart, using AI. You check every item.` : "Paste your shopping list and we fill the cart. You check every item."}
             >
               <Ionicons name={listToCart ? "sparkles-outline" : "list-outline"} size={28} color={colors.goldText} />
               <View style={{ flex: 1 }}>
-                <Typography variant="label" weight="semibold">{listToCart ? "Type or snap your list, we fill the cart (AI)" : "Paste your shopping list, we fill the cart"}</Typography>
+                <Typography variant="label" weight="semibold">{listToCart ? (listPhotos ? "Type or snap your list, we fill the cart (AI)" : "Type your list, we fill the cart (AI)") : "Paste your shopping list, we fill the cart"}</Typography>
                 <Typography variant="caption" tone="muted">You check every item first.</Typography>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.goldText} />

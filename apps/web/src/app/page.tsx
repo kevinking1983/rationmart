@@ -123,12 +123,14 @@ export default function HomePage() {
 /** Shopping list to cart: matched by fixed rules, or read by AI (also photos) when that feature is on. */
 function ListToCartLink() {
   const ai = useAiFeature("list_to_cart");
+  // "Snap" (a photo) only while "Reading list photos" is on (photo reading off for now, 25 Nov 2026).
+  const photos = useAiFeature("photo_reading");
   return (
     <Link href="/list" className="flex items-center gap-3 rounded-card border border-dashed border-accent bg-accent-tint p-4 hover:brightness-95">
       <span aria-hidden className="text-2xl">🧾</span>
       <span>
         <span className="block font-semibold text-ink">
-          {ai ? "Type or snap your list, we fill the cart" : "Paste your shopping list, we fill the cart"}
+          {ai ? (photos ? "Type or snap your list, we fill the cart" : "Type your list, we fill the cart") : "Paste your shopping list, we fill the cart"}
           {ai ? <span className="ml-1 rounded bg-accent px-1.5 py-0.5 text-xs font-bold">AI</span> : null}
         </span>
         <span className="block text-sm text-muted">You check every item before it goes in your cart.</span>

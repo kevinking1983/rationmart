@@ -59,7 +59,11 @@ export default function AssistantScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ say?: string; listen?: string }>();
   const voiceOn = useAiFeature("voice_order");
-  const listPhotoOn = useAiFeature("list_to_cart");
+  // List photos only while "Reading list photos" is on (photo reading off for now, decided 25 Nov 2026):
+  // the local model reads no photos, so a photo button would only fail. Switching that card on brings them back.
+  const listToCartOn = useAiFeature("list_to_cart");
+  const photoReadingOn = useAiFeature("photo_reading");
+  const listPhotoOn = listToCartOn && photoReadingOn;
   const productPhotoOn = useAiFeature("photo_search");
   const store = useLocation((s) => s.store);
   const section = useLocation((s) => s.section);
@@ -731,7 +735,7 @@ export default function AssistantScreen() {
         </View>
         {listPhotoOn || productPhotoOn ? (
           <View style={styles.row}>
-            {listPhotoOn ? <Button title="Photo of a list" size="sm" variant="secondary" left={<Ionicons name="document-text-outline" size={16} color={colors.primary} />} onPress={() => void photo("list", "camera")} accessibilityHint="Take a photo of a written shopping list, in any language" /> : null}
+            {listPhotoOn ? <Button title="Photo of a list" size="sm" variant="secondary" left={<Ionicons name="document-text-outline" size={16} color={colors.primary} />} onPress={() => void photo("list", "camera")} accessibilityHint="Take a photo of a written shopping list" /> : null}
             {productPhotoOn ? <Button title="Photo of a product" size="sm" variant="secondary" left={<Ionicons name="camera-outline" size={16} color={colors.primary} />} onPress={() => void photo("product", "camera")} accessibilityHint="Take a photo of a product or its pack to find it" /> : null}
           </View>
         ) : null}

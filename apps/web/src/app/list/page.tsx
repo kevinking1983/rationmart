@@ -46,7 +46,9 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
   const [error, setError] = useState<string | null>(null);
   const [photoFailed, setPhotoFailed] = useState(false);
   const [photoReading, setPhotoReading] = useState<{ id: string | null; reading: PhotoReading; src: string } | null>(null);
-  const photoOn = useAi || useReading;
+  // List photos only while "Reading list photos" is on (photo reading off for now, decided 25 Nov 2026):
+  // the local model reads no photos, so a photo button would only fail. Switching that card on brings them back.
+  const photoOn = useReading;
   const setPending = usePendingPhoto((s) => s.set);
   const sendToStore = (photo: File, recommendationId?: string | null) => {
     if (recommendationId) void aiApi.decide(recommendationId, "rejected", "Sent the photo to the store instead").catch(() => {});
@@ -71,7 +73,7 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
         if (!text.trim()) throw new Error(file ? "Type your list, or try the photo again." : "Type or paste your list.");
         return { id: null, output: await uspApi.matchList(storeId, text) };
       }
-      if (!text.trim() && !file) throw new Error("Type your list or add a photo of it.");
+      if (!text.trim() && !file) throw new Error(photoOn ? "Type your list or add a photo of it." : "Type or paste your list.");
       const r = await aiApi.listToCart(storeId, file ? { image: await readImage(file) } : { text: text.trim() });
       return { id: r.recommendation_id, output: r.output };
     },
@@ -115,8 +117,10 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
     <div className="max-w-2xl space-y-4 py-6">
       <h1 className="text-2xl font-bold">Shopping list to cart</h1>
       <p className="text-sm text-muted">
-        {useAi || useReading
+        {photoOn
           ? <>Type or paste your list, or add a photo of it. RATION&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
+          : useAi
+          ? <>Type or paste your list, one item per line. RATION&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
           : <>Type or paste your list, one item per line. We match each line; you choose what goes in your cart.</>}
       </p>
       {photoReading && file ? (
