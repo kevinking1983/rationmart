@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { production } from "../prod.mjs";
-import { appEnv, appKeysText, appTargets, buildApps, builtUrls, fingerprint, staleTargets } from "./apps.mjs";
+import { appEnv, appKeyValues, appKeys, appKeysText, appTargets, badValue, buildApps, builtUrls, easSetArgs, fingerprint, staleTargets } from "./apps.mjs";
 import { fakeProfile, tmpDir } from "./fixtures.mjs";
 import { isWindows } from "./procs.mjs";
 import { features } from "./profile.mjs";
@@ -42,26 +42,115 @@ test("a build is redone when the code, an address, the key or a setting baked in
   assert.ok(!fp.includes("anon-key"));
 });
 
-test("app-keys: production prints the EAS production environment and the signed APK build profile", () => {
-  const text = appKeysText(prodSys(), st);
-  assert.match(text, /eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value https:\/\/ration-prod\.tail1234\.ts\.net:10000 /);
-  assert.match(text, /--name EXPO_PUBLIC_SUPABASE_ANON_KEY --value anon-key /);
-  assert.doesNotMatch(text, /ONLINE_PAYMENTS/, "online payment follows the server (payment-options), not the build");
-  assert.match(text, /--name EXPO_PUBLIC_MAPS_PROVIDER --value osm /);
+const KEY = "eyJhbGciOiJFUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.c2lnbmF0dXJl";
+const stKey = { ANON_KEY: KEY, SERVICE_ROLE_KEY: "service-role-key" };
+// Production without a secrets file (as in CI), so the key comes from the running stack (stKey).
+const keySys = (settings = {}) => ({ ...prodSys(settings), profile: { ...production, files: { ...production.files, secrets: path.join(tmpDir(), "no-secrets.json") } } });
+
+/** A fake Expo tool: records every call ({ args, cwd }); `answer(args)` gives its result. */
+const fakeEas = (answer = () => ({ status: 0, stdout: "" })) => {
+  const calls = [];
+  const eas = (args, cwd) => {
+    calls.push({ args, cwd });
+    return args[0] === "whoami" ? { status: 0, stdout: "owner-account\n" } : answer(args);
+  };
+  return { calls, eas };
+};
+
+/** Runs fn with console output captured; returns { out, error }. */
+const captured = (fn) => {
+  const lines = [];
+  const log = console.log;
+  console.log = (...a) => lines.push(a.join(" "));
+  const err = process.stderr.write;
+  process.stderr.write = (s) => (lines.push(String(s)), true);
+  try {
+    fn();
+    return { out: lines.join("\n"), error: null };
+  } catch (e) {
+    return { out: lines.join("\n"), error: e };
+  } finally {
+    console.log = log;
+    process.stderr.write = err;
+  }
+};
+
+test("app-keys: production's settings for the EAS production environment, never a key in full", () => {
+  const values = appKeyValues(keySys(), stKey);
+  assert.equal(values.EXPO_PUBLIC_SUPABASE_URL, "https://ration-prod.tail1234.ts.net:10000");
+  assert.equal(values.EXPO_PUBLIC_SUPABASE_ANON_KEY, KEY);
+  assert.equal(values.EXPO_PUBLIC_MAPS_PROVIDER, "osm");
+  assert.equal(values.EXPO_PUBLIC_ONLINE_PAYMENTS, undefined, "online payment follows the server (payment-options), not the build");
+  const text = appKeysText(keySys(), stKey);
+  assert.match(text, /In Expo's "production" environment of both apps/);
+  assert.match(text, /EXPO_PUBLIC_SUPABASE_URL\s+https:\/\/ration-prod\.tail1234\.ts\.net:10000/);
+  assert.match(text, /EXPO_PUBLIC_SUPABASE_ANON_KEY\s+eyJhbGci\.\.\. \(only its first 8 characters shown\)/);
+  assert.ok(!text.includes(KEY), "the key itself is never printed");
   assert.match(text, /eas build --profile production-apk --platform android/);
-  assert.doesNotMatch(text, /preview|service-role-key/);
-  // The Ola Maps key is not printed.
-  const withOla = appKeysText(prodSys({ OLA_MAPS_API_KEY: "ola-secret-key" }), st);
-  assert.doesNotMatch(withOla, /ola-secret-key/);
-  assert.match(withOla, /EXPO_PUBLIC_OLA_MAPS_API_KEY/);
+  assert.doesNotMatch(text, /preview|service-role-key|env:create/);
+  // The Ola Maps key goes in by itself too, shown by its first 8 characters only.
+  const withOla = appKeyValues(keySys({ OLA_MAPS_API_KEY: "ola-secret-key" }), stKey);
+  assert.equal(withOla.EXPO_PUBLIC_OLA_MAPS_API_KEY, "ola-secret-key");
+  assert.equal(withOla.EXPO_PUBLIC_MAPS_PROVIDER, "ola");
+  const olaText = appKeysText(keySys({ OLA_MAPS_API_KEY: "ola-secret-key" }), stKey);
+  assert.ok(!olaText.includes("ola-secret-key"));
+  assert.match(olaText, /EXPO_PUBLIC_OLA_MAPS_API_KEY\s+ola-secr\.\.\./);
 });
 
-test("app-keys for a profile with its own EAS environment and build profile", () => {
+test("app-keys stores every setting in Expo itself (eas env:set, never asks), in both apps' folders", () => {
+  const { calls, eas } = fakeEas();
+  const { out, error } = captured(() => appKeys(keySys(), stKey, { eas, hasEas: () => true }));
+  assert.equal(error, null);
+  const sets = calls.filter((c) => c.args[0] === "env:set");
+  const values = appKeyValues(keySys(), stKey);
+  assert.equal(sets.length, 2 * Object.keys(values).length);
+  assert.deepEqual([...new Set(sets.map((c) => c.cwd))], [path.join(production.root, "apps", "mobile"), path.join(production.root, "apps", "rider")]);
+  assert.deepEqual(sets[1].args, ["env:set", "--environment", "production", "--name", "EXPO_PUBLIC_SUPABASE_ANON_KEY", "--value", KEY, "--type", "string", "--visibility", "plaintext", "--non-interactive"]);
+  assert.deepEqual(easSetArgs("preview", "A", "b"), ["env:set", "--environment", "preview", "--name", "A", "--value", "b", "--type", "string", "--visibility", "plaintext", "--non-interactive"]);
+  assert.ok(!out.includes(KEY), "what it set is shown, never the key itself");
+  assert.match(out, /✓.* EXPO_PUBLIC_SUPABASE_ANON_KEY/);
+  assert.match(out, /eyJhbGci\.\.\./);
+  assert.match(out, /logged in as owner-account/);
+});
+
+test("app-keys refuses a value outside printable ASCII (a masked copy) and stores nothing", () => {
+  for (const bad of ["eyJhbGci••••", "eyJ abc", "eyJ\nabc", 'a"b', ""]) {
+    const { calls, eas } = fakeEas();
+    const { error } = captured(() => appKeys(keySys(), { ANON_KEY: bad }, { eas, hasEas: () => true }));
+    assert.match(String(error?.message), /Nothing was stored in Expo: EXPO_PUBLIC_SUPABASE_ANON_KEY/, JSON.stringify(bad));
+    assert.equal(calls.length, 0, "Expo is not even asked");
+  }
+  assert.equal(badValue(KEY), null);
+  assert.equal(badValue("https://ration-prod.tail1234.ts.net:10000"), null);
+  assert.match(badValue("eyJhbGci••••"), /printable ASCII/);
+});
+
+test("app-keys: Expo's tool missing, not logged in, or refusing a setting: a plain message, the key hidden", () => {
+  assert.match(String(captured(() => appKeys(keySys(), stKey, { eas: fakeEas().eas, hasEas: () => false })).error?.message), /npm install -g eas-cli, then eas login/);
+  const notLoggedIn = (args) => ({ status: 1, stdout: "", stderr: "Not logged in" });
+  const r1 = captured(() => appKeys(keySys(), stKey, { eas: notLoggedIn, hasEas: () => true }));
+  assert.match(String(r1.error?.message), /not logged in on this computer: run eas login/);
+  const { calls, eas } = fakeEas((args) => (args.includes("EXPO_PUBLIC_SUPABASE_ANON_KEY") ? { status: 1, stdout: "", stderr: `Could not set ${KEY}\n` } : { status: 0, stdout: "" }));
+  const r2 = captured(() => appKeys(keySys(), stKey, { eas, hasEas: () => true }));
+  assert.match(String(r2.error?.message), /Expo did not store EXPO_PUBLIC_SUPABASE_ANON_KEY for .*mobile/);
+  assert.ok(!r2.out.includes(KEY), "Expo's message is shown with the key hidden");
+  assert.equal(calls.filter((c) => c.args[0] === "env:set").length, 2, "it stops at the first failure");
+});
+
+test("app-keys for a profile with its own EAS environment and build profile; the key from the system's secrets file", () => {
   const p = fakeProfile({ eas: { environment: "preview", buildProfile: "demo" } });
-  const text = appKeysText({ profile: p, settings: {}, features: features({}), urls: () => funnelUrls("ration-pc.tail1234.ts.net") }, st);
-  assert.match(text, /--environment preview --name EXPO_PUBLIC_SUPABASE_URL --value https:\/\/ration-pc\.tail1234\.ts\.net:10000/);
+  const sys = { profile: p, settings: {}, features: features({}), urls: () => funnelUrls("ration-pc.tail1234.ts.net") };
+  fs.mkdirSync(path.dirname(p.files.secrets), { recursive: true });
+  fs.writeFileSync(p.files.secrets, JSON.stringify({ anonKey: "eyJfromSecretsFile.a.b" }));
+  assert.equal(appKeyValues(sys, st).EXPO_PUBLIC_SUPABASE_ANON_KEY, "eyJfromSecretsFile.a.b");
+  const text = appKeysText(sys, st);
+  assert.match(text, /In Expo's "preview" environment/);
+  assert.match(text, /EXPO_PUBLIC_SUPABASE_URL\s+https:\/\/ration-pc\.tail1234\.ts\.net:10000/);
   assert.match(text, /eas build --profile demo --platform android/);
   assert.doesNotMatch(text, /ONLINE_PAYMENTS/);
+  const { calls, eas } = fakeEas();
+  assert.equal(captured(() => appKeys(sys, st, { eas, hasEas: () => true })).error, null);
+  assert.ok(calls.filter((c) => c.args[0] === "env:set").every((c) => c.args[2] === "preview"));
 });
 
 test("the build record keeps the public address the website and console were built for", () => {
@@ -127,7 +216,7 @@ test("app links: the website serves the customer app's package and fingerprint (
   assert.equal(on.RATION_ANDROID_CERT_SHA256, "AB:CD");
   // Read when the website runs: changing it needs no rebuild.
   assert.equal(fingerprint("abc123", on), fingerprint("abc123", off));
-  const text = appKeysText(prodSys(), st);
-  assert.match(text, /--name EXPO_PUBLIC_SITE_URL --value https:\/\/ration-prod\.tail1234\.ts\.net /);
-  assert.match(text, /--name APP_LINK_HOST --value ration-prod\.tail1234\.ts\.net /);
+  const values = appKeyValues(prodSys(), st);
+  assert.equal(values.EXPO_PUBLIC_SITE_URL, "https://ration-prod.tail1234.ts.net");
+  assert.equal(values.APP_LINK_HOST, "ration-prod.tail1234.ts.net");
 });

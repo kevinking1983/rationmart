@@ -63,7 +63,10 @@ functions.env, Supabase CLI, status keys, notify config, migrations), `apps.mjs`
 website and Console; fingerprints per profile and per Console variant), `procs.mjs` (processes,
 logs, pid files; quotes every argument and path), `tunnel.mjs`, `backup.mjs` (backup, restore, watch,
 prune; restore now includes the `core` schema), `systems.mjs` (switch, active system, parts),
-`extension.mjs` (the runner's side of the Console extension contract, below).
+`extension.mjs` (the runner's side of the Console extension contract, below), `visitor.mjs` (status's
+visitor check: a category page's products, the same requests the website makes with the public app key,
+and a product photo through the website's image optimiser `/_next/image` with the system's own storage
+address; a red ✗ with the reason when either fails).
 
 ### Console extension (runner side, `extension.mjs`)
 
@@ -321,7 +324,12 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
 - **Production apps:** the base app ids are the production ids. `eas.json` keeps only `production`
   (store build, autoIncrement, channel production) and `production-apk` (signed APK, internal
   distribution, channel production), both with `"environment": "production"`. Production's
-  `app-keys` and the GitHub workflow "Android apps" build `production-apk` for publish-app.
+  `app-keys` (which stores the environment's values in Expo itself, `eas env:set`, from the system's own
+  files) and the GitHub workflow "Android apps" build `production-apk` for publish-app. The workflow
+  "App update" sends over-the-air updates (EAS Update) per channel, packed on Linux (Expo's packing
+  crashes in hermesc on the Windows PC): `test` with environment `preview` and the test build profile's
+  settings (`scripts/app-update.mjs`, the test system's `app-update`), `production` with environment
+  `production` only.
   `app.config.js` takes optional `APP_ID_SUFFIX` (added to the Android package, the iOS bundle id
   and the link scheme) and `APP_NAME_SUFFIX` (added to the name), so another system can build its
   own variant with its own profile.
