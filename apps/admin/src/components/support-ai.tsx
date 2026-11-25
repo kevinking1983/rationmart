@@ -98,7 +98,7 @@ export function TriageCard({ ticket, playbooks, onDone }: { ticket: Ticket; play
               </>
             }
           >
-            <p><span className="font-semibold">Suggested:</span> {s.out.category_title} · {PRIORITY_LABEL[s.out.urgency]} · {QUEUE_LABEL[s.out.queue]}{s.out.language !== "other" ? ` · writes ${langName(s.out.language)}` : ""}</p>
+            <p><span className="font-semibold">Suggested:</span> {s.out.category_title} · {PRIORITY_LABEL[s.out.urgency]} · {QUEUE_LABEL[s.out.queue]}{/* The customer's language only when the Console offers it by name (English only for now, OFFERED_LANGUAGES). */}{s.out.language !== "other" && s.out.language !== "en" && TRANSLATE_LANGUAGES.some((l) => l.code === s.out.language) ? ` · writes ${langName(s.out.language)}` : ""}</p>
             {s.out.reason ? <p className="text-muted">{s.out.reason}</p> : null}
             {!s.out.same_queue ? (
               <p className="rounded bg-danger-tint p-2 text-xs text-danger">
