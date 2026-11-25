@@ -193,7 +193,7 @@ begin
   perform public.admin_update_ai_feature('rider_assistant', '{"mode": "admins_only"}');
   execute 'set local role ai_service';
   v := public.ai_begin('packer_assistant');
-  if v->'route' <> '["local", "gemini"]'::jsonb then raise exception 'ai_begin wrong: %', v; end if;
+  if v->'route' <> '["local"]'::jsonb then raise exception 'ai_begin wrong (local only, 0097): %', v; end if;
   execute 'reset role';
   perform set_config('request.jwt.claim.sub', v_staff::text, true);
   execute 'set local role ai_service';

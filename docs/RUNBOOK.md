@@ -510,15 +510,15 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   | Google Gemini | free tier, paid later | yes | free tier: Google may use what is sent, so testers only |
   | Anthropic Claude | paid | yes | for later |
 
-  Starting routes: support drafts local → Gemini (Telugu and Hindi tickets skip the local model);
-  voice ordering and AI search local → Gemini (non-English requests skip the local model when
-  Gemini or Claude is set up); product photos Gemini;
-  list to cart local → Gemini (photos skip the local model); bill reader Gemini; ask your data
-  local → Gemini (an answer whose figures are not all in the reports goes to the next provider).
+  Routes today (the current AI plan, 0097, 25 Nov 2026): **every feature on RATION's computer only** (point 59:
+  local model only; a paid Gemini or Claude key is an optional backup added to a card by hand later). Text features
+  use `qwen3.5:4b` (the model the fine-tuning trains; `ration-assistant` replaces it when ready, point 98); the photo
+  features keep `gemma3:4b`, which can read pictures, and stay Off until photo reading on the local model is switched
+  on (`OLLAMA_IMAGES`). Handwritten lists still reach the store as photo orders without AI.
   A provider that is not set up, not running or gives a misshapen answer is skipped. The register
   shows, per suggestion, which provider answered and which were tried first; per feature, how
   often each provider's suggestions are used. Models are set per feature (local: an Ollama model
-  name, `gemma3:4b` to start; Gemini: `gemini-flash-latest`, which follows Google's current Flash
+  name, `qwen3.5:4b` for text and `gemma3:4b` for photos since 0097; Gemini: `gemini-flash-latest`, which follows Google's current Flash
   model). The card lists the models the server actually has. On the server PC (RTX 3060, 6 GB of
   graphics memory) a 4B model is the largest that fits the card and stays fast: `qwen3.5:4b`
   (`ollama pull qwen3.5:4b`) is the stronger choice, with `gemma3:4b` kept as the fallback; compare

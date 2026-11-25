@@ -20,7 +20,8 @@ begin
   if (select daily_allowance from public.ai_features where key = 'voice_order') <> 120 or (select daily_allowance from public.ai_features where key = 'ask_data') is not null then
     raise exception 'daily allowances wrong';
   end if;
-  if (select route from public.ai_features where key = 'photo_search') <> '{gemini}' then raise exception 'photo search must start on a provider that reads photos'; end if;
+  -- Local only (0097): photo search reads photos on the local model (gemma3:4b) once OLLAMA_IMAGES is on.
+  if (select route::text || local_model from public.ai_features where key = 'photo_search') <> '{local}gemma3:4b' then raise exception 'photo search: local only, on a model that reads photos'; end if;
 
   select i.product_id into v_tomato from public.inventory i join public.products p on p.id = i.product_id
    where i.store_id = v_store and p.name = 'Tomato' and p.orderable and public.available(i) > 0 limit 1;

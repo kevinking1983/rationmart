@@ -28,7 +28,7 @@ begin
   if (select count(*) from public.ai_features where key in ('admin_assistant', 'admin_reorder', 'admin_pricing', 'admin_documents') and mode = 'off') <> 4 then
     raise exception 'admin assistant features missing or not off';
   end if;
-  if (select route from public.ai_features where key = 'admin_documents') <> '{gemini}' then raise exception 'documents route wrong'; end if;
+  if (select route from public.ai_features where key = 'admin_documents') <> '{local}' then raise exception 'documents route wrong (local only, 0097)'; end if;
 
   -- Off: nobody can use it.
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
@@ -67,7 +67,7 @@ begin
   perform public.admin_update_ai_feature('admin_documents', '{"mode": "admins_only"}');
   execute 'set local role ai_service';
   v := public.ai_begin('admin_assistant');
-  if v->'route' <> '["local", "gemini"]'::jsonb then raise exception 'ai_begin wrong: %', v; end if;
+  if v->'route' <> '["local"]'::jsonb or v->>'local_model' <> 'qwen3.5:4b' then raise exception 'ai_begin wrong (local only, qwen3.5:4b, 0097): %', v; end if;
   perform public.ai_begin('admin_reorder');
 
   -- What the admin may read: every location; no customer names, phone numbers or addresses.

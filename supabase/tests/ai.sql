@@ -200,7 +200,8 @@ begin
   if v_po is not null and jsonb_array_length(v->'lines') < 1 then raise exception 'purchase order context wrong: %', v; end if;
 
   -- Routes: each feature tries providers in order; the register edits them and refuses nonsense.
-  if (select route from public.ai_features where key = 'bill_reader') <> '{gemini}' or (select route from public.ai_features where key = 'ask_data') <> '{local,gemini}' then
+  -- The current AI plan (0097): local only.
+  if (select route from public.ai_features where key = 'bill_reader') <> '{local}' or (select route from public.ai_features where key = 'ask_data') <> '{local}' then
     raise exception 'default routes wrong';
   end if;
   perform public.admin_update_ai_feature('ask_data', '{"route": ["gemini", "local"], "local_model": "qwen3:4b", "monthly_budget_usd": 10}');
