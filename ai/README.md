@@ -163,6 +163,21 @@ real orders only.
   and carried out (`applied`); for purchase-order suggestions, how often an item ran out within 7 days,
   by decision (on the twin: rejected ones about twice as often as accepted ones).
 
+## Measure a model (`measure.py`; Windows or Linux, no setup)
+
+Scores a model in Ollama on the AI features' test cases, the way production asks it (the feature's
+prompt and JSON answer shape, temperature 0), with `ai/finetune/score.py`'s rules. Plain Python 3, so it
+runs in PowerShell on the PC next to Ollama, with nothing installed but Python:
+
+    cd D:\r
+    python -m ai.measure                              the customer app's features on qwen3.5:4b
+    python -m ai.measure --model ration-assistant     a fine-tuned model, to compare
+    python -m ai.measure --jobs assistant --limit 40  one feature, a quick look
+
+It prints each feature's score by language (English first) and the assistant's score per intent. Every
+wrong answer (what was said, what the model answered, why it failed) is saved in
+`%USERPROFILE%\ration-ai\measure\<model>.json`; a stopped run carries on when run again (`--fresh` starts over).
+
 ## The bake-off (`bakeoff/`; GPU nights)
 
 `powershell -ExecutionPolicy Bypass -File ai\bakeoff\bakeoff.ps1 [-TuneUntil 03:30] [-Until 06:45] [-Limit 60] [-Only qwen3.5-2b]`

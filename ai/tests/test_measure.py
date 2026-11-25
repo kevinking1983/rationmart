@@ -1,0 +1,62 @@
+"""python -m ai.measure: scores a model on the features' test cases, records every wrong answer, and
+carries on after a stop without asking again."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from ai import measure as M
+
+
+class Fake:
+    """Right answers (the generated cases carry them) for every second case; '{}' otherwise."""
+
+    def __init__(self, stop_after=None):
+        self.calls, self.stop_after = 0, stop_after
+        self.gold = {}
+        for job in M.CUSTOMER_JOBS:
+            for c in M.cases_for(job, None):
+                if c.get("answer") is not None:
+                    self.gold[c["messages"][1]["content"]] = c["answer"]
+
+    def chat(self, model, messages, schema, max_tokens):
+        self.calls += 1
+        if self.stop_after and self.calls > self.stop_after:
+            raise KeyboardInterrupt
+        gold = self.gold.get(messages[1]["content"])
+        ok = gold is not None and self.calls % 2 == 0
+        return {"content": json.dumps(gold, ensure_ascii=False) if ok else "{}", "cut_off": False, "eval_count": 10, "eval_seconds": 0.1, "total_seconds": 1.5}
+
+
+class Measure(unittest.TestCase):
+    def test_scores_records_and_carries_on(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "m.json"
+            with self.assertRaises(KeyboardInterrupt):
+                M.run("qwen3.5:4b", M.CUSTOMER_JOBS, 12, Fake(stop_after=15), out, quiet=True)
+            saved = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(len(saved["jobs"]["assistant"]["results"]), 12)  # saved before the stop
+            f = Fake()
+            s = M.run("qwen3.5:4b", M.CUSTOMER_JOBS, 12, f, out, quiet=True)
+            self.assertEqual(f.calls, 24)  # only the cases not asked yet
+            for job in M.CUSTOMER_JOBS:
+                self.assertEqual(s[job]["total"], 12)
+                self.assertLess(s[job]["percent"], 100)
+                self.assertEqual(s[job]["seconds_per_answer"], 1.5)
+            self.assertIn("English", s["assistant"]["by_language"])
+            wrong = [r for r in json.loads(out.read_text(encoding="utf-8"))["jobs"]["assistant"]["results"] if not r["passed"]]
+            self.assertTrue(wrong and all(r["said"] and r["problems"] and r["language"] for r in wrong))
+            # Another model or --fresh starts over.
+            f2 = Fake()
+            M.run("qwen3.5:4b", ["smart_search"], 5, f2, out, fresh=True, quiet=True)
+            self.assertEqual(f2.calls, 5)
+
+    def test_default_is_the_customer_app(self):
+        self.assertEqual(M.CUSTOMER_JOBS, ["assistant", "smart_search", "list_to_cart"])
+        with self.assertRaises(SystemExit):
+            M.run("x", ["no_such_feature"], 1, Fake(), Path(tempfile.mkdtemp()) / "m.json", quiet=True)
+
+
+if __name__ == "__main__":
+    unittest.main()
