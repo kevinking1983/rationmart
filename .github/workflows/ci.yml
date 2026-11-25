@@ -265,6 +265,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/english-only.sql
       - name: The AI features follow the current AI plan (0097; local only, qwen3.5:4b for text, all Off)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/ai-plan.sql
+      - name: Batches on the backup default lists and no photo, no active list (0103)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/default-list-batches.sql
 
   e2e:
     name: End-to-end on the open-source stack

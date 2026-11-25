@@ -233,6 +233,9 @@ function AddNewItem({ store, mode, keepsStock, tree, onSaved }: { store: Listing
       const id = await admin.addProductAt(storeId, item, place);
       // The optional photos, in order (the first is the main one).
       if (photos.length) await browse.admin.setPhotos(id, photos);
+      // No photo, no active list: "Everywhere" waits on the backup lists until its photo is saved,
+      // then joins the active lists.
+      if (place.placement === "everywhere" && photos.length) for (const list of place.lists) await defaultLists.moveBackProducts(list, [id]);
       return id;
     },
     onSuccess: () => {
@@ -242,7 +245,9 @@ function AddNewItem({ store, mode, keepsStock, tree, onSaved }: { store: Listing
         mode === "shop"
           ? `${name} is now on sale in your shop.`
           : placement === "everywhere"
-            ? `${name} is in the RATION catalogue and on the ${[...lists].map((l) => (l === "dark_store" ? "10-minute" : "2-day")).join(" and ")} default list: every store following it has it, waiting for its first stock. It ${here}.`
+            ? photos.length
+              ? `${name} is in the RATION catalogue and on the ${[...lists].map((l) => (l === "dark_store" ? "10-minute" : "2-day")).join(" and ")} default list: every store following it has it, waiting for its first stock. It ${here}.`
+              : `${name} is in the RATION catalogue. With no photo it cannot go on an active default list, so it waits on the ${[...lists].map((l) => (l === "dark_store" ? "10-minute" : "2-day")).join(" and ")} backup list: add a photo on the Products page, then move it back to active on the Default lists page. It ${here}.`
             : placement === "stores"
               ? `${name} is in the RATION catalogue, at this store and ${picked.size} other${picked.size === 1 ? "" : "s"} (waiting for their first stock). It ${here}.`
               : `${name} is in the RATION catalogue and at this store only. It ${here}.`,
@@ -299,7 +304,7 @@ function AddNewItem({ store, mode, keepsStock, tree, onSaved }: { store: Listing
                 ))}
               </div>
             ) : null}
-            {radio("everywhere", "Everywhere", "Adds it to the default list, offered at RATION's price. Every store following that list gets it; customised stores see it as a new change to review.")}
+            {radio("everywhere", "Everywhere", "Adds it to the default list, offered at RATION's price. Every store following that list gets it; customised stores see it as a new change to review. It needs a photo: without one it waits on the backup list.")}
             {placement === "everywhere" ? (
               <div className="ml-6 flex flex-wrap gap-4">
                 {(["dark_store", "godown"] as const).map((k) => (

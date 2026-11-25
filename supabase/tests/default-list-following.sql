@@ -23,6 +23,9 @@ begin
   if v_admin is null or v_staff is null or v_rc01 is null then raise exception 'test people missing (run after smoke.sql)'; end if;
   if (select count(*) from public.active_default_list('dark_store') where listed) < 10 then raise exception 'the 10-minute list should be filled (hold-list.sql)'; end if;
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  -- (0103: no photo, no active list. The products without one leave the list first, as the owner's
+  -- "Park products without a photo" does.)
+  perform public.default_list_park_without_photos('dark_store');
   select product_id into a from public.active_default_list('dark_store') where listed order by product_id limit 1;
   select product_id into b from public.active_default_list('dark_store') where listed order by product_id limit 1 offset 1;
   select product_id into c from public.active_default_list('dark_store') where listed order by product_id limit 1 offset 2;
@@ -30,6 +33,7 @@ begin
   select product_id into e from public.active_default_list('dark_store') where listed order by product_id limit 1 offset 4;
   select p.id into off from public.products p where p.owner_store_id is null and p.is_active
      and not exists (select 1 from public.default_list_items x where x.section = 'dark_store' and x.slot = 'active' and x.product_id = p.id)
+     and core.has_photo(p.images)
    order by p.id limit 1;
 
   -- 1. New dark stores start from the list: every list product, none offered until stock comes in.
@@ -104,7 +108,8 @@ begin
   -- Copying a list onto itself (save to backup, restore) changes nothing, so nothing is logged.
   select max(id) into v_changes from public.default_list_changes;
   perform public.admin_replace_default_list('dark_store', 'backup', 'list', null, 'dark_store', 'active');
-  perform public.admin_replace_default_list('dark_store', 'active', 'list', null, 'dark_store', 'backup');
+  -- (0103: the copy is a new batch on the backup list; restoring restores that one batch)
+  perform public.admin_restore_default_list_batch('dark_store', (select max(number) from public.default_list_batches where section = 'dark_store'));
   if exists (select 1 from public.default_list_changes where id > v_changes) then raise exception 'a copy with no differences logged changes'; end if;
 
   -- 4. Becoming customised: a different store price (or offering / stopping) at the store.
@@ -167,6 +172,9 @@ begin
   select c.id into v_sub from public.categories c where c.owner_store_id is null and c.parent_id is not null
      and not exists (select 1 from public.categories x where x.parent_id = c.id) order by c.id limit 1;
   p1 := public.admin_add_product(s1, 'Follow Test Everywhere', '1 kg', v_sub, 10000, 9000, 0, 5, null, 'everywhere');
+  -- (0103: no photo, no active list. As the Console does: the photo is saved, then it moves back.)
+  update public.products set images = array['https://example.com/follow-test.jpg'] where id = p1;
+  perform public.default_list_unpark(d.section, d.batch, array[p1]) from public.default_list_items d where d.product_id = p1 and d.slot = 'backup';
   if not exists (select 1 from public.default_list_items where section = 'dark_store' and slot = 'active' and product_id = p1 and listed)
      or exists (select 1 from public.default_list_items where section = 'godown' and product_id = p1) then
     raise exception 'everywhere should put it on this store''s section list only (by default)';
@@ -178,6 +186,8 @@ begin
   end if;
   if not (public.location_following(s1)->>'follows')::boolean then raise exception 'everywhere should not customise this store'; end if;
   p2 := public.admin_add_product(s1, 'Follow Test Both Lists', '1 kg', v_sub, 10000, 9000, 0, 0, null, 'everywhere', null, array['dark_store', 'godown']);
+  update public.products set images = array['https://example.com/follow-test-2.jpg'] where id = p2;
+  perform public.default_list_unpark(d.section, d.batch, array[p2]) from public.default_list_items d where d.product_id = p2 and d.slot = 'backup';
   if (select not waiting_for_stock from public.inventory where store_id = g1 and product_id = p2) then raise exception 'everywhere on both lists should reach following godowns'; end if;
   begin
     perform public.admin_add_product(s1, 'Follow Test Shops', '1 kg', v_sub, 10000, 9000, 0, 0, null, 'everywhere', null, array['retailer']);
