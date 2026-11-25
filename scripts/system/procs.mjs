@@ -80,9 +80,13 @@ const childEnv = (env = {}) => {
   return out;
 };
 
-/** Runs a command and returns what spawnSync returns ({ status, stdout, stderr, error }). */
-export const runStatus = (cmd, args = [], { quiet = false, cwd = process.cwd(), env, input } = {}) => {
-  const stdin = input === undefined ? (quiet ? "ignore" : "inherit") : "pipe";
+/**
+ * Runs a command and returns what spawnSync returns ({ status, stdout, stderr, error }). `noInput`
+ * keeps the keyboard from it while its output is still shown (a command that must never stop to
+ * ask anything, such as a build).
+ */
+export const runStatus = (cmd, args = [], { quiet = false, cwd = process.cwd(), env, input, noInput = false } = {}) => {
+  const stdin = input === undefined ? (quiet || noInput ? "ignore" : "inherit") : "pipe";
   const options = {
     cwd,
     input,

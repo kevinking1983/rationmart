@@ -78,7 +78,7 @@ test("a build records the address it was made for; nothing is built again while 
   const bin = tmpDir();
   const calls = path.join(bin, "calls.log");
   // npm run build -w <workspace>: records the call and makes the build folder Next.js would make.
-  fs.writeFileSync(path.join(bin, "npm"), `#!/bin/sh\necho "$@ $NEXT_PUBLIC_SUPABASE_URL" >> "${calls}"\ncase "$4" in @ration/web) mkdir -p apps/web/$NEXT_DIST_DIR ;; @ration/admin) mkdir -p apps/admin/$NEXT_DIST_DIR ;; esac\n`);
+  fs.writeFileSync(path.join(bin, "npm"), `#!/bin/sh\necho "$@ $NEXT_PUBLIC_SUPABASE_URL" >> "${calls}"\ncase "$4" in @ration/web) app=web ;; @ration/admin) app=admin ;; esac\nmkdir -p apps/$app/$NEXT_DIST_DIR\necho "build-$$" > apps/$app/$NEXT_DIST_DIR/BUILD_ID\n`);
   fs.chmodSync(path.join(bin, "npm"), 0o755);
   const before = process.env.PATH;
   process.env.PATH = `${bin}${path.delimiter}${before}`;
@@ -92,6 +92,27 @@ test("a build records the address it was made for; nothing is built again while 
     assert.deepEqual(staleTargets(sys, st), []);
     buildApps(sys, st);
     assert.equal(fs.readFileSync(calls, "utf8").trim().split("\n").length, 2, "nothing built again");
+  } finally {
+    process.env.PATH = before;
+  }
+});
+
+test("a build that ends without a build (Next.js's upgrade menu answered) is a failed build; builds never get the keyboard", { skip: isWindows && "the fake npm is a shell script" }, () => {
+  const bin = tmpDir();
+  const calls = path.join(bin, "calls.log");
+  // Exits 0 having made the folder but no BUILD_ID; records whether it could read the keyboard.
+  fs.writeFileSync(path.join(bin, "npm"), `#!/bin/sh\nif [ -t 0 ]; then echo "keyboard" >> "${calls}"; else echo "no keyboard" >> "${calls}"; fi\ncase "$4" in @ration/web) mkdir -p apps/web/$NEXT_DIST_DIR ;; @ration/admin) mkdir -p apps/admin/$NEXT_DIST_DIR ;; esac\n`);
+  fs.chmodSync(path.join(bin, "npm"), 0o755);
+  const before = process.env.PATH;
+  process.env.PATH = `${bin}${path.delimiter}${before}`;
+  try {
+    const p = fakeProfile();
+    const urls = funnelUrls("ration-prod.tail1234.ts.net");
+    const sys = { profile: p, settings: {}, features: features({}), urls: () => urls };
+    assert.throws(() => buildApps(sys, st), /ended without a build in .*apps.web.* \(no BUILD_ID\)/);
+    assert.deepEqual(fs.readFileSync(calls, "utf8").trim().split("\n"), ["no keyboard"]);
+    assert.equal(builtUrls(p), null, "nothing recorded as built");
+    assert.deepEqual(staleTargets(sys, st).map((t) => t.key), ["web", "console"], "the next start builds both again");
   } finally {
     process.env.PATH = before;
   }

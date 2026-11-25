@@ -217,11 +217,19 @@ export const buildApps = (sys, st, force = false, only = null) => {
   const env = appEnv(sys, st);
   const head = codeHead(profile);
   const done = [];
+  // Next.js 16.4 stops a build that runs in a window someone can type in to ask about upgrading it,
+  // and answering ends the build early with no build made yet "succeeded" (the test system's Business
+  // Console could not start, 25 Nov 2026). So a build never gets the keyboard, and a build that left
+  // no build behind is a failed build.
+  const build = (target) => {
+    run("npm", ["run", "build", "-w", target.workspace], { cwd: profile.root, env: targetEnv(sys, st, target), noInput: true });
+    if (!buildId(profile, target)) throw new Error(`npm run build -w ${target.workspace} ended without a build in ${path.join(target.dir, target.distDir)} (no BUILD_ID)`);
+  };
   for (const t of stale) {
     clearOtherTypes(profile, t);
     let made = t;
     try {
-      run("npm", ["run", "build", "-w", t.workspace], { cwd: profile.root, env: targetEnv(sys, st, t) });
+      build(t);
     } catch (e) {
       if (!t.extension) throw e;
       // Not recorded: the next start tries again.
@@ -231,7 +239,7 @@ export const buildApps = (sys, st, force = false, only = null) => {
       if (t.separate) continue;
       made = { ...t, extension: null };
       say(`Building the ${t.label} again, without the console extension`);
-      run("npm", ["run", "build", "-w", t.workspace], { cwd: profile.root, env: targetEnv(sys, st, made) });
+      build(made);
     }
     built[t.key] = targetPrint(sys, st, made, head); // a later start rebuilds only what did not finish
     built.ids = { ...built.ids, [t.key]: buildId(profile, t) };
