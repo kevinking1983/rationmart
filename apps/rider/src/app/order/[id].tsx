@@ -173,7 +173,7 @@ export default function RiderOrderScreen() {
   // A failed background refresh keeps showing the order already loaded.
   if (!o) {
     return (
-      <Screen padded={false} edges={["top", "bottom"]}>
+      <Screen padded={false} edges={["top", "bottom"]} keyboard>
         <View style={styles.header}>{backButton}</View>
         <View style={styles.state}>
           {order.isLoading ? (
@@ -213,7 +213,7 @@ export default function RiderOrderScreen() {
   const slot = o.channel === "two_day" && o.slot_start && o.slot_end ? formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end }) : null;
 
   return (
-    <Screen padded={false} edges={["top", "bottom"]}>
+    <Screen padded={false} edges={["top", "bottom"]} keyboard>
       <View style={styles.header}>
         {backButton}
         <Typography variant="heading" accessibilityRole="header">Order #{o.order_number}</Typography>

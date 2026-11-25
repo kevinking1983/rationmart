@@ -135,7 +135,7 @@ export default function ListToCartScreen() {
   const chosen = choices.filter((c) => c.productId).length;
 
   return (
-    <Screen padded={false} edges={["top", "bottom"]}>
+    <Screen padded={false} edges={["top", "bottom"]} keyboard>
       <View style={styles.header}>
         <Pressable onPress={() => goBack()} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />

@@ -508,7 +508,7 @@ export default function AssistantScreen() {
 
   if (!voiceOn) {
     return (
-      <Screen edges={["top", "bottom"]}>
+      <Screen edges={["top", "bottom"]} keyboard>
         <Typography variant="heading">The assistant is not available</Typography>
         <Typography tone="muted">Search for items or paste your list instead.</Typography>
         <Button title="Search" onPress={() => router.replace("/search")} />
@@ -518,7 +518,7 @@ export default function AssistantScreen() {
   }
 
   return (
-    <Screen padded={false} edges={["top", "bottom"]}>
+    <Screen padded={false} edges={["top", "bottom"]} keyboard>
       <View style={styles.header}>
         <Pressable onPress={() => goBack()} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />

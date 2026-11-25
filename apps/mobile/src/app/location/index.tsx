@@ -116,7 +116,7 @@ export default function LocationScreen() {
   const locating = busy === "gps" || status === "resolving";
 
   return (
-    <Screen edges={["top", "bottom"]} padded={false}>
+    <Screen edges={["top", "bottom"]} padded={false} keyboard>
       <View style={styles.header}>
         <Pressable onPress={close} hitSlop={14} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Close">
           <Ionicons name="close" size={26} color={colors.text} />

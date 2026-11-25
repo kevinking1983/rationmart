@@ -169,7 +169,7 @@ export default function SearchScreen() {
   }, []);
 
   return (
-    <Screen padded={false} edges={["top"]}>
+    <Screen padded={false} edges={["top"]} keyboard>
       <View style={styles.header}>
         <Pressable onPress={() => goBack()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />
