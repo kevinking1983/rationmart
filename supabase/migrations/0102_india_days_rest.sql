@@ -92,7 +92,10 @@ returns jsonb language sql stable security definer set search_path = public as $
   from public.products p
   left join public.product_groups g on g.id = p.group_id
   left join public.stores s on s.id = p_store_id
-  where p.id = p_product_id and p.is_active and not p.is_basin;
+  where p.id = p_product_id and p.is_active and not p.is_basin
+    -- A B2B shop's items only after login and a GSTIN (0099; kept when this India-day version replaced it).
+    and (p_store_id is null or public.can_see_store(p_store_id))
+    and (p.owner_store_id is null or public.can_see_store(p.owner_store_id));
 $$;
 
 
