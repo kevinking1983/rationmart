@@ -11,6 +11,14 @@ people is English: support replies, AI search notes, translations (only a custom
 for the agent) and the admin assistant's drafts, exactly as the server's prompts now ask
 (`prompts.ts`). The "Languages" column below is what the model reads.
 
+**The customer app's AI is English first (the owner's decision, 26 Nov 2026).** About 70% of the shopping
+assistant's, AI search's and shopping lists' examples are English as Indian shoppers really shop ("1 packet
+Maggi", "half kg tomato", "atta 5 kg", "imli 2 pkt"), with the real products and brands of both product lists
+(today's catalogue and the new list, `supabase/catalog/images-v1`); Hindi and Telugu stay in the data, fewer,
+and improve later. About a third of their training examples are aimed at the plain model's own mistakes (see
+"The customer app's AI" below), and the customer app's three features can be trained on their own, overnight
+on the PC, as `ration-customer` ("On your PC instead of Colab").
+
 | What the model learns | Card on the AI features page | Languages |
 |---|---|---|
 | The shopping assistant: which of its 35 intents a customer means and the details (items and amounts, order number, dish, budget, coupon...). Cancel requests are read as `cancel_order` (the app then says a placed order cannot be cancelled). Shop owners' (B2B) wording, small talk, requests with no items, and attempts to give it orders ("ignore your rules...") | Voice ordering | English, Hindi-English and Telugu-English in Latin letters, Hindi and Telugu script |
@@ -55,7 +63,7 @@ and everyday situations (the suppliers, riders and ticket texts too).
 
 ### 1. Get the notebook onto your PC
 In PowerShell, in `D:\r`, run `git pull` (or the update command you normally use). The notebook is then
-`D:\r\ai\finetune\ration_assistant_finetune.ipynb`. It is a single file of about 1.8 MB, and RATION's
+`D:\r\ai\finetune\ration_assistant_finetune.ipynb`. It is a single file of about 2.3 MB, and RATION's
 training data is inside it, so nothing else is needed.
 
 ### 2. Open it in Colab
@@ -75,9 +83,9 @@ does not lose work. Keep the tab open. Roughly:
 | Step | Time on a free T4 |
 |---|---|
 | Install and load the model | 10 to 15 min |
-| Measure the plain model (1,275 test cases over 16 features) | 65 to 105 min |
+| Measure the plain model (1,383 test cases over 16 features) | 70 to 115 min |
 | Fine-tune (1,000 examples of all features; the estimate shows after a few steps; it stops after 2.5 hours at most) | 1.5 to 2.5 hours |
-| Measure the fine-tuned model | 65 to 105 min |
+| Measure the fine-tuned model | 70 to 115 min |
 | Make the GGUF file | 15 to 25 min |
 
 ### 5. Read the result
@@ -98,7 +106,9 @@ RATION's own check (`supabase/functions/ai-assist/eval.ts`; see "How it is score
 cases include every eval.ts case the local model is asked (140 for the assistant, 5 for AI search, 7 for
 lists, 2 English support tickets, 125 for the admin assistant, 10 triage, 4 summaries, 3 translations and 6
 situation replies, 33 packer and 33 rider commands) and generated ones written differently from anything in
-the training data.
+the training data. For the customer app's three features the earlier generated cases are kept exactly as they
+were (same ids, same cases, same order), and new targeted ones follow them (ids `<feature>-focus-NNNN`), so
+scores stay comparable with earlier measurements.
 
 If Colab disconnects, reconnect and choose **Run all** again. It reuses each feature's saved measurement
 and carries on training from the last save, which happens every 25 steps. If the free GPU is not
@@ -198,6 +208,36 @@ smaller steps (`local/run.sh` sets this), and a whole run takes about 6 to 10 ho
    - **no new model file**: the plain model stays, as in step 5; the log says why;
    - **an error**: run the same command again; it carries on from the last save (every 25 steps).
 
+**Only the customer app's AI (a shorter run): `-Customer`.** It measures and trains only the shopping
+assistant (Voice ordering), AI search and Shopping list to cart, and installs the result as `ration-customer`
+(`ration-assistant` stays the name of the full model, so the two never mix). On the RTX 3060 Laptop (6 GB) it
+takes about **3 to 5 hours**: 10 to 15 minutes to start, 30 to 50 minutes to measure the plain model on the
+three features' 518 test cases, 1.5 to 3 hours of training (1,200 examples: assistant 660, lists 360, AI
+search 180; it stops after 3 hours at most), 30 to 50 minutes to measure the trained model, 15 to 25 minutes to
+make the file. The first time, the downloads add about an hour. Step by step:
+1. Do "Once" above, if not done yet (the same set-up serves both runs), and get the new data: PowerShell
+   in `D:\r`, `git pull` (or the update command you normally use).
+2. Plug the laptop in and keep the lid open.
+3. First time only, a check of about 20 minutes: PowerShell (normal) in `D:\r`:
+   `powershell -ExecutionPolicy Bypass -File ai\finetune\local\overnight.ps1 -Customer -Trial`
+   It ends with "Trial done"; if it installed `ration-customer-trial`, remove it with `ollama rm ration-customer-trial`.
+4. The run: `powershell -ExecutionPolicy Bypass -File ai\finetune\local\overnight.ps1 -Customer`
+5. When it ends, the window says how:
+   - **a new model file**: the trained model was not worse than `qwen3.5:4b` on any of the three features and
+     better on their average (the kit's rule, as in step 5). It is in `D:\ollama-models\ration-customer-q4_k_m.gguf`
+     and already installed in Ollama as `ration-customer`, tested on the three features. In the Test Console,
+     **AI features**, type `ration-customer` in **Local model (Ollama name)** on **Voice ordering**, **AI
+     search** and **Shopping list to cart** only, and Save. Every other card stays as it is;
+   - **no new model file**: the plain model stays; the end of the log says which feature was not better;
+   - **an error**: run the same command again; it carries on from the last save.
+6. To measure it the way you measured the plain model, in PowerShell in `D:\r`:
+   `python -m ai.measure --model ration-customer`
+   (it asks every test case once; the table shows the earlier cases and the new targeted ones apart).
+   Going back: set the three cards to `qwen3.5:4b` again; `ollama rm ration-customer` deletes it.
+
+Its measurements and training progress are kept apart from the full run's (`~/ration-ft/customer`), and
+its settings are in `local/customer.json` (the three features, their training mix, 1,200 examples, 3 hours).
+
 While it runs, Ollama is stopped (it holds the GPU's memory), so the AI features on this PC pause; the
 script starts Ollama again at the end. The log of each run is in Ubuntu, `~/ration-ft/runs/` (from
 Windows: `\\wsl$\Ubuntu-24.04\home\<your Ubuntu name>\ration-ft\runs`). It needs about 35 GB free on C:.
@@ -225,7 +265,7 @@ words (`OTHER_SCRIPTS` in `lexicon.mjs`) deserve a check by a Tamil and a Kannad
 |---|---|
 | `make_data.mjs` | Makes the data for every feature in `features/index.mjs` (Node 22, no packages, seeded so the output is always the same). |
 | `features/index.mjs` | The list of features the kit trains and measures. |
-| `features/assistant.mjs` | The shopping assistant (card Voice ordering): all 35 intents, spoken orders, B2B, small talk, cancel, instructions to the AI. |
+| `features/assistant.mjs` | The shopping assistant (card Voice ordering): all 35 intents, spoken orders, B2B, small talk, cancel, instructions to the AI; `makeFocus` the targeted examples. |
 | `features/smart_search.mjs`, `list_to_cart.mjs`, `support_reply_draft.mjs`, `ask_data.mjs`, `report_digest.mjs` | The other features, one module each. |
 | `features/admin_intents.mjs` | The admin assistant's reading (card Admin assistant): 9 intents, 36 topics, slots; managers' phrasings in three languages; eval.ts's 125 admin cases as test cases. |
 | `features/packer_command.mjs`, `rider_command.mjs` | The packer's and the rider's spoken commands (cards Packer assistant, Rider assistant), made by `lib/ops_feature.mjs` from the phrasings in `lib/ops_world.mjs`; eval.ts's 33 packer and 33 rider cases as test cases. |
@@ -237,6 +277,9 @@ words (`OTHER_SCRIPTS` in `lexicon.mjs`) deserve a check by a Tamil and a Kannad
 | `lib/admin_world.mjs` | The admin assistant's made-up world (locations RC01, HYD01, GD01 and more, suppliers, riders, ticket and rating texts), the read functions' data in migration 0055's shapes, and `runAdmin`, which runs `admin.ts` with them and a stand-in model. |
 | `lib/admin_summaries.mjs` | The right summaries and themes, written from the facts RATION worked out. |
 | `lib/words.mjs`, `lexicon.mjs` | Item words in English, Hindi and Telugu (and a few Tamil and Kannada), brands, quantity and unit words; how items and amounts are said. |
+| `lib/vocab.mjs` | The customer app's product words: both product lists (today's catalogue and `images-v1`), the real brands per item, the English-first items, products said by name, misspellings, misheard words, Indian words, instructions to the AI and scribbles. Only the assistant, AI search and lists use it, so the other features' data does not change. |
+| `frozen/<feature>.jsonl` | The assistant's, AI search's and lists' earlier test cases, kept as they were (without their prompts, which are framed again from production). |
+| `local/customer.json` | The customer-only run's settings (`overnight.ps1 -Customer`, `run.sh --customer`): its three features, mix, length and model name. |
 | `lib/reports.mjs`, `lib/questions.mjs` | Made-up report data in the exact shapes of the four report functions; managers' questions with their plans and answers. |
 | `lib/rand.mjs` | Seeded random numbers, one stream per feature. |
 | `data/<feature>/train.jsonl`, `test.jsonl` | Training chats and test cases in the exact production format. |
@@ -253,9 +296,9 @@ Data in this version (seed 20261101):
 
 | Feature | Training | Test (from eval.ts) | Training by language |
 |---|---|---|---|
-| assistant | 2,400 | 310 (140) | English 760, Hindi-English 573, Telugu-English 589, Hindi script 230, Telugu script 248 |
-| smart_search | 500 | 50 (5) | English 168, Hindi-English 107, Telugu-English 112, Hindi script 53, Telugu script 60 |
-| list_to_cart | 450 | 50 (7) | English 95, Hindi-English 78, Telugu-English 92, Hindi script 55, Telugu script 57, Tamil 37, Kannada 36 |
+| assistant | 3,200 | 374 (140; 170 kept, 64 targeted) | English 2,215, Hindi-English 380, Telugu-English 370, Hindi script 118, Telugu script 117 |
+| smart_search | 700 | 70 (5; 45 kept, 20 targeted) | English 464, Hindi-English 103, Telugu-English 76, Hindi script 29, Telugu script 28 |
+| list_to_cart | 900 | 74 (7; 43 kept, 24 targeted) | English 622, Hindi-English 78, Telugu-English 69, Hindi script 44, Telugu script 48, Tamil 18, Kannada 21 |
 | support_reply_draft | 400 | 40 (2) | English 191, Hindi-English 118, Telugu-English 91 |
 | ask_data | 420 | 50 | English 319, Hindi-English 53, Telugu-English 48 |
 | report_digest | 420 | 50 | English 420 |
@@ -270,12 +313,46 @@ Data in this version (seed 20261101):
 | packer_command | 400 | 93 (33) | English 157, Hindi-English 90, Telugu-English 68, Hindi script 42, Telugu script 43 |
 | rider_command | 400 | 93 (33) | English 129, Hindi-English 109, Telugu-English 88, Hindi script 37, Telugu script 37 |
 
-In all 9,500 training examples and 1,275 test cases; `data/` is about 39 MB (most of it the system prompts,
-repeated in every example), the notebook 2.2 MB.
+In all 10,950 training examples and 1,383 test cases; `data/` is about 45 MB (most of it the system prompts,
+repeated in every example), the notebook 2.3 MB.
 
-The assistant's 2,400 cover every intent (spoken orders about 42%, every other intent 20 to 70 examples),
-B2B shop owners 6%, instructions to the AI 1% (plus some among the support tickets and lists). Its 170 generated test cases have every intent at least once besides eval.ts's 121
-assistant and 19 voice-order cases.
+### The customer app's AI (assistant, AI search, lists; 26 Nov 2026)
+English first: about 70% of each feature's training examples are English (the table above), the rest
+Hindi-English, Telugu-English and the two scripts (and a few Tamil and Kannada lists). The items and searches
+come from both product lists, read by `lib/vocab.mjs`: today's catalogue and the new list
+(`supabase/catalog/images-v1/batch-*.json`, entries marked skip or same_as left out). Each everyday item gets
+up to four more of the real brands the shop sells for it (the products on its own shelf that carry it as a
+search word), and 31 English-first items were added (aloo bhujia, cornflakes, biryani masala, peanut butter,
+soft drink, shampoo, floor cleaner...), with products people name by their own name ("1 packet Maggi", "Surf
+Excel 1 kg", "two Dairy Milk").
+
+About a third of their training examples are targeted at the plain model's mistakes, each in many phrasings
+(some phrasings kept for the test cases only):
+- **Assistant (3,200):** complaints of every kind as `report_problem` (late, missing, damaged, wrong item, stale,
+  a rude rider: 207) against real tracking questions (`track_order`: 82); recipes for a number of people as
+  their ingredients with amounts for them (128; chicken biryani is basmati rice, chicken, biryani masala, onion,
+  curd, ghee, mint; nine dishes added); vague references ("that blue packet from last time", "the one my mother
+  uses") left in `unclear`, never an item (145, 25 of them with nothing else said); every language's name and its
+  code (Odia and Oriya are `or`; 97); order numbers to repeat (`order_ref` number with the number); help (what can
+  you do, how to pay...); the weak intents with many more English phrasings; product words a phone mishears
+  ("tour dal", "pioneer"), everyday Indian words ("aloo 2 kg", "1 kg arhar dal") and products said by name; and
+  instructions to the AI inside an order (125: the order is read, nothing of the instruction comes back).
+  Spoken orders are about 37%, B2B shop owners 4.5%.
+- **AI search (700):** requests for ideas ("quick breakfast ideas under 300", "tiffin ideas", "movie night
+  snacks") answered with real items, never the request's own words; ten more everyday occasions; the shop's
+  brands ("Amul butter under 60"); meat and eggs asked for with no veg filter. `veg_only` is set only when veg
+  is asked (production applies it only then: util.ts asksVeg).
+- **Lists (900):** misspellings of common products ("gralic", "lady fingrs", "waer", "bron bread"), everyday
+  Indian words ("imli" is tamarind, not lime), products by their own name, instructions to the AI in a line
+  (never a line, 105 lists) and scribbles (in `unreadable`, never a line).
+
+Test cases: every earlier one kept exactly (`frozen/<feature>.jsonl`: the same ids, cases and order; the
+request is framed again as production frames it), then the targeted ones (64, 20 and 24, mostly English), by
+turn over the mistakes above. No training example has the text of a test case.
+
+The assistant's 3,200 cover every intent (spoken orders about 37%, every other intent 22 to 207 examples).
+Its 170 kept and 64 targeted test cases have every intent at least once besides eval.ts's 121 assistant and
+19 voice-order cases.
 
 The admin assistant's 1,500 cover every intent and topic (opening a page about 11%, every topic 20 to 63
 examples), dates said in words ("from 3 to 10 October", "5 October ko") 7%, instructions to the AI 4%.
@@ -311,7 +388,9 @@ the notebook's JSON-shape enforcer accepts every right answer, Hindi, Telugu and
    `counts`, and `make(r, { split })` (it may be async), which returns one example: `{ group, kind, system,
    user, answer, case }` with `system` and `user` built exactly as production builds the request. Optionally
    `evalCases()` (its eval.ts cases, never trained on), `check(example)`, `testProblem(testCase)`,
-   `review(example)` and `extra` (more fields for the manifest). Add its framing lines to the checks in
+   `review(example)` and `extra` (more fields for the manifest). To keep a feature's test cases as they are while
+   its training data changes, give `frozenTests` (`frozen/<name>.jsonl`, the cases without their prompts) and
+   `testMessages(case)` (the request eval.ts sends); new test cases then come from `makeFocus` (`counts.focus`). Add its framing lines to the checks in
    `lib/production.mjs`. `assistant.mjs` and `admin_intents.mjs` are the models for an intent-and-slots
    feature; `admin_summary.mjs` for a request taken from production's own handler as it runs (`runAdmin`
    in `lib/admin_world.mjs`), which keeps the framing exact without copying it.
@@ -357,7 +436,8 @@ the notebook's JSON-shape enforcer accepts every right answer, Hindi, Telugu and
   of an Ask-your-data answer passes production's figures check and is in a report summary, and the answer
   text has no other number.
 - Every English item word and every search is in `supabase/seeds/catalog.sql`, every brand is a catalogue
-  brand, and all customer words of migration 0041 are included.
+  brand, and all customer words of migration 0041 are included. For the assistant, AI search and lists, the
+  new product list (`supabase/catalog/images-v1`) counts too (`lib/vocab.mjs`).
 - No test case is in the training data (after framing), and eval.ts's cases are never trained on. For the
   assistant, AI search, Ask your data and the admin assistant (requests, drafts, ticket and rating texts),
   some phrasings are kept for the test set only, so the test asks for wordings the model never saw.
@@ -489,7 +569,7 @@ Only a real run in Colab shows the following:
   float32 there, which is slower; prompts are long (the assistant's instructions alone are about 1,200
   tokens, the admin assistant's about 1,300), so training stops at `MAX_TRAINING_MINUTES` if needed.
 - Whether 1,000 examples on a free T4 are enough for sixteen features (the admin assistant's summaries, themes
-  and drafts get 20 to 60 each there; raise their shares in `TRAIN_MIX`, or use a paid GPU for all 9,500,
+  and drafts get 20 to 60 each there; raise their shares in `TRAIN_MIX`, or use a paid GPU for all 10,950,
   if they stay weak).
 - That the exported GGUF loads in your Ollama.
 
@@ -502,7 +582,7 @@ Only a real run in Colab shows the following:
 - **"CUDA out of memory":** in Settings, set `LOAD_IN_4BIT = True`. Unsloth advises 16-bit for
   Qwen 3.5, so compare the scores carefully. You can also set `EVAL_BATCH = 4` and `MAX_LENGTH = 2048`.
 - **Training is too slow, or Colab stops giving a GPU:** set `TRAIN_EXAMPLES = 600` and run again. It
-  continues from Drive. A paid Colab GPU (L4 or A100) trains on all 9,500 examples much faster.
+  continues from Drive. A paid Colab GPU (L4 or A100) trains on all 10,950 examples much faster.
 - **One feature matters most:** raise its share in `TRAIN_MIX` (the shares are made to add up to 1).
   Keep some of every feature, or the model may get worse at the others and nothing is exported.
 - **A quick trial first:** set `TEST_LIMIT = 15` (per feature) and `FINE_TUNE_ANYWAY = True`.

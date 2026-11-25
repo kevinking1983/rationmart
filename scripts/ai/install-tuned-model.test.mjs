@@ -6,7 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { cardsOf, checkAdminTestAnswer, checkTestAnswer, MODELFILE_HEADER, ollamaUrl, parseModelfile, rewriteModelfile, SCHEMA_OF, testRequests } from "./install-tuned-model.mjs";
+import { cardsOf, checkAdminTestAnswer, checkTestAnswer, MODELFILE_HEADER, ollamaUrl, onlyFeatures, parseModelfile, rewriteModelfile, SCHEMA_OF, testRequests } from "./install-tuned-model.mjs";
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../ai/finetune/data");
 
@@ -147,6 +147,16 @@ test("the admin assistant's test answer is checked like eval.ts (intent, page, l
   const slots = { page: "failed_deliveries", location: "hyd 01", period: "today", from: null, to: null, product: null, supplier: null, order_number: null, ticket_number: null, po_number: null, days: null, percent: null, budget_rupees: null, language: null, details: null };
   assert.deepEqual(checkAdminTestAnswer({ intent: "navigate", topic: null, slots, unclear: [] }), []);
   assert.deepEqual(checkAdminTestAnswer({ intent: "ask_data", topic: "failed_deliveries", slots: { ...slots, period: null }, unclear: [] }), ["intent ask_data, expected navigate", "period null, expected today"]);
+});
+
+test("a model trained on some features only is tested and listed for those (the customer-only run)", () => {
+  const manifest = JSON.parse(readFileSync(path.join(KIT, "manifest.json"), "utf8"));
+  const tests = (f) => readFileSync(path.join(KIT, f, "test.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  const customer = onlyFeatures(manifest, ["assistant", "smart_search", "list_to_cart"]);
+  assert.deepEqual(testRequests(customer, tests).map((r) => r.feature), ["assistant", "smart_search", "list_to_cart"]);
+  assert.deepEqual(cardsOf(customer), ["Voice ordering", "AI search", "Shopping list to cart"]);
+  assert.equal(onlyFeatures(manifest, null), manifest, "no --features: every feature");
+  assert.throws(() => onlyFeatures(manifest, ["assistant", "no_such"]), /no feature no_such/);
 });
 
 test("a feature added to the kit is tested too (made-up manifest)", () => {

@@ -16,11 +16,17 @@ the feature's real prompt with its JSON answer shape, temperature 0, scored by a
 a stopped run (Ctrl+C, the laptop asleep) carries on where it stopped when run again; --fresh starts
 over. The same file lists every case the model got wrong (what was said, what it answered, why it
 failed), the material for the next round of training examples.
+
+Results are kept by test case id, so new test cases (the targeted ones added on 26 Nov 2026, ids
+<feature>-focus-NNNN) are the only ones asked when the data grows; a case whose request changed (another
+prompt, another text) is asked again. The table then also shows the earlier cases apart, comparable with
+earlier measurements, and the new targeted ones.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -56,6 +62,23 @@ def cases_for(job: str, limit: int | None) -> list[dict]:
     return rows[:limit] if limit else rows
 
 
+def case_key(case: dict) -> str:
+    """What the model is asked for a case (its system prompt and request), so a changed case is asked again."""
+    return hashlib.sha256(json.dumps(case["messages"][:2], ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+
+def keep_results(state: dict, model: str, seed) -> dict:
+    """The saved results to carry on from. A result is kept by its case id: another model starts over; a result saved
+    with its case's key is checked against the case later (case_key); one saved before keys were kept is trusted only
+    while the data's seed is the same (as before)."""
+    if state.get("model") != model:
+        return {}
+    if state.get("data") != seed:
+        for js in state.get("jobs", {}).values():
+            js["results"] = [r for r in js.get("results", []) if r.get("key")]
+    return state
+
+
 def home() -> Path:
     return Path(os.environ.get("RATION_AI_HOME") or (Path.home() / "ration-ai"))
 
@@ -73,8 +96,7 @@ def run(model: str, jobs: list[str], limit: int | None, ollama, out: Path, fresh
         if j not in feats:
             raise SystemExit(f"unknown feature {j}: one of {', '.join(sorted(feats))}")
     state = {} if fresh or not out.exists() else json.loads(out.read_text(encoding="utf-8"))
-    if state.get("model") != model or state.get("data") != manifest.get("seed"):
-        state = {}
+    state = keep_results(state, model, manifest.get("seed"))
     state.update({"model": model, "data": manifest.get("seed")})
     state.setdefault("jobs", {})
 
@@ -88,6 +110,9 @@ def run(model: str, jobs: list[str], limit: int | None, ollama, out: Path, fresh
     for j in jobs:
         cases = cases_for(j, limit)
         js = state["jobs"].setdefault(j, {"results": [], "seconds": []})
+        keys = {c["id"]: case_key(c) for c in cases}
+        # A case asked before is not asked again, unless what it asks changed since.
+        js["results"] = [r for r in js["results"] if not r.get("key") or r["id"] not in keys or r["key"] == keys[r["id"]]]
         done = {r["id"] for r in js["results"]}
         todo = [c for c in cases if c["id"] not in done]
         schema = feats[j]["schema"]
@@ -96,7 +121,7 @@ def run(model: str, jobs: list[str], limit: int | None, ollama, out: Path, fresh
         for i, c in enumerate(todo, 1):
             a = ollama.chat(model, c["messages"][:2], schema, int(feats[j].get("max_tokens", 1200)))
             r = score.score_answer(c, a["content"], schema, a["cut_off"])
-            row = {"id": c["id"], "passed": bool(r["passed"])}
+            row = {"id": c["id"], "key": keys[c["id"]], "passed": bool(r["passed"])}
             if not r["passed"]:
                 row.update({"language": c["group"], "intent": c.get("intent"), "said": said(c), "problems": r["problems"][:5],
                             "answer": r["answer"] if r["answer"] is not None else (a["content"] or "")[:600]})
@@ -109,6 +134,7 @@ def run(model: str, jobs: list[str], limit: int | None, ollama, out: Path, fresh
         ids = {c["id"] for c in cases}
         results = [r for r in js["results"] if r["id"] in ids]
         s = score.summarize(cases, results)
+        s["parts"] = parts(score, cases, results)
         secs = [t for t in js["seconds"]]
         s["seconds_per_answer"] = round(sum(secs) / len(secs), 1) if secs else None
         summaries[j] = s
@@ -116,6 +142,17 @@ def run(model: str, jobs: list[str], limit: int | None, ollama, out: Path, fresh
     state["measured_at"] = time.strftime("%Y-%m-%d %H:%M")
     save()
     return summaries
+
+
+def parts(score, cases: list, results: list) -> dict:
+    """The earlier test cases (comparable with measurements before 26 Nov 2026) and the targeted ones added then, apart."""
+    out = {}
+    for name, pick in (("earlier", lambda c: c.get("source") != "focus"), ("targeted", lambda c: c.get("source") == "focus")):
+        sel = [c for c in cases if pick(c)]
+        if sel:
+            t = score.summarize(sel, results)
+            out[name] = {"percent": t["percent"], "passed": t["passed"], "total": t["total"]}
+    return out
 
 
 def rescore(model: str, jobs: list[str], out: Path) -> dict:
@@ -144,6 +181,7 @@ def rescore(model: str, jobs: list[str], out: Path) -> dict:
         ids = {r["id"] for r in js["results"]}
         cases = [c for c in by_id.values() if c["id"] in ids]
         s = score.summarize(cases, js["results"])
+        s["parts"] = parts(score, cases, js["results"])
         s["seconds_per_answer"] = round(sum(js["seconds"]) / len(js["seconds"]), 1) if js["seconds"] else None
         summaries[j] = s
     state["summary"] = summaries
@@ -157,6 +195,13 @@ def show(model: str, summaries: dict, out: Path) -> None:
     print()
     print(f"Model: {model}")
     score.print_table(summaries, labels=LABELS)
+    split = [(j, s["parts"]) for j, s in summaries.items() if len(s.get("parts") or {}) > 1]
+    if split:
+        print()
+        print("Earlier test cases (comparable with measurements before 26 Nov 2026) and the new targeted ones:")
+        for j, p in split:
+            e, t = p["earlier"], p["targeted"]
+            print(f"  {LABELS.get(j, j):38} earlier {e['percent']:5}% of {e['total']:3}   targeted {t['percent']:5}% of {t['total']:3}")
     if "assistant" in summaries:
         print()
         score.print_intents(summaries["assistant"])

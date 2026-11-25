@@ -1,0 +1,7 @@
+{
+  "ONLY_FEATURES": ["assistant", "smart_search", "list_to_cart"],
+  "TRAIN_MIX": {"assistant": 0.55, "smart_search": 0.15, "list_to_cart": 0.3},
+  "TRAIN_EXAMPLES": 1200,
+  "MAX_TRAINING_MINUTES": 180,
+  "OUTPUT_NAME": "ration-customer"
+}

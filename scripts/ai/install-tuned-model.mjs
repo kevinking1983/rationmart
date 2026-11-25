@@ -7,6 +7,9 @@
  *
  *   node scripts/ai/install-tuned-model.mjs <path to .gguf> [--name ration-assistant] [--base qwen3.5:4b] [--host http://127.0.0.1:11434]
  *   node scripts/ai/install-tuned-model.mjs --test-only [--name ration-assistant]     (only the test requests)
+ *   --features assistant,smart_search,list_to_cart   a model trained on some features only (the customer-only
+ *                                                    run, local/overnight.ps1 -Customer, installs ration-customer):
+ *                                                    only those are tested, and only their cards are listed
  *
  * What it does: runs `ollama show <base> --modelfile`, keeps its TEMPLATE, RENDERER, PARSER, SYSTEM,
  * PARAMETER and LICENSE lines (the prompt format and settings), replaces FROM with the .gguf file,
@@ -149,6 +152,14 @@ export const testRequests = (manifest, testCases) =>
     return { feature, card: f.card, label: f.label, system: c.messages[0].content, user: c.messages[1].content, schema: f.schema, maxTokens: f.max_tokens, id: c.id };
   });
 
+/** The manifest with only the features a model was trained on (--features: the customer-only model, ration-customer). */
+export const onlyFeatures = (manifest, only) => {
+  if (!only?.length) return manifest;
+  const unknown = only.filter((f) => !manifest.features[f]);
+  if (unknown.length) throw new Error(`the kit's data has no feature ${unknown.join(", ")} (it has ${Object.keys(manifest.features).join(", ")})`);
+  return { ...manifest, features: Object.fromEntries(only.map((f) => [f, manifest.features[f]])) };
+};
+
 /** The cards on the AI features page that should use the model (a feature may serve several: the admin assistant's summaries). */
 export const cardsOf = (manifest) => [...new Set(Object.values(manifest.features).flatMap((f) => f.cards ?? [f.card]))];
 
@@ -176,15 +187,18 @@ const stop = (msg) => {
 };
 
 const parseArgs = (argv) => {
-  const out = { file: null, name: "ration-assistant", base: "qwen3.5:4b", host: process.env.OLLAMA_HOST, testOnly: false };
+  const out = { file: null, name: "ration-assistant", base: "qwen3.5:4b", host: process.env.OLLAMA_HOST, testOnly: false, features: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--name" || a === "--base" || a === "--host") {
       if (!argv[i + 1]) stop(`${a} needs a value`);
       out[a.slice(2)] = argv[++i];
+    } else if (a === "--features") {
+      if (!argv[i + 1]) stop("--features needs a value, e.g. --features assistant,smart_search,list_to_cart");
+      out.features = argv[++i].split(",").map((x) => x.trim()).filter(Boolean);
     } else if (a === "--test-only") out.testOnly = true;
     else if (a === "--help" || a === "-h") {
-      console.log("Usage: node scripts/ai/install-tuned-model.mjs <path to .gguf> [--name ration-assistant] [--base qwen3.5:4b] [--host http://127.0.0.1:11434] [--test-only]");
+      console.log("Usage: node scripts/ai/install-tuned-model.mjs <path to .gguf> [--name ration-assistant] [--base qwen3.5:4b] [--host http://127.0.0.1:11434] [--features a,b,c] [--test-only]");
       process.exit(0);
     } else if (a.startsWith("--")) stop(`unknown option ${a}`);
     else if (out.file) stop(`give one .gguf file (got "${out.file}" and "${a}"); put the path in quotes if it has spaces`);
@@ -261,19 +275,19 @@ const ask = async (url, name, req) => {
 };
 
 /** One request per trained feature, like RATION's server sends it. Returns true when every answer is in RATION's format. */
-const testRequest = async (url, name) => {
+const testRequest = async (url, name, only = null) => {
   let prompts, util;
   try {
     prompts = await import(pathToFileURL(path.join(ROOT, "supabase/functions/ai-assist/prompts.ts")).href);
     util = await import(pathToFileURL(path.join(ROOT, "supabase/functions/ai-assist/util.ts")).href);
   } catch (e) {
     console.log(`\nThe test requests need Node 22.18 or newer (this is ${process.version}): ${e.message}`);
-    console.log(`Run the test again with: node --experimental-strip-types scripts/ai/install-tuned-model.mjs --test-only --name ${name}`);
+    console.log(`Run the test again with: node --experimental-strip-types scripts/ai/install-tuned-model.mjs --test-only --name ${name}${only?.length ? ` --features ${only.join(",")}` : ""}`);
     return false;
   }
   let manifest;
   try {
-    manifest = readManifest();
+    manifest = onlyFeatures(readManifest(), only);
   } catch (e) {
     console.log(`\nCannot read the fine-tuning kit's data (${e.message}). Run this from the RATION folder after git pull.`);
     return false;
@@ -282,7 +296,7 @@ const testRequest = async (url, name) => {
   if (stale.length) {
     console.log(`\nNote: the kit's data was made for an older prompts.ts (${stale.join(", ")}). The model may answer the current app less well; remake the data and fine-tune again (ai/finetune/README.md).`);
   }
-  console.log(`\nTesting ${name} on every text feature with requests like RATION's server sends (the first answer loads the model: up to a minute)`);
+  console.log(`\nTesting ${name} on ${only?.length ? `the features it was trained for (${only.join(", ")})` : "every text feature"} with requests like RATION's server sends (the first answer loads the model: up to a minute)`);
   let allShaped = true;
   for (const req of testRequests(manifest, readTests)) {
     const started = Date.now();
@@ -312,7 +326,7 @@ const testRequest = async (url, name) => {
     const problems = req.user === `<said>\n${TEST_SAID}\n</said>` ? checkTestAnswer(out) : req.user === `<request>\n${TEST_ADMIN}\n</request>` ? checkAdminTestAnswer(out) : [];
     console.log(`  ${req.feature.padEnd(20)} in RATION's format (${seconds} s)${problems.length ? `, but not what was said: ${problems.join("; ")}` : ""}: ${JSON.stringify(out).slice(0, 120)}`);
   }
-  if (allShaped) console.log("Test passed: the model answers every text feature in RATION's format. The notebook's scores say how well.");
+  if (allShaped) console.log(`Test passed: the model answers ${only?.length ? "the features it was trained for" : "every text feature"} in RATION's format. The notebook's scores say how well.`);
   else console.log("Some answers were not in RATION's format: keep the old model on those cards, and check the notebook's scores.");
   return allShaped;
 };
@@ -323,7 +337,7 @@ const main = async () => {
   if (opts.testOnly) {
     const models = await reachOllama(url);
     if (!models.some((m) => m === opts.name || m === `${opts.name}:latest`)) stop(`Ollama has no model called ${opts.name}. Install it first (without --test-only).`);
-    process.exit((await testRequest(url, opts.name)) ? 0 : 1);
+    process.exit((await testRequest(url, opts.name, opts.features)) ? 0 : 1);
   }
   const gguf = checkGguf(opts.file);
   const ollama = ollamaCommand();
@@ -371,13 +385,13 @@ const main = async () => {
   }
   console.log(`Created "${opts.name}".`);
 
-  const tested = await testRequest(url, opts.name);
+  const tested = await testRequest(url, opts.name, opts.features);
   let cards = [
     "Voice ordering", "AI search", "Shopping list to cart", "Support reply drafts", "Ask your data", "Admin assistant", "Assistant: purchase orders to place", "Assistant: price cuts and price changes",
     "Ticket triage", "Ticket thread summary", "Ticket translation", "Packer assistant", "Rider assistant",
   ];
   try {
-    cards = cardsOf(readManifest());
+    cards = cardsOf(onlyFeatures(readManifest(), opts.features));
   } catch {
     // the list above
   }
@@ -385,7 +399,7 @@ const main = async () => {
 Next (test system first): Business Console > AI features. On each of these cards set
 "Local model (Ollama name)" to ${opts.name} and press Save:
 ${cards.map((c) => `  - ${c}`).join("\n")}
-Leave "Assistant: delivery slips and supplier price lists" and "Supplier bill reader" as they are (photos).
+${opts.features?.length ? "Leave every other card as it is: this model was trained for these only." : 'Leave "Assistant: delivery slips and supplier price lists" and "Supplier bill reader" as they are (photos).'}
 Then try each feature with its card on "Admins only". The old model stays available as ${opts.base}: to go
 back on a card, set its local model to ${opts.base} again. Note: requests in Indian languages skip the
 local model when Gemini or Claude is also on that card's route, and so do the admin assistant's Telugu
