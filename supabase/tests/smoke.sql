@@ -1,6 +1,9 @@
 -- Runs after migrations + seed in CI against a stub auth schema. Exercises the
 -- order lifecycle end to end and asserts the numbers.
 \set ON_ERROR_STOP on
+-- The Wallet switch starts Off (0114). These tests, and the ones after them, were written for a wallet
+-- that is On: switch it on once here. wallet-switch.sql checks what Off does.
+update public.wallet_settings set is_on = true;
 insert into auth.users (phone) values ('919999900001'), ('919999900011'), ('919999900012'), ('919999900013'), ('919999900098'), ('919999900099'), ('919999900097'), ('919999900096');
 update public.profiles set role = 'admin' where phone = '919999900099';
 update public.profiles set role = 'store_staff' where phone = '919999900098';
