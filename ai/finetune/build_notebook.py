@@ -787,9 +787,15 @@ def cells() -> list[tuple[str, str, dict]]:
             GGUF_FILE = f"{os.path.dirname(WORK)}/{OUTPUT_NAME}-q4_k_m.gguf"   # /content in Colab
             _gguf_dir = f"{os.path.dirname(WORK)}/ration_gguf"
             if not os.path.exists(GGUF_FILE):
+                # A file left by an earlier, stopped conversion is not trusted: start from empty folders.
+                for _d in glob.glob(f"{_gguf_dir}*"):
+                    shutil.rmtree(_d, ignore_errors=True)
                 FastModel.for_inference(model)
                 model.save_pretrained_gguf(_gguf_dir, processor, quantization_method="q4_k_m")
-                _found = [p for p in glob.glob(f"{_gguf_dir}/**/*.gguf", recursive=True) if "mmproj" not in os.path.basename(p).lower()]
+                # Unsloth may write into "<folder>_gguf" instead of the folder given (seen on the PC, 26 Nov 2026:
+                # ration_gguf_gguf/Qwen3.5-4B.Q4_K_M.gguf), so look in both. The vision part (mmproj) is not needed.
+                _found = [p for _d in sorted(glob.glob(f"{_gguf_dir}*")) for p in glob.glob(f"{_d}/**/*.gguf", recursive=True)
+                          if "mmproj" not in os.path.basename(p).lower()]
                 _q4 = [p for p in _found if "q4_k_m" in os.path.basename(p).lower()] or _found
                 if len(_q4) != 1:
                     raise RuntimeError(f"Expected one q4_k_m GGUF file, found: {_found}")
