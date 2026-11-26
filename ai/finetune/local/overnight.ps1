@@ -27,7 +27,10 @@ Write-Host "Stopping Ollama so the GPU's memory is free (the AI features on this
 Get-Process -Name "ollama*" -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 3
 
-$wslDir = (wsl -d $Distro -- wslpath -a "$PSScriptRoot").Trim()
+# Forward slashes: wsl.exe hands the path to Ubuntu's shell, which would eat backslashes ("D:\r" became "D:r").
+$wslDir = wsl -d $Distro -- wslpath -a ("$PSScriptRoot" -replace "\\", "/")
+if (-not $wslDir) { Write-Host "Ubuntu ($Distro) could not find $PSScriptRoot. Is it installed? (wsl --list --verbose)" -ForegroundColor Red; exit 1 }
+$wslDir = "$wslDir".Trim()
 $mode = ""
 if ($Trial) { $mode = "--trial" }
 if ($Customer) { $mode = "$mode --customer".Trim() }

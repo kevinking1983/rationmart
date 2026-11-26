@@ -9,7 +9,10 @@ $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Add-Type -Namespace Ration -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);'
 [void][Ration.Power]::SetThreadExecutionState([uint32]"0x80000001")
-$wslRepo = (wsl -d $Distro -- wslpath -a "$repo").Trim()
+# Forward slashes: wsl.exe hands the path to Ubuntu's shell, which would eat backslashes ("D:\r" became "D:r").
+$wslRepo = wsl -d $Distro -- wslpath -a ("$repo" -replace "\\", "/")
+if (-not $wslRepo) { Write-Host "Ubuntu ($Distro) could not find $repo. Is it installed? (wsl --list --verbose)" -ForegroundColor Red; exit 1 }
+$wslRepo = "$wslRepo".Trim()
 $py = "~/ration-ai/venv/bin/python -m ai.bakeoff.run"
 $only = $(if ($Only) { "--only $Only" } else { "" })
 $limit = $(if ($Limit -gt 0) { "--limit $Limit" } else { "" })

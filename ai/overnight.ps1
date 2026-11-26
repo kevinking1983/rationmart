@@ -6,7 +6,10 @@ param([string]$Until = "06:30", [string]$Distro = "Ubuntu-24.04")
 $ErrorActionPreference = "Stop"
 Add-Type -Namespace Ration -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);'
 [void][Ration.Power]::SetThreadExecutionState([uint32]"0x80000001")   # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
-$wslDir = (wsl -d $Distro -- wslpath -a "$PSScriptRoot").Trim()
+# Forward slashes: wsl.exe hands the path to Ubuntu's shell, which would eat backslashes ("D:\r" became "D:r").
+$wslDir = wsl -d $Distro -- wslpath -a ("$PSScriptRoot" -replace "\\", "/")
+if (-not $wslDir) { Write-Host "Ubuntu ($Distro) could not find $PSScriptRoot. Is it installed? (wsl --list --verbose)" -ForegroundColor Red; exit 1 }
+$wslDir = "$wslDir".Trim()
 wsl -d $Distro -- bash -lc "bash '$wslDir/overnight.sh' $Until"
 Write-Host "Done. The morning report is in Ubuntu: ~/ration-ai/reports/ (from Windows: \\wsl$\$Distro\home\<your Ubuntu name>\ration-ai\reports)."
 [void][Ration.Power]::SetThreadExecutionState([uint32]"0x80000000")
