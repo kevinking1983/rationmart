@@ -89,6 +89,9 @@ declare
   l jsonb;
   i integer;
 begin
+  -- This part checks the words, not the photo rule (0108: customers see only products with a
+  -- photo; visibility.sql tests that): every seed product gets one here (rolled back).
+  update public.products set images = array['https://img.test/' || slug || '.jpg'] where not core.has_photo(images);
   v := public.match_shopping_list(v_store, v_text);
   if jsonb_array_length(v -> 'lines') <> array_length(v_cases, 1) then
     raise exception 'B: % lines for % written', jsonb_array_length(v -> 'lines'), array_length(v_cases, 1);

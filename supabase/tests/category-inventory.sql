@@ -24,7 +24,7 @@ begin
   end if;
   -- A sub category RC01 offers items in, and its parents.
   select pc.category_id into v_shelf
-    from public.inventory i join public.products p on p.id = i.product_id and p.is_active
+    from public.inventory i join public.products p on p.id = i.product_id and p.is_active and core.has_photo(p.images)  -- customers see products with a photo (0108)
     join public.product_categories pc on pc.product_id = p.id
     join public.categories c on c.id = pc.category_id and c.parent_id is not null
    where i.store_id = v_store and i.listed
@@ -55,7 +55,7 @@ begin
   -- A department with nothing offered at all disappears too; one with something left stays.
   select count(*) into v_n from public.store_categories(v_store) s where s.id = v_dept;
   if v_n <> (case when exists (
-       select 1 from public.inventory i join public.products p on p.id = i.product_id and p.is_active and not p.admin_hidden
+       select 1 from public.inventory i join public.products p on p.id = i.product_id and p.is_active and not p.admin_hidden and core.has_photo(p.images)
          join public.product_categories pc on pc.product_id = p.id join public.categories c on c.id = pc.category_id
          left join public.categories cp on cp.id = c.parent_id
         where i.store_id = v_store and i.listed and (c.parent_id = v_dept or cp.parent_id = v_dept or c.id = v_dept)) then 1 else 0 end) then
@@ -100,6 +100,12 @@ begin
   if (select owner_store_id from public.products where id = v_product) is not null then
     raise exception 'an admin''s new product must join RATION''s catalogue';
   end if;
+  -- Customers see it once its photo is saved (the Console saves it just after, 0108).
+  select count(*) into v_n from public.store_categories(v_store) where id in (v_new_dept, v_new_cat, v_new_sub);
+  if v_n <> 0 then
+    raise exception 'a new product without a photo shows its categories (% of 3)', v_n;
+  end if;
+  update public.products set images = array['https://img.test/test-pickle.jpg'] where id = v_product;
   select count(*) into v_n from public.store_categories(v_store) where id in (v_new_dept, v_new_cat, v_new_sub);
   if v_n <> 3 then
     raise exception 'the new product''s department, category and sub category should now show (% of 3)', v_n;

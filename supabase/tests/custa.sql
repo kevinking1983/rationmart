@@ -36,6 +36,8 @@ begin
   insert into public.products (category_id, name, slug, unit_label, mrp, price) values (v_cat, 'Custa Milk', 'custa-milk', '500 ml', 3000, 2800) returning id into p_milk;
   insert into public.products (category_id, name, slug, unit_label, mrp, price) values (v_cat, 'Custa Bread', 'custa-bread', '400 g', 5000, 4500) returning id into p_bread;
   insert into public.products (category_id, name, slug, unit_label, mrp, price) values (v_cat, 'Custa Eggs', 'custa-eggs', '6 pcs', 6000, 5400) returning id into p_eggs;
+  -- Customers see products with a photo only (0108): "Buy again" too.
+  update public.products set images = array['https://img.test/' || slug || '.jpg'] where id in (p_milk, p_bread, p_eggs);
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   perform public.staff_record_stock(v_store, p_milk, 'intake', 50, 'custa test');
   perform public.staff_record_stock(v_store, p_bread, 'intake', 50, 'custa test');

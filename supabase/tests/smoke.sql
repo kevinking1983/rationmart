@@ -1302,6 +1302,8 @@ begin
       if exists (select 1 from public.store_categories(v_shop) where id = v_own) then raise exception 'empty own category shown to customers'; end if;
       if exists (select 1 from public.store_categories((select id from public.stores where code = 'RTS1'), true) where id = v_own) then raise exception 'own category leaked to another shop'; end if;
       perform public.partner_move_item(v_item, v_own);
+      -- (customers see only products with a photo, 0108)
+      update public.products set images = array['https://img.test/smoke-house-masala.jpg'] where id = v_item;
       if exists (select 1 from public.store_categories(v_shop) where id = v_own) is distinct from exists (
            select 1 from public.inventory i join public.products p on p.id = i.product_id and p.is_active and not p.admin_hidden
             where i.store_id = v_shop and i.product_id = v_item and i.listed) then

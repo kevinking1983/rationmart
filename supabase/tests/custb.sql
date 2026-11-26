@@ -83,9 +83,11 @@ begin
   insert into public.categories (name, slug) values ('Custb other', 'custb-other') returning id into v_cat2;
   insert into public.brands (name, slug) values ('Custb Brand A', 'custb-brand-a'), ('Custb Brand B', 'custb-brand-b') on conflict do nothing;
   for k in 1..7 loop
-    insert into public.products (category_id, brand_id, name, slug, unit_label, mrp, price, is_veg)
+    -- (each with a photo: customers see only those, 0108)
+    insert into public.products (category_id, brand_id, name, slug, unit_label, mrp, price, is_veg, images)
     values (v_cat, (select id from public.brands where name = case when k % 2 = 0 then 'Custb Brand A' else 'Custb Brand B' end),
-            'Custb item ' || k, 'custb-item-' || k, case when k <= 4 then '1 Kg' else '500 g' end, 100000, 1000 * (8 - k), k <> 3)
+            'Custb item ' || k, 'custb-item-' || k, case when k <= 4 then '1 Kg' else '500 g' end, 100000, 1000 * (8 - k), k <> 3,
+            array['https://img.test/custb-item-' || k || '.jpg'])
     returning id into v_id;
     v_p := v_p || v_id;
     insert into public.product_categories (product_id, category_id, sort_order) values (v_id, v_cat, k) on conflict do nothing;

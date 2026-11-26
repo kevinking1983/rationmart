@@ -116,8 +116,8 @@ begin
   -- The shop's own item and shelf, and a RATION item it lists.
   insert into public.categories (name, slug, owner_store_id, is_active) values ('Gate Shelf', 'b2b-gate-shelf', v_shop, true) returning id into v_shelf;
   v_cat := (select category_id from public.products where owner_store_id is null and is_active and category_id is not null limit 1);
-  insert into public.products (category_id, name, slug, unit_label, mrp, price, owner_store_id, is_active)
-  values (v_cat, 'B2B Gate Rice', 'b2b-gate-rice', '25 kg', 150000, 140000, v_shop, true) returning id into v_item;
+  insert into public.products (category_id, name, slug, unit_label, mrp, price, owner_store_id, is_active, images)
+  values (v_cat, 'B2B Gate Rice', 'b2b-gate-rice', '25 kg', 150000, 140000, v_shop, true, array['https://img.test/b2b-gate-rice.jpg']) returning id into v_item;
   insert into public.product_categories (product_id, category_id) values (v_item, v_shelf) on conflict do nothing;
   insert into public.inventory (store_id, product_id, quantity, listed) values (v_shop, v_item, 40, true)
     on conflict (store_id, product_id) do update set quantity = 40, listed = true;
@@ -134,7 +134,9 @@ begin
   v_dark_rows := (select count(*) from public.store_stock where store_id = v_dark);
   execute 'reset role';
   if v_seen <> v_none then raise exception 'a visitor saw the B2B shop: %', v_seen; end if;
-  if v_dark_rows = 0 or v_dark_rows <> (select count(*) from public.inventory where store_id = v_dark) then
+  -- (every product of it with a photo: customers see only those, 0108)
+  if v_dark_rows = 0 or v_dark_rows <> (select count(*) from public.inventory i join public.products p on p.id = i.product_id
+                                         where i.store_id = v_dark and core.has_photo(p.images)) then
     raise exception 'a visitor lost the dark store catalogue: %', v_dark_rows;
   end if;
   if public.b2b_access() then raise exception 'b2b_access for a visitor'; end if;
