@@ -13,6 +13,12 @@ Add-Type -Namespace Ration -Name Power -MemberDefinition '[DllImport("kernel32.d
 $wslRepo = wsl -d $Distro -- wslpath -a ("$repo" -replace "\\", "/")
 if (-not $wslRepo) { Write-Host "Ubuntu ($Distro) could not find $repo. Is it installed? (wsl --list --verbose)" -ForegroundColor Red; exit 1 }
 $wslRepo = "$wslRepo".Trim()
+# Every candidate's training copy goes into Ubuntu's disk and its plain and tuned models into Ollama's folder
+# (about 100 GB in all); a full drive broke Ubuntu's disk once, so a night stops early instead (ai\disk.ps1).
+. (Join-Path $repo "ai\disk.ps1")
+$needs = Add-Need @{} (Get-UbuntuDrive $Distro) 60
+$needs = Add-Need $needs (Get-OllamaDrive) 40
+Assert-FreeSpace $needs "the bake-off"
 $py = "~/ration-ai/venv/bin/python -m ai.bakeoff.run"
 $only = $(if ($Only) { "--only $Only" } else { "" })
 $limit = $(if ($Limit -gt 0) { "--limit $Limit" } else { "" })

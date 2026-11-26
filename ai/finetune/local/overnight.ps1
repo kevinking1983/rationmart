@@ -20,10 +20,13 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 Add-Type -Namespace Ration -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);'
 [void][Ration.Power]::SetThreadExecutionState([uint32]"0x80000001")   # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
 
-# Ubuntu's disk is a file on C:, and making the model file writes about 20 GB there for a while. A full C:
-# broke Ubuntu's disk mid-write on the owner's PC (26 Nov 2026), so the run stops early instead.
-$freeGB = [math]::Round((Get-PSDrive C).Free / 1GB)
-if ($freeGB -lt 30) { Write-Host "C: has only $freeGB GB free; this run needs about 30 GB there. Free some space and run it again." -ForegroundColor Red; exit 1 }
+# Making the model file writes about 20 GB into Ubuntu's disk for a while, and installing it copies a few GB into
+# Ollama's folder. A full drive broke Ubuntu's disk mid-write on the owner's PC (26 Nov 2026), so the run stops early
+# instead, checking the drives they are really on (ai\disk.ps1).
+. (Join-Path $repo "ai\disk.ps1")
+$needs = Add-Need @{} (Get-UbuntuDrive $Distro) 30
+$needs = Add-Need $needs (Get-OllamaDrive) 10
+Assert-FreeSpace $needs "this run"
 
 $power = Get-CimInstance -ClassName BatteryStatus -Namespace root/wmi -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($power -and -not $power.PowerOnline) { Write-Host "The laptop is on battery: plug it in before a long run." -ForegroundColor Yellow }
