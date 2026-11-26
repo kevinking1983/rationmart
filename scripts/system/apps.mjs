@@ -268,12 +268,22 @@ export const builtUrls = (profile) => {
   return u?.web && u?.api ? u : null;
 };
 
+/**
+ * Next.js's own start script for an app, run directly with node (npm and PowerShell can swallow "--" and
+ * take -p as their own flag). The app's own node_modules first, then the code folder's: npm keeps a copy
+ * inside the app when it cannot share one (seen 26 Nov 2026 after the move to 16.4.6), and Node itself
+ * looks there first too.
+ */
+export const nextBinFor = (profile, dir) => {
+  const own = path.join(profile.root, dir, "node_modules", "next", "dist", "bin", "next");
+  return fs.existsSync(own) ? own : path.join(profile.root, "node_modules", "next", "dist", "bin", "next");
+};
+
 /** Starts the website and Consoles (only those named in `only`, when given). */
 export const startApps = (sys, st, only = null) => {
   const { profile } = sys;
-  // Next.js directly with node: npm and PowerShell can swallow "--" and take -p as their own flag.
-  const nextBin = path.join(profile.root, "node_modules", "next", "dist", "bin", "next");
   for (const t of appTargets(profile, sys.extension).filter((x) => !only || only.includes(x.key))) {
+    const nextBin = nextBinFor(profile, t.dir);
     // Also clears a server left over from an earlier start that could not be closed.
     freePort(t.port);
     // A console extension's own Console listens on this computer only (--hostname).
