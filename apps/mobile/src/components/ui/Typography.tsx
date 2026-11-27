@@ -80,7 +80,3 @@ export function Typography({ variant = "body", tone = "default", weight, center,
   );
 }
 
-/** The theme's ink colour for an icon beside text of this tone. */
-export function useToneColor(tone: TypographyTone = "default"): string {
-  return useStyles().tone[tone].color;
-}
