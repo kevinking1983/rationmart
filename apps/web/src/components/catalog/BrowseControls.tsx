@@ -6,7 +6,7 @@ const SORTS: BrowseSort[] = ["shelf", "popular", "price_asc", "price_desc"];
 
 /** Sort and filter (price, popular, veg, brand) above a category's or a search's products. */
 export function BrowseControls({ value, onChange, brands, hasVeg = true }: { value: BrowseOptions; onChange: (v: BrowseOptions) => void; brands: { name: string; count: number }[]; hasVeg?: boolean }) {
-  const chip = (on: boolean) => `min-h-9 rounded-full border px-3 text-sm font-semibold ${on ? "border-primary bg-primary-tint text-primary" : "border-border bg-surface hover:bg-surface-muted"}`;
+  const chip = (on: boolean) => `min-h-9 rounded-full border px-3 text-sm font-semibold ${on ? "border-primary-ink bg-mint text-primary-ink" : "border-line bg-card hover:bg-sunken"}`;
   const sort = value.sort ?? "shelf";
   const any = value.veg != null || !!value.brand || sort !== "shelf";
   return (
@@ -32,7 +32,7 @@ export function BrowseControls({ value, onChange, brands, hasVeg = true }: { val
           </select>
         </label>
       ) : null}
-      {any ? <button type="button" className="min-h-9 px-2 text-sm font-semibold text-primary underline" onClick={() => onChange({})}>Clear</button> : null}
+      {any ? <button type="button" className="min-h-9 px-2 text-sm font-semibold text-primary-ink underline" onClick={() => onChange({})}>Clear</button> : null}
     </div>
   );
 }

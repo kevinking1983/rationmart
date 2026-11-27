@@ -23,7 +23,7 @@ export function BasketSuggestions({ storeId, cartIds }: { storeId: string; cartI
   });
   if (!list.data?.length) return null;
   return (
-    <section className="border-t border-border px-4 py-3" aria-label="Complete your basket">
+    <section className="border-t border-line px-4 py-3" aria-label="Complete your basket">
       <h3 className="text-sm font-bold">Complete your basket</h3>
       <ul className="mt-2 space-y-2">
         {list.data.map((s) => (

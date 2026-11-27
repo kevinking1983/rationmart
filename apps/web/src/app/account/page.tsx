@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
 import { SavedAddresses } from "@/components/location/SavedAddresses";
+import { AppearanceSettings } from "@/components/preferences/Appearance";
 import { Button, Card, Spinner, TextField, formatDate } from "@/components/ui";
 import { WalletCard } from "@/components/wallet/WalletCard";
 import { accountApi, launchApi, profileApi } from "@/lib/api";
@@ -166,6 +167,8 @@ export default function AccountPage() {
         </Card> : null}
         <SavedAddresses userId={userId} />
         {LOCAL_ITEM_NAMES_SHOWN ? <NameLanguage /> : null}
+        {/* Theme build: Settings > Appearance and Easy mode (the Account redesign places it). */}
+        <AppearanceSettings />
         {msg ? <p className="text-sm text-primary">{msg}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Link href="/account/orders" className="rounded-xl bg-primary px-4 py-2 font-semibold text-white">Your orders</Link>

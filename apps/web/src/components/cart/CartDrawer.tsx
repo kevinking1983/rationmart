@@ -21,38 +21,38 @@ export function CartDrawer() {
   const box = useDialog<HTMLElement>(open, () => setOpen(false));
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-primary-dark/60" onClick={() => setOpen(false)}>
-      <aside ref={box} tabIndex={-1} className="flex h-full w-full max-w-md flex-col bg-ivory shadow-xl outline-none" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Cart">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="text-lg font-bold">Your cart</h2>
-          <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-2 py-1 text-muted hover:bg-surface-muted" aria-label="Close cart">✕</button>
+    <div className="fixed inset-0 z-40 flex justify-end bg-overlay" onClick={() => setOpen(false)}>
+      <aside ref={box} tabIndex={-1} className="flex h-full w-full max-w-md flex-col bg-page shadow-xl outline-none" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Cart">
+        <div className="flex items-center justify-between border-b border-line bg-card px-4 py-3">
+          <h2 className="text-heading font-extrabold">Your cart</h2>
+          <button type="button" onClick={() => setOpen(false)} className="rounded-lg px-2 py-1 text-muted hover:bg-sunken" aria-label="Close cart">✕</button>
         </div>
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-            <p className="text-lg font-semibold">Your cart is empty</p>
+            <p className="text-section font-extrabold">Your cart is empty</p>
             <p className="text-sm text-muted">Add fresh groceries and we will bring them in minutes.</p>
             <Button onClick={() => setOpen(false)}>Start shopping</Button>
           </div>
         ) : (
           <>
-            {store ? <p className="bg-primary-tint px-4 py-2 text-sm font-medium text-primary">{deliveryPromise(section, store)} from {store.name}</p> : null}
-            <ul className="flex-1 divide-y divide-divider overflow-y-auto px-4">
+            {store ? <p className="mx-3 mt-3 rounded-box bg-mint px-4 py-3 text-label font-bold text-primary-ink">{deliveryPromise(section, store)} from {store.name}</p> : null}
+            <ul className="m-3 flex-1 divide-y divide-line-soft overflow-y-auto rounded-tile border border-line bg-card px-4">
               {lines.map((l) => (
                 <li key={l.productId} className="flex items-center gap-3 py-3">
                   <ProductImage uri={l.image} alt={l.name} size={56} />
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-medium">{l.name}</p>
-                    <p className="text-xs text-muted">{l.unit_label}</p>
-                    <p className="text-sm font-bold">{formatInr(l.price * l.quantity)}</p>
+                    <p className="line-clamp-2 text-label font-semibold">{l.name}</p>
+                    <p className="text-small text-muted">{l.unit_label}</p>
+                    <p className="text-label font-extrabold">{l.mrp > l.price ? <s className="mr-1.5 text-small font-normal text-muted">{formatInr(l.mrp * l.quantity)}</s> : null}{formatInr(l.price * l.quantity)}</p>
                   </div>
                   {l.available <= 0 ? (
                     // Out of stock at the store, or not sold there: kept, marked, until removed (0098).
                     <span className="flex max-w-[130px] flex-col items-end gap-1 text-right">
-                      <span className="text-xs font-semibold text-danger">{cartLineIssueText(l, atStore)}</span>
-                      <button type="button" onClick={() => remove(l.productId)} className="text-sm font-semibold text-primary" aria-label={`Remove ${l.name} from the cart`}>Remove</button>
+                      <span className="text-xs font-semibold text-danger-ink">{cartLineIssueText(l, atStore)}</span>
+                      <button type="button" onClick={() => remove(l.productId)} className="text-sm font-semibold text-primary-ink" aria-label={`Remove ${l.name} from the cart`}>Remove</button>
                     </span>
                   ) : (
-                    <span className="inline-flex h-8 min-w-[84px] items-center justify-between rounded-lg bg-primary text-white">
+                    <span className="inline-flex h-8 min-w-[84px] items-center justify-between rounded-[9px] bg-primary text-on-primary">
                       <button type="button" onClick={() => decrement(l.productId)} className="h-full w-7 font-bold" aria-label={l.quantity === 1 ? `Remove ${l.name} from the cart` : `Remove one ${l.name}`}>{l.quantity === 1 ? "🗑" : "−"}</button>
                       <span className="text-sm font-bold">{l.quantity}</span>
                       <button type="button" onClick={() => increment(l.productId)} disabled={l.quantity >= l.available} className="h-full w-7 font-bold disabled:opacity-40" aria-label={`Add one more ${l.name}`}>+</button>
@@ -62,14 +62,14 @@ export function CartDrawer() {
               ))}
               {store ? <li className="list-none"><BasketSuggestions storeId={store.id} cartIds={lines.map((l) => l.productId)} /></li> : null}
             </ul>
-            <div className="border-t border-border bg-surface p-4">
+            <div className="border-t border-line bg-card p-4">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-muted">Items total</span>
-                <span className="text-lg font-bold">{formatInr(subtotal)}</span>
+                <span className="text-section font-extrabold">{formatInr(subtotal)}</span>
               </div>
-              {cartIssuesBlock(lines) ? <p className="mb-3 text-sm text-danger" role="status">{cartIssuesBlock(lines)}</p> : null}
+              {cartIssuesBlock(lines) ? <p className="mb-3 text-sm text-danger-ink" role="status">{cartIssuesBlock(lines)}</p> : null}
               {!store && section !== "b2b" ? <p className="mb-3 text-sm text-muted">You set your delivery address at checkout. Your cart then moves to your nearest store, at its prices.</p> : null}
-              <Link href="/checkout" onClick={() => setOpen(false)} className="block rounded-xl bg-accent py-3 text-center font-bold text-ink hover:brightness-95">
+              <Link href="/checkout" onClick={() => setOpen(false)} className="block rounded-xl bg-primary py-3 text-center font-extrabold text-on-primary hover:bg-primary-dark">
                 Go to checkout
               </Link>
             </div>

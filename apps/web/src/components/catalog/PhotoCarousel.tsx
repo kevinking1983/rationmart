@@ -30,9 +30,9 @@ export function PhotoCarousel({ images, name, size, outOfStock }: { images: stri
         ))}
       </div>
       <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Previous photo"
-        className="absolute left-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-lg shadow disabled:opacity-0">‹</button>
+        className="absolute left-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-card/90 text-lg shadow disabled:opacity-0">‹</button>
       <button type="button" onClick={() => go(index + 1)} disabled={index === images.length - 1} aria-label="Next photo"
-        className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-surface/90 text-lg shadow disabled:opacity-0">›</button>
+        className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-card/90 text-lg shadow disabled:opacity-0">›</button>
       <div className="mt-2 flex justify-center gap-1.5">
         {images.map((uri, i) => (
           <button key={uri} type="button" onClick={() => go(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === index ? "true" : undefined}

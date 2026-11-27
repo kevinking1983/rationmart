@@ -32,9 +32,10 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
   const authStatus = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
   const assistantOn = useAiFeature("voice_order");
+  const smartOn = useAiFeature("smart_search");
 
   return (
-    <header className="sticky top-0 z-30 bg-primary-dark text-ivory shadow-md">
+    <header className="sticky top-0 z-30 rounded-b-[20px] bg-primary text-on-primary shadow-md sm:rounded-none">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2" aria-label="RationMart home">
           <Image src="/logo-mark.png" alt="" width={40} height={40} priority className="h-10 w-10" />
@@ -44,11 +45,11 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
         {/* Before a location is set (10-minute and 2-day) there is no location bar: the shop shows the
             default list and the address is set at checkout (0098). B2B is unchanged. */}
         {location || section === "b2b" ? (
-          <button type="button" onClick={() => openLocation()} className="flex min-w-0 flex-1 flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-white/10 sm:flex-none sm:max-w-xs">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-accent">
+          <button type="button" onClick={() => openLocation()} className="flex min-w-0 flex-1 cursor-pointer flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-white/10 sm:flex-none sm:max-w-xs">
+            <span className="text-small font-bold uppercase tracking-wide text-on-primary-muted">
               {status === "ready" && store ? deliveryPromise(section, store) : status === "unserviceable" ? (openingSoon ? "Opening soon" : "Not serviceable") : "Set location"}
             </span>
-            <span className="w-full truncate text-sm">{location ? location.label : "Choose a delivery address"} ▾</span>
+            <span className="w-full truncate text-title font-extrabold">{location ? location.label : "Choose a delivery address"} ▾</span>
           </button>
         ) : <span className="flex-1 sm:hidden" />}
 
@@ -60,16 +61,20 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
           }}
           className="order-last flex w-full gap-2 sm:order-none sm:flex-1"
         >
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search for atta, milk, chips…"
-            aria-label="Search products"
-            className="h-11 w-full rounded-xl border-0 bg-surface px-4 text-[15px] text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
-          />
+          {/* "Search or ask" (the mockup): a sentence goes to AI search on the search page; the gold button is voice ordering. */}
+          <label className="flex h-[46px] w-full items-center gap-2 rounded-xl bg-card pl-3 pr-1.5 focus-within:ring-2 focus-within:ring-gold">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-primary-ink" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={smartOn ? "Search or ask: “breakfast for 4”" : "Search for atta, milk, chips…"}
+              aria-label="Search products"
+              className="h-full w-full min-w-0 bg-transparent text-label font-medium text-ink outline-none placeholder:text-muted"
+            />
+          </label>
           {assistantOn ? (
-            <Link href="/assistant?listen=1" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-ink" aria-label="Talk to RationMart (shopping assistant)" title="Talk to RationMart">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" /></svg>
+            <Link href="/assistant?listen=1" className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-xl bg-gold text-on-gold" aria-label="Speak your order (shopping assistant)" title="Speak your order">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
             </Link>
           ) : null}
         </form>
@@ -86,7 +91,7 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
               Log in
             </Link>
           )}
-          <button type="button" onClick={() => setCartOpen(true)} className="flex items-center gap-2 rounded-xl bg-accent px-3 py-2 text-sm font-bold text-ink" aria-label={`Cart, ${count} items`}>
+          <button type="button" onClick={() => setCartOpen(true)} className="flex items-center gap-2 rounded-xl bg-gold px-3 py-2 text-sm font-bold text-on-gold" aria-label={`Cart, ${count} items`}>
             <span aria-hidden>🛒</span>
             {count > 0 ? (
               <span className="flex flex-col leading-tight">

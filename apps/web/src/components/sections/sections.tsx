@@ -18,13 +18,14 @@ export const useSections = () => {
 
 export const useSectionStatus = (section: Section): SectionStatus | undefined => useSections().data?.find((s) => s.channel === section);
 
-/** 10 min · 2 day · B2B tabs under the header. Switching keeps each section's own cart. */
+/** 10 min · 2 day · B2B under the header, as one segmented switch (the mockup). Switching keeps each section's own cart. */
 export function SectionSwitcher() {
   const section = useLocation((s) => s.section);
   const setSection = useLocation((s) => s.setSection);
   const sections = useSections().data;
   return (
-    <nav aria-label="Sections" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-3 sm:px-6">
+    <nav aria-label="Sections" className="mx-auto max-w-6xl px-4 pb-3 sm:px-6">
+      <div className="grid grid-cols-3 rounded-[14px] bg-white/15 p-[3px] text-center sm:max-w-md">
       {SECTIONS.map((s) => {
         const st = sections?.find((x) => x.channel === s);
         const active = s === section;
@@ -34,13 +35,14 @@ export function SectionSwitcher() {
             type="button"
             onClick={() => setSection(s)}
             aria-pressed={active}
-            className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold ${active ? "bg-accent text-ink" : "bg-white/10 text-ivory hover:bg-white/20"}`}
+            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[11px] px-1 py-2 text-label font-extrabold ${active ? "bg-card text-primary-ink" : "text-on-primary hover:bg-white/10"}`}
           >
             {st?.name ?? SECTION_LABEL[s]}
-            {st && !st.is_enabled ? <span className={`rounded-full px-1.5 text-[10px] uppercase ${active ? "bg-ink/10" : "bg-white/15"}`}>Soon</span> : null}
+            {st && !st.is_enabled ? <span className={`rounded-full px-1.5 text-micro uppercase ${active ? "bg-mint" : "bg-white/15"}`}>Soon</span> : null}
           </button>
         );
       })}
+      </div>
     </nav>
   );
 }
@@ -55,10 +57,10 @@ export function WaitlistButton({ section, joined }: { section: Section; joined: 
     mutationFn: () => sectionsApi.joinWaitlist(section, location ? { lat: location.lat, lng: location.lng, pincode: location.pincode } : undefined),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["sections"] }),
   });
-  if (joined || join.isSuccess) return <p className="font-semibold text-success">You are on the list. We will message you when it opens.</p>;
+  if (joined || join.isSuccess) return <p className="font-semibold text-mint-ink">You are on the list. We will message you when it opens.</p>;
   if (!signedIn) {
     return (
-      <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="inline-block rounded-xl bg-accent px-4 py-2 font-semibold text-ink">
+      <Link href={`/login?next=${encodeURIComponent(pathname)}`} className="inline-block rounded-xl bg-gold px-4 py-2 font-semibold text-on-gold">
         Log in to join the waitlist
       </Link>
     );
@@ -86,7 +88,7 @@ export function SectionClosed({ status }: { status: SectionStatus }) {
 /** Invite-only: everyone can browse; only invited numbers can order. */
 export function InviteOnlyNotice({ status, compact = false }: { status: SectionStatus; compact?: boolean }) {
   return (
-    <div className={`rounded-xl bg-accent-tint ${compact ? "p-3 text-sm" : "p-4"}`}>
+    <div className={`rounded-xl bg-cream ${compact ? "p-3 text-sm" : "p-4"}`}>
       <p><b>RationMart is invite-only right now.</b> You can look around; ordering is open to invited phone numbers.</p>
       <div className="mt-2">
         <WaitlistButton section={status.channel} joined={status.on_waitlist} />

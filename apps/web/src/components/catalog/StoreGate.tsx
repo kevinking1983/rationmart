@@ -50,7 +50,7 @@ export function StoreGate({ children, explore = false }: { children: (storeId: s
   if (list) {
     return (
       <>
-        {soon && location ? <OpeningSoonNotice className="mt-4 rounded-xl bg-primary-tint p-3 text-sm" at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
+        {soon && location ? <OpeningSoonNotice className="mt-4 rounded-xl bg-mint p-3 text-sm" at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
         {sectionStatus.has_access ? null : <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>}
         {children(list)}
       </>
@@ -68,7 +68,7 @@ export function StoreGate({ children, explore = false }: { children: (storeId: s
   return (
     <>
       {section === "b2b" ? (
-        <p className="mt-4 text-sm text-muted">Shopping at <b className="text-ink">{store.name}</b> · <button type="button" className="text-primary underline" onClick={() => chooseRetailer(null)}>Change shop</button></p>
+        <p className="mt-4 text-sm text-muted">Shopping at <b className="text-ink">{store.name}</b> · <button type="button" className="text-primary-ink underline" onClick={() => chooseRetailer(null)}>Change shop</button></p>
       ) : null}
       {sectionStatus.has_access ? null : <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>}
       <StoreClosedNotice />
@@ -96,7 +96,7 @@ export function StoreClosedNotice({ className = "mt-4" }: { className?: string }
   if (!notice) return null;
   return (
     <div className={`${className} rounded-xl border border-danger/30 bg-danger-tint px-4 py-3`} role="status">
-      <p className="font-semibold text-danger">{notice}</p>
+      <p className="font-semibold text-danger-ink">{notice}</p>
       <p className="text-sm text-muted">{closedHint(store)}</p>
     </div>
   );

@@ -10,7 +10,7 @@ export function Stars({ product, large }: { product: Pick<Product, "price" | "ra
   if (!r) return null;
   return (
     <span className={`inline-flex items-center gap-1 ${large ? "text-sm" : "text-xs"}`} aria-label={`Rated ${ratingText(r.avg)} out of 5 by ${r.count} customers`}>
-      <span className="text-gold-text" aria-hidden>★</span>
+      <span className="text-gold-ink" aria-hidden>★</span>
       <span className="font-semibold" aria-hidden>{ratingText(r.avg)}</span>
       <span className="text-muted" aria-hidden>({r.count})</span>
     </span>

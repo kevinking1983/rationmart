@@ -1,40 +1,16 @@
 "use client";
 
+import type { AiReportFeature } from "@ration/api";
 import Link from "next/link";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
 
-type Variant = "primary" | "accent" | "secondary" | "ghost" | "danger";
-type Size = "sm" | "md" | "lg";
+import { ReportAi } from "@/components/ai/ReportAi";
 
-const variantClass: Record<Variant, string> = {
-  primary: "bg-primary text-white hover:bg-primary-dark",
-  accent: "bg-accent text-ink hover:brightness-95",
-  secondary: "bg-surface text-primary border border-primary hover:bg-primary-tint",
-  ghost: "bg-transparent text-primary hover:bg-primary-tint",
-  danger: "bg-danger text-white hover:brightness-95",
-};
-const sizeClass: Record<Size, string> = { sm: "h-9 px-3 text-sm", md: "h-11 px-4 text-[15px]", lg: "h-13 px-5 text-base" };
+// The design system's pieces on the website (docs/design-system.md): the same names and looks as the
+// app's components/ui. Colours are the theme's classes (bg-card, text-ink, text-primary-ink, ...),
+// so every piece follows Light / Dark by itself.
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: Variant;
-  size?: Size;
-  loading?: boolean;
-  full?: boolean;
-}
-
-export function Button({ variant = "primary", size = "md", loading, full, className = "", children, disabled, ...rest }: ButtonProps) {
-  return (
-    <button
-      {...rest}
-      disabled={disabled || loading}
-      aria-busy={loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${variantClass[variant]} ${sizeClass[size]} ${full ? "w-full" : ""} ${className}`}
-    >
-      {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden /> : null}
-      {children}
-    </button>
-  );
-}
+export { Button } from "./button";
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "prefix"> {
   label?: string;
@@ -47,35 +23,226 @@ export function TextField({ label, error, hint, prefix, className = "", id, ...r
   const inputId = id ?? rest.name ?? label?.toLowerCase().replace(/\s+/g, "-");
   return (
     <label htmlFor={inputId} className="block space-y-1">
-      {label ? <span className="text-sm font-medium text-ink">{label}</span> : null}
-      <span className={`flex items-center gap-2 rounded-xl border bg-surface px-3 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary ${error ? "border-danger" : "border-border"}`}>
-        {prefix ? <span className="text-ink font-semibold">{prefix}</span> : null}
-        <input id={inputId} {...rest} className={`h-12 w-full bg-transparent text-[15px] text-ink outline-none placeholder:text-muted ${className}`} />
+      {label ? <span className="text-label font-semibold text-ink">{label}</span> : null}
+      <span className={`flex items-center gap-2 rounded-xl border bg-card px-3 focus-within:border-primary-ink focus-within:ring-1 focus-within:ring-primary-ink ${error ? "border-danger-ink" : "border-line"}`}>
+        {prefix ? <span className="font-semibold text-ink">{prefix}</span> : null}
+        <input id={inputId} {...rest} className={`h-12 w-full bg-transparent text-title text-ink outline-none placeholder:text-muted ${className}`} />
       </span>
-      {error ? <span className="text-xs text-danger">{error}</span> : hint ? <span className="text-xs text-muted">{hint}</span> : null}
+      {error ? <span className="text-caption text-danger-ink">{error}</span> : hint ? <span className="text-caption text-muted">{hint}</span> : null}
     </label>
   );
 }
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-card border border-border bg-surface p-4 ${className}`}>{children}</div>;
+/** card: the card colour with a line · mint · cream · deep: deep green, white text · outline: green border. */
+export type CardTone = "card" | "mint" | "cream" | "deep" | "outline";
+const cardTone: Record<CardTone, string> = {
+  card: "border border-line bg-card",
+  mint: "bg-mint",
+  cream: "bg-cream",
+  deep: "bg-primary-dark text-on-primary",
+  outline: "border-[1.5px] border-primary-ink bg-card",
+};
+
+export function Card({ children, className = "", tone = "card" }: { children: ReactNode; className?: string; tone?: CardTone }) {
+  return <div className={`rounded-box p-4 ${cardTone[tone]} ${className}`}>{children}</div>;
 }
 
 export function Spinner({ className = "" }: { className?: string }) {
-  return <span className={`inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent ${className}`} role="status" aria-label="Loading" />;
+  return <span className={`inline-block h-6 w-6 animate-spin rounded-full border-2 border-primary-ink border-t-transparent ${className}`} role="status" aria-label="Loading" />;
 }
 
 export function Empty({ title, body, action, href }: { title: string; body?: string; action?: string; href?: string }) {
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-section font-extrabold">{title}</h2>
       {body ? <p className="max-w-sm text-muted">{body}</p> : null}
       {action && href ? (
-        <Link href={href} className="rounded-xl bg-primary px-4 py-2 font-semibold text-white">
+        <Link href={href} className="rounded-xl bg-primary px-4 py-2 font-extrabold text-on-primary">
           {action}
         </Link>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * A short label: "Your regular", "Top rated", "12% OFF", "Combo". corner: in a photo's top-left
+ * corner (the photo box needs `relative`).
+ */
+export type TagTone = "mint" | "gold" | "primary" | "cream" | "danger" | "muted";
+const tagTone: Record<TagTone, string> = {
+  mint: "bg-mint text-primary-ink",
+  gold: "bg-gold text-on-gold",
+  primary: "bg-primary text-on-primary",
+  cream: "bg-cream text-gold-ink",
+  danger: "bg-danger-tint text-danger-ink",
+  muted: "bg-sunken text-muted",
+};
+export function Tag({ label, tone = "mint", corner, className = "" }: { label: string; tone?: TagTone; corner?: boolean; className?: string }) {
+  return (
+    <span className={`inline-block text-micro leading-tight font-extrabold ${corner ? "absolute left-0 top-0 z-[1] rounded-br-lg px-[7px] py-[3px]" : "rounded-tag px-1.5 py-0.5"} ${tagTone[tone]} ${className}`}>
+      {label}
+    </span>
+  );
+}
+
+/** A fully rounded label or link ("See all ›", "Back to top", "Jaggery" on a banner). */
+export type PillTone = "card" | "primary" | "gold" | "onGreen";
+const pillTone: Record<PillTone, string> = {
+  card: "border border-line bg-card text-ink hover:bg-sunken",
+  primary: "bg-primary text-on-primary",
+  gold: "bg-gold text-on-gold",
+  onGreen: "bg-white/15 text-on-primary hover:bg-white/25",
+};
+export function Pill({ children, tone = "card", selected, href, onClick, className = "", ...aria }: {
+  children: ReactNode;
+  tone?: PillTone;
+  selected?: boolean;
+  href?: string;
+  onClick?: () => void;
+  className?: string;
+  "aria-label"?: string;
+}) {
+  const cls = `inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-label font-bold ${tone === "onGreen" && selected ? "bg-white text-primary-dark" : pillTone[tone]} ${className}`;
+  if (href) return <Link href={href} className={cls} {...aria}>{children}</Link>;
+  if (onClick) return <button type="button" onClick={onClick} aria-pressed={selected} className={`cursor-pointer ${cls}`} {...aria}>{children}</button>;
+  return <span className={cls}>{children}</span>;
+}
+
+/** A filter or choice chip ("Veg", "Brand ▾", "₹20" tip): on shows mint with a green border. */
+export function Chip({ children, selected, onClick, menu, removable, className = "", ...aria }: {
+  children: ReactNode;
+  selected?: boolean;
+  onClick: () => void;
+  menu?: boolean;
+  removable?: boolean;
+  className?: string;
+  "aria-label"?: string;
+}) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={selected} {...aria}
+      className={`inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full border px-3 text-caption font-bold ${selected ? "border-primary-ink bg-mint text-primary-ink" : "border-line bg-card text-ink hover:bg-sunken"} ${className}`}>
+      {children}
+      {menu ? <span aria-hidden>▾</span> : null}
+      {removable ? <span aria-hidden>✕</span> : null}
+    </button>
+  );
+}
+
+/** A section's title, a short line under it, and "See all ›" on the right (the mockup's rows). */
+export function SectionHead({ title, subtitle, action = "See all", href, onAction, id, className = "" }: {
+  title: string;
+  subtitle?: string;
+  action?: string;
+  href?: string;
+  onAction?: () => void;
+  /** For aria-labelledby on the section. */
+  id?: string;
+  className?: string;
+}) {
+  const link = `shrink-0 text-label font-bold text-primary-ink hover:underline`;
+  return (
+    <div className={`mb-2.5 mt-6 flex items-end justify-between gap-3 ${className}`}>
+      <div className="min-w-0">
+        <h2 id={id} className="text-section font-extrabold leading-tight">{title}</h2>
+        {subtitle ? <p className="mt-0.5 text-caption text-muted">{subtitle}</p> : null}
+      </div>
+      {href ? <Link href={href} className={link}>{action} ›</Link> : onAction ? <button type="button" onClick={onAction} className={`cursor-pointer ${link}`}>{action} ›</button> : null}
+    </div>
+  );
+}
+
+/** "Never empty" (the owner's rule 2): enough items for a row? Rail and Grid hide themselves below `min`. */
+export const enough = (items: readonly unknown[] | null | undefined, min = 1): boolean => (items?.length ?? 0) >= min;
+
+export function EmptyHidden({ items, min = 1, children }: { items: readonly unknown[] | null | undefined; min?: number; children: ReactNode }) {
+  return enough(items, min) ? <>{children}</> : null;
+}
+
+interface Head {
+  title: string;
+  subtitle?: string;
+  action?: string;
+  href?: string;
+}
+
+/** A horizontal row of cards under its SectionHead; fewer than `min` items (3): nothing at all. */
+export function Rail<T>({ items, min = 3, head, render, keyOf, itemClass = "w-36" }: {
+  items: readonly T[] | null | undefined;
+  min?: number;
+  head?: Head;
+  render: (item: T, index: number) => ReactNode;
+  keyOf: (item: T, index: number) => string;
+  /** Each item's width (Tailwind), e.g. "w-36" for product cards, "w-64" for tiles. */
+  itemClass?: string;
+}) {
+  if (!enough(items, min)) return null;
+  return (
+    <section>
+      {head ? <SectionHead {...head} /> : null}
+      <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
+        {(items as readonly T[]).map((item, i) => <div key={keyOf(item, i)} className={`shrink-0 ${itemClass}`}>{render(item, i)}</div>)}
+      </div>
+    </section>
+  );
+}
+
+/** A grid of cards (3 across on a phone, more on wider screens); only whole rows, never a gap at the end. */
+export function Grid<T>({ items, min = 3, max, head, render, keyOf }: {
+  items: readonly T[] | null | undefined;
+  min?: number;
+  max?: number;
+  head?: Head;
+  render: (item: T, index: number) => ReactNode;
+  keyOf: (item: T, index: number) => string;
+}) {
+  if (!enough(items, min)) return null;
+  const list = (items as readonly T[]).slice(0, max ?? items!.length);
+  return (
+    <section>
+      {head ? <SectionHead {...head} /> : null}
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+        {list.map((item, i) => <div key={keyOf(item, i)} className="min-w-0">{render(item, i)}</div>)}
+      </div>
+    </section>
+  );
+}
+
+/** One choice of a few, side by side (Appearance: Light / Dark / Auto). */
+export function Segmented<T extends string>({ options, value, onChange, label, className = "" }: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={`grid rounded-btn border border-line-soft bg-sunken p-[3px] text-caption font-bold ${className}`} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} onClick={() => onChange(o.value)}
+          className={`min-h-8 cursor-pointer rounded-lg px-2 ${o.value === value ? "bg-card text-primary-ink shadow-sm" : "text-muted hover:text-ink"}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The "AI" mark every AI suggestion carries (company rule; the owner's rule 4), with Report beside it
+ * when `report` is given. Put Accept / Edit / Reject (or Add / Skip) next to the suggestion itself.
+ */
+export function AiBadge({ report, className = "" }: {
+  report?: { feature: AiReportFeature; answer: string | (() => string); asked?: string | null; recommendationId?: string | null };
+  className?: string;
+}) {
+  const badge = <span className="inline-block rounded-[5px] bg-primary px-[5px] py-px align-middle text-[0.5625rem] font-black tracking-[0.08em] text-on-primary" title="Suggested by AI">AI<span className="sr-only">: suggested by AI</span></span>;
+  if (!report) return <span className={className}>{badge}</span>;
+  return (
+    <span className={`inline-flex flex-wrap items-center gap-2 ${className}`}>
+      {badge}
+      <ReportAi feature={report.feature} answer={report.answer} asked={report.asked} recommendationId={report.recommendationId} />
+    </span>
   );
 }
 

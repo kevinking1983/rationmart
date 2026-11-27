@@ -21,18 +21,18 @@ export function NotifyMe({ storeId, productId }: { storeId: string; productId: s
     mutationFn: (next: boolean) => preferencesApi.stockAlert(storeId, productId, next),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["stock-alerts", userId] }),
   });
-  if (!userId) return <p className="mt-2 text-sm"><Link href="/login" className="font-semibold text-primary underline">Log in</Link> to be told when it is back.</p>;
+  if (!userId) return <p className="mt-2 text-sm"><Link href="/login" className="font-semibold text-primary-ink underline">Log in</Link> to be told when it is back.</p>;
   return (
     <div className="mt-3 max-w-sm space-y-1" aria-live="polite">
       {on ? (
-        <p className="flex items-center gap-2 rounded-xl bg-primary-tint p-3 text-sm">
+        <p className="flex items-center gap-2 rounded-xl bg-mint p-3 text-sm">
           <span className="flex-1">We will tell you once when it is back at your store.</span>
           <Button size="sm" variant="ghost" loading={toggle.isPending} onClick={() => toggle.mutate(false)}>Cancel</Button>
         </p>
       ) : (
         <Button variant="secondary" full loading={toggle.isPending} onClick={() => toggle.mutate(true)}>Notify me when back</Button>
       )}
-      {toggle.isError ? <p className="text-sm text-danger" role="alert">{describeBrowseError(toggle.error)}</p> : null}
+      {toggle.isError ? <p className="text-sm text-danger-ink" role="alert">{describeBrowseError(toggle.error)}</p> : null}
     </div>
   );
 }
