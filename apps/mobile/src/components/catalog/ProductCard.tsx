@@ -1,84 +1,135 @@
-import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
-
-import { Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
-import type { Product } from "@/lib/api/catalog";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { hasSizes, promiseLabel } from "@ration/api";
 import { formatInr } from "@ration/shared";
+import { router } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { hasSizes } from "@ration/api";
+import { Tag, type TagTone } from "@/components/ui";
+import type { Product } from "@/lib/api/catalog";
+import { makeStyles, useTheme } from "@/lib/theme";
+import { useLocation } from "@/stores/location";
 
 import { AddButton } from "./AddButton";
 import { ProductImage } from "./ProductImage";
 import { SizesAddButton } from "./Sizes";
 import { Stars } from "./Stars";
 
-interface Props {
-  product: Product;
-  width?: number;
-}
-
 /** In the store's inventory but nothing to sell right now (coming-soon products are shown as such instead). */
 export const isOutOfStock = (p: Pick<Product, "available" | "orderable">) => p.orderable !== false && p.available <= 0;
 
 export const discountPercent = (p: Pick<Product, "mrp" | "price">) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
 
-export function ProductCard({ product, width = 150, localName }: Props & { localName?: string }) {
+/** "N left" from this many down (the size picker's "Few left" uses Console > Sizes; a card stays simple). */
+const FEW_LEFT = 5;
+
+/**
+ * The card's last line, "10 mins · 4 left": how fast (the store's promise; 2 days for 2-day) and
+ * stock only when a store is chosen (before a location the default list's numbers are not real
+ * stock, so nothing is claimed).
+ */
+export function useCardDelivery(p: Pick<Product, "available" | "orderable">): string | null {
+  const section = useLocation((s) => s.section);
+  const store = useLocation((s) => s.store);
+  if (p.orderable === false || p.available <= 0) return null;
+  const when = section === "two_day" ? "2 days" : section === "ten_min" && store ? promiseLabel(store, "mins") : null;
+  const stock = store ? (p.available <= FEW_LEFT ? `${p.available} left` : "In stock") : null;
+  return [when, stock].filter(Boolean).join(" · ") || null;
+}
+
+export interface ProductCardProps {
+  product: Product;
+  /** Its width in a horizontal row (132 by default); ignored with `fill`. */
+  width?: number;
+  /** Fill the column it sits in (a Grid's cell) instead of a fixed width. */
+  fill?: boolean;
+  localName?: string;
+  /**
+   * The tag in the photo's top-left corner, only from data that backs it: "Your regular" (mint) on
+   * Buy again, "Top rated" (gold), "12% OFF" (primary) on Deals. None by default.
+   */
+  tag?: { label: string; tone?: TagTone } | null;
+  /** The heart in the top-right corner, shown when the screen can save the product. */
+  saved?: boolean;
+  onToggleSaved?: () => void;
+  /** Called when the customer adds it (e.g. to record that they used an AI search result). */
+  onAdd?: () => void;
+}
+
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { backgroundColor: c.card, borderRadius: t.radius.card, borderWidth: 1, borderColor: c.line, overflow: "hidden" },
+    photo: { aspectRatio: 1.2, backgroundColor: c.card },
+    heart: { position: "absolute", top: 2, right: 2, width: 32, height: 32, alignItems: "center", justifyContent: "center" },
+    veg: { position: "absolute", bottom: 6, right: 6, width: 12, height: 12, borderWidth: 1.5, borderRadius: 2, alignItems: "center", justifyContent: "center", backgroundColor: c.card },
+    vegDot: { width: 5, height: 5, borderRadius: 3 },
+    body: { paddingHorizontal: 7, paddingTop: 6, paddingBottom: 8, gap: 3 },
+    sizeRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4, minHeight: t.fs(30) },
+    size: { flex: 1, fontSize: t.fs(11), fontWeight: "600", color: c.muted },
+    priceRow: { flexDirection: "row", alignItems: "baseline", gap: 4, flexWrap: "wrap" },
+    price: { fontSize: t.fs(14), fontWeight: "800", color: c.ink },
+    from: { fontSize: t.fs(10), fontWeight: "600", color: c.muted },
+    mrp: { fontSize: t.fs(10), fontWeight: "500", color: c.muted, textDecorationLine: "line-through" },
+    saving: { fontSize: t.fs(10), lineHeight: t.fs(13), fontWeight: "700", color: c.mintInk, minHeight: t.fs(13) },
+    name: { fontSize: t.fs(11), lineHeight: t.fs(14), fontWeight: "600", color: c.ink, minHeight: t.fs(28) },
+    nameOut: { color: c.muted },
+    local: { fontSize: t.fs(10), fontWeight: "700", color: c.primaryInk },
+    meta: { fontSize: t.fs(10), color: c.muted },
+  }),
+);
+
+/**
+ * The mockup's product card, left to right and top to bottom: the photo with its tag top-left and the
+ * heart top-right (veg mark bottom-right); the size on the left and ADD on the right, under the thumb;
+ * the price with the MRP struck; the saving; the name; then delivery time and stock.
+ */
+export function ProductCard({ product, width = 132, fill, localName, tag, saved, onToggleSaved, onAdd }: ProductCardProps) {
+  const s = useStyles();
+  const { colors: c } = useTheme();
   const off = discountPercent(product);
   const out = isOutOfStock(product);
   // One card for a product with sizes: the default size, "from" the lowest price, Add opens the picker.
   const sized = hasSizes(product);
+  const delivery = useCardDelivery(product);
+  const price = sized ? (product.from_price ?? product.price) : product.price;
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
-      style={({ pressed }) => [styles.card, { width }, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [s.card, fill ? { flex: 1 } : { width }, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${sized ? `${product.sizes!.length} sizes from ` : ""}${formatInr(sized ? (product.from_price ?? product.price) : product.price)}${out ? ", out of stock" : ""}`}
+      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${sized ? `${product.sizes!.length} sizes from ` : ""}${formatInr(price)}${off > 0 && !sized ? `, ${off}% off MRP` : ""}${out ? ", out of stock" : ""}`}
       accessibilityHint="Opens the product"
     >
-      <View>
-        <ProductImage uri={product.images[0]} size={width - spacing.md * 2} style={styles.image} outOfStock={out} />
-        {off > 0 && !out ? (
-          <View style={styles.badge}>
-            <Typography variant="caption" weight="bold" style={{ color: colors.textOnAccent }}>{off}% OFF</Typography>
+      <View style={s.photo}>
+        <ProductImage uri={product.images[0]} fill outOfStock={out} />
+        {tag && !out ? <Tag label={tag.label} tone={tag.tone ?? "mint"} corner /> : null}
+        {onToggleSaved ? (
+          <Pressable onPress={onToggleSaved} hitSlop={6} style={s.heart} accessibilityRole="button" accessibilityLabel={saved ? `Remove ${product.name} from saved` : `Save ${product.name} for later`} accessibilityState={{ selected: !!saved }}>
+            <Ionicons name={saved ? "heart" : "heart-outline"} size={17} color={saved ? c.dangerInk : c.muted} />
+          </Pressable>
+        ) : null}
+        {product.is_veg != null ? (
+          <View style={[s.veg, { borderColor: product.is_veg ? c.veg : c.nonVeg }]} accessible accessibilityLabel={product.is_veg ? "Vegetarian" : "Non-vegetarian"}>
+            <View style={[s.vegDot, { backgroundColor: product.is_veg ? c.veg : c.nonVeg }]} />
           </View>
         ) : null}
       </View>
-      <Typography variant="label" numberOfLines={2} tone={out ? "muted" : "default"} style={styles.name}>{product.name}</Typography>
-      {localName ? <Typography variant="caption" weight="semibold" numberOfLines={1} style={{ color: colors.primary }}>{localName}</Typography> : null}
-      <Typography variant="caption" tone="muted">{product.unit_label}{sized ? ` · ${product.sizes!.length} sizes` : ""}</Typography>
-      <Stars product={product} />
-      <View style={styles.footer}>
-        <View>
-          <Typography variant="label" weight="bold">{sized ? `from ${formatInr(product.from_price ?? product.price)}` : formatInr(product.price)}</Typography>
-          {off > 0 && !sized ? <Typography variant="caption" tone="muted" style={styles.mrp}>{formatInr(product.mrp)}</Typography> : null}
+      <View style={s.body}>
+        <View style={s.sizeRow}>
+          <Text style={s.size} numberOfLines={1}>{product.unit_label}</Text>
+          {sized ? <SizesAddButton product={product} compact onAdd={onAdd} /> : <AddButton product={product} compact onAdd={onAdd} />}
         </View>
-        {sized ? <SizesAddButton product={product} compact /> : <AddButton product={product} compact />}
+        <View style={s.priceRow}>
+          {sized ? <Text style={s.from}>from</Text> : null}
+          <Text style={s.price}>{formatInr(price)}</Text>
+          {off > 0 && !sized ? <Text style={s.mrp}>{formatInr(product.mrp)}</Text> : null}
+        </View>
+        {/* Kept as an empty line when there is no saving, so the names line up across a row. */}
+        <Text style={s.saving} numberOfLines={1}>{off > 0 && !sized && !out ? `${off}% OFF on MRP` : ""}</Text>
+        <Text style={[s.name, out && s.nameOut]} numberOfLines={2}>{product.name}</Text>
+        {localName ? <Text style={s.local} numberOfLines={1}>{localName}</Text> : null}
+        <Stars product={product} />
+        {delivery ? <Text style={s.meta} numberOfLines={1}>{delivery}</Text> : null}
       </View>
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: 2,
-  },
-  image: { alignSelf: "center", marginBottom: spacing.sm },
-  badge: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    backgroundColor: colors.accent,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: radius.xs,
-  },
-  name: { minHeight: 36 },
-  footer: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: spacing.xs },
-  mrp: { textDecorationLine: "line-through" },
-});

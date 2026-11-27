@@ -2,10 +2,12 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 
-import { colors, radius, spacing } from "@/constants/theme";
+import { spacing } from "@/constants/theme";
+import { makeStyles } from "@/lib/theme";
 import type { Banner } from "@/lib/api/catalog";
 
 export function BannerCarousel({ banners }: { banners: Banner[] }) {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   if (!banners.length) return null;
   const w = width - spacing.lg * 2;
@@ -24,7 +26,9 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  track: { paddingHorizontal: spacing.lg, gap: spacing.sm, marginTop: spacing.md },
-  card: { aspectRatio: 2.4, borderRadius: radius.lg, backgroundColor: colors.primaryTint, overflow: "hidden" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    track: { paddingHorizontal: spacing.lg, gap: spacing.sm, marginTop: spacing.md },
+    card: { aspectRatio: 2.4, borderRadius: t.radius.tile, backgroundColor: c.mint, overflow: "hidden" },
+  }),
+);

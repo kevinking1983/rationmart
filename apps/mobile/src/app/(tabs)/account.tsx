@@ -8,6 +8,7 @@ import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from "react-nat
 import { APP_VERSION } from "@/components/AppUpdate";
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { LoginPrompt } from "@/components/LoginPrompt";
+import { AppearanceSettings } from "@/components/preferences/Appearance";
 import { Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { formatIndianMobile } from "@/lib/phone";
@@ -142,6 +143,8 @@ export default function AccountScreen() {
             {LOCAL_ITEM_NAMES_SHOWN ? <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} /> : null}
             <Row icon="call-outline" title="Contact us" subtitle="Call or chat with us" onPress={() => router.push("/account/support")} />
           </View>
+          {/* Theme build: Settings > Appearance and Easy mode (the Account redesign places it). */}
+          <AppearanceSettings />
           {legal}
           {footer}
         </ScrollView>
@@ -222,6 +225,9 @@ export default function AccountScreen() {
             <Row icon="notifications-off-outline" title="Turn on notifications" subtitle="Know when your order is on its way and when support answers" onPress={() => void turnOnPush()} />
           ) : null}
         </View>
+
+        {/* Theme build: Settings > Appearance and Easy mode (the Account redesign places it). */}
+        <AppearanceSettings />
 
         {legal}
 

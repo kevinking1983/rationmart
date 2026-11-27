@@ -1,16 +1,16 @@
 import { looseDetailsLine, productDetailRows } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { Button, Sheet, Tag, Typography } from "@/components/ui";
 import { catalogApi, type Product } from "@/lib/api/catalog";
 import { selectionFeedback } from "@/lib/haptics";
+import { makeStyles } from "@/lib/theme";
 import { useCart } from "@/stores/cart";
 import { formatInr } from "@ration/shared";
 
-import { AddButton } from "./AddButton";
+import { AddButton, useAddStyles } from "./AddButton";
 
 const outOfStock = (p: Pick<Product, "available" | "orderable">) => p.orderable !== false && p.available <= 0;
 
@@ -19,6 +19,7 @@ const outOfStock = (p: Pick<Product, "available" | "orderable">) => p.orderable 
  * own ADD; a size that is out of stock is greyed. In the size picker and on the product page.
  */
 export function SizeRows({ product, onAdd }: { product: Product; onAdd?: () => void }) {
+  const styles = useStyles();
   const loose = product.group?.kind === "loose";
   return (
     <View>
@@ -31,7 +32,7 @@ export function SizeRows({ product, onAdd }: { product: Product; onAdd?: () => v
               <View style={styles.priceLine}>
                 <Typography variant="label" tone={out ? "muted" : "default"}>{formatInr(s.price)}</Typography>
                 {!loose && s.mrp > s.price ? <Typography variant="caption" tone="muted">MRP <Typography variant="caption" tone="muted" style={styles.strike}>{formatInr(s.mrp)}</Typography></Typography> : null}
-                {s.few_left ? <View style={styles.few}><Typography variant="caption" weight="semibold" style={{ color: colors.goldText }}>Few left</Typography></View> : null}
+                {s.few_left ? <Tag label="Few left" tone="cream" /> : null}
               </View>
             </View>
             <AddButton product={s} compact onAdd={onAdd} />
@@ -42,42 +43,45 @@ export function SizeRows({ product, onAdd }: { product: Product; onAdd?: () => v
   );
 }
 
-/** "Add" on a product with sizes: opens the size picker. */
+/** "Add" on a product with sizes: "ADD" with "N options" under it; opens the size picker (a bottom sheet). */
 export function SizesAddButton({ product, compact, onAdd }: { product: Product; compact?: boolean; onAdd?: () => void }) {
+  const a = useAddStyles();
   const [open, setOpen] = useState(false);
   const sizes = product.sizes ?? [product];
-  const inCart = useCart((s) => sizes.reduce((n, p) => n + (s.lines[p.id]?.quantity ?? 0), 0));
-  const allOut = sizes.every((s) => s.orderable === false || s.available <= 0);
-  const height = compact ? 34 : 38;
+  const inCart = useCart((st) => sizes.reduce((n, p) => n + (st.lines[p.id]?.quantity ?? 0), 0));
+  const allOut = sizes.every((sz) => sz.orderable === false || sz.available <= 0);
+  const size = compact ? a.compact : a.regular;
   return (
     <>
       {allOut && !inCart ? (
-        <View style={[styles.button, styles.disabled, { minHeight: height }]} accessible accessibilityLabel={`${product.name}, out of stock`} accessibilityState={{ disabled: true }}>
-          <Typography variant="caption" weight="medium">Out of stock</Typography>
+        <View style={[a.base, size, a.disabled]} accessible accessibilityLabel={`${product.name}, out of stock`} accessibilityState={{ disabled: true }}>
+          <Text style={a.disabledText}>Out of stock</Text>
         </View>
       ) : (
         <Pressable
           onPress={() => { selectionFeedback(); setOpen(true); }}
-          hitSlop={6}
+          hitSlop={compact ? 8 : 6}
           accessibilityRole="button"
-          accessibilityLabel={`Choose a size of ${product.name}${inCart ? `, ${inCart} in cart` : ""}`}
-          style={({ pressed }) => [styles.button, inCart ? styles.filled : styles.add, { minHeight: height, opacity: pressed ? 0.85 : 1 }]}
+          accessibilityLabel={`Choose a size of ${product.name}${inCart ? `, ${inCart} in cart` : `, ${sizes.length} options`}`}
+          style={({ pressed }) => [a.base, size, inCart ? a.filled : a.add, { opacity: pressed ? 0.85 : 1 }]}
         >
-          <Typography variant="label" weight="bold" style={{ color: inCart ? colors.textOnPrimary : colors.primary }}>{inCart ? `${inCart} in cart` : "ADD"}</Typography>
+          {inCart ? <Text style={a.filledText}>{`${inCart} in cart`}</Text> : (
+            <>
+              <Text style={a.addText}>ADD</Text>
+              <Text style={a.sub}>{sizes.length} options</Text>
+            </>
+          )}
         </Pressable>
       )}
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close the sizes">
-          <Pressable style={styles.sheet} onPress={() => undefined} accessibilityViewIsModal>
-            <Typography variant="heading" accessibilityRole="header">{product.name}</Typography>
-            <Typography variant="caption" tone="muted">{product.group?.kind === "loose" ? "Packed fresh for your order from our loose stock. Choose a size." : "Choose a size."}</Typography>
-            <ScrollView style={{ maxHeight: 420 }}>
-              <SizeRows product={product} onAdd={onAdd} />
-            </ScrollView>
-            <Button title="Done" onPress={() => setOpen(false)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <Sheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        title={product.name}
+        subtitle={product.group?.kind === "loose" ? "Packed fresh for your order from our loose stock. Choose a size." : "Choose a size."}
+        footer={<Button title="Done" fullWidth onPress={() => setOpen(false)} />}
+      >
+        <SizeRows product={product} onAdd={onAdd} />
+      </Sheet>
     </>
   );
 }
@@ -88,6 +92,7 @@ export function SizesAddButton({ product, compact, onAdd }: { product: Product; 
  * address, its best before and the store's FSSAI number.
  */
 export function ProductDetailsBlock({ storeId, productId }: { storeId: string; productId: string }) {
+  const styles = useStyles();
   const details = useQuery({ queryKey: ["product-details", storeId, productId], queryFn: () => catalogApi.details(storeId, productId), staleTime: 10 * 60_000 });
   const d = details.data;
   if (!d || !d.kind) return null;
@@ -110,17 +115,12 @@ export function ProductDetailsBlock({ storeId, productId }: { storeId: string; p
   );
 }
 
-const styles = StyleSheet.create({
-  sizeRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 56, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-  priceLine: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
-  strike: { textDecorationLine: "line-through" },
-  few: { backgroundColor: colors.accentTint, borderRadius: radius.xs, paddingHorizontal: 6, paddingVertical: 1 },
-  button: { minWidth: 74, borderRadius: radius.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.sm },
-  add: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.primary },
-  filled: { backgroundColor: colors.primary, borderWidth: 1.5, borderColor: colors.primary },
-  disabled: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
-  sheet: { backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, gap: spacing.md },
-  section: { marginTop: spacing.xl, gap: spacing.sm },
-  detail: { flexDirection: "row", gap: spacing.md },
-});
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    sizeRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.lineSoft },
+    priceLine: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+    strike: { textDecorationLine: "line-through" },
+    section: { marginTop: 20, gap: 8 },
+    detail: { flexDirection: "row", gap: 12 },
+  }),
+);

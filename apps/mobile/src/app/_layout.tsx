@@ -1,7 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { router, Stack, type ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -11,12 +10,13 @@ import { OfflineBanner } from "@/components/OfflineBanner";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { PrivacyNoticeGate } from "@/components/PrivacyNotice";
 import { ScreenError } from "@/components/ScreenError";
-import { colors } from "@/constants/theme";
 import { useCartFollowsStore } from "@/lib/cartFollows";
 import { takeLoginReturn } from "@/lib/login";
 import { useOnlineWatch } from "@/lib/online";
 import { registerForPush, useNotificationTaps } from "@/lib/push";
 import { queryClient } from "@/lib/query";
+import { ThemedStatusBar, ThemeProvider, useTheme } from "@/lib/theme";
+import { useAppearanceReady } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
 
 SplashScreen.preventAutoHideAsync();
@@ -25,8 +25,10 @@ SplashScreen.preventAutoHideAsync();
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <ScreenError error={error} retry={retry} />
+      <ThemeProvider>
+        <ThemedStatusBar />
+        <ScreenError error={error} retry={retry} />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
@@ -65,61 +67,73 @@ export default function RootLayout() {
   // Before a location the cart holds the default list's prices; once set, it moves to the store (0098).
   useCartFollowsStore();
 
+  // The saved Light / Dark is read before the first screen shows (theme build).
+  const themeReady = useAppearanceReady();
   useEffect(() => {
-    if (status !== "loading" && update.checked) SplashScreen.hideAsync();
-  }, [status, update.checked]);
+    if (status !== "loading" && update.checked && themeReady) SplashScreen.hideAsync();
+  }, [status, update.checked, themeReady]);
   useNotificationTaps(status === "signed_in");
 
-  if (status === "loading" || !update.checked) return null;
+  if (status === "loading" || !update.checked || !themeReady) return null;
   if (update.need === "required" && update.status) {
     return (
       <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <UpdateRequired status={update.status} />
+        <ThemeProvider>
+          <ThemedStatusBar />
+          <UpdateRequired status={update.status} />
+        </ThemeProvider>
       </SafeAreaProvider>
     );
   }
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        {/* Dark icons on the light screens; the dark-headed screens switch to light while focused (useLightStatusBar). */}
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-          {/* Explore without logging in: the shop, the cart and picking an area are open to visitors. */}
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="location" options={{ presentation: "modal" }} />
-          <Stack.Screen name="cart" />
-          <Stack.Screen name="search" options={{ animation: "fade" }} />
-          <Stack.Screen name="product/[slug]" />
-          <Stack.Screen name="category/[slug]" />
-          {/* The account's own stack opens its contact and legal pages to visitors and guards the rest. */}
-          <Stack.Screen name="account" />
-          {/* Screens that need an account (lib/login.ts asks first), so logging out or an expired session closes them all. */}
-          <Stack.Protected guard={status === "signed_in"}>
-            <Stack.Screen name="order/[id]" />
-            <Stack.Screen name="help/new" />
-            <Stack.Screen name="help/[id]" />
-            <Stack.Screen name="photo-order" />
-            <Stack.Screen name="list" />
-            <Stack.Screen name="assistant" />
-            <Stack.Screen name="buy-again" />
-          </Stack.Protected>
-          <Stack.Protected guard={status === "signed_out"}>
-            <Stack.Screen name="(auth)" />
-          </Stack.Protected>
-          <Stack.Screen name="payment" />
-        </Stack>
-        <OfflineBanner />
-        {/* "An update is ready" (restart now), "A new version is available" (the download page) and Console's notice; never in checkout. */}
-        <UpdateBanners status={update.status} consoleNotice={update.need === "available"} />
-        {/* "Hey RATION": only when the customer switched it on, and only while the app is on screen. */}
-        {status === "signed_in" ? <WakeListener /> : null}
-        {/* Why RATION asks for a permission, before Android's popup (lib/permissions.ts). */}
-        <PermissionPrompt />
-        {/* The privacy notice at first login (DPDP Act): once per version, "I agree" saves the time. */}
-        {status === "signed_in" ? <PrivacyNoticeGate /> : null}
-      </QueryClientProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          {/* The status bar follows the theme; screens with a green header switch to light icons while focused (useLightStatusBar). */}
+          <ThemedStatusBar />
+          <ThemedStack>
+            {/* Explore without logging in: the shop, the cart and picking an area are open to visitors. */}
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="location" options={{ presentation: "modal" }} />
+            <Stack.Screen name="cart" />
+            <Stack.Screen name="search" options={{ animation: "fade" }} />
+            <Stack.Screen name="product/[slug]" />
+            <Stack.Screen name="category/[slug]" />
+            {/* The account's own stack opens its contact and legal pages to visitors and guards the rest. */}
+            <Stack.Screen name="account" />
+            {/* Screens that need an account (lib/login.ts asks first), so logging out or an expired session closes them all. */}
+            <Stack.Protected guard={status === "signed_in"}>
+              <Stack.Screen name="order/[id]" />
+              <Stack.Screen name="help/new" />
+              <Stack.Screen name="help/[id]" />
+              <Stack.Screen name="photo-order" />
+              <Stack.Screen name="list" />
+              <Stack.Screen name="assistant" />
+              <Stack.Screen name="buy-again" />
+            </Stack.Protected>
+            <Stack.Protected guard={status === "signed_out"}>
+              <Stack.Screen name="(auth)" />
+            </Stack.Protected>
+            <Stack.Screen name="payment" />
+          </ThemedStack>
+          <OfflineBanner />
+          {/* "An update is ready" (restart now), "A new version is available" (the download page) and Console's notice; never in checkout. */}
+          <UpdateBanners status={update.status} consoleNotice={update.need === "available"} />
+          {/* "Hey RATION": only when the customer switched it on, and only while the app is on screen. */}
+          {status === "signed_in" ? <WakeListener /> : null}
+          {/* Why RATION asks for a permission, before Android's popup (lib/permissions.ts). */}
+          <PermissionPrompt />
+          {/* The privacy notice at first login (DPDP Act): once per version, "I agree" saves the time. */}
+          {status === "signed_in" ? <PrivacyNoticeGate /> : null}
+        </QueryClientProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
+}
+
+/** The screens' stack, its background the theme's page colour (no white flash between dark screens). */
+function ThemedStack({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.page } }}>{children}</Stack>;
 }

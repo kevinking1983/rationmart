@@ -1,19 +1,22 @@
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 
-import { colors, spacing } from "@/constants/theme";
+import { spacing } from "@/constants/theme";
+import { useTheme } from "@/lib/theme";
 
 interface Props {
   children: React.ReactNode;
   scroll?: boolean;
   padded?: boolean;
   edges?: Edge[];
+  /** The screen's background; the theme's page colour when not given. */
   background?: string;
   style?: ViewStyle;
   keyboard?: boolean;
 }
 
-export function Screen({ children, scroll, padded = true, edges = ["top"], background = colors.background, style, keyboard }: Props) {
+export function Screen({ children, scroll, padded = true, edges = ["top"], background, style, keyboard }: Props) {
+  const { colors } = useTheme();
   const content = scroll ? (
     <ScrollView contentContainerStyle={[padded && styles.padded, style]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       {children}
@@ -22,7 +25,7 @@ export function Screen({ children, scroll, padded = true, edges = ["top"], backg
     <View style={[styles.fill, padded && styles.padded, style]}>{children}</View>
   );
   return (
-    <SafeAreaView style={[styles.fill, { backgroundColor: background }]} edges={edges}>
+    <SafeAreaView style={[styles.fill, { backgroundColor: background ?? colors.page }]} edges={edges}>
       {keyboard ? (
         // Android draws edge to edge, so the window no longer shrinks for the keyboard: pad on both platforms.
         <KeyboardAvoidingView style={styles.fill} behavior="padding">

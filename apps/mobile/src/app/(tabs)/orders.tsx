@@ -38,7 +38,7 @@ export default function OrdersScreen() {
   if (!userId) {
     return (
       <Screen padded={false}>
-        <Typography variant="title" style={styles.title} accessibilityRole="header">Your orders</Typography>
+        <Typography variant="title" style={styles.title} accessibilityRole="header">Order again</Typography>
         <LoginPrompt icon="receipt-outline" title="Your orders live here" body="Log in to see your orders, follow a delivery live and get help with an order." reason="Log in to see your orders." />
         <CartBar inTabs />
       </Screen>
@@ -48,7 +48,7 @@ export default function OrdersScreen() {
   return (
     <Screen padded={false}>
       <View style={styles.titleRow}>
-        <Typography variant="title" style={[styles.title, { flex: 1 }]} accessibilityRole="header">Your orders</Typography>
+        <Typography variant="title" style={[styles.title, { flex: 1 }]} accessibilityRole="header">Order again</Typography>
         {orders.data?.length ? (
           <Pressable onPress={() => router.push("/buy-again")} hitSlop={8} style={styles.buyAgain} accessibilityRole="button" accessibilityLabel="Buy again: everything you ordered before">
             <Ionicons name="repeat-outline" size={18} color={colors.primary} />

@@ -1,42 +1,59 @@
-import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
-
-import { Typography } from "@/components/ui";
-import { colors, spacing } from "@/constants/theme";
-import type { Product } from "@/lib/api/catalog";
-import { formatInr } from "@ration/shared";
-
 import { hasSizes } from "@ration/api";
+import { formatInr } from "@ration/shared";
+import { router } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import type { Product } from "@/lib/api/catalog";
+import { makeStyles } from "@/lib/theme";
 
 import { AddButton } from "./AddButton";
-import { ProductCard, discountPercent, isOutOfStock } from "./ProductCard";
+import { ProductCard, discountPercent, isOutOfStock, useCardDelivery } from "./ProductCard";
 import { ProductImage } from "./ProductImage";
 import { SizesAddButton } from "./Sizes";
 import { Stars } from "./Stars";
 
-/** Horizontal list row used in search results and category listings. */
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 16, backgroundColor: c.card },
+    body: { flex: 1, gap: 2 },
+    name: { fontSize: t.fs(13), lineHeight: t.fs(18), fontWeight: "600", color: c.ink },
+    local: { fontSize: t.fs(11), fontWeight: "700", color: c.primaryInk },
+    size: { fontSize: t.fs(11), fontWeight: "600", color: c.muted },
+    priceRow: { flexDirection: "row", alignItems: "baseline", gap: 6, flexWrap: "wrap", marginTop: 2 },
+    price: { fontSize: t.fs(14), fontWeight: "800", color: c.ink },
+    mrp: { fontSize: t.fs(11), color: c.muted, textDecorationLine: "line-through" },
+    saving: { fontSize: t.fs(11), fontWeight: "700", color: c.mintInk },
+    meta: { fontSize: t.fs(10), color: c.muted },
+  }),
+);
+
+/** A product as a list row (search results, category listings): photo, name, size, price and saving, ADD on the right. */
 export function ProductRow({ product, localName, onAdd }: { product: Product; localName?: string; onAdd?: () => void }) {
+  const s = useStyles();
   const off = discountPercent(product);
   const sized = hasSizes(product);
+  const out = isOutOfStock(product);
+  const delivery = useCardDelivery(product);
   return (
     <Pressable
       onPress={() => router.push({ pathname: "/product/[slug]", params: { slug: product.slug } })}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [s.row, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${formatInr(product.price)}${isOutOfStock(product) ? ", out of stock" : ""}`}
+      accessibilityLabel={`${product.name}${localName ? `, ${localName}` : ""}, ${product.unit_label}, ${formatInr(product.price)}${out ? ", out of stock" : ""}`}
       accessibilityHint="Opens the product"
     >
-      <ProductImage uri={product.images[0]} size={72} outOfStock={isOutOfStock(product)} />
-      <View style={styles.body}>
-        <Typography variant="label" numberOfLines={2}>{product.name}</Typography>
-        {localName ? <Typography variant="caption" weight="semibold" numberOfLines={1} style={{ color: colors.primary }}>{localName}</Typography> : null}
-        <Typography variant="caption" tone="muted">{product.unit_label}{sized ? ` · ${product.sizes!.length} sizes` : ""}</Typography>
+      <ProductImage uri={product.images[0]} size={72} outOfStock={out} />
+      <View style={s.body}>
+        <Text style={s.name} numberOfLines={2}>{product.name}</Text>
+        {localName ? <Text style={s.local} numberOfLines={1}>{localName}</Text> : null}
+        <Text style={s.size}>{product.unit_label}{sized ? ` · ${product.sizes!.length} sizes` : ""}</Text>
         <Stars product={product} />
-        <View style={styles.price}>
-          <Typography variant="label" weight="bold">{sized ? `from ${formatInr(product.from_price ?? product.price)}` : formatInr(product.price)}</Typography>
-          {off > 0 && !sized ? <Typography variant="caption" tone="muted" style={styles.mrp}>{formatInr(product.mrp)}</Typography> : null}
-          {off > 0 && !sized ? <Typography variant="caption" weight="bold" tone="success">{off}% OFF</Typography> : null}
+        <View style={s.priceRow}>
+          <Text style={s.price}>{sized ? `from ${formatInr(product.from_price ?? product.price)}` : formatInr(product.price)}</Text>
+          {off > 0 && !sized ? <Text style={s.mrp}>{formatInr(product.mrp)}</Text> : null}
+          {off > 0 && !sized ? <Text style={s.saving}>{off}% OFF on MRP</Text> : null}
         </View>
+        {delivery ? <Text style={s.meta}>{delivery}</Text> : null}
       </View>
       {sized ? <SizesAddButton product={product} onAdd={onAdd} /> : <AddButton product={product} onAdd={onAdd} />}
     </Pressable>
@@ -44,10 +61,3 @@ export function ProductRow({ product, localName, onAdd }: { product: Product; lo
 }
 
 export { ProductCard };
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, backgroundColor: colors.surface },
-  body: { flex: 1, gap: 2 },
-  price: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: 2 },
-  mrp: { textDecorationLine: "line-through" },
-});

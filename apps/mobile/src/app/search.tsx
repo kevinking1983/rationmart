@@ -38,7 +38,7 @@ export default function SearchScreen() {
   const storeId = storeIdOf(source) ?? "";
   const section = useLocation((s) => s.section);
   // Opened with ?q= (e.g. from a shopping-list line with no match), it starts with that search.
-  const { q } = useLocalSearchParams<{ q?: string }>();
+  const { q, lens } = useLocalSearchParams<{ q?: string; lens?: string }>();
   const [text, setText] = useState(q ?? "");
   const [debounced, setDebounced] = useState((q ?? "").trim());
 
@@ -100,6 +100,14 @@ export default function SearchScreen() {
       setAiError(describeAiError(e));
     }
   };
+  // Lens in the home search bar (theme build) opens this screen with ?lens=1: the camera opens once.
+  const lensAsked = useRef(false);
+  useEffect(() => {
+    if (lens !== "1" || lensAsked.current || !(photoOn || lensOn) || !storeId) return;
+    lensAsked.current = true;
+    void photoSearch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the screen opens for Lens
+  }, [lens, photoOn, lensOn, storeId]);
   const dropAi = (decision: "rejected" | null) => {
     if (ai?.id && !ai.used && decision) void aiApi.decide(ai.id, decision).catch(() => {});
     setAi(null);

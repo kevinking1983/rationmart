@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { spacing } from "@/constants/theme";
+import { makeStyles } from "@/lib/theme";
 import type { Category } from "@/lib/api/catalog";
 
 interface Props {
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function CategoryTile({ category, width, icon, sub, label }: Props) {
+  const styles = useStyles();
   const size = width - spacing.sm * 2;
   const [failed, setFailed] = useState<string | null>(null);
   return (
@@ -30,13 +32,15 @@ export function CategoryTile({ category, width, icon, sub, label }: Props) {
       <View style={[styles.image, { width: size, height: size }]}>
         {category.image_url && failed !== category.image_url ? <Image source={{ uri: category.image_url }} style={StyleSheet.absoluteFill} contentFit="cover" onError={() => setFailed(category.image_url)} /> : <Typography style={{ fontSize: size * 0.4 }}>{icon ?? "🛍️"}</Typography>}
       </View>
-      <Typography variant="caption" weight="medium" center numberOfLines={2} style={styles.name}>{label ?? category.name}</Typography>
+      <Typography variant="small" center numberOfLines={2} style={styles.name}>{label ?? category.name}</Typography>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  tile: { alignItems: "center", padding: spacing.sm },
-  image: { borderRadius: radius.lg, backgroundColor: colors.primaryTint, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  name: { marginTop: spacing.xs, minHeight: 32 },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    tile: { alignItems: "center", padding: spacing.sm },
+    image: { borderRadius: t.radius.box, backgroundColor: c.mint, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+    name: { marginTop: spacing.xs, minHeight: 32, fontWeight: "700" },
+  }),
+);

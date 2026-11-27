@@ -3,7 +3,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Button, TextField, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { makeStyles } from "@/lib/theme";
 import { b2bApi, businessProfileProblem, describeBusinessError, GSTIN_EXAMPLE, gstinValid, tidyGstin, useBusinessProfile } from "@/lib/api/b2b";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
@@ -14,6 +14,7 @@ import { useAuth } from "@/stores/auth";
  * here and in the database.
  */
 export function BusinessProfileCard({ footer, intro }: { footer?: string; intro?: string }) {
+  const styles = useStyles();
   const qc = useQueryClient();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const business = useBusinessProfile();
@@ -40,7 +41,7 @@ export function BusinessProfileCard({ footer, intro }: { footer?: string; intro?
 
   return (
     <View style={styles.card}>
-      <Typography variant="heading">Your business</Typography>
+      <Typography variant="cardTitle" accessibilityRole="header">Your business</Typography>
       {saved && gstinValid(saved.gstin) ? (
         <Typography variant="label">{saved.business_name} · GSTIN {saved.gstin}</Typography>
       ) : business.isError ? (
@@ -69,6 +70,8 @@ export function BusinessProfileCard({ footer, intro }: { footer?: string; intro?
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, padding: 14, gap: 8 },
+  }),
+);

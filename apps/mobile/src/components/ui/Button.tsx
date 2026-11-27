@@ -1,8 +1,12 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type PressableProps, type ViewStyle } from "react-native";
 
-import { colors, fontSize, fontWeight, radius, spacing } from "@/constants/theme";
+import { makeStyles } from "@/lib/theme";
 import { tapFeedback } from "@/lib/haptics";
 
+/**
+ * primary: filled green (the main action) · accent: gold with dark ink (voice, "Request it") ·
+ * secondary: green outline on the card colour · ghost: green text · danger: filled red.
+ */
 type Variant = "primary" | "accent" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
@@ -18,21 +22,28 @@ interface Props extends Omit<PressableProps, "style"> {
   haptic?: boolean;
 }
 
-const variantStyles: Record<Variant, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: colors.primary, fg: colors.textOnPrimary },
-  accent: { bg: colors.accent, fg: colors.textOnAccent },
-  secondary: { bg: colors.surface, fg: colors.primary, border: colors.primary },
-  ghost: { bg: "transparent", fg: colors.primary },
-  danger: { bg: colors.danger, fg: colors.surface },
+// Minimum heights: buttons grow with the phone's font size (and Easy mode) instead of clipping their label.
+const SIZES: Record<Size, { height: number; font: number; px: number }> = {
+  sm: { height: 40, font: 13, px: 12 },
+  md: { height: 48, font: 15, px: 16 },
+  lg: { height: 54, font: 17, px: 20 },
 };
 
-// Buttons that are not full width sit centred in their column (or row), so notices stay symmetric.
-// Minimum heights: buttons grow with the phone's font size instead of clipping their label.
-const sizeStyles: Record<Size, { height: number; font: number; px: number }> = {
-  sm: { height: 40, font: fontSize.sm, px: spacing.md },
-  md: { height: 48, font: fontSize.md, px: spacing.lg },
-  lg: { height: 54, font: fontSize.lg, px: spacing.xl },
-};
+const useStyles = makeStyles((c, t) => ({
+  ...StyleSheet.create({
+    base: { borderRadius: t.radius.button + 2, alignItems: "center", justifyContent: "center", paddingVertical: 4 },
+    row: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 },
+    label: { fontWeight: "800", textAlign: "center", flexShrink: 1 },
+  }),
+  variant: {
+    primary: { bg: c.primary, fg: c.onPrimary, border: undefined },
+    accent: { bg: c.gold, fg: c.onGold, border: undefined },
+    secondary: { bg: c.card, fg: c.primaryInk, border: c.primaryInk },
+    ghost: { bg: "transparent", fg: c.primaryInk, border: undefined },
+    danger: { bg: c.danger, fg: c.onPrimary, border: undefined },
+  } as Record<Variant, { bg: string; fg: string; border?: string }>,
+  size: Object.fromEntries(Object.entries(SIZES).map(([k, v]) => [k, { height: t.fs(v.height), font: t.fs(v.font), px: v.px }])) as Record<Size, { height: number; font: number; px: number }>,
+}));
 
 export function Button({
   title,
@@ -48,8 +59,9 @@ export function Button({
   onPress,
   ...rest
 }: Props) {
-  const v = variantStyles[variant];
-  const s = sizeStyles[size];
+  const st = useStyles();
+  const v = st.variant[variant];
+  const s = st.size[size];
   const isDisabled = disabled || loading;
   return (
     <Pressable
@@ -63,15 +75,15 @@ export function Button({
         onPress?.(e);
       }}
       style={({ pressed }) => [
-        styles.base,
+        st.base,
         {
           backgroundColor: v.bg,
           minHeight: s.height,
           paddingHorizontal: s.px,
-          paddingVertical: spacing.xs,
           borderColor: v.border ?? "transparent",
           borderWidth: v.border ? 1.5 : 0,
           opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,
+          // Buttons that are not full width sit centred in their column (or row), so notices stay symmetric.
           alignSelf: fullWidth ? "stretch" : "center",
         },
         style,
@@ -81,18 +93,12 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={v.fg} />
       ) : (
-        <View style={styles.row}>
+        <View style={st.row}>
           {left}
-          <Text style={[styles.label, { color: v.fg, fontSize: s.font }]} maxFontSizeMultiplier={1.6}>{title}</Text>
+          <Text style={[st.label, { color: v.fg, fontSize: s.font }]} maxFontSizeMultiplier={1.6}>{title}</Text>
           {right}
         </View>
       )}
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  base: { borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 1 },
-  label: { fontWeight: fontWeight.semibold, textAlign: "center", flexShrink: 1 },
-});

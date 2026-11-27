@@ -1,47 +1,86 @@
-import { StyleSheet, Text, type TextProps } from "react-native";
+import { Text, type TextProps } from "react-native";
 
-import { colors, fontSize, fontWeight } from "@/constants/theme";
+import { fontWeight } from "@/constants/theme";
+import { makeStyles } from "@/lib/theme";
 
-type Variant = "display" | "title" | "heading" | "body" | "label" | "caption";
-type Tone = "default" | "muted" | "onPrimary" | "onDark" | "accent" | "danger" | "success";
+/**
+ * Text in the theme's type scale (docs/design-system.md). Sizes grow in Easy mode; colours follow
+ * light and dark by tone.
+ * - micro 10 · small 11 · caption 12 · label 13 · body 14: small to body text
+ * - cardTitle 15 · heading 17 · section 18 · title 20 · display 26 · brand 40: titles and numbers
+ */
+export type TypographyVariant = "micro" | "small" | "caption" | "label" | "body" | "cardTitle" | "heading" | "section" | "title" | "display" | "brand";
+export type TypographyTone =
+  | "default"
+  | "muted"
+  | "primary"
+  | "mint"
+  | "gold"
+  | "danger"
+  | "onPrimary"
+  | "onPrimaryMuted"
+  | "onGold"
+  | "goldOnGreen"
+  /** Older names, kept for screens not converted yet. */
+  | "onDark"
+  | "accent"
+  | "success";
 
 interface Props extends TextProps {
-  variant?: Variant;
-  tone?: Tone;
+  variant?: TypographyVariant;
+  tone?: TypographyTone;
   weight?: keyof typeof fontWeight;
   center?: boolean;
 }
 
-const toneColor: Record<Tone, string> = {
-  default: colors.text,
-  muted: colors.textMuted,
-  onPrimary: colors.textOnPrimary,
-  onDark: colors.textOnDark,
-  accent: colors.goldText,
-  danger: colors.danger,
-  success: colors.success,
+// [size, line height, weight] per variant, before Easy mode.
+const STEPS: Record<TypographyVariant, [number, number, keyof typeof fontWeight]> = {
+  micro: [10, 13, "bold"],
+  small: [11, 15, "semibold"],
+  caption: [12, 16, "regular"],
+  label: [13, 18, "medium"],
+  body: [14, 20, "regular"],
+  cardTitle: [15, 20, "heavy"],
+  heading: [17, 23, "bold"],
+  section: [18, 24, "heavy"],
+  title: [20, 26, "black"],
+  display: [26, 32, "black"],
+  brand: [40, 42, "black"],
 };
 
+const useStyles = makeStyles((c, t) => {
+  const variant = Object.fromEntries(
+    Object.entries(STEPS).map(([k, [size, line, w]]) => [k, { fontSize: t.fs(size), lineHeight: t.fs(line), fontWeight: fontWeight[w] }]),
+  ) as Record<TypographyVariant, { fontSize: number; lineHeight: number; fontWeight: (typeof fontWeight)[keyof typeof fontWeight] }>;
+  const tone: Record<TypographyTone, { color: string }> = {
+    default: { color: c.ink },
+    muted: { color: c.muted },
+    primary: { color: c.primaryInk },
+    mint: { color: c.mintInk },
+    gold: { color: c.goldInk },
+    danger: { color: c.dangerInk },
+    onPrimary: { color: c.onPrimary },
+    onPrimaryMuted: { color: c.onPrimaryMuted },
+    onGold: { color: c.onGold },
+    goldOnGreen: { color: c.goldOnGreen },
+    onDark: { color: c.onPrimary },
+    accent: { color: c.goldInk },
+    success: { color: c.mintInk },
+  };
+  return { variant, tone };
+});
+
 export function Typography({ variant = "body", tone = "default", weight, center, style, ...rest }: Props) {
+  const s = useStyles();
   return (
     <Text
       {...rest}
-      style={[
-        styles[variant],
-        { color: toneColor[tone] },
-        weight ? { fontWeight: fontWeight[weight] } : null,
-        center ? { textAlign: "center" } : null,
-        style,
-      ]}
+      style={[s.variant[variant], s.tone[tone], weight ? { fontWeight: fontWeight[weight] } : null, center ? { textAlign: "center" } : null, style]}
     />
   );
 }
 
-const styles = StyleSheet.create({
-  display: { fontSize: fontSize.display, fontWeight: fontWeight.bold, lineHeight: 36 },
-  title: { fontSize: fontSize.xxl, fontWeight: fontWeight.bold, lineHeight: 30 },
-  heading: { fontSize: fontSize.lg, fontWeight: fontWeight.semibold, lineHeight: 24 },
-  body: { fontSize: fontSize.md, fontWeight: fontWeight.regular, lineHeight: 22 },
-  label: { fontSize: fontSize.sm, fontWeight: fontWeight.medium, lineHeight: 18 },
-  caption: { fontSize: fontSize.xs, fontWeight: fontWeight.regular, lineHeight: 16 },
-});
+/** The theme's ink colour for an icon beside text of this tone. */
+export function useToneColor(tone: TypographyTone = "default"): string {
+  return useStyles().tone[tone].color;
+}

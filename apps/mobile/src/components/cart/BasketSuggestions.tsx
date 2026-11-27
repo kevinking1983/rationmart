@@ -4,7 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { AddButton } from "@/components/catalog/AddButton";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { makeStyles } from "@/lib/theme";
 import { catalogApi } from "@/lib/api/catalog";
 import { uspApi } from "@/lib/api/usp";
 import { formatInr } from "@ration/shared";
@@ -14,6 +14,7 @@ import { formatInr } from "@ration/shared";
  * in the cart. Fixed rules, each shown with its reason; nothing is added unless the customer taps Add.
  */
 export function BasketSuggestions({ storeId, cartIds }: { storeId: string; cartIds: string[] }) {
+  const styles = useStyles();
   const key = [...cartIds].sort().join(",");
   const list = useQuery({
     queryKey: ["basket-suggestions", storeId, key],
@@ -24,10 +25,11 @@ export function BasketSuggestions({ storeId, cartIds }: { storeId: string; cartI
     },
     staleTime: 60_000,
   });
+  // Never empty: nothing to suggest, no box.
   if (!list.data?.length) return null;
   return (
     <View style={styles.card} accessibilityLabel="Complete your basket">
-      <Typography variant="heading">Complete your basket</Typography>
+      <Typography variant="cardTitle" accessibilityRole="header">Complete your basket</Typography>
       {list.data.map((s) => (
         <View key={s.product_id} style={styles.row}>
           <ProductImage uri={s.product!.images[0]} size={44} />
@@ -35,7 +37,7 @@ export function BasketSuggestions({ storeId, cartIds }: { storeId: string; cartI
             <Typography variant="label" numberOfLines={1}>{s.product!.name} <Typography variant="caption" tone="muted">· {s.product!.unit_label}</Typography></Typography>
             <Typography variant="caption" tone="muted" numberOfLines={2}>{s.reason}</Typography>
           </View>
-          <Typography variant="label" weight="semibold">{formatInr(s.product!.price)}</Typography>
+          <Typography variant="label" weight="heavy">{formatInr(s.product!.price)}</Typography>
           <AddButton product={s.product!} compact />
         </View>
       ))}
@@ -43,7 +45,9 @@ export function BasketSuggestions({ storeId, cartIds }: { storeId: string; cartI
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm, marginTop: spacing.md },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 48 },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, padding: 14, gap: 8, marginTop: 12 },
+    row: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 },
+  }),
+);

@@ -2,8 +2,10 @@ import { AI_REPORT_REASONS, describeReportError, type AiReportFeature, type AiRe
 import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+// Straight from the files, not "@/components/ui": the AI badge there shows this component.
+import { Button } from "@/components/ui/Button";
+import { Typography } from "@/components/ui/Typography";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { aiReportsApi } from "@/lib/api/account";
 
 /**
@@ -18,6 +20,8 @@ export function ReportAi({ feature, answer, asked, recommendationId }: {
   asked?: string | null;
   recommendationId?: string | null;
 }) {
+  const styles = useStyles();
+  const { colors: c, dark } = useTheme();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<AiReportReason | null>(null);
   const [note, setNote] = useState("");
@@ -54,12 +58,12 @@ export function ReportAi({ feature, answer, asked, recommendationId }: {
         {AI_REPORT_REASONS.map((r) => (
           <Pressable key={r.key} onPress={() => setReason(r.key)} style={[styles.chip, reason === r.key && styles.chipOn]}
             accessibilityRole="radio" accessibilityState={{ checked: reason === r.key }} accessibilityLabel={r.label}>
-            <Typography variant="caption" weight={reason === r.key ? "semibold" : undefined} style={reason === r.key ? { color: colors.primary } : undefined}>{r.label}</Typography>
+            <Typography variant="caption" weight={reason === r.key ? "semibold" : undefined} tone={reason === r.key ? "primary" : "default"}>{r.label}</Typography>
           </Pressable>
         ))}
       </View>
       <TextInput value={note} onChangeText={setNote} maxLength={500} placeholder="Tell us more (optional). No phone numbers or addresses."
-        placeholderTextColor={colors.textMuted} style={styles.input} accessibilityLabel="Tell us more (optional)" />
+        placeholderTextColor={c.muted} keyboardAppearance={dark ? "dark" : "light"} style={styles.input} accessibilityLabel="Tell us more (optional)" />
       {error ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
       <View style={styles.row}>
         <Button title="Send report" size="sm" loading={busy} onPress={() => void send()} />
@@ -69,12 +73,14 @@ export function ReportAi({ feature, answer, asked, recommendationId }: {
   );
 }
 
-const styles = StyleSheet.create({
-  link: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
-  box: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  chip: { paddingHorizontal: spacing.sm, minHeight: 36, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
-  chipOn: { borderColor: colors.primary, backgroundColor: colors.primaryTint },
-  input: { minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.sm, color: colors.text },
-  row: { flexDirection: "row", gap: spacing.sm },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    link: { alignSelf: "flex-start", minHeight: 32, justifyContent: "center" },
+    box: { gap: 8, padding: 12, borderRadius: t.radius.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.card },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
+    chip: { paddingHorizontal: 8, minHeight: 36, justifyContent: "center", borderRadius: t.radius.pill, borderWidth: 1, borderColor: c.line },
+    chipOn: { borderColor: c.primaryInk, backgroundColor: c.mint },
+    input: { minHeight: 44, borderWidth: 1, borderColor: c.line, borderRadius: t.radius.button, paddingHorizontal: 8, color: c.ink, fontSize: t.fs(14) },
+    row: { flexDirection: "row", gap: 8 },
+  }),
+);
