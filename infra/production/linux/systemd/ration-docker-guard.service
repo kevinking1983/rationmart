@@ -1,0 +1,15 @@
+# RationMart: nothing from the internet reaches a Docker container directly (Docker's own port rules
+# go around ufw). Runs after Docker starts. Installed by infra/production/linux/server-setup.sh.
+[Unit]
+Description=RationMart: keep the internet away from Docker's ports
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=@DIR@/infra/production/linux/docker-guard.sh
+
+[Install]
+WantedBy=docker.service

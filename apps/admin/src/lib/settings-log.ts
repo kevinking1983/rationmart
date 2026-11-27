@@ -46,6 +46,7 @@ export const settingChanges = async (f: SettingChangesFilter = {}): Promise<Sett
 /** The settings by their name in the log, as the Console's cards call them. */
 export const SETTING_LABEL: Record<string, string> = {
   payment_options: "Payment options",
+  cloud_server: "Cloud server (laptop AI rule, backup warning)",
   login_codes: "Login codes",
   wallet_credit: "Wallet credit by admins",
   support: "Support rules (missing-item refunds)",
@@ -93,6 +94,9 @@ const FIELD_LABEL: Record<string, string> = {
   link: "Link",
   missing_claims: "Missing-item claims allowed",
   missing_claims_days: "In days",
+  laptop_ai_rule: "Hide customers' AI buttons while the laptop's AI does not answer",
+  laptop_ai_features: "AI buttons the laptop rule hides",
+  backup_copy_warn_days: "Backup warning after (days)",
 };
 
 /** Columns kept in paise: shown in rupees. */

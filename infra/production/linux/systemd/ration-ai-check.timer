@@ -1,0 +1,11 @@
+# RationMart: the laptop rule every 3 minutes. Installed by infra/production/linux/server-setup.sh.
+[Unit]
+Description=RationMart check of the laptop's AI every 3 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=3min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

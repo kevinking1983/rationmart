@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { AppDownloadSettingsCard } from "@/components/app-download";
 import { CatalogSettingsCard } from "@/components/browse";
+import { CloudServerSettingsCard } from "@/components/cloud-server";
 import { ConsoleControlsCards } from "@/components/console-controls";
 import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OrderWaitSettingsCard } from "@/components/order-wait";
@@ -79,6 +80,8 @@ export default function SettingsPage() {
       <CatalogSettingsCard />
       <ConsoleControlsCards />
       <AppDownloadSettingsCard />
+      {/* Production on the cloud server (0115, cloud build): the laptop AI rule and the backup copies. */}
+      <CloudServerSettingsCard />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>

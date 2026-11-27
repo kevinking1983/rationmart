@@ -1,0 +1,22 @@
+# RationMart: starts production (and the active system) when the server boots. Installed by
+# infra/production/linux/server-setup.sh, which fills in @USER@ and @DIR@.
+[Unit]
+Description=RationMart start (production and the active system)
+Wants=network-online.target docker.service tailscaled.service
+After=network-online.target docker.service tailscaled.service ration-docker-guard.service
+
+[Service]
+Type=oneshot
+# The website, the Consoles and the edge functions are started by the runner and must outlive it:
+# only the runner itself is stopped when this unit ends (they are stopped by "npm run prod -- stop").
+KillMode=process
+RemainAfterExit=yes
+User=@USER@
+WorkingDirectory=@DIR@
+Environment=NODE_ENV=production
+ExecStart=@DIR@/infra/production/linux/server-run.sh start
+TimeoutStartSec=2h
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+# RationMart: every 10 minutes (ration-watch.timer), restarts what is down unless it was stopped on
+# purpose. Installed by infra/production/linux/server-setup.sh.
+[Unit]
+Description=RationMart check (restart what is down)
+After=docker.service ration-start.service
+
+[Service]
+Type=oneshot
+# A part it restarts must keep running after the check ends.
+KillMode=process
+User=@USER@
+WorkingDirectory=@DIR@
+Environment=NODE_ENV=production
+ExecStart=@DIR@/infra/production/linux/server-run.sh watch
+TimeoutStartSec=2h
+UMask=0027

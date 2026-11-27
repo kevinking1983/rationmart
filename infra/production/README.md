@@ -291,6 +291,21 @@ for desktop with the company account) and every backup is also copied to its **p
 subfolder, which keeps the newest 30. Backups hold customers' phone numbers and orders: never
 share that folder.
 
+On the cloud server (below) the same backup runs every night at 03:30 India time; the server keeps
+the newest 14 and **your PC copies each one** ("Backups on your PC"). More copies, switched on later
+with one line each in `production.env` (empty: off):
+
+| Where | Line in production.env |
+|---|---|
+| An external disk on the server | `BACKUP_COPY_DIR=/mnt/backup-disk` |
+| Google Drive | `BACKUP_GOOGLE_DRIVE=gdrive-crypt:RATION backups` |
+| Other cloud storage, in India (an S3-compatible one in Mumbai) | `BACKUP_CLOUD_INDIA=india-crypt:ration-backups` |
+
+The two cloud lines use rclone (the server's setup installs it). Make the remote once on the server
+as the `ration` user with `rclone config`: first the provider (Google Drive, or S3 with the
+provider's Mumbai endpoint), then a **crypt** remote on top of it with a password of its own, so the
+provider only ever stores encrypted files. Each keeps 30 days.
+
 ## Restore
 
 ```
@@ -362,6 +377,176 @@ one exact version (package.json), so an install never brings other database comp
 What the tasks did is in `infra\production\.logs\server.log` (and each system's `watch.log`).
 An attached system's own output goes to its own log in its folder; `server.log` only notes
 "<name> <task>: exit <code>".
+
+## Moving production to the cloud server
+
+Production moves from this laptop to an always-on cloud server (decided 26 Nov 2026; Hostinger
+**KVM 8**, or KVM 4, in **Mumbai**, with **Ubuntu 24.04**). The server runs exactly what the laptop
+runs; what changes is the setup around it (systemd instead of scheduled tasks). Turn the preview off
+first (`npm run prod -- preview off`): the preview shows the test system, which stays on the laptop.
+Every step is one command; nothing secret is ever pasted in a chat.
+
+**1. Buy the server.** hostinger.in > VPS > KVM 8 (or KVM 4) > data centre **India (Mumbai)** >
+operating system **Ubuntu 24.04** (plain, no panel). Choose a root password and keep it with your
+secrets. Hostinger shows the server's IP address.
+
+**2. Copy the setup script to it** (on the laptop, in this folder; type the root password when asked):
+
+```
+scp infra\production\linux\server-setup.sh root@<server's IP>:
+```
+
+**3. Run it** (the repository's address is on github.com > the repository > **Code** > **SSH**):
+
+```
+ssh root@<server's IP> "bash server-setup.sh --repo git@github.com:<account>/<repository>.git"
+```
+
+It installs everything (Docker, Node.js 22, Cloudflare's tunnel, Tailscale, the firewall, security
+updates, swap), then stops twice for you:
+
+- **GitHub:** it prints a deploy key. On github.com > the repository > **Settings** > **Deploy keys** >
+  **Add deploy key**: title `ration-server`, paste the line, leave **Allow write access** off, **Add
+  key**, then press Enter on the server. (`npm run prod -- update` uses it for every release.)
+- **Tailscale:** it prints a link. Open it on your phone and log in with the same account as this
+  laptop. The server is then `ration-server` on your Tailscale network.
+
+From then on SSH works only over Tailscale: `ssh root@ration-server` (from this laptop, with
+Tailscale on). If the setup says SSH is still open from the internet, run step 3 again over Tailscale
+(`ssh root@ration-server "bash server-setup.sh --repo ..."`); it closes it.
+
+**4. Bring production's keys and data** (on the laptop; production keeps running here meanwhile):
+
+```
+npm run prod -- backup
+ssh root@ration-server "mkdir -p /home/ration/ration/infra/production/.workdir /home/ration/ration/infra/production/backups"
+scp infra\production\production.env root@ration-server:/home/ration/ration/infra/production/
+scp infra\production\.workdir\secrets.json root@ration-server:/home/ration/ration/infra/production/.workdir/
+scp -r infra\production\backups\<the newest backup>.dump infra\production\backups\<the newest backup>-files root@ration-server:/home/ration/ration/infra/production/backups/
+ssh root@ration-server "chown -R ration:ration /home/ration/ration/infra/production"
+```
+
+**5. The company domain on the server** (Cloudflare's login: it prints a link to open on your phone):
+
+```
+ssh root@ration-server
+su - ration
+cd ration
+npm run prod -- cloudflare-setup --name rationmart-server --replace-dns
+```
+
+`--name` makes the server its own tunnel; `--replace-dns` moves rationmart.in, www and api to it.
+From that moment visitors reach the server (an error page until step 6 finishes, a few minutes).
+
+**6. Start production on the server and put the data back** (as `ration`, in `~/ration`):
+
+```
+npm run prod -- start
+npm run prod -- restore <the newest backup>
+npm run prod -- status
+```
+
+Then on the laptop `npm run prod -- stop` (the laptop is no longer production; its data stays as
+it was). The server starts production by itself after every restart.
+
+**7. The AI on your laptop** (laptop, PowerShell **as Administrator**): see "AI through your laptop".
+
+**8. The backups on your PC** (laptop, ordinary PowerShell): see "Backups on your PC".
+
+**9. Check everything:** `npm run prod -- review-check` on the server.
+
+Console 2 (your Console, the `ration-owner` part) is attached on the server the same way as on the
+laptop (its own guide); it stays on the server and your Tailscale network only.
+
+### What the server does by itself
+
+| Unit | When | What |
+|---|---|---|
+| `ration-start` | at every boot | starts production (and the active system) |
+| `ration-watch` | every 10 minutes | restarts what is down, unless stopped on purpose |
+| `ration-backup` | every night at 03:30 India time | the database and photos; the newest 14 kept |
+| `ration-ai-check` | every 3 minutes | hides the customers' AI buttons while your laptop's AI does not answer |
+| security updates | every day | installed by themselves; a restart at 04:30 when one needs it |
+
+Logs: `infra/production/.logs/server.log` (and `ai-check.log`), or `journalctl -u ration-watch`.
+`systemctl list-timers 'ration-*'` shows when each runs next. The firewall lets in only web traffic
+(80, 443) and Tailscale; the database, the API and the Consoles answer on the server itself, reached
+through the Cloudflare tunnel (website, API) and Tailscale (Console 1, Console 2). Docker's ports are
+closed to the internet twice (Docker listens on the server only, and `ration-docker-guard`).
+
+### Backups on your PC
+
+Whenever your PC is on, an hourly task copies the server's newest backups over Tailscale into a
+folder you choose (default `D:\ration-backups`), **encrypted with your password**, keeping 30 days.
+Photos are copied only when new or changed (each photo is kept once for all the backups). The
+Business Console warns every admin when your PC has not copied a backup for 3 days (Console >
+Settings > **Cloud server** sets the days).
+
+1. On the PC, in ordinary PowerShell, in this folder:
+   ```
+   powershell -ExecutionPolicy Bypass -File infra\production\pc-backup.ps1 setup
+   ```
+   It asks for the folder, the server's Tailscale name (`ration-server`) and a **password** for the
+   backups, typed twice there (never in a chat). Windows keeps it for the hourly task in its own
+   protected store. **Write the password down and keep it with your copy of secrets.json**: without it
+   the copies cannot be opened.
+2. It prints one command for the server (it lets this PC's key fetch backups and nothing else). Run it
+   as printed: `ssh root@ration-server "bash /home/ration/ration/infra/production/linux/server-setup.sh --pc-key '...'"`.
+3. Copy once now: `powershell -ExecutionPolicy Bypass -File infra\production\pc-backup.ps1 run`.
+
+`pc-backup.ps1 status` lists the copies. To restore from one (for example a new server):
+`pc-backup.ps1 open <name>` asks the password and writes `<name>.dump` and `<name>-files` into
+`D:\ration-backups\opened`; copy both into the server's `infra/production/backups/`, then
+`npm run prod -- restore <name>`, and delete the opened copy. `pc-backup.ps1 remove` takes the task
+away (the copies stay).
+
+### AI through your laptop
+
+The AI runs on your laptop's Ollama; the server reaches it over Tailscale.
+
+1. On the laptop, PowerShell **as Administrator**:
+   ```
+   powershell -ExecutionPolicy Bypass -File infra\production\laptop-ai.ps1
+   ```
+   Ollama then listens for your Tailscale network only (the Wi-Fi and the internet are blocked). Quit
+   Ollama and open it again. It prints a line like `OLLAMA_URL=http://100.101.102.103:11434`.
+2. Put that line in the server's `infra/production/production.env`, then `npm run prod -- start` and
+   `npm run prod -- ai-check` (it says whether the laptop's AI answers).
+
+A fixed rule (not AI) checks every 3 minutes. While the laptop is off or asleep it hides the
+customers' AI buttons (voice ordering, shopping list to cart, AI search, find a product from a photo)
+after two checks in a row without an answer, and shows them again at the first answer. Console >
+Settings > **Cloud server** shows whether the laptop answers, switches the rule and chooses which
+buttons it hides. A feature that also has a paid provider on the server (a Gemini key later) keeps
+working.
+
+### What is not tried yet
+
+The setup was rehearsed here only as far as this computer allows: the scripts' syntax, a full dry
+run (`bash server-setup.sh --dry-run` prints every command and writes the files into a scratch
+folder), the systemd units checked by `systemd-analyze`, and the backup copy, the laptop rule and the
+review check with their tests. Not yet run on a real fresh Ubuntu server: the package installs, the
+firewall and Docker's port guard, Tailscale and Cloudflare's logins, production started from zero
+there, the PC's copy through a real SSH login, and Ollama reached from a container over Tailscale
+(use the laptop's Tailscale IP, not its name). Do the first move at a quiet time and keep the laptop's
+production until `review-check` is all ticked on the server.
+
+## Ready for review
+
+```
+npm run prod -- review-check
+```
+
+Before each application (DLT, Cashfree, Google Play) and after big updates. One line per check, ✓ or
+✗ with what to fix; it changes nothing. It opens rationmart.in from outside (valid HTTPS, the real
+shop, not the preview), the Terms, Privacy, Refunds, Shipping, About and Contact pages (no "draft" or
+"to be added"; Z Rainbow Pride Private Limited with address, CIN, GSTIN and FSSAI; support phone,
+e-mail and the grievance officer), checks RationMart in the site title, the apps' names and the SMS
+texts, the Hyderabad store (or, before the stores open, the catalogue, the waitlist and the demo
+store), no product without a photo, no banned goods, the Wallet switch Off, the production app build
+and no test numbers, a reviewer login, account deletion (web page and apps), and last night's backup
+made and copied to your PC. A line for a part that comes with a later update says "not available
+yet" (–) and does not count as a fail.
 
 ## Android apps
 
@@ -448,6 +633,8 @@ The go-live checklist and the playbooks (site down, payments failing, SMS failin
 | Change over to another system | `npm run switch -- <name>` |
 | Which system is on | `node scripts\systems.mjs active` |
 | What rationmart.in shows (test shop or production) | `npm run prod -- preview status` |
+| Ready for a reviewer? | `npm run prod -- review-check` |
+| Does the laptop's AI answer? (cloud server) | `npm run prod -- ai-check` |
 
 If PowerShell ever ignores a word after `--`, run the script directly, for example
 `node scripts\prod.mjs start --build`.

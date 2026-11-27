@@ -15,7 +15,7 @@ import path from "node:path";
 import { builtUrls } from "./apps.mjs";
 import { backupExtension } from "./extension.mjs";
 import { shown } from "./profile.mjs";
-import { ask, busyNow, check, dockerUp, ensureDocker, fail, holdBusy, run, runStatus, say } from "./procs.mjs";
+import { ask, busyNow, check, dockerUp, ensureDocker, fail, has, holdBusy, run, runStatus, say } from "./procs.mjs";
 import { appliedMigrations, dbRunning, psql, sqlText, stackStatus } from "./stack.mjs";
 import { isPublic } from "./tunnel.mjs";
 
@@ -96,9 +96,78 @@ export const backup = async (sys, { label = null } = {}) => {
       console.error(`Could not copy the backup to BACKUP_COPY_DIR (${copyDir}): ${e instanceof Error ? e.message : e}`);
     }
   }
+  // Options switched on in the settings, one line each: Google Drive, other cloud storage (rclone).
+  copyToRemotes(sys, dump, files, name);
   // A console extension's own records are not in the database: it saves them itself.
   backupExtension(sys, name, copyDir);
+  // Recorded in the database (0115): the Console warns when the owner's PC has not copied one for days.
+  recordBackup(sys, name, fs.statSync(dump).size);
   return name;
+};
+
+// ---------------------------------------------------------------------------
+// Copies elsewhere, and the record of each backup (production on the cloud server)
+// ---------------------------------------------------------------------------
+
+/**
+ * The rclone destinations switched on in the settings: BACKUP_GOOGLE_DRIVE (Google Drive) and
+ * BACKUP_CLOUD_INDIA (another cloud storage, in India), each an rclone remote and folder such as
+ * "gdrive:RATION backups", set up once with "rclone config" (an encrypted "crypt" remote: backups
+ * hold customers' details). Each gets its own <system> folder, keeping 30 days.
+ */
+export const rcloneTargets = (settings, profile) =>
+  [
+    ["Google Drive", settings.BACKUP_GOOGLE_DRIVE],
+    ["Cloud storage (India)", settings.BACKUP_CLOUD_INDIA],
+  ]
+    .filter(([, v]) => v && /^[A-Za-z0-9_. -]+:/.test(String(v).trim()))
+    .map(([label, v]) => ({ label, dest: `${String(v).trim().replace(/\/+$/, "")}/${profile.name}` }));
+
+/** The rclone commands that copy one backup to a destination and drop what is older than 30 days there. */
+export const rcloneCommands = (dest, dump, files, name) => [
+  ["copyto", dump, `${dest}/${name}.dump`],
+  ...(files ? [["copy", files, `${dest}/${name}-files`]] : []),
+  ["delete", "--min-age", `${KEEP_COPY + 1}d`, dest],
+  ["rmdirs", "--leave-root", dest],
+];
+
+/** Copies the backup to every rclone destination switched on; a failure is said and does not stop the backup. */
+export const copyToRemotes = (sys, dump, files, name, { exec = (args) => runStatus("rclone", args, { quiet: true }), hasRclone = () => has("rclone") } = {}) => {
+  const targets = rcloneTargets(sys.settings, sys.profile);
+  if (!targets.length) return [];
+  if (!hasRclone()) {
+    console.error(`Could not copy the backup to ${targets.map((t) => t.label).join(" and ")}: rclone is not installed (the Linux server's setup installs it).`);
+    return [];
+  }
+  const done = [];
+  for (const t of targets) {
+    const failed = rcloneCommands(t.dest, dump, fs.existsSync(files) ? files : null, name).find((args) => exec(args).status !== 0);
+    if (failed) console.error(`Could not copy the backup to ${t.label} (rclone ${failed[0]} failed; check with: rclone lsd ${t.dest.split(":")[0]}:).`);
+    else {
+      console.log(`Copied to ${t.label}`);
+      done.push(t.label);
+    }
+  }
+  return done;
+};
+
+/**
+ * Records the backup in the database (core.backup_made, 0115), saying whether the owner's PC is
+ * expected to copy it (profile.pcCopies: production on the Linux server). Never stops a backup: an
+ * older database without the record, or a failure, only skips it.
+ */
+export const recordBackup = (sys, name, bytes, { psqlFn = psql } = {}) => {
+  const { profile } = sys;
+  try {
+    const ready = psqlFn(profile, "select to_regprocedure('core.backup_made(text, bigint, boolean)') is not null;", { rows: true }).trim() === "t";
+    if (!ready) return false;
+    const expect = typeof profile.pcCopies === "function" ? !!profile.pcCopies(sys) : false;
+    psqlFn(profile, `select core.backup_made(${sqlText(name)}, ${Number.isFinite(bytes) ? Math.round(bytes) : "null"}, ${expect});`);
+    return true;
+  } catch {
+    console.error("  (The backup was made, but could not be recorded in the database for the Console.)");
+    return false;
+  }
 };
 
 // ---------------------------------------------------------------------------
