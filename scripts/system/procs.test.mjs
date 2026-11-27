@@ -19,6 +19,7 @@ import {
   holdBusy,
   isMain,
   isWindows,
+  keyboardFree,
   markHolds,
   run,
   runHidingSecrets,
@@ -241,4 +242,14 @@ test("busy marks: a command started by the holder (an update's own start --build
   } finally {
     release();
   }
+});
+
+test("Docker never gets the keyboard (a prompt's answer read before could hang it on Windows)", () => {
+  assert.equal(keyboardFree("docker"), true);
+  assert.equal(keyboardFree("docker.exe"), true);
+  assert.equal(keyboardFree("npm"), false);
+  assert.equal(keyboardFree("cloudflared"), false);
+  // A child that would wait for the keyboard finishes at once: its input is closed.
+  const res = runStatus(process.execPath, ["-e", "process.stdin.resume(); process.stdin.on('end', () => process.exit(0));"], { noInput: true });
+  assert.equal(res.status, 0);
 });

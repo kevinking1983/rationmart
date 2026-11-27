@@ -85,8 +85,16 @@ const childEnv = (env = {}) => {
  * keeps the keyboard from it while its output is still shown (a command that must never stop to
  * ask anything, such as a build).
  */
+/**
+ * Commands that never read the keyboard get none. On Windows, once this script has read an answer
+ * (readline: "Type CLEAR", "Type REFRESH"), a child started with the keyboard attached could hang
+ * before it ran (27 Nov 2026: docker cp and docker exec pg_dump never started after such a prompt).
+ * Docker's commands here take their input from files or a pipe, never from the keyboard.
+ */
+export const keyboardFree = (cmd) => /^docker(\.exe)?$/i.test(String(cmd));
+
 export const runStatus = (cmd, args = [], { quiet = false, cwd = process.cwd(), env, input, noInput = false } = {}) => {
-  const stdin = input === undefined ? (quiet || noInput ? "ignore" : "inherit") : "pipe";
+  const stdin = input === undefined ? (quiet || noInput || keyboardFree(cmd) ? "ignore" : "inherit") : "pipe";
   const options = {
     cwd,
     input,
