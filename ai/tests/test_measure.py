@@ -97,7 +97,7 @@ class Measure(unittest.TestCase):
             jobs, earlier, new = {}, 0, 0
             for job in M.CUSTOMER_JOBS:
                 cases = M.cases_for(job, None)
-                old = [c for c in cases if c.get("source") != "focus"]
+                old = [c for c in cases if c.get("source") not in ("focus", "mistakes")]
                 earlier += len(old)
                 new += len(cases) - len(old)
                 jobs[job] = {"results": [{"id": c["id"], "passed": i % 3 == 0} for i, c in enumerate(old)], "seconds": [2.0] * len(old)}
@@ -107,7 +107,9 @@ class Measure(unittest.TestCase):
             s = M.run("qwen3.5:4b", M.CUSTOMER_JOBS, None, f, out, quiet=True)
             self.assertEqual(f.calls, new)  # the owner's earlier answers are kept
             for job in M.CUSTOMER_JOBS:
-                self.assertEqual(s[job]["parts"]["earlier"]["total"] + s[job]["parts"]["targeted"]["total"], s[job]["total"])
+                # The English cases apart: earlier, targeted (26 Nov 2026) and from the mistakes (27 Nov 2026).
+                self.assertEqual(sum(p["total"] for p in s[job]["parts"].values()), s[job]["english"]["total"])
+                self.assertEqual(set(s[job]["parts"]), {"earlier", "targeted", "mistakes"})
                 kept = [r for r in json.loads(out.read_text(encoding="utf-8"))["jobs"][job]["results"] if r["id"].startswith(f"{job}-test-")]
                 self.assertTrue(kept and not any("key" in r for r in kept))
             # Run again: nothing to ask.
@@ -122,8 +124,32 @@ class Measure(unittest.TestCase):
             out.write_text(json.dumps(state), encoding="utf-8")
             f3 = Fake()
             M.run("qwen3.5:4b", ["smart_search"], None, f3, out, quiet=True)
-            no_key = len([c for c in M.cases_for("smart_search", None) if c.get("source") != "focus"])
+            no_key = len([c for c in M.cases_for("smart_search", None) if c.get("source") not in ("focus", "mistakes")])
             self.assertEqual(f3.calls, no_key + 1)
+
+    def test_english_decides_the_table(self):
+        """The first table and its Overall line are English; the other languages follow, not counted for now."""
+        import contextlib
+        import io
+
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "m.json"
+            s = M.run("qwen3.5:4b", M.CUSTOMER_JOBS, None, Fake(), out, quiet=True)
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                M.show("qwen3.5:4b", s, out)
+            text = buf.getvalue()
+        first, rest = text.split("Other languages (not counted for now)")
+        self.assertIn("English (what decides, for now)", first)
+        score = M.load_score()
+        overall = next(x for x in first.splitlines() if x.startswith("Overall (English, average of the features)"))
+        self.assertEqual(overall.split()[-1], f"{score.overall_english(s):.1f}%")
+        self.assertNotIn("Hindi", first)
+        self.assertIn("Hindi-English", rest)
+        self.assertIn("All languages (average of the features)", rest)
+        for job in M.CUSTOMER_JOBS:
+            en = [c for c in M.cases_for(job, None) if c["group"] == "en"]
+            self.assertEqual(s[job]["english"]["total"], len(en))
 
     def test_default_is_the_customer_app(self):
         self.assertEqual(M.CUSTOMER_JOBS, ["assistant", "smart_search", "list_to_cart"])

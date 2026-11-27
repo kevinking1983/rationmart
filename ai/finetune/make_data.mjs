@@ -6,6 +6,8 @@
  *   node ai/finetune/make_data.mjs            writes ai/finetune/data/*
  *   node ai/finetune/make_data.mjs --check    checks that the files on disk are exactly what this
  *                                            script makes now (same seed, same prompts): exit 1 if not
+ *   node ai/finetune/make_data.mjs --freeze   also keeps a new round of test cases (ROUNDS) in frozen/, so
+ *                                            it is never made again (run once, when a round is added)
  *   options: --seed 20261101
  *   node ai/finetune/make_data.mjs --real <folder> [--real-out <folder>]
  *                                            reviewed real examples (an export of npm run prod -- ai-export)
@@ -17,8 +19,10 @@
  * lib/production.mjs, which stops with an error when production changed (prompts, framing, or the
  * eval.ts rules that score.py mirrors). The test set of a feature holds eval.ts's own cases for it
  * (as eval.ts sends them) plus generated cases; no test example is in the training set, and eval.ts
- * cases are never trained on. The customer app's three features keep their earlier generated cases
- * as they were (frozen/), and add targeted ones after them (makeFocus, ids <feature>-focus-NNNN).
+ * cases are never trained on. The customer app's three features keep their test cases as they were
+ * (frozen/): the earlier generated ones, then each round of new ones after them, made once and then
+ * kept (ROUNDS: makeFocus, ids <feature>-focus-NNNN, 26 Nov 2026; makeMistakes, ids
+ * <feature>-mistakes-NNNN, from the 26 English mistakes of 26 Nov 2026, made 27 Nov 2026).
  *
  * Deterministic: the same seed gives byte-identical files, and each feature has its own random
  * stream, so adding a feature does not change the others' data. No personal data: every example is
@@ -45,6 +49,13 @@ const opt = (name, dflt) => {
 };
 const SEED = opt("seed", 20261101);
 const CHECK = args.includes("--check");
+const FREEZE = args.includes("--freeze");
+/**
+ * Rounds of new test cases after a feature's kept ones: [source (and id), the feature's maker]. A round already in
+ * the feature's frozen file is taken from there (the same ids and cases, so measurements stay comparable); one that
+ * is not is made (counts[source] cases) and kept there by --freeze.
+ */
+const ROUNDS = [["focus", "makeFocus"], ["mistakes", "makeMistakes"]];
 
 /** The value's keys in the schema's order, all the way down (the order the model is taught to write). */
 const schemaOrderProblem = (schema, value, at = "answer") => {
@@ -140,7 +151,7 @@ for (const f of FEATURES) {
     while (out.length < n) {
       if (++tries > n * 60) fail(`${f.name}: could not make ${n} different ${split} examples (only ${out.length}); add phrasings`);
       // A module may run production code that answers asynchronously (the admin assistant's handler).
-      const ex = await maker.call(f, r, { split: split === "focus" ? "test" : split });
+      const ex = await maker.call(f, r, { split: split === "train" ? "train" : "test" });
       if (!ex) continue;
       const key = normal(ex.user);
       if (taken.has(key)) continue;
@@ -154,7 +165,11 @@ for (const f of FEATURES) {
   const trainEx = await generate(f.counts.train, "train");
   for (const ex of frozen ?? []) if (ex.answer) validate(ex, "frozen test");
   const testEx = frozen ? [] : await generate(Math.max(0, f.counts.test), "test");
-  const focusEx = f.makeFocus ? await generate(f.counts.focus ?? 0, "focus", f.makeFocus) : [];
+  const rounds = [];
+  for (const [source, maker] of ROUNDS) {
+    if (!f[maker] || !f.counts[source] || frozen?.some((ex) => ex.source === source)) continue;
+    rounds.push({ source, made: await generate(f.counts[source], source, f[maker]) });
+  }
 
   const train = trainEx.map((ex, i) => ({
     id: `${f.name}-train-${String(i + 1).padStart(5, "0")}`,
@@ -190,7 +205,7 @@ for (const f of FEATURES) {
     ...evalTests.map((ex) => testRow(ex, ex.id, "eval")),
     ...(frozen ?? []).map((ex) => testRow(ex, ex.id, ex.source)),
     ...testEx.map((ex, i) => testRow(ex, `${f.name}-test-${String(i + 1).padStart(4, "0")}`, "generated")),
-    ...focusEx.map((ex, i) => testRow(ex, `${f.name}-focus-${String(i + 1).padStart(4, "0")}`, "focus")),
+    ...rounds.flatMap(({ source, made }) => made.map((ex, i) => testRow(ex, `${f.name}-${source}-${String(i + 1).padStart(4, "0")}`, source))),
   ];
   if (new Set(test.map((t) => t.id)).size !== test.length) fail(`${f.name}: two test cases have the same id`);
 
@@ -214,7 +229,13 @@ for (const f of FEATURES) {
     scorer: f.scorer,
     max_tokens: f.maxTokens,
     schema: f.schema,
-    counts: { train: train.length, test: test.length, test_from_evals: evalTests.length, ...(frozen ? { test_kept: frozen.length } : {}), ...(focusEx.length ? { test_focus: focusEx.length } : {}) },
+    counts: {
+      train: train.length,
+      test: test.length,
+      test_from_evals: evalTests.length,
+      ...(frozen ? { test_kept: test.filter((t) => t.source === "generated").length } : {}),
+      ...Object.fromEntries(ROUNDS.map(([source]) => [`test_${source}`, test.filter((t) => t.source === source).length]).filter(([, n]) => n)),
+    },
     train_by_group: count(train, "group"),
     test_by_group: count(test, "group"),
     train_by_kind: count(train, "kind"),
@@ -224,6 +245,12 @@ for (const f of FEATURES) {
     ...(f.extra ?? {}),
   };
   if (f.review) for (const ex of trainEx) reviewPool.push({ feature: f, ex });
+  // --freeze: every test case but eval.ts's own, as it is now, without its prompts (framed again from production).
+  if (FREEZE && f.frozenTests && rounds.length) {
+    const keep = test.filter((t) => t.source !== "eval").map(({ messages, ...row }) => row);
+    writeFileSync(path.join(HERE, f.frozenTests), keep.map((row) => JSON.stringify(row)).join("\n") + "\n");
+    console.log(`kept ${rounds.map((x) => `${x.made.length} ${x.source}`).join(", ")} test cases in ${f.frozenTests}`);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

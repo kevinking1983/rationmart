@@ -89,26 +89,30 @@ does not lose work. Keep the tab open. Roughly:
 | Make the GGUF file | 15 to 25 min |
 
 ### 5. Read the result
-The notebook prints a table with each feature's score (and each language within it), and for the
-voice-ordering assistant and the admin assistant a score per intent (and topic). It ends in one of three
+**English decides, for now (the owner's rule of 26 Nov 2026).** The notebook prints two tables. The first
+is each feature's score on its **English** test cases, with an "Overall" line that is their average: this is
+what keeps or drops a model. The second, below it, is each feature over all its languages and each other
+language apart, marked "not counted for now" (Hindi and Telugu improve later). For the voice-ordering
+assistant and the admin assistant it also prints a score per intent (and topic). It ends in one of three
 ways. All three are normal:
 
-- **"NO FINE-TUNING NEEDED"** (every feature scored 95% or more with the plain model): keep `qwen3.5:4b`
-  as it is. Done.
-- **"The fine-tuned model is WORSE on ..."** or **"NOT better overall"**: keep `qwen3.5:4b`. Nothing to
-  install. The file is made only when no feature got worse and the average over the features got better,
-  so one feature never improves at the cost of another.
-- **"Better overall by N points and not worse on any feature: making the GGUF file"**: the last cells give
-  you `ration-assistant-q4_k_m.gguf` (about 2.7 GB).
+- **"NO FINE-TUNING NEEDED"** (every feature scored 95% or more in English with the plain model): keep
+  `qwen3.5:4b` as it is. Done.
+- **"The fine-tuned model is WORSE in English on ..."** or **"NOT better in English overall"**: keep
+  `qwen3.5:4b`. Nothing to install. The file is made only when no feature got worse in English and the
+  average of the features' English scores got better, so one feature never improves at the cost of another.
+- **"Better in English overall by N points and not worse in English on any feature: making the GGUF file"**:
+  the last cells give you `ration-assistant-q4_k_m.gguf` (about 2.7 GB).
 
 A score is the share of a feature's test cases the model got completely right, with the rules of
 RATION's own check (`supabase/functions/ai-assist/eval.ts`; see "How it is scored" below). The test
 cases include every eval.ts case the local model is asked (140 for the assistant, 5 for AI search, 7 for
 lists, 2 English support tickets, 125 for the admin assistant, 10 triage, 4 summaries, 3 translations and 6
 situation replies, 33 packer and 33 rider commands) and generated ones written differently from anything in
-the training data. For the customer app's three features the earlier generated cases are kept exactly as they
-were (same ids, same cases, same order), and new targeted ones follow them (ids `<feature>-focus-NNNN`), so
-scores stay comparable with earlier measurements.
+the training data. For the customer app's three features every test case is kept exactly as it was (same
+ids, same cases, same order, `frozen/`): the earlier generated ones, then the targeted ones of 26 Nov 2026
+(ids `<feature>-focus-NNNN`), then those from the 26 English mistakes of that measurement (27 Nov 2026, ids
+`<feature>-mistakes-NNNN`, English only), so scores stay comparable with earlier measurements.
 
 If Colab disconnects, reconnect and choose **Run all** again. It reuses each feature's saved measurement
 and carries on training from the last save, which happens every 25 steps. If the free GPU is not
@@ -212,7 +216,7 @@ smaller steps (`local/run.sh` sets this), and a whole run takes about 6 to 10 ho
 assistant (Voice ordering), AI search and Shopping list to cart, and installs the result as `ration-customer`
 (`ration-assistant` stays the name of the full model, so the two never mix). On the RTX 3060 Laptop (6 GB) it
 takes about **3 to 5 hours**: 10 to 15 minutes to start, 30 to 50 minutes to measure the plain model on the
-three features' 518 test cases, 1.5 to 3 hours of training (1,200 examples: assistant 660, lists 360, AI
+three features' 580 test cases, 1.5 to 3 hours of training (1,200 examples: assistant 660, lists 360, AI
 search 180; it stops after 3 hours at most), 30 to 50 minutes to measure the trained model, 15 to 25 minutes to
 make the file. The first time, the downloads add about an hour. Step by step:
 1. Do "Once" above, if not done yet (the same set-up serves both runs), and get the new data: PowerShell
@@ -223,23 +227,31 @@ make the file. The first time, the downloads add about an hour. Step by step:
    It ends with "Trial done"; if it installed `ration-customer-trial`, remove it with `ollama rm ration-customer-trial`.
 4. The run: `powershell -ExecutionPolicy Bypass -File ai\finetune\local\overnight.ps1 -Customer`
 5. When it ends, the window says how:
-   - **a new model file**: the trained model was not worse than `qwen3.5:4b` on any of the three features and
-     better on their average (the kit's rule, as in step 5). It is in `D:\ollama-models\ration-customer-q4_k_m.gguf`
+   - **a new model file**: the trained model was not worse than `qwen3.5:4b` in English on any of the three
+     features and better on their English average (the kit's rule, as in step 5; the other languages are shown,
+     not counted for now). It is in `D:\ollama-models\ration-customer-q4_k_m.gguf`
      and already installed in Ollama as `ration-customer`, tested on the three features. In the Test Console,
      **AI features**, type `ration-customer` in **Local model (Ollama name)** on **Voice ordering**, **AI
      search** and **Shopping list to cart** only, and Save. Every other card stays as it is;
-   - **no new model file**: the plain model stays; the end of the log says which feature was not better;
+   - **no new model file**: the plain model stays; the end of the log says which feature was not better in English;
    - **an error**: run the same command again; it carries on from the last save.
 6. To measure it the way you measured the plain model, in PowerShell in `D:\r`:
    `python -m ai.measure --model ration-customer`
-   (it asks every test case once; the table shows the earlier cases and the new targeted ones apart).
+   (it asks every test case once; its first table and "Overall" line are English, the other languages follow,
+   not counted for now; the English cases are also shown apart: earlier, targeted, and from the 26 mistakes).
    Going back: set the three cards to `qwen3.5:4b` again; `ollama rm ration-customer` deletes it.
 
 Its measurements and training progress are kept apart from the full run's (`~/ration-ft/customer`), and
 its settings are in `local/customer.json` (the three features, their training mix, 1,200 examples, 3 hours).
 
 While it runs, Ollama is stopped (it holds the GPU's memory), so the AI features on this PC pause; the
-script starts Ollama again at the end. The log of each run is in Ubuntu, `~/ration-ft/runs/` (from
+script starts Ollama again at the end. Before that it gives the PC's memory back: it stops Ubuntu and, when
+Docker Desktop is not running, shuts WSL down (`wsl --terminate Ubuntu-24.04`, then `wsl --shutdown`), and
+says so. After the 5-hour customer run of 26 Nov 2026, WSL (which Ubuntu and Docker share, allowed 12 GB) had
+kept its memory and Ollama could not load even the plain model ("failed to allocate CUDA_Host buffer"). When
+Docker Desktop is running (the test system), WSL stays on: quit Docker Desktop and run `wsl --shutdown` when you
+no longer need the test system. Docker Desktop's **WSL integration** with the training's Ubuntu (Docker Desktop,
+Settings, Resources, WSL integration) is not needed: leave it off, so Docker does not run inside that Ubuntu. The log of each run is in Ubuntu, `~/ration-ft/runs/` (from
 Windows: `\\wsl$\Ubuntu-24.04\home\<your Ubuntu name>\ration-ft\runs`). It needs about 35 GB free on C:.
 A bigger card can use the notebook's own settings: put `{"SAVE_TO_DRIVE": false}` in
 `~/ration-ft/settings.json`.

@@ -13,6 +13,7 @@
  * as they were (frozen/smart_search.jsonl); targeted ones follow them (makeFocus).
  */
 import { EVAL_CASES, fail, frame, prompts, supportTs } from "../lib/production.mjs";
+import { MEAL_IDEAS } from "../lib/mistakes.mjs";
 import { CUSTOMER_LEXICON, inVocab, searchable } from "../lib/vocab.mjs";
 import { applyCase, bareItem, caseStyle, evalGroup, expectTerms, GROUPS, pickItems } from "../lib/words.mjs";
 
@@ -253,6 +254,40 @@ const FOCUS = [["ideas", 55], ["brand", 20], ["non_veg", 10], ["situation", 15]]
 const FOCUS_TEST = [["ideas", 12], ["brand", 4], ["non_veg", 2], ["situation", 2]].flatMap(([w, n]) => Array(n).fill(w));
 let focusTurn = 0;
 
+/**
+ * The next English round (27 Nov 2026, lib/mistakes.mjs): Indian meal ideas the plain model answered wrongly. "Tiffin
+ * ideas" are a South Indian breakfast (idli, dosa, upma, poha; a school tiffin or lunch box stays the kids' lunch box
+ * situation), "food for guests" is namkeen, biscuits, juice, dry fruits and sweets. English only. The test cases take the
+ * two in turn and each phrasing once.
+ */
+const MEAL_SITUATION = { tiffin: "south_breakfast", guests: "guests" };
+const mealTurns = { all: 0, tiffin: 0, guests: 0 };
+const mealIdea = (r, split, key) => {
+  const m = MEAL_IDEAS[key];
+  const sit = SITUATIONS.find((x) => x.key === MEAL_SITUATION[key]);
+  let query = split === "test" ? m.test[mealTurns[key]++ % m.test.length] : r.pick(m.train);
+  const price = r.chance(0.35) ? r.pick([100, 150, 200, 250, 300, 500]) : null;
+  const veg = sit.vegOk && r.chance(0.25);
+  if (veg) query = r.chance(0.5) ? `${query}, ${r.pick(VEG.en)}` : `${r.pick(VEG.en)} ${query}`;
+  if (price) query = `${query}${r.chance(0.3) ? ", " : " "}${r.pick(PRICE.en).replace("{p}", price)}`;
+  query = applyCase(query, caseStyle(r, "en"), true);
+  const note = `${m.note}${veg ? NOTE.en.veg : ""}${price ? NOTE.en.price(price) : ""}`;
+  const answer = { searches: [...m.searches], max_price_rupees: price, veg_only: veg, note };
+  const { system, user } = frame.smart_search(query);
+  const q = user.replace(/^<request>\n|\n<\/request>$/g, "");
+  const lang = r.weighted(GROUPS.en.langs);
+  const kind = `mistake_${key}`;
+  return {
+    group: "en",
+    kind,
+    lang,
+    system,
+    user,
+    answer,
+    case: { name: `${GROUPS.en.label}: ${kind}`, query: q, lang, expect_any: sit.expect, max_price_rupees: price, veg_only: veg, min_searches: 3 },
+  };
+};
+
 export default {
   name: "smart_search",
   card: "AI search",
@@ -261,12 +296,20 @@ export default {
   schema: SMART_SEARCH_SCHEMA,
   maxTokens: 1000,
   scorer: "smart_search",
-  counts: { train: 700, test: 45, focus: 20 },
+  counts: { train: 780, test: 45, focus: 20, mistakes: 10 },
   frozenTests: "frozen/smart_search.jsonl",
   groups: Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, g.label])),
 
   make(r, { split }) {
+    // The next English round (27 Nov 2026): about 10% of the training examples.
+    if (split === "train" && r.chance(0.1)) return this.makeMistakes(r, { split });
     return makeOne(r, split, split === "train" && r.chance(0.3) ? r.weighted(FOCUS) : null);
+  },
+
+  /** The next English round: tiffin ideas and food for guests (lib/mistakes.mjs). */
+  makeMistakes(r, { split }) {
+    const key = split === "test" ? ["tiffin", "guests"][mealTurns.all++ % 2] : r.pick(["tiffin", "guests"]);
+    return mealIdea(r, split, key);
   },
 
   /** A targeted request, mostly English: ideas answered with real items, the shop's brands, meat and eggs without the veg filter. */

@@ -925,25 +925,46 @@ def _pct(n, d):
     return round(100.0 * n / d, 1) if d else 0.0
 
 
+# English first (the owner's rule of 26 Nov 2026): a model is kept or dropped, and a base model chosen, on the
+# English test cases only; the other languages are measured and shown, but not counted for now. A case is
+# English by its language group (admin drafts asked in English are "draft_en").
+ENGLISH_GROUPS = ("en", "draft_en")
+
+
+def is_english(case: dict) -> bool:
+    return case.get("group") in ENGLISH_GROUPS
+
+
 def summarize(cases: list, results: list, labels: dict | None = None) -> dict:
-    """Pass rates (percent, one decimal): overall, per language group, per intent and per kind."""
+    """Pass rates (percent, one decimal): overall, English (what decides), per language group, per intent and per kind."""
     labels = labels or {}
     by_id = {r["id"]: r for r in results}
     tally = lambda key: _tally(cases, by_id, key, labels if key == "group" else {})  # noqa: E731
     passed = sum(1 for c in cases if by_id.get(c["id"], {}).get("passed"))
-    s = {"percent": _pct(passed, len(cases)), "passed": passed, "total": len(cases), "by_language": tally("group"), "by_kind": tally("kind")}
+    en = [c for c in cases if is_english(c)]
+    en_passed = sum(1 for c in en if by_id.get(c["id"], {}).get("passed"))
+    s = {"percent": _pct(passed, len(cases)), "passed": passed, "total": len(cases),
+         "english": {"percent": _pct(en_passed, len(en)), "passed": en_passed, "total": len(en)},
+         "by_language": tally("group"), "by_kind": tally("kind")}
     if any(c.get("intent") for c in cases):
         s["by_intent"] = tally("intent")
     return s
 
 
 def _tally(cases, by_id, key, labels):
+    """Per value of the key (groups with the same label counted together)."""
     groups: dict = {}
     for c in cases:
         if c.get(key) is None:
             continue
-        groups.setdefault(c[key], []).append(bool(by_id.get(c["id"], {}).get("passed")))
-    return {labels.get(g, g): {"percent": _pct(sum(v), len(v)), "passed": sum(v), "total": len(v)} for g, v in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))}
+        groups.setdefault(labels.get(c[key], c[key]), []).append(bool(by_id.get(c["id"], {}).get("passed")))
+    return {g: {"percent": _pct(sum(v), len(v)), "passed": sum(v), "total": len(v)} for g, v in sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))}
+
+
+def english(s: dict) -> dict | None:
+    """A feature's English score (None when it has no English test case)."""
+    e = s.get("english")
+    return e if e and e["total"] else None
 
 
 def overall(per_feature: dict) -> float:
@@ -952,34 +973,58 @@ def overall(per_feature: dict) -> float:
     return round(sum(vals) / len(vals), 1) if vals else 0.0
 
 
+def overall_english(per_feature: dict) -> float:
+    """The overall English score: the average of the features' English scores (what decides for now)."""
+    vals = [english(s)["percent"] for s in per_feature.values() if english(s)]
+    return round(sum(vals) / len(vals), 1) if vals else 0.0
+
+
 def print_summary(title: str, s: dict, detail: bool = True) -> None:
-    print(f"{title}: {s['percent']}% of {s['total']} test cases passed ({s['passed']})")
+    e = english(s)
+    head = f"English {e['percent']}% of {e['total']} ({e['passed']} passed); " if e else ""
+    print(f"{title}: {head}all languages {s['percent']}% of {s['total']} test cases passed ({s['passed']})")
     if not detail:
         return
     for name, g in s["by_language"].items():
         print(f"  {name:38} {g['percent']:5.1f}%  ({g['passed']}/{g['total']})")
 
 
+def _row(label: str, b: dict | None, t: dict | None, tuned: bool) -> str:
+    line = f"{label[:44]:44} " + (f"{b['percent']:6.1f}%" if b else f"{'-':>7}")
+    if tuned:
+        line += (f" {t['percent']:6.1f}%" if t else f" {'-':>7}") + (f" {t['percent'] - b['percent']:+6.1f}" if t and b else f" {'':>6}")
+    return line + f"  {b['total'] if b else 0}"
+
+
 def print_table(base: dict, tuned: dict | None = None, labels: dict | None = None) -> None:
-    """Per feature (and per language within it): plain model, and the fine-tuned one when given."""
+    """First the English scores per feature and their average (what decides, for now), then every feature with all
+    its languages and each other language, not counted for now. The plain model, and the fine-tuned one when given."""
     labels = labels or {}
-    head = f"{'':44} {'plain':>7}" + (f" {'tuned':>7} {'change':>7}" if tuned else "") + "  cases"
-    print(head)
+    tuned_given = tuned is not None
+    cols = f" {'plain':>7}" + (f" {'tuned':>7} {'change':>6}" if tuned_given else "") + "  cases"
+    print(f"{'English (what decides, for now)':44}" + cols)
     for name, b in base.items():
         t = (tuned or {}).get(name)
-        line = f"{labels.get(name, name)[:44]:44} {b['percent']:6.1f}%"
-        if t:
-            line += f" {t['percent']:6.1f}% {t['percent'] - b['percent']:+6.1f}"
-        print(line + f"  {b['total']}")
+        print(_row(f"  {labels.get(name, name)}", english(b), english(t) if t else None, tuned_given))
+    ob = overall_english(base)
+    line = f"{'Overall (English, average of the features)':44} {ob:6.1f}%"
+    if tuned_given:
+        ot = overall_english(tuned)
+        line += f" {ot:6.1f}% {ot - ob:+6.1f}"
+    print(line)
+    print()
+    print(f"{'Other languages (not counted for now)':44}" + cols)
+    for name, b in base.items():
+        t = (tuned or {}).get(name)
+        print(_row(f"  {labels.get(name, name)}, all languages", b, t, tuned_given))
         for g, bg in b["by_language"].items():
+            if g == "English":
+                continue
             tg = (t or {}).get("by_language", {}).get(g)
-            line = f"    {g[:40]:40} {bg['percent']:6.1f}%"
-            if tg:
-                line += f" {tg['percent']:6.1f}% {tg['percent'] - bg['percent']:+6.1f}"
-            print(line + f"  {bg['total']}")
+            print(_row(f"      {g}", bg, tg, tuned_given))
     ob = overall(base)
-    line = f"{'Overall (average of the features)':44} {ob:6.1f}%"
-    if tuned:
+    line = f"{'All languages (average of the features)':44} {ob:6.1f}%"
+    if tuned_given:
         ot = overall(tuned)
         line += f" {ot:6.1f}% {ot - ob:+6.1f}"
     print(line)
@@ -1233,7 +1278,11 @@ def _self_test_rules(schemas: dict) -> None:
     # summaries
     s = summarize([{"id": "a", "group": "en", "kind": "k"}, {"id": "b", "group": "te_latn", "kind": "k"}], [{"id": "a", "passed": True}, {"id": "b", "passed": False}], {"en": "English"})
     ok(s["percent"] == 50.0 and s["by_language"]["English"]["percent"] == 100.0, f"summary: {s}")
+    ok(s["english"] == {"percent": 100.0, "passed": 1, "total": 1}, f"the English score: {s['english']}")
     ok(overall({"x": {"percent": 50.0}, "y": {"percent": 100.0}}) == 75.0, "overall is the average of the features")
+    two = summarize([{"id": "a", "group": "ta", "kind": "k"}, {"id": "b", "group": "kn", "kind": "k"}], [{"id": "a", "passed": True}], {"ta": "Other", "kn": "Other"})
+    ok(two["by_language"] == {"Other": {"percent": 50.0, "passed": 1, "total": 2}} and english(two) is None, f"groups with one label count together; no English: {two}")
+    ok(overall_english({"x": s, "y": two, "z": {"english": {"percent": 50.0, "passed": 1, "total": 2}}}) == 75.0, "overall English: the features with English cases")
     print("score.py rules: all checks passed")
 
 
