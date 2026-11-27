@@ -286,6 +286,8 @@ jobs:
       # reviewers build (0112)
       - name: Account deletion (grace days, open orders first, data erased, orders and wallet kept) and reporting AI answers (0112)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/reviewers.sql
+      - name: The automatic tests' products have photos, and Stock in stocks a new dark store and godown from their lists (testset)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/testset.sql
 
   e2e:
     name: End-to-end on the open-source stack
