@@ -77,6 +77,7 @@ export const SETTING_LABEL: Record<string, string> = {
   // opensoon build (0116).
   opening_soon: "Opening soon",
   reviewer_logins: "Reviewer logins and the demo store",
+  banned_goods: "Banned goods (the word lists)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -104,6 +105,7 @@ const FIELD_LABEL: Record<string, string> = {
   // opensoon build (0116).
   planned_areas: "Planned areas",
   demo_store: "Demo for reviewers",
+  word: "Word",
 };
 
 /** Columns kept in paise: shown in rupees. */
@@ -141,7 +143,7 @@ export const describeChange = (c: SettingChange): string[] => {
   const after = c.after ?? {};
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
   // The row's name (a category, an app, a feature) leads, unchanged, when the setting has many rows.
-  const rowKey = keys.find((k) => k === "category_slug" || k === "app" || k === "key");
+  const rowKey = keys.find((k) => k === "category_slug" || k === "app" || k === "key" || k === "word");
   const row = rowKey ? `${fieldLabel(rowKey)} ${String(after[rowKey] ?? before[rowKey])}` : null;
   if (!c.before) return [`${row ?? "Added"}: added`, ...keys.filter((k) => k !== rowKey).map((k) => `${fieldLabel(k)}: ${fieldValue(k, after[k])}`)];
   if (!c.after) return [`${row ?? "Removed"}: removed`];

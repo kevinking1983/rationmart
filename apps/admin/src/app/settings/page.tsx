@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AppDownloadSettingsCard } from "@/components/app-download";
+import { BannedGoodsSettingsCard } from "@/components/banned-goods";
 import { CatalogSettingsCard } from "@/components/browse";
 import { ConsoleControlsCards } from "@/components/console-controls";
 import { OpeningSoonCard, ReviewerLoginsCard } from "@/components/opening-soon";
@@ -95,6 +96,8 @@ export default function SettingsPage() {
       {/* opensoon build: applying before any store opens. */}
       <OpeningSoonCard />
       <ReviewerLoginsCard />
+      {/* Banned goods (0110, the "banned" build). */}
+      <BannedGoodsSettingsCard />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>

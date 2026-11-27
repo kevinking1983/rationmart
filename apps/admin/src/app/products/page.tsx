@@ -228,6 +228,7 @@ export default function ProductsPage() {
         <Link href="/products/review" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">To review</Link>
         <Link href="/products/sizes" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Sizes</Link>
         <Link href="/products/import" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Import CSV</Link>
+        <Link href="/settings#banned-goods" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Banned goods</Link>
         <Button variant="secondary" loading={exporting} disabled={!products.data?.length} onClick={() => {
           setExporting(true);
           setExportError(null);
