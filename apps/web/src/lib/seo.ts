@@ -25,7 +25,8 @@ export const seoProduct = async (slug: string): Promise<SeoProduct | null> => {
       .eq("is_active", true)
       .maybeSingle();
     const r = data as unknown as Row | null;
-    if (!r) return null;
+    // No photo, never seen (0108): no link preview or search-engine details for it either.
+    if (!r || !(r.images ?? []).some((x) => x.trim())) return null;
     return {
       id: r.id, slug: r.slug, name: r.name, description: r.description, unit_label: r.unit_label, price: r.price, mrp: r.mrp, images: r.images ?? [],
       brand_name: r.brands?.name ?? null, rating_avg: r.rating_avg == null ? null : Number(r.rating_avg), rating_count: r.rating_count ?? 0,

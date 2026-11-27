@@ -281,6 +281,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/listspell.sql
       - name: Sizes > Find groups in steps the button repeats, the same groups as one call (0107)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/sizes-find-groups.sql
+      - name: No photo, never seen (0108; every catalogue function leaves it out, the old catalogue parked once as a batch)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/visibility.sql
 
   e2e:
     name: End-to-end on the open-source stack
