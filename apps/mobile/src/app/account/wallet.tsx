@@ -4,14 +4,15 @@ import { Stack } from "expo-router";
 import { ActivityIndicator, FlatList, StyleSheet, Switch, View } from "react-native";
 
 import { OptionCard } from "@/components/checkout/OptionCard";
-import { Button, Screen, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { Button, Card, Screen, Typography } from "@/components/ui";
+import { radius, spacing } from "@/constants/theme";
 import { preferencesApi } from "@/lib/api/preferences";
 import { useWalletOn } from "@/lib/api/wallet";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 interface WalletTx {
   id: string;
@@ -35,6 +36,8 @@ const KIND_LABEL: Record<string, string> = {
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export default function WalletScreen() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const balance = useAuth((s) => s.profile?.wallet_balance ?? 0);
   // The Wallet switch (0114): while Off the wallet is not shown at all.
@@ -52,8 +55,15 @@ export default function WalletScreen() {
   if (!walletOn) {
     return (
       <Screen edges={["bottom"]}>
-        <Stack.Screen options={{ title: "Refunds" }} />
-        <Typography tone="muted" center style={{ marginTop: spacing.xl }}>Refunds go back to how you paid: your UPI, card or bank. For an order paid in cash, support sends the refund by bank or UPI transfer.</Typography>
+        <Stack.Screen options={{ title: "Payments and refunds" }} />
+        <Card style={{ marginTop: spacing.sm }}>
+          <Typography variant="cardTitle">How you pay</Typography>
+          <Typography variant="caption" tone="muted">You choose at checkout for each order: online (UPI, card or net banking) or cash on delivery, as offered for your order.</Typography>
+        </Card>
+        <Card style={{ marginTop: spacing.md }}>
+          <Typography variant="cardTitle">Refunds</Typography>
+          <Typography variant="caption" tone="muted">Refunds go back to how you paid: your UPI, card or bank. For an order paid in cash, support sends the refund by bank or UPI transfer.</Typography>
+        </Card>
       </Screen>
     );
   }
@@ -69,7 +79,7 @@ export default function WalletScreen() {
       </View>
       <RefundDefault />
       {tx.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />
       ) : tx.isError ? (
         <View style={{ marginTop: spacing.xl, gap: spacing.md, alignItems: "center", paddingHorizontal: spacing.lg }}>
           <Typography tone="muted" center>Could not load your wallet history.</Typography>
@@ -98,6 +108,8 @@ export default function WalletScreen() {
 
 /** Wallet settings: automatic refunds (missing items, cancellations, failed deliveries) to the wallet only when the customer turns it on; the time is kept. */
 function RefundDefault() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const qc = useQueryClient();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const prefs = useQuery({ queryKey: queryKeys.preferences(userId), queryFn: preferencesApi.get, enabled: !!userId });
@@ -117,7 +129,7 @@ function RefundDefault() {
         selected={on}
         disabled={!prefs.data || save.isPending}
         onPress={() => set(!on)}
-        right={<Switch value={on} onValueChange={set} disabled={!prefs.data || save.isPending} accessibilityLabel="Use my wallet by default" trackColor={{ true: colors.primary }} />}
+        right={<Switch value={on} onValueChange={set} disabled={!prefs.data || save.isPending} accessibilityLabel="Use my wallet by default" trackColor={{ true: c.primaryInk }} />}
       />
       <Typography variant="caption" tone="muted">For a help request you are always asked.{current.refund_to_set_at ? ` Chosen on ${day(current.refund_to_set_at)}.` : ""}</Typography>
       {save.isError ? <Typography variant="caption" tone="danger">{describeWalletError(save.error) ? WALLET_OFF_CUSTOMER : "Could not save your choice. Check your connection."}</Typography> : null}
@@ -125,9 +137,11 @@ function RefundDefault() {
   );
 }
 
-const styles = StyleSheet.create({
-  settings: { marginHorizontal: spacing.lg, marginBottom: spacing.md, gap: spacing.xs },
-  balance: { margin: spacing.lg, padding: spacing.xl, borderRadius: radius.lg, backgroundColor: colors.primaryDark, gap: spacing.xs },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    settings: { marginHorizontal: spacing.lg, marginBottom: spacing.md, gap: spacing.xs },
+    balance: { margin: spacing.lg, padding: spacing.xl, borderRadius: radius.lg, backgroundColor: c.primaryDark, gap: spacing.xs },
+    list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
+    row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.lineSoft },
+  }),
+);

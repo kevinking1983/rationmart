@@ -1,19 +1,20 @@
 import { Stack } from "expo-router";
 
-import { colors } from "@/constants/theme";
+import { useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 
 export default function AccountLayout() {
   const signedIn = useAuth((s) => s.status === "signed_in");
+  const { colors: c } = useTheme();
   return (
     <Stack
       screenOptions={{
         headerShown: true,
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
+        headerStyle: { backgroundColor: c.page },
+        headerTintColor: c.ink,
         headerShadowVisible: false,
-        headerTitleStyle: { fontWeight: "600" },
-        contentStyle: { backgroundColor: colors.background },
+        headerTitleStyle: { fontWeight: "800" },
+        contentStyle: { backgroundColor: c.page },
       }}
     >
       {/* Open to visitors: how to reach us, and the terms. */}
@@ -29,6 +30,11 @@ export default function AccountLayout() {
         <Stack.Screen name="plan" />
         <Stack.Screen name="assistant" />
         <Stack.Screen name="delete" />
+        {/* m-account build: notification choices, product requests, addresses by kind, your data. */}
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="requests" />
+        <Stack.Screen name="addresses" />
+        <Stack.Screen name="data" />
       </Stack.Protected>
     </Stack>
   );

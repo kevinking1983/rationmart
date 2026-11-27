@@ -8,7 +8,8 @@ import { AreaWaitlist } from "@/components/location/AreaWaitlist";
 import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
 import { PinMapOrNothing, pinMapAvailable } from "@/components/location/PinMapOrNothing";
 import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { maps, type GeoPoint } from "@/lib/maps";
 import { useCloseLocation } from "@/lib/nav";
 import { useAuth } from "@/stores/auth";
@@ -19,8 +20,11 @@ import { useLocation } from "@/stores/location";
  * spot) to put the pin on their door, sees whether we deliver there, then confirms or saves it.
  */
 export default function ConfirmLocationScreen() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const { location, stores, status, error, errorCode, setLocation, refreshStore, detectLocation } = useLocation();
-  const { zoom } = useLocalSearchParams<{ zoom?: string }>();
+  const { zoom, kind } = useLocalSearchParams<{ zoom?: string; kind?: string }>();
+  const forFamily = kind === "family";
   const close = useCloseLocation();
   // A visitor's location stays on the phone; addresses are saved to an account after login.
   const signedIn = useAuth((st) => st.status === "signed_in");
@@ -66,7 +70,7 @@ export default function ConfirmLocationScreen() {
           <PinMapOrNothing center={{ lat: location.lat, lng: location.lng }} onMove={pinMoved} zoom={zoom ? Number(zoom) : undefined} onLocate={() => void locate()} locating={locating} />
         ) : (
           <View style={styles.noMap}>
-            <Ionicons name="map-outline" size={44} color={colors.textMuted} />
+            <Ionicons name="map-outline" size={44} color={c.muted} />
             <Typography variant="label" weight="semibold" center>The map could not load on this phone</Typography>
             <Typography variant="caption" tone="muted" center>The address below is where we will deliver. Search again to pick another place.</Typography>
           </View>
@@ -78,7 +82,7 @@ export default function ConfirmLocationScreen() {
           accessibilityRole="button"
           accessibilityLabel="Back to search"
         >
-          <Ionicons name="arrow-back" size={22} color={colors.text} />
+          <Ionicons name="arrow-back" size={22} color={c.ink} />
         </Pressable>
       </View>
 
@@ -87,7 +91,7 @@ export default function ConfirmLocationScreen() {
           <Typography variant="caption" tone="muted" center>Drag the map or tap a spot to put the pin on your door</Typography>
         ) : null}
         <View style={styles.address}>
-          <Ionicons name="location" size={22} color={colors.primary} />
+          <Ionicons name="location" size={22} color={c.primaryInk} />
           <View style={{ flex: 1 }}>
             <Typography variant="heading" numberOfLines={1} accessibilityRole="header">{location.label}</Typography>
             <Typography variant="caption" tone="muted" numberOfLines={2}>{location.line1}</Typography>
@@ -96,7 +100,7 @@ export default function ConfirmLocationScreen() {
         {locateProblem ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{locateProblem}</Typography> : null}
 
         <View
-          style={[styles.status, { backgroundColor: checking ? colors.surfaceMuted : serviceable ? colors.successTint : colors.dangerTint }]}
+          style={[styles.status, { backgroundColor: checking ? c.sunken : serviceable ? c.mint : c.dangerTint }]}
           accessibilityLiveRegion="polite"
         >
           {checking ? (
@@ -127,9 +131,16 @@ export default function ConfirmLocationScreen() {
           )}
         </View>
 
-        <Button title="Deliver here" variant="accent" size="lg" fullWidth disabled={!serviceable} onPress={close} />
+        {forFamily && signedIn ? (
+          // Adding the family's address (Account > Addresses): saving it is the point; delivering there comes after.
+          <Button title="Save their address" variant="accent" size="lg" fullWidth disabled={!serviceable}
+            onPress={() => router.push({ pathname: "/location/form", params: { kind: "family" } })}
+            accessibilityHint="Add their house or flat details and who lives there" />
+        ) : (
+          <Button title="Deliver here" variant="accent" size="lg" fullWidth disabled={!serviceable} onPress={close} />
+        )}
         <View style={styles.row}>
-          {signedIn ? <Button
+          {signedIn && !forFamily ? <Button
             title="Save address"
             variant="secondary"
             disabled={!serviceable}
@@ -144,36 +155,38 @@ export default function ConfirmLocationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  mapArea: { flex: 1, minHeight: 240 },
-  noMap: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.xl, backgroundColor: colors.primaryTint },
-  back: {
-    position: "absolute",
-    left: spacing.md,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-  },
-  sheet: {
-    marginTop: -radius.xl,
-    paddingTop: spacing.md,
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    backgroundColor: colors.background,
-  },
-  address: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  status: { padding: spacing.md, borderRadius: radius.lg, gap: 2 },
-  statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  row: { flexDirection: "row", gap: spacing.sm },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: c.page },
+    mapArea: { flex: 1, minHeight: 240 },
+    noMap: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.xl, backgroundColor: c.mint },
+    back: {
+      position: "absolute",
+      left: spacing.md,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: c.card,
+      alignItems: "center",
+      justifyContent: "center",
+      shadowColor: c.shadow,
+      shadowOpacity: 0.18,
+      shadowRadius: 4,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 3,
+    },
+    sheet: {
+      marginTop: -radius.xl,
+      paddingTop: spacing.md,
+      paddingHorizontal: spacing.lg,
+      gap: spacing.md,
+      borderTopLeftRadius: radius.xl,
+      borderTopRightRadius: radius.xl,
+      backgroundColor: c.page,
+    },
+    address: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+    status: { padding: spacing.md, borderRadius: radius.lg, gap: 2 },
+    statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+    row: { flexDirection: "row", gap: spacing.sm },
+  }),
+);

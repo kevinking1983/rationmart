@@ -10,7 +10,7 @@ import { OptionCard } from "@/components/checkout/OptionCard";
 import { STATUS_LABEL } from "@/components/orders/status";
 import { MAX_PHOTOS, PickedThumbs, readPhotos, usePhotoPicker } from "@/components/support/SupportPhotos";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { ordersApi, type OrderItem } from "@/lib/api/orders";
 import {
   describeSupportError,
@@ -31,6 +31,7 @@ import { formatInr } from "@ration/shared";
 import { itemWindowClosed, refundAnswer, refundToSourceText, type RefundChoice } from "@ration/api";
 import { goBack } from "@/lib/nav";
 import { selectionFeedback } from "@/lib/haptics";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /** The only issue that can be raised without an order. */
 const OTHER = "other";
@@ -40,6 +41,8 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { d
 
 /** "Choose" that turns into a − qty + stepper, capped at the quantity delivered. */
 function AffectedItem({ item, quantity, closed, onChange }: { item: OrderItem; quantity: number; closed: string | null; onChange: (q: number) => void }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const tap = (q: number) => () => {
     selectionFeedback();
     onChange(q);
@@ -54,12 +57,12 @@ function AffectedItem({ item, quantity, closed, onChange }: { item: OrderItem; q
       </View>
       {quantity === 0 && closed ? null : quantity === 0 ? (
         <Pressable onPress={tap(1)} style={[styles.stepper, styles.choose]} accessibilityRole="button" accessibilityLabel={`Choose ${item.name}`}>
-          <Typography variant="label" weight="bold" style={{ color: colors.primary }}>Choose</Typography>
+          <Typography variant="label" weight="bold" style={{ color: c.primaryInk }}>Choose</Typography>
         </Pressable>
       ) : (
         <View style={[styles.stepper, styles.stepping]}>
           <Pressable onPress={tap(quantity - 1)} hitSlop={8} style={styles.step} accessibilityRole="button" accessibilityLabel={`One fewer ${item.name}`}>
-            <Ionicons name="remove" size={16} color={colors.textOnPrimary} />
+            <Ionicons name="remove" size={16} color={c.onPrimary} />
           </Pressable>
           <Typography variant="label" weight="bold" tone="onPrimary" accessibilityLabel={`${quantity} chosen`}>{quantity}</Typography>
           <Pressable
@@ -71,7 +74,7 @@ function AffectedItem({ item, quantity, closed, onChange }: { item: OrderItem; q
             accessibilityLabel={`One more ${item.name}`}
             accessibilityState={{ disabled: quantity >= item.quantity }}
           >
-            <Ionicons name="add" size={16} color={quantity >= item.quantity ? colors.primaryLight : colors.textOnPrimary} />
+            <Ionicons name="add" size={16} color={quantity >= item.quantity ? c.mintInk : c.onPrimary} />
           </Pressable>
         </View>
       )}
@@ -84,6 +87,8 @@ function AffectedItem({ item, quantity, closed, onChange }: { item: OrderItem; q
  * Opened from an order (orderId) or from Help and support, where the customer first picks the order.
  */
 export default function NewHelpScreen() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const { orderId: fixedOrderId } = useLocalSearchParams<{ orderId?: string }>();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
@@ -165,7 +170,7 @@ export default function NewHelpScreen() {
     <Screen padded={false} edges={["top"]} keyboard>
       <View style={styles.header}>
         <Pressable onPress={() => goBack("/account/support")} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={24} color={colors.text} />
+          <Ionicons name="arrow-back" size={24} color={c.ink} />
         </Pressable>
         <Typography variant="heading" accessibilityRole="header">Get help</Typography>
         <View style={styles.iconButton} />
@@ -190,10 +195,10 @@ export default function NewHelpScreen() {
                 subtitle={noOrder ? "Your account, the app or anything else" : picked ? `${shortDate(picked.created_at)} · ${STATUS_LABEL[picked.status]} · ${formatInr(picked.total)}` : undefined}
                 selected
                 onPress={changeOrder}
-                right={<Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Change</Typography>}
+                right={<Typography variant="label" weight="semibold" style={{ color: c.primaryInk }}>Change</Typography>}
               />
             ) : recent.isLoading ? (
-              <ActivityIndicator color={colors.primary} />
+              <ActivityIndicator color={c.primaryInk} />
             ) : (
               <View style={styles.options}>
                 {recentOrders.map((r) => (
@@ -211,7 +216,7 @@ export default function NewHelpScreen() {
           </>
         )}
 
-        {orderId && order.isLoading ? <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} /> : null}
+        {orderId && order.isLoading ? <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xl }} /> : null}
         {orderId && order.isSuccess && !o ? <Typography tone="muted" style={{ marginTop: spacing.xl }}>We could not find this order.</Typography> : null}
 
         {playbooks.isError ? (
@@ -275,8 +280,8 @@ export default function NewHelpScreen() {
             </Typography>
             <PickedThumbs photos={photos.photos} onRemove={photos.remove} />
             <View style={[styles.pickRow, photos.photos.length ? { marginTop: spacing.sm } : null]}>
-              <Button title="Take a photo" variant="secondary" left={<Ionicons name="camera-outline" size={18} color={colors.primary} />} disabled={photos.full} onPress={() => void photos.pick("camera")} style={{ flex: 1 }} />
-              <Button title="From gallery" variant="secondary" left={<Ionicons name="images-outline" size={18} color={colors.primary} />} disabled={photos.full} onPress={() => void photos.pick("library")} style={{ flex: 1 }} />
+              <Button title="Take a photo" variant="secondary" left={<Ionicons name="camera-outline" size={18} color={c.primaryInk} />} disabled={photos.full} onPress={() => void photos.pick("camera")} style={{ flex: 1 }} />
+              <Button title="From gallery" variant="secondary" left={<Ionicons name="images-outline" size={18} color={c.primaryInk} />} disabled={photos.full} onPress={() => void photos.pick("library")} style={{ flex: 1 }} />
             </View>
           </>
         ) : null}
@@ -311,23 +316,25 @@ export default function NewHelpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  scroll: { paddingHorizontal: spacing.lg },
-  section: { marginTop: spacing.xl, marginBottom: spacing.sm },
-  options: { gap: spacing.sm },
-  items: { marginTop: spacing.xs, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md },
-  item: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-  iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  retry: { marginTop: spacing.xl, gap: spacing.sm, alignItems: "flex-start" },
-  stepper: { minWidth: 88, minHeight: 36, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
-  choose: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.primary },
-  stepping: { backgroundColor: colors.primary, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 2 },
-  step: { width: 30, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
-  pickRow: { flexDirection: "row", gap: spacing.sm },
-  footer: {
-    position: "absolute", left: 0, right: 0, bottom: 0,
-    paddingHorizontal: spacing.lg, paddingTop: spacing.md,
-    backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border,
-  },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+    scroll: { paddingHorizontal: spacing.lg },
+    section: { marginTop: spacing.xl, marginBottom: spacing.sm },
+    options: { gap: spacing.sm },
+    items: { marginTop: spacing.xs, backgroundColor: c.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, paddingHorizontal: spacing.md },
+    item: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.lineSoft },
+    iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+    retry: { marginTop: spacing.xl, gap: spacing.sm, alignItems: "flex-start" },
+    stepper: { minWidth: 88, minHeight: 36, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+    choose: { backgroundColor: c.card, borderWidth: 1.5, borderColor: c.primaryInk },
+    stepping: { backgroundColor: c.primary, flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 2 },
+    step: { width: 30, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
+    pickRow: { flexDirection: "row", gap: spacing.sm },
+    footer: {
+      position: "absolute", left: 0, right: 0, bottom: 0,
+      paddingHorizontal: spacing.lg, paddingTop: spacing.md,
+      backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.line,
+    },
+  }),
+);

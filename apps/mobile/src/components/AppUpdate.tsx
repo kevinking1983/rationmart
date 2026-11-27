@@ -8,9 +8,10 @@ import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, Screen, Typography } from "@/components/ui";
-import { colors, radius, shadow, spacing } from "@/constants/theme";
+import { radius, shadow, spacing } from "@/constants/theme";
 import { launchApi, updateNeed, type AppStatus } from "@/lib/api/launch";
 import { env } from "@/lib/env";
+import { makeStyles } from "@/lib/theme";
 
 /** This copy's version (app.json "version"). */
 export const APP_VERSION = Constants.expoConfig?.version ?? null;
@@ -55,6 +56,7 @@ const openUpdate = (status: AppStatus) => {
 
 /** Below the lowest allowed version: the app cannot be used until it is updated. */
 export function UpdateRequired({ status }: { status: AppStatus }) {
+  const styles = useStyles();
   return (
     <Screen edges={["top", "bottom"]} style={styles.required}>
       <Typography variant="title" center>Please update</Typography>
@@ -148,6 +150,7 @@ const openUrl = (url: string | null) => {
  * Not now and comes back at the next start.
  */
 export function UpdateBanners({ status, consoleNotice }: { status: AppStatus | null; consoleNotice: boolean }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const restartReady = useRestartReady();
@@ -183,19 +186,21 @@ export function UpdateBanners({ status, consoleNotice }: { status: AppStatus | n
   );
 }
 
-const styles = StyleSheet.create({
-  required: { flexGrow: 1, justifyContent: "center", gap: spacing.md, padding: spacing.xxl },
-  notice: {
-    position: "absolute",
-    left: spacing.lg,
-    right: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.xs,
-    ...shadow.card,
-  },
-  row: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    required: { flexGrow: 1, justifyContent: "center", gap: spacing.md, padding: spacing.xxl },
+    notice: {
+      position: "absolute",
+      left: spacing.lg,
+      right: spacing.lg,
+      backgroundColor: c.card,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: c.line,
+      padding: spacing.md,
+      gap: spacing.xs,
+      ...shadow.card,
+    },
+    row: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
+  }),
+);

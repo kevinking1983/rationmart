@@ -6,10 +6,11 @@ import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { supportApi } from "@/lib/api/support";
 import { PHOTO_WHY, allowPhotos } from "@/lib/photo";
 import { queryKeys } from "@/lib/query";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 export const MAX_PHOTOS = 5;
 
@@ -48,6 +49,8 @@ export const readPhotos = (photos: PickedPhoto[]) =>
 
 /** Picked (not yet sent) photos with a remove button on each. */
 export function PickedThumbs({ photos, onRemove, size = 72 }: { photos: PickedPhoto[]; onRemove: (index: number) => void; size?: number }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   if (!photos.length) return null;
   return (
     <View style={styles.thumbs}>
@@ -55,7 +58,7 @@ export function PickedThumbs({ photos, onRemove, size = 72 }: { photos: PickedPh
         <View key={p.uri}>
           <Image source={{ uri: p.uri }} style={[styles.thumb, { width: size, height: size }]} contentFit="cover" />
           <Pressable onPress={() => onRemove(i)} hitSlop={8} style={styles.remove} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}>
-            <Ionicons name="close" size={14} color={colors.textOnPrimary} />
+            <Ionicons name="close" size={14} color={c.onPrimary} />
           </Pressable>
         </View>
       ))}
@@ -65,6 +68,7 @@ export function PickedThumbs({ photos, onRemove, size = 72 }: { photos: PickedPh
 
 /** A photo on the conversation (private bucket): signed URL, opens full size on tap. */
 export function TicketPhoto({ path, size = 72 }: { path: string; size?: number }) {
+  const styles = useStyles();
   const url = useQuery({ queryKey: queryKeys.supportPhoto(path), queryFn: () => supportApi.photoUrl(path), staleTime: 30 * 60_000 }).data;
   return (
     <Pressable onPress={() => url && void WebBrowser.openBrowserAsync(url)} disabled={!url} accessibilityRole="imagebutton" accessibilityLabel="Attached photo">
@@ -73,9 +77,11 @@ export function TicketPhoto({ path, size = 72 }: { path: string; size?: number }
   );
 }
 
-const styles = StyleSheet.create({
-  thumbs: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  thumb: { borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
-  // Inside the thumbnail: Android ignores taps outside a parent's bounds.
-  remove: { position: "absolute", top: 4, right: 4, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    thumbs: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+    thumb: { borderRadius: radius.md, backgroundColor: c.sunken },
+    // Inside the thumbnail: Android ignores taps outside a parent's bounds.
+    remove: { position: "absolute", top: 4, right: 4, width: 28, height: 28, borderRadius: 14, backgroundColor: c.danger, alignItems: "center", justifyContent: "center" },
+  }),
+);

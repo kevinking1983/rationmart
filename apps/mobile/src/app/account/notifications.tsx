@@ -1,0 +1,106 @@
+import { OFFERS_CHOICES, type NotificationPrefs, type OffersFrequency } from "@ration/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Stack } from "expo-router";
+import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Switch, View } from "react-native";
+
+import { Group, SettingRow } from "@/components/account/SettingsList";
+import { Button, Screen, Segmented, Typography } from "@/components/ui";
+import { accountKeys, myAccountApi } from "@/lib/api/myAccount";
+import { registerForPush, usePushAllowed } from "@/lib/push";
+import { makeStyles, useTheme } from "@/lib/theme";
+import { useAuth } from "@/stores/auth";
+
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    scroll: { paddingBottom: 32 },
+    intro: { marginHorizontal: 16, marginTop: 4 },
+    phoneOff: { marginHorizontal: 12, marginTop: 12, backgroundColor: c.cream, borderRadius: t.radius.box, padding: 14, gap: 8 },
+    offers: { paddingHorizontal: 14, paddingVertical: 12, gap: 10 },
+    note: { marginHorizontal: 16, marginTop: 10 },
+  }),
+);
+
+/**
+ * Account > Settings > Notifications (0118: notification_prefs_get / set): order updates on or off
+ * (switching off asks first: they are how you know your order is on its way), and offers off, weekly
+ * or daily. Whether this phone allows notifications at all is shown first, with a way to turn them on.
+ */
+export default function NotificationsScreen() {
+  const s = useStyles();
+  const { colors: c } = useTheme();
+  const qc = useQueryClient();
+  const userId = useAuth((st) => st.session?.user.id ?? "");
+  const [pushAllowed, recheckPush] = usePushAllowed();
+  const prefs = useQuery({ queryKey: accountKeys.notifications(userId), queryFn: myAccountApi.notifications.get, enabled: !!userId });
+  const save = useMutation({
+    mutationFn: (p: { order_updates?: boolean; offers?: OffersFrequency }) => myAccountApi.notifications.set(p),
+    onSuccess: (next: NotificationPrefs) => qc.setQueryData(accountKeys.notifications(userId), next),
+  });
+  const p = prefs.data;
+
+  const turnOnPhone = async () => {
+    await registerForPush(userId, { ask: "tap" });
+    recheckPush();
+  };
+  const setOrderUpdates = (on: boolean) => {
+    if (on) return save.mutate({ order_updates: true });
+    Alert.alert(
+      "Turn off order updates?",
+      "You won't hear when your order is packed, on its way or delivered. You can still follow it in the app.",
+      [
+        { text: "Keep them on", style: "cancel" },
+        { text: "Turn off", style: "destructive", onPress: () => save.mutate({ order_updates: false }) },
+      ],
+    );
+  };
+
+  return (
+    <Screen padded={false} edges={["bottom"]}>
+      <Stack.Screen options={{ title: "Notifications" }} />
+      <ScrollView contentContainerStyle={s.scroll}>
+        {pushAllowed === false ? (
+          <View style={s.phoneOff}>
+            <Typography variant="label" weight="heavy">Notifications are off on this phone</Typography>
+            <Typography variant="caption" tone="muted">Turn them on to know when your order is on its way and when we reply to you.</Typography>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Button title="Turn on" size="sm" onPress={() => void turnOnPhone()} />
+              <Button title="Phone settings" size="sm" variant="ghost" onPress={() => void Linking.openSettings()} />
+            </View>
+          </View>
+        ) : null}
+
+        {prefs.isLoading ? (
+          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 32 }} accessibilityLabel="Loading" />
+        ) : !p ? (
+          <View style={[s.intro, { gap: 12, marginTop: 24, alignItems: "center" }]}>
+            <Typography tone="muted" center>Could not load your choices. Check your internet connection.</Typography>
+            <Button title="Try again" variant="secondary" onPress={() => void prefs.refetch()} />
+          </View>
+        ) : (
+          <>
+            <Group label="Your orders">
+              <SettingRow
+                title="Order updates"
+                subtitle="When your order is packed, on its way and delivered"
+                right={<Switch value={p.order_updates} onValueChange={setOrderUpdates} disabled={save.isPending} trackColor={{ false: c.line, true: c.primary }} thumbColor={c.card} accessibilityLabel="Order updates" />}
+              />
+            </Group>
+            <Group label="Offers">
+              <View style={s.offers}>
+                <Typography variant="body" weight="bold">Offers and new arrivals</Typography>
+                <Segmented
+                  options={OFFERS_CHOICES.map((o) => ({ value: o.value, label: o.label }))}
+                  value={p.offers}
+                  onChange={(v) => save.mutate({ offers: v })}
+                  accessibilityLabel="How often to hear about offers"
+                />
+                <Typography variant="small" tone="muted">{OFFERS_CHOICES.find((o) => o.value === p.offers)?.hint}</Typography>
+              </View>
+            </Group>
+            {save.isError ? <Typography variant="caption" tone="danger" style={s.note} accessibilityLiveRegion="polite">That didn&apos;t save. Check your internet connection and try again.</Typography> : null}
+          </>
+        )}
+      </ScrollView>
+    </Screen>
+  );
+}

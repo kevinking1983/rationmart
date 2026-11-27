@@ -5,12 +5,13 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from "
 
 import { TicketRow } from "@/components/support/TicketRow";
 import { Button, Screen, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { useCompany } from "@/lib/api/company";
 import { playbookLabel, usePlaybooks, useSupportTickets } from "@/lib/api/support";
 import { openWithLogin } from "@/lib/login";
 import { companyLineOf, formatSupportPhone, grievanceTextOf } from "@ration/shared";
 import { useAuth } from "@/stores/auth";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 const FAQ = [
   { q: "Where is my order?", a: "Open the order from the Orders tab to see its live status. Most orders arrive within the promised time." },
@@ -20,6 +21,8 @@ const FAQ = [
 ];
 
 export default function SupportScreen() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   // The support number comes from the Company page (core.brands, 0075): tap to call, shown once it
   // is filled in. "Chat with us" opens our own help chat; chat stays inside RATION (no WhatsApp).
   const company = useCompany();
@@ -41,26 +44,26 @@ export default function SupportScreen() {
 
   return (
     <Screen scroll edges={["bottom"]}>
-      <Stack.Screen options={{ title: "Help and support" }} />
+      <Stack.Screen options={{ title: "Talk to us" }} />
       <View style={styles.actions}>
         <Pressable onPress={() => openWithLogin("/help/new", "Log in to chat with us.")} style={styles.action} accessibilityRole="button" accessibilityLabel="Chat with us">
-          <Ionicons name="chatbubbles-outline" size={24} color={colors.primary} />
+          <Ionicons name="chatbubbles-outline" size={24} color={c.primaryInk} />
           <Typography variant="label" weight="semibold">Chat with us</Typography>
         </Pressable>
         {SUPPORT_PHONE ? (
           <Pressable onPress={() => open(`tel:${SUPPORT_PHONE}`, "the phone app")} style={styles.action} accessibilityRole="button" accessibilityLabel={`Call us on ${formatSupportPhone(company.supportPhone!)}`}>
-            <Ionicons name="call-outline" size={24} color={colors.primary} />
+            <Ionicons name="call-outline" size={24} color={c.primaryInk} />
             <Typography variant="label" weight="semibold">Call us</Typography>
           </Pressable>
         ) : null}
         <Pressable onPress={() => open(`mailto:${SUPPORT_EMAIL}`, "an email app", SUPPORT_EMAIL)} style={styles.action} accessibilityRole="button" accessibilityLabel="Email us">
-          <Ionicons name="mail-outline" size={24} color={colors.primary} />
+          <Ionicons name="mail-outline" size={24} color={c.primaryInk} />
           <Typography variant="label" weight="semibold">Email</Typography>
         </Pressable>
       </View>
       {SUPPORT_PHONE ? (
         <Pressable onPress={() => open(`tel:${SUPPORT_PHONE}`, "the phone app")} accessibilityRole="link" accessibilityLabel={`Call us on ${formatSupportPhone(company.supportPhone!)}`} style={styles.phone}>
-          <Typography variant="caption" tone="muted">Support line: <Typography variant="caption" weight="semibold" style={{ color: colors.primary }}>{formatSupportPhone(company.supportPhone!)}</Typography></Typography>
+          <Typography variant="caption" tone="muted">Support line: <Typography variant="caption" weight="semibold" style={{ color: c.primaryInk }}>{formatSupportPhone(company.supportPhone!)}</Typography></Typography>
         </Pressable>
       ) : null}
 
@@ -68,10 +71,10 @@ export default function SupportScreen() {
         <>
           <View style={styles.requestsHeader}>
             <Typography variant="heading" style={{ flex: 1 }}>Your help requests</Typography>
-            <Button title="New help request" size="sm" left={<Ionicons name="add" size={18} color={colors.textOnPrimary} />} onPress={() => router.push("/help/new")} />
+            <Button title="New help request" size="sm" left={<Ionicons name="add" size={18} color={c.onPrimary} />} onPress={() => router.push("/help/new")} />
           </View>
           {tickets.isLoading ? (
-            <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.md }} />
+            <ActivityIndicator color={c.primaryInk} style={{ marginVertical: spacing.md }} />
           ) : tickets.data?.length ? (
             tickets.data.map((t) => <TicketRow key={t.id} ticket={t} label={playbookLabel(playbooks.data, t.category)} />)
           ) : (
@@ -96,16 +99,18 @@ export default function SupportScreen() {
         <Typography variant="caption" tone="muted" selectable>{grievanceTextOf(company) ?? `To be added. Until then, write to ${SUPPORT_EMAIL}.`} We acknowledge a complaint within 48 hours and resolve it within one month.</Typography>
       </View>
       <Pressable onPress={() => router.push("/account/about")} accessibilityRole="link" style={styles.phone}>
-        <Typography variant="caption" tone="muted">{companyLineOf(company)}. <Typography variant="caption" weight="semibold" style={{ color: colors.primary }}>Company details</Typography></Typography>
+        <Typography variant="caption" tone="muted">{companyLineOf(company)}. <Typography variant="caption" weight="semibold" style={{ color: c.primaryInk }}>Company details</Typography></Typography>
       </Pressable>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  actions: { flexDirection: "row", gap: spacing.sm },
-  requestsHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xl, marginBottom: spacing.xs },
-  action: { flex: 1, alignItems: "center", gap: spacing.xs, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
-  phone: { marginTop: spacing.sm, minHeight: 32, justifyContent: "center" },
-  faq: { gap: spacing.xs, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    actions: { flexDirection: "row", gap: spacing.sm },
+    requestsHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xl, marginBottom: spacing.xs },
+    action: { flex: 1, alignItems: "center", gap: spacing.xs, padding: spacing.md, backgroundColor: c.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line },
+    phone: { marginTop: spacing.sm, minHeight: 32, justifyContent: "center" },
+    faq: { gap: spacing.xs, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.lineSoft },
+  }),
+);
