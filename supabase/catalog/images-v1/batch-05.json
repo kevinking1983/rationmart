@@ -3520,57 +3520,58 @@
    "photo": {
     "review": "approximate: Opalware dinner set in place of a dedicated thali set"
    },
-   "slug": "la-opala-thali-set",
-   "existing_slug": null,
-   "name": "La Opala Thali Set",
+   "slug": "la-opala-dinner-set",
+   "existing_slug": "la-opala-dinner-set-1set",
+   "name": "La Opala Dinner Set",
    "brand": "La Opala",
    "subcategory": "kitchenware-appliances-dining-serveware",
-   "description": "Dinner set with plates and bowls to serve a full Indian meal. Wash before first use; follow the pack for microwave and dishwasher use.",
+   "description": "Opal glass dinner set with plates and bowls for family meals. Microwave and dishwasher friendly; handle with care.",
    "is_veg": null,
    "tax_rate": 18,
    "tags": [
-    "thali",
     "dinner set",
-    "thali set"
+    "plates",
+    "crockery"
    ],
    "sizes": [
     {
-     "unit_label": "19 pcs",
-     "slug": "la-opala-thali-set-19pcs",
-     "mrp": 399000,
-     "price": 399000,
-     "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
+     "unit_label": "1 set",
+     "slug": "la-opala-dinner-set-1set",
+     "existing": true,
+     "mrp": 400000,
+     "price": 360000,
+     "source": "existing catalogue product (sample price, kept as it is)",
      "confidence": "low"
     }
    ],
-   "exists": "likely",
+   "exists": "known",
    "basis": {
     "name": {
-     "source": "the set's name, written as the shop shows it",
+     "source": "the set's name, linked to the catalogue product and kept as its name",
      "confidence": "high"
     },
     "subcategory": {
-     "source": "catalogue shelf chosen by the product family",
+     "source": "the catalogue product's shelf",
      "confidence": "high"
     },
     "description": {
-     "source": "written for this catalogue from general product knowledge",
+     "source": "the catalogue product's description",
      "confidence": "medium"
     },
     "is_veg": {
-     "source": "not a food",
+     "source": "the catalogue product",
      "confidence": "high"
     },
     "tax_rate": {
-     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification)",
+     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification), as the catalogue product",
      "confidence": "low"
     },
     "tags": {
-     "source": "common search words and Indian names for the product",
+     "source": "the catalogue product's search words",
      "confidence": "medium"
     }
    },
-   "notes": "Probably the same product as the catalogue's la-opala-dinner-set-1set, whose unit (1 set) the batch format cannot link: merge by hand."
+   "notes": "Joined to the catalogue's la-opala-dinner-set-1set (26 Nov 2026: the check now takes its unit, 1 set): one product, one price; its second copy la-opala-thali-set is removed. When the product already has a photo, the import puts the set's one beside it on the photo review sheet (keep or replace)."
   },
   {
    "label": "Corelle - Dining Sets – Thalis",
@@ -3580,57 +3581,58 @@
    "photo": {
     "review": null
    },
-   "slug": "corelle-thali-set",
-   "existing_slug": null,
-   "name": "Corelle Thali Set",
+   "slug": "corelle-dinner-set",
+   "existing_slug": "corelle-dinner-set-1set",
+   "name": "Corelle Dinner Set",
    "brand": "Corelle",
    "subcategory": "kitchenware-appliances-dining-serveware",
-   "description": "Dinner set with plates and bowls to serve a full Indian meal. Wash before first use; follow the pack for microwave and dishwasher use.",
+   "description": "Lightweight, chip-resistant dinnerware set for daily dining. Suitable for dishwasher use; avoid direct flame.",
    "is_veg": null,
    "tax_rate": 18,
    "tags": [
-    "thali",
     "dinner set",
-    "thali set"
+    "plates",
+    "crockery"
    ],
    "sizes": [
     {
-     "unit_label": "21 pcs",
-     "slug": "corelle-thali-set-21pcs",
-     "mrp": 999000,
-     "price": 999000,
-     "source": "estimate: typical Indian retail MRP for this pack size in 2025-26 (no pack, website or bill checked)",
+     "unit_label": "1 set",
+     "slug": "corelle-dinner-set-1set",
+     "existing": true,
+     "mrp": 500000,
+     "price": 450000,
+     "source": "existing catalogue product (sample price, kept as it is)",
      "confidence": "low"
     }
    ],
-   "exists": "likely",
+   "exists": "known",
    "basis": {
     "name": {
-     "source": "the set's name, written as the shop shows it",
+     "source": "the set's name, linked to the catalogue product and kept as its name",
      "confidence": "high"
     },
     "subcategory": {
-     "source": "catalogue shelf chosen by the product family",
+     "source": "the catalogue product's shelf",
      "confidence": "high"
     },
     "description": {
-     "source": "written for this catalogue from general product knowledge",
+     "source": "the catalogue product's description",
      "confidence": "medium"
     },
     "is_veg": {
-     "source": "not a food",
+     "source": "the catalogue product",
      "confidence": "high"
     },
     "tax_rate": {
-     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification)",
+     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification), as the catalogue product",
      "confidence": "low"
     },
     "tags": {
-     "source": "common search words and Indian names for the product",
+     "source": "the catalogue product's search words",
      "confidence": "medium"
     }
    },
-   "notes": "No photo in the set: Candidate image could not be downloaded or decoded. Corelle dinner set in place of a dedicated thali set. Probably the same product as the catalogue's corelle-dinner-set-1set, whose unit (1 set) the batch format cannot link: merge by hand."
+   "notes": "Joined to the catalogue's corelle-dinner-set-1set (26 Nov 2026: the check now takes its unit, 1 set): one product, one price; its second copy corelle-thali-set is removed. When the product already has a photo, the import puts the set's one beside it on the photo review sheet (keep or replace)."
   },
   {
    "label": "Borosil Dining Sets – Thalis",
@@ -9835,7 +9837,61 @@
    "zip": "Folder 2/Grocery_Photos_Batch_27.zip",
    "file": "Matched/Freshwrapp - Wraps — Aluminium foil.jpg",
    "result": "Matched",
-   "skip": "Already in the catalogue as freshwrapp-aluminium-foil-9m, whose unit (9 m) the batch format cannot link (units must be g, kg, ml, L, pcs, sheets, rolls or packs); add this name's photo and other sizes to that product by hand rather than making a second product."
+   "photo": {
+    "review": null
+   },
+   "slug": "freshwrapp-aluminium-foil",
+   "existing_slug": "freshwrapp-aluminium-foil-9m",
+   "name": "Freshwrapp Aluminium Foil",
+   "brand": "Freshwrapp",
+   "subcategory": "kitchenware-appliances-tissues-disposables",
+   "description": "Food-grade aluminium foil roll for wrapping rotis, packing lunches and baking. Store away from moisture.",
+   "is_veg": null,
+   "tax_rate": 18,
+   "tags": [
+    "aluminium foil",
+    "foil paper",
+    "silver foil"
+   ],
+   "sizes": [
+    {
+     "unit_label": "9 m",
+     "slug": "freshwrapp-aluminium-foil-9m",
+     "existing": true,
+     "mrp": 12000,
+     "price": 11000,
+     "source": "existing catalogue product (sample price, kept as it is)",
+     "confidence": "low"
+    }
+   ],
+   "exists": "known",
+   "basis": {
+    "name": {
+     "source": "the set's name, linked to the catalogue product and kept as its name",
+     "confidence": "high"
+    },
+    "subcategory": {
+     "source": "the catalogue product's shelf",
+     "confidence": "high"
+    },
+    "description": {
+     "source": "the catalogue product's description",
+     "confidence": "medium"
+    },
+    "is_veg": {
+     "source": "the catalogue product",
+     "confidence": "high"
+    },
+    "tax_rate": {
+     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification), as the catalogue product",
+     "confidence": "low"
+    },
+    "tags": {
+     "source": "the catalogue product's search words",
+     "confidence": "medium"
+    }
+   },
+   "notes": "Joined to the catalogue's freshwrapp-aluminium-foil-9m (26 Nov 2026: the check now takes its unit, 9 m): one product, one price; it was skipped. When the product already has a photo, the import puts the set's one beside it on the photo review sheet (keep or replace)."
   },
   {
    "label": "Oddy - Wraps — Aluminium foil",
@@ -9962,7 +10018,61 @@
    "zip": "Folder 2/Grocery_Photos_Batch_27.zip",
    "file": "Approximate/Oddy - Wraps — Cling wrap.jpg",
    "result": "Approximate",
-   "skip": "Already in the catalogue as oddy-cling-wrap-30m, whose unit (30 m) the batch format cannot link (units must be g, kg, ml, L, pcs, sheets, rolls or packs); add this name's photo and other sizes to that product by hand rather than making a second product."
+   "photo": {
+    "review": "approximate: Oddy Uniwraps wrapping paper in place of plastic cling film"
+   },
+   "slug": "oddy-cling-wrap",
+   "existing_slug": "oddy-cling-wrap-30m",
+   "name": "Oddy Cling Wrap",
+   "brand": "Oddy",
+   "subcategory": "kitchenware-appliances-tissues-disposables",
+   "description": "Cling film for covering bowls and wrapping cut fruits and leftovers in the fridge. Do not use in direct heat.",
+   "is_veg": null,
+   "tax_rate": 18,
+   "tags": [
+    "cling wrap",
+    "cling film",
+    "food wrap"
+   ],
+   "sizes": [
+    {
+     "unit_label": "30 m",
+     "slug": "oddy-cling-wrap-30m",
+     "existing": true,
+     "mrp": 20000,
+     "price": 18000,
+     "source": "existing catalogue product (sample price, kept as it is)",
+     "confidence": "low"
+    }
+   ],
+   "exists": "known",
+   "basis": {
+    "name": {
+     "source": "the set's name, linked to the catalogue product and kept as its name",
+     "confidence": "high"
+    },
+    "subcategory": {
+     "source": "the catalogue product's shelf",
+     "confidence": "high"
+    },
+    "description": {
+     "source": "the catalogue product's description",
+     "confidence": "medium"
+    },
+    "is_veg": {
+     "source": "the catalogue product",
+     "confidence": "high"
+    },
+    "tax_rate": {
+     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification), as the catalogue product",
+     "confidence": "low"
+    },
+    "tags": {
+     "source": "the catalogue product's search words",
+     "confidence": "medium"
+    }
+   },
+   "notes": "Joined to the catalogue's oddy-cling-wrap-30m (26 Nov 2026: the check now takes its unit, 30 m): one product, one price; it was skipped. When the product already has a photo, the import puts the set's one beside it on the photo review sheet (keep or replace)."
   },
   {
    "label": "Freshwrapp - Wraps — Baking paper",

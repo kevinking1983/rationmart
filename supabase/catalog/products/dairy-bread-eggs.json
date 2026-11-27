@@ -117,7 +117,7 @@
     "unit_label": "1 L",
     "mrp": 7700,
     "price": 7400,
-    "tax_rate": 5,
+    "tax_rate": 0,
     "is_veg": true,
     "description": "Ultra-heat-treated milk in a carton that keeps unopened without refrigeration. Refrigerate after opening and use within two days.",
     "tags": [
@@ -144,7 +144,7 @@
     "unit_label": "1 L",
     "mrp": 7600,
     "price": 7200,
-    "tax_rate": 5,
+    "tax_rate": 0,
     "is_veg": true,
     "description": "Long-life UHT milk carton for the pantry, handy for travel and backup. Ready to drink; chill after opening and finish within two days.",
     "tags": [
@@ -632,7 +632,7 @@
     "unit_label": "5 x 65 ml",
     "mrp": 9000,
     "price": 8800,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Small bottles of fermented milk drink containing live cultures. Shake well, drink chilled and keep refrigerated at all times.",
     "tags": [
@@ -659,7 +659,7 @@
     "unit_label": "90 g",
     "mrp": 5000,
     "price": 4700,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Yogurt cup made with added live cultures, for a snack or with breakfast. Keep refrigerated and consume by the date on pack.",
     "tags": [
@@ -686,7 +686,7 @@
     "unit_label": "200 g",
     "mrp": 13500,
     "price": 12900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Individually wrapped processed cheese cubes for snacking, lunch boxes and grating over pasta. Keep refrigerated.",
     "tags": [
@@ -713,7 +713,7 @@
     "unit_label": "200 g",
     "mrp": 14500,
     "price": 13800,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Processed cheese slices for sandwiches, burgers and toasties. Peel from the wrap just before use and store chilled.",
     "tags": [
@@ -740,7 +740,7 @@
     "unit_label": "200 g",
     "mrp": 12000,
     "price": 11400,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mozzarella block for pizzas, garlic bread and baked pasta. Grate when cold and use within a few days of opening; keep refrigerated.",
     "tags": [
@@ -767,7 +767,7 @@
     "unit_label": "200 g",
     "mrp": 13500,
     "price": 12800,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mozzarella that melts and stretches on pizza, sandwiches and lasagne. Wrap tightly after opening and keep chilled.",
     "tags": [
@@ -794,7 +794,7 @@
     "unit_label": "100 g",
     "mrp": 6000,
     "price": 5800,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Salted table butter for toast, parathas, pav bhaji and baking. Keep refrigerated and soften at room temperature before spreading.",
     "tags": [
@@ -821,7 +821,7 @@
     "unit_label": "100 g",
     "mrp": 6000,
     "price": 5600,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Salted butter for spreading on bread and cooking. Store in the fridge in its wrapper or a covered dish.",
     "tags": [
@@ -848,7 +848,7 @@
     "unit_label": "200 g",
     "mrp": 9500,
     "price": 8900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Vegetable-fat table spread for toast and parathas. Spreads straight from the fridge; keep refrigerated with the lid closed.",
     "tags": [
@@ -875,7 +875,7 @@
     "unit_label": "100 g",
     "mrp": 5500,
     "price": 5200,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Low-fat bread spread to use on toast and sandwiches. Keep refrigerated and use within the date on the pack.",
     "tags": [
@@ -983,7 +983,7 @@
     "unit_label": "200 g",
     "mrp": 9500,
     "price": 9000,
-    "tax_rate": 5,
+    "tax_rate": 0,
     "is_veg": true,
     "description": "Fresh paneer block for paneer butter masala, tikka and bhurji. Soak in warm water for softer texture; keep refrigerated.",
     "tags": [
@@ -1010,7 +1010,7 @@
     "unit_label": "200 g",
     "mrp": 10000,
     "price": 9400,
-    "tax_rate": 5,
+    "tax_rate": 0,
     "is_veg": true,
     "description": "Soft paneer for curries, grilled tikka and stuffed parathas. Store chilled and use within two days of opening.",
     "tags": [
@@ -1146,7 +1146,7 @@
     "unit_label": "1 L",
     "mrp": 13000,
     "price": 12200,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Soya bean beverage for drinking chilled, in smoothies or with cereal. Shake well; refrigerate after opening and finish within a few days.",
     "tags": [
@@ -1174,7 +1174,7 @@
     "unit_label": "1 L",
     "mrp": 29900,
     "price": 27900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Soy beverage for coffee, tea, cereal and baking. Shake before pouring and keep chilled once opened.",
     "tags": [
@@ -1202,7 +1202,7 @@
     "unit_label": "1 L",
     "mrp": 32000,
     "price": 29900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Almond-based drink to use in coffee, smoothies and overnight oats. Shake well and refrigerate after opening.",
     "tags": [
@@ -1230,7 +1230,7 @@
     "unit_label": "1 L",
     "mrp": 33000,
     "price": 30900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Almond drink for breakfast bowls, shakes and tea. Keep refrigerated and consume within a few days of opening.",
     "tags": [
@@ -1258,7 +1258,7 @@
     "unit_label": "1 L",
     "mrp": 39000,
     "price": 36500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Oat-based drink for coffee, tea and cereal; froths well for cappuccinos. Shake before use and refrigerate after opening.",
     "tags": [
@@ -1286,7 +1286,7 @@
     "unit_label": "1 L",
     "mrp": 28000,
     "price": 26500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Oat milk for coffee, smoothies and baking. Shake well, chill after opening and use within the time shown on the pack.",
     "tags": [
@@ -1421,7 +1421,7 @@
     "unit_label": "180 ml",
     "mrp": 3000,
     "price": 2900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready-to-drink flavoured milkshake in a bottle. Best served chilled; check the label for the flavour and keep refrigerated after opening.",
     "tags": [
@@ -1448,7 +1448,7 @@
     "unit_label": "180 ml",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate-flavoured milkshake ready to drink. Shake before opening and serve chilled; refrigerate after opening.",
     "tags": [
@@ -1529,7 +1529,7 @@
     "unit_label": "1 L",
     "mrp": 32000,
     "price": 29900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Non-dairy whipping topping for cake frosting and desserts. Whip chilled for best volume; keep refrigerated or frozen as the pack directs.",
     "tags": [
@@ -1556,7 +1556,7 @@
     "unit_label": "1 L",
     "mrp": 28000,
     "price": 26500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Non-dairy topping that whips into soft peaks for cakes, pastries and mousses. Thaw in the fridge and whip cold.",
     "tags": [

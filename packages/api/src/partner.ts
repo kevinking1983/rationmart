@@ -407,7 +407,7 @@ export const describePartnerError = (e: unknown): string => {
     PRICE_ABOVE_MRP: "The price cannot be above the MRP.",
     SLOT_FULL: "There are no delivery slots left for this order.",
     BAD_REQUEST: "Something is missing. Check the form and try again.",
-    BAD_TAX_RATE: "GST must be 0, 5, 12, 18 or 28 %.",
+    BAD_TAX_RATE: "GST must be 0, 5, 18 or 40 %.",
     HIDDEN_BY_RATION: "RATION has hidden this item. Contact RATION support to show it again.",
     INVALID_QUANTITY: "Enter a whole number, 0 or more.",
     STOCK_BELOW_RESERVED: `Open orders hold ${m.split(":")[1] ?? "some"} of this product. Finish or change those orders first.`,

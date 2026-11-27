@@ -9,7 +9,7 @@
     "unit_label": "950 g",
     "mrp": 16000,
     "price": 15000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Tomato ketchup for samosas, fries, sandwiches and snacks. Shake before use and refrigerate after opening.",
     "tags": [
@@ -36,7 +36,7 @@
     "unit_label": "1 kg",
     "mrp": 17000,
     "price": 15000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Tomato ketchup in a squeezable bottle for snacks and cooking. Keep the cap clean and refrigerate after opening.",
     "tags": [
@@ -63,7 +63,7 @@
     "unit_label": "500 g",
     "mrp": 17500,
     "price": 17500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mixed fruit jam for bread, toast and parathas. Use a clean, dry spoon and refrigerate after opening.",
     "tags": [
@@ -90,7 +90,7 @@
     "unit_label": "500 g",
     "mrp": 18000,
     "price": 16900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mixed fruit jam from Mahabaleshwar's Mapro, for toast and sandwiches. Spread with a clean spoon; refrigerate once opened.",
     "tags": [
@@ -117,7 +117,7 @@
     "unit_label": "350 g",
     "mrp": 38000,
     "price": 33000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sweet hazelnut spread with cocoa for toast, pancakes and desserts. Store at room temperature with the lid closed; no need to refrigerate.",
     "tags": [
@@ -144,7 +144,7 @@
     "unit_label": "350 g",
     "mrp": 29900,
     "price": 28000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Cocoa spread for bread, rotis, crepes and desserts. Spread straight from the jar; keep the lid tight and store in a cool place.",
     "tags": [
@@ -171,7 +171,7 @@
     "unit_label": "284 g",
     "mrp": 45000,
     "price": 40900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "French orange marmalade with pieces of peel for toast and baking. Refrigerate after opening and use a clean spoon.",
     "tags": [
@@ -198,7 +198,7 @@
     "unit_label": "370 g",
     "mrp": 55000,
     "price": 52900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Orange marmalade in a glass jar with a gingham lid, for toast, croissants and glazes. Refrigerate after opening.",
     "tags": [
@@ -225,7 +225,7 @@
     "unit_label": "250 g",
     "mrp": 9900,
     "price": 9000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Creamy eggless mayonnaise for sandwiches, burgers, wraps and dips. Refrigerate after opening and use a clean spoon.",
     "tags": [
@@ -252,7 +252,7 @@
     "unit_label": "275 g",
     "mrp": 10500,
     "price": 10500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Eggless mayonnaise for sandwiches, salads and rolls. Keep refrigerated once opened and finish within the period on the label.",
     "tags": [
@@ -279,7 +279,7 @@
     "unit_label": "250 g",
     "mrp": 11000,
     "price": 10000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Eggless mayonnaise with tandoori spices for wraps, momos and sandwiches. Refrigerate after opening.",
     "tags": [
@@ -306,7 +306,7 @@
     "unit_label": "245 g",
     "mrp": 11500,
     "price": 10000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Tandoori-spiced eggless mayonnaise for rolls, burgers and as a dip. Keep refrigerated once opened.",
     "tags": [
@@ -333,7 +333,7 @@
     "unit_label": "500 g",
     "mrp": 15000,
     "price": 14000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Spicy raw mango pickle in oil with mustard and chilli, made to go with dal-rice and parathas. Always use a dry spoon.",
     "tags": [
@@ -360,7 +360,7 @@
     "unit_label": "300 g",
     "mrp": 11000,
     "price": 9900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Andhra-style cut mango pickle with chilli and mustard. Serve with rice, curd rice or rotis; use a dry spoon and keep the lid tight.",
     "tags": [
@@ -387,7 +387,7 @@
     "unit_label": "300 g",
     "mrp": 11000,
     "price": 11000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready tomato chutney with chilli and spices. Serve with idli, dosa, rice or rotis; refrigerate after opening.",
     "tags": [
@@ -414,7 +414,7 @@
     "unit_label": "250 g",
     "mrp": 9500,
     "price": 8900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sweet and tangy tamarind chutney for chaat, samosa and pakoras. Refrigerate after opening.",
     "tags": [
@@ -441,7 +441,7 @@
     "unit_label": "100 g",
     "mrp": 7000,
     "price": 6000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Spicy lentil and chilli powder (podi) for idli and dosa. Mix with ghee or sesame oil before serving; store airtight.",
     "tags": [
@@ -468,7 +468,7 @@
     "unit_label": "200 g",
     "mrp": 9900,
     "price": 9000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dry chutney powder made from roasted lentils and spices. Mix with oil or ghee and serve with idli, dosa or rice.",
     "tags": [
@@ -495,7 +495,7 @@
     "unit_label": "350 g",
     "mrp": 19900,
     "price": 17900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Smooth peanut butter for toast, smoothies and snacks. Stir if oil separates; store in a cool, dry place with the lid closed.",
     "tags": [
@@ -522,7 +522,7 @@
     "unit_label": "400 g",
     "mrp": 23000,
     "price": 22000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Creamy peanut butter for sandwiches, oats and shakes. Natural oil separation can occur; stir well before use.",
     "tags": [
@@ -549,7 +549,7 @@
     "unit_label": "350 g",
     "mrp": 23000,
     "price": 21000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Peanut butter blended with chocolate for toast, pancakes and shakes. Store with the lid closed in a cool place.",
     "tags": [
@@ -576,7 +576,7 @@
     "unit_label": "400 g",
     "mrp": 26000,
     "price": 26000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate flavoured peanut butter for bread, fruit and desserts. Stir if needed and keep the jar tightly closed.",
     "tags": [
@@ -603,7 +603,7 @@
     "unit_label": "200 ml",
     "mrp": 6000,
     "price": 5900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dark soy sauce for colour and flavour in fried rice, noodles and Indo-Chinese gravies. Store in a cool place after opening.",
     "tags": [
@@ -630,7 +630,7 @@
     "unit_label": "150 ml",
     "mrp": 19900,
     "price": 17900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Naturally brewed Japanese soy sauce for dipping, marinades and stir-fries. Refrigerate after opening for best flavour.",
     "tags": [
@@ -657,7 +657,7 @@
     "unit_label": "60 ml",
     "mrp": 29900,
     "price": 28000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Red pepper hot sauce; a few drops add heat to eggs, pizza, pasta and drinks. Store in a cool place after opening.",
     "tags": [
@@ -684,7 +684,7 @@
     "unit_label": "320 g",
     "mrp": 14000,
     "price": 12900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sriracha-style chilli garlic sauce for noodles, momos, burgers and dips. Shake well and refrigerate after opening.",
     "tags": [
@@ -711,7 +711,7 @@
     "unit_label": "255 g",
     "mrp": 25000,
     "price": 25000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Savoury oyster sauce for stir-fried vegetables, noodles and meat. Contains oyster extract; refrigerate after opening.",
     "tags": [
@@ -738,7 +738,7 @@
     "unit_label": "250 ml",
     "mrp": 35000,
     "price": 32000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Teriyaki sauce for glazing and marinating paneer, tofu, vegetables or chicken. Refrigerate after opening.",
     "tags": [
@@ -819,7 +819,7 @@
     "unit_label": "300 g",
     "mrp": 14000,
     "price": 12900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Creamy, tangy thousand island dressing for salads, burgers and sandwiches. Shake well and refrigerate after opening.",
     "tags": [
@@ -846,7 +846,7 @@
     "unit_label": "300 g",
     "mrp": 15000,
     "price": 14000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Thousand island salad dressing for salads, wraps and burgers. Refrigerate after opening and use within the time on the label.",
     "tags": [
@@ -873,7 +873,7 @@
     "unit_label": "300 g",
     "mrp": 15000,
     "price": 13900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Creamy cheese dip for nachos, fries and veggie sticks. Serve at room temperature or warm slightly; refrigerate after opening.",
     "tags": [
@@ -900,7 +900,7 @@
     "unit_label": "150 g",
     "mrp": 15000,
     "price": 15000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chickpea and tahini hummus for pita, wraps and veggie sticks. Keep refrigerated and use within the date on the pack.",
     "tags": [
@@ -927,7 +927,7 @@
     "unit_label": "400 g",
     "mrp": 19900,
     "price": 18000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Tomato and basil sauce for pasta, pizza and baked dishes. Heat and toss with cooked pasta; refrigerate after opening.",
     "tags": [
@@ -954,7 +954,7 @@
     "unit_label": "400 g",
     "mrp": 35000,
     "price": 31000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Spicy Italian tomato sauce with chilli for penne arrabbiata. Warm through and toss with pasta; refrigerate after opening.",
     "tags": [
@@ -981,7 +981,7 @@
     "unit_label": "100 g",
     "mrp": 9900,
     "price": 9000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready makhani gravy base for paneer, chicken or vegetable makhani. Add your main ingredient and simmer as directed.",
     "tags": [
@@ -1008,7 +1008,7 @@
     "unit_label": "200 g",
     "mrp": 9900,
     "price": 8900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready-to-cook makhani gravy for quick paneer or chicken makhani. Cook with your main ingredient as directed on the pack.",
     "tags": [
@@ -1035,7 +1035,7 @@
     "unit_label": "250 g",
     "mrp": 9900,
     "price": 9900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Spicy Schezwan chutney for fried rice, noodles, momos and as a dip. Refrigerate after opening and use a dry spoon.",
     "tags": [
@@ -1062,7 +1062,7 @@
     "unit_label": "230 g",
     "mrp": 17500,
     "price": 16000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready stir-fry sauce for vegetables, noodles and rice in a few minutes. Add at the end of cooking and toss; refrigerate after opening.",
     "tags": [
@@ -1089,7 +1089,7 @@
     "unit_label": "190 g",
     "mrp": 25000,
     "price": 22000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Basil pesto for pasta, sandwiches and dips. Stir before use, keep refrigerated after opening and use within a few days.",
     "tags": [
@@ -1116,7 +1116,7 @@
     "unit_label": "230 g",
     "mrp": 29900,
     "price": 28000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Indian-style hot sauce made with chillies for heat on snacks, eggs and meals. Shake well and refrigerate after opening.",
     "tags": [
@@ -1143,7 +1143,7 @@
     "unit_label": "284 g",
     "mrp": 45000,
     "price": 40900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "French fruit spread for toast, yoghurt and desserts. See the jar for the fruit; refrigerate after opening.",
     "tags": [
@@ -1170,7 +1170,7 @@
     "unit_label": "370 g",
     "mrp": 55000,
     "price": 52900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "French fruit preserve in a glass jar, for breakfast and baking. Refrigerate after opening; see the label for the fruit.",
     "tags": [
@@ -1197,7 +1197,7 @@
     "unit_label": "500 g",
     "mrp": 39900,
     "price": 38500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Traditional Ayurvedic herbal jam made with amla, spices and honey or sugar. Take with warm milk or water as directed on the pack; close the lid tightly.",
     "tags": [
@@ -1223,7 +1223,7 @@
     "unit_label": "500 g",
     "mrp": 33500,
     "price": 31900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Traditional Ayurvedic herbal jam made with amla, spices and honey or sugar. Take with warm milk or water as directed on the pack; close the lid tightly.",
     "tags": [

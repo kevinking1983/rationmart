@@ -9,7 +9,7 @@
     "unit_label": "50 g",
     "mrp": 5000,
     "price": 4800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Smooth milk chocolate bar for everyday treats and sharing. Store in a cool, dry place away from sunlight; refrigerate in hot weather.",
     "tags": [
@@ -36,7 +36,7 @@
     "unit_label": "50 g",
     "mrp": 5000,
     "price": 4500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Creamy milk chocolate bar to enjoy on its own or share. Keep in a cool place; chill briefly if it softens in warm weather.",
     "tags": [
@@ -63,7 +63,7 @@
     "unit_label": "38 g",
     "mrp": 3000,
     "price": 3000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crisp wafer fingers covered in milk chocolate, easy to snap and share. Store in a cool, dry place away from direct sunlight.",
     "tags": [
@@ -90,7 +90,7 @@
     "unit_label": "38 g",
     "mrp": 2000,
     "price": 1800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crunchy layered wafer bar coated in chocolate. A light snack for school bags and office breaks; keep away from heat.",
     "tags": [
@@ -117,7 +117,7 @@
     "unit_label": "80 g",
     "mrp": 12000,
     "price": 10900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dark chocolate bar with a rich cocoa taste and less sweetness than milk chocolate. Enjoy a few squares or melt for desserts; store cool.",
     "tags": [
@@ -144,7 +144,7 @@
     "unit_label": "150 g",
     "mrp": 15000,
     "price": 14000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dark chocolate bar with a bold cocoa flavour. Good for snacking or grating over desserts; keep in a cool, dry place.",
     "tags": [
@@ -171,7 +171,7 @@
     "unit_label": "20 g",
     "mrp": 5000,
     "price": 4500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Egg-shaped treat with a sweet milky cream, cocoa wafer balls and a small toy in the other half. Toy is for supervised play; not for children under 3.",
     "tags": [
@@ -198,7 +198,7 @@
     "unit_label": "18 g",
     "mrp": 1000,
     "price": 1000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Colourful sugar-coated chocolate buttons loved by kids. Share as a small treat or use to decorate cakes; store away from heat.",
     "tags": [
@@ -225,7 +225,7 @@
     "unit_label": "200 g",
     "mrp": 19900,
     "price": 18900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "A share pack of assorted Cadbury mini chocolates for family and guests. Keep in a cool place and close the pack between servings.",
     "tags": [
@@ -252,7 +252,7 @@
     "unit_label": "200 g",
     "mrp": 19900,
     "price": 19900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Assorted Nestle mini chocolate bars in a resealable share pack. Handy for parties and return gifts; store in a cool, dry spot.",
     "tags": [
@@ -279,7 +279,7 @@
     "unit_label": "Pack of 5",
     "mrp": 20000,
     "price": 18000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Multipack of single Cadbury chocolate bars, handy for families and lunch boxes. Store in a cool place; refrigerate in hot weather.",
     "tags": [
@@ -306,7 +306,7 @@
     "unit_label": "Pack of 6",
     "mrp": 15000,
     "price": 13000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "A multipack of KitKat wafer bars to keep at home or share. Each bar is individually wrapped; store in a cool, dry place.",
     "tags": [
@@ -333,7 +333,7 @@
     "unit_label": "200 g",
     "mrp": 25000,
     "price": 23900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Gift box of assorted Cadbury chocolates for festivals, birthdays and visits. Keep the box in a cool place away from sunlight.",
     "tags": [
@@ -360,7 +360,7 @@
     "unit_label": "24 pcs",
     "mrp": 105000,
     "price": 94900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Gift box of individually wrapped hazelnut chocolate pralines with a crisp wafer shell. A classic gift; store below 25 C away from sunlight.",
     "tags": [
@@ -387,7 +387,7 @@
     "unit_label": "1 pack",
     "mrp": 49900,
     "price": 49900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Festive hamper of assorted Cadbury chocolates for Diwali, Rakhi and other occasions. Check the box for contents; store cool.",
     "tags": [
@@ -414,7 +414,7 @@
     "unit_label": "1 pack",
     "mrp": 89900,
     "price": 82900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Festive gift pack of assorted Ferrero chocolates. A ready gift for occasions and visits; keep in a cool, dry place out of direct sun.",
     "tags": [
@@ -657,7 +657,7 @@
     "unit_label": "Pack of 50",
     "mrp": 10000,
     "price": 9900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Individually wrapped hard candies with a caramel-style flavour. Keep a few in your bag or desk; store away from heat and humidity.",
     "tags": [
@@ -684,7 +684,7 @@
     "unit_label": "Pack of 50",
     "mrp": 5000,
     "price": 4500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Tangy fruit hard candy with a salty, spiced centre. Individually wrapped for sharing; store in a dry place.",
     "tags": [
@@ -711,7 +711,7 @@
     "unit_label": "20 pcs",
     "mrp": 4000,
     "price": 4000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mint chewing gum with a liquid-filled centre. Individually wrapped pieces for after meals or travel; dispose of chewed gum in a bin.",
     "tags": [
@@ -738,7 +738,7 @@
     "unit_label": "Pack of 5",
     "mrp": 5000,
     "price": 4600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sugar-free chewing gum sticks in small packs. Handy after meals or on the go; keep away from heat so the sticks do not soften.",
     "tags": [
@@ -765,7 +765,7 @@
     "unit_label": "Pack of 4",
     "mrp": 4000,
     "price": 3500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chewy mints in a classic roll, handy for a fresh feeling on the go. Keep a roll in your bag or car; store away from heat.",
     "tags": [
@@ -792,7 +792,7 @@
     "unit_label": "Pack of 4",
     "mrp": 8000,
     "price": 7900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Small breath mints in a flip-top box that fits in a pocket. Keep one in your bag or desk drawer; store in a dry place.",
     "tags": [
@@ -819,7 +819,7 @@
     "unit_label": "200 g",
     "mrp": 89900,
     "price": 80900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Premium chocolate truffles with a smooth filling, individually wrapped. Serve with coffee or gift for occasions; store between 15 and 20 C.",
     "tags": [
@@ -846,7 +846,7 @@
     "unit_label": "16 pcs",
     "mrp": 75000,
     "price": 72000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Hazelnut chocolate pralines with a creamy filling and crisp wafer, each individually wrapped. Store in a cool, dry place out of the sun.",
     "tags": [
@@ -873,7 +873,7 @@
     "unit_label": "1 pack",
     "mrp": 79900,
     "price": 74000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Box of gourmet chocolate confections from Smoor, suited to gifting. See the box for the exact assortment; keep refrigerated in hot weather.",
     "tags": [
@@ -900,7 +900,7 @@
     "unit_label": "1 pack",
     "mrp": 89900,
     "price": 89900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Gourmet chocolate assortment from Fabelle in a gift box. A thoughtful present for celebrations; store in a cool, dry place.",
     "tags": [
@@ -928,7 +928,7 @@
     "unit_label": "70 g",
     "mrp": 10000,
     "price": 9000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Protein bar for a filling snack between meals or after a workout. Check the wrapper for flavour and nutrition details; store in a cool, dry place.",
     "tags": [
@@ -956,7 +956,7 @@
     "unit_label": "60 g",
     "mrp": 10000,
     "price": 8900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Protein bar made with nuts and grains, convenient to carry for busy days. See the wrapper for ingredients; keep away from heat.",
     "tags": [
@@ -984,7 +984,7 @@
     "unit_label": "Pack of 6",
     "mrp": 24000,
     "price": 22900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Multigrain energy bars with oats, nuts and fruit, packed individually. A quick snack for school, office or travel; store in a cool place.",
     "tags": [
@@ -1012,7 +1012,7 @@
     "unit_label": "Pack of 6",
     "mrp": 30000,
     "price": 27000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crunchy granola bars made with whole grain oats, individually wrapped. Easy to carry for breakfast on the go; store in a dry place.",
     "tags": [
@@ -1041,7 +1041,7 @@
     "unit_label": "623 g",
     "mrp": 25000,
     "price": 25000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Pourable chocolate syrup for milkshakes, cold coffee, ice cream and pancakes. Shake before use and refrigerate after opening.",
     "tags": [
@@ -1070,7 +1070,7 @@
     "unit_label": "500 ml",
     "mrp": 15000,
     "price": 13900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Fruit dessert syrup for drizzling over ice cream, falooda and desserts or flavouring milkshakes. Refrigerate after opening.",
     "tags": [

@@ -171,7 +171,7 @@
     "unit_label": "9 g",
     "mrp": 29900,
     "price": 28100,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Pressed compact powder with a mirror and puff for touch-ups on the go. Press lightly over the face after foundation or on bare skin.",
     "tags": [
@@ -198,7 +198,7 @@
     "unit_label": "8 g",
     "mrp": 34900,
     "price": 31400,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Pressed face powder in a portable compact for setting makeup. Pat on with the sponge or a powder brush, focusing on the T-zone.",
     "tags": [
@@ -603,7 +603,7 @@
     "unit_label": "10 sheets",
     "mrp": 6000,
     "price": 6000,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "Self-adhesive sticker bindis in assorted sizes for daily wear and festive dressing. Peel one off the sheet and press gently onto clean, dry skin.",
     "tags": [
@@ -630,7 +630,7 @@
     "unit_label": "1 dozen",
     "mrp": 15000,
     "price": 13800,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "Set of glass bangles for festive and everyday wear. Check the bangle size before buying and store them separately to avoid chips.",
     "tags": [
@@ -678,7 +678,7 @@
     "unit_label": "1 dozen",
     "mrp": 9900,
     "price": 8400,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "Lightweight plastic bangles in assorted colours for daily wear. Easy to wash with mild soap and water; check the size before buying.",
     "tags": [

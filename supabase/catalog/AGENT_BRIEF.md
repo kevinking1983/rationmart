@@ -51,9 +51,10 @@ One file per category you own: `supabase/catalog/products/<category-slug>.json`,
 5. `mrp` and `price`: integer PAISE (₹1 = 100). These are SAMPLE prices for a test store: make them
    plausible for the pack in India in 2026, rounded (…00 or …900). price <= mrp, discount 0-15%
    (produce may be 15-30% below mrp). Never exact copies of any retailer's listed price.
-6. `tax_rate` (GST %): fresh produce, fresh meat/eggs, loose cereals, fresh milk 0; packaged staples,
-   tea, edible oil, ghee 5 or 12; most packaged foods 12 or 18; beauty, household, stationery 18;
-   aerated drinks 28. Use your best judgement.
+6. `tax_rate` (GST %, the rates since 22 Sep 2025: 0, 5, 18 or 40 only): fresh produce, fresh
+   meat/eggs, loose cereals, fresh milk 0; packaged staples, tea, edible oil, ghee and most packaged
+   foods 5; soap bars, toothpaste, shampoo, hair oil, talc 5; cosmetics, cleaners, appliances 18;
+   aerated and caffeinated drinks 40. The catalogue's rates and why: docs/gst-rates-sheet.md.
 7. `is_veg`: true for vegetarian food, false for meat/fish/egg items, null for non-food.
 8. `description`: ORIGINAL, 1-2 sentences, 60-300 characters, factual and useful (what it is, typical
    use, storage tip). No health/medical claims, no "best/No.1", no copied marketing text, do not

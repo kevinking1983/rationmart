@@ -1191,15 +1191,124 @@
    "zip": "Folder 2/Grocery_Photos_Batch_32.zip",
    "file": "Matched/Cadbury - Festive hampers — Assorted chocolates.jpg",
    "result": "Matched",
-   "skip": "Already in the catalogue as cadbury-festive-chocolate-hamper-1pack, whose unit (1 pack) the batch format cannot link (units must be g, kg, ml, L, pcs, sheets, rolls or packs); add this name's photo and other sizes to that product by hand rather than making a second product."
+   "photo": {
+    "review": null
+   },
+   "slug": "cadbury-festive-chocolate-hamper",
+   "existing_slug": "cadbury-festive-chocolate-hamper-1pack",
+   "name": "Cadbury Festive Chocolate Hamper",
+   "brand": "Cadbury",
+   "subcategory": "sweets-chocolates-chocolate-gift-pack",
+   "description": "Festive hamper of assorted Cadbury chocolates for Diwali, Rakhi and other occasions. Check the box for contents; store cool.",
+   "is_veg": true,
+   "tax_rate": 5,
+   "tags": [
+    "chocolate hamper",
+    "festive gift",
+    "diwali chocolates",
+    "rakhi gift"
+   ],
+   "sizes": [
+    {
+     "unit_label": "1 pack",
+     "slug": "cadbury-festive-chocolate-hamper-1pack",
+     "existing": true,
+     "mrp": 49900,
+     "price": 49900,
+     "source": "existing catalogue product (sample price, kept as it is)",
+     "confidence": "low"
+    }
+   ],
+   "exists": "known",
+   "basis": {
+    "name": {
+     "source": "the set's name, linked to the catalogue product and kept as its name",
+     "confidence": "high"
+    },
+    "subcategory": {
+     "source": "the catalogue product's shelf",
+     "confidence": "high"
+    },
+    "description": {
+     "source": "the catalogue product's description",
+     "confidence": "medium"
+    },
+    "is_veg": {
+     "source": "the catalogue product",
+     "confidence": "high"
+    },
+    "tax_rate": {
+     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification), as the catalogue product",
+     "confidence": "low"
+    },
+    "tags": {
+     "source": "the catalogue product's search words",
+     "confidence": "medium"
+    }
+   },
+   "notes": "Joined to the catalogue's cadbury-festive-chocolate-hamper-1pack (26 Nov 2026: the check now takes its unit, 1 pack): one product, one price; it was skipped. When the product already has a photo, the import puts the set's one beside it on the photo review sheet (keep or replace)."
   },
   {
    "label": "Ferrero - Festive hampers — Assorted chocolates",
    "zip": "Folder 2/Grocery_Photos_Batch_32.zip",
    "file": "Approximate/Ferrero - Festive hampers — Assorted chocolates.jpg",
    "result": "Approximate",
-   "skip": "Already in the catalogue as ferrero-festive-chocolate-hamper-1pack, whose unit (1 pack) the batch format cannot link (units must be g, kg, ml, L, pcs, sheets, rolls or packs); add this name's photo and other sizes to that product by hand rather than making a second product.",
-   "notes": "Photo: lifestyle hamper picture that also shows Cadbury Celebrations, another brand's pack."
+   "photo": {
+    "review": "approximate: Ferrero chocolate gift assortment. A dedicated festive hamper could not be verified"
+   },
+   "slug": "ferrero-festive-chocolate-hamper",
+   "existing_slug": "ferrero-festive-chocolate-hamper-1pack",
+   "name": "Ferrero Festive Chocolate Hamper",
+   "brand": "Ferrero",
+   "subcategory": "sweets-chocolates-chocolate-gift-pack",
+   "description": "Festive gift pack of assorted Ferrero chocolates. A ready gift for occasions and visits; keep in a cool, dry place out of direct sun.",
+   "is_veg": true,
+   "tax_rate": 5,
+   "tags": [
+    "chocolate hamper",
+    "festive gift",
+    "ferrero",
+    "pralines"
+   ],
+   "sizes": [
+    {
+     "unit_label": "1 pack",
+     "slug": "ferrero-festive-chocolate-hamper-1pack",
+     "existing": true,
+     "mrp": 89900,
+     "price": 82900,
+     "source": "existing catalogue product (sample price, kept as it is)",
+     "confidence": "low"
+    }
+   ],
+   "exists": "known",
+   "basis": {
+    "name": {
+     "source": "the set's name, linked to the catalogue product and kept as its name",
+     "confidence": "high"
+    },
+    "subcategory": {
+     "source": "the catalogue product's shelf",
+     "confidence": "high"
+    },
+    "description": {
+     "source": "the catalogue product's description",
+     "confidence": "medium"
+    },
+    "is_veg": {
+     "source": "the catalogue product",
+     "confidence": "high"
+    },
+    "tax_rate": {
+     "source": "GST rates as revised from 22 Sep 2025 (from memory, not checked against the notification), as the catalogue product",
+     "confidence": "low"
+    },
+    "tags": {
+     "source": "the catalogue product's search words",
+     "confidence": "medium"
+    }
+   },
+   "notes": "Joined to the catalogue's ferrero-festive-chocolate-hamper-1pack (26 Nov 2026: the check now takes its unit, 1 pack): one product, one price; it was skipped. When the product already has a photo, the import puts the set's one beside it on the photo review sheet (keep or replace)."
   },
   {
    "label": "Fabelle - Festive hampers — Assorted chocolates",
@@ -7225,7 +7334,7 @@
      "confidence": "medium"
     }
    },
-   "notes": "The catalogue has smoor-gourmet-confectionery-box-1pack (unit 1 pack, which the batch format cannot link): check whether it is this product."
+   "notes": "May be the catalogue's smoor-gourmet-confectionery-box-1pack (\"Smoor Gourmet Confectionery Box\", 1 pack): on the review sheet docs/images-v1-review.md to decide. If it is the same, it is linked to that product (a size marked existing) and this copy goes."
   },
   {
    "label": "Fabelle - Gourmet confectionery — Coated berries",
@@ -7286,7 +7395,7 @@
      "confidence": "medium"
     }
    },
-   "notes": "The catalogue has fabelle-gourmet-confectionery-box-1pack (unit 1 pack, which the batch format cannot link): check whether it is this product. Not sure this brand sells this exact variant: check before launch."
+   "notes": "May be the catalogue's fabelle-gourmet-confectionery-box-1pack (\"Fabelle Gourmet Confectionery Box\", 1 pack): on the review sheet docs/images-v1-review.md to decide. If it is the same, it is linked to that product (a size marked existing) and this copy goes."
   },
   {
    "label": "Paul And Mike - Gourmet confectionery — Coated berries",
@@ -15347,12 +15456,21 @@
    ],
    "sizes": [
     {
-     "unit_label": "Pack of 10",
-     "slug": "electral-ors-powder-pack-of-10",
+     "unit_label": "1 sachet",
+     "slug": "electral-ors-powder-1sachet",
      "existing": true,
      "mrp": 2400,
      "price": 2300,
-     "source": "existing catalogue product (sample price, kept as it is)",
+     "source": "existing catalogue product (sample price from memory, real price at launch)",
+     "confidence": "low"
+    },
+    {
+     "unit_label": "Pack of 10",
+     "slug": "electral-ors-powder-pack-of-10",
+     "existing": true,
+     "mrp": 24000,
+     "price": 23000,
+     "source": "existing catalogue product (sample price from memory, real price at launch)",
      "confidence": "low"
     }
    ],
@@ -15383,7 +15501,7 @@
      "confidence": "medium"
     }
    },
-   "notes": "The catalogue's sample MRP (Rs 24 for 10 sachets) looks far below the real one: check it; no other size was added from it."
+   "notes": "One product with two sizes, one sachet and a box of 10 (26 Nov 2026: the old Rs 24 for 10 sachets was the price of one); sample prices from memory, real prices at launch."
   },
   {
    "label": "WHO-formula ORS from licensed manufacturers - Oral rehydration products — ORS sachets",

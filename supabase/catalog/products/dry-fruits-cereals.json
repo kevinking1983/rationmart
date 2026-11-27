@@ -9,7 +9,7 @@
     "unit_label": "500 g",
     "mrp": 65000,
     "price": 59000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Whole California almonds for snacking, soaking overnight or adding to sweets. Store in an airtight jar in a cool place.",
     "tags": [
@@ -36,7 +36,7 @@
     "unit_label": "500 g",
     "mrp": 62000,
     "price": 57000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Whole almonds for daily snacking, kheer or halwa toppings. Keep sealed and refrigerate in hot weather.",
     "tags": [
@@ -168,7 +168,7 @@
     "unit_label": "200 g",
     "mrp": 40000,
     "price": 37000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Roasted and salted in-shell pistachios for snacking. Store sealed in a cool, dry place to keep them crunchy.",
     "tags": [
@@ -195,7 +195,7 @@
     "unit_label": "200 g",
     "mrp": 38000,
     "price": 35000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Roasted, lightly salted pistachios in shell, good for parties or desk snacking. Reseal the pack after use.",
     "tags": [
@@ -221,7 +221,7 @@
     "unit_label": "250 g",
     "mrp": 45000,
     "price": 41000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Shelled walnut halves for snacking, baking or salads. Refrigerate after opening to keep them fresh longer.",
     "tags": [
@@ -248,7 +248,7 @@
     "unit_label": "250 g",
     "mrp": 43000,
     "price": 39900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Walnut kernels ready to eat or add to brownies and breakfast bowls. Store in an airtight jar in the fridge.",
     "tags": [
@@ -274,7 +274,7 @@
     "unit_label": "200 g",
     "mrp": 40000,
     "price": 37000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Soft dried figs to eat as is, soak overnight or use in desserts. Keep sealed in a cool, dry place.",
     "tags": [
@@ -301,7 +301,7 @@
     "unit_label": "200 g",
     "mrp": 30000,
     "price": 28000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chewy dried apricots for snacking, salads or baking. Store in an airtight container away from heat.",
     "tags": [
@@ -327,7 +327,7 @@
     "unit_label": "200 g",
     "mrp": 70000,
     "price": 65000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Creamy, buttery macadamia kernels for snacking or baking into cookies. Store in a cool, dry place once opened.",
     "tags": [
@@ -353,7 +353,7 @@
     "unit_label": "200 g",
     "mrp": 65000,
     "price": 60000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Pecan halves with a mild, sweet flavour for baking, salads and snacking. Refrigerate after opening.",
     "tags": [
@@ -379,7 +379,7 @@
     "unit_label": "200 g",
     "mrp": 55000,
     "price": 51000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Whole hazelnuts to snack on or roast and chop into desserts. Keep in an airtight container in a cool place.",
     "tags": [
@@ -405,7 +405,7 @@
     "unit_label": "200 g",
     "mrp": 33000,
     "price": 29900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dry-roasted, lightly salted almonds for a crunchy snack. Reseal the pack to keep them crisp.",
     "tags": [
@@ -431,7 +431,7 @@
     "unit_label": "200 g",
     "mrp": 34000,
     "price": 31000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Roasted, lightly salted cashews for snacking at home or work. Store sealed in a cool, dry place.",
     "tags": [
@@ -457,7 +457,7 @@
     "unit_label": "200 g",
     "mrp": 30000,
     "price": 27500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "A mix of nuts, seeds and dried fruit for on-the-go snacking. Keep the pack zipped after each use.",
     "tags": [
@@ -483,7 +483,7 @@
     "unit_label": "150 g",
     "mrp": 20000,
     "price": 18500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Seasoned coated nuts for a flavourful crunchy snack with tea or at parties. Reseal after opening.",
     "tags": [
@@ -509,7 +509,7 @@
     "unit_label": "150 g",
     "mrp": 19000,
     "price": 17500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Flavoured coated nuts that make a handy snack for travel or movie nights. Keep in a cool, dry place.",
     "tags": [
@@ -535,7 +535,7 @@
     "unit_label": "475 g",
     "mrp": 22000,
     "price": 20500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crisp toasted corn flakes for a quick breakfast with cold or warm milk. Fold the inner bag and close the box after use.",
     "tags": [
@@ -561,7 +561,7 @@
     "unit_label": "500 g",
     "mrp": 20000,
     "price": 18500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Toasted corn flakes for breakfast bowls, chivda or snack mixes. Store airtight to keep them crunchy.",
     "tags": [
@@ -587,7 +587,7 @@
     "unit_label": "300 g",
     "mrp": 20000,
     "price": 18500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crunchy breakfast cereal for kids, served with milk. Close the inner bag tightly after each use.",
     "tags": [
@@ -613,7 +613,7 @@
     "unit_label": "330 g",
     "mrp": 25000,
     "price": 23500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate-flavoured whole grain cereal for kids' breakfast with milk. Keep the pack sealed in a dry place.",
     "tags": [
@@ -639,7 +639,7 @@
     "unit_label": "375 g",
     "mrp": 23000,
     "price": 21500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate-flavoured cereal for breakfast or an evening snack with milk. Close the inner bag to keep it crunchy.",
     "tags": [
@@ -665,7 +665,7 @@
     "unit_label": "250 g",
     "mrp": 18000,
     "price": 16500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crunchy filled cereal pillows to eat with milk or as a dry snack. Store in an airtight container once opened.",
     "tags": [
@@ -692,7 +692,7 @@
     "unit_label": "500 g",
     "mrp": 35000,
     "price": 32500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Muesli with oats, flakes and dried fruit for a quick breakfast with milk or yogurt. Keep the pack sealed.",
     "tags": [
@@ -718,7 +718,7 @@
     "unit_label": "500 g",
     "mrp": 38000,
     "price": 35500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready-to-eat muesli with grains, nuts and fruit pieces for breakfast bowls. Store in a cool, dry place.",
     "tags": [
@@ -744,7 +744,7 @@
     "unit_label": "400 g",
     "mrp": 40000,
     "price": 37000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Baked oat clusters with nuts, good with milk, yogurt or straight from the pack. Reseal after opening.",
     "tags": [
@@ -770,7 +770,7 @@
     "unit_label": "400 g",
     "mrp": 38000,
     "price": 35000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crunchy baked granola for breakfast bowls and smoothie toppings. Store airtight to keep it crisp.",
     "tags": [
@@ -849,7 +849,7 @@
     "unit_label": "500 g",
     "mrp": 20000,
     "price": 18500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Savoury instant oats with Indian spices, ready in a few minutes with water. Store in a dry place after opening.",
     "tags": [
@@ -875,7 +875,7 @@
     "unit_label": "500 g",
     "mrp": 19000,
     "price": 17500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Spiced instant oats for a quick savoury breakfast or snack. Keep the pack sealed between uses.",
     "tags": [
@@ -954,7 +954,7 @@
     "unit_label": "500 g",
     "mrp": 20000,
     "price": 18500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Soft whole dates to eat as a snack, with milk or in desserts. Store in a cool, dry place or refrigerate.",
     "tags": [
@@ -980,7 +980,7 @@
     "unit_label": "500 g",
     "mrp": 35000,
     "price": 32500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Whole dates for snacking, iftar platters and sweets. Keep the box closed and away from heat.",
     "tags": [
@@ -1007,7 +1007,7 @@
     "unit_label": "500 g",
     "mrp": 22000,
     "price": 20500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Deseeded dates ready to eat or chop into laddoos, cakes and shakes. Refrigerate after opening.",
     "tags": [
@@ -1033,7 +1033,7 @@
     "unit_label": "250 g",
     "mrp": 25000,
     "price": 23000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Pitted dates convenient for baking, smoothies and quick snacks. Store sealed in a cool place.",
     "tags": [
@@ -1163,7 +1163,7 @@
     "unit_label": "250 g",
     "mrp": 25000,
     "price": 23000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "A blend of edible seeds such as pumpkin, sunflower and flax for salads and smoothies. Store sealed in a dry place.",
     "tags": [
@@ -1189,7 +1189,7 @@
     "unit_label": "200 g",
     "mrp": 23000,
     "price": 21000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mixed seeds to sprinkle on breakfast bowls, salads or soups. Keep airtight after opening.",
     "tags": [
@@ -1215,7 +1215,7 @@
     "unit_label": "400 g",
     "mrp": 6000,
     "price": 5600,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Thin wheat vermicelli for upma, kheer and savoury semiya. Store in a dry container away from moisture.",
     "tags": [
@@ -1242,7 +1242,7 @@
     "unit_label": "440 g",
     "mrp": 6500,
     "price": 6000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Roasted vermicelli that cooks quickly for upma or payasam. Keep the pack sealed after opening.",
     "tags": [
@@ -1322,7 +1322,7 @@
     "unit_label": "180 g",
     "mrp": 9000,
     "price": 8500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready mix for vermicelli payasam; just add milk and cook as per the pack. Store in a dry place.",
     "tags": [
@@ -1349,7 +1349,7 @@
     "unit_label": "160 g",
     "mrp": 8000,
     "price": 7500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Vermicelli kheer mix for a quick sweet dish with milk. Follow pack directions and keep sealed after use.",
     "tags": [
@@ -1376,7 +1376,7 @@
     "unit_label": "250 g",
     "mrp": 40000,
     "price": 37000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Certified organic whole almonds for snacking or soaking. Store in an airtight jar in a cool place.",
     "tags": [
@@ -1402,7 +1402,7 @@
     "unit_label": "200 g",
     "mrp": 35000,
     "price": 32500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Organic almonds to eat as is or add to sweets and breakfast bowls. Refrigerate in hot, humid weather.",
     "tags": [
@@ -1532,7 +1532,7 @@
     "unit_label": "500 g",
     "mrp": 90000,
     "price": 84000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Gift box of assorted dry fruits such as almonds, cashews, pistachios and raisins, suited to festivals. Store in a cool, dry place.",
     "tags": [
@@ -1558,7 +1558,7 @@
     "unit_label": "400 g",
     "mrp": 80000,
     "price": 75000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Festive box with a mix of popular dry fruits for gifting family and friends. Keep the box closed after opening.",
     "tags": [
@@ -1584,7 +1584,7 @@
     "unit_label": "1 pc",
     "mrp": 150000,
     "price": 139900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Gift hamper with an assortment of roasted and flavoured nuts for festive or corporate gifting. Store in a cool, dry place.",
     "tags": [
@@ -1610,7 +1610,7 @@
     "unit_label": "1 pc",
     "mrp": 140000,
     "price": 129900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Assorted nut hamper presented for gifting on festivals and celebrations. Check contents and dates on the box.",
     "tags": [

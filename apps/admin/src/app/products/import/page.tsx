@@ -14,7 +14,8 @@ const COLUMNS = ["slug", "name", "brand", "subcategories", "unit_label", "mrp", 
   "packed_by", "manufacturer", "manufacturer_address", "country_of_origin", "best_before", "customer_care", "barcode", "cold_chain"] as const;
 const REQUIRED = ["name", "subcategories", "unit_label", "mrp", "price"] as const;
 const BATCH = 200;
-const TAX = new Set([0, 5, 12, 18, 28, 40]);
+// The GST rates since 22 Sep 2025 (12% and 28% are gone; the database refuses any other rate).
+const TAX = new Set([0, 5, 18, 40]);
 
 const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, " ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const yesNo = (v: string, fallback: boolean | null): boolean | null => {
@@ -75,7 +76,7 @@ const parse = (text: string, shelves: Set<string>): Parsed => {
     if (!Number.isFinite(mrp) || mrp <= 0) bad("mrp must be a positive amount in rupees");
     if (!Number.isFinite(price) || price <= 0) bad("price must be a positive amount in rupees");
     else if (price > mrp) bad("price is above mrp");
-    if (!TAX.has(tax)) bad("tax_rate must be one of 0, 5, 12, 18, 28, 40");
+    if (!TAX.has(tax)) bad("tax_rate must be one of 0, 5, 18, 40 (the GST rates since 22 Sep 2025)");
     if (hsn && !/^\d{4,8}$/.test(hsn)) bad("hsn_code must be 4 to 8 digits");
     if (stock !== null && (!Number.isInteger(stock) || stock < 0)) bad("stock must be a whole number, 0 or more");
     if (isVeg === undefined || orderable === undefined || active === undefined) bad("is_veg, orderable and active take yes or no");

@@ -9,7 +9,7 @@
     "unit_label": "280 g",
     "mrp": 6000,
     "price": 5900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant noodles with a masala tastemaker, ready in about two minutes. Add vegetables for a fuller meal; store in a dry place.",
     "tags": [
@@ -36,7 +36,7 @@
     "unit_label": "280 g",
     "mrp": 6000,
     "price": 5900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Round-block instant noodles with a masala seasoning, cooked in a few minutes. Toss in veggies if you like; keep the pack dry.",
     "tags": [
@@ -63,7 +63,7 @@
     "unit_label": "140 g",
     "mrp": 14000,
     "price": 14000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Korean-style instant ramen with a very spicy sauce. Cook as directed on the pack and adjust the sauce to your spice level.",
     "tags": [
@@ -90,7 +90,7 @@
     "unit_label": "120 g",
     "mrp": 13000,
     "price": 12000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Korean instant ramen with a spicy soup base. Boil with the seasoning for a quick bowl; add egg or vegetables if you like.",
     "tags": [
@@ -117,7 +117,7 @@
     "unit_label": "150 g",
     "mrp": 4500,
     "price": 4000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dried hakka noodles for Indo-Chinese stir-fries. Boil, drain and toss with vegetables and sauces; store in a dry place.",
     "tags": [
@@ -144,7 +144,7 @@
     "unit_label": "150 g",
     "mrp": 4500,
     "price": 4200,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dried hakka noodles for quick veg or chicken chowmein. Boil until just tender, rinse and stir-fry; keep the pack sealed.",
     "tags": [
@@ -171,7 +171,7 @@
     "unit_label": "750 g",
     "mrp": 22000,
     "price": 19900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Frozen pre-cut potato fries to fry, bake or air fry from frozen. Keep frozen at -18 C and do not refreeze after thawing.",
     "tags": [
@@ -198,7 +198,7 @@
     "unit_label": "400 g",
     "mrp": 14000,
     "price": 13000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Frozen potato fries ready to cook from the freezer. Fry, bake or air fry until golden; keep frozen until use.",
     "tags": [
@@ -225,7 +225,7 @@
     "unit_label": "400 g",
     "mrp": 20000,
     "price": 18900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Frozen vegetable nuggets with a crumb coating. Fry, bake or air fry from frozen for a quick snack; store at -18 C.",
     "tags": [
@@ -252,7 +252,7 @@
     "unit_label": "400 g",
     "mrp": 19000,
     "price": 19000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Breaded frozen veg nuggets to cook straight from the freezer. Serve with ketchup or dips; keep frozen until cooking.",
     "tags": [
@@ -279,7 +279,7 @@
     "unit_label": "Pack of 10",
     "mrp": 20000,
     "price": 18000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Frozen vegetable momos to steam, pan-fry or air fry from frozen. Serve with spicy chutney; keep frozen at -18 C.",
     "tags": [
@@ -306,7 +306,7 @@
     "unit_label": "Pack of 10",
     "mrp": 20000,
     "price": 17900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Frozen veg momos ready to steam or fry. Cook from frozen as directed on the pack; serve hot with red chutney.",
     "tags": [
@@ -333,7 +333,7 @@
     "unit_label": "500 g",
     "mrp": 12000,
     "price": 11000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Durum wheat penne pasta for red sauce, white sauce or baked dishes. Boil in salted water until al dente; store in a dry place.",
     "tags": [
@@ -360,7 +360,7 @@
     "unit_label": "500 g",
     "mrp": 8000,
     "price": 7000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Macaroni pasta for masala macaroni, mac and cheese or salads. Boil until tender, drain and toss with sauce; keep the pack dry.",
     "tags": [
@@ -387,7 +387,7 @@
     "unit_label": "64 g",
     "mrp": 3000,
     "price": 3000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant pasta with a seasoning sachet, cooked in a few minutes. Follow the pack for water quantity; a quick snack for kids.",
     "tags": [
@@ -414,7 +414,7 @@
     "unit_label": "70 g",
     "mrp": 3000,
     "price": 2800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant pasta with a tastemaker for a quick snack. Cook as directed on the pack and add vegetables if you like.",
     "tags": [
@@ -441,7 +441,7 @@
     "unit_label": "53 g",
     "mrp": 6500,
     "price": 5900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant tomato soup powder that makes several bowls. Whisk into water, boil and simmer as directed; store in a dry place.",
     "tags": [
@@ -468,7 +468,7 @@
     "unit_label": "50 g",
     "mrp": 6000,
     "price": 5900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Tomato soup powder for a quick, warm bowl. Mix with water, bring to a boil and simmer for a few minutes.",
     "tags": [
@@ -495,7 +495,7 @@
     "unit_label": "300 ml",
     "mrp": 12000,
     "price": 10900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready vegetable soup to heat and serve. Warm in a pan or microwave-safe bowl; refrigerate leftovers and use within a day.",
     "tags": [
@@ -522,7 +522,7 @@
     "unit_label": "305 g",
     "mrp": 19900,
     "price": 19000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Canned vegetable soup to heat and serve. Pour into a pan, add water if the label says so, and warm through; refrigerate leftovers.",
     "tags": [
@@ -549,7 +549,7 @@
     "unit_label": "300 g",
     "mrp": 14000,
     "price": 13000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready-to-eat dal makhani in a retort pouch. Heat the pouch in boiling water or empty into a bowl and microwave; serve with rice or roti.",
     "tags": [
@@ -576,7 +576,7 @@
     "unit_label": "300 g",
     "mrp": 13000,
     "price": 13000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Heat-and-eat dal makhani in a shelf-stable pouch. Warm as directed and serve with rice, naan or roti.",
     "tags": [
@@ -603,7 +603,7 @@
     "unit_label": "180 g",
     "mrp": 7000,
     "price": 6000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant upma breakfast mix of roasted rava and spices. Add hot water, cook as directed and serve; store in a dry place.",
     "tags": [
@@ -630,7 +630,7 @@
     "unit_label": "200 g",
     "mrp": 7500,
     "price": 6900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready mix for quick upma at breakfast. Cook with water as directed on the pack; garnish with coriander and serve hot.",
     "tags": [
@@ -657,7 +657,7 @@
     "unit_label": "250 g",
     "mrp": 19900,
     "price": 18900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready-to-eat vegetable biryani in a retort pack. Heat the pouch and serve with raita; no refrigeration needed until opened.",
     "tags": [
@@ -684,7 +684,7 @@
     "unit_label": "250 g",
     "mrp": 15000,
     "price": 13900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Heat-and-eat vegetable biryani in a shelf-stable pouch. Warm as directed and serve with raita or salan.",
     "tags": [
@@ -765,7 +765,7 @@
     "unit_label": "500 g",
     "mrp": 14000,
     "price": 12000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dry mix for making rava idli without grinding or fermenting. Mix with curd and water as directed, steam and serve with chutney.",
     "tags": [
@@ -792,7 +792,7 @@
     "unit_label": "500 g",
     "mrp": 14000,
     "price": 13000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant rava idli mix for quick breakfasts. Add curd and water as directed, rest briefly and steam; store in a dry place.",
     "tags": [
@@ -819,7 +819,7 @@
     "unit_label": "200 g",
     "mrp": 12500,
     "price": 11000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dry mix for making gulab jamun at home. Knead into a soft dough, fry the balls and soak in sugar syrup as directed.",
     "tags": [
@@ -846,7 +846,7 @@
     "unit_label": "175 g",
     "mrp": 11000,
     "price": 10900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant gulab jamun mix for festive desserts. Make a dough, fry on low heat and soak in warm syrup; store the pack dry.",
     "tags": [
@@ -873,7 +873,7 @@
     "unit_label": "475 g",
     "mrp": 29900,
     "price": 27900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate cake mix for baking at home. Combine with the ingredients listed on the box and bake in an oven; store in a cool, dry place.",
     "tags": [
@@ -900,7 +900,7 @@
     "unit_label": "285 g",
     "mrp": 17500,
     "price": 17500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate cake mix for oven or cooker baking. Follow the method on the pack for best results.",
     "tags": [
@@ -927,7 +927,7 @@
     "unit_label": "90 g",
     "mrp": 6000,
     "price": 5900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Fruit-flavoured jelly crystals for a simple set dessert. Dissolve in hot water, pour into moulds and chill until set.",
     "tags": [
@@ -954,7 +954,7 @@
     "unit_label": "100 g",
     "mrp": 6000,
     "price": 5900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Jelly mix for kids' desserts and trifles. Dissolve as directed, pour into a bowl and refrigerate until firm.",
     "tags": [
@@ -981,7 +981,7 @@
     "unit_label": "192 g",
     "mrp": 12000,
     "price": 11000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant-style noodles made with millets and wheat, cooked in minutes. Add vegetables for a fuller meal; store in a dry place.",
     "tags": [
@@ -1008,7 +1008,7 @@
     "unit_label": "500 g",
     "mrp": 18000,
     "price": 16000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Organic wholegrain pasta for everyday pasta dishes. Boil in salted water until al dente and toss with sauce; keep the pack dry.",
     "tags": [
@@ -1035,7 +1035,7 @@
     "unit_label": "Pack of 4",
     "mrp": 20000,
     "price": 20000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Pack of instant ramen-style noodles with seasoning for quick bowls. Cook as directed and top with vegetables, egg or tofu.",
     "tags": [
@@ -1062,7 +1062,7 @@
     "unit_label": "Pack of 5",
     "mrp": 65000,
     "price": 59900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Multipack of Korean-style ramen with sauce sachets. Cook one pack as directed and adjust sauce to taste; store in a dry place.",
     "tags": [

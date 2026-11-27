@@ -117,7 +117,7 @@
     "unit_label": "100 g",
     "mrp": 36000,
     "price": 31900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant coffee granules that dissolve quickly in hot water or milk. Use for hot coffee or whisk for frothy coffee; close the jar after each use.",
     "tags": [
@@ -144,7 +144,7 @@
     "unit_label": "100 g",
     "mrp": 30000,
     "price": 28000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant coffee and chicory blend for a quick cup of milky coffee. Stir into hot milk with sugar; store in a dry place.",
     "tags": [
@@ -279,7 +279,7 @@
     "unit_label": "200 g",
     "mrp": 22000,
     "price": 20000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Drinking chocolate powder for a hot cup of cocoa or a chocolate milkshake. Mix with warm or cold milk; keep the lid tightly closed.",
     "tags": [
@@ -306,7 +306,7 @@
     "unit_label": "250 g",
     "mrp": 25000,
     "price": 22000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Cocoa drink mix for hot chocolate and shakes. Stir into hot milk to taste; store in a cool, dry place.",
     "tags": [
@@ -333,7 +333,7 @@
     "unit_label": "150 g",
     "mrp": 15000,
     "price": 13900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Cocoa powder for cakes, cookies, puddings and chocolate drinks. Sift before using in baking; keep sealed away from moisture.",
     "tags": [
@@ -468,7 +468,7 @@
     "unit_label": "500 g",
     "mrp": 25000,
     "price": 22900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate malt powder to mix into hot or cold milk. Stir in as directed on the pack; keep the jar tightly closed in a dry place.",
     "tags": [
@@ -495,7 +495,7 @@
     "unit_label": "500 g",
     "mrp": 26000,
     "price": 25000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Malted milk drink powder to stir into warm or cold milk. Follow the pack for serving size; store the jar closed in a dry place.",
     "tags": [
@@ -522,7 +522,7 @@
     "unit_label": "200 ml",
     "mrp": 3000,
     "price": 2800,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready-to-drink flavoured milk in a single-serve pack. Serve chilled; refrigerate after opening and drink the same day.",
     "tags": [
@@ -549,7 +549,7 @@
     "unit_label": "200 ml",
     "mrp": 3000,
     "price": 3000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Flavoured milk in a ready-to-drink bottle. Best served chilled; keep refrigerated and consume soon after opening.",
     "tags": [
@@ -576,7 +576,7 @@
     "unit_label": "400 g",
     "mrp": 75000,
     "price": 68000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Milk-based nutrition powder for adults, mixed with water as directed. Read the label for serving guidance; store closed in a cool, dry place.",
     "tags": [
@@ -603,7 +603,7 @@
     "unit_label": "400 g",
     "mrp": 75000,
     "price": 66900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Milk-based nutrition powder for children, prepared as directed on the pack. Follow label instructions; keep the tin closed after use.",
     "tags": [
@@ -684,7 +684,7 @@
     "unit_label": "10 sachets",
     "mrp": 13000,
     "price": 13000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Single-serve coffee premix sachets with coffee, milk solids and sugar. Empty a sachet into hot water and stir; store in a dry place.",
     "tags": [
@@ -711,7 +711,7 @@
     "unit_label": "10 sachets",
     "mrp": 12000,
     "price": 11000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant coffee premix sachets for a quick milky cup. Mix one sachet with hot water as directed on the pack.",
     "tags": [
@@ -738,7 +738,7 @@
     "unit_label": "10 sachets",
     "mrp": 15000,
     "price": 13000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant masala chai premix sachets with tea, milk solids, sugar and spices. Add hot water, stir and serve; keep away from moisture.",
     "tags": [
@@ -765,7 +765,7 @@
     "unit_label": "10 sachets",
     "mrp": 14000,
     "price": 13000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Single-serve masala chai premix for a quick cup at home or office. Empty into a cup, add hot water and stir.",
     "tags": [
@@ -900,7 +900,7 @@
     "unit_label": "25 pcs",
     "mrp": 17500,
     "price": 15900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Tulsi (holy basil) infusion bags for a caffeine-free herbal brew. Steep in hot water for a few minutes; store in a cool, dry place.",
     "tags": [
@@ -927,7 +927,7 @@
     "unit_label": "25 pcs",
     "mrp": 37500,
     "price": 33000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chamomile flower infusion bags for a gentle evening cup. Steep in freshly boiled water for 3 to 5 minutes; keep the box closed.",
     "tags": [
@@ -954,7 +954,7 @@
     "unit_label": "25 pcs",
     "mrp": 19000,
     "price": 18000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Herbal infusion bags with ginger for a warming caffeine-free cup. Steep in hot water and add honey or lemon to taste.",
     "tags": [
@@ -981,7 +981,7 @@
     "unit_label": "50 g",
     "mrp": 45000,
     "price": 40900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Loose hibiscus herbal blend that brews a ruby-red, tangy cup. Steep in hot water or cold brew for iced tea; store airtight.",
     "tags": [

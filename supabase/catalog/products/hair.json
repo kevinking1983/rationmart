@@ -10,7 +10,7 @@
     "unit_label": "340 ml",
     "mrp": 29900,
     "price": 26300,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Everyday shampoo for regular hair washing. Lather into wet hair and scalp, rinse thoroughly and follow with conditioner if you like.",
     "tags": [
@@ -38,7 +38,7 @@
     "unit_label": "355 ml",
     "mrp": 23900,
     "price": 20300,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Family shampoo for routine hair washing. Massage into wet hair, rinse well and keep the bottle closed in the bathroom.",
     "tags": [
@@ -66,7 +66,7 @@
     "unit_label": "340 ml",
     "mrp": 39900,
     "price": 37500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Scalp-care shampoo for regular washing. Massage into wet hair and scalp, leave for a short while and rinse well.",
     "tags": [
@@ -94,7 +94,7 @@
     "unit_label": "340 ml",
     "mrp": 38500,
     "price": 34600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Scalp shampoo for everyday hair washing. Work into a lather on wet hair and scalp, then rinse thoroughly.",
     "tags": [
@@ -122,7 +122,7 @@
     "unit_label": "400 ml",
     "mrp": 34900,
     "price": 33800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Shampoo with herbal ingredients for regular hair washing. Apply to wet hair, lather, rinse and repeat if needed.",
     "tags": [
@@ -150,7 +150,7 @@
     "unit_label": "340 ml",
     "mrp": 27500,
     "price": 25000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Shampoo for routine hair washing from the Dabur Vatika range. Lather on wet hair and scalp, rinse well and follow with conditioner if desired.",
     "tags": [
@@ -341,7 +341,7 @@
     "unit_label": "500 g",
     "mrp": 25000,
     "price": 23500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Henna powder for colouring hair at home. Mix with water into a smooth paste, apply to clean hair, leave as directed and rinse; do a patch test first.",
     "tags": [
@@ -368,7 +368,7 @@
     "unit_label": "100 g",
     "mrp": 5000,
     "price": 4500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Mehendi powder for hair colouring and traditional use. Soak in water to form a paste, apply to clean hair and rinse after the time on the pack.",
     "tags": [
@@ -449,7 +449,7 @@
     "unit_label": "500 ml",
     "mrp": 23900,
     "price": 22700,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Coconut oil in a bottle, widely used for oiling hair before a wash. Warm the bottle slightly in winter if it solidifies and keep the cap closed.",
     "tags": [
@@ -476,7 +476,7 @@
     "unit_label": "275 ml",
     "mrp": 15500,
     "price": 13900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Amla-based hair oil for regular champi before washing. Massage into the scalp, leave on for an hour or overnight and wash with shampoo.",
     "tags": [
@@ -925,7 +925,7 @@
     "unit_label": "1 pc",
     "mrp": 29900,
     "price": 29000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Paddle hair brush for detangling and smoothing hair. Remove loose hair from the bristles regularly and wash the brush with mild soap.",
     "tags": [
@@ -952,7 +952,7 @@
     "unit_label": "1 pc",
     "mrp": 59900,
     "price": 54500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Detangling hair brush for wet or dry hair. Brush from the ends upwards in small sections and clean out the bristles every few days.",
     "tags": [
@@ -978,7 +978,7 @@
     "unit_label": "Pack of 3",
     "mrp": 19900,
     "price": 18900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Set of fabric scrunchies for tying ponytails and buns. Keep a spare on your wrist or in your bag.",
     "tags": [
@@ -1005,7 +1005,7 @@
     "unit_label": "Pack of 2",
     "mrp": 59900,
     "price": 53900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Claw hair clips for quick updos and half-up styles. Twist the hair, open the clip and secure it at the back of the head.",
     "tags": [

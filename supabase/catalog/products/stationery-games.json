@@ -9,7 +9,7 @@
     "unit_label": "Pack of 6",
     "mrp": 42000,
     "price": 39900,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "Ruled exercise notebooks for school and college class notes. Keep them away from damp so the pages stay flat.",
     "tags": [
@@ -37,7 +37,7 @@
     "unit_label": "Pack of 6",
     "mrp": 36000,
     "price": 33900,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "Ruled notebooks for homework, class notes and rough work. Cover them for longer use through the school year.",
     "tags": [
@@ -174,7 +174,7 @@
     "unit_label": "Pack of 10",
     "mrp": 5000,
     "price": 4800,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "HB graphite pencils for writing and rough sketching at school. Sharpen gently to avoid breaking the lead.",
     "tags": [
@@ -201,7 +201,7 @@
     "unit_label": "Pack of 10",
     "mrp": 6000,
     "price": 5700,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "HB pencils for neat writing and drawing in school notebooks. Keep in a pencil box so the lead does not snap.",
     "tags": [
@@ -282,7 +282,7 @@
     "unit_label": "Pack of 10",
     "mrp": 5000,
     "price": 4800,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "Soft erasers for removing pencil marks cleanly from notebook paper. Keep away from heat and ink.",
     "tags": [
@@ -309,7 +309,7 @@
     "unit_label": "Pack of 10",
     "mrp": 5000,
     "price": 4800,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "Pencil sharpeners for standard wooden pencils. Empty shavings into a dustbin and replace once the blade turns blunt.",
     "tags": [
@@ -336,7 +336,7 @@
     "unit_label": "1 set",
     "mrp": 39900,
     "price": 35900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Ludo board game set for 2 to 4 players, a classic for family time. Check the age guidance on the box and keep small pieces away from toddlers.",
     "tags": [
@@ -363,7 +363,7 @@
     "unit_label": "1 set",
     "mrp": 99900,
     "price": 89900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Property trading board game for family and friends. Check the player count and age guidance on the box before buying.",
     "tags": [
@@ -390,7 +390,7 @@
     "unit_label": "1 set",
     "mrp": 249900,
     "price": 229900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Set of interlocking building bricks for open-ended construction play. See the box for age guidance; small parts are not for children under 3.",
     "tags": [
@@ -417,7 +417,7 @@
     "unit_label": "1 set",
     "mrp": 39900,
     "price": 35900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Jigsaw puzzle for children and families to assemble on a table. Keep pieces in the box after play; check the age mark on the pack.",
     "tags": [
@@ -444,7 +444,7 @@
     "unit_label": "1 pc",
     "mrp": 34900,
     "price": 32900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Flying disc for throwing and catching games in the park or on the beach. Play in open spaces away from roads.",
     "tags": [
@@ -471,7 +471,7 @@
     "unit_label": "1 pc",
     "mrp": 29900,
     "price": 26900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Soft play ball for outdoor and indoor games with children. Inflate to the level shown on the ball and keep away from sharp objects.",
     "tags": [
@@ -770,7 +770,7 @@
     "unit_label": "1 set",
     "mrp": 14000,
     "price": 13300,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Geometry set with compass, divider, ruler, protractor and set squares for school maths. Keep the compass point capped when not in use.",
     "tags": [
@@ -797,7 +797,7 @@
     "unit_label": "1 set",
     "mrp": 15000,
     "price": 14200,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Mathematical instrument box for school geometry work. Contents are listed on the pack; store in a school bag pocket to avoid bending.",
     "tags": [
@@ -986,7 +986,7 @@
     "unit_label": "12 pcs",
     "mrp": 5000,
     "price": 4800,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "Wax crayons in assorted shades for colouring and drawing. Store in the box away from heat so they do not soften.",
     "tags": [
@@ -1013,7 +1013,7 @@
     "unit_label": "12 pcs",
     "mrp": 11000,
     "price": 10500,
-    "tax_rate": 18,
+    "tax_rate": 0,
     "is_veg": null,
     "description": "Colour pencils in assorted shades for school projects and colouring books. Sharpen gently and keep in the box after use.",
     "tags": [
@@ -1040,7 +1040,7 @@
     "unit_label": "1 set",
     "mrp": 12000,
     "price": 11400,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Watercolour paint set for school art and painting practice. Use with a wet brush on drawing paper and close lids after use.",
     "tags": [
@@ -1472,7 +1472,7 @@
     "unit_label": "1 pc",
     "mrp": 99900,
     "price": 89900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Football for practice and casual matches on grass or turf. Inflate to the pressure marked on the ball and store away from sharp objects.",
     "tags": [
@@ -1499,7 +1499,7 @@
     "unit_label": "Pack of 6",
     "mrp": 59900,
     "price": 53900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Tennis balls for street and gully cricket practice. Keep dry when not in use so they keep their bounce.",
     "tags": [
@@ -1526,7 +1526,7 @@
     "unit_label": "1 pc",
     "mrp": 79900,
     "price": 69900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Exercise mat for yoga, stretching and floor workouts at home. Wipe with a damp cloth and roll up to store.",
     "tags": [
@@ -1553,7 +1553,7 @@
     "unit_label": "1 set",
     "mrp": 69900,
     "price": 59900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Set of resistance bands for strength and stretching exercises at home or the gym. Check bands for nicks before each use.",
     "tags": [
@@ -1580,7 +1580,7 @@
     "unit_label": "Pack of 2",
     "mrp": 19900,
     "price": 17900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": null,
     "description": "Wrist sweat bands for sports and workouts. Hand or machine wash after use and dry in shade.",
     "tags": [

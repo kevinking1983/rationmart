@@ -9,7 +9,7 @@
     "unit_label": "1 L",
     "mrp": 22000,
     "price": 20900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Vanilla ice cream in a family tub for desserts and sundaes. Keep frozen; let it sit for a minute before scooping.",
     "tags": [
@@ -36,7 +36,7 @@
     "unit_label": "700 ml",
     "mrp": 18000,
     "price": 16000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Vanilla frozen dessert in a family tub. Serve with fruit or brownies; keep frozen and close the lid after scooping.",
     "tags": [
@@ -63,7 +63,7 @@
     "unit_label": "500 ml",
     "mrp": 40000,
     "price": 40000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Premium chocolate ice cream in a take-home tub. Keep frozen at -18 C and soften slightly before scooping.",
     "tags": [
@@ -90,7 +90,7 @@
     "unit_label": "500 ml",
     "mrp": 37500,
     "price": 34900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Fruit ice cream in a take-home tub from Naturals. See the tub for the fruit; keep frozen and use a dry scoop.",
     "tags": [
@@ -117,7 +117,7 @@
     "unit_label": "80 ml",
     "mrp": 10000,
     "price": 8900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ice cream on a stick with a thick chocolate coating. Keep frozen and enjoy straight from the freezer.",
     "tags": [
@@ -144,7 +144,7 @@
     "unit_label": "60 ml",
     "mrp": 3000,
     "price": 2800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate-coated frozen dessert on a stick. A quick summer treat; keep frozen until serving.",
     "tags": [
@@ -171,7 +171,7 @@
     "unit_label": "105 ml",
     "mrp": 5000,
     "price": 4500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crisp wafer cone filled with chocolate frozen dessert and a chocolate tip. Keep frozen and eat straight from the wrapper.",
     "tags": [
@@ -198,7 +198,7 @@
     "unit_label": "120 ml",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Wafer cone with butterscotch ice cream and crunchy topping. Keep frozen until serving.",
     "tags": [
@@ -225,7 +225,7 @@
     "unit_label": "1 pc",
     "mrp": 6000,
     "price": 5900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Layered cassata slice with multiple ice cream flavours, nuts and a sponge base. Keep frozen; cut with a warm knife if sharing.",
     "tags": [
@@ -252,7 +252,7 @@
     "unit_label": "1 pc",
     "mrp": 6000,
     "price": 6000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Multi-layered cassata ice cream slice with nuts and sponge. Serve straight from the freezer.",
     "tags": [
@@ -279,7 +279,7 @@
     "unit_label": "100 ml",
     "mrp": 4000,
     "price": 3600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Vanilla frozen dessert between two soft biscuits. Eat straight from the freezer for a handy treat.",
     "tags": [
@@ -306,7 +306,7 @@
     "unit_label": "100 ml",
     "mrp": 4000,
     "price": 3600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Vanilla ice cream sandwiched between biscuit wafers. Keep frozen; unwrap and enjoy.",
     "tags": [
@@ -333,7 +333,7 @@
     "unit_label": "125 ml",
     "mrp": 3000,
     "price": 2800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Single-serve cup of vanilla ice cream with a spoon in the lid. Keep frozen until serving.",
     "tags": [
@@ -360,7 +360,7 @@
     "unit_label": "100 ml",
     "mrp": 2500,
     "price": 2200,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Single-serve vanilla frozen dessert cup, handy for parties and kids. Keep frozen until serving.",
     "tags": [
@@ -387,7 +387,7 @@
     "unit_label": "500 g",
     "mrp": 75000,
     "price": 75000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate ice cream cake for birthdays and celebrations. Keep frozen, then rest for 5 to 10 minutes before slicing.",
     "tags": [
@@ -414,7 +414,7 @@
     "unit_label": "500 g",
     "mrp": 70000,
     "price": 64000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ice cream cake with chocolate for celebrations. Store frozen and soften briefly before cutting with a warm knife.",
     "tags": [
@@ -441,7 +441,7 @@
     "unit_label": "60 ml",
     "mrp": 2500,
     "price": 2200,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Rich, dense malai kulfi on a stick, made with milk. Keep frozen and serve straight away.",
     "tags": [
@@ -468,7 +468,7 @@
     "unit_label": "60 ml",
     "mrp": 2500,
     "price": 2400,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Traditional malai kulfi on a stick. Serve directly from the freezer for the firmest texture.",
     "tags": [
@@ -495,7 +495,7 @@
     "unit_label": "125 ml",
     "mrp": 5000,
     "price": 4500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Vanilla ice cream labelled as having no added sugar. Read the pack for sweetener and nutrition details; keep frozen.",
     "tags": [
@@ -522,7 +522,7 @@
     "unit_label": "500 ml",
     "mrp": 45000,
     "price": 43000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate ice cream labelled no added sugar, in a take-home tub. Check the label for sweeteners used; keep frozen.",
     "tags": [
@@ -549,7 +549,7 @@
     "unit_label": "500 ml",
     "mrp": 35000,
     "price": 32900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dairy-free frozen dessert made with plant-based ingredients. Suits people avoiding dairy; check the label for allergens and keep frozen.",
     "tags": [
@@ -576,7 +576,7 @@
     "unit_label": "1 L",
     "mrp": 65000,
     "price": 65000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Naturals ice cream in a family pack, made in small batches with fruit and natural flavours. Keep frozen and scoop with a dry spoon.",
     "tags": [
@@ -603,7 +603,7 @@
     "unit_label": "500 ml",
     "mrp": 40000,
     "price": 36000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Natural fruit ice cream in a take-home tub. See the tub for the fruit; store frozen and soften slightly before serving.",
     "tags": [
@@ -630,7 +630,7 @@
     "unit_label": "500 ml",
     "mrp": 45000,
     "price": 40000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dense Italian-style chocolate gelato, churned slowly for a smooth texture. Keep frozen and rest a few minutes before scooping.",
     "tags": [
@@ -654,7 +654,7 @@
     "unit_label": "500 ml",
     "mrp": 40000,
     "price": 38000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Dairy-free mango sorbet made from fruit and sugar, light and refreshing. Keep frozen and serve in chilled bowls.",
     "tags": [
