@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PickedThumbs, readPhotos, TicketPhoto, usePhotoPicker } from "@/components/support/SupportPhotos";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
-import { colors, fontSize, radius, spacing } from "@/constants/theme";
+import { fontSize, radius, spacing } from "@/constants/theme";
 import { ordersApi } from "@/lib/api/orders";
 import {
   describeSupportError,
@@ -26,6 +26,7 @@ import { useAuth } from "@/stores/auth";
 import { refundMethodText, refundSplitText } from "@ration/api";
 import { formatInr, type PaymentMethod } from "@ration/shared";
 import { goBack } from "@/lib/nav";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /** New messages arrive over realtime; status and refunds (not published) are polled. */
 const POLL_MS = 15_000;
@@ -45,13 +46,15 @@ const refundLine = (r: SupportRefund, method: PaymentMethod | null | undefined) 
         : `by bank or UPI transfer${r.reference ? ` (reference ${r.reference})` : ""}`;
 
 function Bubble({ message }: { message: TicketMessage }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   if (message.author_kind === "system") {
     return <Typography variant="caption" tone="muted" center style={styles.system}>{message.body}</Typography>;
   }
   const mine = message.author_kind === "customer";
   return (
     <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
-      {!mine ? <Typography variant="caption" weight="semibold" style={{ color: colors.primary }}>RationMart support</Typography> : null}
+      {!mine ? <Typography variant="caption" weight="semibold" style={{ color: c.primaryInk }}>RationMart support</Typography> : null}
       <Typography tone={mine ? "onPrimary" : "default"}>{message.body}</Typography>
       {message.attachments.length ? (
         <View style={styles.attachments}>
@@ -65,6 +68,8 @@ function Bubble({ message }: { message: TicketMessage }) {
 
 /** 1-5 stars and an optional note once the request is resolved; read-only after rating. */
 function RateHelp({ ticket, onRated }: { ticket: Ticket; onRated: () => void }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const [rating, setRating] = useState(0);
   const [note, setNote] = useState("");
   const rate = useMutation({ mutationFn: () => supportApi.rate(ticket.id, rating, note.trim()), onSuccess: onRated });
@@ -74,7 +79,7 @@ function RateHelp({ ticket, onRated }: { ticket: Ticket; onRated: () => void }) 
       <View style={styles.card}>
         <Typography variant="label" weight="semibold">Thanks for your feedback</Typography>
         <View style={styles.stars}>
-          {[1, 2, 3, 4, 5].map((v) => <Ionicons key={v} name={v <= ticket.rating! ? "star" : "star-outline"} size={20} color={v <= ticket.rating! ? colors.rating : colors.textMuted} />)}
+          {[1, 2, 3, 4, 5].map((v) => <Ionicons key={v} name={v <= ticket.rating! ? "star" : "star-outline"} size={20} color={v <= ticket.rating! ? c.gold : c.muted} />)}
         </View>
         {ticket.rating_note ? <Typography variant="caption" tone="muted">{ticket.rating_note}</Typography> : null}
       </View>
@@ -87,7 +92,7 @@ function RateHelp({ ticket, onRated }: { ticket: Ticket; onRated: () => void }) 
       <View style={styles.stars}>
         {[1, 2, 3, 4, 5].map((v) => (
           <Pressable key={v} onPress={() => setRating(v)} hitSlop={6} style={styles.star} accessibilityRole="radio" accessibilityLabel={`Rate ${v} of 5`} accessibilityState={{ selected: v === rating }}>
-            <Ionicons name={v <= rating ? "star" : "star-outline"} size={32} color={v <= rating ? colors.rating : colors.textMuted} />
+            <Ionicons name={v <= rating ? "star" : "star-outline"} size={32} color={v <= rating ? c.gold : c.muted} />
           </Pressable>
         ))}
       </View>
@@ -103,6 +108,8 @@ function RateHelp({ ticket, onRated }: { ticket: Ticket; onRated: () => void }) 
 }
 
 export default function HelpRequestScreen() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
@@ -170,14 +177,14 @@ export default function HelpRequestScreen() {
     <Screen padded={false} edges={["top"]} keyboard>
       <View style={styles.header}>
         <Pressable onPress={back} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={24} color={colors.text} />
+          <Ionicons name="arrow-back" size={24} color={c.ink} />
         </Pressable>
         <Typography variant="heading" accessibilityRole="header">{t ? `Help request #${t.ticket_number}` : "Help request"}</Typography>
         <View style={styles.iconButton} />
       </View>
 
       {ticket.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" />
       ) : ticket.isError ? (
         <View style={styles.notice}>
           <Typography tone="muted" center>Could not load this help request. Check your internet connection.</Typography>
@@ -204,7 +211,7 @@ export default function HelpRequestScreen() {
             <View style={styles.card}>
               <Typography variant="heading">{playbookLabel(playbooks.data, t.category)}</Typography>
               <View style={styles.statusRow}>
-                <View style={[styles.dot, { backgroundColor: done ? colors.success : t.status === "waiting_customer" ? colors.accent : colors.primary }]} />
+                <View style={[styles.dot, { backgroundColor: done ? c.mintInk : t.status === "waiting_customer" ? c.gold : c.primaryInk }]} />
                 <Typography variant="label" weight="semibold">{TICKET_STATUS_CUSTOMER[t.status]}</Typography>
               </View>
               {t.status === "new" ? (
@@ -212,9 +219,9 @@ export default function HelpRequestScreen() {
               ) : null}
               {orderId ? (
                 <Pressable onPress={() => router.push({ pathname: "/order/[id]", params: { id: orderId } })} style={styles.orderLink}>
-                  <Ionicons name="receipt-outline" size={16} color={colors.primary} />
-                  <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Order #{order.data?.order_number ?? "…"}</Typography>
-                  <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+                  <Ionicons name="receipt-outline" size={16} color={c.primaryInk} />
+                  <Typography variant="label" weight="semibold" style={{ color: c.primaryInk }}>Order #{order.data?.order_number ?? "…"}</Typography>
+                  <Ionicons name="chevron-forward" size={14} color={c.primaryInk} />
                 </Pressable>
               ) : null}
               <Typography variant="caption" tone="muted">
@@ -225,7 +232,7 @@ export default function HelpRequestScreen() {
                 <View style={styles.refunds}>
                   {refunds.map((r) => (
                     <View key={r.id} style={styles.refund}>
-                      <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+                      <Ionicons name="checkmark-circle" size={18} color={c.mintInk} />
                       <Typography variant="label" style={{ flex: 1 }}>
                         <Typography variant="label" weight="bold">{formatInr(r.amount)}</Typography> refunded{r.destination === "original" && r.to_wallet ? ":" : ""} {refundLine(r, order.data?.payment_method)} · {stamp(r.created_at)}
                       </Typography>
@@ -250,23 +257,23 @@ export default function HelpRequestScreen() {
               <PickedThumbs photos={photos.photos} onRemove={photos.remove} size={56} />
               <View style={styles.composeRow}>
                 <Pressable onPress={() => void photos.pick("camera")} disabled={photos.full} hitSlop={6} style={styles.tool} accessibilityRole="button" accessibilityLabel="Take a photo">
-                  <Ionicons name="camera-outline" size={24} color={photos.full ? colors.textMuted : colors.primary} />
+                  <Ionicons name="camera-outline" size={24} color={photos.full ? c.muted : c.primaryInk} />
                 </Pressable>
                 <Pressable onPress={() => void photos.pick("library")} disabled={photos.full} hitSlop={6} style={styles.tool} accessibilityRole="button" accessibilityLabel="Add a photo from the gallery">
-                  <Ionicons name="images-outline" size={24} color={photos.full ? colors.textMuted : colors.primary} />
+                  <Ionicons name="images-outline" size={24} color={photos.full ? c.muted : c.primaryInk} />
                 </Pressable>
                 <TextInput
                   accessibilityLabel="Message to support"
                   style={styles.input}
                   placeholder={t.status === "resolved" ? "Reply to reopen this request" : "Write a message"}
-                  placeholderTextColor={colors.textMuted}
+                  placeholderTextColor={c.muted}
                   value={text}
                   onChangeText={setText}
                   maxLength={2000}
                   multiline
                 />
                 <Pressable onPress={() => reply.mutate()} disabled={!canSend} style={[styles.send, !canSend && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel="Send">
-                  {reply.isPending ? <ActivityIndicator color={colors.textOnPrimary} size="small" /> : <Ionicons name="send" size={18} color={colors.textOnPrimary} />}
+                  {reply.isPending ? <ActivityIndicator color={c.onPrimary} size="small" /> : <Ionicons name="send" size={18} color={c.onPrimary} />}
                 </Pressable>
               </View>
               {reply.error ? <Typography variant="caption" tone="danger">{describeSupportError(reply.error)}</Typography> : null}
@@ -278,33 +285,35 @@ export default function HelpRequestScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  scroll: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.xs },
-  statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  orderLink: { flexDirection: "row", alignItems: "center", gap: spacing.xs, alignSelf: "flex-start", paddingVertical: spacing.xs },
-  refunds: { gap: spacing.sm, marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
-  refund: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  system: { paddingHorizontal: spacing.xl },
-  bubble: { maxWidth: "82%", padding: spacing.md, borderRadius: radius.lg, gap: spacing.xs },
-  mine: { alignSelf: "flex-end", backgroundColor: colors.primary, borderBottomRightRadius: radius.xs },
-  theirs: { alignSelf: "flex-start", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: radius.xs },
-  attachments: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xs },
-  time: { alignSelf: "flex-end" },
-  stars: { flexDirection: "row", gap: spacing.sm, marginVertical: spacing.xs },
-  composer: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
-  composeRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md },
-  tool: { height: 44, minWidth: 40, alignItems: "center", justifyContent: "center" },
-  star: { padding: 4 },
-  iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  notice: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md, alignItems: "center" },
-  input: {
-    flex: 1, maxHeight: 120, minHeight: 40,
-    paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.sm,
-    borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background,
-    color: colors.text, fontSize: fontSize.md,
-  },
-  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+    scroll: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+    card: { backgroundColor: c.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, padding: spacing.lg, gap: spacing.xs },
+    statusRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+    dot: { width: 8, height: 8, borderRadius: 4 },
+    orderLink: { flexDirection: "row", alignItems: "center", gap: spacing.xs, alignSelf: "flex-start", paddingVertical: spacing.xs },
+    refunds: { gap: spacing.sm, marginTop: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.lineSoft },
+    refund: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+    system: { paddingHorizontal: spacing.xl },
+    bubble: { maxWidth: "82%", padding: spacing.md, borderRadius: radius.lg, gap: spacing.xs },
+    mine: { alignSelf: "flex-end", backgroundColor: c.primary, borderBottomRightRadius: radius.xs },
+    theirs: { alignSelf: "flex-start", backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderBottomLeftRadius: radius.xs },
+    attachments: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xs },
+    time: { alignSelf: "flex-end" },
+    stars: { flexDirection: "row", gap: spacing.sm, marginVertical: spacing.xs },
+    composer: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.line },
+    composeRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md },
+    tool: { height: 44, minWidth: 40, alignItems: "center", justifyContent: "center" },
+    star: { padding: 4 },
+    iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+    notice: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md, alignItems: "center" },
+    input: {
+      flex: 1, maxHeight: 120, minHeight: 40,
+      paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.sm,
+      borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, backgroundColor: c.page,
+      color: c.ink, fontSize: fontSize.md,
+    },
+    send: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.primary, alignItems: "center", justifyContent: "center" },
+  }),
+);

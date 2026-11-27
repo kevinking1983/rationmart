@@ -1,14 +1,15 @@
 import { Stack } from "expo-router";
 
-import { colors } from "@/constants/theme";
+import { useTheme } from "@/lib/theme";
 
 export default function LocationLayout() {
+  const { colors: c } = useTheme();
   return (
     <Stack
       screenOptions={{
         headerShown: false,
         presentation: "modal",
-        contentStyle: { backgroundColor: colors.background },
+        contentStyle: { backgroundColor: c.page },
       }}
     />
   );

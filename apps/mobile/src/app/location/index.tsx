@@ -1,11 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { addressText, addressTitle } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { Button, Screen, TextField, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { addressesApi, type Address } from "@/lib/api/addresses";
 import { pinMapAvailable } from "@/components/location/PinMapOrNothing";
 import { DEFAULT_MAP_START, getRoughPosition, maps, type PlaceSuggestion } from "@/lib/maps";
@@ -20,10 +22,14 @@ const labelIcon: Record<Address["label"], keyof typeof Ionicons.glyphMap> = {
   other: "location-outline",
 };
 
-const addressTitle = (a: Address) => (a.label === "other" ? a.line1 : a.label.charAt(0).toUpperCase() + a.label.slice(1));
-const addressText = (a: Address) => [a.line1, a.line2, a.city, a.pincode].filter(Boolean).join(", ");
 
 export default function LocationScreen() {
+  // m-account build: "Add your family's address" (Account > Addresses) carries kind=family to the form.
+  const { kind } = useLocalSearchParams<{ kind?: string }>();
+  const forFamily = kind === "family";
+  const kindParam = forFamily ? { kind: "family" } : {};
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const { detectLocation, selectSavedAddress, setLocation, status, error, errorCode } = useLocation();
   const close = useCloseLocation();
@@ -68,7 +74,7 @@ export default function LocationScreen() {
     setBusy("gps");
     const ok = await detectLocation();
     setBusy(null);
-    if (ok) router.push("/location/confirm");
+    if (ok) router.push({ pathname: "/location/confirm", params: kindParam });
   };
 
   // Pick on the map: start from the current delivery point, else the phone's last known position,
@@ -81,7 +87,7 @@ export default function LocationScreen() {
       const rough = current ? null : await getRoughPosition();
       const start = current ? { point: current, zoom: 17 } : rough ? { point: rough, zoom: 16 } : DEFAULT_MAP_START;
       if (!current) await setLocation(await maps.reverseGeocode(start.point));
-      router.push({ pathname: "/location/confirm", params: { zoom: String(start.zoom) } });
+      router.push({ pathname: "/location/confirm", params: { zoom: String(start.zoom), ...kindParam } });
     } finally {
       setBusy(null);
     }
@@ -92,7 +98,7 @@ export default function LocationScreen() {
     setBusy("place");
     try {
       await setLocation(await maps.placeDetails(s.id));
-      router.push("/location/confirm");
+      router.push({ pathname: "/location/confirm", params: kindParam });
     } catch {
       setPickError("Could not open that place. Try another result or search again.");
     } finally {
@@ -119,9 +125,9 @@ export default function LocationScreen() {
     <Screen edges={["top", "bottom"]} padded={false} keyboard>
       <View style={styles.header}>
         <Pressable onPress={close} hitSlop={14} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Close">
-          <Ionicons name="close" size={26} color={colors.text} />
+          <Ionicons name="close" size={26} color={c.ink} />
         </Pressable>
-        <Typography variant="heading" accessibilityRole="header">Set delivery location</Typography>
+        <Typography variant="heading" accessibilityRole="header">{forFamily ? "Where does your family live?" : "Set delivery location"}</Typography>
         <View style={styles.iconButton} />
       </View>
 
@@ -131,13 +137,13 @@ export default function LocationScreen() {
           placeholder="Search for area, street name..."
           value={query}
           onChangeText={setQuery}
-          prefix={<Ionicons name="search" size={18} color={colors.textMuted} />}
+          prefix={<Ionicons name="search" size={18} color={c.muted} />}
           suffix={
             searching ? (
-              <ActivityIndicator size="small" color={colors.primary} />
+              <ActivityIndicator size="small" color={c.primaryInk} />
             ) : query ? (
               <Pressable onPress={() => setQuery("")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
-                <Ionicons name="close-circle" size={20} color={colors.textMuted} />
+                <Ionicons name="close-circle" size={20} color={c.muted} />
               </Pressable>
             ) : undefined
           }
@@ -162,16 +168,16 @@ export default function LocationScreen() {
               onPress={() => onSuggestion(item)}
               disabled={busy !== null}
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-              android_ripple={{ color: colors.primaryTint }}
+              android_ripple={{ color: c.mint }}
               accessibilityRole="button"
               accessibilityLabel={`${item.title}${item.subtitle ? `, ${item.subtitle}` : ""}`}
             >
-              <Ionicons name="location-outline" size={20} color={colors.textMuted} />
+              <Ionicons name="location-outline" size={20} color={c.muted} />
               <View style={styles.rowBody}>
                 <Typography weight="medium">{item.title}</Typography>
                 {item.subtitle ? <Typography variant="caption" tone="muted" numberOfLines={2}>{item.subtitle}</Typography> : null}
               </View>
-              {busy === "place" ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+              {busy === "place" ? <ActivityIndicator size="small" color={c.primaryInk} /> : null}
             </Pressable>
           )}
           ItemSeparatorComponent={() => <View style={styles.sep} />}
@@ -200,13 +206,13 @@ export default function LocationScreen() {
                 accessibilityState={{ busy: locating, disabled: busy !== null }}
               >
                 <View style={styles.currentIcon}>
-                  {locating ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="navigate" size={20} color={colors.primary} />}
+                  {locating ? <ActivityIndicator color={c.primaryInk} /> : <Ionicons name="navigate" size={20} color={c.primaryInk} />}
                 </View>
                 <View style={styles.rowBody}>
-                  <Typography weight="semibold" style={{ color: colors.primary }}>Use my current location</Typography>
+                  <Typography weight="semibold" style={{ color: c.primaryInk }}>Use my current location</Typography>
                   <Typography variant="caption" tone="muted">{locating ? "Finding you… this can take a few seconds" : "Using your phone's GPS"}</Typography>
                 </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                <Ionicons name="chevron-forward" size={18} color={c.muted} />
               </Pressable>
               {pinMapAvailable ? (
                 <Pressable
@@ -218,13 +224,13 @@ export default function LocationScreen() {
                   accessibilityState={{ busy: busy === "map", disabled: busy !== null }}
                 >
                   <View style={styles.currentIcon}>
-                    {busy === "map" ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="map-outline" size={20} color={colors.primary} />}
+                    {busy === "map" ? <ActivityIndicator color={c.primaryInk} /> : <Ionicons name="map-outline" size={20} color={c.primaryInk} />}
                   </View>
                   <View style={styles.rowBody}>
-                    <Typography weight="semibold" style={{ color: colors.primary }}>Pick on the map</Typography>
+                    <Typography weight="semibold" style={{ color: c.primaryInk }}>Pick on the map</Typography>
                     <Typography variant="caption" tone="muted">Drag the pin to your door</Typography>
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                  <Ionicons name="chevron-forward" size={18} color={c.muted} />
                 </Pressable>
               ) : null}
               {error ? (
@@ -246,11 +252,11 @@ export default function LocationScreen() {
                 onPress={() => onSaved(item)}
                 disabled={busy !== null}
                 style={({ pressed }) => [styles.row, styles.savedMain, pressed && styles.pressed]}
-                android_ripple={{ color: colors.primaryTint }}
+                android_ripple={{ color: c.mint }}
                 accessibilityRole="button"
                 accessibilityLabel={`Deliver to ${addressTitle(item)}, ${addressText(item)}`}
               >
-                <Ionicons name={labelIcon[item.label]} size={20} color={colors.textMuted} />
+                <Ionicons name={item.kind === "family" ? "heart-outline" : item.kind === "someone_else" ? "person-outline" : labelIcon[item.label]} size={20} color={c.muted} />
                 <View style={styles.rowBody}>
                   <Typography weight="medium">{addressTitle(item)}</Typography>
                   <Typography variant="caption" tone="muted" numberOfLines={2}>{addressText(item)}</Typography>
@@ -263,14 +269,14 @@ export default function LocationScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`Edit ${addressTitle(item)} address`}
               >
-                <Ionicons name="create-outline" size={20} color={colors.primary} />
+                <Ionicons name="create-outline" size={20} color={c.primaryInk} />
               </Pressable>
             </View>
           )}
           ItemSeparatorComponent={() => <View style={styles.sep} />}
           ListEmptyComponent={
             addresses.isLoading ? (
-              <ActivityIndicator color={colors.primary} style={styles.empty} />
+              <ActivityIndicator color={c.primaryInk} style={styles.empty} />
             ) : addresses.isError ? (
               <View style={styles.emptyBox}>
                 <Typography tone="danger" center>Could not load your saved addresses.</Typography>
@@ -290,42 +296,44 @@ export default function LocationScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  search: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
-  hint: { marginTop: spacing.xs },
-  listPad: { paddingBottom: spacing.xxl },
-  current: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    marginHorizontal: spacing.lg,
-    marginBottom: spacing.sm,
-    padding: spacing.md,
-    minHeight: 64,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  currentIcon: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
-  section: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.sm, letterSpacing: 0.6 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: 56 },
-  savedRow: { flexDirection: "row", alignItems: "center" },
-  savedMain: { flex: 1, paddingRight: spacing.sm },
-  edit: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginRight: spacing.sm },
-  pressed: { opacity: 0.7 },
-  rowBody: { flex: 1, gap: 2 },
-  sep: { height: 1, backgroundColor: colors.divider, marginLeft: spacing.lg + 20 + spacing.md },
-  error: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  errorBox: { marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.dangerTint },
-  empty: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg },
-  emptyBox: { marginTop: spacing.xxl, alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    search: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+    hint: { marginTop: spacing.xs },
+    listPad: { paddingBottom: spacing.xxl },
+    current: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.md,
+      marginHorizontal: spacing.lg,
+      marginBottom: spacing.sm,
+      padding: spacing.md,
+      minHeight: 64,
+      backgroundColor: c.card,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: c.line,
+    },
+    currentIcon: { width: 36, height: 36, borderRadius: radius.pill, backgroundColor: c.mint, alignItems: "center", justifyContent: "center" },
+    section: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.sm, letterSpacing: 0.6 },
+    row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, minHeight: 56 },
+    savedRow: { flexDirection: "row", alignItems: "center" },
+    savedMain: { flex: 1, paddingRight: spacing.sm },
+    edit: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginRight: spacing.sm },
+    pressed: { opacity: 0.7 },
+    rowBody: { flex: 1, gap: 2 },
+    sep: { height: 1, backgroundColor: c.lineSoft, marginLeft: spacing.lg + 20 + spacing.md },
+    error: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+    errorBox: { marginHorizontal: spacing.lg, marginBottom: spacing.sm, padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: c.dangerTint },
+    empty: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg },
+    emptyBox: { marginTop: spacing.xxl, alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg },
+  }),
+);

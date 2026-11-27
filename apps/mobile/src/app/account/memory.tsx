@@ -4,14 +4,17 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, View } from "
 
 import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { Button, Screen, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { preferencesApi } from "@/lib/api/preferences";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { DEFAULT_PREFERENCES } from "@ration/api";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /** What RATION remembers about your shopping: see it, change it, delete it. */
 export default function MemoryScreen() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const qc = useQueryClient();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const memory = useQuery({ queryKey: queryKeys.memory(userId), queryFn: preferencesApi.memory, enabled: !!userId });
@@ -92,7 +95,7 @@ export default function MemoryScreen() {
 
         <View style={styles.card}>
           <Typography variant="heading">Your shopping history</Typography>
-          {memory.isLoading ? <ActivityIndicator color={colors.primary} /> : m ? (
+          {memory.isLoading ? <ActivityIndicator color={c.primaryInk} /> : m ? (
             <>
               <Typography variant="label">{m.history.searches} searches, {m.history.views} product views and {m.history.cart_changes} cart changes, used only to improve what we stock and how the app works.</Typography>
               {m.history.recent_searches.length ? <Typography variant="caption" tone="muted">Recent searches: {m.history.recent_searches.join(", ")}</Typography> : null}
@@ -112,8 +115,10 @@ export default function MemoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { padding: spacing.lg, gap: spacing.lg },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    scroll: { padding: spacing.lg, gap: spacing.lg },
+    card: { backgroundColor: c.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, padding: spacing.lg, gap: spacing.md },
+    row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  }),
+);

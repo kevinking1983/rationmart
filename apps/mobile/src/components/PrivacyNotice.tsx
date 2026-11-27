@@ -6,10 +6,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { privacyNotice, type PrivacyNotice as Notice } from "@ration/shared";
 
 import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { useCompany } from "@/lib/api/company";
 import { usePrivacyNotice } from "@/lib/api/privacyNotice";
 import { useAuth } from "@/stores/auth";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 const ICON: Record<Notice["points"][number]["icon"], keyof typeof Ionicons.glyphMap> = {
   phone: "call-outline", location: "location-outline", orders: "receipt-outline", usage: "search-outline",
@@ -23,6 +24,8 @@ const ICON: Record<Notice["points"][number]["icon"], keyof typeof Ionicons.glyph
  * full policy. "Not now" logs out: ordering needs the agreement.
  */
 export function PrivacyNoticeGate() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const userId = useAuth((s) => (s.status === "signed_in" ? s.session?.user.id : undefined));
   const signOut = useAuth((s) => s.signOut);
   const { needed, agree } = usePrivacyNotice(userId);
@@ -41,7 +44,7 @@ export function PrivacyNoticeGate() {
             <Typography variant="label" tone="muted">{n.intro}</Typography>
             {n.points.map((p) => (
               <View key={p.icon} style={styles.point}>
-                <Ionicons name={ICON[p.icon]} size={20} color={colors.primary} />
+                <Ionicons name={ICON[p.icon]} size={20} color={c.primaryInk} />
                 <Typography variant="label" style={{ flex: 1 }}>{p.text}</Typography>
               </View>
             ))}
@@ -60,9 +63,11 @@ export function PrivacyNoticeGate() {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
-  sheet: { maxHeight: "92%", backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, gap: spacing.sm },
-  point: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
-  links: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: c.overlay },
+    sheet: { maxHeight: "92%", backgroundColor: c.page, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, gap: spacing.sm },
+    point: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md },
+    links: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  }),
+);

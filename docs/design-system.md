@@ -127,7 +127,7 @@ padding, 10 between items.
 
 - `src/stores/appearance.ts`: `useAppearanceStore` with `mode: "light" | "dark" | "auto"` (default
   `auto`) and `easyMode: boolean` (default off), saved on the phone. Account > Settings shows them
-  (`components/preferences/Appearance.tsx`).
+  as rows of its Settings group (`src/app/(tabs)/account.tsx`, with `components/account/SettingsList`).
 - `src/lib/theme.tsx` (also exported from `@/constants/theme`): `ThemeProvider` (in
   `src/app/_layout.tsx`), `useTheme()`, `makeStyles()`, `ThemedStatusBar`, `useLightStatusBar()`.
 - `useTheme()` returns `{ colors, dark, scheme, mode, easyMode, scale, type, fs, touch, space, radius, key }`:

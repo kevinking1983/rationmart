@@ -48,6 +48,8 @@ const appLinks = (host) => {
         // until then the website's page opens the app through its own scheme, ration://).
         { scheme: "https", host, pathPrefix: "/track/" },
         { scheme: "https", host, pathPrefix: "/where/" },
+        // m-account build: a family cart invite (/family/join?code=...), from the next app build too.
+        { scheme: "https", host, pathPrefix: "/family/" },
       ],
       category: ["BROWSABLE", "DEFAULT"],
     },

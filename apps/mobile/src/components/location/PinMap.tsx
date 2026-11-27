@@ -4,7 +4,8 @@ import { Camera, Map as MapLibreMap, type CameraRef, type StyleSpecification } f
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { env } from "@/lib/env";
 import type { GeoPoint } from "@/lib/maps";
 
@@ -26,6 +27,8 @@ const same = (a: GeoPoint, b: GeoPoint) => Math.abs(a.lat - b.lat) < 1e-6 && Mat
  * the door. Fills its parent. Needs a development build (MapLibre is a native module); see PinMapOrNothing.
  */
 export function PinMap({ center, onMove, zoom = 17, onLocate, locating }: PinMapProps) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const camera = useRef<CameraRef>(null);
   const mapStyle = useMemo(() => mapStyleFor(env.mapsProvider === "ola" ? "ola" : "osm", env.olaMapsApiKey) as string | StyleSpecification, []);
   // Where the map is centred now. A new centre from outside (search, "find me") moves the map;
@@ -92,16 +95,16 @@ export function PinMap({ center, onMove, zoom = 17, onLocate, locating }: PinMap
       <View style={styles.controls}>
         {onLocate ? (
           <Pressable onPress={onLocate} disabled={locating} style={styles.control} accessibilityRole="button" accessibilityLabel="Move the pin to my current location">
-            {locating ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="locate" size={22} color={colors.primary} />}
+            {locating ? <ActivityIndicator size="small" color={c.primaryInk} /> : <Ionicons name="locate" size={22} color={c.primaryInk} />}
           </Pressable>
         ) : null}
         <View style={styles.zoom}>
           <Pressable onPress={() => zoomBy(1)} style={styles.zoomButton} accessibilityRole="button" accessibilityLabel="Zoom in">
-            <Ionicons name="add" size={22} color={colors.text} />
+            <Ionicons name="add" size={22} color={c.ink} />
           </Pressable>
           <View style={styles.zoomDivider} />
           <Pressable onPress={() => zoomBy(-1)} style={styles.zoomButton} accessibilityRole="button" accessibilityLabel="Zoom out">
-            <Ionicons name="remove" size={22} color={colors.text} />
+            <Ionicons name="remove" size={22} color={c.ink} />
           </Pressable>
         </View>
       </View>
@@ -110,19 +113,21 @@ export function PinMap({ center, onMove, zoom = 17, onLocate, locating }: PinMap
 }
 
 const PIN = 32;
-const shadow = { shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 };
-const styles = StyleSheet.create({
-  wrap: { flex: 1, overflow: "hidden", backgroundColor: colors.primaryTint },
-  map: { flex: 1 },
-  pinHolder: { position: "absolute", left: "50%", top: "50%", width: PIN, marginLeft: -PIN / 2, marginTop: -(PIN + 8), alignItems: "center" },
-  pinBody: { alignItems: "center" },
-  pinLifted: { transform: [{ translateY: -10 }] },
-  pin: { width: PIN, height: PIN, borderRadius: PIN / 2, borderBottomRightRadius: 0, transform: [{ rotate: "45deg" }], backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.surface, ...shadow },
-  pinShadow: { marginTop: 6, width: 10, height: 4, borderRadius: 2, backgroundColor: "rgba(0,0,0,0.3)" },
-  pinShadowLifted: { width: 14, opacity: 0.5 },
-  controls: { position: "absolute", right: spacing.md, bottom: spacing.xl, gap: spacing.sm, alignItems: "center" },
-  control: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadow },
-  zoom: { width: 44, borderRadius: radius.md, backgroundColor: colors.surface, overflow: "hidden", ...shadow },
-  zoomButton: { height: 44, alignItems: "center", justifyContent: "center" },
-  zoomDivider: { height: 1, backgroundColor: colors.divider },
-});
+const shadowOf = (color: string) => ({ shadowColor: color, shadowOpacity: 0.18, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 });
+const useStyles = makeStyles((c) =>
+  StyleSheet.create({
+    wrap: { flex: 1, overflow: "hidden", backgroundColor: c.mint },
+    map: { flex: 1 },
+    pinHolder: { position: "absolute", left: "50%", top: "50%", width: PIN, marginLeft: -PIN / 2, marginTop: -(PIN + 8), alignItems: "center" },
+    pinBody: { alignItems: "center" },
+    pinLifted: { transform: [{ translateY: -10 }] },
+    pin: { width: PIN, height: PIN, borderRadius: PIN / 2, borderBottomRightRadius: 0, transform: [{ rotate: "45deg" }], backgroundColor: c.primary, borderWidth: 3, borderColor: c.card, ...shadowOf(c.shadow) },
+    pinShadow: { marginTop: 6, width: 10, height: 4, borderRadius: 2, backgroundColor: c.shadow, opacity: 0.3 },
+    pinShadowLifted: { width: 14, opacity: 0.5 },
+    controls: { position: "absolute", right: spacing.md, bottom: spacing.xl, gap: spacing.sm, alignItems: "center" },
+    control: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.card, alignItems: "center", justifyContent: "center", ...shadowOf(c.shadow) },
+    zoom: { width: 44, borderRadius: radius.md, backgroundColor: c.card, overflow: "hidden", ...shadowOf(c.shadow) },
+    zoomButton: { height: 44, alignItems: "center", justifyContent: "center" },
+    zoomDivider: { height: 1, backgroundColor: c.lineSoft },
+  }),
+);

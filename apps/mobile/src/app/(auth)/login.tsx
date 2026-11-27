@@ -6,12 +6,13 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button, Screen, TextField, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { getCaptchaToken } from "@/lib/humanCheck";
 import { takeLoginReturn, useLoginReturn } from "@/lib/login";
 import { normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { useLightStatusBar } from "@/lib/statusBar";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /**
  * The login screen, at /login (never "/"): the shop's home screen ((tabs)/index) is "/", so a
@@ -20,6 +21,8 @@ import { useLightStatusBar } from "@/lib/statusBar";
  * no way to close it (found on the first test build, 25 Nov 2026).
  */
 export default function PhoneScreen() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   useLightStatusBar();
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -62,10 +65,10 @@ export default function PhoneScreen() {
   };
 
   return (
-    <Screen background={colors.primaryDark} keyboard padded={false}>
+    <Screen background={c.primaryDark} keyboard padded={false}>
       {canClose ? (
         <Pressable onPress={close} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel="Not now, back to the shop">
-          <Ionicons name="close" size={26} color={colors.textOnDark} />
+          <Ionicons name="close" size={26} color={c.onPrimary} />
         </Pressable>
       ) : null}
       <View style={styles.hero}>
@@ -105,17 +108,19 @@ export default function PhoneScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  close: { position: "absolute", top: spacing.sm, left: spacing.md, zIndex: 1, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  hero: { flex: 1, justifyContent: "flex-end", padding: spacing.xxl, gap: spacing.sm },
-  logo: { width: 132, height: 132, marginBottom: spacing.sm },
-  tagline: { opacity: 0.85 },
-  sheet: {
-    backgroundColor: colors.background,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    padding: spacing.xxl,
-    paddingBottom: spacing.xxxl,
-  },
-  prefix: { color: colors.text, fontSize: 15, fontWeight: "600" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    close: { position: "absolute", top: spacing.sm, left: spacing.md, zIndex: 1, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    hero: { flex: 1, justifyContent: "flex-end", padding: spacing.xxl, gap: spacing.sm },
+    logo: { width: 132, height: 132, marginBottom: spacing.sm },
+    tagline: { opacity: 0.85 },
+    sheet: {
+      backgroundColor: c.page,
+      borderTopLeftRadius: radius.xl,
+      borderTopRightRadius: radius.xl,
+      padding: spacing.xxl,
+      paddingBottom: spacing.xxxl,
+    },
+    prefix: { color: c.ink, fontSize: 15, fontWeight: "600" },
+  }),
+);

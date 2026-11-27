@@ -4,11 +4,13 @@ import { StyleSheet, View } from "react-native";
 import { brandMark, companyFactsOf, companyLineOf, trademarkNoteOf } from "@ration/shared";
 
 import { Screen, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { useCompany } from "@/lib/api/company";
+import { makeStyles } from "@/lib/theme";
 
 /** About RationMart: the brand line and the company details (Console > Company), open to visitors too. */
 export default function AboutScreen() {
+  const styles = useStyles();
   const company = useCompany();
   const tm = trademarkNoteOf(company);
   return (
@@ -32,7 +34,9 @@ export default function AboutScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { marginTop: spacing.lg, gap: spacing.sm, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
-  fact: { gap: 2 },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { marginTop: spacing.lg, gap: spacing.sm, padding: spacing.md, backgroundColor: c.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line },
+    fact: { gap: 2 },
+  }),
+);

@@ -6,10 +6,11 @@ import { useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import { Button, Screen, TextField, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { accountApi } from "@/lib/api/account";
 import { useWalletOn } from "@/lib/api/wallet";
 import { useAuth } from "@/stores/auth";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
@@ -19,6 +20,8 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "n
  * Orders, bills, payments and wallet records stay, as the privacy policy says.
  */
 export default function DeleteAccountScreen() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const signOut = useAuth((s) => s.signOut);
   // The wallet is not mentioned while the Wallet switch is Off (0114).
@@ -49,7 +52,7 @@ export default function DeleteAccountScreen() {
     <Screen padded={false} edges={["bottom"]}>
       <Stack.Screen options={{ title: "Delete my account" }} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        {mine.isLoading ? <ActivityIndicator color={colors.primary} /> : mine.error ? (
+        {mine.isLoading ? <ActivityIndicator color={c.primaryInk} /> : mine.error ? (
           <>
             <Typography tone="danger">{describeDeletionError(mine.error)}</Typography>
             <Button title="Try again" variant="secondary" onPress={() => void mine.refetch()} />
@@ -57,7 +60,7 @@ export default function DeleteAccountScreen() {
         ) : !d?.can_delete ? (
           <Typography>This account works in the RationMart Console or runs a shop, so it is closed by an admin. Ask the admin who added you.</Typography>
         ) : d.waiting ? (
-          <View style={[styles.card, { borderColor: colors.danger }]}>
+          <View style={[styles.card, { borderColor: c.dangerInk }]}>
             <Typography variant="heading">{d.erase_after ? `Your account will be deleted on ${day(d.erase_after)}.` : "You asked us to delete your account."}</Typography>
             {d.waiting_for === "open_orders" ? <Typography variant="caption" tone="muted">An order is still on its way: it is delivered first, then the account is deleted.</Typography> : null}
             {d.waiting_for === "refunds" ? <Typography variant="caption" tone="muted">A refund is still being paid: it finishes first, then the account is deleted.</Typography> : null}
@@ -96,8 +99,10 @@ export default function DeleteAccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { padding: spacing.lg, gap: spacing.md },
-  card: { gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    scroll: { padding: spacing.lg, gap: spacing.md },
+    card: { gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, backgroundColor: c.card },
+    row: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  }),
+);

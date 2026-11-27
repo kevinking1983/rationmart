@@ -4,16 +4,18 @@ import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { Button, Screen, Typography } from "@/components/ui";
-import { colors, fontSize, fontWeight, radius, spacing } from "@/constants/theme";
+import { fontSize, fontWeight, radius, spacing } from "@/constants/theme";
 import { getCaptchaToken } from "@/lib/humanCheck";
 import { formatIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { goBack } from "@/lib/nav";
+import { makeStyles } from "@/lib/theme";
 
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 30;
 
 export default function OtpScreen() {
+  const styles = useStyles();
   const { phone, given } = useLocalSearchParams<{ phone: string; given?: string }>();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -130,22 +132,24 @@ export default function OtpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  back: { marginBottom: spacing.xl },
-  boxes: { flexDirection: "row", gap: spacing.sm, marginVertical: spacing.xxl, position: "relative" },
-  box: {
-    flex: 1,
-    aspectRatio: 0.85,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  boxActive: { borderColor: colors.primary, borderWidth: 1.5 },
-  boxError: { borderColor: colors.danger },
-  overlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.02, color: "transparent", fontSize: 1 },
-  resend: { marginTop: spacing.lg, paddingVertical: spacing.md, minHeight: 44, justifyContent: "center" },
-  label: { fontSize: fontSize.sm, fontWeight: fontWeight.medium },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    back: { marginBottom: spacing.xl },
+    boxes: { flexDirection: "row", gap: spacing.sm, marginVertical: spacing.xxl, position: "relative" },
+    box: {
+      flex: 1,
+      aspectRatio: 0.85,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.card,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    boxActive: { borderColor: c.primaryInk, borderWidth: 1.5 },
+    boxError: { borderColor: c.dangerInk },
+    overlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 0.02, color: "transparent", fontSize: 1 },
+    resend: { marginTop: spacing.lg, paddingVertical: spacing.md, minHeight: 44, justifyContent: "center" },
+    label: { fontSize: fontSize.sm, fontWeight: fontWeight.medium },
+  }),
+);

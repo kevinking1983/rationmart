@@ -4,12 +4,13 @@ import { useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button, Screen, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { describeDoorError, doorApi, DUES_PAID_VIA_LABEL, DUES_REASON_LABEL, DUES_STATUS_LABEL, duesKey, penaltyLines, useMyDues, type Dues } from "@/lib/api/door";
 import { useWalletOn } from "@/lib/api/wallet";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /**
  * Dues (0073): a penalty for an order the customer could not be reached for, or refused at the
@@ -17,6 +18,8 @@ import { formatInr } from "@ration/shared";
  * (Cashfree) or from the RATION wallet.
  */
 export default function DuesScreen() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const qc = useQueryClient();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const balance = useAuth((s) => s.profile?.wallet_balance ?? 0);
@@ -51,7 +54,7 @@ export default function DuesScreen() {
     <Screen padded={false} edges={["bottom"]}>
       <Stack.Screen options={{ title: "Dues" }} />
       {dues.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />
       ) : dues.isError ? (
         <View style={styles.center}>
           <Typography tone="muted" center>Could not load your dues.</Typography>
@@ -102,9 +105,11 @@ export default function DuesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  center: { marginTop: spacing.xl, gap: spacing.md, alignItems: "center", paddingHorizontal: spacing.lg },
-  list: { padding: spacing.lg, gap: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.xs },
-  line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    center: { marginTop: spacing.xl, gap: spacing.md, alignItems: "center", paddingHorizontal: spacing.lg },
+    list: { padding: spacing.lg, gap: spacing.md },
+    card: { backgroundColor: c.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, padding: spacing.lg, gap: spacing.xs },
+    line: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  }),
+);

@@ -4,8 +4,9 @@ import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Button, Screen, Typography } from "@/components/ui";
-import { colors, spacing } from "@/constants/theme";
+import { spacing } from "@/constants/theme";
 import { isNetworkError } from "@/lib/online";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /**
  * What the customer sees when a screen crashes (the root layout's error boundary): a plain
@@ -13,6 +14,8 @@ import { isNetworkError } from "@/lib/online";
  * so nothing is lost. The technical message shows only in development builds.
  */
 export function ScreenError({ error, retry }: { error: Error; retry: () => Promise<void> }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   useEffect(() => {
     console.error("Screen crashed", error);
   }, [error]);
@@ -23,7 +26,7 @@ export function ScreenError({ error, retry }: { error: Error; retry: () => Promi
   return (
     <Screen edges={["top", "bottom"]} style={styles.screen}>
       <View style={styles.body}>
-        <Ionicons name={offline ? "cloud-offline-outline" : "alert-circle-outline"} size={52} color={colors.primary} />
+        <Ionicons name={offline ? "cloud-offline-outline" : "alert-circle-outline"} size={52} color={c.primaryInk} />
         <Typography variant="title" center accessibilityRole="header">{offline ? "No internet connection" : "Something went wrong"}</Typography>
         <Typography tone="muted" center>
           {offline ? "Check your connection and try again. Your cart is safe." : "Sorry, this screen ran into a problem. Your cart is safe. Try again, or go back to the shop."}
@@ -36,7 +39,9 @@ export function ScreenError({ error, retry }: { error: Error; retry: () => Promi
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { justifyContent: "center" },
-  body: { alignItems: "center", gap: spacing.md, padding: spacing.lg },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    screen: { justifyContent: "center" },
+    body: { alignItems: "center", gap: spacing.md, padding: spacing.lg },
+  }),
+);

@@ -6,12 +6,14 @@ import { Alert, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { LanguagePicker } from "@/components/assistant/LanguagePicker";
 import { MIC_NOTICE } from "@/components/assistant/MicNotice";
 import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { askMicrophone, canListen } from "@/lib/speech";
 import { useAssistantLang, useVoice } from "@/stores/voice";
+import { makeStyles } from "@/lib/theme";
 
-/** The shopping assistant's settings on this phone: language, speaking aloud and "Hey RATION". */
+/** The voice assistant's settings on this phone: language, speaking aloud and the wake word "Mira" (decided 28 Nov 2026). */
 export default function AssistantSettingsScreen() {
+  const styles = useStyles();
   const lang = useAssistantLang();
   const followsPhone = useVoice((s) => s.lang === null);
   const setLang = useVoice((s) => s.setLang);
@@ -31,7 +33,7 @@ export default function AssistantSettingsScreen() {
     const mic = await askMicrophone(MIC_NOTICE);
     if (mic !== "granted") {
       // "Not now" asks nothing; blocked already offered "Open settings" on the permission screen.
-      if (mic === "denied") Alert.alert("Microphone not allowed", "Hey RationMart needs the microphone. Switch it on again to allow it.");
+      if (mic === "denied") Alert.alert("Microphone not allowed", "“Mira” needs the microphone. Switch it on again to allow it.");
       return;
     }
     // The text below says how speech becomes text; switching on counts as seeing the first-use note.
@@ -41,7 +43,7 @@ export default function AssistantSettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.scroll}>
-      <Stack.Screen options={{ title: "Shopping assistant" }} />
+      <Stack.Screen options={{ title: "Voice assistant" }} />
       {LANGUAGE_CHOICE_SHOWN ? (
       <View style={styles.card}>
         <Typography variant="heading">Language</Typography>
@@ -60,11 +62,11 @@ export default function AssistantSettingsScreen() {
 
       <View style={styles.card}>
         <View style={styles.row}>
-          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>“Hey RationMart”</Typography>
-          <Switch value={wake} onValueChange={(v) => void switchWake(v)} accessibilityLabel="Hey RationMart" accessibilityHint="Listen for Hey RationMart while the app is open" />
+          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Say “Mira”</Typography>
+          <Switch value={wake} onValueChange={(v) => void switchWake(v)} accessibilityLabel="Say Mira" accessibilityHint="Listen for Mira while the app is open" />
         </View>
         <Typography variant="caption" tone="muted">
-          Off unless you switch it on. When on, RationMart listens for “Hey RationMart” only while the app is open on your screen, and stops as soon as you leave the app or lock the phone. It uses the microphone and more battery while it waits. Nothing you say is sent to RationMart until you say “Hey RationMart”.
+          Off unless you switch it on. When on, RationMart listens for “Mira” only while the app is open on your screen, and stops as soon as you leave the app or lock the phone. It uses the microphone and more battery while it waits. Nothing you say is sent to RationMart until you say “Mira”.
         </Typography>
         <Typography variant="caption" tone="muted">On some phones you may hear a short sound each time listening restarts.</Typography>
       </View>
@@ -80,8 +82,10 @@ export default function AssistantSettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { padding: spacing.lg, gap: spacing.lg },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    scroll: { padding: spacing.lg, gap: spacing.lg },
+    card: { backgroundColor: c.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, padding: spacing.lg, gap: spacing.md },
+    row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  }),
+);

@@ -5,7 +5,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { browseApi } from "@/lib/api/browse";
 import { useAuth } from "@/stores/auth";
 
@@ -14,6 +15,8 @@ import { useAuth } from "@/stores/auth";
  * consent (the tick), kept up to 12 months, then deleted; "Remove me" deletes it at once.
  */
 export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: string; pincode?: string } }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const qc = useQueryClient();
   const userId = useAuth((s) => s.session?.user.id);
   const [consent, setConsent] = useState(false);
@@ -32,7 +35,7 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
     return (
       <View style={styles.box} accessibilityLiveRegion="polite">
         <View style={styles.row}>
-          <Ionicons name="notifications" size={20} color={colors.primary} />
+          <Ionicons name="notifications" size={20} color={c.primaryInk} />
           <Typography variant="caption" style={{ flex: 1 }}>You are on the list. We will message you once when we deliver here.</Typography>
         </View>
         <Button title="Remove me" size="sm" variant="ghost" loading={leave.isPending} onPress={() => leave.mutate()} accessibilityHint="Deletes every place you asked us about" />
@@ -42,7 +45,7 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
   return (
     <View style={styles.box}>
       <Pressable onPress={() => setConsent(!consent)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: consent }}>
-        <Ionicons name={consent ? "checkbox" : "square-outline"} size={22} color={consent ? colors.primary : colors.textMuted} />
+        <Ionicons name={consent ? "checkbox" : "square-outline"} size={22} color={consent ? c.primaryInk : c.muted} />
         <Typography variant="caption" style={{ flex: 1 }}>
           Message me once when RationMart delivers here. We keep this place with your account for up to 12 months, then delete it.
         </Typography>
@@ -53,7 +56,9 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
   );
 }
 
-const styles = StyleSheet.create({
-  box: { gap: spacing.sm, marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surface },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    box: { gap: spacing.sm, marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: c.card },
+    row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  }),
+);
