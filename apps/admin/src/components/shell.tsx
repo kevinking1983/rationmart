@@ -201,10 +201,10 @@ function SoundsButton() {
   const sound = useSoundState();
   if (sound === "unsupported") return null;
   if (sound === "on") {
-    return <span className="shrink-0 rounded-full bg-success-tint px-2 py-0.5 text-xs font-semibold text-success" title="New orders and alerts ring on this page">Sounds on</span>;
+    return <span className="shrink-0 rounded-full bg-mint px-2 py-0.5 text-xs font-semibold text-mint-ink" title="New orders and alerts ring on this page">Sounds on</span>;
   }
   return (
-    <Button size="sm" variant="accent" className="shrink-0 ring-2 ring-accent/50" onClick={() => void turnOnSounds()} title="Browsers keep a page silent until it is clicked once. Click so new orders and alerts ring (you hear the chime once).">
+    <Button size="sm" variant="accent" className="shrink-0 ring-2 ring-gold/50" onClick={() => void turnOnSounds()} title="Browsers keep a page silent until it is clicked once. Click so new orders and alerts ring (you hear the chime once).">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54Z" /></svg>
       Turn on sounds
     </Button>
@@ -227,12 +227,12 @@ function ShopPicker({ highlight }: { highlight?: boolean }) {
   const setStoreId = useAuth((s) => s.setStoreId);
   const { shops, shop } = useMyShops();
   const list = [...(shops.data ?? [])].sort((a, b) => a.name.localeCompare(b.name));
-  const closed = shop && !shop.is_open ? <span className="ml-1 text-xs font-semibold text-danger">Closed</span> : null;
+  const closed = shop && !shop.is_open ? <span className="ml-1 text-xs font-semibold text-danger-ink">Closed</span> : null;
   if (list.length <= 1 && !highlight) return <span className="text-sm font-semibold">{shop?.name}{closed}</span>;
   return (
     <label className="flex items-center gap-2 text-sm">
       <span className="text-muted">Shop</span>
-      <select value={shop?.id ?? ""} onChange={(e) => setStoreId(e.target.value)} className={`h-9 max-w-64 rounded-lg border px-2 ${highlight ? "border-accent bg-accent-tint font-semibold" : "border-border bg-surface"}`} aria-label="Shop to work on">
+      <select value={shop?.id ?? ""} onChange={(e) => setStoreId(e.target.value)} className={`h-9 max-w-64 rounded-lg border px-2 ${highlight ? "border-gold bg-cream font-semibold" : "border-line bg-card"}`} aria-label="Shop to work on">
         {list.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code}){s.is_open ? "" : " · closed"}</option>)}
       </select>
       {highlight ? null : closed}
@@ -250,7 +250,7 @@ function StorePicker({ partnerArea }: { partnerArea: boolean }) {
   return (
     <>
       <span className="text-muted">Store</span>
-      <select value={storeId ?? ""} onChange={(e) => setStoreId(e.target.value || null)} className="h-9 rounded-lg border border-border bg-surface px-2">
+      <select value={storeId ?? ""} onChange={(e) => setStoreId(e.target.value || null)} className="h-9 rounded-lg border border-line bg-card px-2">
         <option value="">{isAdmin(profile) ? "All stores" : "All my locations"}</option>
         {locations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select>
@@ -380,16 +380,16 @@ function Gate({ children }: { children: React.ReactNode }) {
   const badges: Record<string, number> = { "/support/approvals": pending.data?.length ?? 0 };
   return (
     <div className="flex min-h-screen">
-      <aside className="hidden w-56 shrink-0 flex-col bg-primary-dark text-ivory md:flex">
-        <div className="px-5 py-5 text-lg font-extrabold tracking-wide"><Image src="/logo-mark.png" alt="" width={32} height={32} className="mr-2 inline-block h-8 w-8 align-middle" />RationMart {area === "partner" ? "Partner" : area === "support" ? "Support" : area === "books" ? "Books" : "Admin"}{extension.on && extensionName ? <span className="ml-2 rounded bg-accent px-1.5 py-0.5 align-middle text-xs font-bold text-ink">{extensionName}</span> : null}</div>
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto bg-primary-dark text-on-primary md:flex">
+        <div className="px-5 py-5 text-lg font-black tracking-wide"><Image src="/logo-mark.png" alt="" width={32} height={32} className="mr-2 inline-block h-8 w-8 align-middle" />RationMart {area === "partner" ? "Partner" : area === "support" ? "Support" : area === "books" ? "Books" : "Admin"}{extension.on && extensionName ? <span className="ml-2 rounded-tag bg-gold px-1.5 py-0.5 align-middle text-xs font-extrabold text-on-gold">{extensionName}</span> : null}</div>
         <nav className="flex-1 space-y-0.5 px-3">
           {nav.map((g) => (
             <div key={g.title ?? "main"} className={g.title ? "pt-4" : ""}>
-              {g.title ? <p className="px-3 pb-1 text-xs font-semibold uppercase tracking-widest text-ivory/50">{g.title}</p> : null}
+              {g.title ? <p className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-gold-on-green">{g.title}</p> : null}
               {g.items.map(([href, label]) => (
-                <Link key={href} href={href} className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm ${pathname === href ? "bg-white/15 font-semibold" : "hover:bg-white/10"}`}>
+                <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={`flex items-center justify-between rounded-btn px-3 py-2 text-sm ${pathname === href ? "bg-white/15 font-bold shadow-[inset_3px_0_0_var(--gold)]" : "text-on-primary-muted hover:bg-white/10 hover:text-on-primary"}`}>
                   {label}
-                  {badges[href] ? <span className="rounded-full bg-accent px-1.5 text-xs font-bold text-ink">{badges[href]}</span> : null}
+                  {badges[href] ? <span className="rounded-full bg-gold px-1.5 text-xs font-extrabold text-on-gold">{badges[href]}</span> : null}
                 </Link>
               ))}
             </div>
@@ -397,19 +397,19 @@ function Gate({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="border-t border-white/10 p-3 text-xs">
           <p className="truncate font-medium">{profile?.full_name ?? profile?.phone}</p>
-          <p className="text-ivory/60">{profile?.role}</p>
-          <button type="button" onClick={() => logOut()} className="mt-2 text-accent hover:underline">Log out</button>
+          <p className="text-on-primary-muted">{profile?.role}</p>
+          <button type="button" onClick={() => logOut()} className="mt-2 cursor-pointer font-semibold text-gold-on-green hover:underline">Log out</button>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-2">
+        <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-3 border-b border-line bg-card px-4 py-2">
           <nav className="no-scrollbar flex gap-1 overflow-x-auto md:hidden">
-            {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded px-2 py-1 text-xs ${pathname === href ? "bg-primary text-white" : "text-muted"}`}>{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>)}
+            {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${pathname === href ? "bg-primary text-on-primary" : "text-muted hover:bg-sunken"}`}>{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>)}
           </nav>
           {adminUser ? (
             <label className="flex shrink-0 items-center gap-2 text-sm">
               <span className="text-muted">View as</span>
-              <select value={adminView} onChange={(e) => void switchView(e.target.value as ViewAs)} className="h-9 rounded-lg border border-accent bg-accent-tint px-2 font-semibold">
+              <select value={adminView} onChange={(e) => void switchView(e.target.value as ViewAs)} className="h-9 rounded-lg border border-gold bg-cream px-2 font-semibold">
                 {(Object.keys(VIEW_AS_LABEL) as ViewAs[]).map((v) => <option key={v} value={v}>{VIEW_AS_LABEL[v]}</option>)}
               </select>
             </label>
@@ -443,19 +443,19 @@ function Gate({ children }: { children: React.ReactNode }) {
           {area !== "support" && area !== "books" && !(adminUser && area === "partner") ? <div className="ml-auto flex items-center gap-2 text-sm"><StorePicker partnerArea={area === "partner" || (adminUser && inPartnerArea)} /></div> : null}
           {hiddenInSupport ? (
             <div className="ml-auto flex items-center gap-2 text-xs">
-              <span className="rounded-full bg-surface-muted px-2 py-0.5 font-semibold text-muted" title="Agents and the desk see you as offline; no tickets are handed to you">Offline (hidden)</span>
+              <span className="rounded-full bg-sunken px-2 py-0.5 font-semibold text-muted" title="Agents and the desk see you as offline; no tickets are handed to you">Offline (hidden)</span>
             </div>
           ) : null}
           {agent && load.data ? (
             <div className="ml-auto flex items-center gap-2 text-xs">
-              <span className="rounded-full bg-success-tint px-2 py-0.5 font-semibold text-success">Online</span>
+              <span className="rounded-full bg-mint px-2 py-0.5 font-semibold text-mint-ink">Online</span>
               {load.data.handles_customer ? <span>Customer {load.data.customer_open}/{load.data.customer_limit}</span> : null}
               {load.data.handles_store ? <span>Store {load.data.store_open}/{load.data.store_limit}</span> : null}
             </div>
           ) : null}
         </header>
         {adminUser && area === "partner" ? (
-          <p className="border-b border-accent bg-accent-tint px-4 py-1.5 text-xs">
+          <p className="border-b border-gold bg-cream px-4 py-1.5 text-xs">
             You are working in this shop with admin rights: everything its owner can do except adding its people (the shop&apos;s owner adds staff), and the shop settings only RATION may change. Switch shops with <b>Shop</b> above.
           </p>
         ) : null}
