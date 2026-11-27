@@ -4,7 +4,7 @@ import { PACKED_BY_LABEL, missingLegalDetails, type PackedBy } from "@ration/api
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { admin, describeError, qk, usp } from "@/lib/api";
@@ -207,7 +207,11 @@ export default function ProductsPage() {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const categories = useQuery({ queryKey: qk.categories, queryFn: admin.categories.list });
-  const [editing, setEditing] = useState<Partial<ProductRow> | null>(null);
+  const [chosen, setChosen] = useState<Partial<ProductRow> | null>(null);
+  // Products > To review opens a product here (?edit=<product id>), until the form is closed.
+  const [linked, setLinked] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("edit")));
+  const editing = chosen ?? (linked ? products.data?.find((x) => x.id === linked) ?? null : null);
+  const setEditing = (p: Partial<ProductRow> | null) => { setChosen(p); setLinked(null); };
   const [filter, setFilter] = useState("");
   // A warning list, not a block: packed items whose legal details are not complete yet.
   const [noDetails, setNoDetails] = useState(false);
@@ -215,12 +219,6 @@ export default function ProductsPage() {
   const brands = useQuery({ queryKey: ["admin-brands"], queryFn: listBrands });
   const brandOf = (p: ProductRow) => brands.data?.find((b) => b.id === p.brand_id) ?? null;
   const missing = (p: ProductRow) => missingLegalDetails(p, brandOf(p));
-  // Products > To review opens a product here (?edit=<product id>).
-  useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("edit");
-    const p = id ? products.data?.find((x) => x.id === id) : undefined;
-    if (p) setEditing(p);
-  }, [products.data]);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
