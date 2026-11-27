@@ -174,12 +174,11 @@ test("functions.env: the hook secret, SMS and push settings; optional keys only 
     SEND_SMS_HOOK_SECRET: secrets.smsHookSecret,
     SMS_SENDING: "off",
     MSG91_AUTH_KEY: "",
-    MSG91_OTP_TEMPLATE_ID: "",
     PUSH_PROVIDER: "expo",
     EXPO_ACCESS_TOKEN: "",
     RATION_SYSTEM: "unit",
   });
-  const S = { MSG91_AUTH_KEY: "m", MSG91_OTP_TEMPLATE_ID: "t", RAZORPAY_KEY_ID: "rzp_test_1", RAZORPAY_KEY_SECRET: "s", GEMINI_API_KEY: "g", LOCAL_AI: "on", DATA_GOV_IN_API_KEY: "dg" };
+  const S = { MSG91_AUTH_KEY: "m", RAZORPAY_KEY_ID: "rzp_test_1", RAZORPAY_KEY_SECRET: "s", GEMINI_API_KEY: "g", LOCAL_AI: "on", DATA_GOV_IN_API_KEY: "dg" };
   const full = functionsEnv({ profile: p, settings: S, secrets, features: features(S) });
   assert.equal(full.SMS_SENDING, "on");
   assert.equal(full.RAZORPAY_KEY_ID, "rzp_test_1");

@@ -49,7 +49,7 @@ export default function NewTicketPage() {
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setError(null); log.mutate(); }}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Customer's mobile number" inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="10-digit number on their RATION account" autoFocus />
-            <Field label={`Order number${book?.item_issue ? "" : " (optional)"}`} value={f.order} onChange={(e) => setF({ ...f, order: e.target.value.toUpperCase() })} placeholder="e.g. RT26-0100234" />
+            <Field label={`Order number${book?.item_issue ? "" : " (optional)"}`} value={f.order} onChange={(e) => setF({ ...f, order: e.target.value.toUpperCase() })} placeholder="e.g. RT26482910365571" />
             <Select label="Category" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
               <option value="">Choose…</option>
               {(playbooks.data ?? []).filter((p) => p.kind === "customer").map((p) => <option key={p.category} value={p.category}>{p.title}</option>)}

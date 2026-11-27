@@ -77,8 +77,8 @@ Deno.test("ask your data: a figure not in the reports is flagged, with the names
 Deno.test("ask your data: reports without people's names are sent as they are", async () => {
   const ai = new Fake({ reports: [{ name: "sales", from: null, to: null, days: null }] }, () => ({ answer: "12 orders.", figures: [{ label: "Orders", value: "12", report: "sales" }], reports_used: ["sales"], caveats: null }));
   const sales = { stores: [{ code: "RC01", name: "RATION Central", orders: 12, delivered: 10, cancelled: 2, sales: 456000, avg_order: 38000 }], totals: { orders: 12, delivered: 10, cancelled: 2, sales: 456000, avg_order: 38000 } };
-  const out = await askData({ call: db({ ai_admin_sales: sales }).call, providers: [ai], skipped: [], body: { question: "orders this week at RC01, order RT26-0100045?" }, today: () => "2026-11-01" });
+  const out = await askData({ call: db({ ai_admin_sales: sales }).call, providers: [ai], skipped: [], body: { question: "orders this week at RC01, order RT26482910100045?" }, today: () => "2026-11-01" });
   assertStringIncludes(ai.seen[1].text, `"rows":[["RC01",12,10,2,"Rs 4,560","Rs 380"]]`);
-  assertStringIncludes(ai.seen[1].text, "<question>\norders this week at RC01, order RT26-0100045?\n</question>");
+  assertStringIncludes(ai.seen[1].text, "<question>\norders this week at RC01, order RT26482910100045?\n</question>");
   assertEquals((out.output as Json).answer, "12 orders.");
 });

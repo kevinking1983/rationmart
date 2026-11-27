@@ -201,7 +201,7 @@ const variants = (scorer, gold, c) => {
       v("paid by card", (a) => void (a.slots.collected_via = "card"));
       v("cash", (a) => void (a.slots.collected_via = "cash"));
       v("upi on reached", (a) => void ((a.intent = "reached"), (a.slots.collected_via = "upi")));
-      v("order number lower", (a) => void (a.slots.order_number = " rt26-0100231 "));
+      v("order number lower", (a) => void (a.slots.order_number = " rt26482910100231 "));
       v("order number redacted", (a) => void (a.slots.order_number = "RT[number]"));
     }
   }

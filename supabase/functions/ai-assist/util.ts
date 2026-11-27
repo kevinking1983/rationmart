@@ -4,34 +4,36 @@ export type Json = Record<string, unknown>;
 
 /**
  * RATION's own document numbers, as said or typed (any case, spaces or hyphens between the parts),
- * each with its canonical form. They are not personal data and features need them (track an order,
- * draft a reply to a ticket, read a slip for a purchase order), so redact keeps them. Order matters:
- * the first pattern that matches wins, and a number once found is not looked at again.
- * public.ai_redact (the database's copy, migration 0056) uses the same patterns in the same order.
+ * each with its canonical form: letters and digits only (migration 0111). They are not personal
+ * data and features need them (track an order, draft a reply to a ticket, read a slip for a purchase
+ * order), so redact keeps them. Order matters: the first pattern that matches wins, and a number
+ * once found is not looked at again. public.ai_redact (the database's copy, migration 0111) uses the
+ * same patterns in the same order.
  */
 const pad = (n: string, width: number) => n.padStart(width, "0");
+const digits = (s: string) => s.replace(/[^0-9]/g, "");
 const SEP = "[ -]";
 const NOT_AFTER = "(?<![A-Za-z0-9])";
 export const DOCUMENT_NUMBERS: { kind: string; re: RegExp; canonical: (m: string[]) => string }[] = [
-  // Influx IDs (migration 0052): IN-<location code>-<YYMM>-<number, 4 digits or more>.
-  { kind: "influx", re: new RegExp(`${NOT_AFTER}IN-([A-Za-z0-9]{2,10})-([0-9]{4})-([0-9]{4,7})(?![0-9])`, "i"), canonical: (m) => `IN-${m[1].toUpperCase()}-${m[2]}-${m[3]}` },
-  // ... said with spaces: "in rc 01 2611 12".
+  // Influx IDs (stock arrivals, 0052): IN, the location code (letters, then up to 3 digits), YYMM and
+  // the number, 4 digits or more: INRC0126110012, also "IN-RC01-2611-0012" or "in rc 01 2611 12".
   {
     kind: "influx",
-    re: new RegExp(`${NOT_AFTER}IN${SEP}+([A-Za-z]{1,8})${SEP}?([0-9]{1,3})${SEP}+([0-9]{2}(?:0[1-9]|1[0-2]))${SEP}+([0-9]{1,6})(?![0-9])`, "i"),
-    canonical: (m) => `IN-${m[1].toUpperCase()}${m[2]}-${m[3]}-${m[4].length < 4 ? pad(m[4], 4) : m[4]}`,
+    re: new RegExp(`${NOT_AFTER}IN${SEP}*([A-Za-z]{1,8})${SEP}?([0-9]{0,3})${SEP}*([23][0-9](?:0[1-9]|1[0-2]))${SEP}*([0-9]{1,7})(?![0-9])`, "i"),
+    canonical: (m) => `IN${m[1].toUpperCase()}${m[2]}${m[3]}${pad(m[4], 4)}`,
   },
-  // Tickets, invoices and credit notes (core.next_document_number): RTT26-0000012, RTI26-…, RTC26-….
-  { kind: "ticket", re: new RegExp(`${NOT_AFTER}RT([TIC])${SEP}*([0-9]{2})${SEP}*([0-9]{1,7})(?![0-9])`, "i"), canonical: (m) => `RT${m[1].toUpperCase()}${m[2]}-${pad(m[3], 7)}` },
-  // Orders since migration 0090 (a secret rule of the hidden count): RT26-482910365571, also said in fours.
-  { kind: "order", re: new RegExp(`${NOT_AFTER}RT${SEP}*([0-9]{2})${SEP}*([0-9]{4})${SEP}?([0-9]{4})${SEP}?([0-9]{4})(?![0-9])`, "i"), canonical: (m) => `RT${m[1]}-${m[2]}${m[3]}${m[4]}` },
-  // Orders per brand and financial year before 0090: RT26-0100001.
-  { kind: "order", re: new RegExp(`${NOT_AFTER}RT${SEP}*([0-9]{2})${SEP}+([0-9]{6,7})(?![0-9])`, "i"), canonical: (m) => `RT${m[1]}-${pad(m[2], 7)}` },
-  { kind: "order", re: new RegExp(`${NOT_AFTER}RT${SEP}*([0-9]{2})([0-9]{7})(?![0-9])`, "i"), canonical: (m) => `RT${m[1]}-${m[2]}` },
-  // Orders numbered before migration 0012: RT100231.
-  { kind: "order", re: new RegExp(`${NOT_AFTER}RT${SEP}*([0-9]{6,7})(?![0-9])`, "i"), canonical: (m) => `RT${m[1]}` },
-  // Purchase orders (migration 0037): PO<YYMM>-<5 digits>.
-  { kind: "po", re: new RegExp(`${NOT_AFTER}PO${SEP}*([0-9]{2}(?:0[1-9]|1[0-2]))${SEP}*([0-9]{1,5})(?![0-9])`, "i"), canonical: (m) => `PO${m[1]}-${pad(m[2], 5)}` },
+  // Tickets, invoices and credit notes (core.next_document_number): RTT260000012, RTI26…, RTC26…;
+  // all 9 digits grouped any way, or the year and a short number ("rtt 26 12").
+  { kind: "ticket", re: new RegExp(`${NOT_AFTER}RT([TIC])((?:${SEP}*[0-9]){9})(?![0-9])`, "i"), canonical: (m) => `RT${m[1].toUpperCase()}${digits(m[2])}` },
+  { kind: "ticket", re: new RegExp(`${NOT_AFTER}RT([TIC])${SEP}*([0-9]{2})${SEP}*([0-9]{1,7})(?![0-9])`, "i"), canonical: (m) => `RT${m[1].toUpperCase()}${m[2]}${pad(m[3], 7)}` },
+  // Orders (0090): RT, the year and 12 digits, RT26482910365571, grouped any way ("rt 26 4829 1036 5571").
+  { kind: "order", re: new RegExp(`${NOT_AFTER}RT((?:${SEP}*[0-9]){14})(?![0-9])`, "i"), canonical: (m) => `RT${digits(m[1])}` },
+  // Purchase orders (0037): PO, YYMM and 5 digits, PO261100012 ("po 2611 12").
+  {
+    kind: "po",
+    re: new RegExp(`${NOT_AFTER}PO${SEP}*([0-9]{2})${SEP}?(0[1-9]|1[0-2])${SEP}*([0-9]{1,5})(?![0-9])`, "i"),
+    canonical: (m) => `PO${m[1]}${m[2]}${pad(m[3], 5)}`,
+  },
 ];
 
 /**
@@ -46,7 +48,7 @@ const locationPattern = (code: string): RegExp | null =>
 const PRIVATE_USE = /[-]/g;
 const MAX_KEPT = 200;
 
-/** The canonical form of one document number said on its own ("rtt 26 12" -> "RTT26-0000012"), or null. */
+/** The canonical form of one document number said on its own ("rtt 26 12" -> "RTT260000012"), or null. */
 export const documentNumber = (text: string | null | undefined): string | null => {
   const t = String(text ?? "").trim();
   for (const d of DOCUMENT_NUMBERS) {
@@ -60,7 +62,7 @@ export const documentNumber = (text: string | null | undefined): string | null =
  * Personal data never goes to a model: e-mail addresses, phone numbers (any run of ten or more
  * digits, spaces and hyphens, with or without +91 or 0) and six-digit PIN codes are replaced.
  * RATION's own order, ticket, invoice, purchase order and Influx numbers are kept, written in their
- * canonical form ("rt 26 0100001" -> "RT26-0100001"), and so are the location codes given
+ * canonical form ("rt 26 4829 1036 5571" -> "RT26482910365571"), and so are the location codes given
  * (`locations`, "rc 01" -> "RC01"). Each number found is set aside before the personal-data rules
  * run and put back after, so those rules never cut one up.
  */

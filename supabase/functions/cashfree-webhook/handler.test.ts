@@ -18,7 +18,7 @@ const fakeStore = () => {
       events.add(id);
       return Promise.resolve();
     },
-    orderFor: (cf) => Promise.resolve(cf === "RT100001_abc" ? ORDER : null),
+    orderFor: (cf) => Promise.resolve(cf === "RT26517300100001_abc" ? ORDER : null),
     rpc: (fn, args) => {
       calls.push({ fn, args });
       return state.failRpc ? Promise.reject(new Error("confirm failed")) : Promise.resolve();
@@ -31,7 +31,7 @@ const paymentSuccess = (paymentId = 5114910001) => JSON.stringify({
   type: "PAYMENT_SUCCESS_WEBHOOK",
   event_time: "2026-11-11T10:00:00+05:30",
   data: {
-    order: { order_id: "RT100001_abc", order_amount: 245.5, order_tags: { ration_order_id: ORDER } },
+    order: { order_id: "RT26517300100001_abc", order_amount: 245.5, order_tags: { ration_order_id: ORDER } },
     payment: { cf_payment_id: paymentId, payment_status: "SUCCESS", payment_amount: 245.5, payment_group: "upi" },
   },
 });
@@ -71,7 +71,7 @@ Deno.test("wallet + UPI (0089): the payment is the online part only, recorded as
   const raw = JSON.stringify({
     type: "PAYMENT_SUCCESS_WEBHOOK",
     data: {
-      order: { order_id: "RT100001_abc", order_amount: 205, order_tags: { ration_order_id: ORDER } },
+      order: { order_id: "RT26517300100001_abc", order_amount: 205, order_tags: { ration_order_id: ORDER } },
       payment: { cf_payment_id: 5114910002, payment_status: "SUCCESS", payment_amount: 205, payment_group: "credit_card" },
     },
   });
@@ -86,7 +86,7 @@ Deno.test("wallet + UPI: a failed online part changes nothing here; the wallet p
   const { store, calls } = fakeStore();
   const raw = JSON.stringify({
     type: "PAYMENT_FAILED_WEBHOOK",
-    data: { order: { order_id: "RT100001_abc", order_amount: 205 }, payment: { cf_payment_id: 5114910003, payment_status: "FAILED", payment_amount: 205 } },
+    data: { order: { order_id: "RT26517300100001_abc", order_amount: 205 }, payment: { cf_payment_id: 5114910003, payment_status: "FAILED", payment_amount: 205 } },
   });
   assertEquals((await handleCashfreeWebhook(store, SECRET, await signed(raw))).status, 200);
   assertEquals(calls.length, 0);
@@ -120,7 +120,7 @@ Deno.test("when the event cannot be recorded after handling, Cashfree retries (h
 
 Deno.test("failed and dropped payments change nothing: the same Cashfree order can still be paid", async () => {
   const { store, calls, events } = fakeStore();
-  const raw = JSON.stringify({ type: "PAYMENT_FAILED_WEBHOOK", data: { order: { order_id: "RT100001_abc" }, payment: { cf_payment_id: 9, payment_status: "FAILED" } } });
+  const raw = JSON.stringify({ type: "PAYMENT_FAILED_WEBHOOK", data: { order: { order_id: "RT26517300100001_abc" }, payment: { cf_payment_id: 9, payment_status: "FAILED" } } });
   assertEquals((await handleCashfreeWebhook(store, SECRET, await signed(raw))).status, 200);
   assertEquals(calls.length, 0);
   assertEquals(events.has("PAYMENT_FAILED_WEBHOOK:9:FAILED"), true);
@@ -128,7 +128,7 @@ Deno.test("failed and dropped payments change nothing: the same Cashfree order c
 
 Deno.test("an order found by its Cashfree id when the tags are missing", async () => {
   const { store, calls } = fakeStore();
-  const raw = JSON.stringify({ type: "PAYMENT_SUCCESS_WEBHOOK", data: { order: { order_id: "RT100001_abc" }, payment: { cf_payment_id: 7, payment_status: "SUCCESS", payment_amount: 10 } } });
+  const raw = JSON.stringify({ type: "PAYMENT_SUCCESS_WEBHOOK", data: { order: { order_id: "RT26517300100001_abc" }, payment: { cf_payment_id: 7, payment_status: "SUCCESS", payment_amount: 10 } } });
   await handleCashfreeWebhook(store, SECRET, await signed(raw));
   assertEquals(calls[0].args.p_order_id, ORDER);
   assertEquals(calls[0].args.p_amount, 1000);
@@ -137,7 +137,7 @@ Deno.test("an order found by its Cashfree id when the tags are missing", async (
 Deno.test("refunds: done or cancelled are recorded against our refund id; pending waits", async () => {
   const { store, calls } = fakeStore();
   const refund = (status: string) =>
-    JSON.stringify({ type: "REFUND_STATUS_WEBHOOK", data: { refund: { cf_refund_id: 77, refund_id: ORDER, order_id: "RT100001_abc", refund_status: status, refund_amount: 80 } } });
+    JSON.stringify({ type: "REFUND_STATUS_WEBHOOK", data: { refund: { cf_refund_id: 77, refund_id: ORDER, order_id: "RT26517300100001_abc", refund_status: status, refund_amount: 80 } } });
   await handleCashfreeWebhook(store, SECRET, await signed(refund("PENDING")));
   assertEquals(calls.length, 0);
   await handleCashfreeWebhook(store, SECRET, await signed(refund("SUCCESS")));

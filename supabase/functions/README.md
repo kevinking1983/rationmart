@@ -20,7 +20,7 @@ Secrets (set with `supabase secrets set`): `CASHFREE_APP_ID`, `CASHFREE_SECRET_K
 website, for Cashfree's return page and the app's payment page), `CASHFREE_NOTIFY_URL` (optional: this project's
 `cashfree-webhook` address, sent with each order), `PAYMENT_PROVIDER` (optional: `cashfree` or `razorpay`; without it
 Cashfree when its keys are set), `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`,
-`MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `SEND_SMS_HOOK_SECRET`, and for `ai-assist` (all optional):
+`MSG91_AUTH_KEY` (optional `MSG91_SMS_URL`), `SEND_SMS_HOOK_SECRET`, and for `ai-assist` (all optional):
 `OLLAMA_URL`, `OLLAMA_IMAGES`, `GEMINI_API_KEY`, `GEMINI_PRICES`, `ANTHROPIC_API_KEY`.
 
 Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order pay-dues payment-options add-person remove-person ai-assist`

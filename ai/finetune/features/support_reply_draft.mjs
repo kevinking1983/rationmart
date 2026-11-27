@@ -10,6 +10,7 @@
  * Tickets in English and Hindi or Telugu in Latin letters: production sends tickets in Telugu or Hindi
  * script to Gemini or Claude, never to the local model (index.ts), so eval.ts skips them for it too.
  */
+import { orderNumber as makeOrderNumber, ticketNumber } from "../lib/numbers.mjs";
 import { catalogueMatches, EVAL_CASES, frame, hasIndicScript, jsonbOrder, PLAYBOOKS, prompts, redact, words } from "../lib/production.mjs";
 import { LEXICON } from "../lib/words.mjs";
 
@@ -279,7 +280,7 @@ export default {
     const status = category === "payment" ? r.pick(["cancelled", "delivered"]) : category === "refund_status" ? r.pick(["refunded", "cancelled", "delivered"]) : "delivered";
     const fees = b2b ? 0 : r.pick([0, 0, 2500, 3000, 1500]);
     const total = lines.reduce((n, l) => n + l.quantity * l.unit_price_paise, 0) + fees;
-    const orderNumber = `RT1${String(r.int(0, 99999)).padStart(5, "0")}`;
+    const orderNumber = makeOrderNumber(r);
 
     // What the customer wrote (and sometimes the agent's question and the answer).
     const itemWord = word(r, subject, lang);
@@ -297,7 +298,7 @@ export default {
     }
     const prefKey = r.chance(0.7) ? "wallet" : "original";
     const ctx = jsonbOrder({
-      ticket_number: `RTT26-${String(r.int(1, 99999)).padStart(7, "0")}`,
+      ticket_number: ticketNumber(r),
       category,
       status: msgs.length > 1 ? "waiting_customer" : r.pick(["new", "new", "open"]),
       refund_preference: prefKey,

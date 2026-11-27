@@ -39,10 +39,12 @@ begin
     raise exception 'the rule does not undo at the top of the range';
   end if;
   v_n := core.order_display_number(v_brand, 203, 1, now());
-  if v_n !~ '^RT[0-9]{2}-[0-9]{12}$' then raise exception 'shown number shape: %', v_n; end if;
+  if v_n !~ '^RT[0-9]{14}$' then raise exception 'shown number shape: %', v_n; end if;
   select * into r from core.order_number_decode(v_n);
   if r.order_count <> 203 or r.order_decimal <> 1 then raise exception 'decoded % as %.%', v_n, r.order_count, r.order_decimal; end if;
-  if exists (select 1 from core.order_number_decode('RT26-0100001')) then raise exception 'an old number decoded'; end if;
+  if exists (select 1 from core.order_number_decode('RT260100001')) or exists (select 1 from core.order_number_decode(substr(v_n, 1, 4) || '-' || substr(v_n, 5))) then
+    raise exception 'a number in another shape decoded';
+  end if;
   begin
     perform core.order_display_number(v_brand, 1, 1000, now());
     raise exception 'a decimal above 999 was taken';
@@ -65,7 +67,7 @@ begin
      or (select order_count || '.' || order_decimal from core.order_counts where order_id = v_b) <> (v_count + 2) || '.0' then
     raise exception 'real orders did not take the next counts';
   end if;
-  if (select order_number from public.orders where id = v_a) !~ '^RT[0-9]{2}-[0-9]{12}$' then raise exception 'new order number shape'; end if;
+  if (select order_number from public.orders where id = v_a) !~ '^RT[0-9]{14}$' then raise exception 'new order number shape'; end if;
   if (select order_number from public.orders where id = v_a) = core.order_display_number(v_brand, v_count + 1, 0, now()) is not true then
     raise exception 'the shown number is not the rule''s';
   end if;
@@ -149,13 +151,13 @@ begin
 
   -- F. Decimal Influx IDs.
   insert into public.stock_movements (store_id, product_id, kind, quantity, quantity_after, influx_id, created_at)
-  values (v_rc, (select id from public.products where not is_basin limit 1), 'intake', 1, 1, 'IN-RC01-' || to_char(now() at time zone 'Asia/Kolkata', 'YYMM') || '-99777', now());
+  values (v_rc, (select id from public.products where not is_basin limit 1), 'intake', 1, 1, 'INRC01' || to_char(now() at time zone 'Asia/Kolkata', 'YYMM') || '99777', now());
   v_n := core.fitted_influx_id(v_rc, now());
-  if v_n <> 'IN-RC01-' || to_char(now() at time zone 'Asia/Kolkata', 'YYMM') || '-99777.001' then raise exception 'fitted Influx ID: %', v_n; end if;
+  if v_n <> 'INRC01' || to_char(now() at time zone 'Asia/Kolkata', 'YYMM') || '99777D001' then raise exception 'fitted Influx ID: %', v_n; end if;
   insert into public.stock_movements (store_id, product_id, kind, quantity, quantity_after, influx_id, made_by_push, created_at)
   values (v_rc, (select id from public.products where not is_basin limit 1), 'intake', 1, 2, v_n, 1, now() - interval '20 hours');
-  if core.fitted_influx_id(v_rc, now()) not like '%-99777.002' then raise exception 'the next fitted Influx ID: %', core.fitted_influx_id(v_rc, now()); end if;
-  if core.fitted_influx_id(v_rc, now() - interval '30 days') !~ '-0000\.001$|\.00[0-9]$' then raise exception 'fitted Influx ID with no delivery before'; end if;
+  if core.fitted_influx_id(v_rc, now()) not like '%99777D002' then raise exception 'the next fitted Influx ID: %', core.fitted_influx_id(v_rc, now()); end if;
+  if core.fitted_influx_id(v_rc, now() - interval '30 days') !~ '0000D001$|D00[0-9]$' then raise exception 'fitted Influx ID with no delivery before'; end if;
   if exists (select 1 from public.inventory where listed_by_push is not null) or exists (select 1 from public.products where listed_by_push is not null) then
     raise exception 'markers are not empty';
   end if;
@@ -163,8 +165,8 @@ begin
   -- G. Redaction.
   v_n := (select order_number from public.orders where id = v_a);
   if public.ai_redact('where is ' || v_n || ' call 9848022338') <> 'where is ' || v_n || ' call [number]' then raise exception 'redaction cut up %', v_n; end if;
-  if public.ai_redact('rt 26 4829 1036 5571 please') <> 'RT26-482910365571 please' then raise exception 'a spoken new number'; end if;
-  if public.ai_redact('where is RT26-0100001') <> 'where is RT26-0100001' then raise exception 'an old number'; end if;
+  if public.ai_redact('rt 26 4829 1036 5571 please') <> 'RT26482910365571 please' then raise exception 'a spoken new number'; end if;
+  if public.ai_redact('where is RT26-482910365571') <> 'where is RT26482910365571' then raise exception 'a number typed with a hyphen'; end if;
   if public.ai_redact('call 98480 22338') <> 'call [number]' then raise exception 'phones are still redacted'; end if;
 end $$;
 rollback;

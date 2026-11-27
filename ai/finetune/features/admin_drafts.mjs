@@ -15,6 +15,7 @@
  * that check plus: one English draft, the product or supplier named, the offer's percentage given
  * (score.py "admin_draft").
  */
+import { poNumber } from "../lib/numbers.mjs";
 import { adminRead, LOCATIONS, productFor, readFunctions, runAdmin, someToday, SUPPLIERS, supplierRecord } from "../lib/admin_world.mjs";
 import { fail, figures, prompts } from "../lib/production.mjs";
 import { byEn } from "../lib/words.mjs";
@@ -221,7 +222,7 @@ const scenario = (r, split, today) => {
     const rec = supplierRecord(r, today);
     if (t.key === "late") rec.late_90d = Math.max(2, rec.late_90d);
     if (t.key === "claims") (rec.claims_open = Math.max(1, rec.claims_open)), (rec.claims_open_amount = Math.max(50000, rec.claims_open_amount));
-    if (t.key === "pending" && !rec.open_orders.length) rec.open_orders = [{ purchase_order_id: "00000000-0000-4000-8000-000000000042", po_number: `PO${today.slice(2, 4)}${today.slice(5, 7)}-${String(r.int(1, 400)).padStart(5, "0")}`, status: "sent", expected_at: today, overdue: false, lines: r.int(1, 9) }];
+    if (t.key === "pending" && !rec.open_orders.length) rec.open_orders = [{ purchase_order_id: "00000000-0000-4000-8000-000000000042", po_number: poNumber(r, `${today.slice(2, 4)}${today.slice(5, 7)}`, 400), status: "sent", expected_at: today, overdue: false, lines: r.int(1, 9) }];
     sc.supplierRecord = rec;
   }
   return { said, read: adminRead("draft", topic, slots), sc };

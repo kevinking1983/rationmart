@@ -108,7 +108,8 @@ const RIDER_RULES: [RiderCommand, string[]][] = [
 ];
 const CASH = ["cash", "nakad", "naqad", "nagadu", "in cash", "नकद", "कैश", "క్యాష్", "నగదు"];
 const UPI = ["upi", "qr", "gpay", "google pay", "phonepe", "phone pe", "paytm", "online", "यूपीआई", "యూపీఐ"];
-const ORDER_NUMBER = /\b(RT\d{2}-\d{12}|RT\d{2}-\d{7}|RT\d{6,7})\b/i;
+// An order number as RATION writes it, letters and digits only (RT26482910365571, migration 0111).
+const ORDER_NUMBER = /\b(RT\d{14})\b/i;
 
 /** How the customer paid, when said ("mark delivered, cash"), else null. */
 export const collectedVia = (said: string): "cash" | "upi" | null => {
@@ -146,6 +147,6 @@ export const cleanRiderRead = (raw: unknown): RiderRead => {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const s = (r.slots && typeof r.slots === "object" ? r.slots : {}) as Record<string, unknown>;
   const intent = oneOf(r.intent, RIDER_COMMANDS) ?? "unknown";
-  const number = short(s.order_number, 30)?.toUpperCase().replace(/[^A-Z0-9-]/g, "") || null;
+  const number = short(s.order_number, 30)?.toUpperCase().replace(/[^A-Z0-9]/g, "") || null;
   return { intent, slots: { collected_via: intent === "delivered" ? oneOf(s.collected_via, ["cash", "upi"] as const) : null, order_number: number }, unclear: unclearOf(r.unclear) };
 };

@@ -69,12 +69,12 @@ Deno.test("the schema: one intent enum, every slot required (nullable), the add_
 
 Deno.test("slots are cleaned: known values, sensible numbers, short texts; anything else is null", () => {
   const s = cleanSlots({
-    cart_action: "explode", order_ref: null, order_number: " rt-100231 ", dish: "  dal tadka ", servings: 400, amount_rupees: 1999.6, period: "year",
+    cart_action: "explode", order_ref: null, order_number: " rt-26-4829-1036-5571 ", dish: "  dal tadka ", servings: 400, amount_rupees: 1999.6, period: "year",
     people: 4, problem: "wrong_item", rating: 9, coupon_code: "welcome 50", address_hint: "office", payment_method: "upi", substitution: "remove",
     help_topic: "returns", language: "ta",
   });
   assertEquals(s, {
-    ...EMPTY_SLOTS, order_ref: "number", order_number: "RT-100231", dish: "dal tadka", amount_rupees: 2000, people: 4, problem: "wrong_item",
+    ...EMPTY_SLOTS, order_ref: "number", order_number: "RT26482910365571", dish: "dal tadka", amount_rupees: 2000, people: 4, problem: "wrong_item",
     coupon_code: "WELCOME50", address_hint: "office", substitution: "remove", help_topic: "returns", language: "ta",
   });
   assertEquals(cleanSlots(null), EMPTY_SLOTS);
@@ -112,23 +112,23 @@ Deno.test("no AI: fixed phrases choose common intents (English and Latin-letter 
 });
 
 Deno.test("voice order: an order question is classified only; nothing about the customer is read or sent", async () => {
-  const ai = new FakeProvider("gemini", said("track_order", [], { order_number: "RT100231" }));
+  const ai = new FakeProvider("gemini", said("track_order", [], { order_number: "RT26517300100231" }));
   const db = fakeDb();
-  const out = await voiceOrder({ call: db.call, providers: [ai], skipped: [], body: { store_id: STORE, text: "where is order RT100231? call me on 98480 22338", lang: "en" } });
-  assertEquals(out.output, { intent: "other", kind: "track_order", slots: { ...EMPTY_SLOTS, order_ref: "number", order_number: "RT100231" }, search: null, lines: [], unclear: [] });
+  const out = await voiceOrder({ call: db.call, providers: [ai], skipped: [], body: { store_id: STORE, text: "where is order RT26517300100231? call me on 98480 22338", lang: "en" } });
+  assertEquals(out.output, { intent: "other", kind: "track_order", slots: { ...EMPTY_SLOTS, order_ref: "number", order_number: "RT26517300100231" }, search: null, lines: [], unclear: [] });
   assertEquals(db.calls.length, 0, "the server reads no orders: the app does, with the customer's session");
-  assertEquals(out.inputSummary, { characters: 44, lines: 0, language: "en", intent: "track_order" });
+  assertEquals(out.inputSummary, { characters: 52, lines: 0, language: "en", intent: "track_order" });
   // The prompt: the system text and the customer's words (phone removed), nothing else.
   assertEquals(Object.keys(ai.seen[0]).sort(), ["system", "text"]);
-  assertEquals(ai.seen[0].text, "<said>\nwhere is order RT100231? call me on [number]\n</said>");
+  assertEquals(ai.seen[0].text, "<said>\nwhere is order RT26517300100231? call me on [number]\n</said>");
 });
 
 Deno.test("voice order: order numbers reach the AI as RATION writes them; phone numbers do not", async () => {
   for (const [text, sent, intent, slots] of [
-    ["where is my order rt 26 0100045", "where is my order RT26-0100045", "track_order", { order_number: "RT26-0100045" }],
-    ["rate order RT 100231 four stars, my number is 98480 22338", "rate order RT100231 four stars, my number is [number]", "rate_order", { order_number: "RT100231", rating: 4 }],
-    ["RT 26 0100052 lo paalu raaledu", "RT26-0100052 lo paalu raaledu", "report_problem", { order_number: "RT26-0100052", problem: "missing" }],
-    ["order rt26 0100031 kab aayega", "order RT26-0100031 kab aayega", "track_order", { order_number: "RT26-0100031" }],
+    ["where is my order rt 26 4829 1010 0045", "where is my order RT26482910100045", "track_order", { order_number: "RT26482910100045" }],
+    ["rate order RT 2651 7300 1002 31 four stars, my number is 98480 22338", "rate order RT26517300100231 four stars, my number is [number]", "rate_order", { order_number: "RT26517300100231", rating: 4 }],
+    ["RT 26 4829 1010 0052 lo paalu raaledu", "RT26482910100052 lo paalu raaledu", "report_problem", { order_number: "RT26482910100052", problem: "missing" }],
+    ["order rt26 4829 1010 0031 kab aayega", "order RT26482910100031 kab aayega", "track_order", { order_number: "RT26482910100031" }],
   ] as const) {
     const ai = new FakeProvider("gemini", said(intent, [], slots));
     const out = await voiceOrder({ call: fakeDb().call, providers: [ai], skipped: [], body: { store_id: STORE, text, lang: "en" } });
@@ -137,23 +137,23 @@ Deno.test("voice order: order numbers reach the AI as RATION writes them; phone 
     assertEquals((out.output.slots as Json).order_ref, "number", text);
   }
   // However the AI writes the number, the app gets RATION's form (it finds the order among the customer's own).
-  const ai = new FakeProvider("gemini", said("track_order", [], { order_number: "rt 26 0100031" }));
-  const loose = await voiceOrder({ call: fakeDb().call, providers: [ai], skipped: [], body: { store_id: STORE, text: "where is RT26-0100031", lang: "en" } });
-  assertEquals((loose.output.slots as Json).order_number, "RT26-0100031");
+  const ai = new FakeProvider("gemini", said("track_order", [], { order_number: "rt 26 4829 1010 0031" }));
+  const loose = await voiceOrder({ call: fakeDb().call, providers: [ai], skipped: [], body: { store_id: STORE, text: "where is RT26482910100031", lang: "en" } });
+  assertEquals((loose.output.slots as Json).order_number, "RT26482910100031");
   const odd = await voiceOrder({ call: fakeDb().call, providers: [new FakeProvider("gemini", said("track_order", [], { order_number: "12345" }))], skipped: [], body: { store_id: STORE, text: "order 12345", lang: "en" } });
   assertEquals((odd.output.slots as Json).order_number, "12345", "a number RATION does not write is passed on as cleaned");
 });
 
 Deno.test("no AI: an order number said is read by the fixed rules too", () => {
   const r = (text: string) => ruleRead(text);
-  assertEquals([r("where is RT26-0100045").intent, r("where is RT26-0100045").slots.order_number, r("where is RT26-0100045").slots.order_ref], ["track_order", "RT26-0100045", "number"]);
-  assertEquals([r("RT100231 kab aayega").intent, r("RT100231 kab aayega").slots.order_number], ["track_order", "RT100231"]);
-  assertEquals([r("RT26-0100052 milk missing").intent, r("RT26-0100052 milk missing").slots.order_number, r("RT26-0100052 milk missing").slots.problem], ["report_problem", "RT26-0100052", "missing"]);
-  assertEquals([r("repeat my last order RT100100").intent, r("repeat my last order RT100100").slots.order_ref], ["reorder", "number"]);
-  assertEquals([r("cancel RT26-0100045").intent, r("cancel RT26-0100045").slots.order_number], ["cancel_order", "RT26-0100045"]);
+  assertEquals([r("where is RT26482910100045").intent, r("where is RT26482910100045").slots.order_number, r("where is RT26482910100045").slots.order_ref], ["track_order", "RT26482910100045", "number"]);
+  assertEquals([r("RT26517300100231 kab aayega").intent, r("RT26517300100231 kab aayega").slots.order_number], ["track_order", "RT26517300100231"]);
+  assertEquals([r("RT26482910100052 milk missing").intent, r("RT26482910100052 milk missing").slots.order_number, r("RT26482910100052 milk missing").slots.problem], ["report_problem", "RT26482910100052", "missing"]);
+  assertEquals([r("repeat my last order RT26517300100100").intent, r("repeat my last order RT26517300100100").slots.order_ref], ["reorder", "number"]);
+  assertEquals([r("cancel RT26482910100045").intent, r("cancel RT26482910100045").slots.order_number], ["cancel_order", "RT26482910100045"]);
   // A ticket or purchase order number is not an order number; no number, no slot.
   assertEquals(r("where is my order").slots.order_number, null);
-  assertEquals(r("track RTT26-0000012").slots.order_number, null);
+  assertEquals(r("track RTT260000012").slots.order_number, null);
 });
 
 Deno.test("voice order: product questions read more options, with the price per kg or litre; cheaper puts the best price first", async () => {

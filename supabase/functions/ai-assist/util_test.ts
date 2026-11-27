@@ -26,57 +26,51 @@ Deno.test("personal details are removed", () => {
   ]) assertEquals(redact(said), sent, said);
 });
 
-Deno.test("RATION's own numbers are kept, written as RATION writes them", () => {
+Deno.test("RATION's own numbers are kept, written as RATION writes them (letters and digits only)", () => {
   for (const [said, sent] of [
-    // Tickets (and invoices, credit notes) per brand and financial year.
-    ["draft a reply for RTT26-0000012", "draft a reply for RTT26-0000012"],
-    ["ticket rtt26-0000012", "ticket RTT26-0000012"],
-    ["ticket rtt 26 0000012", "ticket RTT26-0000012"],
-    ["ticket RTT 26 12 ka reply", "ticket RTT26-0000012 ka reply"],
-    ["RTT260000012 ki reply", "RTT26-0000012 ki reply"],
-    ["invoice RTI26-0000004 and credit note rtc 26 9", "invoice RTI26-0000004 and credit note RTC26-0000009"],
-    // Orders: per financial year (what a push renumbers to), and from before migration 0012.
-    ["where is RT26-0100001", "where is RT26-0100001"],
-    ["where is rt26-0100001", "where is RT26-0100001"],
-    ["where is rt 26 0100001", "where is RT26-0100001"],
-    ["where is RT-26-0100001", "where is RT26-0100001"],
-    ["where is RT260100001", "where is RT26-0100001"],
-    ["where is RT26 100001", "where is RT26-0100001"],
-    ["where is RT100231", "where is RT100231"],
-    ["where is RT 100231", "where is RT100231"],
-    // Orders since migration 0090: twelve digits (a secret rule of the hidden count), also said in fours.
-    ["where is RT26-482910365571", "where is RT26-482910365571"],
-    ["where is rt 26 4829 1036 5571 call 9848022338", "where is RT26-482910365571 call [number]"],
-    ["where is rt100231?", "where is RT100231?"],
-    ["#RT26-0100001 · late", "#RT26-0100001 · late"],
-    // Purchase orders.
-    ["slip for PO2611-00012", "slip for PO2611-00012"],
-    ["slip for po2611-00012", "slip for PO2611-00012"],
-    ["slip for PO 2611 00012", "slip for PO2611-00012"],
-    ["slip for po 2611 12", "slip for PO2611-00012"],
-    ["slip for PO261100012", "slip for PO2611-00012"],
-    // Influx IDs.
-    ["batch IN-RC01-2611-0001 lost", "batch IN-RC01-2611-0001 lost"],
-    ["batch in-rc01-2611-0001", "batch IN-RC01-2611-0001"],
-    ["batch in rc 01 2611 12", "batch IN-RC01-2611-0012"],
-    ["batch IN-TESTGD01-2611-12345", "batch IN-TESTGD01-2611-12345"],
+    // Tickets (and invoices, credit notes) per brand and financial year: RTT260000012.
+    ["draft a reply for RTT260000012", "draft a reply for RTT260000012"],
+    ["draft a reply for RTT26-0000012", "draft a reply for RTT260000012"],
+    ["ticket rtt26-0000012", "ticket RTT260000012"],
+    ["ticket rtt 26 0000012", "ticket RTT260000012"],
+    ["ticket RTT 26 12 ka reply", "ticket RTT260000012 ka reply"],
+    ["ticket rtt 2600 00012", "ticket RTT260000012"],
+    ["invoice RTI26-0000004 and credit note rtc 26 9", "invoice RTI260000004 and credit note RTC260000009"],
+    // Orders: RT, the year and 12 digits, grouped any way.
+    ["where is RT26482910365571", "where is RT26482910365571"],
+    ["where is RT26-482910365571", "where is RT26482910365571"],
+    ["where is rt 26 4829 1036 5571 call 9848022338", "where is RT26482910365571 call [number]"],
+    ["where is RT 2648 2910 3655 71?", "where is RT26482910365571?"],
+    ["where is rt-26-4829-1036-5571", "where is RT26482910365571"],
+    ["#RT26482910365571 · late", "#RT26482910365571 · late"],
+    // Purchase orders: PO, YYMM and 5 digits.
+    ["slip for PO261100012", "slip for PO261100012"],
+    ["slip for PO2611-00012", "slip for PO261100012"],
+    ["slip for po 2611 12", "slip for PO261100012"],
+    ["slip for PO 26 11 00012", "slip for PO261100012"],
+    // Stock arrivals (Influx IDs): IN, the location code, YYMM and the number.
+    ["batch INRC0126110001 lost", "batch INRC0126110001 lost"],
+    ["batch IN-RC01-2611-0001 lost", "batch INRC0126110001 lost"],
+    ["batch in rc 01 2611 12", "batch INRC0126110012"],
+    ["batch IN-TESTGD01-2611-12345", "batch INTESTGD01261112345"],
     // A store code with digits stays as it is.
     ["sales at RC01 and RT01 today", "sales at RC01 and RT01 today"],
   ]) assertEquals(redact(said), sent, said);
 });
 
 Deno.test("numbers kept next to personal data that is removed", () => {
-  assertEquals(redact("RT26-0100001 call 9848022338"), "RT26-0100001 call [number]");
-  assertEquals(redact("rt 26 0100001, 98480 22338, a@b.in, 500081"), "RT26-0100001, [number], [email], [pin]");
-  assertEquals(redact("RTT26-0000012 9848022338 PO2611-00012"), "RTT26-0000012 [number] PO2611-00012");
-  assertEquals(redact("ఆర్డర్ RT26-0100045 రాలేదు, ఫోన్ 9848022338"), "ఆర్డర్ RT26-0100045 రాలేదు, ఫోన్ [number]");
-  assertEquals(redact("my number is 98480 22338 and order RT 100231"), "my number is [number] and order RT100231");
-  // A phone number said after RT is not an order number.
+  assertEquals(redact("RT26482910365571 call 9848022338"), "RT26482910365571 call [number]");
+  assertEquals(redact("rt 26 4829 1036 5571, 98480 22338, a@b.in, 500081"), "RT26482910365571, [number], [email], [pin]");
+  assertEquals(redact("RTT260000012 9848022338 PO261100012"), "RTT260000012 [number] PO261100012");
+  assertEquals(redact("ఆర్డర్ RT26482910365571 రాలేదు, ఫోన్ 9848022338"), "ఆర్డర్ RT26482910365571 రాలేదు, ఫోన్ [number]");
+  assertEquals(redact("my number is 98480 22338 and order RT 26 4829 1036 5571"), "my number is [number] and order RT26482910365571");
+  // A phone number said after RT is not an order number, and neither is a short number.
   assertEquals(redact("RT 9848022338"), "RT [number]");
+  assertEquals(redact("where is RT 100231"), "where is RT [pin]");
   // Two numbers side by side are both kept.
-  assertEquals(redact("RT100231RT100232"), "RT100231RT100232");
+  assertEquals(redact("RT26482910365571RTT260000012"), "RT26482910365571RTT260000012");
   // Characters redact uses for itself cannot be smuggled in.
-  assertEquals(redact("a\uE000b RT100231"), "ab RT100231");
+  assertEquals(redact("a\uE000b RT26482910365571"), "ab RT26482910365571");
 });
 
 Deno.test("location codes given are kept and written as RATION writes them", () => {
@@ -90,12 +84,14 @@ Deno.test("location codes given are kept and written as RATION writes them", () 
 });
 
 Deno.test("one document number on its own, in RATION's form", () => {
-  assertEquals(documentNumber("rtt 26 12"), "RTT26-0000012");
-  assertEquals(documentNumber("RTT260000012"), "RTT26-0000012");
-  assertEquals(documentNumber(" rt26 0100231 "), "RT26-0100231");
-  assertEquals(documentNumber("RT100231"), "RT100231");
-  assertEquals(documentNumber("po 2611 20"), "PO2611-00020");
-  assertEquals(documentNumber("order RT100231"), null);
+  assertEquals(documentNumber("rtt 26 12"), "RTT260000012");
+  assertEquals(documentNumber("RTT26-0000012"), "RTT260000012");
+  assertEquals(documentNumber(" rt26 4829 1036 5571 "), "RT26482910365571");
+  assertEquals(documentNumber("RT26482910365571"), "RT26482910365571");
+  assertEquals(documentNumber("po 2611 20"), "PO261100020");
+  assertEquals(documentNumber("in-rc01-2611-0012"), "INRC0126110012");
+  assertEquals(documentNumber("order RT26482910365571"), null);
+  assertEquals(documentNumber("RT100231"), null);
   assertEquals(documentNumber("RTNUMBER"), null);
   assertEquals(documentNumber(null), null);
 });

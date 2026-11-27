@@ -303,7 +303,7 @@ begin
     v_company jsonb := public.company_details();
   begin
     select * into v_o from public.orders order by created_at desc limit 1;
-    if v_o.order_number !~ ('^RT' || v_fy || '-[0-9]{12}$') then raise exception 'unexpected order number %', v_o.order_number; end if;
+    if v_o.order_number !~ ('^RT' || v_fy || '[0-9]{12}$') then raise exception 'unexpected order number %', v_o.order_number; end if;
     if v_o.brand_id is distinct from public.default_brand_id()
        or v_o.legal_entity_id is distinct from (select id from core.legal_entities where code = 'ZRP') then
       raise exception 'order not stamped with brand and legal entity';
@@ -316,8 +316,8 @@ begin
       select * into v_line from public.order_items limit 1;
     end if;
     if v_line.taxable_value + v_line.tax_amount <> v_line.line_total then raise exception 'tax snapshot does not add up'; end if;
-    if core.next_document_number(public.default_brand_id(), 'invoice', '2027-03-31 23:00+05:30') <> 'RTI26-0000001'
-       or core.next_document_number(public.default_brand_id(), 'invoice', '2027-04-01 00:30+05:30') <> 'RTI27-0000001' then
+    if core.next_document_number(public.default_brand_id(), 'invoice', '2027-03-31 23:00+05:30') <> 'RTI260000001'
+       or core.next_document_number(public.default_brand_id(), 'invoice', '2027-04-01 00:30+05:30') <> 'RTI270000001' then
       raise exception 'invoice numbers should restart each financial year';
     end if;
     if v_company->>'legal_name' <> 'Z Rainbow Pride Private Limited' or v_company->>'brand' <> 'RATION' then raise exception 'company details wrong: %', v_company; end if;
@@ -667,7 +667,7 @@ begin
     exception when others then
       if sqlerrm not like 'TICKET_ALREADY_OPEN%' then raise; end if;
     end;
-    if (select ticket_number from public.support_tickets where id = v_t) !~ '^RTT[0-9]{2}-0000001$' then raise exception 'unexpected ticket number'; end if;
+    if (select ticket_number from public.support_tickets where id = v_t) !~ '^RTT[0-9]{2}0000001$' then raise exception 'unexpected ticket number'; end if;
     -- customers cannot act as agents
     begin
       perform public.support_refund(v_t, 100, 'wallet');

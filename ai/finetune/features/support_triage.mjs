@@ -9,6 +9,7 @@
  * Only English and Hindi or Telugu in Latin letters: production sends tickets in Telugu or Hindi
  * script to Gemini or Claude, never to the local model (support.ts), and eval.ts skips them for it.
  */
+import { ticketNumber } from "../lib/numbers.mjs";
 import { EVAL_CASES, frame, hasIndicScript, jsonbOrder, prompts, redact, SUPPORT_CATEGORIES } from "../lib/production.mjs";
 import { ITEMS, productFor, SAY, word } from "./support_reply_draft.mjs";
 
@@ -123,7 +124,7 @@ export default {
     const msgs = [{ from: "customer", text: redact(text) }];
     if (r.chance(0.2)) msgs.push({ from: "customer", text: r.pick(FOLLOW[lang]) });
     const ctx = jsonbOrder({
-      ticket_number: `RTT26-${pad(r.int(1, 99999), 7)}`,
+      ticket_number: ticketNumber(r),
       kind,
       source,
       category: current,

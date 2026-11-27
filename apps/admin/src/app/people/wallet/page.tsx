@@ -66,7 +66,7 @@ export default function WalletCreditPage() {
         <Card title="Credit">
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); credit.mutate(); }}>
             <Field label={`Amount (₹, at most ₹${rupees(who.settings.max_credit)})`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
-            <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Goodwill for ticket T-1234, delivery 2 hours late" />
+            <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Goodwill for ticket RTT260001234, delivery 2 hours late" />
             <Button type="submit" loading={credit.isPending}>Credit the wallet</Button>
           </form>
           {credit.error ? <p className="mt-2 text-sm text-danger">{describeControlError(credit.error)}</p> : done ? <p className="mt-2 text-sm text-success">{done}</p> : null}

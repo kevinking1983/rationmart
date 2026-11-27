@@ -226,7 +226,8 @@ export const features = (S) => {
   // AI providers (all optional): the local model through Ollama on this computer, Google Gemini, Claude.
   const ollamaUrl = S.OLLAMA_URL || (S.LOCAL_AI === "on" ? "http://host.docker.internal:11434" : "");
   return {
-    smsOn: !!(S.MSG91_AUTH_KEY && S.MSG91_OTP_TEMPLATE_ID),
+    // SMS (0111): the key here; the texts, their DLT template IDs and the sender ID are in Console > Settings > SMS messages.
+    smsOn: !!S.MSG91_AUTH_KEY,
     // Online payments: Cashfree, with Razorpay as a switchable backup (PAYMENT_PROVIDER). The server
     // tells the website and the apps whether to offer them (payment-options).
     cashfree: !!(S.CASHFREE_APP_ID && S.CASHFREE_SECRET_KEY),

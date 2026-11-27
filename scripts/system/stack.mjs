@@ -179,7 +179,6 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f, urls 
   SEND_SMS_HOOK_SECRET: secrets.smsHookSecret,
   SMS_SENDING: f.smsOn ? "on" : "off",
   MSG91_AUTH_KEY: S.MSG91_AUTH_KEY ?? "",
-  MSG91_OTP_TEMPLATE_ID: S.MSG91_OTP_TEMPLATE_ID ?? "",
   PUSH_PROVIDER: "expo",
   EXPO_ACCESS_TOKEN: S.EXPO_ACCESS_TOKEN ?? "",
   ...(f.ollamaUrl ? { OLLAMA_URL: f.ollamaUrl, OLLAMA_IMAGES: S.OLLAMA_IMAGES === "on" ? "on" : "off" } : {}),

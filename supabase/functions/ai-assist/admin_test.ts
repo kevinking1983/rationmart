@@ -156,18 +156,18 @@ Deno.test("no AI: fixed phrases in English, Hindi-English and Telugu-English", (
   assertEquals(r("aaj ka brief do"), ["summarise", "daily_brief"]);
   assertEquals(r("kitne orders aaye kal"), ["ask_data", "orders"]);
   assertEquals(r("ivala sales entha"), ["ask_data", "sales"]);
-  assertEquals(r("rider for RT100231"), ["recommend", "rider_for_order"]);
-  assertEquals(adminRuleRead("rider for RT100231").slots.order_number, "RT100231");
+  assertEquals(r("rider for RT26517300100231"), ["recommend", "rider_for_order"]);
+  assertEquals(adminRuleRead("rider for RT26517300100231").slots.order_number, "RT26517300100231");
   // RATION's numbers, as redact writes them: each in its own slot; a location is not read out of one.
-  const rider = adminRuleRead("rider for RT26-0100231 at GD01");
-  assertEquals([rider.slots.order_number, rider.slots.location], ["RT26-0100231", "GD01"]);
-  assertEquals(adminRuleRead("assign a rider to RT26-0100231").slots.location, null);
-  assertEquals(adminRuleRead("reply to RTT26-0000012").slots.ticket_number, "RTT26-0000012");
-  assertEquals(adminRuleRead("reply to RTT26-0000012").slots.order_number, null);
-  assertEquals(adminRuleRead("reply to RTT26-0000012").slots.location, null);
-  assertEquals(adminRuleRead("slip for PO2611-00012").slots.po_number, "PO2611-00012");
-  assertEquals(adminRuleRead("slip for PO2611-00012").slots.location, null);
-  assertEquals(adminRuleRead("why was IN-RC01-2611-0001 short").slots.location, null);
+  const rider = adminRuleRead("rider for RT26482910100231 at GD01");
+  assertEquals([rider.slots.order_number, rider.slots.location], ["RT26482910100231", "GD01"]);
+  assertEquals(adminRuleRead("assign a rider to RT26482910100231").slots.location, null);
+  assertEquals(adminRuleRead("reply to RTT260000012").slots.ticket_number, "RTT260000012");
+  assertEquals(adminRuleRead("reply to RTT260000012").slots.order_number, null);
+  assertEquals(adminRuleRead("reply to RTT260000012").slots.location, null);
+  assertEquals(adminRuleRead("slip for PO261100012").slots.po_number, "PO261100012");
+  assertEquals(adminRuleRead("slip for PO261100012").slots.location, null);
+  assertEquals(adminRuleRead("why was INRC0126110001 short").slots.location, null);
   assertEquals(r("what can you do"), ["help", null]);
   assertEquals(r("play a song"), ["unknown", null]);
 });
@@ -301,14 +301,14 @@ Deno.test("explain: the register mismatch from the stock lines; asks which item 
   const explainData = {
     product: { product_id: "p-dal", name: "Toor Dal", item_code: "GK02-0001", unit_label: "1 kg" }, store: { code: "RC01" }, from: "2026-10-03", to: TODAY,
     net: { opening: 0, inward: 134, outward: 62, closing: 72, held: 75, matches: false }, held_now: 75, lines_total: 72,
-    first_break: { at: "2026-10-20T10:00:00Z", kind: "sale", quantity: -1, recorded_after: 52, lines_add_up_to: 49, reference: "RT26-0100006" },
+    first_break: { at: "2026-10-20T10:00:00Z", kind: "sale", quantity: -1, recorded_after: 52, lines_add_up_to: 49, reference: "RT26482910100006" },
     by_kind: [{ kind: "sale", lines: 10, quantity: -12 }], lines: [],
   };
   const { output, db } = await run({ text: "RC01 lo toor dal register enduku match avvatledu", classify: read("explain", "register_mismatch", { location: "RC01", product: "toor dal" }),
                                      data: { ai_admin_register_explain: explainData }, answers: [[ADMIN_SUMMARY_SCHEMA, new Error("down")]] });
   assertEquals(db.calls[1].args, { p_store_id: RC.id, p_product: "toor dal", p_from: "2026-10-03", p_to: TODAY });
   assertStringIncludes(output.reply, "All its stock lines add up to 72, but the stock held is 75");
-  assertStringIncludes(output.reply, "The first line that does not follow is the sale line of 2026-10-20 10:00 (RT26-0100006): it records 52 after it, while the lines before it add up to 49.");
+  assertStringIncludes(output.reply, "The first line that does not follow is the sale line of 2026-10-20 10:00 (RT26482910100006): it records 52 after it, while the lines before it add up to 49.");
   const many = await run({ classify: read("explain", "register_mismatch", { location: "RC01", product: "dal" }),
                            data: { ai_admin_register_explain: { product: null, candidates: [{ name: "Toor Dal", item_code: "A", unit_label: "1 kg" }, { name: "Moong Dal", item_code: "B", unit_label: "1 kg" }] } } });
   assertEquals([many.output.kind, many.output.tables[0].rows.length], ["unknown", 2]);
@@ -355,7 +355,8 @@ Deno.test("summarise: themes are grouped by the AI and counted by RATION; no pho
     answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")], [ADMIN_THEMES_SCHEMA, { themes: [{ theme: "Items missing", items: [1, 3, 3, 99] }, { theme: "Late", items: [2] }], summary: "Mostly missing items, some late orders." }]] });
   assertEquals(output.tables[0], { title: "Themes (grouped by AI, counted by RATION)", columns: ["Theme", "Texts"], rows: [["Items missing", 2], ["Late", 1]] });
   assertStringIncludes(output.reply, "Mostly missing items");
-  assert(!/\d{10}/.test(ai.prompts()));
+  // No phone number: RATION's own numbers (the prompt's examples, RT26482910365571) are the only long digit runs.
+  assert(!/\d{10}/.test(ai.prompts().replace(/\b(?:RT[TIC]?|PO|IN[A-Z]+)\d+\b/g, "")));
   const ratings = await run({ text: "customer reviews ka summary", classify: read("summarise", "review_themes"),
     data: { ai_admin_ratings: { ratings: 3, average: 3.67, low: 1, by_rating: [], stores: [], notes: [{ n: 1, rating: 1, text: "Bread was stale" }] } },
     answers: [[ADMIN_SUMMARY_SCHEMA, new Error("x")], [ADMIN_THEMES_SCHEMA, { themes: [{ theme: "Freshness", items: [1] }], summary: "3 complaints about freshness." }]] });
@@ -367,8 +368,8 @@ Deno.test("summarise: themes are grouped by the AI and counted by RATION; no pho
 // draft
 // ---------------------------------------------------------------------------------------------
 Deno.test("draft: a support reply from the ticket (no phone numbers), shown as a draft", async () => {
-  const { output, out, db } = await run({ text: "draft reply for RTT26-0000012", classify: read("draft", "support_reply", { ticket_number: "RTT26-0000012" }),
-    data: { ai_admin_ticket_id: "t-1", ai_ticket_context: { ticket_number: "RTT26-0000012", messages: [{ from: "customer", text: "Milk missing" }] } },
+  const { output, out, db } = await run({ text: "draft reply for RTT260000012", classify: read("draft", "support_reply", { ticket_number: "RTT260000012" }),
+    data: { ai_admin_ticket_id: "t-1", ai_ticket_context: { ticket_number: "RTT260000012", messages: [{ from: "customer", text: "Milk missing" }] } },
     answers: [[SUPPORT_SCHEMA, { reply: "Sorry about the milk. We will refund it.", language: "en", suggested_remedy: "refund", remedy_reason: "Billed, not packed", check_before_sending: ["Packer's photo"] }]] });
   assertEquals(db.calls.map((c) => c.fn), ["ai_admin_context", "ai_admin_ticket_id", "ai_ticket_context"]);
   assertEquals(output.kind, "drafts");
@@ -377,26 +378,26 @@ Deno.test("draft: a support reply from the ticket (no phone numbers), shown as a
 });
 
 Deno.test("ticket, purchase order and order numbers reach the AI and the read functions; phone numbers do not", async () => {
-  // A ticket said with spaces, and the AI writing it without its hyphen.
+  // A ticket said with spaces.
   const ticket = await run({ text: "draft a reply to ticket rtt 26 12, call me on 98480 22338", classify: read("draft", "support_reply", { ticket_number: "RTT260000012" }),
-    data: { ai_admin_ticket_id: "t-1", ai_ticket_context: { ticket_number: "RTT26-0000012", messages: [{ from: "customer", text: "Milk missing" }] } },
+    data: { ai_admin_ticket_id: "t-1", ai_ticket_context: { ticket_number: "RTT260000012", messages: [{ from: "customer", text: "Milk missing" }] } },
     answers: [[SUPPORT_SCHEMA, { reply: "Sorry about the milk.", language: "en", suggested_remedy: "none", remedy_reason: "", check_before_sending: [] }]] });
-  assertEquals(ticket.ai.seen[0].input.text, "<request>\ndraft a reply to ticket RTT26-0000012, call me on [number]\n</request>");
-  assertEquals(ticket.db.calls.find((c) => c.fn === "ai_admin_ticket_id")?.args, { p_ticket_number: "RTT26-0000012" });
-  assertEquals([ticket.output.kind, ticket.output.slots.ticket_number, ticket.output.title], ["drafts", "RTT26-0000012", "Reply to RTT26-0000012"]);
+  assertEquals(ticket.ai.seen[0].input.text, "<request>\ndraft a reply to ticket RTT260000012, call me on [number]\n</request>");
+  assertEquals(ticket.db.calls.find((c) => c.fn === "ai_admin_ticket_id")?.args, { p_ticket_number: "RTT260000012" });
+  assertEquals([ticket.output.kind, ticket.output.slots.ticket_number, ticket.output.title], ["drafts", "RTT260000012", "Reply to RTT260000012"]);
   // A purchase order said with spaces, with a slip's photo.
-  const slip = await run({ text: "slip for po 2611 12", body: { image: PHOTO, document: "delivery_slip" }, classify: read("read_document", "delivery_slip", { po_number: "PO2611-00012" }),
+  const slip = await run({ text: "slip for po 2611 12", body: { image: PHOTO, document: "delivery_slip" }, classify: read("read_document", "delivery_slip", { po_number: "PO261100012" }),
     data: { ai_admin_po_context: PO }, answers: [[SLIP_SCHEMA, { po_number: null, slip_number: null, slip_date: null, notes: null, lines: [] }]] });
-  assertEquals(slip.ai.seen[0].input.text, "<request>\nslip for PO2611-00012\n</request>");
-  assertEquals(slip.db.calls.find((c) => c.fn === "ai_admin_po_context")?.args, { p_po_number: "PO2611-00012" });
-  assertEquals(recOf(slip.output).po_number, "PO2611-00012");
+  assertEquals(slip.ai.seen[0].input.text, "<request>\nslip for PO261100012\n</request>");
+  assertEquals(slip.db.calls.find((c) => c.fn === "ai_admin_po_context")?.args, { p_po_number: "PO261100012" });
+  assertEquals(recOf(slip.output).po_number, "PO261100012");
   // An order said with spaces, for a rider; the staff member's location said in small letters.
-  const options = { order: { order_id: "o1", order_number: "RT26-0100231", store_code: "RC01", status: "ready", has_rider: false, auto_assign: false },
+  const options = { order: { order_id: "o1", order_number: "RT26482910100231", store_code: "RC01", status: "ready", has_rider: false, auto_assign: false },
     riders: [{ rider_id: "r1", name: "Ravi Kumar", distance_m: 900, active_orders: 0, delivered_today: 4, failed_30d: 0, declined: false }] };
-  const order = await run({ who: STAFF, text: "rt 26 0100231 ki rider evaru, rc 01 lo", classify: read("recommend", "rider_for_order", { order_number: "rt26 0100231", location: "RC01" }),
+  const order = await run({ who: STAFF, text: "rt 26 4829 1010 0231 ki rider evaru, rc 01 lo", classify: read("recommend", "rider_for_order", { order_number: "rt26 4829 1010 0231", location: "RC01" }),
     data: { ai_admin_rider_options: options } });
-  assertEquals(order.ai.seen[0].input.text, "<request>\nRT26-0100231 ki rider evaru, RC01 lo\n</request>");
-  assertEquals(order.db.calls.find((c) => c.fn === "ai_admin_rider_options")?.args, { p_order_number: "RT26-0100231" });
+  assertEquals(order.ai.seen[0].input.text, "<request>\nRT26482910100231 ki rider evaru, RC01 lo\n</request>");
+  assertEquals(order.db.calls.find((c) => c.fn === "ai_admin_rider_options")?.args, { p_order_number: "RT26482910100231" });
   assertEquals(recOf(order.output).rider_name, "Ravi Kumar");
   assert(!order.ai.prompts().includes("Ravi"));
   // Only the person's own location codes are written as codes ("gd 01" is not staff's).
@@ -442,8 +443,8 @@ Deno.test("draft: product description in English without prices; no names in oth
 
 Deno.test("draft: a supplier message from the supplier's record, without contact details", async () => {
   const { output, ai } = await run({ text: "message to Test Dairy about late deliveries", classify: read("draft", "supplier_message", { supplier: "Test Dairy", details: "late deliveries" }),
-    data: { ai_admin_supplier_facts: [{ supplier_id: "s1", name: "Test Dairy", phone: "9848012345", contact_name: "Ramesh Babu", lead_time_days: 1, open_orders: [{ po_number: "PO2611-00001", status: "sent" }], late_90d: 3, claims_open: 0, claims_open_amount: 0, products: [] }] },
-    answers: [[ADMIN_DRAFT_SCHEMA, { drafts: [{ label: "WhatsApp", language: "en", text: "Hello Test Dairy, 3 of your deliveries were late. Please confirm PO2611-00001." }], check_before_using: [] }]] });
+    data: { ai_admin_supplier_facts: [{ supplier_id: "s1", name: "Test Dairy", phone: "9848012345", contact_name: "Ramesh Babu", lead_time_days: 1, open_orders: [{ po_number: "PO261100001", status: "sent" }], late_90d: 3, claims_open: 0, claims_open_amount: 0, products: [] }] },
+    answers: [[ADMIN_DRAFT_SCHEMA, { drafts: [{ label: "WhatsApp", language: "en", text: "Hello Test Dairy, 3 of your deliveries were late. Please confirm PO261100001." }], check_before_using: [] }]] });
   assertEquals(output.notes, []);
   assertStringIncludes(ai.prompts(), "late_deliveries_90d");
   assert(!ai.prompts().includes("9848012345") && !ai.prompts().includes("Ramesh"), "no contact details in the prompt");
@@ -539,11 +540,11 @@ Deno.test("recommend which tickets first, duplicates and staffing, under admin_a
 });
 
 Deno.test("recommend a rider: a suggestion for staff at their own location; riders' names never reach the AI", async () => {
-  const options = { order: { order_id: "o1", order_number: "RT100231", store_code: "RC01", status: "ready", has_rider: false, auto_assign: true },
+  const options = { order: { order_id: "o1", order_number: "RT26517300100231", store_code: "RC01", status: "ready", has_rider: false, auto_assign: true },
     riders: [{ rider_id: "r1", name: "Ravi Kumar", distance_m: 900, active_orders: 1, delivered_today: 4, failed_30d: 0, declined: false },
              { rider_id: "r2", name: "Sita Devi", distance_m: 300, active_orders: 0, delivered_today: 6, failed_30d: 1, declined: false },
              { rider_id: "r3", name: "Declined Rider", distance_m: 10, active_orders: 0, delivered_today: 0, failed_30d: 0, declined: true }] };
-  const { out, output, ai } = await run({ who: STAFF, text: "RT100231 ki rider evaru", classify: read("recommend", "rider_for_order", { order_number: "RT100231" }), data: { ai_admin_rider_options: options } });
+  const { out, output, ai } = await run({ who: STAFF, text: "RT26517300100231 ki rider evaru", classify: read("recommend", "rider_for_order", { order_number: "RT26517300100231" }), data: { ai_admin_rider_options: options } });
   const rec = recOf(output);
   assertEquals([rec.rider_id, rec.rider_name, rec.auto_assign], ["r2", "Sita Devi", true]);
   assertEquals([out.subjectType, out.subjectId, out.keep, out.feature], ["rider_for_order", "o1", true, "admin_assistant"]);
@@ -564,12 +565,12 @@ Deno.test("no AI: fixed phrases still give a suggestion, kept for a person to de
 // read_document
 // ---------------------------------------------------------------------------------------------
 const PHOTO = { media_type: "image/jpeg", data: "aGVsbG8=" };
-const PO = { po_number: "PO2611-00012", status: "sent", purchase_order_id: "po-1",
+const PO = { po_number: "PO261100012", status: "sent", purchase_order_id: "po-1",
              lines: [{ line_id: "l1", name: "Toor Dal", unit: "1 kg", ordered: 24, received_so_far: 0, expected_unit_price_paise: 9000 }] };
 
 Deno.test("read a delivery slip: the purchase order from the slip, lines to receive, under admin_documents", async () => {
   const { out, output, begun, db } = await run({ text: "", body: { image: PHOTO, document: "delivery_slip" }, data: { ai_admin_po_context: PO },
-    answers: [[SLIP_SCHEMA, { po_number: "PO2611-00012", slip_number: "DC-77", slip_date: "2026-10-31", notes: null,
+    answers: [[SLIP_SCHEMA, { po_number: "PO261100012", slip_number: "DC-77", slip_date: "2026-10-31", notes: null,
       lines: [{ line_id: "l1", as_printed: "Toor dal 1kg x 24", quantity: 24, batch_code: "B7", expiry: "2027-04-30", notes: null },
               { line_id: "zzz", as_printed: "Free sample", quantity: 1, batch_code: null, expiry: "soon", notes: null }] }]] });
   assertEquals(begun, ["admin_documents"]);

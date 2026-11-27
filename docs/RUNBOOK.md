@@ -115,9 +115,13 @@ A registration that changes (new GSTIN after a move, renewed FSSAI licence) gets
 
 ## 5. Numbering
 
-Orders are numbered per brand and financial year (April to March): `RT26-0100001` is RATION's
-first order of FY 2026-27. Invoices (`RTI26-0000001`) and credit notes (`RTC26-0000001`) use the
-same series table, `core.document_series`. Do not edit it by hand.
+Every RATION number is letters and digits only, with no hyphens (migration 0111: TRAI's rule rejects
+hyphens in SMS variables). Orders: brand prefix, financial year (April to March) and 12 digits, e.g.
+`RT26482910365571` (migration 0090). Help requests (`RTT260000012`), invoices (`RTI260000012`) and
+credit notes (`RTC260000012`) count per brand and financial year in `core.document_series`; do not
+edit it by hand. Purchase orders: `PO261100001` (PO, YYMM, number). Stock arrivals (Influx IDs):
+`INRC0126110012` (IN, location code, YYMM, number). Searches and the assistants still find a number
+typed with spaces or hyphens ("RT26 4829 1036 5571").
 
 ## 6. Sections, invites and the waitlist
 
@@ -173,10 +177,10 @@ Business Console, **Sections**:
   are not asked to confirm: they may go below what open orders hold (never below 0), and the page
   then says so, so the affected orders can be sorted out.
 - **Influx IDs.** Every delivery of goods (goods received, also from a purchase order) and every
-  opening-stock line gets an ID, `IN-<store code>-<YYMM>-<number>` (e.g. `IN-RC01-2611-0042`,
+  opening-stock line gets an ID, `IN<store code><YYMM><number>` (e.g. `INRC0126110042`,
   counted per location and month). It shows on the line in the stock register, on the delivery's
   batch (Batches and expiry), on the purchase order's deliveries, and on each sale as "taken from
-  IN-…". No other line has one. Each delivery is its own batch, so stock goes out oldest delivery
+  IN…". No other line has one. Each delivery is its own batch, so stock goes out oldest delivery
   first (first to expire first when there is an expiry).
 - **Kinds of stock line.** In: opening stock, goods received, customer return, **returned from failed
   delivery**, **missing from order** (the item never left the store), transfer in, **stock found**,
@@ -572,8 +576,8 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
   ```
 - **Personal details** (phone numbers, e-mail addresses, PIN codes) are removed from text before it
   reaches any model; customer names and addresses are never sent. RATION's own order, ticket, purchase
-  order and Influx numbers are kept (also when said with spaces: "rt 26 0100045" reaches the model as
-  RT26-0100045), and riders' names in a report go to the model as "Rider A", "Rider B" (the names come
+  order and Influx numbers are kept (also when said with spaces: "rt 26 4829 1010 0045" reaches the model as
+  RT26482910100045), and riders' names in a report go to the model as "Rider A", "Rider B" (the names come
   back only on screen).
 - **Setting up the local model on the server PC** (RTX 3060 6 GB, 16 GB RAM; 32 GB recommended
   before real customers):

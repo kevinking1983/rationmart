@@ -243,7 +243,7 @@ const sectionOrders = async (data: AssistData): Promise<Order[]> => {
   return data.section === "b2b" && data.store ? mine.filter((o) => o.store_id === data.store!.id) : mine;
 };
 
-/** An order number without case, spaces or hyphens ("rt26 0100231" and "RT26-0100231" are the same). */
+/** An order number without case, spaces or hyphens ("rt26 4829 1036 5571" and "RT26482910365571" are the same). */
 const plainNumber = (n: string) => n.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 /**

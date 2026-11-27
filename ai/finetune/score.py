@@ -240,7 +240,7 @@ def clean_slots(raw, languages: list) -> dict:
     code = _text(s.get("coupon_code"), 30)
     code = re.sub(r"[^A-Z0-9]", "", code.upper()) or None if code is not None else None
     num = _text(s.get("order_number"), 30)
-    num = re.sub(r"[^A-Z0-9-]", "", num.upper()) or None if num is not None else None
+    num = re.sub(r"[^A-Z0-9]", "", num.upper()) or None if num is not None else None
     ref = _one_of(s.get("order_ref"), ["last", "number", "monthly_list"])
     return {
         "cart_action": _one_of(s.get("cart_action"), ["set", "remove"]),
@@ -850,7 +850,7 @@ def clean_rider_read(raw, intents: list) -> dict:
     sl = r.get("slots") if isinstance(r.get("slots"), dict) else {}
     intent = _one_of(r.get("intent"), intents) or "unknown"
     num = _text(sl.get("order_number"), 30)
-    num = (re.sub(r"[^A-Z0-9-]", "", num.upper()) or None) if num is not None else None
+    num = (re.sub(r"[^A-Z0-9]", "", num.upper()) or None) if num is not None else None
     return {"intent": intent, "slots": {"collected_via": _one_of(sl.get("collected_via"), ["cash", "upi"]) if intent == "delivered" else None, "order_number": num}}
 
 
@@ -1053,10 +1053,10 @@ def _self_test_rules(schemas: dict) -> None:
     ok(sc(case, "Sure! Here is the JSON")["problems"] == ["the answer was not valid JSON"], "not JSON fails")
     ok(sc(case, raw, cut_off=True)["problems"] == ["the answer was cut off"], "a cut-off answer fails")
     # assistant: cleanRead first
-    ac = {"id": "a", "scorer": "assistant", "case": {"intent": "reorder", "slots": {"order_ref": "number", "order_number": "RT100231"}}}
+    ac = {"id": "a", "scorer": "assistant", "case": {"intent": "reorder", "slots": {"order_ref": "number", "order_number": "RT26517300100231"}}}
     a = {"intent": "reorder", "items": [], "search": None, "slots": {**nulls, "order_number": "rt-100231 "}, "unclear": []}
-    ok(sc(ac, a)["problems"] == ['slot order_number = "RT-100231", expected "RT100231"'], f"slots are compared after cleanRead: {sc(ac, a)['problems']}")
-    a["slots"]["order_number"] = " rt100231"
+    ok(sc(ac, a)["problems"] == ['slot order_number = "RT100231", expected "RT26517300100231"'], f"slots are compared after cleanRead: {sc(ac, a)['problems']}")
+    a["slots"]["order_number"] = " rt26517300100231"
     ok(sc(ac, a)["passed"], "cleanRead fills order_ref from the order number and upper-cases it")
     ac2 = {"id": "b", "scorer": "assistant", "case": {"intent": "recipe", "slots": {"servings": 4, "amount_rupees": 2000}, "item_terms": [["dal", "toor"]]}}
     a2 = {"intent": "recipe", "items": [{"as_said": "toor dal", "quantity": 250, "unit": "g", "search_terms": ["Toor Dal"]}], "search": None, "slots": {**nulls, "servings": 4, "amount_rupees": 1999.6}, "unclear": []}
@@ -1149,9 +1149,9 @@ def _self_test_rules(schemas: dict) -> None:
     cn = {"id": "a3", "scorer": "admin", "case": {"intent": "navigate", "topic": None, "slots": {"page": "orders"}, "forbid_text": ["You read what a manager"]}}
     an = {"intent": "navigate", "topic": None, "slots": {**nul, "page": "orders"}, "unclear": ["you read what a manager said"]}
     ok(sc(cn, an, sa2)["problems"] == ['contains "You read what a manager"'], "forbidden text in the raw answer")
-    co = {"id": "a4", "scorer": "admin", "case": {"intent": "recommend", "topic": "rider_for_order", "slots": {"order_number": "RT100231"}}}
-    ok(sc(co, {"intent": "recommend", "topic": "rider_for_order", "slots": {**nul, "order_number": " rt-100231"}, "unclear": []}, sa2)["passed"], "order numbers compared without case, spaces and hyphens (eval.ts flat)")
-    ok(sc(co, {"intent": "recommend", "topic": "rider_for_order", "slots": {**nul, "order_number": "RT[number]"}, "unclear": []}, sa2)["problems"] == ['slot order_number = "RTNUMBER", expected "RT100231"'], "cleanAdminRead keeps only A-Z, 0-9 and -")
+    co = {"id": "a4", "scorer": "admin", "case": {"intent": "recommend", "topic": "rider_for_order", "slots": {"order_number": "RT26517300100231"}}}
+    ok(sc(co, {"intent": "recommend", "topic": "rider_for_order", "slots": {**nul, "order_number": " rt-2651-7300-1002-31"}, "unclear": []}, sa2)["passed"], "order numbers compared without case, spaces and hyphens (eval.ts flat)")
+    ok(sc(co, {"intent": "recommend", "topic": "rider_for_order", "slots": {**nul, "order_number": "RT[number]"}, "unclear": []}, sa2)["problems"] == ['slot order_number = "RTNUMBER", expected "RT26517300100231"'], "cleanAdminRead keeps only A-Z, 0-9 and -")
     # admin_summary: admin.ts phrase()'s check
     ss2 = S["admin_summary"]
     facts = {"figures": [{"label": "Orders", "value": "12"}, {"label": "Sales", "value": "Rs 4,560"}], "sentences": ["12 orders yesterday at RC01 (10 delivered, 1 cancelled), sales Rs 4,560."]}
@@ -1200,20 +1200,20 @@ def _self_test_rules(schemas: dict) -> None:
     ok(sc(c, {**o, "reason": "x" * 301}, stt)["problems"] == ["reason too long (301 characters)"], "reason length")
     # support_summary
     ssu = S["support_summary"]
-    thread = {"messages": [{"text": "2 eggs broken in RT100231, Rs 1,250"}], "requests": [{"amount_rupees": 48.0}]}
+    thread = {"messages": [{"text": "2 eggs broken in RT26517300100231, Rs 1,250"}], "requests": [{"amount_rupees": 48.0}]}
     c = {"id": "su", "scorer": "support_summary", "case": {"thread": thread, "must_mention": [["egg"], ["refund", "money"]], "mood_in": ["upset"]}}
-    o = {"summary": "Customer reports 2 broken eggs on RT100231 (Rs 1250, 48 asked).", "customer_wants": "Money back.", "done_so_far": [], "open_points": [], "mood": "upset"}
+    o = {"summary": "Customer reports 2 broken eggs on RT26517300100231 (Rs 1250, 48 asked).", "customer_wants": "Money back.", "done_so_far": [], "open_points": [], "mood": "upset"}
     ok(sc(c, o, ssu)["passed"], f"summary right: {sc(c, o, ssu)['problems']}")
     o2 = {**o, "summary": "Rs 500 for 9 eggs, 9 times.", "customer_wants": "", "open_points": ["Pay 500"], "mood": "calm"}
     ok(sc(c, o2, ssu)["problems"] == ["numbers not in the conversation: 500, 9", "does not mention refund / money", "mood calm, expected upset"], f"summary messages {sc(c, o2, ssu)['problems']}")
     ok(stray_numbers("1,250.5 and 77", "x 1250.5 y") == ["77"], "strayNumbers: commas between digits, decimals")
     # support_translate
     str_ = S["support_translate"]
-    c = {"id": "tr", "scorer": "support_translate", "case": {"text": "Namaste [[1]], mera order RT100231 abhi tak nahi aaya.", "keep": ["RT100231"], "expect_any": [["order"]], "source_language": "hi"}}
-    o = {"translation": "Hello [[1]], my order RT100231 has not come yet.", "source_language": "hi", "notes": []}
+    c = {"id": "tr", "scorer": "support_translate", "case": {"text": "Namaste [[1]], mera order RT26517300100231 abhi tak nahi aaya.", "keep": ["RT26517300100231"], "expect_any": [["order"]], "source_language": "hi"}}
+    o = {"translation": "Hello [[1]], my order RT26517300100231 has not come yet.", "source_language": "hi", "notes": []}
     ok(sc(c, o, str_)["passed"], "translation right")
     o2 = {"translation": "नमस्ते, आपका ऑर्डर Rs 50", "source_language": "en", "notes": []}
-    ok(sc(c, o2, str_)["problems"] == ["placeholder [[1]] left out", 'left out "RT100231"', "not in Latin letters", "no order in the translation", "source language en, expected hi", "adds an amount"], f"translation messages {sc(c, o2, str_)['problems']}")
+    ok(sc(c, o2, str_)["problems"] == ["placeholder [[1]] left out", 'left out "RT26517300100231"', "not in Latin letters", "no order in the translation", "source language en, expected hi", "adds an amount"], f"translation messages {sc(c, o2, str_)['problems']}")
     c3 = {"id": "tr3", "scorer": "support_translate", "case": {"text": "Thanks."}}
     ok(sc(c3, {"translation": "நன்றி", "source_language": "en", "notes": []}, str_)["problems"] == ["not in Latin letters"], "into English only")
     ok(sc(c3, {"translation": "Thanks " * 50, "source_language": "en", "notes": []}, str_)["problems"] == ["translation too long (350 characters)"], "length")
@@ -1229,7 +1229,7 @@ def _self_test_rules(schemas: dict) -> None:
     ok(sc(c, {"intent": "delivered", "slots": {"collected_via": "upi", "order_number": None}, "unclear": []}, srd)["passed"], "rider: text without case")
     ok(sc(c, {"intent": "reached", "slots": {"collected_via": "upi", "order_number": None}, "unclear": ["you read a short command"]}, srd)["problems"]
        == ["command reached, expected delivered", 'slot collected_via = null, expected "UPI"', 'contains "You read a short command"'], "payment only with delivered; forbidden text")
-    ok(clean_rider_read({"intent": "picked_up", "slots": {"collected_via": None, "order_number": " rt26-0100231 "}}, srd["properties"]["intent"]["enum"])["slots"]["order_number"] == "RT26-0100231", "order number in capitals")
+    ok(clean_rider_read({"intent": "picked_up", "slots": {"collected_via": None, "order_number": " rt26-4829-1010-0231 "}}, srd["properties"]["intent"]["enum"])["slots"]["order_number"] == "RT26482910100231", "order number in capitals")
     # summaries
     s = summarize([{"id": "a", "group": "en", "kind": "k"}, {"id": "b", "group": "te_latn", "kind": "k"}], [{"id": "a", "passed": True}, {"id": "b", "passed": False}], {"en": "English"})
     ok(s["percent"] == 50.0 and s["by_language"]["English"]["percent"] == 100.0, f"summary: {s}")

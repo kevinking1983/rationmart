@@ -23,7 +23,7 @@ const item = (name, extra) => ({
 
 // Order A of supabase/tests/bills.sql, as order_bill answers it.
 const bill = {
-  order_id: "a", order_number: "RT26-0100009", status: "delivered", channel: "ten_min",
+  order_id: "a", order_number: "RT26482910100009", status: "delivered", channel: "ten_min",
   placed_at: "2026-11-15T13:35:00Z", placed_at_ist: "15 Nov 2026, 7:05 PM", delivered_at: "2026-11-15T13:50:00Z", delivered_at_ist: "15 Nov 2026, 7:20 PM",
   bill_date: "2026-11-15", store: { name: "Bills Store", code: "BIL1", kind: "dark_store" }, deliver_to: "7 Bill Lane, Arrah, 802301", buyer: null,
   seller: { kind: "ration", legal_name: "Z Rainbow Pride Private Limited", gstin: null, fssai: "12345678901234", address: null },
@@ -162,7 +162,7 @@ test("GST by rate, CGST + SGST, IGST, rate not set", () => {
 
 test("header and seller: no empty GSTIN line, the buyer business, a shop as seller", () => {
   const v = B.billView(bill);
-  assert.deepEqual(v.header, ["Order #RT26-0100009", "Placed 15 Nov 2026, 7:05 PM", "Delivered 15 Nov 2026, 7:20 PM", "From Bills Store", "To 7 Bill Lane, Arrah, 802301"]);
+  assert.deepEqual(v.header, ["Order #RT26482910100009", "Placed 15 Nov 2026, 7:05 PM", "Delivered 15 Nov 2026, 7:20 PM", "From Bills Store", "To 7 Bill Lane, Arrah, 802301"]);
   assert.deepEqual(v.seller, ["Z Rainbow Pride Private Limited", "FSSAI licence 12345678901234"]);
   const b2b = B.billView({ ...bill, buyer: { business_name: "Bill Traders", gstin: "29AAACB1234C1Z5" },
     seller: { kind: "shop", legal_name: "Smoke Wholesale", gstin: "36AAACS1234C1Z5", fssai: null, address: "Shop 4, Market Road" } });

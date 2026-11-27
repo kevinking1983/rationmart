@@ -21,7 +21,7 @@
  * cannot be cancelled). At the end, a table shows how often each intent was read right.
  * The assistant and admin cases are redacted as production redacts them (util.ts redact): phone
  * numbers removed, order, ticket and purchase order numbers said with spaces written as RATION
- * writes them ("rtt 26 12" is RTT26-0000012), so their slots expect that form.
+ * writes them ("rtt 26 12" is RTT260000012), so their slots expect that form.
  * The admin cases (FEATURE=admin; INTENT=recommend for one intent) check the admin assistant's reading
  * (ADMIN_SCHEMA): the intent, its topic and the slots that matter (page, location, period, product,
  * order, ticket and purchase order numbers...), for every intent and topic, in English and in

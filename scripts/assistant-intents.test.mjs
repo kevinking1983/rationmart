@@ -38,9 +38,9 @@ const order = (id, number, status, items, extra = {}) => ({
 });
 const STORE = { id: "s1", name: "RATION Central", code: "RC01", is_open: true, promised_minutes: 15, min_order_amount: 19900, delivery_fee: 2500, free_delivery_above: 29900, opens_at: "07:00", closes_at: "23:00", distance_m: 900 };
 const ORDERS = [
-  order("o2", "RT100232", "out_for_delivery", [item("i3", "milk", "Toned Milk", 2, 2800)], { promised_at: "2026-11-01T10:20:00Z" }),
-  order("o1", "RT100231", "delivered", [item("i1", "dal", "Toor Dal", 1, 18500), item("i2", "milk", "Toned Milk", 2, 2800)], { delivered_at: new Date(NOW - 2 * 3600_000).toISOString() }),
-  order("o0", "RT100100", "delivered", [item("i0", "rice", "Sona Masoori Rice", 1, 60000)], { delivered_at: new Date(NOW - 20 * DAY).toISOString() }),
+  order("o2", "RT26517300100232", "out_for_delivery", [item("i3", "milk", "Toned Milk", 2, 2800)], { promised_at: "2026-11-01T10:20:00Z" }),
+  order("o1", "RT26517300100231", "delivered", [item("i1", "dal", "Toor Dal", 1, 18500), item("i2", "milk", "Toned Milk", 2, 2800)], { delivered_at: new Date(NOW - 2 * 3600_000).toISOString() }),
+  order("o0", "RT26517300100100", "delivered", [item("i0", "rice", "Sona Masoori Rice", 1, 60000)], { delivered_at: new Date(NOW - 20 * DAY).toISOString() }),
 ];
 const ADDRESSES = [
   { id: "a1", user_id: "me", label: "home", recipient_name: null, recipient_phone: null, line1: "12 MG Road", line2: null, landmark: null, city: "Bengaluru", state: "KA", pincode: "560001", lat: 1, lng: 1, is_default: true, created_at: "" },
@@ -115,7 +115,7 @@ test("cancel: once ordered is ordered, a polite no in every language, with track
 
 test("track: status and expected time from the order; nothing on the way says so", async () => {
   const r = await I.resolve("en", read("track_order"), null, fakeData().data);
-  assert.deepEqual(r.card.rows, ["Order RT100232 is on the way.", `Expected by ${new Date("2026-11-01T10:20:00Z").toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}.`]);
+  assert.deepEqual(r.card.rows, ["Order RT26517300100232 is on the way.", `Expected by ${new Date("2026-11-01T10:20:00Z").toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}.`]);
   assert.deepEqual(r.card.links[0].to, { page: "order", id: "o2" });
   const none = await I.resolve("hi", read("track_order"), null, fakeData({ orders: async () => [ORDERS[1]] }).data);
   assert.equal(none.card.rows[0], "आपका कोई ऑर्डर रास्ते में नहीं है।");
@@ -125,7 +125,7 @@ test("history, wallet, refunds and offers come from the customer's own data, amo
   const { data } = fakeData();
   const h = await I.resolve("en", read("order_history"), null, data);
   assert.equal(h.card.rows[0], "Your last 3 order(s):");
-  assert.match(h.card.rows[1], /^RT100232 · .* · ₹540 · on the way$/);
+  assert.match(h.card.rows[1], /^RT26517300100232 · .* · ₹540 · on the way$/);
   assert.equal((await I.resolve("te", read("wallet_balance"), null, data)).card.rows[0], "మీ RATION వాలెట్‌లో ₹125.50 ఉంది.");
   const refunds = await I.resolve("en", read("refund_status"), null, data);
   assert.deepEqual(refunds.card.rows.slice(1), ["₹28 was refunded to your wallet on 31 Oct.", "Request TK-1001: waiting for approval."]);
@@ -197,10 +197,10 @@ test("reorder (last order, a number, the monthly list) and a budget basket becom
   const { data, calls } = fakeData();
   const last = await I.resolve("en", read("reorder", [], { order_ref: "last" }), "r", data);
   assert.equal(last.kind, "lines");
-  assert.deepEqual(last.lead, ["From your order RT100232:"]);
+  assert.deepEqual(last.lead, ["From your order RT26517300100232:"]);
   assert.deepEqual(last.order.lines.map((l) => [l.status, l.candidates[0].packs, l.ai]), [["clear", 2, false]]);
   const byNumber = await I.resolve("en", read("reorder", [], { order_ref: "number", order_number: "100100" }), "r", data);
-  assert.deepEqual(byNumber.lead, ["From your order RT100100:"]);
+  assert.deepEqual(byNumber.lead, ["From your order RT26517300100100:"]);
   assert.equal(byNumber.order.lines[0].status, "missing", "rice is out of stock now");
   const monthly = await I.resolve("en", read("reorder", [], { order_ref: "monthly_list" }), "r", data);
   assert.deepEqual(monthly.lead, ["From your monthly list:"]);
@@ -225,7 +225,7 @@ test("report a problem: a help request drafted from the order's own items; the c
   const { data } = fakeData();
   const r = await I.resolve("en", read("report_problem", [line("milk", ["milk"], [cand("milk", "Toned Milk", "500 ml", 2800)])], { problem: "missing" }), "rec-9", data);
   assert.equal(r.card.kind, "ticket");
-  assert.equal(r.card.draft.order_number, "RT100231");
+  assert.equal(r.card.draft.order_number, "RT26517300100231");
   assert.equal(r.card.draft.category, "missing_item");
   assert.deepEqual(r.card.draft.items.map((i) => [i.name, i.chosen]), [["Toor Dal", false], ["Toned Milk", true]]);
   assert.equal(r.card.draft.body, "These items were missing from my order: Toned Milk (1 kg) × 2.");
@@ -240,42 +240,42 @@ test("report a problem: a help request drafted from the order's own items; the c
   const te = await I.resolve("te", read("report_problem", [line("paalu", ["milk", "paalu"], [cand("milk", "Toned Milk", "500 ml", 2800)])], { problem: "damaged" }), null, data);
   assert.equal(te.card.draft.body, "ఇవి పాడై వచ్చాయి: Toned Milk (1 kg) × 2.");
   // An old order outside the complaint window: no draft, Help instead.
-  const old = await I.resolve("en", read("report_problem", [], { problem: "missing", order_number: "RT100100" }), null, data);
+  const old = await I.resolve("en", read("report_problem", [], { problem: "missing", order_number: "RT26517300100100" }), null, data);
   assert.equal(old.card.kind, "info");
 });
 
 test("an order number said finds that order among the customer's own only; another number never picks a different order", async () => {
   // The customer's orders, as the app reads them with the customer's session (orders.list: their user id, RLS).
   const mine = [
-    order("o5", "RT26-0100045", "out_for_delivery", [item("i5", "milk", "Toned Milk", 2, 2800)], { promised_at: "2026-11-01T10:20:00Z" }),
-    order("o4", "RT26-0100031", "delivered", [item("i4", "dal", "Toor Dal", 1, 18500)], { delivered_at: new Date(NOW - 2 * 3600_000).toISOString() }),
+    order("o5", "RT26482910100045", "out_for_delivery", [item("i5", "milk", "Toned Milk", 2, 2800)], { promised_at: "2026-11-01T10:20:00Z" }),
+    order("o4", "RT26482910100031", "delivered", [item("i4", "dal", "Toor Dal", 1, 18500)], { delivered_at: new Date(NOW - 2 * 3600_000).toISOString() }),
     ...ORDERS,
   ];
   const { data } = fakeData({ orders: async () => mine });
-  // Found in full, with or without its hyphen or in small letters, or by its last digits.
-  for (const said of ["RT26-0100045", "rt26 0100045", "RT260100045", "0100045", "100045"]) {
+  // Found in full, typed with spaces or hyphens or in small letters, or by its last digits.
+  for (const said of ["RT26482910100045", "rt26 4829 1010 0045", "RT26-4829-1010-0045", "10100045", "100045"]) {
     const r = await I.resolve("en", read("track_order", [], { order_ref: "number", order_number: said }), null, data);
     assert.deepEqual(r.card.links.map((l) => l.to.id), ["o5"], said);
   }
-  assert.equal(I.findOrder(mine, { order_number: "RT100231" })?.id, "o1", "numbers from before 2026 too");
-  assert.equal(I.findOrder(mine, { order_number: "RT26-0100099" }), undefined, "not one of theirs: nothing");
+  assert.equal(I.findOrder(mine, { order_number: "RT26517300100231" })?.id, "o1", "another of theirs");
+  assert.equal(I.findOrder(mine, { order_number: "RT26482910100099" }), undefined, "not one of theirs: nothing");
   assert.equal(I.findOrder(mine, { order_number: "45" }), undefined, "too few digits to tell");
   // Someone else's number (or a wrong one): the customer's own active orders are listed, nothing else.
-  const track = await I.resolve("en", read("track_order", [], { order_ref: "number", order_number: "RT26-0100099" }), null, data);
+  const track = await I.resolve("en", read("track_order", [], { order_ref: "number", order_number: "RT26482910100099" }), null, data);
   assert.deepEqual(track.card.links.map((l) => l.to.id), ["o5", "o2"]);
   // Rating or reporting a problem with a number that is not theirs does not fall back to another order.
-  const rate = await I.resolve("en", read("rate_order", [], { order_ref: "number", order_number: "RT26-0100099", rating: 4 }), null, data);
+  const rate = await I.resolve("en", read("rate_order", [], { order_ref: "number", order_number: "RT26482910100099", rating: 4 }), null, data);
   assert.equal(rate.card.kind, "info");
   assert.equal(rate.card.rows[0], answersFor("en").nothingToRate);
-  const rateMine = await I.resolve("en", read("rate_order", [], { order_ref: "number", order_number: "RT26-0100031", rating: 4 }), null, data);
+  const rateMine = await I.resolve("en", read("rate_order", [], { order_ref: "number", order_number: "RT26482910100031", rating: 4 }), null, data);
   assert.equal(rateMine.card.change.order_id, "o4");
-  const problem = await I.resolve("en", read("report_problem", [], { problem: "missing", order_ref: "number", order_number: "RT26-0100099" }), null, data);
+  const problem = await I.resolve("en", read("report_problem", [], { problem: "missing", order_ref: "number", order_number: "RT26482910100099" }), null, data);
   assert.equal(problem.card.kind, "info");
   assert.equal(problem.card.rows[0], answersFor("en").noOrderForProblem);
   assert.ok(!problem.card.draft, "no ticket drafted for another order");
-  const problemMine = await I.resolve("en", read("report_problem", [], { problem: "missing", order_ref: "number", order_number: "rt 26 0100031" }), null, data);
+  const problemMine = await I.resolve("en", read("report_problem", [], { problem: "missing", order_ref: "number", order_number: "rt 26 4829 1010 0031" }), null, data);
   assert.equal(problemMine.card.draft.order_id, "o4");
-  const again = await I.resolve("en", read("reorder", [], { order_ref: "number", order_number: "RT26-0100099" }), "r", data);
+  const again = await I.resolve("en", read("reorder", [], { order_ref: "number", order_number: "RT26482910100099" }), "r", data);
   assert.equal(again.card.rows[0], answersFor("en").noPastOrder);
 });
 
@@ -310,7 +310,7 @@ test("confirm cards: coupon, address, substitution, language, rating, pairing, c
   assert.deepEqual(x.done, [["setLanguage", "en"]]);
   assert.equal(x.said, "OK, English.");
   x = await run("rate_order", { rating: 4 });
-  assert.equal(x.r.card.rows[0], "Rate order RT100231 4 out of 5?");
+  assert.equal(x.r.card.rows[0], "Rate order RT26517300100231 4 out of 5?");
   assert.deepEqual(x.done, [["rateOrder", "o1", 4]]);
   x = await run("pairing", {}, [DAL, line("milk", ["milk"], [cand("milk", "Toned Milk", "500 ml", 2800)])]);
   assert.deepEqual(x.done, [["setPairing", "dal", "milk"]]);

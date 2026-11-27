@@ -514,7 +514,8 @@ function LinkDuplicate({ ticket, onDone }: { ticket: Ticket; onDone: () => void 
   });
   const lookup = useMutation({
     mutationFn: async () => {
-      const n = number.trim().toUpperCase();
+      // Typed with spaces or hyphens too: ticket numbers are letters and digits only (RTT260000123).
+      const n = number.toUpperCase().replace(/[\s#-]/g, "");
       if (!n) throw new Error("Enter the other ticket's number");
       const { data, error: e } = await supabase.from("support_tickets").select("id, ticket_number, status, category, created_at").eq("ticket_number", n).maybeSingle();
       if (e) throw e;
@@ -533,7 +534,7 @@ function LinkDuplicate({ ticket, onDone }: { ticket: Ticket; onDone: () => void 
   return (
     <div className="space-y-2">
       <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setError(null); lookup.mutate(); }}>
-        <div className="flex-1"><Field label="Duplicate of ticket" value={number} onChange={(e) => { setNumber(e.target.value); lookup.reset(); }} placeholder="e.g. RTT26-0000123" /></div>
+        <div className="flex-1"><Field label="Duplicate of ticket" value={number} onChange={(e) => { setNumber(e.target.value); lookup.reset(); }} placeholder="e.g. RTT260000123" /></div>
         <Button type="submit" variant="secondary" loading={lookup.isPending}>Look up</Button>
       </form>
       {found ? (

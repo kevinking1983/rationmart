@@ -51,21 +51,21 @@ test("every language of the apps has every sentence, in its own script, with RAT
   for (const { code } of L.ASSISTANT_LANGUAGES) {
     const p = PHRASES.opsPhrases(code);
     const item = p.item({ n: 2, total: 5, name: "Toor Dal", unit: "1 kg", quantity: 3, bin: "B2-3", batch: "EARLY-1", expiry: "2027-05-01" });
-    const stop = p.nextStop({ order: "RT26-0100231", area: "Kondapur", items: 4, cash: "₹450", note: "Ring twice" });
-    const prepaid = p.nextStop({ order: "RT26-0100231", area: null, items: 1, cash: null, note: null });
+    const stop = p.nextStop({ order: "RT26482910100231", area: "Kondapur", items: 4, cash: "₹450", note: "Ring twice" });
+    const prepaid = p.nextStop({ order: "RT26482910100231", area: null, items: 1, cash: null, note: null });
     const cash = p.cash({ cash: "₹1,200", upi: "₹300", toCollect: "₹450", inHand: "₹900" });
-    const call = p.callScript("RT26-0100231");
-    const msg = p.message("RT26-0100231");
+    const call = p.callScript("RT26482910100231");
+    const msg = p.message("RT26482910100231");
     const all = [item, stop, prepaid, cash, call, msg, p.allPicked, p.outOfStock("Toor Dal"), p.cantFind("Toor Dal"), p.countDiffers("Toor Dal", 2, 7), p.notUnderstood, p.confirm, p.noStop];
     for (const s of all) {
       assert.ok(s.trim().length > 5 && !/undefined|null|NaN|\$\{/.test(s), `${code}: ${s}`);
-      if (code !== "en") assert.match(s.replace(/Toor Dal|RT26-0100231|RATION|UPI|Kondapur|Ring twice/g, ""), SCRIPT[code], `${code} not in its script: ${s}`);
+      if (code !== "en") assert.match(s.replace(/Toor Dal|RT26482910100231|RATION|UPI|Kondapur|Ring twice/g, ""), SCRIPT[code], `${code} not in its script: ${s}`);
     }
     for (const x of ["Toor Dal", "1 kg", "3", "B2-3", "EARLY-1", "2027-05-01"]) assert.ok(item.includes(x), `${code} item lacks ${x}: ${item}`);
-    for (const x of ["RT26-0100231", "Kondapur", "4", "₹450", "Ring twice"]) assert.ok(stop.includes(x), `${code} next stop lacks ${x}: ${stop}`);
+    for (const x of ["RT26482910100231", "Kondapur", "4", "₹450", "Ring twice"]) assert.ok(stop.includes(x), `${code} next stop lacks ${x}: ${stop}`);
     assert.ok(!prepaid.includes("₹"), `${code}: prepaid asks for money`);
     for (const x of ["₹1,200", "₹300", "₹450", "₹900"]) assert.ok(cash.includes(x), `${code} cash lacks ${x}`);
-    for (const s of [call, msg]) assert.ok(s.includes("RT26-0100231") && s.includes("RATION"), `${code} script lacks the order`);
+    for (const s of [call, msg]) assert.ok(s.includes("RT26482910100231") && s.includes("RATION"), `${code} script lacks the order`);
     assert.ok(p.countDiffers("Toor Dal", 2, 7).includes("2") && p.countDiffers("Toor Dal", 2, 7).includes("7"));
   }
   assert.equal(PHRASES.opsPhrases("xx").confirm, PHRASES.OPS_PHRASES.en.confirm, "English is the fallback");

@@ -1,4 +1,4 @@
--- public.ai_redact (migration 0056): personal data removed, RATION's own numbers kept and written as
+-- public.ai_redact (migrations 0056, 0111): personal data removed, RATION's own numbers kept and written as
 -- RATION writes them. The same cases as supabase/functions/ai-assist/util_test.ts (util.ts redact
 -- without location codes), so the two copies stay alike.
 do $$
@@ -25,43 +25,40 @@ begin
     ('RTT2600000123', 'RTT[number]'),
     ('PO2613-00012', 'PO[number]'),
     ('art 26 0100001', 'art [number]'),
-    -- RATION's numbers.
-    ('draft a reply for RTT26-0000012', 'draft a reply for RTT26-0000012'),
-    ('ticket rtt26-0000012', 'ticket RTT26-0000012'),
-    ('ticket rtt 26 0000012', 'ticket RTT26-0000012'),
-    ('ticket RTT 26 12 ka reply', 'ticket RTT26-0000012 ka reply'),
-    ('RTT260000012 ki reply', 'RTT26-0000012 ki reply'),
-    ('invoice RTI26-0000004 and credit note rtc 26 9', 'invoice RTI26-0000004 and credit note RTC26-0000009'),
-    ('where is RT26-0100001', 'where is RT26-0100001'),
-    ('where is rt26-0100001', 'where is RT26-0100001'),
-    ('where is rt 26 0100001', 'where is RT26-0100001'),
-    ('where is RT-26-0100001', 'where is RT26-0100001'),
-    ('where is RT260100001', 'where is RT26-0100001'),
-    ('where is RT26 100001', 'where is RT26-0100001'),
-    ('where is RT100231', 'where is RT100231'),
-    ('where is RT 100231', 'where is RT100231'),
-    ('where is rt100231?', 'where is RT100231?'),
-    ('#RT26-0100001 · late', '#RT26-0100001 · late'),
-    ('slip for PO2611-00012', 'slip for PO2611-00012'),
-    ('slip for po2611-00012', 'slip for PO2611-00012'),
-    ('slip for PO 2611 00012', 'slip for PO2611-00012'),
-    ('slip for po 2611 12', 'slip for PO2611-00012'),
-    ('slip for PO261100012', 'slip for PO2611-00012'),
-    ('batch IN-RC01-2611-0001 lost', 'batch IN-RC01-2611-0001 lost'),
-    ('batch in-rc01-2611-0001', 'batch IN-RC01-2611-0001'),
-    ('batch in rc 01 2611 12', 'batch IN-RC01-2611-0012'),
-    ('batch IN-TESTGD01-2611-12345', 'batch IN-TESTGD01-2611-12345'),
+    -- RATION's numbers, letters and digits only (0111), however they were typed or said.
+    ('draft a reply for RTT260000012', 'draft a reply for RTT260000012'),
+    ('draft a reply for RTT26-0000012', 'draft a reply for RTT260000012'),
+    ('ticket rtt26-0000012', 'ticket RTT260000012'),
+    ('ticket rtt 26 0000012', 'ticket RTT260000012'),
+    ('ticket RTT 26 12 ka reply', 'ticket RTT260000012 ka reply'),
+    ('ticket rtt 2600 00012', 'ticket RTT260000012'),
+    ('invoice RTI26-0000004 and credit note rtc 26 9', 'invoice RTI260000004 and credit note RTC260000009'),
+    ('where is RT26482910365571', 'where is RT26482910365571'),
+    ('where is RT26-482910365571', 'where is RT26482910365571'),
+    ('where is rt 26 4829 1036 5571 call 9848022338', 'where is RT26482910365571 call [number]'),
+    ('where is RT 2648 2910 3655 71?', 'where is RT26482910365571?'),
+    ('where is rt-26-4829-1036-5571', 'where is RT26482910365571'),
+    ('#RT26482910365571 · late', '#RT26482910365571 · late'),
+    ('slip for PO261100012', 'slip for PO261100012'),
+    ('slip for PO2611-00012', 'slip for PO261100012'),
+    ('slip for po 2611 12', 'slip for PO261100012'),
+    ('slip for PO 26 11 00012', 'slip for PO261100012'),
+    ('batch INRC0126110001 lost', 'batch INRC0126110001 lost'),
+    ('batch IN-RC01-2611-0001 lost', 'batch INRC0126110001 lost'),
+    ('batch in rc 01 2611 12', 'batch INRC0126110012'),
+    ('batch IN-TESTGD01-2611-12345', 'batch INTESTGD01261112345'),
     ('sales at RC01 and RT01 today', 'sales at RC01 and RT01 today'),
     -- Both together.
-    ('RT26-0100001 call 9848022338', 'RT26-0100001 call [number]'),
-    ('rt 26 0100001, 98480 22338, a@b.in, 500081', 'RT26-0100001, [number], [email], [pin]'),
-    ('RTT26-0000012 9848022338 PO2611-00012', 'RTT26-0000012 [number] PO2611-00012'),
-    ('my number is 98480 22338 and order RT 100231', 'my number is [number] and order RT100231'),
+    ('RT26482910365571 call 9848022338', 'RT26482910365571 call [number]'),
+    ('rt 26 4829 1036 5571, 98480 22338, a@b.in, 500081', 'RT26482910365571, [number], [email], [pin]'),
+    ('RTT260000012 9848022338 PO261100012', 'RTT260000012 [number] PO261100012'),
+    ('my number is 98480 22338 and order RT 26 4829 1036 5571', 'my number is [number] and order RT26482910365571'),
     ('RT 9848022338', 'RT [number]'),
-    ('RT100231RT100232', 'RT100231RT100232'),
-    ('a' || chr(57344) || 'b RT100231', 'ab RT100231'),
+    ('where is RT 100231', 'where is RT [pin]'),
+    ('RT26482910365571RTT260000012', 'RT26482910365571RTT260000012'),
+    ('a' || chr(57344) || 'b RT26482910365571', 'ab RT26482910365571'),
     -- Telugu or Hindi around a number.
-    ('ఆర్డర్ RT26-0100045 రాలేదు, ఫోన్ 9848022338', 'ఆర్డర్ RT26-0100045 రాలేదు, ఫోన్ [number]'),
+    ('ఆర్డర్ RT26482910365571 రాలేదు, ఫోన్ 9848022338', 'ఆర్డర్ RT26482910365571 రాలేదు, ఫోన్ [number]'),
     ('', ''),
     (null, '')
   ) as t(said, sent) loop
@@ -73,8 +70,8 @@ begin
   if v_bad <> '' then raise exception 'ai_redact:%', v_bad; end if;
 
   -- The ticket context a reply draft sees keeps the order number a customer wrote, not their phone.
-  if public.ai_redact('my order rt 26 0100045 had no milk, call 98480 22338') <> 'my order RT26-0100045 had no milk, call [number]' then
-    raise exception 'ticket message redaction wrong: %', public.ai_redact('my order rt 26 0100045 had no milk, call 98480 22338');
+  if public.ai_redact('my order rt 26 4829 1036 5571 had no milk, call 98480 22338') <> 'my order RT26482910365571 had no milk, call [number]' then
+    raise exception 'ticket message redaction wrong: %', public.ai_redact('my order rt 26 4829 1036 5571 had no milk, call 98480 22338');
   end if;
   -- Still immutable, still not callable by app users (the AI role and the definer functions use it).
   if (select provolatile from pg_proc where oid = 'public.ai_redact(text)'::regprocedure) <> 'i' then raise exception 'ai_redact is not immutable'; end if;
