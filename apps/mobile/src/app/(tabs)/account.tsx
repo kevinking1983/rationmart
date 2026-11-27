@@ -268,7 +268,10 @@ export default function AccountScreen() {
 
         <Group label="Help and privacy">
           <SettingRow title="Talk to us" subtitle="Chat with us, call or write" onPress={() => router.push("/account/support")} />
-          <SettingRow title="Your data" subtitle="See what we keep; delete your account" onPress={() => router.push("/account/data")} />
+          <SettingRow title="Your data" subtitle="See what we keep about you" onPress={() => router.push("/account/data")} />
+          {deletion.data?.can_delete && !deletion.data.waiting ? (
+            <SettingRow title="Delete my account" subtitle="Your bills stay, as the law requires" danger onPress={() => router.push("/account/delete")} />
+          ) : null}
           {legalRow}
         </Group>
 
