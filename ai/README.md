@@ -177,12 +177,16 @@ runs in PowerShell on the PC next to Ollama, with nothing installed but Python:
     python -m ai.measure --wrong                      why the English answers failed (nothing asked again)
     python -m ai.measure --rescore                    the saved answers scored again after a rule change
 
-It prints each feature's score by language (English first) and the assistant's score per intent. Every
+**English decides, for now (the owner's rule of 26 Nov 2026).** The first table is each feature's score on its
+English test cases, and its "Overall" line their average; below it come each feature over all languages and
+each other language, marked "not counted for now". Then the assistant's score per intent. Every
 wrong answer (what was said, what the model answered, why it failed) is saved in
 `%USERPROFILE%\ration-ai\measure\<model>.json`; a stopped run carries on when run again (`--fresh` starts over).
 Results are kept by test case id: when the data gains test cases (the targeted ones of 26 Nov 2026,
-`<feature>-focus-NNNN`), only those are asked, and a case whose request changed is asked again. The table then
-shows the earlier cases (comparable with earlier measurements) and the targeted ones apart.
+`<feature>-focus-NNNN`, and those from the 26 English mistakes of that measurement, 27 Nov 2026,
+`<feature>-mistakes-NNNN`), only those are asked, and a case whose request changed is asked again. The English
+cases are then also shown apart: the earlier ones (comparable with earlier measurements), the targeted ones and
+those from the mistakes.
 
 ## The bake-off (`bakeoff/`; GPU nights)
 
@@ -204,7 +208,12 @@ whose model the kit has no chat format for is measured plain (the report says so
    seconds per answer, tokens per second and memory (`/api/ps`) as cost; it saves every 10 answers;
 4. writes `~/ration-ai/bakeoff/report.md`: per job the smallest model that reaches its target
    (`bakeoff/jobs.json`: 98 %, 99 % for the packer and rider commands), and the smallest single model that
-   reaches them all.
+   reaches them all. **English decides, for now:** a job's score is its English test cases' (the score over
+   all languages is shown beside it, not counted); the winner then serves the customer features, and
+   `ration-customer` (4B) stays the PC's fallback;
+5. stops Ubuntu after the fine-tuning and at the end, and shuts WSL down when Docker Desktop is not running,
+   so the memory goes back to Windows for Ollama (`ai\wsl.ps1`; `ai\overnight.ps1` and
+   `finetune\local\overnight.ps1` end the same way).
 
 A whole bake-off takes several nights (`python -m ai.bakeoff.run plan` shows the rough hours). The report
 recommends; you set the models on the AI feature cards. A new open model: add a line to `candidates.json`.

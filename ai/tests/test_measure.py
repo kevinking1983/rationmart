@@ -151,6 +151,16 @@ class Measure(unittest.TestCase):
             en = [c for c in M.cases_for(job, None) if c["group"] == "en"]
             self.assertEqual(s[job]["english"]["total"], len(en))
 
+    def test_the_round_from_the_mistakes_is_english_and_kept(self):
+        """The 27 Nov 2026 round: English test cases with their own ids, kept in frozen/ like the earlier ones."""
+        want = {"assistant": 34, "smart_search": 10, "list_to_cart": 18}
+        for job in M.CUSTOMER_JOBS:
+            new = [c for c in M.cases_for(job, None) if c.get("source") == "mistakes"]
+            self.assertEqual(len(new), want[job])
+            self.assertTrue(all(c["group"] == "en" and c["id"].startswith(f"{job}-mistakes-") for c in new))
+            frozen = {json.loads(x)["id"] for x in (M.FT / "frozen" / f"{job}.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()}
+            self.assertTrue({c["id"] for c in M.cases_for(job, None) if c.get("source") != "eval"} <= frozen)
+
     def test_default_is_the_customer_app(self):
         self.assertEqual(M.CUSTOMER_JOBS, ["assistant", "smart_search", "list_to_cart"])
         with self.assertRaises(SystemExit):
