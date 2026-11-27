@@ -3,7 +3,7 @@
 import { SIZE_STATUS_LABEL, formatBase, type LooseKind, type ProductRow, type SizeGroup } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { ProductPicker } from "@/components/product-picker";
 import { SettingChanges } from "@/components/setting-changes";
@@ -186,11 +186,23 @@ export default function SizesPage() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [few, setFew] = useState<string | null>(null);
+  const [finding, setFinding] = useState<string | null>(null);
+  const stepsDone = useRef(0);
   const refresh = () => { void qc.invalidateQueries({ queryKey: KEY }); void qc.invalidateQueries({ queryKey: qk.products }); };
+  // With thousands of products Find groups runs in steps of a few seconds (0107); the page shows how far it is.
   const propose = useMutation({
-    mutationFn: sizes.propose,
-    onSuccess: (r) => { setNote(`${r.loose_groups} loose groups made (${r.loose_products} products moved into basins), ${r.branded_proposed} branded groups waiting for your OK.`); setError(null); refresh(); },
-    onError: (e) => setError(describeSizeError(e)),
+    mutationFn: () => {
+      setNote(null);
+      setError(null);
+      setFinding("Finding groups…");
+      stepsDone.current = 0;
+      return sizes.propose((p) => { stepsDone.current++; setFinding(p.loose_left
+        ? `Finding groups… ${p.loose_groups} loose groups made so far, ${p.loose_left} loose items to go. Please keep this page open.`
+        : `Finding groups… ${p.loose_groups} loose groups made. Now the branded ones. Please keep this page open.`); });
+    },
+    onSuccess: (r) => { setNote(`${r.loose_groups} loose groups made (${r.loose_products} products moved into basins), ${r.branded_proposed} branded groups waiting for your OK.`); setError(null); },
+    onError: (e) => setError(stepsDone.current ? `${describeSizeError(e)} The groups made before it stopped are saved: press Find groups again to carry on.` : describeSizeError(e)),
+    onSettled: () => { setFinding(null); refresh(); },
   });
   const fill = useMutation({
     mutationFn: () => sizes.fillStarting(null),
@@ -224,6 +236,7 @@ export default function SizesPage() {
         Loose items sell every size from one basin count per store (in grams, millilitres, pieces or bunches), keeping the <Link href="/products/leeway" className="text-primary underline">leeway</Link> back.
         Branded pack sizes keep their own stock; a branded group reaches customers only after you press OK. Check each against the brand&apos;s page and keep the link as its source.
       </p>
+      {finding ? <p aria-live="polite" className="flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm"><Spinner />{finding}</p> : null}
       {note ? <p className="rounded-lg bg-success-tint px-3 py-2 text-sm text-success">{note}</p> : null}
       {error ? <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger">{error}</p> : null}
 
