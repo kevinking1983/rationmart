@@ -8,6 +8,7 @@ import { useState } from "react";
 import { AppDownloadSettingsCard } from "@/components/app-download";
 import { BannedGoodsSettingsCard } from "@/components/banned-goods";
 import { CatalogSettingsCard } from "@/components/browse";
+import { CloudServerSettingsCard } from "@/components/cloud-server";
 import { ConsoleControlsCards } from "@/components/console-controls";
 import { OpeningSoonCard, ReviewerLoginsCard } from "@/components/opening-soon";
 import { OptionRow, type OptionScope } from "@/components/option-row";
@@ -98,6 +99,8 @@ export default function SettingsPage() {
       <ReviewerLoginsCard />
       {/* Banned goods (0110, the "banned" build). */}
       <BannedGoodsSettingsCard />
+      {/* Production on the cloud server (0115, cloud build): the laptop AI rule and the backup copies. */}
+      <CloudServerSettingsCard />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>

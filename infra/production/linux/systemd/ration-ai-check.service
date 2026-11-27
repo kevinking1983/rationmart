@@ -1,0 +1,13 @@
+# RationMart: the fixed laptop rule (ration-ai-check.timer). Asks the owner's laptop's AI (Ollama over
+# Tailscale) whether it answers; while it does not, the customers' AI buttons are hidden
+# (scripts/system/laptopai.mjs). Changes are logged in infra/production/.logs/ai-check.log.
+[Unit]
+Description=RationMart check of the AI on the owner's laptop
+After=docker.service ration-start.service
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=@DIR@
+ExecStart=/usr/bin/node @DIR@/scripts/prod.mjs ai-check
+TimeoutStartSec=2min

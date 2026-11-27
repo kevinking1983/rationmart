@@ -306,6 +306,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/banned.sql
       - name: GST rates since 22 Sep 2025 only, 12 and 28 refused everywhere; Electral as one sachet and a box of 10 (0106)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/catalogdata.sql
+      - name: Production on the cloud server (0115; AI buttons hidden while the owner's laptop does not answer, the backup copy warning, Settings > Cloud server)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/cloud.sql
 
   e2e:
     name: End-to-end on the open-source stack

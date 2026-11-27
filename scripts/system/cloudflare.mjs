@@ -150,7 +150,9 @@ export const cloudflareSetup = async ({ profile, flags, deps }) => {
 
   if (!has("cloudflared"))
     fail(
-      "cloudflared is not installed. Install it with: winget install --id Cloudflare.cloudflared\nThen open a new window and run cloudflare-setup again.",
+      process.platform === "win32"
+        ? "cloudflared is not installed. Install it with: winget install --id Cloudflare.cloudflared\nThen open a new window and run cloudflare-setup again."
+        : "cloudflared is not installed. On the cloud server, infra/production/linux/server-setup.sh installs it; run that first, then cloudflare-setup again.",
     );
   const dir = path.join(home, ".cloudflared");
   // Console 1 on the private network: this PC's Tailscale name (Tailscale already serves the test system).

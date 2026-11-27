@@ -1,0 +1,15 @@
+# RationMart: the nightly backup (ration-backup.timer); the server keeps the newest 14 and the owner's
+# PC copies each one (scripts/backup-pull.mjs). Installed by infra/production/linux/server-setup.sh.
+[Unit]
+Description=RationMart nightly backup
+After=docker.service ration-start.service
+
+[Service]
+Type=oneshot
+KillMode=process
+User=@USER@
+WorkingDirectory=@DIR@
+Environment=NODE_ENV=production
+ExecStart=@DIR@/infra/production/linux/server-run.sh backup
+TimeoutStartSec=2h
+UMask=0027

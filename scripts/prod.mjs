@@ -59,6 +59,12 @@
 //                                     (again after photos change) (scripts/system/vision.mjs)
 //   npm run prod -- ai-export keep [<feature> on|off]
 //                                     which AI features keep real usage as training data (the owner's switch)
+//   npm run prod -- review-check      before each application (DLT, Cashfree, Play) and after big updates: is
+//                                     production ready for a reviewer? ✓ or ✗ per line with what to fix; changes
+//                                     nothing (scripts/system/review.mjs)
+//   npm run prod -- ai-check          the cloud server's fixed rule: does the owner's laptop's AI (Ollama over
+//                                     Tailscale, OLLAMA_URL) answer? While it does not, the customers' AI buttons
+//                                     are hidden (a timer runs it every 3 minutes; scripts/system/laptopai.mjs)
 //
 // Until market launch only one system runs at a time on this computer: change over with
 // npm run switch -- <name> (scripts/systems.mjs), which saves and stops the running system first.
@@ -73,11 +79,12 @@ import { readBuilt, stopApps } from "./system/apps.mjs";
 import { backup } from "./system/backup.mjs";
 import { cloudflareSetup } from "./system/cloudflare.mjs";
 import { modeLine, previewCommand, previewDeps, previewStatus, readPreview } from "./system/preview.mjs";
+import { reviewCommand } from "./system/review.mjs";
 import { tailscaleDns } from "./system/tunnel.mjs";
-import { fail, has, isMain, main, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
+import { fail, green, has, isMain, main, red, run, runStatus, say, stopProcess, withBusy } from "./system/procs.mjs";
 import { defineProfile, loadSettings, normalisePhone } from "./system/profile.mjs";
 import { openSystem, runCommand } from "./system/runner.mjs";
-import { dbRunning } from "./system/stack.mjs";
+import { dbRunning, psql } from "./system/stack.mjs";
 import { MAIN, guardFor, recordStarted } from "./system/systems.mjs";
 
 /** "919876543210:483920, 9812345678:105277" → [["919876543210", "483920"], ["919812345678", "105277"]]; bad pairs fail. */
@@ -145,6 +152,9 @@ export const production = defineProfile({
   // The mode is read at every start: a start while the preview is on is private (productionTunnel).
   tunnel: (S) => productionTunnel(S, { preview: readPreview(WORK).on }),
   backupPrefix: "ration-prod",
+  // On the Linux cloud server every backup waits for the owner's PC to copy it (backup-pull.mjs); the
+  // Console warns when none was copied for days (0115). On the laptop, production's PC is itself.
+  pcCopies: () => process.platform === "linux",
   // A failed migration stops the start: production never runs new code on an old database.
   failOnMigrationError: true,
   distDir: ".next-prod",
@@ -268,7 +278,7 @@ const USAGE = `Use: npm run prod -- <command>
   start [--build]   stop   status   backup   restore [name]   watch   update
   owner <phone>     event-code <code> [--seats N] [--from <time>] [--until <time>] | status | close
   app-keys   app-env   publish-app customer|delivery <link or .apk file>   refresh-extension
-  ai-export [--since <date>] [--feature <name>] [--all] | keep [<feature> on|off]
+  ai-export [--since <date>] [--feature <name>] [--all] | keep [<feature> on|off]   ai-check   review-check
   preview on | off | status
   road-map prepare | refresh | start | stop | status
   vision prepare | start | stop | status | index [--all]
@@ -279,7 +289,7 @@ if (isMain(import.meta.url)) {
   await main(async () => {
     const [command, ...flags] = process.argv.slice(2);
     if (!command) return console.log(USAGE);
-    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "road-map", "vision", "cloudflare-setup", "preview"].includes(command))
+    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "road-map", "vision", "cloudflare-setup", "preview", "ai-check", "review-check"].includes(command))
       fail(`Unknown command "${command}".\n${USAGE}`);
     if (command === "cloudflare-setup") return setupCloudflare(flags);
     // The preview switch needs no Docker: it rewrites the tunnel's config and runs the gate and the tunnel.
@@ -289,6 +299,7 @@ if (isMain(import.meta.url)) {
       return flags[0] === "on" || flags[0] === "off" ? withBusy(production.files.busy, `preview ${flags[0]}`, () => previewCommand(deps, flags), { who: production.title }) : previewCommand(deps, flags);
     }
     const sys = openSystem(production);
+    if (command === "review-check") return reviewCommand(sys, { psqlFn: psql, readPreview, green, red, fail });
     if (command === "status") {
       console.log(modeLine(production.dirs.work));
       await runCommand(sys, command, flags);

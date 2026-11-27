@@ -8,7 +8,8 @@
 // event-code <CODE> [--seats N] [--from <time>] [--until <time>] | status | close, app-keys, app-env,
 // publish-app customer|delivery <link or file>, refresh-extension, ai-export [--since DATE] [--feature X]
 // [--all] | keep [<feature> on|off] (aiexport.mjs), road-map prepare | refresh | start | stop | status (osrm.mjs),
-// vision prepare | start | stop | status | index [--all] (vision.mjs).
+// vision prepare | start | stop | status | index [--all] (vision.mjs), ai-check (laptopai.mjs: whether the
+// owner's laptop's AI answers, for the cloud server's fixed rule that hides the customers' AI buttons).
 //
 // A console extension attached to the main project (extension.mjs) runs with every system:
 //   start   ... the database is up (its service stopped first when the database restarts) ->
@@ -27,6 +28,7 @@ import { appKeys, appLabels, buildApps, extensionBuilds, publishApp, removeExten
 import { aiExportCommand } from "./aiexport.mjs";
 import { backup, restore, watch } from "./backup.mjs";
 import { eventCodeCommand } from "./event.mjs";
+import { aiCheckCommand } from "./laptopai.mjs";
 import {
   EXTENSION_PROCESS,
   clearRecord,
@@ -381,6 +383,10 @@ export const runCommand = async (sys, command, flags = []) => {
       // Reading photos and Lens (vision.mjs): prepare and index hold the busy mark; status and index read the database as its owner.
       if (["prepare", "index"].includes(flags[0])) await busy(`vision ${flags[0]}`, () => visionCommand(sys, flags, { psqlFn: psql }));
       else await visionCommand(sys, flags, { psqlFn: psql });
+      return true;
+    case "ai-check":
+      // The fixed laptop rule (laptopai.mjs, 0115): does the owner's laptop's AI answer? A timer on the cloud server runs it.
+      await aiCheckCommand(sys);
       return true;
     case "ai-export":
       // Decided AI suggestions as training candidates (aiexport.mjs); as the database owner on this computer.

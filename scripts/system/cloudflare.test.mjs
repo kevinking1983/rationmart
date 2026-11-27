@@ -276,7 +276,7 @@ test("the setup refuses clearly: a tunnel whose key file is elsewhere, Zero Trus
       flags: [],
       deps: { ...deps(taken.exec, home), has: () => false },
     }),
-    /winget install/,
+    /winget install|server-setup.sh installs it/,
   );
   await assert.rejects(
     cloudflareSetup({

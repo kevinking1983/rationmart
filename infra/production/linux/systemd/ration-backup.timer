@@ -1,0 +1,12 @@
+# RationMart: every night at 03:30 India time (a server that was off then backs up when it starts).
+# Installed by infra/production/linux/server-setup.sh.
+[Unit]
+Description=RationMart backup every night at 03:30 India time
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Kolkata
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+# RationMart: the 10-minute check. Installed by infra/production/linux/server-setup.sh.
+[Unit]
+Description=RationMart check every 10 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=10min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
