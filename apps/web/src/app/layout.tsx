@@ -10,6 +10,7 @@ import { GetTheAppPopup } from "@/components/layout/GetTheApp";
 import { Header } from "@/components/layout/Header";
 import { InstallableSite } from "@/components/layout/InstallableSite";
 import { PrivacyNoticeGate } from "@/components/legal/PrivacyNoticeGate";
+import { APPEARANCE_SCRIPT } from "@/lib/appearance";
 import { getCompany } from "@/lib/company";
 import { env } from "@/lib/env";
 import { brandMark } from "@ration/shared";
@@ -28,12 +29,20 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "RationMart", locale: "en_IN", images: [{ url: "/logo.png", width: 512, height: 512, alt: "RationMart" }] },
 };
 
-export const viewport: Viewport = { themeColor: "#123C2D", width: "device-width", initialScale: 1 };
+// The browser bar takes the header's deep green in both modes; colorScheme lets form controls and
+// scrollbars follow the page's data-theme (globals.css sets color-scheme per theme).
+export const viewport: Viewport = { themeColor: "#123C2D", colorScheme: "light dark", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const company = await getCompany();
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    // data-theme is set by the script below before the first paint (Light / Dark / Auto), so the
+    // server's <html> differs from the browser's on purpose.
+    <html lang="en" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Theme build: the saved appearance applied before anything is drawn, so dark never flashes white. */}
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <a href="#main" className="sr-only z-50 rounded-lg bg-primary px-3 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to content</a>
         <Providers>

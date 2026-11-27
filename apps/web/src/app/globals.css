@@ -1,45 +1,178 @@
 @import "tailwindcss";
 
-/* RATION brand tokens. Contrast rules: white on greens passes AAA; gold surfaces take
-   ink text, never white; gold is never body text on ivory (use --color-gold-text). */
-@theme {
-  --color-primary: #20543b;        /* Kingdom Green */
-  --color-primary-dark: #123c2d;   /* Deep Covenant */
-  --color-primary-light: #3d805a;  /* Living Vine */
-  --color-accent: #d9a441;         /* Divine Gold */
-  --color-gold-text: #8a6420;
-  --color-ivory: #fffcf6;          /* Grace Ivory */
-  --color-surface: #ffffff;
-  --color-surface-muted: #f3f1ea;
-  --color-border: #e6e2d8;
-  --color-divider: #efece4;
-  --color-ink: #202820;            /* Scripture Ink */
-  --color-muted: #667267;          /* Olive Slate */
-  --color-primary-tint: #e4efe8;
-  --color-accent-tint: #fbf1dc;
-  --color-success: #3d805a;
-  --color-success-tint: #e4efe8;
-  --color-danger: #b42318;
-  --color-danger-tint: #fbe9e7;
-  --color-warning: #b7791f;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --radius-card: 16px;
-}
-
-html {
+/* The redesign's palette (docs/design-system.md): the same names in light and dark, the values from
+   packages/shared/src/theme/scheme.ts (scripts/theme-contrast.test.mjs keeps them equal). The inline
+   script in layout.tsx sets data-theme on <html> before the first paint: "light" or "dark", from the
+   visitor's choice (Account > Settings > Appearance), Auto following the browser. */
+:root {
+  --page: #fffcf6;
+  --card: #ffffff;
+  --line: #e6e2d8;
+  --line-soft: #efece4;
+  --sunken: #f3f1ea;
+  --ink: #202820;
+  --muted: #5f6b60;
+  --primary: #20543b;
+  --primary-ink: #20543b;
+  --primary-dark: #123c2d;
+  --on-primary: #ffffff;
+  --on-primary-muted: #cfe5d6;
+  --mint: #e4efe8;
+  --mint-ink: #367551;
+  --cream: #fbf1dc;
+  --gold-ink: #8a6420;
+  --gold: #d9a441;
+  --on-gold: #202820;
+  --gold-on-green: #e3b862;
+  --danger: #b42318;
+  --danger-ink: #b42318;
+  --danger-tint: #fbe9e7;
+  --overlay: rgba(18, 60, 45, 0.55);
+  --skeleton: #ece9e1;
+  --shadow: #123c2d;
+  --veg: #367551;
+  --non-veg: #8b3a1a;
   color-scheme: light;
 }
 
+:root[data-theme="dark"] {
+  --page: #0f1612;
+  --card: #18221c;
+  --line: #2b3a31;
+  --line-soft: #223029;
+  --sunken: #111a15;
+  --ink: #e8eee9;
+  --muted: #a3b0a6;
+  --primary: #20543b;
+  --primary-ink: #7cc79a;
+  --primary-dark: #123c2d;
+  --on-primary: #ffffff;
+  --on-primary-muted: #cfe5d6;
+  --mint: #22302a;
+  --mint-ink: #a6dcb9;
+  --cream: #2a2312;
+  --gold-ink: #e3b862;
+  --gold: #d9a441;
+  --on-gold: #202820;
+  --gold-on-green: #e3b862;
+  --danger: #b42318;
+  --danger-ink: #ff8a80;
+  --danger-tint: #3a1d1a;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --skeleton: #22302a;
+  --shadow: #000000;
+  --veg: #a6dcb9;
+  --non-veg: #f0a27a;
+  color-scheme: dark;
+}
+
+/* Tailwind names for the variables: bg-page, bg-card, border-line, text-ink, text-muted,
+   text-primary-ink, bg-mint, text-mint-ink, bg-cream, text-gold-ink, bg-gold, text-on-gold, ... */
+@theme inline {
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-dark: var(--primary-dark);
+  --color-on-primary: var(--on-primary);
+  --color-on-primary-muted: var(--on-primary-muted);
+  --color-mint: var(--mint);
+  --color-mint-ink: var(--mint-ink);
+  --color-cream: var(--cream);
+  --color-gold-ink: var(--gold-ink);
+  --color-gold: var(--gold);
+  --color-on-gold: var(--on-gold);
+  --color-gold-on-green: var(--gold-on-green);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-tint: var(--danger-tint);
+  --color-overlay: var(--overlay);
+  --color-skeleton: var(--skeleton);
+  --color-veg: var(--veg);
+  --color-non-veg: var(--non-veg);
+
+  /* The names the pages used before the redesign: they follow the theme too, so a page that is not
+     converted yet still reads in dark. New code uses the names above (docs/design-system.md). */
+  --color-primary-light: var(--mint-ink);
+  --color-accent: var(--gold);
+  --color-gold-text: var(--gold-ink);
+  --color-surface: var(--card);
+  --color-surface-muted: var(--sunken);
+  --color-border: var(--line);
+  --color-divider: var(--line-soft);
+  --color-primary-tint: var(--mint);
+  --color-accent-tint: var(--cream);
+  --color-success: var(--mint-ink);
+  --color-success-tint: var(--mint);
+  --color-warning: var(--gold-ink);
+}
+
+@theme {
+  /* Ivory stays ivory (text on the green header); as a page background it follows the theme below. */
+  --color-ivory: #fffcf6;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  /* The mockup's type scale (text-micro ... text-brand, the names of typeScale in scheme.ts), in rem so Easy mode enlarges it; Tailwind's own sizes stay too. */
+  --text-micro: 0.625rem; /* 10px */
+  --text-small: 0.6875rem; /* 11px */
+  --text-caption: 0.75rem; /* 12px */
+  --text-label: 0.8125rem; /* 13px */
+  --text-body: 0.875rem; /* 14px */
+  --text-card-title: 0.9375rem; /* 15px */
+  --text-heading: 1.0625rem; /* 17px */
+  --text-section: 1.125rem; /* 18px */
+  --text-title: 1.25rem; /* 20px */
+  --text-display: 1.625rem; /* 26px */
+  --text-brand: 2.5rem; /* 40px */
+
+  /* Corners: rounded-tag, rounded-btn, rounded-card, rounded-box, rounded-tile, rounded-sheet. */
+  --radius-tag: 6px;
+  --radius-btn: 10px;
+  --radius-card: 14px;
+  --radius-box: 16px;
+  --radius-tile: 18px;
+  --radius-sheet: 22px;
+}
+
+/* Pages not converted yet, in dark (theme build): green, red and ivory used as text or page colour
+   move to their dark-mode values. Remove once no page uses these names. */
+@layer utilities {
+  :root[data-theme="dark"] .text-primary,
+  :root[data-theme="dark"] .hover\:text-primary:hover,
+  :root[data-theme="dark"] .text-primary-dark {
+    color: var(--primary-ink);
+  }
+  :root[data-theme="dark"] .text-danger {
+    color: var(--danger-ink);
+  }
+  :root[data-theme="dark"] .border-primary {
+    border-color: var(--primary-ink);
+  }
+  :root[data-theme="dark"] .bg-ivory {
+    background-color: var(--page);
+  }
+}
+
+/* Easy mode: bigger text (and the spacing that goes with it), as the app's EASY_SCALE. */
+html[data-easy] {
+  font-size: 120%;
+}
+
 body {
-  background: var(--color-ivory);
-  color: var(--color-ink);
+  background: var(--page);
+  color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
 /* Thin accessible focus ring in brand green. */
 :focus-visible {
-  outline: 2px solid var(--color-primary-light);
+  outline: 2px solid var(--mint-ink);
   outline-offset: 2px;
 }
 

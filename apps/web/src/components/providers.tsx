@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { useCartFollowsStore } from "@/lib/cartFollows";
+import { AppearanceSync } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
 import { markLocationHydrated, useLocation } from "@/stores/location";
 
@@ -21,5 +22,11 @@ export function Providers({ children }: { children: React.ReactNode }) {
   // Before a location the cart holds the default list's prices; once set, it moves to the store (0098).
   useCartFollowsStore();
 
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={client}>
+      {/* Light / Dark / Auto and Easy mode on <html> (stores/appearance.ts). */}
+      <AppearanceSync />
+      {children}
+    </QueryClientProvider>
+  );
 }

@@ -7,6 +7,9 @@ export const spacing = {
   xl: 20,
   xxl: 24,
   xxxl: 32,
+  /** The redesign's side margin of a screen and the gap above a section title. */
+  gutter: 16,
+  section: 24,
 } as const;
 
 export const radius = {
@@ -33,6 +36,10 @@ export const fontWeight = {
   medium: "500",
   semibold: "600",
   bold: "700",
+  /** Titles, prices and ADD in the redesign. */
+  heavy: "800",
+  /** Big numbers and the brand line. */
+  black: "900",
 } as const;
 
 export const shadow = {

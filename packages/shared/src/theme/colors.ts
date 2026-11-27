@@ -1,6 +1,10 @@
 /**
  * RATION brand palette.
  *
+ * `colors` is the light palette the screens used before the redesign: kept so they keep working until
+ * each is converted to the theme (scheme.ts, docs/design-system.md). New code reads `useTheme()` (apps)
+ * or the CSS variables (website, Console), never `colors`.
+ *
  * Contrast rules (WCAG, measured):
  * - White on Kingdom Green 8.8:1, on Deep Covenant 12.3:1, on Living Vine 4.7:1 (AA only; keep text >= 14px).
  * - Divine Gold surfaces take Scripture Ink (6.7:1) or Deep Covenant (5.5:1) text. Never white (2.3:1).
