@@ -3,15 +3,15 @@ import { buyAgainInStock } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { ProductRow } from "@/components/catalog/ProductRow";
-import { Button, Screen, Typography } from "@/components/ui";
-import { colors, spacing } from "@/constants/theme";
+import { ScreenTitle } from "@/components/cook/parts";
+import { Button, Screen, Tag } from "@/components/ui";
 import { buyAgainApi, type BuyAgainItem } from "@/lib/api/buyAgain";
-import { goBack } from "@/lib/nav";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 
@@ -19,10 +19,28 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "n
 const history = (i: BuyAgainItem) =>
   `${i.times_ordered === 1 ? "Ordered once" : `Ordered ${i.times_ordered} times`} · last ${i.last_quantity} on ${day(i.last_ordered_at)}`;
 
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    intro: { fontSize: t.fs(12), lineHeight: t.fs(17), color: c.muted, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 },
+    card: { marginHorizontal: 16, marginTop: 10, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: t.radius.box, overflow: "hidden" },
+    history: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingBottom: 10 },
+    historyText: { flex: 1, fontSize: t.fs(11), lineHeight: t.fs(15), color: c.muted },
+    row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, opacity: 0.75 },
+    name: { fontSize: t.fs(13), lineHeight: t.fs(17), fontWeight: "600", color: c.ink },
+    meta: { fontSize: t.fs(11), lineHeight: t.fs(15), color: c.muted },
+    head: { fontSize: t.fs(15), fontWeight: "800", color: c.ink, paddingHorizontal: 16, marginTop: 22 },
+    empty: { alignItems: "center", gap: 12, marginTop: 48, padding: 16 },
+    emptyTitle: { fontSize: t.fs(17), fontWeight: "800", color: c.ink, textAlign: "center" },
+    emptyBody: { fontSize: t.fs(13), lineHeight: t.fs(19), color: c.muted, textAlign: "center" },
+  }),
+);
+
 /** "Buy again": everything the customer ordered before, with today's price here, one tap to add. */
 export default function BuyAgainScreen() {
-  const userId = useAuth((s) => s.session?.user.id ?? "");
-  const store = useLocation((s) => s.store);
+  const s = useStyles();
+  const { colors: c } = useTheme();
+  const userId = useAuth((st) => st.session?.user.id ?? "");
+  const store = useLocation((st) => st.store);
   const items = useQuery({ queryKey: ["buy-again", userId, store?.id ?? "none"], queryFn: () => buyAgainApi.list(store?.id ?? null), enabled: !!userId });
   const bottomSpace = useCartBarSpace();
   const [pulling, setPulling] = useState(false);
@@ -31,67 +49,74 @@ export default function BuyAgainScreen() {
     await items.refetch();
     setPulling(false);
   };
-  const stocked = (items.data ?? []).filter(buyAgainInStock).length;
+  const all = items.data ?? [];
+  const stocked = all.filter(buyAgainInStock);
+  const rest = all.filter((i) => !buyAgainInStock(i));
+  // In stock first (one tap to add), then the rest under its own heading.
+  const rows: ({ kind: "item"; item: BuyAgainItem } | { kind: "head"; text: string })[] = [
+    ...stocked.map((item) => ({ kind: "item" as const, item })),
+    ...(rest.length && stocked.length ? [{ kind: "head" as const, text: "Not here right now" }] : []),
+    ...rest.map((item) => ({ kind: "item" as const, item })),
+  ];
 
   return (
-    <Screen padded={false} edges={["top"]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => goBack()} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={24} color={colors.text} />
-        </Pressable>
-        <Typography variant="heading" accessibilityRole="header">Buy again</Typography>
-      </View>
+    <Screen padded={false}>
+      <ScreenTitle title="Buy again" sub="Your regulars, one tap away." />
       {!store ? (
-        <View style={styles.empty}>
-          <Typography tone="muted" center>Set your delivery location to see today&apos;s prices for what you ordered before.</Typography>
+        <View style={s.empty}>
+          <Text style={s.emptyBody}>Set your delivery location to see today&apos;s prices for what you ordered before.</Text>
           <Button title="Set delivery location" onPress={() => router.push("/location")} />
         </View>
       ) : items.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel="Loading" />
       ) : items.isError ? (
-        <View style={styles.empty}>
-          <Typography variant="heading" center>Could not load what you ordered before</Typography>
-          <Typography tone="muted" center>Check your internet connection and try again.</Typography>
+        <View style={s.empty}>
+          <Text style={s.emptyTitle}>Couldn&apos;t load what you ordered before</Text>
+          <Text style={s.emptyBody}>Check your internet connection and try again.</Text>
           <Button title="Try again" onPress={() => void items.refetch()} />
         </View>
       ) : (
         <FlatList
-          data={items.data ?? []}
-          keyExtractor={(i) => i.product_id}
+          data={rows}
+          keyExtractor={(r, i) => (r.kind === "item" ? r.item.product_id : `head-${i}`)}
           contentContainerStyle={{ paddingBottom: bottomSpace }}
-          refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={colors.primary} />}
+          refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={c.primaryInk} />}
           ListHeaderComponent={
-            items.data?.length ? (
-              <Typography variant="caption" tone="muted" style={styles.intro}>
-                {stocked
-                  ? `Everything you ordered before. ${stocked} ${stocked === 1 ? "is" : "are"} in stock at ${store.name} now: tap Add.`
-                  : `Everything you ordered before. None of it is in stock at ${store.name} right now.`}
-              </Typography>
+            all.length ? (
+              <Text style={s.intro}>
+                {stocked.length
+                  ? `${stocked.length} of your regulars ${stocked.length === 1 ? "is" : "are"} in stock at ${store.name} now.`
+                  : `None of your regulars is in stock at ${store.name} right now.`}
+              </Text>
             ) : undefined
           }
-          renderItem={({ item }) =>
-            item.product && buyAgainInStock(item) ? (
-              <View>
+          renderItem={({ item: r }) => {
+            if (r.kind === "head") return <Text style={s.head} accessibilityRole="header">{r.text}</Text>;
+            const item = r.item;
+            return item.product && buyAgainInStock(item) ? (
+              <View style={s.card}>
                 <ProductRow product={item.product} />
-                <Typography variant="caption" tone="muted" style={styles.history}>{history(item)}</Typography>
-              </View>
-            ) : (
-              <View style={styles.row} accessible accessibilityLabel={`${item.name}, ${item.unit_label}, not available here now. ${history(item)}`}>
-                <ProductImage uri={item.image} size={56} outOfStock={!!item.product} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Typography variant="label" numberOfLines={2}>{item.name}</Typography>
-                  <Typography variant="caption" tone="muted">{item.unit_label} · {item.product ? "out of stock right now" : "not sold here now"}</Typography>
-                  <Typography variant="caption" tone="muted">{history(item)}</Typography>
+                <View style={s.history}>
+                  {item.times_ordered > 1 ? <Tag label="Your regular" tone="mint" /> : null}
+                  <Text style={s.historyText}>{history(item)}</Text>
                 </View>
               </View>
-            )
-          }
-          ItemSeparatorComponent={() => <View style={styles.sep} />}
+            ) : (
+              <View style={[s.card, s.row]} accessible accessibilityLabel={`${item.name}, ${item.unit_label}, not available here now. ${history(item)}`}>
+                <ProductImage uri={item.image} size={56} outOfStock={!!item.product} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={s.name} numberOfLines={2}>{item.name}</Text>
+                  <Text style={s.meta}>{item.unit_label} · {item.product ? "out of stock right now" : "not sold here now"}</Text>
+                  <Text style={s.meta}>{history(item)}</Text>
+                </View>
+              </View>
+            );
+          }}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons name="repeat-outline" size={56} color={colors.primaryLight} />
-              <Typography variant="heading" center>Nothing to buy again yet</Typography>
-              <Typography tone="muted" center>After your first order, everything you bought shows here, ready to add again.</Typography>
+            <View style={s.empty}>
+              <Ionicons name="repeat-outline" size={56} color={c.mintInk} />
+              <Text style={s.emptyTitle}>Nothing to buy again yet</Text>
+              <Text style={s.emptyBody}>After your first order, everything you bought shows here, ready to add again.</Text>
               <Button title="Start shopping" onPress={() => router.navigate("/(tabs)")} />
             </View>
           }
@@ -101,13 +126,3 @@ export default function BuyAgainScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  intro: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  history: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, marginTop: -spacing.sm, backgroundColor: colors.surface },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, opacity: 0.7 },
-  sep: { height: 1, backgroundColor: colors.divider },
-  empty: { alignItems: "center", gap: spacing.md, marginTop: spacing.xxxl, padding: spacing.lg },
-});

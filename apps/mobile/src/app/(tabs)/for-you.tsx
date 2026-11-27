@@ -1,64 +1,109 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import type { Href } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
+import { useState } from "react";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
-import { Card, Screen, Typography } from "@/components/ui";
+import { SignInCard } from "@/components/home/Cards";
+import { HOME_KEY, useHomeContext, useSavedPlan, useSavings, useTopUp, useUpcomingFestival } from "@/components/home/data";
+import { spentThisMonth } from "@/components/foryou/budget";
+import { BudgetCard, EntryCard, FestivalCard, MonthlyListCard, PantryCard, SavingsBox } from "@/components/foryou/ForYouCards";
+import { Screen } from "@/components/ui";
 import { useAiFeature } from "@/lib/api/ai";
+import { dishesApi } from "@/lib/api/dishes";
+import { ordersApi } from "@/lib/api/orders";
 import { openWithLogin } from "@/lib/login";
+import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { useAuth } from "@/stores/auth";
+import { useLocation } from "@/stores/location";
 
-type IconName = keyof typeof Ionicons.glyphMap;
-
-const useStyles = makeStyles(() =>
+const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
-    scroll: { padding: 16, gap: 10 },
-    head: { gap: 2, marginBottom: 6 },
-    row: { flexDirection: "row", alignItems: "center", gap: 12 },
-    icon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+    head: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 4, gap: 2 },
+    title: { fontSize: t.fs(24), lineHeight: t.fs(30), fontWeight: "900", color: c.ink },
+    sub: { fontSize: t.fs(12), lineHeight: t.fs(16), color: c.muted },
   }),
 );
 
 /**
- * For you: the customer's own shortcuts (theme build: a first version; the redesign's For you screen
- * with the pantry, the monthly ration, savings and the festival planner replaces it). Only what
- * already works is listed, so nothing here is empty.
+ * For you (the mockup's ForYou): the customer's own things, the most useful first. Time to top up,
+ * the monthly list and its budget, what they saved, the coming festival, then the ways in: snap or
+ * paste a list, Cook tonight, the family cart and ordering for parents. Everything only suggests;
+ * nothing reaches the cart until they tap. Cards without data are left out (never empty boxes).
  */
 export default function ForYouScreen() {
   const s = useStyles();
-  const { colors: c } = useTheme();
-  const listOn = useAiFeature("list_to_cart");
-  const voiceOn = useAiFeature("voice_order");
+  const { colors: c, easyMode } = useTheme();
+  const qc = useQueryClient();
+  const { signedIn, userId, storeId } = useHomeContext();
+  const firstName = useAuth((st) => st.profile?.full_name?.trim().split(/\s+/)[0] ?? null);
+  const section = useLocation((st) => st.section);
   const bottomSpace = useCartBarSpace({ inTabs: true });
-  const items: { icon: IconName; title: string; body: string; href: Href; tone: "mint" | "cream"; reason: string; show: boolean }[] = [
-    { icon: "repeat-outline", title: "Buy again", body: "Your regulars, one tap away", href: "/buy-again", tone: "mint", reason: "Log in to see what you bought before.", show: true },
-    { icon: "calendar-outline", title: "Your monthly ration", body: "A month of staples within your budget, ready when you are", href: "/account/plan", tone: "cream", reason: "Log in to plan your monthly ration.", show: true },
-    { icon: "camera-outline", title: "Got a handwritten list?", body: "Snap it; we build the bill and you approve it before anything is final", href: "/photo-order", tone: "cream", reason: "Log in to send your list.", show: true },
-    { icon: "list-outline", title: "Paste any text", body: listOn ? "A message or a note becomes a cart, using AI. You check every item" : "Paste your list and we fill the cart. You check every item", href: "/list", tone: "mint", reason: "Log in to fill your cart from a list.", show: true },
-    { icon: "mic-outline", title: "Talk to us", body: "Say what you need; you confirm every item", href: "/assistant", tone: "mint", reason: "Log in to talk to RationMart.", show: voiceOn },
-    { icon: "bookmark-outline", title: "What RationMart remembers", body: "Your choices for out-of-stock items, and your history", href: "/account/memory", tone: "mint", reason: "Log in to see what we remember.", show: true },
-  ];
+  const voiceOn = useAiFeature("voice_order");
+
+  const topUp = useTopUp();
+  const plan = useSavedPlan(section);
+  const month = useSavings("month");
+  const year = useSavings("year");
+  const upcoming = useUpcomingFestival();
+  const next = useQuery({ queryKey: [HOME_KEY, "festivals-coming"], queryFn: () => dishesApi.festivalsComing(1), enabled: !upcoming.isLoading && !upcoming.data, staleTime: 30 * 60_000 });
+  const orders = useQuery({ queryKey: queryKeys.orders(userId), queryFn: ordersApi.list, enabled: signedIn && (plan.data?.monthly_budget ?? 0) > 0 });
+  // "Not now" hides the top-up card until the screen is opened again.
+  const [later, setLater] = useState(false);
+
+  const [pulling, setPulling] = useState(false);
+  const refresh = async () => {
+    setPulling(true);
+    await Promise.allSettled([qc.invalidateQueries({ queryKey: [HOME_KEY] }), orders.refetch()]);
+    setPulling(false);
+  };
+
+  const budget = plan.data?.monthly_budget ?? 0;
   return (
     <Screen padded={false}>
-      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: bottomSpace }]} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: bottomSpace + 24 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={c.primaryInk} />}
+      >
         <View style={s.head}>
-          <Typography variant="title" accessibilityRole="header">For you</Typography>
-          <Typography variant="caption" tone="muted">Made from what you buy. Everything here only suggests; you decide.</Typography>
+          <Text style={s.title} accessibilityRole="header">{firstName && signedIn ? `Picked for you, ${firstName}` : "Picked for you"}</Text>
+          <Text style={s.sub}>A few things that might make today easier.</Text>
         </View>
-        {items.filter((i) => i.show).map((i) => (
-          <Card key={i.title} tone={i.tone} onPress={() => openWithLogin(i.href, i.reason)} accessibilityLabel={`${i.title}. ${i.body}`}>
-            <View style={s.row}>
-              <View style={[s.icon, { backgroundColor: c.card }]}>
-                <Ionicons name={i.icon} size={20} color={i.tone === "cream" ? c.goldInk : c.primaryInk} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Typography variant="cardTitle">{i.title}</Typography>
-                <Typography variant="caption" tone="muted">{i.body}</Typography>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={c.muted} />
-            </View>
-          </Card>
-        ))}
+
+        {signedIn ? (
+          <>
+            {later ? null : <PantryCard items={topUp.data ?? []} onLater={() => setLater(true)} />}
+            {plan.isLoading ? null : <MonthlyListCard plan={plan.data ?? null} storeId={storeId} />}
+            {easyMode ? null : <BudgetCard budget={budget} spent={spentThisMonth(orders.data ?? [], plan.data?.section ?? section)} />}
+            <SavingsBox month={month.data ?? null} year={year.data ?? null} />
+          </>
+        ) : (
+          <SignInCard />
+        )}
+
+        {easyMode ? null : <FestivalCard upcoming={upcoming.data ?? null} next={next.data?.[0] ?? null} />}
+
+        <EntryCard
+          icon="camera-outline"
+          title="Snap or paste your list"
+          body="A handwritten list, or one copied from WhatsApp."
+          action="Try it"
+          onPress={() => openWithLogin("/list", "Log in to fill your cart from a list.")}
+        />
+        {voiceOn ? (
+          <EntryCard icon="mic-outline" title="Talk to us" body="Say what you need. You check every item." action="Talk" onPress={() => openWithLogin({ pathname: "/assistant", params: { listen: "1" } }, "Log in to talk to RationMart.")} />
+        ) : null}
+        <EntryCard icon="restaurant-outline" title="Cook tonight" body="Pick a dish, we list what you need." action="Open" onPress={() => router.push("/cook")} />
+        <EntryCard icon="people-outline" title="Family cart" body="Everyone at home adds. One person checks and pays." action="Open" onPress={() => openWithLogin("/family", "Log in to share a cart with your family.")} />
+        <EntryCard icon="home-outline" title="Order for your parents" body="Send groceries to their home. You pay, and share the order so they can follow it." action="Choose address" onPress={() => router.push("/location")} />
+        {signedIn ? (
+          <>
+            <EntryCard icon="repeat-outline" title="Buy again" body="Everything you ordered before, at today's prices." action="Open" onPress={() => router.push("/buy-again")} />
+            <EntryCard icon="bookmark-outline" title="What RationMart remembers" body="Your choices for out-of-stock items, and your history." action="Open" onPress={() => router.push("/account/memory")} />
+          </>
+        ) : null}
       </ScrollView>
       <CartBar inTabs />
     </Screen>
