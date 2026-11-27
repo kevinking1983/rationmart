@@ -22,7 +22,7 @@ export const MESSAGES: Record<string, OrderMessage> = {
   cancelled: { title: "Order cancelled", body: "Order #{n} was cancelled. Any payment is being refunded." },
   refunded: {
     title: "Order refunded",
-    body: "Order #{n} has been refunded, back to how you paid unless you chose your RATION wallet. To UPI or a card it usually takes 5 to 7 working days. Open the order to see where it went.",
+    body: "Order #{n} has been refunded. It goes back to how you paid, unless you chose your RATION wallet; to UPI or a card it usually takes 5 to 7 working days. Open the order to see where it went.",
   },
 };
 
