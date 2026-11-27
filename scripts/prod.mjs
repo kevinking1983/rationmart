@@ -148,7 +148,7 @@ export const production = defineProfile({
   appFiles: { customer: "ration.apk", delivery: "ration-delivery.apk" },
   eas: {
     environment: "production",
-    // The signed APK for the /download page (publish-app); the Play Store build is profile "production".
+    // The signed APK for the /download page (publish-app); the Play Store build is profile "play".
     buildProfile: "production-apk",
     // app-keys stores these too (with the API address and app key), from production.env.
     buildEnv: (sys) => ({

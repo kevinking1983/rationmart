@@ -25,5 +25,7 @@ export const env = {
   mapsProvider: (process.env.EXPO_PUBLIC_MAPS_PROVIDER ?? (process.env.EXPO_PUBLIC_OLA_MAPS_API_KEY ? "ola" : "device")) as "ola" | "osm" | "device",
   nominatimUrl: (process.env.EXPO_PUBLIC_NOMINATIM_URL ?? "https://nominatim.openstreetmap.org").replace(/\/$/, ""),
   photonUrl: (process.env.EXPO_PUBLIC_PHOTON_URL ?? "https://photon.komoot.io").replace(/\/$/, ""),
+  /** The website, whose download page offers new builds of this app ("A new version is available"). Empty: no such check. */
+  siteUrl: (process.env.EXPO_PUBLIC_SITE_URL ?? "").replace(/\/$/, ""),
   isLocalSupabase: (process.env.EXPO_PUBLIC_SUPABASE_URL ?? "").includes("127.0.0.1") || !process.env.EXPO_PUBLIC_SUPABASE_URL,
 } as const;

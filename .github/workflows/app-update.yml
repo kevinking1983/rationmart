@@ -10,9 +10,11 @@ name: App update
 # the channel, say what changed; leave the rest empty.
 #
 # An update reaches apps built from the same app version ("version" in app.json) on that channel
-# (test: the test apps; production: the real apps). The installed app downloads it when it opens and
-# shows it from the next open. Changes to the app's native parts (new permissions, a new native
-# library, the opening screen) still need a new build.
+# (test: the test apps; production: the real apps from the website's download page; play: the real
+# apps from the Play Store, so send a fix for the real apps to both). The installed app downloads it
+# when it opens (and when it comes back after half an hour) and then shows "An update is ready" with
+# Restart now. Changes to the app's native parts (new permissions, a new native library, the opening
+# screen) still need a new build.
 #
 # Needs the repository secret EXPO_TOKEN (the same one the "Android apps" workflow uses): expo.dev >
 # account zrainbowpride.tech > Settings > Access tokens > Create, then GitHub > Settings > Secrets
@@ -26,9 +28,9 @@ on:
         options: [both, customer, delivery]
         default: both
       channel:
-        description: "Which installed apps (test: the test apps; production: the real apps)"
+        description: "Which installed apps (test: the test apps; production: the real apps from the website; play: the real apps from the Play Store)"
         type: choice
-        options: [test, production]
+        options: [test, production, play]
         default: test
       message:
         description: "What changed (shown in Expo)"

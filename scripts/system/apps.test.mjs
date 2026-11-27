@@ -5,7 +5,8 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { production } from "../prod.mjs";
-import { appEnv, appKeyValues, appKeys, appKeysText, appTargets, badValue, buildApps, builtUrls, easSetArgs, fingerprint, staleTargets } from "./apps.mjs";
+import { makeElf, makeManifest, makeZip } from "./apk.fixtures.mjs";
+import { appEnv, appKeyValues, appKeys, appKeysText, appTargets, badValue, buildApps, buildInfoFile, builtUrls, easSetArgs, fingerprint, publishApp, readBuildInfo, staleTargets } from "./apps.mjs";
 import { fakeProfile, tmpDir } from "./fixtures.mjs";
 import { isWindows } from "./procs.mjs";
 import { features } from "./profile.mjs";
@@ -219,4 +220,56 @@ test("app links: the website serves the customer app's package and fingerprint (
   const values = appKeyValues(prodSys(), st);
   assert.equal(values.EXPO_PUBLIC_SITE_URL, "https://ration-prod.tail1234.ts.net");
   assert.equal(values.APP_LINK_HOST, "ration-prod.tail1234.ts.net");
+});
+
+// apps build: publish-app records which build the APK is (the apps' "A new version is available"
+// compares its version code) and checks it for 16 KB pages.
+test("publish-app: the APK's package and version code beside it; the wrong app or a non-APK is refused", async () => {
+  const profile = fakeProfile();
+  const sys = { profile, urls: () => ({ web: "https://unit.example" }) };
+  const dir = tmpDir();
+  const apk = (pkg, code, libs = []) => {
+    const file = path.join(dir, `${pkg}-${code}.apk`);
+    fs.writeFileSync(file, makeZip([{ name: "AndroidManifest.xml", data: makeManifest({ pkg, code, name: "0.1.0" }) }, ...libs]));
+    return file;
+  };
+  const say = async (fn) => {
+    const lines = [];
+    const log = console.log;
+    console.log = (...a) => lines.push(a.join(" "));
+    try {
+      await fn();
+      return { out: lines.join("\n"), error: null };
+    } catch (e) {
+      return { out: lines.join("\n"), error: e };
+    } finally {
+      console.log = log;
+    }
+  };
+  const target = path.join(profile.dirs.apps, profile.appFiles.customer);
+  const first = await say(() => publishApp(sys, "customer", apk("com.zrainbowpride.ration", 5, [{ name: "lib/arm64-v8a/liba.so", data: makeElf(64, [16384]) }])));
+  assert.equal(first.error, null, first.out);
+  const info = readBuildInfo(target);
+  assert.equal(info.package, "com.zrainbowpride.ration");
+  assert.equal(info.version_code, 5);
+  assert.equal(info.version_name, "0.1.0");
+  assert.equal(info.size, fs.statSync(target).size);
+  assert.match(first.out, /version code 5 \(version 0\.1\.0\)/);
+  assert.doesNotMatch(first.out, /16 KB/, "an aligned app says nothing about it");
+  // A lower version code is published, with a note; a 4 KB library is reported.
+  const older = await say(() => publishApp(sys, "customer", apk("com.zrainbowpride.ration", 4, [{ name: "lib/arm64-v8a/liba.so", data: makeElf(64, [4096]) }])));
+  assert.equal(older.error, null);
+  assert.match(older.out, /higher version code \(5\)/);
+  assert.match(older.out, /Not ready/);
+  // The delivery app as the customer app, and a file that is a zip but not an APK: nothing changes.
+  const wrong = await say(() => publishApp(sys, "customer", apk("com.zrainbowpride.ration.delivery.test", 9)));
+  assert.match(String(wrong.error?.message), /delivery app, not the customer app/);
+  const notApk = path.join(dir, "page.zip");
+  fs.writeFileSync(notApk, makeZip([{ name: "index.html", data: Buffer.from("<p>build</p>") }]));
+  assert.match(String((await say(() => publishApp(sys, "customer", notApk))).error?.message), /not an APK.*Nothing was published/s);
+  assert.equal(readBuildInfo(target).version_code, 4);
+  assert.deepEqual(fs.readdirSync(profile.dirs.apps).sort(), [profile.appFiles.customer, path.basename(buildInfoFile(target))].sort(), "no part files left behind");
+  const delivery = await say(() => publishApp(sys, "delivery", apk("com.zrainbowpride.ration.delivery", 3)));
+  assert.equal(delivery.error, null, delivery.out);
+  assert.equal(readBuildInfo(path.join(profile.dirs.apps, profile.appFiles.delivery)).package, "com.zrainbowpride.ration.delivery");
 });

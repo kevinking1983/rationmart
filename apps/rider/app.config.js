@@ -34,8 +34,38 @@ const checkPublicSettings = (env) => {
   }
 };
 
+// The Play Store build (eas.json profile "play", apps build 27 Nov 2026): only the real app, on the
+// production server, with nothing for testers. EAS names the profile (EAS_BUILD_PROFILE) when it
+// reads this file, on the computer that starts the build and again on Expo's build computer
+// (EAS_BUILD), where the production environment's values are all there. A wrong value stops the
+// build here instead of reaching Google's reviewers.
+const LOCAL_HOST = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0|\[?::1\]?)|\.local$|\.lan$/i;
+const playBuildProblems = (env) => {
+  const problems = [];
+  if (env.APP_ID_SUFFIX || env.APP_NAME_SUFFIX) problems.push("APP_ID_SUFFIX / APP_NAME_SUFFIX are set: the Play Store build is the real app, not a copy for another system");
+  if (env.EXPO_PUBLIC_TEST_NUMBERS === "on") problems.push("EXPO_PUBLIC_TEST_NUMBERS is on: test numbers and the \"Test build\" lines are for the test apps only");
+  if (env.EXPO_PUBLIC_PAYMENT_PROVIDER === "mock" || env.EXPO_PUBLIC_MOCK_GATEWAY_URL) problems.push("the test payment gateway (EXPO_PUBLIC_PAYMENT_PROVIDER=mock or EXPO_PUBLIC_MOCK_GATEWAY_URL) is set");
+  const api = env.EXPO_PUBLIC_SUPABASE_URL ?? "";
+  if (api) {
+    let host = "";
+    try {
+      host = new URL(api).hostname;
+    } catch {
+      host = "";
+    }
+    if (!/^https:\/\//.test(api) || !host || LOCAL_HOST.test(host)) problems.push(`EXPO_PUBLIC_SUPABASE_URL is ${api}: the Play Store build talks to production's public https address (npm run prod -- app-keys stores it)`);
+  } else if (env.EAS_BUILD === "true") problems.push("EXPO_PUBLIC_SUPABASE_URL is missing from Expo's production environment (npm run prod -- app-keys stores it)");
+  return problems;
+};
+const checkPlayBuild = (env) => {
+  if (env.EAS_BUILD_PROFILE !== "play") return;
+  const problems = playBuildProblems(env);
+  if (problems.length) throw new Error(`The Play Store build stopped: ${problems.join("; ")}.`);
+};
+
 module.exports = ({ config }) => {
   checkPublicSettings(process.env);
+  checkPlayBuild(process.env);
   config = { ...config, plugins: [...(config.plugins ?? []), ...permissionPlugins] };
   if (process.env.GOOGLE_SERVICES_JSON) config = { ...config, android: { ...config.android, googleServicesFile: process.env.GOOGLE_SERVICES_JSON } };
   const idSuffix = process.env.APP_ID_SUFFIX ?? "";
@@ -50,3 +80,6 @@ module.exports = ({ config }) => {
     android: { ...config.android, package: `${config.android.package}${idSuffix}` },
   };
 };
+
+// For the tests (scripts/play-build.test.mjs).
+module.exports.playBuildProblems = playBuildProblems;

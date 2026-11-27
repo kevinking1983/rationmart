@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { UpdateNotice, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
+import { UpdateBanners, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
 import { NetworkBar } from "@/components/NetworkBar";
 import { OfferAlert } from "@/components/OfferAlert";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
@@ -72,7 +72,8 @@ export default function RootLayout() {
         </Stack>
         {rider ? <OfferAlert online={online} /> : null}
         {rider ? <NetworkBar /> : null}
-        {update.need === "available" && update.status ? <UpdateNotice status={update.status} /> : null}
+        {/* "An update is ready" (restart now), "A new version is available" (the download page) and Console's notice; never during a delivery. */}
+        <UpdateBanners status={update.status} consoleNotice={update.need === "available"} rider={rider} />
         {/* Why the app asks for a permission, before Android's popup (lib/permissions.ts). */}
         <PermissionPrompt />
       </QueryClientProvider>

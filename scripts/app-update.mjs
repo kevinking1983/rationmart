@@ -28,14 +28,20 @@ export const TEST_BUILD_ENV = Object.freeze({
   EXPO_PUBLIC_TEST_NUMBERS: "on",
 });
 
+/** The Play Store build's own settings (eas.json, profile "play"). */
+export const PLAY_BUILD_ENV = Object.freeze({ EXPO_PUBLIC_TEST_NUMBERS: "off" });
+
 /**
  * Each channel's apps: the EAS environment their builds use, the branch they are built from, and
- * their build profile's settings. Production's apps take everything from Expo's production
- * environment (eas.json's production profiles have no settings of their own).
+ * their build profile's settings. Production's apps (the APK on the website's download page,
+ * profile production-apk) take everything from Expo's production environment. The Play Store's
+ * (profile "play") have a channel of their own, so they know they are updated by the Play Store
+ * and never offer the website's APK (Google's rules); a fix for the real apps goes to both.
  */
 export const CHANNELS = Object.freeze({
   test: { environment: "preview", ref: "main", env: TEST_BUILD_ENV },
   production: { environment: "production", ref: "production", env: {} },
+  play: { environment: "production", ref: "production", env: PLAY_BUILD_ENV },
 });
 
 export const APPS = Object.freeze({ customer: "apps/mobile", delivery: "apps/rider" });
@@ -66,7 +72,7 @@ export const buildEnvFor = (channel, text) => {
     if (FROM_EXPO.has(name)) refuse(`build_env: ${name} comes from Expo's environment (app-keys stores it there), not from here.`);
     if (typeof value !== "string" || !/^[\x20-\x7e]*$/.test(value)) refuse(`build_env: ${name} must be plain text (printable ASCII, no line breaks).`);
   }
-  if (channel === "production" && Object.keys(env).length) refuse("Production's apps take every setting from Expo's production environment: leave build_env empty.");
+  if (channel !== "test" && Object.keys(env).length) refuse(`${channel === "play" ? "The Play Store apps" : "Production's apps"} take every setting from Expo's production environment and their build profile: leave build_env empty.`);
   // An update without the test app's id would carry the real app's name and link scheme.
   if (channel === "test" && env.APP_ID_SUFFIX !== CHANNELS.test.env.APP_ID_SUFFIX) refuse(`build_env for the test apps must have APP_ID_SUFFIX "${CHANNELS.test.env.APP_ID_SUFFIX}" (as their build).`);
   return env;

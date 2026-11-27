@@ -11,8 +11,8 @@ const apkName = (name: string | undefined, fallback: string) => (name && /^[A-Za
  * no other hosting is needed.
  */
 export const APPS = [
-  { file: apkName(process.env.RATION_APP_CUSTOMER_FILE, "ration.apk"), name: "RATION", who: "For customers: order groceries in all three sections.", icon: "🛒", logo: "/logo-mark.png" },
-  { file: apkName(process.env.RATION_APP_DELIVERY_FILE, "ration-delivery.apk"), name: "RATION Delivery", who: "For delivery partners and store staff who deliver.", icon: "🛵" },
+  { app: "customer", file: apkName(process.env.RATION_APP_CUSTOMER_FILE, "ration.apk"), name: "RATION", who: "For customers: order groceries in all three sections.", icon: "🛒", logo: "/logo-mark.png" },
+  { app: "delivery", file: apkName(process.env.RATION_APP_DELIVERY_FILE, "ration-delivery.apk"), name: "RATION Delivery", who: "For delivery partners and store staff who deliver.", icon: "🛵" },
 ] as const;
 
 const dir = () => process.env.RATION_APPS_DIR ?? "";
@@ -24,6 +24,32 @@ export const appFile = (file: string): { path: string; size: number; updated: Da
   try {
     const st = fs.statSync(full);
     return st.isFile() ? { path: full, size: st.size, updated: st.mtime } : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Which build an APK on the download page is (publish-app writes it beside the file). */
+export interface AppBuild {
+  package: string;
+  version_code: number;
+  version_name: string | null;
+}
+
+/**
+ * The build of the APK on disk, from the file publish-app writes beside it (<file>.json). Only
+ * while that file describes this very APK (the same size): an APK copied over by hand without
+ * publish-app has no known build, and the apps then offer nothing.
+ */
+export const appBuild = (file: string): AppBuild | null => {
+  const found = appFile(file);
+  if (!found) return null;
+  try {
+    const v = JSON.parse(fs.readFileSync(`${found.path}.json`, "utf8")) as Record<string, unknown>;
+    if (typeof v.package !== "string" || !/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/i.test(v.package)) return null;
+    if (typeof v.version_code !== "number" || !Number.isInteger(v.version_code) || v.version_code <= 0) return null;
+    if (v.size !== found.size) return null;
+    return { package: v.package, version_code: v.version_code, version_name: typeof v.version_name === "string" ? v.version_name : null };
   } catch {
     return null;
   }

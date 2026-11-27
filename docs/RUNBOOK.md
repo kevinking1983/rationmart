@@ -104,10 +104,57 @@ A registration that changes (new GSTIN after a move, renewed FSSAI licence) gets
   environment. Release builds refuse to start without them.
 - Keep the Android upload keystore that EAS generates: the Play Store version must be signed with
   the same key for APK users to update without reinstalling.
-- Build profiles (`eas.json`): `production` (Play Store build) and `production-apk` (signed APK for
-  the website's download page), both in the EAS **production** environment. Another system builds
-  its own variant with its own profile and `APP_ID_SUFFIX` / `APP_NAME_SUFFIX` (added to the app id
-  and the name), so it installs beside the real app.
+- Build profiles (`eas.json`): `play` (the Play Store build: an app bundle, `.aab`, on its own update
+  channel `play`) and `production-apk` (signed APK for the website's download page, channel
+  `production`), both in the EAS **production** environment, both counting the version code up by
+  themselves (`autoIncrement`). Another system builds its own variant with its own profile and
+  `APP_ID_SUFFIX` / `APP_NAME_SUFFIX` (added to the app id and the name), so it installs beside the
+  real app.
+- **The Play Store build** (`eas build --profile play --platform android` in `apps/mobile` and in
+  `apps/rider`, or GitHub > Actions > **Android apps**, Build `play`): the real app on production's
+  server, with test numbers off and no "Test build" lines. Each `app.config.js` stops the build when
+  it is not: a test app's id or name (`APP_ID_SUFFIX` / `APP_NAME_SUFFIX`), `EXPO_PUBLIC_TEST_NUMBERS=on`,
+  the test payment gateway, or an API address that is not public https (missing, `http://`,
+  `localhost` or a home network address). `npm run prod -- app-keys` stores the right values.
+- **16 KB pages, before every Play Store upload** (Google's rule for apps for Android 15+, since
+  1 Nov 2025): download the `.aab` from the build's page on expo.dev, then on the PC
+  `node scripts\system\apk.mjs 16kb <the .aab file>` (also takes an `.apk`). "Ready to upload" (exit 0)
+  means every 64-bit native library is 16 KB aligned; otherwise it names the library that is not, and
+  that library needs a newer version. `publish-app` runs the same check on every APK it puts on the
+  download page and says so when one fails. Android's own tool gives the same answer for an APK:
+  `zipalign -c -P 16 -v 4 <file.apk>` (Android SDK build tools 35 or newer).
+  The map library: MapLibre React Native 11.5.0 uses MapLibre Native Android 13.6.1
+  (`org.maplibre.gl:android-sdk-opengl`), whose 64-bit `libmaplibre.so` (arm64-v8a, x86_64) has
+  16 KB aligned segments (checked 27 Nov 2026 on the library from Maven Central with this script and
+  `readelf -l`): no update needed. React Native 0.88's own libraries are built for 16 KB pages.
+- **Update inside the apps** (both apps, English, each notice closes with **Not now** and comes back
+  at the next start; never on the cart, payment, address or dues screens of the customer app, never
+  while the rider has an order accepted and not yet delivered or an order open):
+  - *An update is ready* (**Restart now**): a code update over the air (GitHub > Actions > **App
+    update**) that has finished downloading. The app looks for one when it opens, and again when it
+    comes back after half an hour, so nobody waits for the next-but-one open.
+  - *A new version is available* (**Update**): the website's download page has a newer build of this
+    app than the one installed (its version code; `publish-app` writes it beside the APK and the
+    website gives it at `/download/builds`). Update opens the APK; Android installs it over the old
+    app as an update, so the login stays. Only the website's APK offers this: the Play Store build
+    (channel `play`) is updated by the Play Store only (Google forbids an app updating itself any
+    other way). An APK copied into the apps folder by hand, not with `publish-app`, offers nothing.
+  - Code updates for the real apps go to both channels: **App update** with channel `production`
+    (the website's APK) and again with channel `play` (the Play Store's), once it is out.
+- **One-time setup so `app-update` sends code updates by itself** (a You step, about 10 minutes):
+  1. Expo token: expo.dev > account **zrainbowpride.tech** > Settings > **Access tokens** > Create
+     token (name it `github-actions`), and copy it once.
+  2. GitHub secret: the main repository on github.com > Settings > Secrets and variables >
+     **Actions** > New repository secret, name `EXPO_TOKEN`, paste the token, Add secret. The
+     **App update** and **Android apps** workflows both use it; without it they stop with "Add the
+     EXPO_TOKEN repository secret first".
+  3. GitHub's tool on the PC (PowerShell): `winget install GitHub.cli`, open a new PowerShell, then
+     `gh auth login` (GitHub.com, HTTPS, "Login with a web browser", enter the code it shows), and
+     check with `gh auth status`.
+  4. Try it: `node test-system/run.mjs app-update customer "First update over the air"`. With `gh`
+     logged in it starts the workflow and follows it to the end; the test app then shows "An update
+     is ready" with Restart now.
+  Until this is done, a new build installs over the old app as an update from rationmart.in/download.
 - **Please update:** Business Console > Settings > **Owner settings** (the company owner only):
   each app's lowest version that may be used, latest version, update link and message. Below the
   lowest version the app cannot be used until it is updated; below the latest it shows a notice.
