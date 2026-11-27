@@ -19,7 +19,7 @@
  * paid afterwards (on delivery, or online through pay-order), so no gateway order is created here.
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
-import { startCheckout } from "../_shared/checkout.ts";
+import { startCheckout, storeTestMode } from "../_shared/checkout.ts";
 import { chosenGateway, methodAllowed, readPaymentSettings, type Gateway } from "../_shared/gateway.ts";
 import { onlineAmount, type PlacedOrder } from "../_shared/split.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
@@ -54,10 +54,12 @@ Deno.serve(async (req) => {
     }
     const b2b = body.section === "b2b";
     const online = ONLINE_METHODS.has(body.payment_method) && !b2b;
-    const gateway: Gateway | null = online ? chosenGateway(Deno.env) : null;
+    const db = adminClient();
+    // The demo store (0116, "Demo for reviewers") takes Cashfree's test mode: no real money.
+    const testMode = online ? await storeTestMode(db, body.store_id) : false;
+    const gateway: Gateway | null = online ? chosenGateway(Deno.env, testMode) : null;
     if (online && !gateway) throw new HttpError(400, "PAYMENT_UNAVAILABLE", "Online payment is not set up yet");
     const idempotencyKey = req.headers.get("Idempotency-Key");
-    const db = adminClient();
     // Console > Settings > Payment options (0087); B2B orders are paid after the shop confirms them.
     if (!b2b && !methodAllowed(body.payment_method, await readPaymentSettings(db))) {
       throw new HttpError(400, body.payment_method === "cod" ? "COD_UNAVAILABLE" : "PAYMENT_UNAVAILABLE",
@@ -105,7 +107,7 @@ Deno.serve(async (req) => {
     const amount = onlineAmount(placed, gateway !== null);
     if (gateway && amount !== null) {
       try {
-        checkout = await startCheckout(db, Deno.env, gateway, { id: placed.order_id, order_number: placed.order_number, amount }, user, body.payment_method);
+        checkout = await startCheckout(db, Deno.env, gateway, { id: placed.order_id, order_number: placed.order_number, amount }, user, body.payment_method, testMode);
       } catch (e) {
         console.error(`order ${placed.order_number}: could not start payment:`, e instanceof Error ? e.message : e);
         const { error: cancelError } = await db.rpc("cancel_order", {

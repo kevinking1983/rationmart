@@ -53,6 +53,13 @@ Deno.serve(async (req) => {
   }
 
   const db = adminClient();
+  // Reviewer logins (Console > Settings, 0116) log in with their fixed code: nothing is sent or counted.
+  const { data: reviewer, error: reviewerError } = await db.rpc("reviewer_login_skips_sms", { p_phone: payload.user.phone });
+  if (!reviewerError && reviewer === true) {
+    console.log(`send-sms: a reviewer login; no code sent to a number ending ${payload.user.phone.slice(-4)}`);
+    return json({});
+  }
+
   const verdict = await guardSms(payload.user.phone, {
     check: async (args) => {
       const { data, error } = await db.rpc("sms_send_check", args);

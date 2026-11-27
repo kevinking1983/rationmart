@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
 import { AreaWaitlist } from "@/components/location/AreaWaitlist";
+import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
 import { addressesApi, queryKeys } from "@/lib/api";
 import { useDialog } from "@/lib/dialog";
 import { DEFAULT_MAP_START, maps, type GeoPoint, type PlaceSuggestion, type ResolvedAddress } from "@/lib/maps";
@@ -128,6 +129,8 @@ export function LocationModal() {
 
   // Escape closes it once a location is chosen (the first visit must choose one).
   const box = useDialog(isOpen, location ? finish : null);
+  // Opening soon (0116): an area no store serves yet says so, with the waitlist.
+  const soon = useOpeningSoonOn();
   if (!isOpen) return null;
   // Serviceable when any section delivers here: a dark store (10 min) or a godown (2 day).
   const quick = stores.ten_min;
@@ -200,10 +203,14 @@ export function LocationModal() {
               <p className="text-lg font-semibold">{location.label}</p>
               <p className="text-sm text-muted">{location.line1}</p>
             </div>
+            {status !== "resolving" && !serviceable && soon ? (
+              <OpeningSoonNotice className="rounded-xl bg-primary-tint p-3 text-sm" at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} />
+            ) : (
             <div className={`rounded-xl p-3 text-sm ${serviceable ? "bg-success-tint" : "bg-danger-tint"}`}>
               {status === "resolving" ? "Checking if we deliver here…" : serviceable ? <><b className="text-success">We deliver here.</b> {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}</> : <><b className="text-danger">Not serviceable yet.</b> Try another location.</>}
               {status !== "resolving" && !serviceable ? <AreaWaitlist at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
             </div>
+            )}
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button variant="secondary" full disabled={!serviceable || !userId} onClick={() => setStep("save")}>Save as address</Button>
               <Button variant="accent" full disabled={!serviceable} onClick={finish}>Deliver here</Button>

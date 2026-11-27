@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { brandMark, COMPANY } from "@ration/shared";
 
 import { CompanyFacts } from "@/components/legal/CompanyFacts";
+import { LaunchingSoon } from "@/components/legal/LaunchingSoon";
 import { getCompany } from "@/lib/company";
 
 export const metadata: Metadata = { title: `About ${COMPANY.brand}` };
@@ -12,6 +13,8 @@ export default async function Page() {
   return (
     <article className="max-w-3xl space-y-4 py-10 leading-7">
       <h1 className="text-3xl font-bold">About {brandMark(company)}</h1>
+      {/* opensoon build: "launching soon" while opening soon is on. */}
+      <LaunchingSoon />
       <p>{company.brand} delivers fresh produce, dairy, snacks and household essentials from neighbourhood stores: in about 10 minutes, or in 2 days for a larger range on the day you choose.</p>
       <p>We keep stock close to our customers so your order reaches you fast and fresh, and we show the MRP and our price on every item.</p>
       <section className="rounded-card border border-border bg-surface p-4 text-sm">

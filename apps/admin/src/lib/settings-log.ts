@@ -74,6 +74,9 @@ export const SETTING_LABEL: Record<string, string> = {
   // SMS messages ready for DLT (numbers build, 0111).
   sms_messages: "SMS messages",
   sms_sender: "SMS sender ID",
+  // opensoon build (0116).
+  opening_soon: "Opening soon",
+  reviewer_logins: "Reviewer logins and the demo store",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -98,6 +101,9 @@ const FIELD_LABEL: Record<string, string> = {
   link: "Link",
   missing_claims: "Missing-item claims allowed",
   missing_claims_days: "In days",
+  // opensoon build (0116).
+  planned_areas: "Planned areas",
+  demo_store: "Demo for reviewers",
 };
 
 /** Columns kept in paise: shown in rupees. */

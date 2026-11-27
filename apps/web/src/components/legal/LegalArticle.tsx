@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { LEGAL_DRAFT_NOTE, LEGAL_PAGE_KEYS, legalPage, type Company, type LegalPageKey } from "@ration/shared";
 
+import { LaunchingSoon } from "./LaunchingSoon";
+
 const HREF: Record<LegalPageKey, string> = { terms: "/terms", privacy: "/privacy", refunds: "/refunds", shipping: "/shipping" };
 
 /**
@@ -16,6 +18,8 @@ export function LegalArticle({ page, company, wallet }: { page: LegalPageKey; co
         <h1 className="text-3xl font-bold">{p.title}</h1>
         <p className="text-sm text-muted">Last updated {p.updated}.</p>
         <p className="rounded-lg bg-accent-tint px-3 py-2 text-sm font-semibold text-gold-text">{LEGAL_DRAFT_NOTE}</p>
+        {/* opensoon build: "launching soon" with the planned areas while opening soon is on (0116). */}
+        <LaunchingSoon />
       </header>
       {p.sections.map((s, i) => (
         <section key={i} className="space-y-2">

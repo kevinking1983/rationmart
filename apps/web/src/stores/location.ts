@@ -1,11 +1,12 @@
 "use client";
 
-import { catalogSource, retailerAsStore, type Address, type Retailer, type Section, type ServingStore } from "@ration/api";
+import { catalogSource, fetchOpeningSoon, retailerAsStore, type Address, type OpeningSoon, type Retailer, type Section, type ServingStore } from "@ration/api";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { b2bApi, storesApi } from "@/lib/api";
 import { getBrowserPosition, maps, type ResolvedAddress } from "@/lib/maps";
+import { supabase } from "@/lib/supabase";
 import { useCart } from "@/stores/cart";
 
 export interface DeliveryLocation extends ResolvedAddress {
@@ -25,6 +26,12 @@ interface LocationState {
   error: string | null;
   /** True once persisted state has been read on the client (set by markLocationHydrated). */
   hydrated: boolean;
+  /**
+   * "Opening soon" (Console > Settings, 0116): no store serves yet, so the catalogue stays on the
+   * default list even with a location, and a location or checkout says so. Read with the stores.
+   */
+  openingSoon: OpeningSoon | null;
+  loadOpeningSoon: () => Promise<void>;
   setLocation: (location: DeliveryLocation) => Promise<void>;
   selectSavedAddress: (address: Address) => Promise<void>;
   detectLocation: () => Promise<boolean>;
@@ -53,6 +60,11 @@ export const useLocation = create<LocationState>()(
       status: "idle",
       error: null,
       hydrated: false,
+      openingSoon: null,
+
+      loadOpeningSoon: async () => {
+        set({ openingSoon: await fetchOpeningSoon(supabase) });
+      },
 
       setLocation: async (location) => {
         set({ location, status: "resolving", error: null });
@@ -93,7 +105,7 @@ export const useLocation = create<LocationState>()(
         const loc = get().location;
         if (!loc) return;
         try {
-          const [served, retailers] = await Promise.all([storesApi.findServingAll(loc.lat, loc.lng), b2bApi.retailers(loc.lat, loc.lng)]);
+          const [served, retailers] = await Promise.all([storesApi.findServingAll(loc.lat, loc.lng), b2bApi.retailers(loc.lat, loc.lng), get().loadOpeningSoon()]);
           // Keep the chosen B2B shop while it still delivers here, with its latest details.
           const shop = retailers.find((r) => r.id === get().stores?.b2b?.id);
           const stores = { ...served, ...(shop ? { b2b: retailerAsStore(shop) } : {}) };
@@ -126,7 +138,7 @@ export const useLocation = create<LocationState>()(
     {
       name: "ration.location",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ location: s.location, section: s.section, stores: s.stores, store: s.store, status: s.status === "ready" || s.status === "unserviceable" ? s.status : "idle" }) as LocationState,
+      partialize: (s) => ({ location: s.location, section: s.section, stores: s.stores, store: s.store, status: s.status === "ready" || s.status === "unserviceable" ? s.status : "idle", openingSoon: s.openingSoon }) as LocationState,
     },
   ),
 );
@@ -136,6 +148,8 @@ export const useLocation = create<LocationState>()(
  * without causing a server/client markup mismatch.
  */
 export const markLocationHydrated = (): (() => void) => {
+  // Opening soon (0116) is read once per visit, located or not (checkout says it either way).
+  void useLocation.getState().loadOpeningSoon();
   if (useLocation.persist.hasHydrated()) useLocation.setState({ hydrated: true });
   return useLocation.persist.onFinishHydration(() => useLocation.setState({ hydrated: true }));
 };
@@ -145,10 +159,11 @@ export const markLocationHydrated = (): (() => void) => {
  * section's active default list (10-minute and 2-day; never B2B). Null: nothing to show yet (also
  * until the saved location has been read).
  */
-export const useCatalogSource = (): string | null => useLocation((s) => (s.hydrated ? catalogSource(s.section, s.store, !!s.location) : null));
+// While "opening soon" is on (0116) the default list stays, even with a location.
+export const useCatalogSource = (): string | null => useLocation((s) => (s.hydrated ? catalogSource(s.section, s.store, !!s.location && !s.openingSoon?.on) : null));
 
 /** The same, outside React. */
 export const catalogSourceNow = (): string | null => {
   const s = useLocation.getState();
-  return s.hydrated ? catalogSource(s.section, s.store, !!s.location) : null;
+  return s.hydrated ? catalogSource(s.section, s.store, !!s.location && !s.openingSoon?.on) : null;
 };

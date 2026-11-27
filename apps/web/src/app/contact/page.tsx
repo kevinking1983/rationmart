@@ -4,6 +4,7 @@ import Link from "next/link";
 import { formatSupportPhone, grievanceTextOf } from "@ration/shared";
 
 import { CompanyFacts } from "@/components/legal/CompanyFacts";
+import { LaunchingSoon } from "@/components/legal/LaunchingSoon";
 import { getCompany } from "@/lib/company";
 
 export const metadata: Metadata = { title: "Contact and support" };
@@ -13,6 +14,8 @@ export default async function Page() {
   return (
     <article className="max-w-3xl space-y-4 py-10 leading-7">
       <h1 className="text-3xl font-bold">Contact and support</h1>
+      {/* opensoon build: "launching soon" while opening soon is on. */}
+      <LaunchingSoon />
       <p>
         Need help with an order? Open the order from your account and choose &ldquo;Get help with this order&rdquo;; our support team replies in{" "}
         <Link href="/help" className="text-primary underline">Your help requests</Link>, where you can also start a new request. &ldquo;Chat with us&rdquo; opens a new one (you log in first if you have not).

@@ -197,6 +197,13 @@ test("functions.env: the hook secret, SMS and push settings; optional keys only 
   assert.equal(cf.SITE_URL, "https://w.example");
   assert.equal(cf.CASHFREE_NOTIFY_URL, "https://api.example/functions/v1/cashfree-webhook");
   assert.equal(cf.RAZORPAY_KEY_ID, undefined);
+  assert.equal(cf.CASHFREE_TEST_APP_ID, undefined);
+  // The demo store's test keys (0116) go beside live keys.
+  const T = { ...C, CASHFREE_ENV: "production", CASHFREE_TEST_APP_ID: "TESTAPP", CASHFREE_TEST_SECRET_KEY: "cfsk_sandbox" };
+  const both = functionsEnv({ profile: p, settings: T, secrets, features: features(T), urls: { web: "https://w.example", api: "https://api.example" } });
+  assert.equal(both.CASHFREE_ENV, "production");
+  assert.equal(both.CASHFREE_TEST_APP_ID, "TESTAPP");
+  assert.equal(both.CASHFREE_TEST_SECRET_KEY, "cfsk_sandbox");
   assert.equal(envLines({ A: "1", B: "x=y" }), "A=1\nB=x=y\n");
 });
 

@@ -10,8 +10,8 @@
  * UPI app or a card on the same Cashfree order, which takes one payment only), so trying again
  * never charges twice. A Cashfree order that was paid meanwhile is recorded instead.
  */
-import { cashfreeConfigFromEnv, fetchCashfreeOrder, terminateCashfreeOrder } from "../_shared/cashfree.ts";
-import { startCheckout } from "../_shared/checkout.ts";
+import { cashfreeConfigFor, fetchCashfreeOrder, terminateCashfreeOrder } from "../_shared/cashfree.ts";
+import { orderTestMode, startCheckout } from "../_shared/checkout.ts";
 import { chosenGateway, readPaymentSettings } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { type Db, settleCashfreeOrder } from "../_shared/payments.ts";
@@ -42,7 +42,9 @@ Deno.serve(async (req) => {
     const open = payments[0] as { provider: string; provider_order_id: string | null };
 
     // Online payment switched off in the Console (0087): the order waits to be paid on delivery.
-    const gateway = (await readPaymentSettings(db)).online_on ? chosenGateway(Deno.env) : null;
+    // The demo store's orders (0116) take Cashfree's test mode.
+    const testMode = await orderTestMode(db, order.id);
+    const gateway = (await readPaymentSettings(db)).online_on ? chosenGateway(Deno.env, testMode) : null;
     if (!gateway) throw new HttpError(400, "PAYMENT_UNAVAILABLE", "Online payment is not set up yet");
     // What is still due: the total, less what the RATION wallet paid of it (0089).
     const { data: dueData, error: dueError } = await db.rpc("order_amount_due", { p_order_id: order.id });
@@ -52,7 +54,7 @@ Deno.serve(async (req) => {
     const answer = { order_id: order.id, order_number: order.order_number, status: order.status, total: order.total, to_pay: due };
 
     if (open.provider === "cashfree" && open.provider_order_id && gateway === "cashfree") {
-      const cfg = cashfreeConfigFromEnv(Deno.env);
+      const cfg = cashfreeConfigFor(Deno.env, testMode);
       const cf = await fetchCashfreeOrder(cfg, open.provider_order_id);
       if (cf.order_status === "PAID") {
         await settleCashfreeOrder(db as unknown as Db, cfg, order.id, open.provider_order_id);
@@ -76,7 +78,7 @@ Deno.serve(async (req) => {
       await terminateCashfreeOrder(cfg, open.provider_order_id);
     }
 
-    const checkout = await startCheckout(db, Deno.env, gateway, { id: order.id, order_number: order.order_number, amount: due }, user, order.payment_method);
+    const checkout = await startCheckout(db, Deno.env, gateway, { id: order.id, order_number: order.order_number, amount: due }, user, order.payment_method, testMode);
     return json({ ...answer, checkout });
   } catch (e) {
     return errorResponse(e);

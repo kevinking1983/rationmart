@@ -198,6 +198,15 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f, urls 
         CASHFREE_NOTIFY_URL: urls?.api ? `${urls.api}/functions/v1/cashfree-webhook` : "",
       }
     : {}),
+  // The demo store's payments (0116, "Demo for reviewers"): Cashfree's test keys, beside the live ones.
+  ...(S.CASHFREE_TEST_APP_ID && S.CASHFREE_TEST_SECRET_KEY
+    ? {
+        CASHFREE_TEST_APP_ID: S.CASHFREE_TEST_APP_ID,
+        CASHFREE_TEST_SECRET_KEY: S.CASHFREE_TEST_SECRET_KEY,
+        SITE_URL: urls?.web ?? "",
+        CASHFREE_NOTIFY_URL: urls?.api ? `${urls.api}/functions/v1/cashfree-webhook` : "",
+      }
+    : {}),
   ...(f.razorpay ? { RAZORPAY_KEY_ID: S.RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET: S.RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET: S.RAZORPAY_WEBHOOK_SECRET ?? "" } : {}),
   ...(f.paymentProvider ? { PAYMENT_PROVIDER: f.paymentProvider } : {}),
   // The road map (osrm.mjs) for the 2-day planner; without it no plan is released (the admins are alerted, 0088).

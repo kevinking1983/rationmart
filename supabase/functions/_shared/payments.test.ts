@@ -71,3 +71,19 @@ Deno.test("unpaid Cashfree orders: paid ones placed, a young pending one waits, 
   assertEquals(calls.filter((c) => c.fn === "expire_unpaid_order").map((c) => c.args.p_order_id), ["gone"]);
   assertEquals(seen.includes("PATCH https://cf.test/pg/orders/cf_gone"), true);
 });
+
+Deno.test("a demo store order's refund goes to Cashfree's test mode (0116)", async () => {
+  const due = [{ refund_id: "33333333-3333-4333-8333-333333333333", payment_id: "p3", provider: "cashfree", provider_order_id: "RT9_x", provider_payment_id: "9", amount: 100, order_id: "o9", attempts: 1 }];
+  const { db } = fakeDb({ claim_due_refunds: due, record_refund_attempt: "submitted", payment_test_mode: true });
+  const urls: string[] = [];
+  const f = ((url: string) => {
+    urls.push(url);
+    return Promise.resolve(Response.json({ cf_refund_id: 901, refund_id: due[0].refund_id, order_id: "RT9_x", refund_amount: 1, refund_status: "SUCCESS" }));
+  }) as typeof fetch;
+  const test: CashfreeConfig = { ...cashfree, appId: "test", baseUrl: "https://sandbox.test/pg" };
+  assertEquals(await processDueRefunds(db, { cashfree, cashfreeTest: test, razorpay: null }, 10, f), { sent: 1, failed: 0 });
+  assertEquals(urls, ["https://sandbox.test/pg/orders/RT9_x/refunds"]);
+  // Without test keys it waits (retried later), never with the live keys.
+  assertEquals(await processDueRefunds(db, { cashfree, razorpay: null }, 10, f), { sent: 0, failed: 1 });
+  assertEquals(urls.length, 1);
+});

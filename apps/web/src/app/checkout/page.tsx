@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { StoreClosedNotice } from "@/components/catalog/StoreGate";
 import { useLocationModal } from "@/components/location/LocationModal";
+import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
@@ -36,6 +37,8 @@ export default function CheckoutPage() {
   const lines = useCartLines();
   const { couponCode, tip, setCoupon, setTip, clear, increment, decrement, remove, priceAt } = useCart();
   const { location, store, status, section } = useLocation();
+  // Opening soon (0116): no store serves yet; checking out says so, with the waitlist.
+  const openingSoon = useOpeningSoonOn();
   const sectionStatus = useSectionStatus(section);
   // Opening the cart with items goes to the demand report (checkouts that never became an order).
   const viewed = useRef(false);
@@ -225,8 +228,11 @@ export default function CheckoutPage() {
           {addressId && location ? (
             <p className="mt-1 text-sm"><b className="capitalize">{location.label}</b> · <span className="text-muted">{location.line1}</span></p>
           ) : (
-            <p className="mt-1 text-sm text-muted">{status === "unserviceable" ? "This location is not serviceable." : !location && !b2b ? "Add your delivery address. Your cart then moves to your nearest store, at its prices." : "Save an address with your house or flat number to continue."}</p>
+            <p className="mt-1 text-sm text-muted">{status === "unserviceable" && !openingSoon ? "This location is not serviceable." : status === "unserviceable" ? "We do not deliver here yet." : !location && !b2b ? "Add your delivery address. Your cart then moves to your nearest store, at its prices." : "Save an address with your house or flat number to continue."}</p>
           )}
+          {openingSoon && !store && section !== "b2b" ? (
+            <OpeningSoonNotice className="mt-3 rounded-xl bg-primary-tint p-3 text-sm" at={location ? { lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode } : null} />
+          ) : null}
           <Button variant="secondary" size="sm" className="mt-3" onClick={openLocation}>{addressId ? "Change" : "Add address"}</Button>
         </Card>
 

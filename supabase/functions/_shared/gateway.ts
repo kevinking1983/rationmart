@@ -3,7 +3,7 @@
  * without it, Cashfree when its keys are set, otherwise Razorpay when its keys are set. A gateway
  * without its keys is never chosen, so online payment is simply off.
  */
-import { cashfreeConfigFromEnv, cashfreeConfigured } from "./cashfree.ts";
+import { cashfreeConfigFromEnv, cashfreeConfigured, cashfreeTestConfigFromEnv } from "./cashfree.ts";
 import type { GatewayConfigs } from "./payments.ts";
 import { razorpayConfigFromEnv } from "./razorpay.ts";
 
@@ -12,7 +12,12 @@ type Env = { get(k: string): string | undefined };
 
 export const razorpayConfigured = (env: Env): boolean => !!(env.get("RAZORPAY_KEY_ID") && env.get("RAZORPAY_KEY_SECRET"));
 
-export const chosenGateway = (env: Env): Gateway | null => {
+/**
+ * testMode (the demo store's orders, 0116): Cashfree's test mode only, whatever the main gateway is,
+ * so a reviewer's order never moves real money.
+ */
+export const chosenGateway = (env: Env, testMode = false): Gateway | null => {
+  if (testMode) return cashfreeTestConfigFromEnv(env) ? "cashfree" : null;
   const wanted = (env.get("PAYMENT_PROVIDER") ?? "").trim().toLowerCase();
   if (wanted === "razorpay") return razorpayConfigured(env) ? "razorpay" : null;
   if (wanted === "cashfree") return cashfreeConfigured(env) ? "cashfree" : null;
@@ -36,8 +41,8 @@ type OnlineMethod = (typeof ONLINE_METHODS)[number];
 const isOn = (s: PaymentSettings, m: OnlineMethod) => (m === "upi" ? s.upi_on : m === "card" ? s.card_on : s.netbanking_on);
 
 /** What the apps may offer (payment-options): the Console's settings, online only with a gateway's keys. Never a key or a secret. */
-export const paymentOptions = (env: Env, settings: PaymentSettings = ALL_PAYMENTS_ON) => {
-  const gateway = chosenGateway(env);
+export const paymentOptions = (env: Env, settings: PaymentSettings = ALL_PAYMENTS_ON, testMode = false) => {
+  const gateway = chosenGateway(env, testMode);
   // UPI first; cards and netbanking under "More ways to pay".
   const methods: OnlineMethod[] = gateway && settings.online_on ? ONLINE_METHODS.filter((m) => isOn(settings, m)) : [];
   const provider = methods.length ? gateway : null;
@@ -82,4 +87,6 @@ export const readPaymentSettings = async (db: SettingsDb): Promise<PaymentSettin
 export const gatewayConfigs = (env: Env): GatewayConfigs => ({
   razorpay: razorpayConfigured(env) ? razorpayConfigFromEnv(env) : null,
   cashfree: cashfreeConfigured(env) ? cashfreeConfigFromEnv(env) : null,
+  // The demo store's orders (0116) were paid in Cashfree's test mode: refunds and checks go there.
+  cashfreeTest: cashfreeTestConfigFromEnv(env),
 });

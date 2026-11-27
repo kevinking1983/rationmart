@@ -3,7 +3,7 @@
  * website and the app need to show the gateway's checkout (never a secret). Used by place-order
  * and pay-order.
  */
-import { cashfreeConfigFromEnv, cashfreeOrderId, createCashfreeOrder, customerPhone, paymentMethodsFor } from "./cashfree.ts";
+import { cashfreeConfigFor, cashfreeOrderId, createCashfreeOrder, customerPhone, paymentMethodsFor } from "./cashfree.ts";
 import type { Gateway } from "./gateway.ts";
 import { HttpError } from "./http.ts";
 import { createRazorpayOrder, razorpayConfigFromEnv } from "./razorpay.ts";
@@ -23,6 +23,20 @@ const attach = async (db: ReturnType<typeof adminClient>, orderId: string, provi
   if (error) throw new Error(error.message);
 };
 
+/** Whether a store's orders take Cashfree's test mode: the demo store's (0116). */
+export const storeTestMode = async (db: ReturnType<typeof adminClient>, storeId: string): Promise<boolean> => {
+  const { data, error } = await db.rpc("store_test_mode", { p_store_id: storeId });
+  if (error) throw new Error(error.message);
+  return data === true;
+};
+
+/** Whether an order takes Cashfree's test mode: the demo store's (0116). */
+export const orderTestMode = async (db: ReturnType<typeof adminClient>, orderId: string): Promise<boolean> => {
+  const { data, error } = await db.rpc("payment_test_mode", { p_order_id: orderId });
+  if (error) throw new Error(error.message);
+  return data === true;
+};
+
 /** The customer's mobile for Cashfree: from the login, else from their profile. */
 export const phoneFor = async (db: ReturnType<typeof adminClient>, user: { id: string; phone: string | null }): Promise<string> => {
   const fromLogin = customerPhone(user.phone);
@@ -40,9 +54,11 @@ export const startCheckout = async (
   order: CheckoutOrder,
   user: { id: string; phone: string | null },
   method: string,
+  /** The demo store's order (0116): Cashfree's test mode, no real money. */
+  testMode = false,
 ): Promise<Record<string, unknown>> => {
   if (gateway === "cashfree") {
-    const cfg = cashfreeConfigFromEnv(env);
+    const cfg = cashfreeConfigFor(env, testMode);
     const cf = await createCashfreeOrder(cfg, {
       orderId: cashfreeOrderId(order.order_number),
       amountPaise: order.amount,
@@ -63,6 +79,7 @@ export const startCheckout = async (
       order_number: order.order_number,
     };
   }
+  if (testMode) throw new HttpError(400, "PAYMENT_UNAVAILABLE", "Online payment is not set up for this store");
   const cfg = razorpayConfigFromEnv(env);
   const rzp = await createRazorpayOrder(cfg, { amountPaise: order.amount, receipt: order.order_number, notes: { order_id: order.id, user_id: user.id } });
   await attach(db, order.id, rzp.id, "razorpay");

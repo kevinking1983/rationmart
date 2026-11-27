@@ -23,6 +23,8 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
   const pathname = usePathname();
   const [q, setQ] = useState("");
   const { location, store, status, section } = useLocation();
+  // Opening soon (0116): no store serves yet.
+  const openingSoon = useLocation((s) => !!s.openingSoon?.on);
   const openLocation = useLocationModal((s) => s.open);
   const count = useCart(selectCount);
   const subtotal = useCart(selectSubtotal);
@@ -44,7 +46,7 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
         {location || section === "b2b" ? (
           <button type="button" onClick={() => openLocation()} className="flex min-w-0 flex-1 flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-white/10 sm:flex-none sm:max-w-xs">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-accent">
-              {status === "ready" && store ? deliveryPromise(section, store) : status === "unserviceable" ? "Not serviceable" : "Set location"}
+              {status === "ready" && store ? deliveryPromise(section, store) : status === "unserviceable" ? (openingSoon ? "Opening soon" : "Not serviceable") : "Set location"}
             </span>
             <span className="w-full truncate text-sm">{location ? location.label : "Choose a delivery address"} ▾</span>
           </button>

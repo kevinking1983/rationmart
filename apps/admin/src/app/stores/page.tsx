@@ -64,7 +64,7 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
       // (a form opened earlier must not open a store someone closed meanwhile).
       const { is_open: isOpen, ...fields } = f;
       return admin.stores.upsert({ ...fields, ...(f.id ? {} : { is_open: isOpen ?? true }), ...retailer,
-        ...(kind === "dark_store" ? { promise_from_minutes: f.promise_from_minutes ?? Math.max(1, (f.promised_minutes ?? 15) - 5), promised_minutes: f.promised_minutes ?? 15 } : {}), fssai_number: fssai || null, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat, lng, min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
+        ...(kind === "dark_store" ? { promise_from_minutes: f.promise_from_minutes ?? Math.max(1, (f.promised_minutes ?? 15) - 5), promised_minutes: f.promised_minutes ?? 15 } : {}), fssai_number: fssai || null, is_demo: kind !== "retailer" && !!f.is_demo, kind, name: f.name ?? "", code: f.code ?? "", address: f.address ?? "", lat, lng, min_order_amount: toPaise(fees.min), delivery_fee: toPaise(fees.delivery), free_delivery_above: toPaise(fees.free) });
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.stores }); onDone(); },
     onError: (e) => setError(describeError(e)),
@@ -146,6 +146,8 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
       <div className="flex flex-col gap-2 md:col-span-3">
         {initial.id ? null : <Checkbox label="Open for orders once saved" checked={f.is_open ?? true} onChange={(e) => setF({ ...f, is_open: e.target.checked })} />}
         {kind === "dark_store" ? <Checkbox label="Assign riders automatically when packing starts (nearest free online rider)" checked={f.auto_assign_riders ?? true} onChange={(e) => setF({ ...f, auto_assign_riders: e.target.checked })} /> : null}
+        {/* opensoon build (0116): the store Google's and Cashfree's reviewers order from. */}
+        {kind !== "retailer" ? <Checkbox label="Demo for reviewers: only the reviewer logins see it (Settings > Reviewer logins); online payments in Cashfree's test mode, no real money or delivery" checked={!!f.is_demo} onChange={(e) => setF({ ...f, is_demo: e.target.checked })} /> : null}
         {kind === "godown" && initial.kind !== "godown" ? <p className="text-sm text-muted">Save the godown, then edit it again to add its delivery slot windows.</p> : null}
         {kind === "retailer" && initial.kind !== "retailer" ? <p className="text-sm text-muted">Save the retailer, then edit it again to add its staff.</p> : null}
       </div>
@@ -381,7 +383,7 @@ export default function StoresPage() {
       {stores.isLoading ? <Spinner /> : (
         <Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "State", ""]}>
           {(stores.data ?? []).map((s) => (
-            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span></td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{hoursLabel(s.opens_at, s.closes_at)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.kind === "retailer" && !s.gstin ? <span className="mb-1 block text-xs text-danger">Hidden: GSTIN missing</span> : null}<OpenControl key={`${s.id}:${s.is_open}:${s.closed_by ?? ""}:${s.closed_reason ?? ""}`} store={s} /></td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" onClick={() => openShop(s)}>Open shop</Button> : null}<Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
+            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span>{s.is_demo ? <span className="mt-1 block text-xs font-semibold text-warning">Demo for reviewers</span> : null}</td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{hoursLabel(s.opens_at, s.closes_at)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.kind === "retailer" && !s.gstin ? <span className="mb-1 block text-xs text-danger">Hidden: GSTIN missing</span> : null}<OpenControl key={`${s.id}:${s.is_open}:${s.closed_by ?? ""}:${s.closed_reason ?? ""}`} store={s} /></td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" onClick={() => openShop(s)}>Open shop</Button> : null}<Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
           ))}
         </Table>
       )}

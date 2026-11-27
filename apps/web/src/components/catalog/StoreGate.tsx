@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 import { Button, Spinner } from "@/components/ui";
 import { useLocationModal } from "@/components/location/LocationModal";
+import { OpeningSoonNotice } from "@/components/location/OpeningSoon";
 import { B2bGate } from "@/components/sections/B2bGate";
 import { RetailerPicker } from "@/components/sections/RetailerPicker";
 import { InviteOnlyNotice, SectionClosed, useSectionStatus } from "@/components/sections/sections";
@@ -23,7 +24,9 @@ import { useLocation } from "@/stores/location";
  * for; the customer sets one at checkout. B2B is unchanged.
  */
 export function StoreGate({ children, explore = false }: { children: (storeId: string) => React.ReactNode; explore?: boolean }) {
-  const { store, status, hydrated, section, location, chooseRetailer } = useLocation();
+  const { store, status, hydrated, section, location, chooseRetailer, openingSoon } = useLocation();
+  // Opening soon (0116): no store yet, the catalogue stays on the default list with a location too.
+  const soon = !!openingSoon?.on && !store && section !== "b2b";
   const open = useLocationModal((s) => s.open);
   const sectionStatus = useSectionStatus(section);
   const b2bAccess = useB2bAccess();
@@ -34,7 +37,7 @@ export function StoreGate({ children, explore = false }: { children: (storeId: s
   if (section === "b2b" && b2bAccess !== "ok") return <B2bGate />;
   // B2B: pick a wholesale shop first (it then serves as the section's store).
   if (section === "b2b" && location && !store) return <RetailerPicker />;
-  if (status === "unserviceable") {
+  if (status === "unserviceable" && !(soon && explore)) {
     return (
       <div className="py-16 text-center">
         <h2 className="text-xl font-bold">We are not here yet</h2>
@@ -43,10 +46,11 @@ export function StoreGate({ children, explore = false }: { children: (storeId: s
       </div>
     );
   }
-  const list = explore && !location ? catalogSource(section, null, false) : null;
+  const list = explore && (!location || soon) ? catalogSource(section, null, false) : null;
   if (list) {
     return (
       <>
+        {soon && location ? <OpeningSoonNotice className="mt-4 rounded-xl bg-primary-tint p-3 text-sm" at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
         {sectionStatus.has_access ? null : <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>}
         {children(list)}
       </>

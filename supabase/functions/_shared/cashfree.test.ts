@@ -2,7 +2,9 @@ import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 
 import {
   type CashfreeConfig,
+  cashfreeConfigFor,
   cashfreeConfigFromEnv,
+  cashfreeTestConfigFromEnv,
   cashfreeOrderId,
   cashfreeState,
   cashfreeWebhookSignature,
@@ -14,7 +16,7 @@ import {
   toRupees,
   verifyCashfreeWebhook,
 } from "./cashfree.ts";
-import { ALL_PAYMENTS_ON, chosenGateway, methodAllowed, paymentOptions, readPaymentSettings } from "./gateway.ts";
+import { ALL_PAYMENTS_ON, chosenGateway, gatewayConfigs, methodAllowed, paymentOptions, readPaymentSettings } from "./gateway.ts";
 
 const env = (values: Record<string, string>) => ({ get: (k: string) => values[k] });
 const cfg: CashfreeConfig = { appId: "app", secretKey: "secret", env: "sandbox", baseUrl: "https://cf.test/pg", returnUrl: null, hostedUrl: null, notifyUrl: null };
@@ -110,4 +112,26 @@ Deno.test("a refund sent again is never made twice: Cashfree's 409 for a known r
   assertEquals(seen, ["POST https://cf.test/pg/orders/o_1/refunds", "GET https://cf.test/pg/orders/o_1/refunds/r-1"]);
   const failing = (() => Promise.resolve(new Response("bad", { status: 500 }))) as typeof fetch;
   await assertRejects(() => createCashfreeRefund(cfg, "o_1", 8000, "r-1", "note", failing), Error, "CASHFREE_REFUND_FAILED");
+});
+
+Deno.test("the demo store's test mode (0116): the test keys, or test main keys, never live keys", async () => {
+  const live = { CASHFREE_APP_ID: "live_app", CASHFREE_SECRET_KEY: "live_secret", CASHFREE_ENV: "production", SITE_URL: "https://rationmart.in" };
+  // Live keys only: the demo store gets no online payment, real stores pay live.
+  assertEquals(cashfreeTestConfigFromEnv(env(live)), null);
+  assertEquals(chosenGateway(env(live), true), null);
+  assertEquals(chosenGateway(env(live)), "cashfree");
+  assertEquals(paymentOptions(env(live), ALL_PAYMENTS_ON, true).online, false);
+  await assertRejects(() => Promise.resolve().then(() => cashfreeConfigFor(env(live), true)), Error, "CASHFREE_NOT_CONFIGURED");
+  // With the test keys: test mode in the sandbox, the live keys untouched.
+  const both = { ...live, CASHFREE_TEST_APP_ID: "test_app", CASHFREE_TEST_SECRET_KEY: "test_secret" };
+  const t = cashfreeConfigFor(env(both), true);
+  assertEquals([t.appId, t.secretKey, t.env, t.baseUrl, t.hostedUrl], ["test_app", "test_secret", "sandbox", "https://sandbox.cashfree.com/pg", "https://rationmart.in/pay/cashfree"]);
+  assertEquals(cashfreeConfigFor(env(both), false).env, "production");
+  assertEquals(paymentOptions(env(both), ALL_PAYMENTS_ON, true), { ...paymentOptions(env(both)), provider: "cashfree" });
+  assertEquals(gatewayConfigs(env(both)).cashfreeTest?.appId, "test_app");
+  // Main keys that are test keys themselves serve the demo store too.
+  const sandbox = { CASHFREE_APP_ID: "sb_app", CASHFREE_SECRET_KEY: "sb_secret" };
+  assertEquals(cashfreeConfigFor(env(sandbox), true).appId, "sb_app");
+  // A Razorpay-only system: the demo store still never pays live.
+  assertEquals(chosenGateway(env({ RAZORPAY_KEY_ID: "k", RAZORPAY_KEY_SECRET: "s" }), true), null);
 });

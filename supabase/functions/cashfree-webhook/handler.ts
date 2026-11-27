@@ -22,6 +22,10 @@ export interface WebhookStore {
   orderFor(cfOrderId: string): Promise<string | null>;
   /** Runs a database function; throws on an error. */
   rpc(fn: string, args: Record<string, unknown>): Promise<void>;
+  /** Whether a RATION order is the demo store's (0116): only those take test-mode events. */
+  isTestOrder?(orderId: string): Promise<boolean>;
+  /** Whether a refund (our id, or Cashfree's) is of a demo store order. */
+  isTestRefund?(refundId: string | null, cfRefundId: string): Promise<boolean>;
 }
 
 interface CashfreeEvent {
@@ -57,7 +61,11 @@ export interface WebhookAnswer {
   body: Record<string, unknown>;
 }
 
-const handle = async (store: WebhookStore, event: CashfreeEvent): Promise<void> => {
+/**
+ * testMode: the event was signed with Cashfree's test keys (the demo store, 0116). Such an event
+ * records nothing for a real order, a real refund or dues: whoever holds the test keys can sign one.
+ */
+const handle = async (store: WebhookStore, event: CashfreeEvent, testMode = false): Promise<void> => {
   const d = event.data ?? {};
   switch (event.type) {
     case "PAYMENT_SUCCESS_WEBHOOK": {
@@ -67,6 +75,10 @@ const handle = async (store: WebhookStore, event: CashfreeEvent): Promise<void> 
       // Dues (0073): a penalty paid online, recorded against the dues, never an order.
       const duesTag = d.order?.order_tags?.ration_dues_id;
       if ((duesTag && UUID.test(duesTag)) || isDuesCfOrder(cfOrderId)) {
+        if (testMode) {
+          console.error(`cashfree test-mode payment ${payment.cf_payment_id} for dues ignored`);
+          return;
+        }
         await store.rpc("confirm_dues_payment", {
           p_provider_order_id: cfOrderId,
           p_provider_payment_id: String(payment.cf_payment_id),
@@ -79,6 +91,10 @@ const handle = async (store: WebhookStore, event: CashfreeEvent): Promise<void> 
       const orderId = tagged && UUID.test(tagged) ? tagged : await store.orderFor(cfOrderId);
       if (!orderId) {
         console.error(`cashfree payment ${payment.cf_payment_id}: no RATION order for Cashfree order ${cfOrderId}`);
+        return;
+      }
+      if (testMode && !(await store.isTestOrder?.(orderId))) {
+        console.error(`cashfree test-mode payment ${payment.cf_payment_id} for a real order ignored`);
         return;
       }
       await store.rpc("confirm_payment", {
@@ -95,6 +111,10 @@ const handle = async (store: WebhookStore, event: CashfreeEvent): Promise<void> 
     case "REFUND_STATUS_WEBHOOK": {
       const refund = d.refund;
       if (!refund?.cf_refund_id || (refund.refund_status !== "SUCCESS" && refund.refund_status !== "CANCELLED" && refund.refund_status !== "REJECTED")) return;
+      if (testMode && !(await store.isTestRefund?.(refund.refund_id && UUID.test(refund.refund_id) ? refund.refund_id : null, String(refund.cf_refund_id)))) {
+        console.error(`cashfree test-mode refund ${refund.cf_refund_id} for a real order ignored`);
+        return;
+      }
       await store.rpc("record_refund_event", {
         p_provider_refund_id: String(refund.cf_refund_id),
         p_refund_id: refund.refund_id && UUID.test(refund.refund_id) ? refund.refund_id : null,
@@ -110,18 +130,22 @@ const handle = async (store: WebhookStore, event: CashfreeEvent): Promise<void> 
   }
 };
 
-export const handleCashfreeWebhook = async (store: WebhookStore, secretKey: string, req: WebhookRequest): Promise<WebhookAnswer> => {
-  if (!(await verifyCashfreeWebhook(secretKey, req.timestamp, req.raw, req.signature))) return { status: 400, body: { error: "INVALID_SIGNATURE" } };
+/** testSecretKey: Cashfree's test secret (the demo store's payments, 0116), when it is a different one. */
+export const handleCashfreeWebhook = async (store: WebhookStore, secretKey: string, req: WebhookRequest, testSecretKey = ""): Promise<WebhookAnswer> => {
+  const live = await verifyCashfreeWebhook(secretKey, req.timestamp, req.raw, req.signature);
+  const testMode = !live && !!testSecretKey && testSecretKey !== secretKey && (await verifyCashfreeWebhook(testSecretKey, req.timestamp, req.raw, req.signature));
+  if (!live && !testMode) return { status: 400, body: { error: "INVALID_SIGNATURE" } };
   let event: CashfreeEvent;
   try {
     event = JSON.parse(req.raw) as CashfreeEvent;
   } catch {
     return { status: 400, body: { error: "BAD_REQUEST" } };
   }
-  const eventId = eventIdOf(event, req.idempotencyKey);
+  // Test-mode events are remembered apart, so one never stands in for a live event's id.
+  const eventId = `${testMode ? "test:" : ""}${eventIdOf(event, req.idempotencyKey)}`;
   try {
     if (await store.seen(eventId)) return { status: 200, body: { ok: true, duplicate: true } };
-    await handle(store, event);
+    await handle(store, event, testMode);
     await store.remember(eventId);
   } catch (e) {
     console.error(`cashfree event ${eventId} not handled; Cashfree will send it again:`, e instanceof Error ? e.message : e);

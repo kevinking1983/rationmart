@@ -64,7 +64,7 @@ jobs:
         with:
           deno-version: v2.x
       - working-directory: supabase/functions
-        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts
+        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts
       - working-directory: supabase/functions
         run: deno test --allow-net=127.0.0.1 --allow-env ai-assist/
       - working-directory: supabase/functions
@@ -77,6 +77,9 @@ jobs:
         run: deno test --allow-env pay-dues/
       - working-directory: supabase/functions
         run: deno test --allow-env notify-order/
+      - name: Reviewer logins (opensoon build)
+        working-directory: supabase/functions
+        run: deno test --allow-env reviewer-login/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -297,6 +300,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/details.sql
       - name: One brand RationMart, the trademark and FSSAI state, the privacy notice's agreed time (0113)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/brandlegal.sql
+      - name: Opening soon, the demo store and reviewer logins (opensoon build)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/opening-soon.sql
 
   e2e:
     name: End-to-end on the open-source stack

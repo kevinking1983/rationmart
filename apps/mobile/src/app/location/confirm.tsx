@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AreaWaitlist } from "@/components/location/AreaWaitlist";
+import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
 import { PinMapOrNothing, pinMapAvailable } from "@/components/location/PinMapOrNothing";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -23,6 +24,8 @@ export default function ConfirmLocationScreen() {
   const close = useCloseLocation();
   // A visitor's location stays on the phone; addresses are saved to an account after login.
   const signedIn = useAuth((st) => st.status === "signed_in");
+  // Opening soon (0116): an area no store serves yet says so, with the waitlist.
+  const soon = useOpeningSoonOn();
   const insets = useSafeAreaInsets();
   const [locating, setLocating] = useState(false);
   const pinTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -113,6 +116,8 @@ export default function ConfirmLocationScreen() {
                 {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}
               </Typography>
             </>
+          ) : soon ? (
+            <OpeningSoonNotice boxed={false} at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} />
           ) : (
             <>
               <Typography variant="label" weight="semibold" tone="danger">Not serviceable yet</Typography>
