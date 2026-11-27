@@ -1,140 +1,91 @@
 "use client";
 
-import { buildCategoryTree, categoryIcon, findCategory, type CategoryNode } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo } from "react";
 
-import { useAiFeature } from "@/components/ai";
-import { CategoryTile } from "@/components/catalog/CategoryTile";
-import { ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
-import { Spinner } from "@/components/ui";
+import { BackToTop, BrandSlip, Promises, RequestIt, ViewCartPill } from "@/components/home/ending";
+import { HomeTop } from "@/components/home/HomeTop";
+import { OrderYourWay } from "@/components/home/OrderYourWay";
+import { NOT_EASY } from "@/components/home/parts";
+import { BecauseRow, BrandsRow, BuyAgainRow, CombosRow, DealsRow, DishesCloseRow, FreshRow, RecentRow, SavingsCard, TrendingRow } from "@/components/home/rows";
+import { FeaturedShelves } from "@/components/home/ShelfRail";
+import { BusinessCard, CookFamilyTiles, SeasonCard, SignInCard, TodayForYou } from "@/components/home/tiles";
 import { catalogApi, queryKeys } from "@/lib/api";
-import { useCategories } from "@/lib/categories";
+import { useB2bAccess } from "@/lib/b2b";
+import { useAuth } from "@/stores/auth";
+import { useLocation } from "@/stores/location";
 
-const RAIL_SIZE = 12;
-/** Everyday shelves featured on the home page, in this order. Missing or empty shelves are skipped. */
-const FEATURED_SHELVES = [
-  "dairy-bread-eggs-milk",
-  "atta-rice-dal-dal",
-  "dairy-bread-eggs-bread-pav",
-  "vegetables-fruits-fresh-vegetables",
-  "vegetables-fruits-fresh-fruits",
-  "chips-namkeen-chips-wafers",
-  "drinks-juices-soft-drinks",
-  "sweets-chocolates-chocolates",
-  "bath-body-bathing-soaps",
-  "cleaners-repellents-liquid-detergents",
-];
-
-function ShelfRail({ storeId, shelf, parent }: { storeId: string; shelf: CategoryNode; parent?: CategoryNode }) {
-  const products = useQuery({ queryKey: queryKeys.products(storeId, `shelf:${shelf.id}`), queryFn: () => catalogApi.products(storeId, [shelf.id], RAIL_SIZE) });
-  const names = useLocalNames((products.data ?? []).map((p) => p.id));
-  if (!products.data?.length) return null;
-  return (
-    <section>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-xl font-bold">{shelf.name}</h2>
-        <Link href={parent ? `/category/${parent.slug}?sub=${shelf.slug}` : `/category/${shelf.slug}`} className="text-sm font-semibold text-primary">See all</Link>
-      </div>
-      <div className="no-scrollbar flex gap-3 overflow-x-auto">
-        {products.data.map((p) => (
-          <div key={p.id} className="w-[160px] shrink-0">
-            <ProductCard product={p} localName={names[p.id]} />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function Storefront({ storeId }: { storeId: string }) {
-  const categories = useCategories();
+/** The store's banners, only when there are any (after Order your way). */
+function Banners({ storeId }: { storeId: string }) {
   const banners = useQuery({ queryKey: [...queryKeys.banners, storeId], queryFn: () => catalogApi.banners(storeId) });
-  const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
-  const featured = useMemo(
-    () =>
-      FEATURED_SHELVES.map((slug) => findCategory(tree, slug))
-        .filter((n): n is CategoryNode => !!n)
-        .map((shelf) => ({ shelf, parent: (categories.data ?? []).find((c) => c.id === shelf.parent_id) as CategoryNode | undefined })),
-    [tree, categories.data],
-  );
-
-  if (categories.isPending) return <div className="py-20 text-center"><Spinner /></div>;
-
+  if (!banners.data?.length) return null;
   return (
-    <div className="space-y-10 py-6">
-      {banners.data?.length ? (
-        <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto">
-          {banners.data.map((b) => (
-            <Link key={b.id} href={b.target_type === "category" && b.target_id ? `/category/${b.target_id}` : b.target_type === "product" && b.target_id ? `/product/${b.target_id}` : "/"} className="relative aspect-[2.6] w-[85%] shrink-0 snap-start overflow-hidden rounded-card bg-primary-tint sm:w-[60%] lg:w-[40%]">
-              <Image src={b.image_url} alt={b.title ?? "Offer"} fill className="object-cover" unoptimized />
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <section className="rounded-card bg-primary-dark p-6 text-ivory sm:p-10">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent">Delivery in minutes</p>
-          <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">Fresh groceries, right to your door.</h1>
-          <p className="mt-2 max-w-xl text-ivory/80">Fruits, vegetables, dairy, snacks, beauty and household essentials from your nearest RationMart store.</p>
-        </section>
-      )}
-
-      <Link href="/photo-order" className="flex items-center gap-3 rounded-card border border-dashed border-primary bg-primary-tint p-4 hover:bg-primary/10">
-        <span aria-hidden className="text-2xl">📝</span>
-        <span>
-          <span className="block font-semibold text-primary">Have a handwritten list? Order with a photo</span>
-          <span className="block text-sm text-muted">Snap your list; we build the bill and you approve it before anything is final.</span>
-        </span>
-      </Link>
-      <ListToCartLink />
-
-      <section className="space-y-8">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold">Shop by category</h2>
-          <Link href="/categories" className="text-sm font-semibold text-primary">See all</Link>
-        </div>
-        {tree.map((dept) => (
-          <div key={dept.id}>
-            <h3 className="mb-3 text-base font-bold text-ink">{dept.name}</h3>
-            <div className="grid grid-cols-4 gap-3 sm:grid-cols-6 lg:grid-cols-8">
-              {dept.children.map((c) => (
-                <CategoryTile key={c.id} node={c} icon={categoryIcon(tree, c.slug)} />
-              ))}
-            </div>
-          </div>
-        ))}
-        {tree.length === 0 ? <p className="py-10 text-center text-muted">No categories yet.</p> : null}
-      </section>
-
-      {featured.map(({ shelf, parent }) => (
-        <ShelfRail key={shelf.id} storeId={storeId} shelf={shelf} parent={parent} />
+    <div className="no-scrollbar -mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
+      {banners.data.map((b) => (
+        <Link key={b.id} href={b.target_type === "category" && b.target_id ? `/category/${b.target_id}` : b.target_type === "product" && b.target_id ? `/product/${b.target_id}` : "/"}
+          className="relative aspect-[2.6] w-[85%] shrink-0 snap-start overflow-hidden rounded-tile bg-mint sm:w-[60%] lg:w-[40%]">
+          <Image src={b.image_url} alt={b.title ?? "Offer"} fill className="object-cover" unoptimized />
+        </Link>
       ))}
     </div>
   );
 }
 
-export default function HomePage() {
-  return <StoreGate explore>{(storeId) => <Storefront storeId={storeId} />}</StoreGate>;
+/**
+ * The home, top to bottom as the approved mockup (HomeFinal): value first. Every row hides under its
+ * minimum or when it fails to load; a visitor sees the rows that need no login and a gentle Log in
+ * card instead of the personal ones. Easy mode keeps Order your way, Today for you, Buy again and
+ * Deals, then the end. A few everyday shelves before the end keep a new customer's home full.
+ */
+function Storefront({ storeId }: { storeId: string }) {
+  const signedIn = useAuth((s) => s.status === "signed_in");
+  return (
+    <div className="pb-4">
+      <OrderYourWay />
+      <Banners storeId={storeId} />
+      {signedIn ? null : <SignInCard />}
+      <TodayForYou storeId={storeId} />
+      <BuyAgainRow storeId={storeId} />
+      <div className={NOT_EASY}>
+        <DishesCloseRow storeId={storeId} />
+        <CombosRow storeId={storeId} />
+        <BecauseRow storeId={storeId} />
+      </div>
+      <DealsRow storeId={storeId} />
+      <div className={NOT_EASY}>
+        <FreshRow storeId={storeId} />
+        <TrendingRow storeId={storeId} />
+        <SeasonCard storeId={storeId} />
+        <BrandsRow storeId={storeId} />
+        <BusinessCard />
+        <CookFamilyTiles />
+        <RecentRow storeId={storeId} />
+        <SavingsCard />
+      </div>
+      {/* Kept in Easy mode for a visitor too, whose personal rows are not there. */}
+      <section aria-label="More to explore" className={signedIn ? NOT_EASY : ""}>
+        <FeaturedShelves storeId={storeId} limit={signedIn ? 4 : 10} />
+      </section>
+      <BackToTop />
+      <RequestIt />
+      <Promises />
+      <BrandSlip />
+      <ViewCartPill />
+    </div>
+  );
 }
 
-/** Shopping list to cart: matched by fixed rules, or read by AI (also photos) when that feature is on. */
-function ListToCartLink() {
-  const ai = useAiFeature("list_to_cart");
-  // "Snap" (a photo) only while "Reading list photos" is on (photo reading off for now, 25 Nov 2026).
-  const photos = useAiFeature("photo_reading");
+export default function HomePage() {
+  const section = useLocation((s) => s.section);
+  const b2bAccess = useB2bAccess();
+  // B2B shows nothing before login and a GSTIN (0099): the gate below explains; no category strip.
+  const showTop = section !== "b2b" || b2bAccess === "ok";
   return (
-    <Link href="/list" className="flex items-center gap-3 rounded-card border border-dashed border-accent bg-accent-tint p-4 hover:brightness-95">
-      <span aria-hidden className="text-2xl">🧾</span>
-      <span>
-        <span className="block font-semibold text-ink">
-          {ai ? (photos ? "Type or snap your list, we fill the cart" : "Type your list, we fill the cart") : "Paste your shopping list, we fill the cart"}
-          {ai ? <span className="ml-1 rounded bg-accent px-1.5 py-0.5 text-xs font-bold">AI</span> : null}
-        </span>
-        <span className="block text-sm text-muted">You check every item before it goes in your cart.</span>
-      </span>
-    </Link>
+    <>
+      {showTop ? <HomeTop /> : null}
+      <StoreGate explore>{(storeId) => <Storefront storeId={storeId} />}</StoreGate>
+    </>
   );
 }

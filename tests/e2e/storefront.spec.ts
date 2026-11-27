@@ -15,8 +15,8 @@ test("customer orders, pays through the mock gateway, and the rider delivers", a
   await login(page);
   await setDeliveryAddress(page);
 
-  // Catalog from the seeded store
-  await expect(page.getByRole("heading", { name: "Shop by category" })).toBeVisible();
+  // Catalog from the seeded store: the home's category strip, then the everyday shelves near the end.
+  await expect(page.getByRole("navigation", { name: "Shop by category" })).toBeVisible();
   await addToCart(page, "Toor Dal", 1);
   await addToCart(page, "Toned Milk", 2);
 
@@ -77,7 +77,7 @@ test("customer switches to 2-day delivery and books a slot from the godown", asy
   await useSavedAddress(page);
   await page.getByRole("button", { name: /^2 day/ }).click();
   await expect(page.getByText(/Delivery in 2 days/).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Shop by category" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Shop by category" })).toBeVisible();
   await addToCart(page, "Toor Dal", 2);
   await page.getByRole("button", { name: /^Cart, 2 items/ }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();

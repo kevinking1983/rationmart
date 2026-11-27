@@ -82,6 +82,8 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
         <nav className="flex items-center gap-2">
           {/* "Get the app" (0095): while Console > Settings > App download on the website is on. */}
           <GetTheAppButton />
+          {/* w-shop build: For you (pantry top-up, the monthly list, savings, the festival planner, Cook tonight). */}
+          <Link href="/for-you" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-white/10">For you</Link>
           {authStatus === "signed_in" ? (
             <Link href="/account" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-white/10">
               {profile?.full_name?.split(" ")[0] ?? "Account"}

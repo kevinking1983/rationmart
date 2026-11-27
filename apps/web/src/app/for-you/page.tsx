@@ -1,0 +1,217 @@
+"use client";
+
+import { storeIdOf, type Product } from "@ration/api";
+import { formatInr } from "@ration/shared";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState } from "react";
+
+import { StoreGate } from "@/components/catalog/StoreGate";
+import { BackToTop, RequestIt } from "@/components/home/ending";
+import { Eyebrow, MoreCount, RowSkeleton, Thumb, TileButton } from "@/components/home/parts";
+import { SignInCard, useTopUp, useUpcomingFestival } from "@/components/home/tiles";
+import { catalogApi, uspApi } from "@/lib/api";
+import { addLines, discoverApi, dishesApi, rupees, useUserId } from "@/lib/discover";
+import { useAuth } from "@/stores/auth";
+import { useLocation } from "@/stores/location";
+
+const card = "mt-3.5 rounded-[20px] border border-line bg-card p-4";
+
+/** "Your kitchen": the staples that usually go on the list around now, at the usual quantities. */
+function KitchenCard({ storeId }: { storeId: string }) {
+  const topUp = useTopUp(storeId);
+  const [state, setState] = useState<"idle" | "busy" | "done" | "later">("idle");
+  const items = topUp.data ?? [];
+  if (topUp.isPending && topUp.fetchStatus !== "idle") return <RowSkeleton />;
+  if (!items.length || state === "later") return null;
+  const add = async () => {
+    setState("busy");
+    await addLines(storeId, items.map((p) => ({ product_id: p.id, quantity: p.quantity })), items).catch(() => 0);
+    setState("done");
+  };
+  return (
+    <section className={card} aria-labelledby="kitchen">
+      <Eyebrow>Your kitchen</Eyebrow>
+      <h2 id="kitchen" className="mt-0.5 text-section font-extrabold">Time to top up a few staples?</h2>
+      <p className="text-caption text-muted">These usually go on your list around now.</p>
+      <ul className="mt-2.5 space-y-2.5">
+        {items.map((p) => (
+          <li key={p.id} className="flex items-center gap-3">
+            <Thumb src={p.images[0]} alt="" className="h-10 w-10 rounded-btn" />
+            <Link href={`/product/${p.slug}`} className="min-w-0 flex-1 truncate text-body font-semibold hover:underline">{p.name}</Link>
+            <span className="shrink-0 text-label font-bold text-mint-ink">{p.quantity > 1 ? `${p.quantity} × ` : ""}{p.unit_label} · {formatInr(p.price * p.quantity)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3.5 flex flex-wrap gap-2">
+        <TileButton busy={state === "busy"} onClick={() => void add()}>{state === "done" ? "Added ✓" : "Add these to cart"}</TileButton>
+        <TileButton tone="outline" onClick={() => setState("later")}>Not now</TileButton>
+      </div>
+    </section>
+  );
+}
+
+/** The saved monthly list (ration plan) with today's prices, and the budget it was made for. */
+function useMonthlyList(storeId: string) {
+  const section = useLocation((s) => s.section);
+  const userId = useUserId();
+  const plan = useQuery({ queryKey: ["ration-plan", section], queryFn: () => uspApi.plan.get(section), enabled: !!userId });
+  const products = useQuery({
+    queryKey: ["ration-plan-products", storeId, plan.data?.updated_at ?? ""],
+    queryFn: () => catalogApi.byIds(storeId, plan.data!.items.map((i) => i.product_id)),
+    enabled: !!plan.data?.items.length,
+  });
+  const lines = (plan.data?.items ?? []).flatMap((i) => {
+    const p = (products.data ?? []).find((x) => x.id === i.product_id);
+    return p ? [{ product: p as Product, quantity: i.quantity }] : [];
+  });
+  const total = lines.reduce((n, l) => n + l.product.price * l.quantity, 0);
+  return { plan: plan.data, lines, total, loading: plan.isPending && !!userId };
+}
+
+function MonthlyCards({ storeId }: { storeId: string }) {
+  const { plan, lines, total } = useMonthlyList(storeId);
+  if (!plan || !lines.length) {
+    return (
+      <section className="mt-3.5 rounded-[20px] bg-mint p-4">
+        <Eyebrow tone="primary">Your monthly list</Eyebrow>
+        <h2 className="mt-0.5 text-section font-extrabold">A month&apos;s staples, ready when you are</h2>
+        <p className="text-caption text-muted">Tell us your budget and how many eat at home; we suggest a list from what you usually buy. You choose what stays.</p>
+        <TileButton href="/account/plan" className="mt-3">Make my list</TileButton>
+      </section>
+    );
+  }
+  const pct = plan.monthly_budget > 0 ? Math.round((total / plan.monthly_budget) * 100) : null;
+  return (
+    <>
+      <section className="mt-3.5 rounded-[20px] bg-mint p-4">
+        <Eyebrow tone="primary">Your monthly list</Eyebrow>
+        <h2 className="mt-0.5 text-section font-extrabold">Your month&apos;s essentials, ready when you are</h2>
+        <p className="text-caption text-muted">Last month&apos;s staples in one place. Change anything you like.</p>
+        <div className="mt-3 flex gap-1.5">
+          {lines.slice(0, 4).map((l) => <Thumb key={l.product.id} src={l.product.images[0]} alt={l.product.name} tone="card" className="h-11 w-11 rounded-btn" />)}
+          {lines.length > 4 ? <MoreCount n={lines.length - 4} className="h-11 w-11 rounded-btn" /> : null}
+        </div>
+        <div className="mt-3.5 flex flex-wrap gap-2">
+          <TileButton href="/account/plan">Take a look</TileButton>
+          <TileButton href="/account/plan" tone="outline">Edit my list</TileButton>
+        </div>
+      </section>
+      {pct !== null ? (
+        <section className={card}>
+          <div className="flex items-start justify-between gap-2">
+            <Eyebrow>Your monthly budget</Eyebrow>
+            <Link href="/account/plan" className="text-caption font-bold text-primary-ink underline">Change budget</Link>
+          </div>
+          {/* The list at today's prices against the budget it was made for: words the numbers back. */}
+          <h2 className="mt-0.5 text-section font-extrabold">{pct <= 90 ? "Comfortably on track" : pct <= 100 ? "Right on your budget" : "A little over your budget"}</h2>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-sunken" role="img" aria-label={`Your list comes to ${rupees(total)} of ${rupees(plan.monthly_budget)}`}>
+            <div className={`h-full rounded-full ${pct <= 100 ? "bg-primary" : "bg-gold"}`} style={{ width: `${Math.min(100, pct)}%` }} />
+          </div>
+          <p className="mt-1.5 text-caption text-muted">Your list comes to {rupees(total)} of {rupees(plan.monthly_budget)} at today&apos;s prices.</p>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/** "Your savings" from the customer's own bills, against MRP (boxes at ₹0 are left out). */
+function SavingsBlock() {
+  const userId = useUserId();
+  const month = useQuery({ queryKey: ["savings", "month", userId], queryFn: () => discoverApi.savings("month"), enabled: !!userId, retry: 0 });
+  const year = useQuery({ queryKey: ["savings", "year", userId], queryFn: () => discoverApi.savings("year"), enabled: !!userId, retry: 0 });
+  const m = month.data;
+  const y = year.data;
+  if (!m?.total && !y?.total) return null;
+  const boxes = m ? [{ a: m.on_mrp, l: "against MRP" }, { a: m.coupons, l: "from coupons" }, { a: m.combos, l: "combos and offers" }].filter((b) => b.a > 0) : [];
+  return (
+    <section id="savings" className={card}>
+      <Eyebrow>Your savings</Eyebrow>
+      <h2 className="mt-0.5 text-section font-extrabold">{m?.total ? `Nice! You saved ${rupees(m.total)} this month` : `You've saved ${rupees(y!.total)} this year`}</h2>
+      {boxes.length > 1 ? (
+        <div className="mt-2.5 grid gap-2" style={{ gridTemplateColumns: `repeat(${boxes.length}, minmax(0, 1fr))` }}>
+          {boxes.map((b) => <div key={b.l} className="rounded-card bg-sunken p-2.5"><p className="text-body font-black">{rupees(b.a)}</p><p className="text-small text-muted">{b.l}</p></div>)}
+        </div>
+      ) : null}
+      <p className="mt-2.5 text-caption text-muted">
+        From your own bills, compared with MRP.{m?.total && y?.total && y.total > m.total ? ` ${rupees(y.total)} this year so far.` : ""}
+      </p>
+    </section>
+  );
+}
+
+/** The festival planner card: the coming festival, a few of its items, the planner and its recipes. */
+function FestivalCard({ storeId }: { storeId: string }) {
+  const upcoming = useUpcomingFestival(storeId);
+  const twoDay = useLocation((s) => s.section === "two_day");
+  const coming = useQuery({ queryKey: ["festivals-coming"], queryFn: () => dishesApi.festivalsComing(3), enabled: upcoming.isSuccess && !upcoming.data, staleTime: 30 * 60_000, retry: 0 });
+  const f = upcoming.data;
+  const next = coming.data?.[0];
+  if (!f && !next) return null;
+  const id = f?.festival_id ?? next!.festival_id;
+  return (
+    <section className="mt-3.5 rounded-[20px] bg-primary-dark p-4 text-on-primary">
+      <Eyebrow tone="goldOnGreen">Festival planner</Eyebrow>
+      <h2 className="mt-0.5 text-section font-extrabold">{f?.title ?? `${next!.name} is on its way`}</h2>
+      <p className="text-caption text-on-primary-muted">{f?.line ?? "Shall we get your festive list ready?"}{twoDay ? "" : " Bulk items come easy with 2-day delivery."}</p>
+      {f?.preview.length ? (
+        <ul className="mt-2.5 flex flex-wrap gap-1.5">
+          {f.preview.map((p) => <li key={p.product_id} className="rounded-full bg-white/15 px-3 py-1.5 text-caption font-semibold">{p.label}</li>)}
+        </ul>
+      ) : null}
+      <div className="mt-3.5 flex flex-wrap gap-2">
+        <TileButton tone="gold" href={`/festival?f=${id}`}>Plan my festive list</TileButton>
+        <Link href={`/festival?f=${id}#recipes`} className="inline-flex min-h-9 items-center rounded-btn border-[1.5px] border-on-primary/70 px-3 text-caption font-extrabold text-on-primary hover:bg-white/10">Festival recipes</Link>
+      </div>
+    </section>
+  );
+}
+
+function EntryRow({ href, title, line, action, icon }: { href: string; title: string; line: string; action: string; icon: React.ReactNode }) {
+  return (
+    <Link href={href} className="mt-3.5 flex items-center gap-3 rounded-[20px] border border-line bg-card p-4 hover:bg-sunken">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-card bg-mint text-primary-ink" aria-hidden>{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-card-title font-extrabold">{title}</span>
+        <span className="block text-caption text-muted">{line}</span>
+      </span>
+      <span className="shrink-0 rounded-btn border-[1.5px] border-primary-ink px-3 py-1.5 text-caption font-extrabold text-primary-ink">{action}</span>
+    </Link>
+  );
+}
+
+const icon = (d: string) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d={d} /></svg>;
+
+function ForYou({ storeId }: { storeId: string }) {
+  const signedIn = useAuth((s) => s.status === "signed_in");
+  const profile = useAuth((s) => s.profile);
+  const first = profile?.full_name?.trim().split(/\s+/)[0];
+  return (
+    <div className="mx-auto max-w-2xl py-6">
+      <h1 className="text-display font-black leading-tight">{first ? `Picked for you, ${first}` : "Picked for you"}</h1>
+      <p className="text-caption text-muted">A few things that might make today easier.</p>
+      {signedIn ? (
+        <>
+          <KitchenCard storeId={storeId} />
+          {storeIdOf(storeId) ? <MonthlyCards storeId={storeId} /> : null}
+          <SavingsBlock />
+        </>
+      ) : <SignInCard />}
+      <FestivalCard storeId={storeId} />
+      <EntryRow href="/photo-order" title="Snap or paste your list" line="A handwritten list, or one copied from WhatsApp." action="Try it"
+        icon={icon("M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z")} />
+      <EntryRow href="/cook" title="Cook tonight" line="Pick a dish, we list what you need." action="Open"
+        icon={icon("M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4")} />
+      <EntryRow href="/family" title="Family cart" line="Everyone at home adds. One person checks and pays." action="Open"
+        icon={icon("M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20a6 6 0 0 1 12 0M12 20a6 6 0 0 1 10 0")} />
+      <EntryRow href="/checkout" title="Order for your parents" line="Send it to family at their home: choose who it's for at checkout." action="Start"
+        icon={icon("M3 11 12 4l9 7v9h-6v-6H9v6H3z")} />
+      <BackToTop />
+      <RequestIt />
+    </div>
+  );
+}
+
+export default function ForYouPage() {
+  return <StoreGate explore>{(storeId) => <ForYou storeId={storeId} />}</StoreGate>;
+}
