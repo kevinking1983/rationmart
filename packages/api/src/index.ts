@@ -75,3 +75,5 @@ export * from "./account";
 export * from "./openingSoon";
 /** The Wallet switch (0114): Settings > Wallet, what customers see while it is Off, where refunds go. */
 export * from "./wallet";
+// forothers build (0120): orders for family or someone else, sharing an order, asking for a location, the rider's view.
+export * from "./forOthers";

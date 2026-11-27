@@ -44,6 +44,10 @@ const appLinks = (host) => {
       data: [
         { scheme: "https", host, pathPrefix: "/product/" },
         { scheme: "https", host, pathPrefix: "/account/orders/" },
+        // forothers build (0120): a shared order and "Ask them for their location" (the next app build;
+        // until then the website's page opens the app through its own scheme, ration://).
+        { scheme: "https", host, pathPrefix: "/track/" },
+        { scheme: "https", host, pathPrefix: "/where/" },
       ],
       category: ["BROWSABLE", "DEFAULT"],
     },

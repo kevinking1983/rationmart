@@ -10,6 +10,8 @@ import { BannedGoodsSettingsCard } from "@/components/banned-goods";
 import { CatalogSettingsCard } from "@/components/browse";
 import { CloudServerSettingsCard } from "@/components/cloud-server";
 import { ConsoleControlsCards } from "@/components/console-controls";
+// forothers build (0120): orders for someone else.
+import { ForOthersSettingsCard } from "@/components/for-others";
 import { OpeningSoonCard, ReviewerLoginsCard } from "@/components/opening-soon";
 import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OrderWaitSettingsCard } from "@/components/order-wait";
@@ -101,6 +103,8 @@ export default function SettingsPage() {
       <BannedGoodsSettingsCard />
       {/* Production on the cloud server (0115, cloud build): the laptop AI rule and the backup copies. */}
       <CloudServerSettingsCard />
+      {/* Order for someone else (0120, forothers build): the new-address distance and how long links work. */}
+      <ForOthersSettingsCard />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>

@@ -40,6 +40,10 @@ export interface AddressSnapshot {
   lng: number;
   recipient_name?: string | null;
   recipient_phone?: string | null;
+  /** Who the address is for (0120); missing on orders before it. */
+  kind?: "mine" | "family" | "someone_else";
+  for_name?: string | null;
+  location_request_id?: string | null;
 }
 
 export interface Order {
@@ -76,6 +80,8 @@ export interface Order {
   /** What the RATION wallet pays of the order now (0089); the rest is paid online or on delivery. */
   wallet_paid?: number;
   photo_request_id?: string | null;
+  /** Who the order is for (0120): from the address's kind. */
+  for_whom?: "me" | "family" | "someone_else";
   address_snapshot: AddressSnapshot;
   created_at: string;
   order_items: OrderItem[];

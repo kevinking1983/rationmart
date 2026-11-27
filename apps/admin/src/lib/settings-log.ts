@@ -80,6 +80,8 @@ export const SETTING_LABEL: Record<string, string> = {
   opening_soon: "Opening soon",
   reviewer_logins: "Reviewer logins and the demo store",
   banned_goods: "Banned goods (the word lists)",
+  // forothers build (0120).
+  for_others: "Order for someone else",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -111,6 +113,10 @@ const FIELD_LABEL: Record<string, string> = {
   laptop_ai_rule: "Hide customers' AI buttons while the laptop's AI does not answer",
   laptop_ai_features: "AI buttons the laptop rule hides",
   backup_copy_warn_days: "Backup warning after (days)",
+  // forothers build (0120).
+  new_address_m: "Ask \"for someone else?\" beyond (m)",
+  share_hours: "Shared order link works after delivery (hours)",
+  location_request_hours: "Location request link works (hours)",
 };
 
 /** Columns kept in paise: shown in rupees. */

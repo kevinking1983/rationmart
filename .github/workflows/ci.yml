@@ -312,6 +312,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/wallet-switch.sql
       - name: Photos offline (0117; thumb.wikimedia.org links moved to upload.wikimedia.org, a photo that cannot be copied comes off and the product is parked)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/photos-offline.sql
+      # forothers build (0120): orders for family or someone else, sharing, asking for a location, the rider's view.
+      - name: For others (0120; who an order is for, the share link needs a login and shows no prices or phones, location requests, the rider calls the orderer only for someone else)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/forothers.sql
 
   e2e:
     name: End-to-end on the open-source stack

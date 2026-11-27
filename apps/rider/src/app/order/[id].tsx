@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { distanceMetres, formatSlot, maskPhone, STATUS_LABEL, type Order } from "@ration/api";
+import { distanceMetres, firstName, formatSlot, maskPhone, STATUS_LABEL, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -12,7 +12,7 @@ import { RiderAssistant } from "@/components/RiderAssistant";
 import { RiderHelp } from "@/components/RiderHelp";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
-import { RIDER_CAN_DECLINE, RIDER_NEXT, doorApi, riderApi } from "@/lib/api";
+import { RIDER_CAN_DECLINE, RIDER_NEXT, doorApi, forOthersApi, riderApi } from "@/lib/api";
 import { openInMaps, openUrl } from "@/lib/maps";
 import { useRiderAssistantOn } from "@/lib/assistant";
 import { currentPosition, sendPositionNow } from "@/lib/location";
@@ -24,7 +24,7 @@ import { supabase } from "@/lib/supabase";
 import { tapError } from "@/lib/taps";
 import { formatInr } from "@ration/shared";
 
-const ORDER_COLUMNS = "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, wallet_paid, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
+const ORDER_COLUMNS = "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
 
 const STEP_LABEL: Record<string, string> = { picked_up: "Picked up from store", out_for_delivery: "Start delivery", delivered: "Delivered to customer" };
 
@@ -86,10 +86,13 @@ export default function RiderOrderScreen() {
     enabled: !!id,
     staleTime: 5 * 60_000,
   });
+  // For family or someone else (0120): who receives it and who ordered it, numbers only while it is open.
+  const forOther = !!order.data?.for_whom && order.data.for_whom !== "me";
+  const contacts = useQuery({ queryKey: ["rider-order-contacts", id], queryFn: () => forOthersApi.rider.contacts(id), enabled: !!id && forOther, staleTime: 60_000 });
   const atDoor = order.data?.status === "picked_up" || order.data?.status === "out_for_delivery";
   const door = useQuery({ queryKey: ["rider-door", id], queryFn: () => doorApi.rider.state(id), enabled: !!id && atDoor, refetchInterval: 20_000 });
   const pull = usePullRefresh(async () => {
-    await Promise.all([order.refetch(), atDoor ? door.refetch() : Promise.resolve()]);
+    await Promise.all([order.refetch(), atDoor ? door.refetch() : Promise.resolve(), forOther ? contacts.refetch() : Promise.resolve()]);
   });
   // The rider assistant (AI feature rider_assistant): voice commands, each confirmed on a card.
   const assistantOn = useRiderAssistantOn();
@@ -135,11 +138,14 @@ export default function RiderOrderScreen() {
     onError: failed,
   });
   // "Call customer" is logged before the phone dials (the record at the door); a slow network never stops the call.
-  const callCustomer = (tel: string | null | undefined) => {
+  const dial = (tel: string | null | undefined, logCall: () => Promise<unknown>) => {
     if (!tel) return;
-    const log = atDoor ? doorApi.rider.logCall(id).then(() => void door.refetch()).catch(() => undefined) : Promise.resolve();
+    const log = atDoor ? logCall().then(() => void door.refetch()).catch(() => undefined) : Promise.resolve();
     void Promise.race([log, new Promise((r) => setTimeout(r, 3000))]).then(() => openUrl(`tel:${tel}`));
   };
+  const callCustomer = (tel: string | null | undefined) => dial(tel, () => doorApi.rider.logCall(id));
+  // The person who ordered, for family or someone else: logged with a note saying who was called.
+  const callOrderer = (tel: string | null | undefined) => dial(tel, () => forOthersApi.rider.logCallOrderer(id));
   const askDecline = () =>
     // Android shows at most three alert buttons.
     Alert.alert("Decline this delivery?", "It will go to the next available partner and won't come back to you.", [
@@ -196,7 +202,12 @@ export default function RiderOrderScreen() {
   }
   const a = o.address_snapshot;
   const next = RIDER_NEXT[o.status];
-  const phone = a.recipient_phone;
+  const who = forOther ? contacts.data : null;
+  const phone = who ? who.receiver_phone : a.recipient_phone;
+  // "Hand to Ravi Kumar", "Call Ravi", "Ordered by Lakshmi".
+  const receiver = (who?.receiver_name || a.recipient_name || who?.for_name || a.for_name || "the receiver").trim();
+  const receiverFirst = firstName(receiver) ?? "the receiver";
+  const orderer = who?.orderer_first_name ?? null;
   const collect = amountToCollect(o);
   const codeNeeded = (!!door.data?.code_required && !door.data.code_override) || needCode || away;
   const open = o.status !== "delivered" && o.status !== "cancelled";
@@ -206,7 +217,7 @@ export default function RiderOrderScreen() {
   const toStore = !!pickup && (o.status === "accepted" || o.status === "packing" || o.status === "ready");
   const destination = toStore && pickup ? { lat: pickup.lat, lng: pickup.lng } : { lat: a.lat, lng: a.lng };
   const confirmDelivered = (v?: CollectedVia) =>
-    Alert.alert("Delivered to the customer?", collect > 0 && v ? `You collected ${formatInr(collect)} by ${v === "cash" ? "cash" : "UPI"}.` : "Only confirm once the customer has the order.", [
+    Alert.alert(forOther ? `Delivered to ${receiverFirst}?` : "Delivered to the customer?", collect > 0 && v ? `You collected ${formatInr(collect)} by ${v === "cash" ? "cash" : "UPI"}.` : "Only confirm once the customer has the order.", [
       { text: "Not yet", style: "cancel" },
       { text: "Yes, delivered", onPress: () => complete.mutate(v) },
     ]);
@@ -224,6 +235,16 @@ export default function RiderOrderScreen() {
           <View style={styles.badge}><Typography variant="label" weight="semibold" style={{ color: colors.primary }}>{STATUS_LABEL[o.status]}</Typography></View>
           {slot ? <Typography variant="caption" tone="muted">Slot {slot}</Typography> : o.promised_at ? <Typography variant="caption" tone="muted">Deliver by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</Typography> : null}
         </View>
+
+        {forOther && open ? (
+          <View style={styles.forOther} accessibilityRole="summary">
+            <Ionicons name="people-outline" size={26} color={colors.textOnAccent} />
+            <View style={{ flex: 1 }}>
+              <Typography variant="label" weight="bold" style={{ color: colors.textOnAccent }}>{o.for_whom === "family" ? "For their family" : "For someone else"}</Typography>
+              <Typography variant="caption" style={{ color: colors.textOnAccent }}>Hand it to {receiver}, not the person who ordered</Typography>
+            </View>
+          </View>
+        ) : null}
 
         {open ? (
           <View style={[styles.collect, { backgroundColor: collect > 0 ? colors.accentTint : colors.successTint }]}>
@@ -280,17 +301,51 @@ export default function RiderOrderScreen() {
           </View>
         ) : null}
 
+        {forOther && open ? (
+          <View style={styles.card}>
+            <Typography variant="caption" tone="muted">Hand to</Typography>
+            <View style={styles.person}>
+              <View style={{ flex: 1 }}>
+                <Typography variant="heading">{receiver}</Typography>
+                {/* Masked, as for every customer; Call dials it. Hidden once the order is delivered. */}
+                <Typography variant="caption" tone="muted">Receiver{phone ? ` · ${maskPhone(phone)}` : ""}</Typography>
+              </View>
+              <Button title={`Call ${receiverFirst}`} variant="primary" left={<Ionicons name="call" size={16} color={colors.textOnPrimary} />} disabled={!phone} onPress={() => callCustomer(phone)} accessibilityLabel={phone ? `Call ${receiver}` : `No phone number for ${receiver}`} />
+            </View>
+            {orderer ? (
+              <View style={[styles.person, styles.ordered]}>
+                <View style={{ flex: 1 }}>
+                  <Typography variant="label" weight="semibold">Ordered by {orderer}</Typography>
+                  <Typography variant="caption" tone="muted">Call only if {receiverFirst} doesn&apos;t pick up</Typography>
+                </View>
+                <Button title={`Call ${orderer}`} variant="secondary" size="sm" disabled={!who?.orderer_phone} onPress={() => callOrderer(who?.orderer_phone)} accessibilityLabel={`Call ${orderer}, who ordered, only if ${receiverFirst} doesn't pick up`} />
+              </View>
+            ) : contacts.isError ? <Typography variant="caption" tone="danger">Could not load who ordered. Pull down to try again.</Typography> : null}
+          </View>
+        ) : null}
+
         <View style={styles.card}>
           <Typography variant="caption" tone="muted">Deliver to</Typography>
-          <Typography variant="heading">{a.recipient_name || "Customer"}</Typography>
-          <Typography tone="muted">{[a.line1, a.line2, a.landmark, a.city, a.pincode].filter(Boolean).join(", ")}</Typography>
-          {/* The number is shown masked; Call dials it. After delivery the order (and its address) leaves the app. */}
-          {phone ? <Typography variant="caption" tone="muted">Phone {maskPhone(phone)}</Typography> : null}
+          {forOther && open ? (
+            <>
+              <Typography variant="heading">{[a.line1, a.line2].filter(Boolean).join(", ")}</Typography>
+              <Typography tone="muted">{[a.landmark, a.city, a.pincode].filter(Boolean).join(", ")}{who?.location_shared ? ` · location shared by ${receiverFirst}` : ""}</Typography>
+            </>
+          ) : (
+            <>
+              <Typography variant="heading">{a.recipient_name || "Customer"}</Typography>
+              <Typography tone="muted">{[a.line1, a.line2, a.landmark, a.city, a.pincode].filter(Boolean).join(", ")}</Typography>
+              {/* The number is shown masked; Call dials it. After delivery the order (and its address) leaves the app. */}
+              {phone ? <Typography variant="caption" tone="muted">Phone {maskPhone(phone)}</Typography> : null}
+            </>
+          )}
           {o.customer_note ? <View style={styles.note}><Typography variant="caption">Note: {o.customer_note}</Typography></View> : null}
           {staffNotes.data?.map((n, i) => <View key={i} style={styles.note}><Typography variant="caption">From the store: {n.body}</Typography></View>)}
           <View style={styles.actions}>
             <Button title="Navigate" variant="primary" left={<Ionicons name="navigate" size={16} color={colors.textOnPrimary} />} onPress={() => openInMaps(a, a.recipient_name || "Customer")} style={{ flex: 1 }} />
-            <Button title="Call" variant="secondary" left={<Ionicons name="call" size={16} color={colors.primary} />} disabled={!phone} onPress={() => callCustomer(phone)} style={{ flex: 1 }} accessibilityLabel={phone ? `Call ${a.recipient_name || "the customer"}` : "No phone number for this customer"} />
+            {forOther && open ? null : (
+              <Button title="Call" variant="secondary" left={<Ionicons name="call" size={16} color={colors.primary} />} disabled={!phone} onPress={() => callCustomer(phone)} style={{ flex: 1 }} accessibilityLabel={phone ? `Call ${a.recipient_name || "the customer"}` : "No phone number for this customer"} />
+            )}
           </View>
         </View>
 
@@ -334,7 +389,7 @@ export default function RiderOrderScreen() {
             {codeNeeded ? (
               <TextField
                 label="Delivery code"
-                hint="Ask the customer: it is on their order page."
+                hint={forOther && orderer ? `Ask ${receiverFirst}. If they don't have it, ${orderer} can read it from their order page.` : "Ask the customer: it is on their order page."}
                 value={code}
                 onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 4))}
                 keyboardType="number-pad"
@@ -350,7 +405,7 @@ export default function RiderOrderScreen() {
         {done && !error ? <Typography variant="label" tone="success" accessibilityLiveRegion="polite">{done}</Typography> : null}
         {next === "delivered" ? (
           <Button
-            title={collect > 0 ? (via ? `Delivered · ${formatInr(collect)} by ${via === "cash" ? "cash" : "UPI"}` : "Choose cash or UPI") : STEP_LABEL.delivered}
+            title={collect > 0 ? (via ? `Delivered · ${formatInr(collect)} by ${via === "cash" ? "cash" : "UPI"}` : "Choose cash or UPI") : forOther ? `Delivered to ${receiverFirst}` : STEP_LABEL.delivered}
             variant="accent"
             size="lg"
             fullWidth
@@ -361,7 +416,9 @@ export default function RiderOrderScreen() {
               confirmDelivered(collect > 0 && via ? via : undefined);
             }}
           />
-        ) : next ? (
+        ) : null}
+        {next === "delivered" && forOther ? <Typography variant="caption" tone="muted" center>{receiverFirst}&apos;s number is hidden once you mark it delivered.</Typography> : null}
+        {next === "delivered" ? null : next ? (
           <Button
             title={STEP_LABEL[next]}
             variant="accent"
@@ -392,6 +449,9 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
   item: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
   collect: { borderRadius: radius.lg, padding: spacing.lg, gap: 2 },
+  forOther: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.accent, borderRadius: radius.lg, padding: spacing.lg },
+  person: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.xs },
+  ordered: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.md, marginTop: spacing.md },
   choice: { flex: 1, alignItems: "center", gap: spacing.xs, padding: spacing.lg, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
   choiceOn: { borderColor: colors.primary, backgroundColor: colors.primaryTint },
 });
