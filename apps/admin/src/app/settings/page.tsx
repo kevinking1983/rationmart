@@ -10,6 +10,7 @@ import { BannedGoodsSettingsCard } from "@/components/banned-goods";
 import { CatalogSettingsCard } from "@/components/browse";
 import { CloudServerSettingsCard } from "@/components/cloud-server";
 import { ConsoleControlsCards } from "@/components/console-controls";
+import { FamilyCartSettingsCard } from "@/components/family-cart";
 import { OpeningSoonCard, ReviewerLoginsCard } from "@/components/opening-soon";
 import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OrderWaitSettingsCard } from "@/components/order-wait";
@@ -101,6 +102,8 @@ export default function SettingsPage() {
       <BannedGoodsSettingsCard />
       {/* Production on the cloud server (0115, cloud build): the laptop AI rule and the backup copies. */}
       <CloudServerSettingsCard />
+      {/* familycart build (0122): the family cart's limits. */}
+      <FamilyCartSettingsCard />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>

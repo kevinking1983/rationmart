@@ -80,6 +80,8 @@ export const SETTING_LABEL: Record<string, string> = {
   opening_soon: "Opening soon",
   reviewer_logins: "Reviewer logins and the demo store",
   banned_goods: "Banned goods (the word lists)",
+  // familycart build (0122).
+  family_cart: "Family cart",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");

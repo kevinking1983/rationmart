@@ -312,6 +312,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/wallet-switch.sql
       - name: Photos offline (0117; thumb.wikimedia.org links moved to upload.wikimedia.org, a photo that cannot be copied comes off and the product is parked)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/photos-offline.sql
+      # familycart build (0122)
+      - name: Family cart (0122; invites by link, the shared list with notes, only the payer orders, Ordered by, leaving and account deletion, nobody outside sees anything)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/familycart.sql
 
   e2e:
     name: End-to-end on the open-source stack
