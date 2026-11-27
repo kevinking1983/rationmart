@@ -86,3 +86,5 @@ export * from "./familyCart";
 export * from "./photoCall";
 // dishes build (0119): recipes from what customers buy, Cook tonight, a week of meals, the festival planner, and their Console pages.
 export * from "./dishes";
+// m-account build (wave 2): the words on the customer's Account screen, its settings and addresses by kind.
+export * from "./accountScreen";

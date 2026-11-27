@@ -327,6 +327,9 @@ jobs:
       # dishes build (0119)
       - name: Recipes from what customers buy, Cook tonight, a week of meals and the festival planner (0119; own purchases only, fresh items within their days)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/dishes.sql
+      # m-account build (0126)
+      - name: Deleting an account clears the handwritten-list call's words (0126; agreed note, call messages, kept photo orders)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/maccount.sql
 
   e2e:
     name: End-to-end on the open-source stack

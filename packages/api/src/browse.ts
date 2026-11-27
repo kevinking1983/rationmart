@@ -259,6 +259,11 @@ export const appPathFor = (path: string): string => {
   if (order) return `/order/${order[1]}`;
   const shared = /^\/(track|where)\/([0-9a-f]{32})\/?$/.exec(p);
   if (shared) return `/${shared[1]}/${shared[2]}`;
+  // m-account build: a family cart invite (familyInviteLink) keeps its code for the join screen.
+  if (/^\/family\/join\/?$/.test(p)) {
+    const code = /[?&]code=([A-Za-z0-9_-]{22})(?:[&#]|$)/.exec(path)?.[1];
+    return code ? `/family/join?code=${code}` : "/family";
+  }
   return "/";
 };
 
