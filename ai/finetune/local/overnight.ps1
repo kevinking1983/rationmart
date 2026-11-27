@@ -4,10 +4,12 @@
 #   powershell -ExecutionPolicy Bypass -File ai\finetune\local\overnight.ps1 -Trial     a 30-minute check first
 #   powershell -ExecutionPolicy Bypass -File ai\finetune\local\overnight.ps1 -Customer  the customer app's AI only (3 to 5 hours)
 #      (shopping assistant, AI search, shopping list to cart: local/customer.json). The new model is kept only if it is
-#      not worse than the plain one on any of the three and better overall, and is installed as "ration-customer"
+#      not worse than the plain one in English on any of the three and better in English overall (English decides, for
+#      now; the other languages are measured, not counted), and is installed as "ration-customer"
 #      ("ration-assistant" stays the name of the full model). -Customer -Trial checks it in about 20 minutes.
 # What it does: stops Ollama (it holds the GPU's memory), keeps Windows awake while it runs (not the screen),
-# runs ai/finetune/local/run.sh inside Ubuntu, starts Ollama again, and, if a new model file was made,
+# runs ai/finetune/local/run.sh inside Ubuntu, stops Ubuntu (and WSL, when Docker Desktop is not running) so its memory
+# goes back to Windows (ai\wsl.ps1), starts Ollama again, and, if a new model file was made,
 # installs it in Ollama as "ration-assistant" (your AI cards keep using qwen3.5:4b until you switch them).
 #   -Base gemma4:e4b   the plain Ollama model whose prompt format the new file copies, when ~/ration-ft/settings.json
 #                      trains another model than Qwen 3.5 4B (its MODEL_ID); the default is qwen3.5:4b
@@ -24,6 +26,7 @@ Add-Type -Namespace Ration -Name Power -MemberDefinition '[DllImport("kernel32.d
 # Ollama's folder. A full drive broke Ubuntu's disk mid-write on the owner's PC (26 Nov 2026), so the run stops early
 # instead, checking the drives they are really on (ai\disk.ps1).
 . (Join-Path $repo "ai\disk.ps1")
+. (Join-Path $repo "ai\wsl.ps1")
 $needs = Add-Need @{} (Get-UbuntuDrive $Distro) 30
 $needs = Add-Need $needs (Get-OllamaDrive) 10
 Assert-FreeSpace $needs "this run"
@@ -47,6 +50,8 @@ Write-Host "Started $($started.ToString('HH:mm')). The log is in Ubuntu: ~/ratio
 wsl -d $Distro -- bash -lc "bash '$wslDir/run.sh' $mode"
 $code = $LASTEXITCODE
 Write-Host ("Finished after {0:N1} hours." -f ((Get-Date) - $started).TotalHours)
+# Ubuntu keeps the training's memory until it is stopped; Ollama needs it to load the model (26 Nov 2026).
+Stop-Ubuntu $Distro
 
 Write-Host "Starting Ollama again..." -ForegroundColor Cyan
 $app = Join-Path $env:LOCALAPPDATA "Programs\Ollama\ollama app.exe"

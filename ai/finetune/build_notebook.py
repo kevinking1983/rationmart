@@ -114,11 +114,11 @@ def cells() -> list[tuple[str, str, dict]]:
         1. It measures the plain model on each feature's test cases, with the same settings as RATION's server
            (temperature 0, no thinking, the answer forced into the feature's JSON shape), and scores them with the
            same rules as `ai-assist/eval.ts`.
-        2. If every feature already scores **95% or more**, it stops: no fine-tuning needed.
+        2. If every feature already scores **95% or more** in English, it stops: no fine-tuning needed.
         3. Otherwise it fine-tunes the model (LoRA) on all features together (the mix is a setting), so it stays
            good at the features that were already fine.
         4. It measures the fine-tuned model on the same test cases.
-        5. Only if the fine-tuned model is **not worse on any feature and better overall**, it makes one file,
+        5. Only if the fine-tuned model is **not worse in English on any feature and better in English overall**, it makes one file,
            `ration-assistant-q4_k_m.gguf` (about 2.7 GB), offers it as a download and copies it to Google Drive.
 
         The data contains no personal details: everything in it is made up from RATION's product words and
@@ -132,7 +132,7 @@ def cells() -> list[tuple[str, str, dict]]:
             """
             MODEL_ID = "unsloth/Qwen3.5-4B"    # Qwen 3.5 4B (the model behind Ollama's qwen3.5:4b), as Unsloth trains it
             CHAT_FORMAT = "auto"                # the prompt format: "auto" picks it from MODEL_ID (Qwen or Gemma); or "qwen", "gemma"
-            GOOD_ENOUGH_PERCENT = 95.0          # every feature at or above this with the plain model: no fine-tuning needed
+            GOOD_ENOUGH_PERCENT = 95.0          # every feature at or above this in English with the plain model: no fine-tuning needed
             EPOCHS = 1                          # passes over the training examples (1 or 2)
             TRAIN_EXAMPLES = "auto"             # all features together. "auto": 1000 on a free T4 (it trains slowly there), all on faster GPUs; or a number
             TRAIN_MIX = {                       # share of the training examples per feature; a feature not listed gets 0.1
@@ -152,7 +152,7 @@ def cells() -> list[tuple[str, str, dict]]:
             EVAL_BATCH = 8                      # test cases answered at once
             MAX_NEW_TOKENS = 1200               # the longest answer measured (the server allows 1000 to 3000 per feature)
             TEST_LIMIT = None                   # per feature, e.g. 15 for a quick trial run; None = all test cases
-            NOT_WORSE_BY = 0.0                  # points a feature may drop and still count as "not worse"
+            NOT_WORSE_BY = 0.0                  # points a feature's English score may drop and still count as "not worse"
             SAVE_TO_DRIVE = True                # keep measurements, training progress and the file in Google Drive
             DRIVE_FOLDER = "/content/drive/MyDrive/ration_finetune"
             OUTPUT_NAME = "ration-assistant"    # the file is called ration-assistant-q4_k_m.gguf
@@ -253,7 +253,7 @@ def cells() -> list[tuple[str, str, dict]]:
                     raise RuntimeError(f"{{_name}} is damaged inside the notebook; get the notebook again")
             FEATURES = list(MANIFEST["features"])
             # A run for some features only (the customer app's three: local/customer.json): only they are measured,
-            # trained on and compared, and the file is kept only if it is not worse on any of them and better overall.
+            # trained on and compared, and the file is kept only if it is not worse in English on any of them and better in English overall.
             _only = globals().get("ONLY_FEATURES")
             if _only:
                 _unknown = [f for f in _only if f not in FEATURES]
@@ -338,9 +338,12 @@ def cells() -> list[tuple[str, str, dict]]:
                 return {f: n for f, n in want.items() if n > 0}
 
             def decide(base, tuned, not_worse_by=0.0):
-                \"\"\"Export only when no feature got worse and the average of the features got better.\"\"\"
-                worse = [f for f in base if tuned[f]["percent"] < base[f]["percent"] - not_worse_by]
-                ob, ot = score.overall(base), score.overall(tuned)
+                \"\"\"English decides (the owner's rule of 26 Nov 2026): export only when no feature got worse in English and the
+                average of the features' English scores got better. The other languages are measured and shown, not counted
+                for now (nor is a feature with no English test case).\"\"\"
+                en = score.english
+                worse = [f for f in base if en(base[f]) and en(tuned[f]) and en(tuned[f])["percent"] < en(base[f])["percent"] - not_worse_by]
+                ob, ot = score.overall_english(base), score.overall_english(tuned)
                 return {"export": not worse and ot > ob, "worse": worse, "overall_base": ob, "overall_tuned": ot}
 
             def json_alphabet():
@@ -583,14 +586,15 @@ def cells() -> list[tuple[str, str, dict]]:
         md("## 12. Stop here if every feature is already good enough"),
         code(
             """
-            BELOW = [f for f in FEATURES if BASE[f]["percent"] < GOOD_ENOUGH_PERCENT]
+            # English decides, for now (the other languages are shown in the table, not counted).
+            BELOW = [f for f in FEATURES if score.english(BASE[f]) and score.english(BASE[f])["percent"] < GOOD_ENOUGH_PERCENT]
             if not BELOW and not FINE_TUNE_ANYWAY:
                 print("=" * 70)
-                print(f"NO FINE-TUNING NEEDED: every feature scored at least {GOOD_ENOUGH_PERCENT}% with the plain model.")
+                print(f"NO FINE-TUNING NEEDED: every feature scored at least {GOOD_ENOUGH_PERCENT}% in English with the plain model.")
                 print("Keep qwen3.5:4b as it is on your PC. Nothing to download.")
                 print("=" * 70)
                 raise StopHere("No fine-tuning needed. The notebook stops here on purpose.")
-            print(f"Under {GOOD_ENOUGH_PERCENT}%: " + ", ".join(f"{f} ({BASE[f]['percent']}%)" for f in BELOW) + ". Fine-tuning on all features together.")
+            print(f"Under {GOOD_ENOUGH_PERCENT}% in English: " + ", ".join(f"{f} ({score.english(BASE[f])['percent']}%)" for f in BELOW) + ". Fine-tuning on all features together.")
             """
         ),
         md("""
@@ -753,7 +757,8 @@ def cells() -> list[tuple[str, str, dict]]:
         ),
         md("""
         ## 17. Compare, feature by feature
-        The file is made only if no feature got worse and the average over the features got better.
+        English decides, for now: the file is made only if no feature got worse in English and the average of the
+        features' English scores got better. The other languages are shown below them, not counted for now.
         """),
         code(
             """
@@ -768,13 +773,13 @@ def cells() -> list[tuple[str, str, dict]]:
             if not DECISION["export"]:
                 print("=" * 70)
                 if DECISION["worse"]:
-                    print("The fine-tuned model is WORSE on: " + ", ".join(f"{f} ({BASE[f]['percent']}% -> {TUNED[f]['percent']}%)" for f in DECISION["worse"]))
+                    print("The fine-tuned model is WORSE in English on: " + ", ".join(f"{f} ({score.english(BASE[f])['percent']}% -> {score.english(TUNED[f])['percent']}%)" for f in DECISION["worse"]))
                 else:
-                    print(f"The fine-tuned model is NOT better overall ({DECISION['overall_base']}% -> {DECISION['overall_tuned']}%).")
+                    print(f"The fine-tuned model is NOT better in English overall ({DECISION['overall_base']}% -> {DECISION['overall_tuned']}%).")
                 print("Keep qwen3.5:4b on your PC; nothing to install.")
                 print("=" * 70)
                 raise StopHere("Fine-tuned model not better on every feature. The notebook stops here on purpose.")
-            print(f"Better overall by {DECISION['overall_tuned'] - DECISION['overall_base']:.1f} points and not worse on any feature: making the GGUF file.")
+            print(f"Better in English overall by {DECISION['overall_tuned'] - DECISION['overall_base']:.1f} points and not worse in English on any feature: making the GGUF file.")
             """
         ),
         md("""
@@ -999,11 +1004,15 @@ def check() -> None:
         ok(mc(100, {**avail, "new_feature": 500}, mix).get("new_feature", 0) > 0, "a feature not in TRAIN_MIX still gets examples")
         ok(set(mix) == set(avail), f"TRAIN_MIX names every feature and only them: {sorted(set(mix) ^ set(avail))}")
         ok(abs(sum(mix.values()) - 1.0) < 1e-9, "the TRAIN_MIX shares add up to 1")
-        b = {"a": {"percent": 90.0}, "b": {"percent": 80.0}}
-        ok(decide(b, {"a": {"percent": 95.0}, "b": {"percent": 80.0}})["export"], "better on one, same on the other: export")
-        ok(not decide(b, {"a": {"percent": 99.0}, "b": {"percent": 79.5}})["export"], "worse on one feature: no export")
-        ok(decide(b, {"a": {"percent": 99.0}, "b": {"percent": 79.5}}, 1.0)["export"], "NOT_WORSE_BY allows a small drop")
-        ok(not decide(b, {"a": {"percent": 90.0}, "b": {"percent": 80.0}})["export"], "the same: no export")
+        def en_score(en, alll=50.0):
+            return {"percent": alll, "english": {"percent": en, "passed": 1, "total": 10}}
+        b = {"a": en_score(90.0), "b": en_score(80.0)}
+        ok(decide(b, {"a": en_score(95.0), "b": en_score(80.0)})["export"], "better in English on one, the same on the other: export")
+        ok(not decide(b, {"a": en_score(99.0), "b": en_score(79.5)})["export"], "worse in English on one feature: no export")
+        ok(decide(b, {"a": en_score(99.0), "b": en_score(79.5)}, 1.0)["export"], "NOT_WORSE_BY allows a small drop")
+        ok(not decide(b, {"a": en_score(90.0), "b": en_score(80.0)})["export"], "the same: no export")
+        ok(decide(b, {"a": en_score(95.0, 10.0), "b": en_score(80.0, 10.0)})["export"], "the other languages are not counted: export")
+        ok(not decide(b, {"a": en_score(90.0, 99.0), "b": en_score(80.0, 99.0)})["export"], "better in the other languages only: no export")
         print("no-GPU cells ran: data unpacked and identical to data/, score.py self-test passed; " + "; ".join(lines))
 
         # The customer-only run (local/run.sh --customer): its settings, the three features only, its own mix.

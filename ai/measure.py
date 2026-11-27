@@ -17,10 +17,14 @@ a stopped run (Ctrl+C, the laptop asleep) carries on where it stopped when run a
 over. The same file lists every case the model got wrong (what was said, what it answered, why it
 failed), the material for the next round of training examples.
 
-Results are kept by test case id, so new test cases (the targeted ones added on 26 Nov 2026, ids
-<feature>-focus-NNNN) are the only ones asked when the data grows; a case whose request changed (another
-prompt, another text) is asked again. The table then also shows the earlier cases apart, comparable with
-earlier measurements, and the new targeted ones.
+English decides (the owner's rule of 26 Nov 2026): the first table and its "Overall" line are the English
+test cases' scores; the other languages follow, measured but not counted for now.
+
+Results are kept by test case id, so new test cases (the targeted ones of 26 Nov 2026, ids
+<feature>-focus-NNNN, and those from the 26 English mistakes of that measurement, 27 Nov 2026, ids
+<feature>-mistakes-NNNN) are the only ones asked when the data grows; a case whose request changed (another
+prompt, another text) is asked again. The English cases are then also shown apart: the earlier ones,
+comparable with earlier measurements, the targeted ones and those from the mistakes.
 """
 
 from __future__ import annotations
@@ -57,9 +61,17 @@ def cases_for(job: str, limit: int | None) -> list[dict]:
     rows = [json.loads(x) for x in (FT / "data" / job / "test.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
     rows = [r for r in rows if r.get("source") == "eval"] + [r for r in rows if r.get("source") != "eval"]
     for r in rows:
-        g = r.get("group") or r.get("lang") or "other"
-        r["group"] = LANG.get(g, "Other languages")
+        r["group"] = r.get("group") or r.get("lang") or "other"
     return rows[:limit] if limit else rows
+
+
+def label(case: dict) -> str:
+    """The case's language group in words."""
+    return LANG.get(case["group"], "Other languages")
+
+
+def labels(cases: list) -> dict:
+    return {c["group"]: label(c) for c in cases}
 
 
 def case_key(case: dict) -> str:
@@ -123,7 +135,7 @@ def run(model: str, jobs: list[str], limit: int | None, ollama, out: Path, fresh
             r = score.score_answer(c, a["content"], schema, a["cut_off"])
             row = {"id": c["id"], "key": keys[c["id"]], "passed": bool(r["passed"])}
             if not r["passed"]:
-                row.update({"language": c["group"], "intent": c.get("intent"), "said": said(c), "problems": r["problems"][:5],
+                row.update({"language": label(c), "intent": c.get("intent"), "said": said(c), "problems": r["problems"][:5],
                             "answer": r["answer"] if r["answer"] is not None else (a["content"] or "")[:600]})
             js["results"].append(row)
             js["seconds"].append(round(a["total_seconds"], 2))
@@ -133,7 +145,7 @@ def run(model: str, jobs: list[str], limit: int | None, ollama, out: Path, fresh
                     print(f"  {i}/{len(todo)}", flush=True)
         ids = {c["id"] for c in cases}
         results = [r for r in js["results"] if r["id"] in ids]
-        s = score.summarize(cases, results)
+        s = score.summarize(cases, results, labels(cases))
         s["parts"] = parts(score, cases, results)
         secs = [t for t in js["seconds"]]
         s["seconds_per_answer"] = round(sum(secs) / len(secs), 1) if secs else None
@@ -144,11 +156,16 @@ def run(model: str, jobs: list[str], limit: int | None, ollama, out: Path, fresh
     return summaries
 
 
+# The English test cases apart: the earlier ones (comparable with measurements before 26 Nov 2026), the targeted
+# ones of 26 Nov 2026 and those from the 26 English mistakes of that measurement (27 Nov 2026).
+PARTS = (("earlier", lambda c: c.get("source") not in ("focus", "mistakes")), ("targeted", lambda c: c.get("source") == "focus"),
+         ("mistakes", lambda c: c.get("source") == "mistakes"))
+
+
 def parts(score, cases: list, results: list) -> dict:
-    """The earlier test cases (comparable with measurements before 26 Nov 2026) and the targeted ones added then, apart."""
     out = {}
-    for name, pick in (("earlier", lambda c: c.get("source") != "focus"), ("targeted", lambda c: c.get("source") == "focus")):
-        sel = [c for c in cases if pick(c)]
+    for name, pick in PARTS:
+        sel = [c for c in cases if pick(c) and score.is_english(c)]
         if sel:
             t = score.summarize(sel, results)
             out[name] = {"percent": t["percent"], "passed": t["passed"], "total": t["total"]}
@@ -180,7 +197,7 @@ def rescore(model: str, jobs: list[str], out: Path) -> dict:
                 row["problems"] = r["problems"][:5]
         ids = {r["id"] for r in js["results"]}
         cases = [c for c in by_id.values() if c["id"] in ids]
-        s = score.summarize(cases, js["results"])
+        s = score.summarize(cases, js["results"], labels(cases))
         s["parts"] = parts(score, cases, js["results"])
         s["seconds_per_answer"] = round(sum(js["seconds"]) / len(js["seconds"]), 1) if js["seconds"] else None
         summaries[j] = s
@@ -198,10 +215,11 @@ def show(model: str, summaries: dict, out: Path) -> None:
     split = [(j, s["parts"]) for j, s in summaries.items() if len(s.get("parts") or {}) > 1]
     if split:
         print()
-        print("Earlier test cases (comparable with measurements before 26 Nov 2026) and the new targeted ones:")
+        print("English test cases apart: earlier (comparable with measurements before 26 Nov 2026), targeted (26 Nov 2026)")
+        print("and from the 26 English mistakes (27 Nov 2026):")
         for j, p in split:
-            e, t = p["earlier"], p["targeted"]
-            print(f"  {LABELS.get(j, j):38} earlier {e['percent']:5}% of {e['total']:3}   targeted {t['percent']:5}% of {t['total']:3}")
+            cols = [f"{name} {p[name]['percent']:5}% of {p[name]['total']:3}" for name, _ in PARTS if name in p]
+            print(f"  {LABELS.get(j, j):38} " + "   ".join(cols))
     if "assistant" in summaries:
         print()
         score.print_intents(summaries["assistant"])

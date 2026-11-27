@@ -175,6 +175,14 @@ for (const [said, en] of BRANDED) {
   if (!inVocab(said)) fail(`lib/vocab.mjs: BRANDED "${said}" is not a product in either list`);
 }
 
+/**
+ * More search words a scorer accepts for a product said by its own name, besides its item's: Frooti and Maaza are
+ * mango drinks, so "soft drink" or "mango drink" finds what was asked as well as "juice" (the owner's measurement,
+ * 26 Nov 2026: "Frooti" read as soft drink was counted wrong).
+ */
+export const BRANDED_ALSO = { Frooti: ["soft drink", "mango drink", "frooti"], Maaza: ["soft drink", "mango drink", "maaza"] };
+for (const said of Object.keys(BRANDED_ALSO)) if (!BRANDED.some(([b]) => b === said)) fail(`lib/vocab.mjs: BRANDED_ALSO names "${said}", which is not in BRANDED`);
+
 // ---------------------------------------------------------------------------------------------
 // Mistakes people make: typed misspellings (lists) and misheard words (speech)
 // ---------------------------------------------------------------------------------------------

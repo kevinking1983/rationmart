@@ -290,6 +290,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/testset.sql
       - name: Numbers in letters and digits only, and the SMS messages ready for DLT (0111)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/numbers.sql
+      # aienglish2 build
+      - name: Customer words from the English AI measurement and brands as their products (0105; kanda, kothimbir, avakaya, Lux, Frooti, Harpic first)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/aienglish2.sql
 
   e2e:
     name: End-to-end on the open-source stack

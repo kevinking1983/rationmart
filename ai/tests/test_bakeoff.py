@@ -57,6 +57,21 @@ class Selection(unittest.TestCase):
         results = {"a": res({"triage": 99}, 4.0, 1.0), "b": res({"triage": 99}, 4.0, 2.0)}
         self.assertEqual(S.select(results, cands, {"jobs": {"triage": {}}})["per_job"]["triage"]["winner"], "a")
 
+    def test_english_decides(self):
+        """The owner's rule of 26 Nov 2026: a job's winner is picked on its English test cases; all languages are shown, not counted."""
+        def en(scores_en, scores_all):
+            return {"jobs": {j: {"percent": scores_all[j], "english_percent": p, "passed": 0, "total": 100} for j, p in scores_en.items()}}
+        results = {"tiny": en({"triage": 99.0}, {"triage": 80.0}), "small": en({"triage": 97.0}, {"triage": 99.5})}
+        sel = S.select(results, CANDS, {"jobs": {"triage": {}}})
+        r = sel["per_job"]["triage"]
+        self.assertEqual((r["winner"], r["percent"], r["all_languages"]), ("tiny", 99.0, 80.0))
+        self.assertEqual(r["scores"], {"tiny": 99.0, "small": 97.0})
+        md = S.to_markdown(sel, CANDS, results)
+        self.assertIn("| triage | 98.0% | Tiny 0.8B | 99.0% | 80.0% |", md)
+        self.assertIn("not counted", md)
+        # A job with no English test case counts with all its cases.
+        self.assertEqual(S.score_of({"percent": 91.0, "english_percent": None}), 91.0)
+
     def test_unmeasured_jobs_and_candidates(self):
         sel = S.select({"tiny": res({"triage": 99})}, CANDS, JOBS)
         self.assertEqual(sel["per_job"]["drafts"]["status"], "not measured")
@@ -168,6 +183,10 @@ class WholeRun(unittest.TestCase):
         self.assertEqual(sel["one_model"]["model"], "mid")
         res = json.loads((self.home / "bakeoff" / "report.json").read_text())["results"]
         self.assertEqual(res["mid"]["jobs"]["support_triage"]["total"], 12)
+        # Each job's English cases are counted apart (what the selection uses).
+        en_cases = sum(1 for x in (self.data / "support_triage" / "test.jsonl").read_text().splitlines() if json.loads(x)["group"] == "en")
+        self.assertEqual(res["mid"]["jobs"]["support_triage"]["english_total"], en_cases)
+        self.assertEqual(res["mid"]["jobs"]["support_triage"]["english_percent"], 100.0)
         self.assertEqual(res["mid"]["memory_gb"], 3.0)
         self.assertEqual(res["mid"]["tokens_per_s"], 100.0)
         self.assertTrue((self.home / "bakeoff" / "report.md").exists())

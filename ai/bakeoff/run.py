@@ -12,7 +12,9 @@ Fine-tuning: ai/finetune/local/run.sh (the kit's notebook) with the candidate's 
 settings, its own work folder and output name (bakeoff-<name>); the notebook keeps its own checkpoints,
 so a stopped candidate carries on. Measuring: every test case of every job (ai/finetune/data/<job>/
 test.jsonl, eval.ts's cases included) through Ollama with the job's JSON shape, scored by
-ai/finetune/score.py, with the seconds per answer, tokens per second and memory as cost. Each job's
+ai/finetune/score.py, with the seconds per answer, tokens per second and memory as cost. English decides
+(the owner's rule of 26 Nov 2026): each job's winner is picked on its English test cases (select.py); the
+score over all languages is kept and shown beside it, not counted for now. Each job's
 result is saved as it ends (and every 10 answers), so a stopped measurement carries on too.
 
 The report recommends; the owner sets the models on the AI feature cards.
@@ -184,15 +186,19 @@ class BakeOff:
                         return ctx.pause()
                     a = ollama.chat(model, case["messages"][:2], schema, int(feats[job].get("max_tokens", 1200)))
                     r = score.score_answer(case, a["content"], schema, a["cut_off"])
-                    results.append({"id": case["id"], "passed": bool(r["passed"]), "eval": case.get("source") == "eval"})
+                    results.append({"id": case["id"], "passed": bool(r["passed"]), "eval": case.get("source") == "eval", "english": score.is_english(case)})
                     timing.append([a["total_seconds"], a["eval_count"], a["eval_seconds"]])
                     if len(results) % 10 == 0:
                         ctx.save({"results": results, "timing": timing})
                 n = len(results)
                 ev = [r for r in results if r["eval"]]
+                # English decides the winner, for now (select.py); the score over all languages is kept beside it.
+                en = [r for r in results if r.get("english")]
                 toks = sum(t[1] for t in timing)
                 secs = sum(t[2] for t in timing)
                 return {"percent": round(100 * sum(r["passed"] for r in results) / n, 1) if n else 0.0, "passed": sum(r["passed"] for r in results), "total": n,
+                        "english_percent": round(100 * sum(r["passed"] for r in en) / len(en), 1) if en else None,
+                        "english_passed": sum(r["passed"] for r in en), "english_total": len(en),
                         "eval_percent": round(100 * sum(r["passed"] for r in ev) / len(ev), 1) if ev else None, "eval_total": len(ev),
                         "sec_per_case": round(sum(t[0] for t in timing) / n, 2) if n else None, "tokens_per_s": round(toks / secs, 1) if secs else None}
 

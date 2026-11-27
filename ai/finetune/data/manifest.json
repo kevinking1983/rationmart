@@ -369,21 +369,22 @@
         "additionalProperties": false
       },
       "counts": {
-        "train": 3200,
-        "test": 374,
+        "train": 3500,
+        "test": 408,
         "test_from_evals": 140,
         "test_kept": 170,
-        "test_focus": 64
+        "test_focus": 64,
+        "test_mistakes": 34
       },
       "train_by_group": {
-        "en": 2228,
-        "hi_latn": 375,
-        "te_latn": 357,
-        "te_telu": 116,
-        "hi_deva": 124
+        "hi_deva": 128,
+        "te_latn": 360,
+        "en": 2534,
+        "hi_latn": 354,
+        "te_telu": 124
       },
       "test_by_group": {
-        "en": 159,
+        "en": 193,
         "hi_latn": 88,
         "hi_deva": 14,
         "te_latn": 75,
@@ -399,17 +400,25 @@
         "ur": 2
       },
       "train_by_kind": {
-        "plain": 1788,
-        "focus": 748,
-        "indian": 71,
-        "injection": 123,
-        "unclear": 118,
-        "branded": 102,
-        "wholesale": 134,
-        "misheard": 72,
-        "wake_mid": 12,
-        "vague_alone": 24,
-        "number": 8
+        "unclear": 90,
+        "focus": 753,
+        "plain": 1786,
+        "mistake_rider": 34,
+        "injection": 128,
+        "mistake_brand": 36,
+        "mistake_repeat": 38,
+        "mistake_unsure": 51,
+        "mistake_trick": 64,
+        "indian": 80,
+        "branded": 88,
+        "mistake_word": 63,
+        "wholesale": 123,
+        "vague_alone": 20,
+        "mistake_basket": 15,
+        "misheard": 90,
+        "wake_mid": 9,
+        "number": 7,
+        "mistake_budget": 25
       },
       "test_by_kind": {
         "eval": 136,
@@ -423,56 +432,63 @@
         "vague_alone": 3,
         "branded": 2,
         "misheard": 2,
-        "indian": 2
+        "indian": 2,
+        "mistake_word": 8,
+        "mistake_brand": 4,
+        "mistake_unsure": 6,
+        "mistake_trick": 6,
+        "mistake_repeat": 3,
+        "mistake_rider": 3,
+        "mistake_budget": 4
       },
       "train_by_intent": {
-        "add_items": 1180,
-        "substitution_preference": 49,
-        "search": 35,
-        "freshness": 71,
-        "delivery_area": 65,
-        "help": 91,
-        "checkout": 54,
-        "delivery_fee": 34,
-        "price": 80,
-        "change_language": 96,
-        "pairing": 41,
-        "cancel_order": 30,
-        "budget_basket": 40,
-        "store_hours": 46,
-        "track_order": 84,
-        "report_problem": 213,
-        "change_cart": 46,
-        "refund_status": 33,
+        "add_items": 1382,
+        "change_language": 93,
+        "report_problem": 243,
+        "help": 94,
+        "checkout": 51,
         "notify_me": 75,
-        "availability": 101,
-        "cheaper_option": 77,
-        "reorder": 97,
-        "rate_order": 38,
-        "recipe": 129,
-        "apply_coupon": 32,
-        "brands_sizes": 50,
-        "small_talk": 32,
-        "substitute": 84,
-        "choose_address": 30,
-        "wallet_balance": 23,
-        "shop_catalogue": 21,
-        "veg_check": 34,
-        "order_history": 33,
-        "unknown": 29,
-        "offers": 27
+        "small_talk": 29,
+        "delivery_fee": 21,
+        "delivery_area": 74,
+        "availability": 107,
+        "refund_status": 19,
+        "substitution_preference": 69,
+        "track_order": 89,
+        "budget_basket": 44,
+        "offers": 34,
+        "reorder": 144,
+        "price": 94,
+        "recipe": 127,
+        "store_hours": 55,
+        "substitute": 85,
+        "change_cart": 44,
+        "apply_coupon": 35,
+        "freshness": 76,
+        "choose_address": 27,
+        "cheaper_option": 94,
+        "wallet_balance": 27,
+        "pairing": 41,
+        "cancel_order": 29,
+        "rate_order": 23,
+        "veg_check": 39,
+        "unknown": 25,
+        "brands_sizes": 40,
+        "order_history": 28,
+        "search": 32,
+        "shop_catalogue": 11
       },
       "test_by_intent": {
-        "add_items": 98,
+        "add_items": 122,
         "change_cart": 4,
-        "reorder": 13,
+        "reorder": 16,
         "recipe": 11,
         "budget_basket": 7,
         "substitute": 9,
         "search": 8,
         "price": 7,
         "availability": 9,
-        "cheaper_option": 8,
+        "cheaper_option": 12,
         "brands_sizes": 7,
         "veg_check": 7,
         "freshness": 7,
@@ -480,7 +496,7 @@
         "cancel_order": 11,
         "order_history": 6,
         "rate_order": 7,
-        "report_problem": 19,
+        "report_problem": 22,
         "wallet_balance": 7,
         "refund_status": 6,
         "offers": 7,
@@ -550,21 +566,22 @@
         "additionalProperties": false
       },
       "counts": {
-        "train": 700,
-        "test": 70,
+        "train": 780,
+        "test": 80,
         "test_from_evals": 5,
         "test_kept": 45,
-        "test_focus": 20
+        "test_focus": 20,
+        "test_mistakes": 10
       },
       "train_by_group": {
-        "en": 464,
-        "hi_latn": 103,
-        "te_latn": 76,
-        "hi_deva": 29,
-        "te_telu": 28
+        "te_telu": 33,
+        "en": 546,
+        "te_latn": 78,
+        "hi_latn": 87,
+        "hi_deva": 36
       },
       "test_by_group": {
-        "en": 37,
+        "en": 47,
         "hi_latn": 15,
         "te_telu": 6,
         "ta": 1,
@@ -572,58 +589,60 @@
         "te_latn": 8
       },
       "train_by_kind": {
-        "one_item": 165,
-        "breakfast": 13,
-        "cleaning": 13,
-        "ideas_tiffin": 14,
-        "ideas_south_breakfast": 9,
-        "ideas_breakfast": 35,
+        "one_item": 186,
+        "tiffin": 14,
+        "bath": 10,
+        "ideas_tiffin": 7,
+        "mistake_tiffin": 42,
+        "movie_night": 12,
+        "summer_drinks": 7,
+        "protein": 8,
+        "ideas_fasting": 4,
+        "pooja": 10,
+        "brand": 47,
+        "upma": 10,
+        "healthy_snacks": 10,
         "pav_bhaji": 10,
-        "bath": 9,
-        "brand": 58,
-        "dosa": 10,
-        "ideas_summer_drinks": 12,
-        "protein": 12,
-        "kids_snacks": 12,
-        "tea_time": 10,
-        "ideas_guests": 4,
-        "healthy_snacks": 11,
-        "pooja": 8,
-        "fish_fry": 7,
-        "weekly_veg": 6,
-        "fasting": 6,
-        "ideas_evening_snacks": 6,
-        "party_snacks": 10,
-        "pasta": 14,
-        "summer_drinks": 9,
-        "ideas_kids_snacks": 9,
-        "sweet_tooth": 7,
-        "ideas_sweet_tooth": 12,
-        "baking": 15,
+        "breakfast": 15,
+        "fasting": 8,
+        "ideas_party_snacks": 4,
+        "cold_remedy": 9,
+        "evening_snacks": 12,
+        "dal_tadka": 7,
         "ideas_protein": 6,
+        "pasta": 8,
+        "weekly_veg": 7,
+        "dosa": 10,
+        "ideas_tea_time": 10,
+        "guests": 6,
+        "ideas_breakfast": 32,
+        "ideas_movie_night": 4,
+        "ideas_guests": 8,
+        "cleaning": 11,
+        "mistake_guests": 38,
+        "party_snacks": 10,
+        "baking": 11,
+        "festival_sweets": 11,
         "sandwich": 9,
-        "ideas_sandwich": 4,
-        "movie_night": 11,
-        "sambar": 9,
-        "biryani": 5,
-        "ideas_movie_night": 8,
-        "festival_sweets": 5,
-        "fruits": 8,
-        "chicken_curry": 12,
-        "evening_snacks": 11,
-        "upma": 7,
-        "dry_fruit_gift": 10,
-        "monthly": 8,
-        "guests": 5,
-        "dal_tadka": 10,
-        "ideas_party_snacks": 10,
-        "ideas_fasting": 7,
-        "south_breakfast": 7,
-        "tiffin": 12,
-        "cold_remedy": 11,
-        "ideas_healthy_snacks": 5,
-        "paneer_dinner": 7,
-        "ideas_tea_time": 7
+        "fish_fry": 9,
+        "ideas_sweet_tooth": 8,
+        "dry_fruit_gift": 9,
+        "sambar": 5,
+        "ideas_kids_snacks": 11,
+        "biryani": 7,
+        "tea_time": 12,
+        "ideas_summer_drinks": 7,
+        "chicken_curry": 11,
+        "monthly": 15,
+        "kids_snacks": 11,
+        "paneer_dinner": 9,
+        "ideas_sandwich": 6,
+        "sweet_tooth": 11,
+        "ideas_evening_snacks": 5,
+        "south_breakfast": 8,
+        "ideas_south_breakfast": 6,
+        "fruits": 10,
+        "ideas_healthy_snacks": 7
       },
       "test_by_kind": {
         "eval": 5,
@@ -653,7 +672,9 @@
         "ideas_sweet_tooth": 1,
         "brand": 4,
         "fish_fry": 1,
-        "biryani": 1
+        "biryani": 1,
+        "mistake_tiffin": 5,
+        "mistake_guests": 5
       },
       "groups": {
         "en": "English",
@@ -732,23 +753,24 @@
         "additionalProperties": false
       },
       "counts": {
-        "train": 900,
-        "test": 74,
+        "train": 1020,
+        "test": 92,
         "test_from_evals": 7,
         "test_kept": 43,
-        "test_focus": 24
+        "test_focus": 24,
+        "test_mistakes": 18
       },
       "train_by_group": {
-        "te_latn": 69,
-        "en": 622,
-        "te_telu": 48,
-        "hi_deva": 44,
-        "kn_knda": 21,
-        "hi_latn": 78,
-        "ta_taml": 18
+        "hi_latn": 90,
+        "en": 719,
+        "kn_knda": 23,
+        "ta_taml": 26,
+        "te_latn": 82,
+        "te_telu": 45,
+        "hi_deva": 35
       },
       "test_by_group": {
-        "en": 38,
+        "en": 56,
         "te_latn": 8,
         "te_telu": 6,
         "hi_deva": 6,
@@ -758,13 +780,16 @@
         "kn_knda": 3
       },
       "train_by_kind": {
-        "plain": 513,
-        "unreadable": 86,
-        "branded": 21,
-        "injection": 105,
-        "typo": 97,
-        "scribble": 34,
-        "indian": 44
+        "plain": 504,
+        "mistake_word": 47,
+        "unreadable": 80,
+        "typo": 95,
+        "injection": 122,
+        "mistake_trick": 30,
+        "scribble": 41,
+        "branded": 23,
+        "indian": 52,
+        "mistake_unsure": 26
       },
       "test_by_kind": {
         "eval": 7,
@@ -774,7 +799,10 @@
         "typo": 8,
         "indian": 4,
         "branded": 3,
-        "scribble": 4
+        "scribble": 4,
+        "mistake_word": 8,
+        "mistake_unsure": 6,
+        "mistake_trick": 4
       },
       "groups": {
         "en": "English",
@@ -2626,8 +2654,8 @@
     }
   },
   "counts": {
-    "train": 10950,
-    "test": 1383,
+    "train": 11450,
+    "test": 1445,
     "review_samples": 120
   },
   "group_labels": {
@@ -2655,28 +2683,28 @@
   },
   "files": {
     "assistant/train.jsonl": {
-      "sha256": "35dc2645cb58a3cc4c08e26881014d3a8e561e19aa0c7d759b38dc020a37f609",
-      "bytes": 17535105
+      "sha256": "a84f1784ff6e482c378374f7003327d159cb8af1785e1a4bec26a64c8ced898d",
+      "bytes": 19188448
     },
     "assistant/test.jsonl": {
-      "sha256": "49e1baf44c559c0a016eff781b93747f563ce3575b6a5a75883f78a50d68dba3",
-      "bytes": 2055428
+      "sha256": "860c0553a14bc7f4d97601983226afb6236a215a483ee2b2c85cb78e0479ba63",
+      "bytes": 2249632
     },
     "smart_search/train.jsonl": {
-      "sha256": "41edb0b35ce4405bc6017344e3edd0de0fb979a129630023b04abd640def3262",
-      "bytes": 1096429
+      "sha256": "d41618b7b61d15a1921cd40bcf7cb512b79daf0645e7b8408eaaa6c68430359e",
+      "bytes": 1222597
     },
     "smart_search/test.jsonl": {
-      "sha256": "67c5a987e13ff3682c2248e5d5499572fc306828e526abf62e2799fb6b0dee79",
-      "bytes": 127140
+      "sha256": "bdb7d1a5b6952842a702e9723332c73eaeac099cebef89cdd81e9adc56db54b1",
+      "bytes": 145908
     },
     "list_to_cart/train.jsonl": {
-      "sha256": "ce6bdc0eb5394f514de78d1ea151ed5a85fd7bdefbf1e506d43b6421e7cbde1f",
-      "bytes": 1256567
+      "sha256": "488c5c16cfef887ed545b0eaaaa8cf132ccbcb592e3bcb7bb6c34ce1d2ff7b91",
+      "bytes": 1417917
     },
     "list_to_cart/test.jsonl": {
-      "sha256": "b8a934f58c0b22a8329858d91e130afee2891156d15cccb7c84894b18e0b47a6",
-      "bytes": 117102
+      "sha256": "ad2739dcf8e9c0796c6f912f5660d09de7b431be89e836b7c22388a026d16a16",
+      "bytes": 147326
     },
     "support_reply_draft/train.jsonl": {
       "sha256": "72d2a2907be942d947566b36424dead121f27867c20ee09a71780569e15894f5",
@@ -2783,8 +2811,8 @@
       "bytes": 215019
     },
     "samples_for_review.csv": {
-      "sha256": "628c9df6ddaefb2e6f1d73ed733237c90fdc2b689ffff11134317267ac01b9ba",
-      "bytes": 26482
+      "sha256": "d570c952f4dee2d323f103ecdc29775cc6c83f31a0e99086ce5ac3705d241c2e",
+      "bytes": 29152
     }
   }
 }

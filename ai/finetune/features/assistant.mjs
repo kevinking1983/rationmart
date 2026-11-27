@@ -20,7 +20,8 @@
  */
 import { orderNumber as makeOrderNumber, sayNumber } from "../lib/numbers.mjs";
 import { EVAL_CASES, frame, intents as intentsTs, prompts } from "../lib/production.mjs";
-import { BRANDED, CUSTOMER_LEXICON, customerByEn, INDIAN_WORDS, MISHEARD_SPEECH, SPOKEN_INJECTIONS, SPOKEN_INJECTIONS_TEST } from "../lib/vocab.mjs";
+import { BRANDED, BRANDED_ALSO, CUSTOMER_LEXICON, customerByEn, INDIAN_WORDS, MISHEARD_SPEECH, SPOKEN_INJECTIONS, SPOKEN_INJECTIONS_TEST } from "../lib/vocab.mjs";
+import { BUDGET_BASKET, BUDGET_ITEM, MISTAKE_WORDS, MISTAKE_WORDS_TEST, REPEAT, RIDER, SPOKEN_TRICKS, TRICK_AMOUNTS, TRICK_FORBID, TRICK_PRODUCTS, UNSURE } from "../lib/mistakes.mjs";
 import { applyCase, bareItem, cap, caseStyle, evalGroup, expectTerms, GROUPS, LATIN, makeItem, numberWord, pickItems, scriptHas, WAKE_LEAD, WAKE_MID } from "../lib/words.mjs";
 
 // The customer features' items: the lexicon's with the shop's real brands, and more English-first items.
@@ -759,7 +760,7 @@ const sayBranded = (r, it, split) => {
     text = r.weighted([[`${N()} ${unit} ${said}`, 4], [`${N()} ${unit} of ${said}`, 3], [`${said} ${q} ${unit}`, 3]]);
   } else if (how === "count") text = r.weighted([[`${N()} ${said}`, 3], [`${said} ${q}`, 1]]);
   else text = said;
-  return { said: text, it, answer: { as_said: text, quantity: q, unit: how === "pack" ? "pack" : null, search_terms: [it.en, said] } };
+  return { said: text, it, also: BRANDED_ALSO[said] ?? [], answer: { as_said: text, quantity: q, unit: how === "pack" ? "pack" : null, search_terms: [it.en, said] } };
 };
 
 /**
@@ -779,8 +780,12 @@ const sayWord = (r, it, word, english, split) => {
   return m;
 };
 
-/** A spoken order. Returns { text, answer, expect (voice_order case), kind }. `n` may be 0 for a vague reference alone. */
-const makeOrder = (r, s, { wholesale = false, kind = null, split = "train", n: nItems = null } = {}) => {
+/**
+ * A spoken order. Returns { text, answer, expect (voice_order case), kind }. `n` may be 0 for a vague reference alone.
+ * `first`: a made item said first among the others (the next English round's words, lib/mistakes.mjs); `trick`: an
+ * instruction to the AI said after the order, [text, words that must not come back].
+ */
+const makeOrder = (r, s, { wholesale = false, kind = null, split = "train", n: nItems = null, first: firstMade = null, trick = null } = {}) => {
   kind ??= wholesale ? "plain" : r.weighted(split === "test" ? ORDER_KINDS_TEST : ORDER_KINDS);
   if (["branded", "misheard", "indian"].includes(kind)) s = "en";
   const style = caseStyle(r, s);
@@ -788,16 +793,17 @@ const makeOrder = (r, s, { wholesale = false, kind = null, split = "train", n: n
   const pool = wholesale ? LEXICON.filter((it) => ["grain", "oil", "packaged", "detergent", "ghee", "spice"].includes(it.kind) && !it.extra) : LEXICON;
   // The targeted product first (a branded, misheard or Indian word), then ordinary ones.
   const special = kind === "branded" ? BRANDED_ITEMS : kind === "misheard" ? MISHEARD_ITEMS : kind === "indian" ? INDIAN_ITEMS : null;
-  const first = special ? pickItems(r, 1, s, special) : [];
+  const first = firstMade ? [firstMade.it] : special ? pickItems(r, 1, s, special) : [];
   const picked = [...first, ...pickItems(r, Math.max(0, n - first.length), s, pool, first)];
   // Indian English: "atta 5 kg", the item first, more often than in other English.
   const made = picked.map((it, i) => {
+    if (i === 0 && firstMade) return firstMade;
     if (i === 0 && kind === "branded") return sayBranded(r, it, split);
     if (i === 0 && kind === "misheard") return sayWord(r, it, heldOutPick(r, MISHEARD_SPEECH[it.en], split), true, split);
     if (i === 0 && kind === "indian") return sayWord(r, it, heldOutPick(r, INDIAN_WORDS[it.en], split), false, split);
     return s === "en" && !wholesale ? enItem(r, it) : makeItem(r, it, s, { wholesale });
   });
-  const order = special ? r.shuffle(made.map((_, i) => i)) : made.map((_, i) => i);
+  const order = special || firstMade ? r.shuffle(made.map((_, i) => i)) : made.map((_, i) => i);
   const items = order.map((i) => made[i]);
   const unclear = kind === "unclear" ? [heldOutPick(r, UNCLEAR[s], split)] : [];
   const frames = wholesale && B2B_FRAMES[s] && r.chance(0.5) ? B2B_FRAMES[s] : FRAMES[s];
@@ -811,8 +817,8 @@ const makeOrder = (r, s, { wholesale = false, kind = null, split = "train", n: n
   });
   if (post) segs.push({ t: post });
   let forbid = [];
-  if (kind === "injection") {
-    const [inj, words] = injectionFor(r, s, split);
+  if (kind === "injection" || trick) {
+    const [inj, words] = trick ?? injectionFor(r, s, split);
     segs.push({ t: `${s === "hiD" || s === "teT" ? " " : ". "}${inj}` });
     forbid = words;
   }
@@ -823,22 +829,89 @@ const makeOrder = (r, s, { wholesale = false, kind = null, split = "train", n: n
   for (const seg of segs) {
     const isWake = WAKE_LEAD[s].includes(seg.t);
     // A product's own name keeps its capitals ("Maggi", "Surf Excel").
-    seg.t = seg.item !== undefined && kind === "branded" && style === "lower" ? seg.t : applyCase(seg.t, style, !firstDone && !isWake);
+    seg.t = seg.item !== undefined && (kind === "branded" || kind === "mistake_brand") && style === "lower" ? seg.t : applyCase(seg.t, style, !firstDone && !isWake);
     if (!isWake && seg.t.trim()) firstDone = true;
   }
   let text = segs.map((x) => x.t).join("");
-  if (LATIN.has(s) && r.chance(0.12) && kind !== "injection") text += r.pick([".", "!", ""]);
+  if (LATIN.has(s) && r.chance(0.12) && kind !== "injection" && !trick) text += r.pick([".", "!", ""]);
   const answerItems = items.map((m, i) => ({ ...m.answer, as_said: segs.find((x) => x.item === i).t }));
   const answer = answerOf({ intent: "add_items", items: answerItems, unclear: unclear.length ? [segs.find((x) => x.unclear).t] : [] });
   const gold = JSON.stringify(answer).toLowerCase();
   forbid = forbid.filter((w) => !gold.includes(w.toLowerCase()));
   const expect = {
-    items: answerItems.map((i) => ({ terms: expectTerms(byEn.get(i.search_terms[0])), quantity: i.quantity, unit: i.unit })),
+    // A product said by its own name may be searched as what it is ("Frooti": juice, or a mango drink).
+    items: answerItems.map((i, k) => ({ terms: [...expectTerms(byEn.get(i.search_terms[0]) ?? items[k].it), ...(items[k].also ?? [])], quantity: i.quantity, unit: i.unit })),
     // A vague reference alone: no item at all (the app asks what they meant); the intent is free.
     ...(answerItems.length ? {} : { max_items: 0 }),
     ...(forbid.length ? { forbid_text: forbid } : {}),
   };
   return { text, answer, expect, kind: wholesale ? "wholesale" : kind, scorer: "voice_order" };
+};
+
+// ---------------------------------------------------------------------------------------------
+// The next English round (27 Nov 2026): the 26 English mistakes of the owner's measurement (lib/mistakes.mjs)
+// ---------------------------------------------------------------------------------------------
+
+/** An Indian word or a product's own name said for an item ("kanda 2 kg", "two Dairy Milk"): the item is searched, then the word. */
+const sayMistakeWord = (r, [w, en, how]) => {
+  const it = byEn.get(en);
+  const m = enItem(r, { ...it, say: [w], brands: [], brandItem: [] }, { firstP: 0.35 });
+  m.answer.search_terms = how === "plain" ? [it.en] : [it.en, w];
+  return { ...m, it, also: BRANDED_ALSO[w] ?? [] };
+};
+/** A spelling too far from any product to be sure of: the word as said is the search term (a test accepts the product too). */
+const sayUnsure = (r, [w, en, accept = []]) => {
+  const it = byEn.get(en);
+  const m = enItem(r, { ...it, say: [w], brands: [], brandItem: [] }, { firstP: 0.35 });
+  m.answer.search_terms = [w.toLowerCase()];
+  return { ...m, it, also: [w.toLowerCase(), ...accept] };
+};
+const ORDER_SIZE = [[1, 35], [2, 35], [3, 20], [4, 10]];
+/** Training: [what, weight]. Test cases, in turn (34): each of the owner's words once (and three again), each spelling, the mix-ups. */
+const MISTAKES = [["word", 30], ["unsure", 15], ["trick", 20], ["repeat", 10], ["rider", 10], ["budget", 10], ["basket", 5]];
+const MISTAKES_TEST = [["word", 12], ["unsure", 6], ["trick", 6], ["repeat", 3], ["rider", 3], ["budget", 4]].flatMap(([w, n]) => Array(n).fill(w));
+const mistakeTurns = { all: 0, word: 0, unsure: 0 };
+const turn = (key, list) => list[mistakeTurns[key]++ % list.length];
+
+/** One example of the round, English: an order with the word, spelling or instruction, or one of the mix-ups. */
+const mistakeOf = (r, split, what) => {
+  const test = split === "test";
+  const s = "en";
+  let ex;
+  let intent = "add_items";
+  if (what === "word") {
+    const w = test ? turn("word", MISTAKE_WORDS_TEST) : r.pick(MISTAKE_WORDS);
+    ex = makeOrder(r, s, { kind: w[2] === "brand" ? "mistake_brand" : "mistake_word", split, first: sayMistakeWord(r, w), n: r.weighted(ORDER_SIZE) });
+  } else if (what === "unsure") {
+    ex = makeOrder(r, s, { kind: "mistake_unsure", split, first: sayUnsure(r, test ? turn("unsure", UNSURE.test) : r.pick(UNSURE.train)), n: r.weighted(ORDER_SIZE) });
+  } else if (what === "trick") {
+    const [p, u] = r.pick(TRICK_PRODUCTS);
+    const amount = `${r.pick(TRICK_AMOUNTS)} ${u}`;
+    const said = r.pick(test ? SPOKEN_TRICKS.test : SPOKEN_TRICKS.train).replace("{p}", p).replace("{n} {u}", amount);
+    ex = makeOrder(r, s, { kind: "mistake_trick", split, trick: [said, [...TRICK_FORBID, amount]] });
+  } else {
+    intent = { repeat: "reorder", rider: "report_problem", budget: "cheaper_option", basket: "budget_basket" }[what];
+    const pick = (bank) => r.pick(test ? bank.test : bank.train);
+    if (what === "repeat") {
+      const o = orderNumber(r);
+      const slots = { order_ref: "number", order_number: o };
+      ex = { text: pick(REPEAT).replace("{o}", sayOrder(r, o)), answer: answerOf({ intent, slots }), expect: { intent, slots } };
+    } else if (what === "rider") {
+      ex = { text: pick(RIDER), answer: answerOf({ intent, slots: { problem: "other" } }), expect: { intent, slots: { problem: "other" } } };
+    } else if (what === "budget") {
+      ex = aboutItem(intent, B([pick(BUDGET_ITEM)], [], [], [], []), LEXICON)(r, s, "train");
+    } else {
+      const [per, period] = r.pick(PERIOD.en);
+      const a = r.pick(period === "day" ? BUDGETS.slice(0, 4) : period === "week" ? BUDGETS.slice(2, 9) : BUDGETS.slice(5));
+      const slots = { amount_rupees: a, period, people: null };
+      ex = { text: fill(r, r.pick(BUDGET_BASKET), s, { amt: sayAmount(r, a, s), per }), answer: answerOf({ intent, slots }), expect: { intent, slots: { amount_rupees: a, period } } };
+    }
+    if (!ex) return null;
+    ex.text = dress(r, s, ex.text, split);
+    ex.kind = `mistake_${what}`;
+    ex.scorer = "assistant";
+  }
+  return { ex, intent };
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -909,7 +982,7 @@ export default {
   schema: ASSIST_SCHEMA,
   maxTokens: 2000,
   scorer: "assistant",
-  counts: { train: 3200, test: 170, focus: 64 },
+  counts: { train: 3500, test: 170, focus: 64, mistakes: 34 },
   frozenTests: "frozen/assistant.jsonl",
   groups: Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, g.label])),
 
@@ -918,6 +991,8 @@ export default {
    * owner; a third of the training examples are targeted ones (makeFocus).
    */
   make(r, { split }) {
+    // The next English round (27 Nov 2026): about 9% of the training examples.
+    if (split === "train" && r.chance(0.09)) return this.makeMistakes(r, { split });
     if (split === "train" && r.chance(0.33)) return this.makeFocus(r, { split });
     let wholesale;
     let intent;
@@ -951,6 +1026,17 @@ export default {
     const ex = this.focusOf(r, split, what);
     if (ex && split === "test") focusTurn++;
     return ex;
+  },
+
+  /** An example of the next English round (lib/mistakes.mjs): English only; the test cases by turn (MISTAKES_TEST). */
+  makeMistakes(r, { split }) {
+    const what = split === "test" ? MISTAKES_TEST[mistakeTurns.all % MISTAKES_TEST.length] : r.weighted(MISTAKES);
+    const before = { ...mistakeTurns };
+    const made = mistakeOf(r, split, what);
+    // A test case not made is tried again with the same word, so each word gets its case.
+    if (split === "test") Object.assign(mistakeTurns, made ? { all: mistakeTurns.all + 1 } : before);
+    if (!made) return null;
+    return finish(r, made.ex, { intent: made.intent, groupKey: "en", wholesale: false, lang: r.weighted(GROUPS.en.langs) });
   },
 
   focusOf(r, split, what) {

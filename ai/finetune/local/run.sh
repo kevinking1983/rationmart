@@ -4,8 +4,9 @@
 #   --trial     a short check (5 test cases per feature, 60 training examples, 10 minutes of training):
 #               proves everything works before a whole night's run. Its results are kept apart.
 #   --customer  the customer app's AI only (shopping assistant, AI search, shopping list to cart): measures
-#               and trains those three (local/customer.json), keeps the file only if it is not worse on any of
-#               them and better overall, and names it ration-customer (ration-assistant stays the full model).
+#               and trains those three (local/customer.json), keeps the file only if it is not worse in English on
+#               any of them and better in English overall (the notebook's decide(): English decides, for now), and
+#               names it ration-customer (ration-assistant stays the full model).
 #               A shorter run (about 3 to 5 hours on a 6 GB laptop card); its progress is kept apart.
 # Progress (measurements, training checkpoints every 25 steps) is kept in ~/ration-ft, so a stopped run
 # carries on where it was when started again. The finished file is copied to D:\ollama-models.
