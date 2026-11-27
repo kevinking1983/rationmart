@@ -9,13 +9,14 @@
 // backup made just before new migrations change the database is named for them
 // (<backupPrefix>-before-<version>-<UTC time>) and never pruned. A console extension backs up its
 // own records after each backup (extension.mjs).
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
 import { builtUrls } from "./apps.mjs";
 import { backupExtension } from "./extension.mjs";
 import { shown } from "./profile.mjs";
-import { ask, busyNow, check, dockerUp, ensureDocker, fail, has, holdBusy, run, runStatus, say } from "./procs.mjs";
+import { ask, busyNow, check, commandLine, dockerUp, ensureDocker, fail, has, holdBusy, isWindows, run, runStatus, say } from "./procs.mjs";
 import { appliedMigrations, dbRunning, psql, sqlText, stackStatus } from "./stack.mjs";
 import { isPublic } from "./tunnel.mjs";
 
@@ -46,6 +47,7 @@ export const listBackups = (dir, prefix) =>
 export const pruneBackups = (dir, prefix, keep) => {
   for (const name of listBackups(dir, prefix).slice(keep)) {
     fs.rmSync(path.join(dir, `${name}.dump`), { force: true });
+    fs.rmSync(sidecarFile(dir, name), { force: true });
     fs.rmSync(path.join(dir, `${name}-files`), { recursive: true, force: true });
   }
 };
@@ -74,9 +76,16 @@ export const backup = async (sys, { label = null } = {}) => {
   const name = backupName(profile.backupPrefix, new Date(), label);
   const dump = path.join(dir, `${name}.dump`);
   const files = path.join(dir, `${name}-files`);
+  // What it was made with, read before the dump starts: a restore checks it before copying anything (backupFit).
+  const migrations = appliedMigrations(profile);
+  const started = Date.now();
+  console.log(`  Saving the database of ${profile.title} (a large one takes a few minutes)`);
   run("docker", dumpCommand(db, name));
-  run("docker", ["cp", `${db}:/tmp/${name}.dump`, dump]);
+  const bytes = containerFileSize(db, `/tmp/${name}.dump`);
+  console.log(`  Saved in the database's container${bytes ? ` (${mb(bytes)} MB)` : ""} after ${seconds(Date.now() - started)}; copying it to ${shown(profile, dir)}`);
+  await copyWithProgress(["cp", `${db}:/tmp/${name}.dump`, dump], { label: "copying the backup out", total: bytes, sizeNow: () => localFileSize(dump) });
   run("docker", ["exec", db, "rm", "-f", `/tmp/${name}.dump`], { check: false });
+  writeSidecar(dir, name, { migrations });
   try {
     run("docker", ["cp", `${storage}:/mnt`, files], { quiet: true });
   } catch {
@@ -89,6 +98,7 @@ export const backup = async (sys, { label = null } = {}) => {
     try {
       fs.mkdirSync(copyDir, { recursive: true });
       fs.copyFileSync(dump, path.join(copyDir, `${name}.dump`));
+      if (fs.existsSync(sidecarFile(dir, name))) fs.copyFileSync(sidecarFile(dir, name), sidecarFile(copyDir, name));
       if (fs.existsSync(files)) fs.cpSync(files, path.join(copyDir, `${name}-files`), { recursive: true });
       pruneBackups(copyDir, profile.backupPrefix, KEEP_COPY);
       console.log(`Copied to ${copyDir}`);
@@ -288,6 +298,178 @@ export const keptBeforeMigration = (dir, prefix, version) => {
   return fs.existsSync(dir) ? (fs.readdirSync(dir).filter((f) => re.test(f)).sort().at(-1)?.replace(/\.dump$/, "") ?? null) : null;
 };
 
+// ---------------------------------------------------------------------------
+// Does a backup fit, before anything is copied (testsetfix, 27 Nov 2026)
+// ---------------------------------------------------------------------------
+// The migration check above reads the list inside the backup, so the whole file had to be copied
+// into the database's container first: on Windows that copy of a large backup can take very long
+// (or stall) only to be told it does not fit. Each backup now has a small <name>.json beside it with
+// the migrations it was made with; for an older backup without one, the migrations applied since
+// are worked out from the backups saved just before each update's migrations, or from when the
+// migration files came into the code.
+
+/** The small file beside a backup: { name, made_at, migrations }. */
+export const sidecarFile = (dir, name) => path.join(dir, `${name}.json`);
+
+export const writeSidecar = (dir, name, { migrations, at = new Date() }) => {
+  try {
+    fs.writeFileSync(sidecarFile(dir, name), JSON.stringify({ name, made_at: at.toISOString(), migrations: Array.isArray(migrations) ? migrations : null }, null, 2));
+  } catch {
+    // Only a convenience: without it a restore checks the backup itself, as before.
+  }
+};
+
+/** The sidecar of a backup, or null (none, unreadable, or no migration list in it). */
+export const readSidecar = (dir, name) => {
+  try {
+    const j = JSON.parse(fs.readFileSync(sidecarFile(dir, name), "utf8"));
+    return Array.isArray(j?.migrations) ? j : null;
+  } catch {
+    return null;
+  }
+};
+
+/** The UTC time at the end of a backup's name (…-2026-11-02T14-36-30), or null. */
+export const backupTime = (name) => {
+  const m = /(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})$/.exec(String(name ?? "").replace(/\.dump$/, ""));
+  return m ? new Date(`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`) : null;
+};
+
+/** "2 Nov 2026" */
+const dayText = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).replace(/Sept/, "Sep");
+
+/**
+ * Whether backup `name` fits this database, without copying it anywhere:
+ * { fits: true | false | null, why, since } (null: cannot tell; the restore then checks the file itself).
+ * applied: this database's migrations. arrived(version): when that migration's file came into the
+ * code (a Date or null): one that came after the backup was made cannot be in it.
+ */
+export const backupFit = ({ dir, prefix, name, applied, arrived = () => null, keptBefore = () => null }) => {
+  const side = readSidecar(dir, name);
+  if (side && applied) {
+    const why = migrationMismatch(side.migrations, applied, keptBefore);
+    return why ? { fits: false, why, since: applied.filter((v) => !side.migrations.includes(v)) } : { fits: true, why: null, since: [] };
+  }
+  const made = backupTime(name);
+  if (!made || !applied?.length) return { fits: null, why: null, since: [] };
+  // Each update that brought migrations saved the data first, named for the first of them.
+  const re = new RegExp(`^${escapeRe(prefix)}-before-(\\d+)-(\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2})\\.dump$`);
+  const firsts = (fs.existsSync(dir) ? fs.readdirSync(dir) : [])
+    .map((f) => re.exec(f))
+    .filter((m) => m && backupTime(m[2]) > made)
+    .map((m) => m[1]);
+  const since = new Set(firsts.length ? applied.filter((v) => v >= firsts.sort()[0]) : []);
+  for (const v of applied) {
+    const at = arrived(v);
+    if (at && at > made) since.add(v);
+  }
+  if (!since.size) return { fits: null, why: null, since: [] };
+  const list = [...since].sort();
+  const span = list.length === 1 ? `migration ${list[0]}` : `${list.length} migrations (${list[0]} to ${list.at(-1)})`;
+  return {
+    fits: false,
+    since: list,
+    why: `It was made on ${dayText(made)}, before ${span} changed this database, so its data no longer fits it.`,
+  };
+};
+
+/** When each migration file first came into the code (git, the author's date, which a rebase keeps), as { version: Date }; empty when git cannot tell. */
+export const migrationArrivals = (root, { exec = (args) => spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }) } = {}) => {
+  const out = {};
+  try {
+    const res = exec(["log", "--diff-filter=A", "--format=@%aI", "--name-only", "--", "supabase/migrations"]);
+    if (res.status !== 0) return out;
+    let at = null;
+    for (const line of String(res.stdout).split(/\r?\n/)) {
+      if (line.startsWith("@")) at = new Date(line.slice(1));
+      else {
+        const m = /supabase\/migrations\/(\d+)_[^/]*\.sql$/.exec(line.trim());
+        // git log is newest first: the last date seen for a file is when it was first added.
+        if (m && at) out[m[1]] = at;
+      }
+    }
+  } catch {
+    // no git: nothing known
+  }
+  return out;
+};
+
+/** backupFit for a system's own backup (its backups folder, its database's migrations, its code's git). */
+export const backupFitFor = (sys, name) => {
+  const { profile } = sys;
+  const dir = profile.dirs.backups;
+  const base = path.basename(String(name)).replace(/\.dump$/, "");
+  let arrivals = null;
+  return backupFit({
+    dir,
+    prefix: profile.backupPrefix,
+    name: base,
+    applied: appliedMigrations(profile),
+    arrived: (v) => (arrivals ??= migrationArrivals(profile.root))[v] ?? null,
+    keptBefore: (v) => keptBeforeMigration(dir, profile.backupPrefix, v),
+  });
+};
+
+// ---------------------------------------------------------------------------
+// Copies in and out of the database's container, with progress lines
+// ---------------------------------------------------------------------------
+export const mb = (bytes) => (bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0);
+export const seconds = (ms) => (ms < 90_000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60_000)} min`);
+export const localFileSize = (file) => {
+  try {
+    return fs.statSync(file).size;
+  } catch {
+    return null;
+  }
+};
+/** A file's size inside a container, or null. */
+export const containerFileSize = (container, file) => {
+  const res = runStatus("docker", ["exec", container, "stat", "-c", "%s", file], { quiet: true });
+  const n = res.status === 0 ? Number(String(res.stdout).trim()) : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+
+/** The progress line for a copy: "  copying the backup in: 312 of 769 MB (40 s)". */
+export const progressLine = (label, done, total, ms) =>
+  `  ${label}: ${done == null ? "nothing yet" : `${mb(done)}${total ? ` of ${mb(total)}` : ""} MB`} (${seconds(ms)})`;
+
+/**
+ * docker cp (args) with a line every `every` ms saying how far it is (sizeNow: the bytes at the
+ * destination so far), and a plain word when nothing has arrived after `stall` ms, so a long copy
+ * never sits silent. Rejects when docker cp fails.
+ */
+export const copyWithProgress = (args, { label, total = null, sizeNow = () => null, every = 15_000, stall = 120_000, log = console.log, spawnFn = null } = {}) =>
+  new Promise((resolve, reject) => {
+    const started = Date.now();
+    const child = spawnFn ? spawnFn("docker", args) : isWindows ? spawn(commandLine("docker", args), { shell: true, stdio: ["ignore", "ignore", "pipe"] }) : spawn("docker", args, { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    child.stderr?.setEncoding?.("utf8");
+    child.stderr?.on("data", (c) => (err += c));
+    let warned = false;
+    const tick = setInterval(() => {
+      const ms = Date.now() - started;
+      const done = sizeNow();
+      log(progressLine(label, done, total, ms));
+      if (!warned && ms >= stall && !done) {
+        warned = true;
+        log("  Nothing has arrived yet. Docker Desktop's copy is sometimes very slow on Windows: if no line shows progress in the next 10 minutes,");
+        log("  press Ctrl+C (nothing has been changed yet), quit and reopen Docker Desktop, and run the command again.");
+      }
+    }, every);
+    tick.unref?.();
+    child.on("error", (e) => {
+      clearInterval(tick);
+      reject(new Error(`docker ${args[0]} could not run (${e.message})`));
+    });
+    child.on("close", (code) => {
+      clearInterval(tick);
+      if (code === 0) {
+        if (Date.now() - started >= every) log(`  ${label}: done (${seconds(Date.now() - started)})`);
+        resolve();
+      } else reject(new Error(`docker ${args.join(" ")} exited with ${code}${err.trim() ? `: ${err.trim().split(/\r?\n/)[0]}` : ""}`));
+    });
+  });
+
 /** The commands that load a backup in the database container, all in one transaction (see restore). */
 export const restoreCommands = (db) => ({
   // The rows of the backup as SQL (data only, triggers held while each table loads), without the never-loaded ones.
@@ -324,8 +506,13 @@ export const restore = async (sys, nameArg, { start, stopServing = () => {}, yes
   await ensureDocker();
   if (!stackStatus(sys)) fail(`${profile.title} is not running. Start it first: ${profile.cli} start`);
   const cmd = restoreCommands(db);
-  // A backup made with other migrations does not fit this database: said before anything changes.
-  run("docker", ["cp", file, `${db}:/tmp/restore.dump`]);
+  // A backup made with other migrations does not fit this database: said before anything changes,
+  // and when its sidecar (or the updates since) tell, before the file is copied anywhere.
+  const fit = backupFitFor(sys, base);
+  if (fit.fits === false) fail(`${base} cannot be restored here. ${fit.why} Nothing was changed.`);
+  const bytes = localFileSize(file);
+  say(`Copying ${base} into the database${bytes ? ` (${mb(bytes)} MB)` : ""}`);
+  await copyWithProgress(["cp", file, `${db}:/tmp/restore.dump`], { label: "copying the backup in", total: bytes, sizeNow: () => containerFileSize(db, "/tmp/restore.dump") });
   const made = dumpMigrations(runStatus("docker", cmd.migrations, { quiet: true }).stdout);
   const why = migrationMismatch(made, appliedMigrations(profile), (v) => keptBeforeMigration(dir, profile.backupPrefix, v));
   if (why) {
