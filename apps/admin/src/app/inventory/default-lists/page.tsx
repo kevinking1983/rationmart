@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_LIST_SECTION_LABEL, DEFAULT_LIST_SLOT_LABEL, describeDefaultListError, errorMessage, hasPhoto, type DefaultListAction, type DefaultListBatch, type DefaultListSection, type DefaultListSlot, type DefaultListSource, type DefaultListSummary, type ProductRow } from "@ration/api";
+import { DEFAULT_LIST_SECTION_LABEL, DEFAULT_LIST_SLOT_LABEL, describeDefaultListError, errorMessage, hasPhoto, isDetailsMissingBatch, type DefaultListAction, type DefaultListBatch, type DefaultListSection, type DefaultListSlot, type DefaultListSource, type DefaultListSummary, type ProductRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
@@ -180,20 +180,22 @@ function Batches({ batches, filter, onFilter, moving, onMoveBack }: { batches: D
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs text-muted">
-              <tr><th className="py-1 pr-2">Batch</th><th>Made</th><th>Products</th><th>Without a photo</th><th /></tr>
+              <tr><th className="py-1 pr-2">Batch</th><th>Made</th><th>Products</th><th>Without a photo</th><th>Details missing</th><th /></tr>
             </thead>
             <tbody className="divide-y divide-divider">
               {shown.map((b) => {
-                const withPhoto = b.products - b.no_photo;
+                // From a "details missing" batch (0109) only complete products move back.
+                const withPhoto = b.products - b.no_photo - (isDetailsMissingBatch(b.label) ? b.details_missing ?? 0 : 0);
                 return (
                   <tr key={b.number} className={filter === String(b.number) ? "bg-primary-tint" : ""}>
                     <td className="py-1 pr-2"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => onFilter(filter === String(b.number) ? "" : String(b.number))}>{b.label}</button></td>
                     <td className="text-xs text-muted">{fmtDate(b.created_at)}{b.created_by ? ` by ${b.created_by}` : ""}</td>
                     <td>{b.products}</td>
                     <td>{b.no_photo ? <span className="text-danger">{b.no_photo}</span> : <span className="text-muted">0</span>}</td>
+                    <td>{b.details_missing ? <span className="text-danger">{b.details_missing}</span> : <span className="text-muted">0</span>}</td>
                     <td className="py-1 text-right">
-                      <Button size="sm" variant="secondary" loading={moving === b.number} disabled={!withPhoto} title={withPhoto ? undefined : "Every product in this batch has no photo: add photos first."} onClick={() => onMoveBack(b)}>
-                        Move back to active{withPhoto && b.no_photo ? ` (${withPhoto})` : ""}
+                      <Button size="sm" variant="secondary" loading={moving === b.number} disabled={withPhoto <= 0} title={withPhoto > 0 ? undefined : "No product in this batch can move back yet: it needs a photo (and, in a details missing batch, its missing details)."} onClick={() => onMoveBack(b)}>
+                        Move back to active{withPhoto > 0 && withPhoto < b.products ? ` (${withPhoto})` : ""}
                       </Button>
                     </td>
                   </tr>
@@ -205,7 +207,7 @@ function Batches({ batches, filter, onFilter, moving, onMoveBack }: { batches: D
       )}
       <p className="mt-2 text-xs text-muted">
         Click a batch to show only its products. &ldquo;Move back to active&rdquo; puts a batch&apos;s products back on the active list with their list price and offered setting;
-        products without a photo stay in the batch until they have one.{emptied ? ` ${plural(emptied, "batch", "batches")} moved back in full ${emptied === 1 ? "is" : "are"} not shown.` : ""}
+        products without a photo stay in the batch until they have one, and so do the products of a &ldquo;details missing&rdquo; batch until their details are complete (Products &gt; To review).{emptied ? ` ${plural(emptied, "batch", "batches")} moved back in full ${emptied === 1 ? "is" : "are"} not shown.` : ""}
       </p>
     </Card>
   );
@@ -329,13 +331,23 @@ export default function DefaultListsPage() {
     },
     onError: (e) => setMessage({ text: describeListError(e), tone: "danger" }),
   });
+  // "Park products with details missing" (0109): every section's active list.
+  const parkDetails = useMutation({
+    mutationFn: () => defaultLists.parkDetailsMissing(),
+    onSuccess: (n) => {
+      setMessage({ text: n ? `${plural(n, "product")} with details missing moved to the backup lists, one new "details missing" batch per section. They can move back once their details are complete.` : "Every product on the active lists has its details: nothing to move.", tone: "success" });
+      setSelected(new Set());
+      refresh();
+    },
+    onError: (e) => setMessage({ text: describeListError(e), tone: "danger" }),
+  });
   // "Move back to active": a whole batch, or products (from whichever batch each is in).
   const moveBack = useMutation({
     mutationFn: ({ batch, ids }: { batch?: DefaultListBatch; ids?: string[] }) => (batch ? defaultLists.moveBack(section, batch.number) : defaultLists.moveBackProducts(section, ids ?? [])),
     onSuccess: (n, v) => {
       const asked = v.batch ? v.batch.products : (v.ids ?? []).length;
       const left = asked - n;
-      setMessage({ text: `${plural(n, "product")} moved back to the active list.${left > 0 ? ` ${plural(left, "product")} without a photo stayed on the backup list: add a photo first.` : ""}${n && followers() ? ` The ${plural(followers(), "store")} following it get them (waiting for their first stock where they have none).` : ""}`, tone: n ? "success" : "danger" });
+      setMessage({ text: `${plural(n, "product")} moved back to the active list.${left > 0 ? ` ${plural(left, "product")} stayed on the backup list: ${v.batch && isDetailsMissingBatch(v.batch.label) ? "a photo or a required detail is still missing (Products > To review, or the product's page)" : "add a photo first"}.` : ""}${n && followers() ? ` The ${plural(followers(), "store")} following it get them (waiting for their first stock where they have none).` : ""}`, tone: n ? "success" : "danger" });
       setSelected(new Set());
       refresh();
     },
@@ -368,6 +380,11 @@ export default function DefaultListsPage() {
   const askParkAll = () => {
     if (confirm(`Move the ${plural(noPhotoTotal, "product")} without a photo off the active lists (${noPhotoActive.map((x) => `${DEFAULT_LIST_SECTION_LABEL[x.sec]}: ${x.n}`).join("; ")}) onto the backup lists, as a new "no photo" batch for each? Stores following those lists stop offering them (their stock stays). They can move back once they have a photo.`)) parkAll.mutate();
   };
+  const missingActive = SECTIONS.map((sec) => ({ sec, n: summary(sec, "active")?.details_missing ?? 0 })).filter((x) => x.n > 0);
+  const missingTotal = missingActive.reduce((t, x) => t + x.n, 0);
+  const askParkDetails = () => {
+    if (confirm(`Move the ${plural(missingTotal, "product")} with a photo but a required detail missing off the active lists (${missingActive.map((x) => `${DEFAULT_LIST_SECTION_LABEL[x.sec]}: ${x.n}`).join("; ")}) onto the backup lists, as a new "details missing" batch for each? Customers stop seeing them where stores follow those lists (their stock stays). They move back once their details are complete.`)) parkDetails.mutate();
+  };
   const askPark = () => {
     if (confirm(`Move ${plural(selectedIds.length, "product")} off ${listName(section, slot)} onto the backup list, as a new batch${parkLabel.trim() ? ` "${parkLabel.trim()}"` : ""}?${reaches ? ` The ${plural(reaches, "store")} following it stop offering them (their stock stays).` : ""} They can move back at any time.`)) park.mutate({ ids: selectedIds, label: parkLabel.trim() || "moved by hand" });
   };
@@ -390,12 +407,15 @@ export default function DefaultListsPage() {
             (products they get with no stock wait, not offered, until their first stock comes in). A store becomes <strong>Customised</strong> when an admin offers, stops or prices an item
             there differently; it then reviews list changes on its Inventory page, or follows the list again. B2B shops never follow: a new shop starts from its list (the whole
             RATION catalogue while that list is empty) and its owner keeps its own listing. The <strong>backup</strong> list holds numbered <strong>batches</strong>: products parked off
-            the active list and copies you saved; they move back by product or by batch. <strong>No photo, no active list</strong>: a product without a photo waits on the backup list until it has one.
+            the active list and copies you saved; they move back by product or by batch. <strong>No photo, no active list</strong>: a product without a photo waits on the backup list until it has one. <strong>Details missing</strong>: a product with a photo but without a detail the law requires waits in a &ldquo;details missing&rdquo; batch until they are complete.
           </p>
         </div>
         <div>
           <Button variant="secondary" loading={parkAll.isPending} disabled={!noPhotoTotal} title={noPhotoTotal ? undefined : "Every product on the active lists has a photo."} onClick={askParkAll}>
             Park products without a photo{noPhotoTotal ? ` (${noPhotoTotal})` : ""}
+          </Button>
+          <Button variant="secondary" className="ml-2" loading={parkDetails.isPending} disabled={!missingTotal} title={missingTotal ? undefined : "Every product on the active lists with a photo has the details the law requires."} onClick={askParkDetails}>
+            Park products with details missing{missingTotal ? ` (${missingTotal})` : ""}
           </Button>
         </div>
         <Select label="List" value={picked} onChange={(e) => { setPicked(e.target.value); setSelected(new Set()); setPage(0); setMessage(null); setBatchFilter(""); }}>
@@ -421,6 +441,7 @@ export default function DefaultListsPage() {
                   {sl === "active" && s?.following !== null && s?.following !== undefined ? <span className="block text-xs text-muted">{s.following} store{s.following === 1 ? "" : "s"} following{s.customised ? `, ${s.customised} customised` : ""}</span> : null}
                   {sl === "active" && !s?.products ? <span className="block text-xs text-muted">{sec === "retailer" ? "Empty: new shops get the whole catalogue" : "Empty: following stores get nothing from it"}</span> : null}
                   {sl === "active" && s?.no_photo ? <span className="block text-xs text-danger">{s.no_photo} without a photo (park them)</span> : null}
+                  {sl === "active" && s?.details_missing ? <span className="block text-xs text-danger">{s.details_missing} with details missing (park them)</span> : null}
                   {sl === "backup" && s?.batches ? <span className="block text-xs text-muted">{plural(s.batches, "batch", "batches")}</span> : null}
                 </button>
               );

@@ -50,6 +50,7 @@ export * as Intents from "./assistantIntents";
 export type { AssistCard, AssistChange, AssistData, AssistEffects, AssistLink, AssistRoute, CardProduct, PayChoice, Resolution, TicketDraft } from "./assistantIntents";
 export * from "./usp";
 export * from "./defaultLists";
+export * from "./productDetails";
 export * from "./launch";
 /** "Update" in the apps: a downloaded code update (restart now) and a newer build on the download page (appBuilds.ts). */
 export * from "./appBuilds";

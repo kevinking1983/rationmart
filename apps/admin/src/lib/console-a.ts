@@ -101,10 +101,12 @@ export type ConsoleProduct = ProductRow & {
   weight_g: number | null;
   /** Cold chain (0088): chilled (2 to 8 °C) or frozen (−18 °C); null for a shelf item. */
   cold_chain: "chilled" | "frozen" | null;
+  /** Average shelf life in days (0109): the best before when the pack's text is empty. */
+  shelf_life_days?: number | null;
 };
 
 const PRODUCT_COLUMNS =
-  "id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden, group_id, is_basin, packed_by, manufacturer, manufacturer_address, country_of_origin, best_before, customer_care, hsn_code, orderable, image_credit, weight_g, cold_chain";
+  "id, item_code, barcode, category_id, brand_id, name, slug, description, unit_label, mrp, price, tax_rate, images, tags, is_veg, is_active, owner_store_id, admin_hidden, group_id, is_basin, packed_by, manufacturer, manufacturer_address, country_of_origin, best_before, customer_care, hsn_code, orderable, image_credit, weight_g, cold_chain, shelf_life_days";
 
 export const listProducts = (): Promise<ConsoleProduct[]> =>
   fetchAll<ConsoleProduct>((from, to) => db.from("products").select(PRODUCT_COLUMNS).order("name").order("id").range(from, to));
@@ -122,10 +124,15 @@ export interface BrandRow {
   id: string;
   name: string;
   slug: string;
+  /** The brand's own details (0109), inherited by its products. */
+  manufacturer?: string | null;
+  manufacturer_address?: string | null;
+  country_of_origin?: string | null;
+  customer_care?: string | null;
 }
 
 export const listBrands = async (): Promise<BrandRow[]> => {
-  const { data, error } = await db.from("brands").select("id, name, slug").order("name");
+  const { data, error } = await db.from("brands").select("id, name, slug, manufacturer, manufacturer_address, country_of_origin, customer_care").order("name");
   if (error) throw error;
   return (data ?? []) as BrandRow[];
 };

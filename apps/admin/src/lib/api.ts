@@ -11,6 +11,7 @@ import { createBrowseApi } from "@ration/api";
 import { createControlsApi, describeControlsError } from "@ration/api";
 // reviewers build (0112): account deletions and reports on AI answers.
 import { createAccountApi, createAiReportsApi } from "@ration/api";
+import { createProductDetailsApi, describeDetailsError } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -69,6 +70,11 @@ export const browse = createBrowseApi(supabase);
 export const controls = createControlsApi(supabase);
 /** Errors from the Console controls. */
 export const describeControlError = (e: unknown): string => describeControlsError(errorMessage(e)) ?? describeError(e);
+
+/** Product details the law requires (0109): "Researched, to review" marks, To review, shelf life by kind. */
+export const productDetails = createProductDetailsApi(supabase);
+/** Errors from the product details screens. */
+export const describeDetailError = (e: unknown): string => describeDetailsError(errorMessage(e)) ?? describeError(e);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

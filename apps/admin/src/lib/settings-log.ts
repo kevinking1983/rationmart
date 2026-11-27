@@ -64,6 +64,7 @@ export const SETTING_LABEL: Record<string, string> = {
   sizes: "Sizes",
   alerts: "Alert thresholds",
   freshness_days: "Freshness promise days",
+  shelf_life: "Shelf life by kind (best before)",
   console_options: "Console options (freshness promise, owner options)",
   customer_ordering: "Customer ordering",
   app_versions: "App versions",

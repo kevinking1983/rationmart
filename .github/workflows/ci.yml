@@ -293,6 +293,8 @@ jobs:
       # aienglish2 build
       - name: Customer words from the English AI measurement and brands as their products (0105; kanda, kothimbir, avakaya, Lux, Frooti, Harpic first)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/aienglish2.sql
+      - name: Product details the law requires, researched marks to review, details-missing batches (0109)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/details.sql
 
   e2e:
     name: End-to-end on the open-source stack

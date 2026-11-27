@@ -36,6 +36,8 @@ export interface DefaultListSummary {
   offered: number;
   /** Products on the list without a photo (none on an active list once parked). */
   no_photo: number;
+  /** Products on the list with a photo but a required detail missing (0109: "Park products with details missing"). */
+  details_missing?: number;
   /** Backup lists: how many batches hold products (null for an active list). */
   batches: number | null;
   /** Active dark-store and godown lists: stores that follow it, and stores customised (null otherwise). */
@@ -98,7 +100,12 @@ export interface DefaultListBatch {
   products: number;
   /** Of those, without a photo (they cannot move back to the active list). */
   no_photo: number;
+  /** Of those, with a photo but a required detail missing (0109): from a "details missing" batch they stay until complete. */
+  details_missing?: number;
 }
+
+/** A "details missing" batch (0109): only its products with complete details move back to active. */
+export const isDetailsMissingBatch = (label: string): boolean => / · details missing · /.test(label);
 
 /** Adding to a list; no_photo: products without a photo put on the backup list (in no_photo_batch) instead of the active list. */
 export interface DefaultListUpdateResult {
@@ -239,6 +246,10 @@ export const createDefaultListsApi = (client: Client) => ({
   /** Admins (and the service key): "Park products without a photo" for one section, or every section. Returns how many moved. */
   parkWithoutPhotos: async (section?: DefaultListSection): Promise<number> =>
     (await ok(rpc(client, "default_list_park_without_photos", { p_section: section ?? null }))) as number,
+
+  /** Admins (and the service key): "Park products with details missing" (0109) for one section, or every section. Returns how many moved. */
+  parkDetailsMissing: async (section?: DefaultListSection): Promise<number> =>
+    (await ok(rpc(client, "default_list_park_details_missing", { p_section: section ?? null }))) as number,
 
   /** Admins: "Restore from the backup list": the active list becomes a copy of this batch (its products with a photo). Returns how many. */
   restoreBatch: async (section: DefaultListSection, batch: number): Promise<number> =>
