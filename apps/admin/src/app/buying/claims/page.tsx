@@ -46,7 +46,7 @@ export default function SupplierClaimsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Buying" title="Supplier claims" sub="Money to recover from suppliers. Rejected goods at delivery open a claim automatically."
+      <PageHead crumbs={["Buying"]} title="Supplier claims" sub="Money to recover from suppliers. Rejected goods at delivery open a claim automatically."
         actions={<>
           <div className="w-48"><Select label="Show" value={openOnly ? "open" : "all"} onChange={(e) => setOpenOnly(e.target.value === "open")}><option value="open">Open and claimed</option><option value="all">All</option></Select></div>
           <Button onClick={() => setAdding(true)}>+ New claim</Button>

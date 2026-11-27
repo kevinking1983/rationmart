@@ -22,7 +22,7 @@ export default function AiScorecardPage() {
   const total = rows?.reduce((n, r) => n + r.suggestions, 0) ?? 0;
   return (
     <div className="space-y-4">
-      <PageHead crumb="Admin" title="AI scorecard" sub={<>
+      <PageHead crumbs={["Admin"]} title="AI scorecard" sub={<>
           <p>
             How each AI assistant serves the people who use it: how many suggestions it made, how many people decided, how many they used as they were,
             and how long the AI and the person took. The AI only suggests; these numbers show how useful its suggestions are. Settings for each one are

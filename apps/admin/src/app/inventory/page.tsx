@@ -27,7 +27,7 @@ export default function InventoryPage() {
   if (!store) return <p className="text-muted">Create a store first.</p>;
   return (
     <div className="space-y-4">
-      <PageHead crumb="Inventory" title="Inventory" sub={<p>
+      <PageHead crumbs={["Inventory"]} title="Inventory" sub={<p>
         Each location has its own inventory: what it offers, at what price and with how much stock. Every location starts from its section&apos;s{" "}
         <Link href="/inventory/default-lists" className="font-semibold text-primary-ink hover:underline">default list</Link>; dark stores and godowns keep following it until an admin customises them here. Stock changes are recorded in the stock register.
       </p>} actions={<div className="w-64">

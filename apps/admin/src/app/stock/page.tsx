@@ -95,7 +95,7 @@ export default function StockRegisterPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Stock" title="Stock register" sub="Every change to stock at a dark store or godown is recorded here: goods received, sent out, transferred, sold and counted." />
+      <PageHead crumbs={["Stock"]} title="Stock register" sub="Every change to stock at a dark store or godown is recorded here: goods received, sent out, transferred, sold and counted." />
 
       <Card>
         <div className="grid gap-3 md:grid-cols-2">

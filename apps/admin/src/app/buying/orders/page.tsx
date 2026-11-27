@@ -322,7 +322,7 @@ export default function PurchaseOrdersPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Buying" title="Purchase orders" sub="What we order from suppliers: draft, send, then receive it into stock." actions={<>
+      <PageHead crumbs={["Buying"]} title="Purchase orders" sub="What we order from suppliers: draft, send, then receive it into stock." actions={<>
         <div className="w-52"><Select label="Show" value={filter} onChange={(e) => setFilter(e.target.value as PurchaseOrderStatus | "open" | "")}>
           <option value="open">Open (draft, sent, partly received)</option>
           <option value="received">Received</option>

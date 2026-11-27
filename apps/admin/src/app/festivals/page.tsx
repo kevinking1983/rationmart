@@ -171,7 +171,7 @@ export default function FestivalsPage() {
   if (!adminUser) return <p className="text-muted">Only admins change the festivals.</p>;
   return (
     <div className="max-w-6xl space-y-4">
-      <PageHead crumb="Catalogue" title="Festivals" sub={<p>
+      <PageHead crumbs={["Catalogue"]} title="Festivals" sub={<p>
           The festival planner in the app and website, and the home &quot;season&quot; row a few weeks before each festival (the days are under Dishes &gt; Rules).
           Customers see the festive list for their family, its recipes and what they bought last time (their own orders only). Not AI.
         </p>} />

@@ -43,7 +43,7 @@ export default function SettingsLogPage() {
     ]);
   return (
     <div className="space-y-4">
-      <PageHead crumb="Admin" title="Settings changes" sub="Every change to a setting: which, who, the values before and after, and when (India time). &ldquo;System&rdquo; means no one logged in made it, such as an update to the Console." actions={<>
+      <PageHead crumbs={["Admin"]} title="Settings changes" sub="Every change to a setting: which, who, the values before and after, and when (India time). &ldquo;System&rdquo; means no one logged in made it, such as an update to the Console." actions={<>
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-64">
             <Select label="Setting" value={setting} onChange={(e) => setSetting(e.target.value)}>

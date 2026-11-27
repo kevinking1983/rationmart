@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { TO_REVIEW_KEY } from "@/components/product-details";
-import { EmptyNote, PageHead } from "@/components/page-head";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner } from "@/components/ui";
 import { describeDetailError, productDetails } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -68,7 +68,7 @@ export default function ToReviewPage() {
   const reset = () => { setOffset(0); setSelected(new Set()); setMessage(null); };
   return (
     <div className="space-y-4">
-      <PageHead crumb={<Link href="/products" className="hover:underline">Products</Link>} title="To review" sub={<p>
+      <PageHead crumbs={[{ label: "Products", href: "/products" }]} title="To review" sub={<p>
           Product details the research filled in (manufacturer or packer and address, consumer care and country of origin for each brand; GST rate, price and shelf life
           for loose and unbranded items), each with its source and how sure it is. Check each against the source or the pack, then press <b>Reviewed</b>, or change the value
           (on the product&apos;s page, or here for a brand): either clears it, logged under your name. Customers never see these marks. A brand&apos;s value shows on every product of the brand.
@@ -95,7 +95,7 @@ export default function ToReviewPage() {
       {message ? <p className={`text-sm ${message.tone === "success" ? "text-mint-ink" : "text-danger-ink"}`}>{message.text}</p> : null}
       <Card title={`Waiting for review (${d?.total ?? 0})`}>
         {q.isLoading ? <Spinner /> : q.error ? <p className="text-sm text-danger-ink">{describeDetailError(q.error)}</p> : !items.length ? (
-          <EmptyNote title="Nothing waits for review here">Choose another batch, brand or detail above. Details the research fills in show here.</EmptyNote>
+          <EmptyState title="Nothing waits for review here" hint={<>Choose another batch, brand or detail above. Details the research fills in show here.</>} />
         ) : (
           <>
             <div className="overflow-x-auto">

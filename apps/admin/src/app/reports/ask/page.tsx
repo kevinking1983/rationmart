@@ -67,7 +67,7 @@ export default function AskDataPage() {
   if (!adminUser) return <p className="text-muted">Only admins can ask the reports.</p>;
   return (
     <div className="max-w-3xl space-y-4">
-      <PageHead crumb="Reports" title="Ask your data (AI)" sub={<>
+      <PageHead crumbs={["Reports"]} title="Ask your data (AI)" sub={<>
         <p>
           The AI reads the fixed reports and answers in plain words, listing the figures it used. It cannot change anything. Check important figures in the report itself.
           To open pages, get summaries, drafts and suggestions, use the <Link href="/assistant" className="text-primary-ink hover:underline">Assistant</Link>.

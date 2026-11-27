@@ -59,7 +59,7 @@ export default function ReorderSuggestionsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Buying" title="Reorder suggestions" sub={<p>Suggestions from a fixed formula, not decisions: change quantities, untick lines, then create draft purchase orders (one per supplier) to review and send. Lines marked <AiBadge /> are sized from the demand forecast (Reports &gt; Forecast) when it is on.</p>} beside={<ExtensionStatsFilter report="reorder" />} />
+      <PageHead crumbs={["Buying"]} title="Reorder suggestions" sub={<p>Suggestions from a fixed formula, not decisions: change quantities, untick lines, then create draft purchase orders (one per supplier) to review and send. Lines marked <AiBadge /> are sized from the demand forecast (Reports &gt; Forecast) when it is on.</p>} actions={<ExtensionStatsFilter report="reorder" />} />
       <Card>
         <div className="grid gap-3 md:grid-cols-4">
           <Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>

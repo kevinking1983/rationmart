@@ -27,7 +27,7 @@ import { SmsMessagesCard } from "@/components/sms-messages";
 // details build (0109): the shelf life by kind.
 import { ShelfLifeSettingsCard } from "@/components/shelf-life";
 import { StoreOpsSettingsCard } from "@/components/store-ops";
-import { PageHead } from "@/components/page-head";
+import { LinkButton, PageHead } from "@/components/page-head";
 import { Card, Spinner } from "@/components/ui";
 import { WalletSwitchCard } from "@/components/wallet-switch";
 import { ExtensionSettingsCards, useExtension } from "@/extension";
@@ -176,10 +176,10 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHead crumb="Admin" title="Settings" sub={<>
+      <PageHead crumbs={["Admin"]} title="Settings" sub={<>
         <p>Brackets say which sections an option is for: 10 min, 2 day, B2B, or 10 min and 2 day (B2C).</p>
         <p>Every change is logged under the admin who made it: &ldquo;Last changes&rdquo; under each card, and all of them on <Link href="/settings/log" className="font-semibold text-primary-ink">Settings changes</Link>.</p>
-      </>} actions={<Link href="/settings/log" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">Settings changes</Link>} />
+      </>} actions={<LinkButton href="/settings/log" variant="secondary">Settings changes</LinkButton>} />
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       <nav aria-label="On this page" className="rounded-box border border-line bg-card p-4">
         <p className="text-small font-extrabold tracking-wide text-mint-ink">ON THIS PAGE</p>

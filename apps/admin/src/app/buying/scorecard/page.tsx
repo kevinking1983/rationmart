@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { EmptyNote, PageHead } from "@/components/page-head";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeBuyingError, purchasing } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -20,12 +20,12 @@ export default function SupplierScorecardPage() {
   const c = card.data;
   return (
     <div className="space-y-4">
-      <PageHead crumb="Buying" title="Supplier scorecard" sub="The cheapest supplier can cost more when deliveries are late, short or rejected. Figures come from purchase orders and receipts."
+      <PageHead crumbs={["Buying"]} title="Supplier scorecard" sub="The cheapest supplier can cost more when deliveries are late, short or rejected. Figures come from purchase orders and receipts."
         actions={<div className="w-44"><Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">1 year</option></Select></div>} />
       {card.error ? <p className="text-sm text-danger-ink">{describeBuyingError(card.error)}</p> : null}
       {!c ? <Spinner /> : (
         <>
-          {!c.suppliers.length ? <EmptyNote title="No suppliers yet">Add them on Suppliers; their scores fill in from purchase orders and receipts.</EmptyNote> : null}
+          {!c.suppliers.length ? <EmptyState title="No suppliers yet" hint={<>Add them on Suppliers; their scores fill in from purchase orders and receipts.</>} /> : null}
           <Table head={["Supplier", "Orders", "Deliveries", "On time", "Avg. days late", "Fill rate", "Rejected", "Open claims", "Credited", "Price changes"]}>
             {c.suppliers.map((s) => (
               <tr key={s.id} className={s.is_active ? "" : "text-muted"}>

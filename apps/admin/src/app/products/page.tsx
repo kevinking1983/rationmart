@@ -3,11 +3,10 @@
 import { PACKED_BY_LABEL, missingLegalDetails, type PackedBy } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 
-import { EmptyNote, PageHead } from "@/components/page-head";
-import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
+import { EmptyState, LinkButton, PageHead, Tag } from "@/components/page-head";
+import { Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { admin, describeError, qk, usp } from "@/lib/api";
 import { brandByName, listBrands, listProducts, productShelves, saveProduct, type ConsoleProduct } from "@/lib/console-a";
 import { LegalDetailsPanel, MarkNote, markFor, useProductLegal } from "@/components/product-details";
@@ -232,11 +231,11 @@ export default function ProductsPage() {
   const shown = (products.data ?? []).filter((p) => `${p.name} ${p.item_code ?? ""}`.toLowerCase().includes(filter.toLowerCase()) && (!noDetails || (p.is_active && missing(p).length > 0)));
   return (
     <div className="space-y-4">
-      <PageHead crumb="Catalogue" title="Products" sub="Every item customers can buy: its price, photos, legal details and sizes." actions={<>
-        <Link href="/products/review" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">To review</Link>
-        <Link href="/products/sizes" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">Sizes</Link>
-        <Link href="/products/import" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">Import CSV</Link>
-        <Link href="/settings#banned-goods" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">Banned goods</Link>
+      <PageHead crumbs={["Catalogue"]} title="Products" sub="Every item customers can buy: its price, photos, legal details and sizes." actions={<>
+        <LinkButton href="/products/review" variant="secondary">To review</LinkButton>
+        <LinkButton href="/products/sizes" variant="secondary">Sizes</LinkButton>
+        <LinkButton href="/products/import" variant="secondary">Import CSV</LinkButton>
+        <LinkButton href="/settings#banned-goods" variant="secondary">Banned goods</LinkButton>
         <Button variant="secondary" loading={exporting} disabled={!products.data?.length} onClick={() => {
           setExporting(true);
           setExportError(null);
@@ -257,8 +256,8 @@ export default function ProductsPage() {
         </Card>
       ) : null}
       {products.isLoading ? <Spinner /> : !shown.length ? (
-        products.data?.length ? <EmptyNote title="No product matches">Clear the search or untick the filter to see every product.</EmptyNote>
-          : <EmptyNote title="No products yet">Add one with + New product, or many at once with Import CSV.</EmptyNote>
+        products.data?.length ? <EmptyState title="No product matches" hint={<>Clear the search or untick the filter to see every product.</>} />
+          : <EmptyState title="No products yet" hint={<>Add one with + New product, or many at once with Import CSV.</>} />
       ) : (
         <Table head={["Item ID", "Product", "Category", "MRP", "Price", "Active", ""]}>
           {shown.map((p) => (
@@ -268,7 +267,7 @@ export default function ProductsPage() {
               <td className="px-3 py-2 text-muted">{catName(p.category_id)}</td>
               <td className="px-3 py-2">₹{rupees(p.mrp)}</td>
               <td className="px-3 py-2 font-semibold">₹{rupees(p.price)}</td>
-              <td className="px-3 py-2">{p.is_active ? (p.orderable ? <Badge value="approved" label="Yes" /> : <Badge value="pending" label="Coming soon" />) : <Badge value="closed" label="No" />}</td>
+              <td className="px-3 py-2">{p.is_active ? (p.orderable ? <Tag tone="mint">Yes</Tag> : <Tag tone="cream">Coming soon</Tag>) : <Tag tone="grey">No</Tag>}</td>
               <td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" onClick={() => setEditing(p)}>Edit</Button></td>
             </tr>
           ))}

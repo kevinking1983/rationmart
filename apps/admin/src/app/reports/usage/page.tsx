@@ -101,7 +101,8 @@ export default function UsagePage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Reports" title="Usage and returning customers" sub="Where visits to the app and the website drop off on the way to an order, and how many new customers order again. Counted by visit and by person; no phone numbers or addresses." beside={<ExtensionStatsFilter report="usage" />} actions={<>
+      <PageHead crumbs={["Reports"]} title="Usage and returning customers" sub="Where visits to the app and the website drop off on the way to an order, and how many new customers order again. Counted by visit and by person; no phone numbers or addresses." actions={<>
+        <ExtensionStatsFilter report="usage" />
         <div className="flex flex-wrap gap-3">
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>

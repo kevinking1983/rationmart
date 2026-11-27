@@ -121,7 +121,7 @@ export default function RegistersPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Inventory" title="Stock registers" beside={<ExtensionStatsFilter report={view} />} sub={VIEWS[view].text} />
+      <PageHead crumbs={["Inventory"]} title="Stock registers" actions={<ExtensionStatsFilter report={view} />} sub={VIEWS[view].text} />
       <Card>
         <div className="grid gap-3 md:grid-cols-5">
           <Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>

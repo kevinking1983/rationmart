@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { EmptyNote, PageHead } from "@/components/page-head";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { admin, controls, describeControlError, qk } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -61,7 +61,7 @@ export default function StockLevelsPage() {
   const d = levels.data;
   return (
     <div className="space-y-4">
-      <PageHead crumb="Inventory" title="Low-stock levels" sub={<p>
+      <PageHead crumbs={["Inventory"]} title="Low-stock levels" sub={<p>
         When an item&apos;s stock falls to its level, the store and admins get an alert on the Dashboard. The level is the sales expected over {d ? d.settings.cover_days : "N"} days plus the supplier&apos;s lead time
         ({d?.forecast_on ? "from the demand forecast" : "the demand forecast is off: from the last 28 days' sales"}). Loose items work from their basin, in grams, millilitres or pieces, with its leeway on top.
         N and the alerts are in <Link href="/settings#low-stock-levels" className="font-semibold text-primary-ink">Settings</Link>. Type your own level to replace an item&apos;s; clear it to go back.
@@ -93,7 +93,7 @@ export default function StockLevelsPage() {
                 </tr>
               ))}
             </Table>
-          ) : lowOnly ? <EmptyNote title="Nothing is at or below its level here">Untick &ldquo;Only at or below the level&rdquo; to see every item.</EmptyNote> : <EmptyNote title="No items yet">Press Work out now to work out the levels for this location.</EmptyNote>}
+          ) : lowOnly ? <EmptyState title="Nothing is at or below its level here" hint={<>Untick &ldquo;Only at or below the level&rdquo; to see every item.</>} /> : <EmptyState title="No items yet" hint={<>Press Work out now to work out the levels for this location.</>} />}
         </Card>
       ) : null}
     </div>

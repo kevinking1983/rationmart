@@ -167,7 +167,7 @@ export default function SectionsPage() {
   const list = sections.data ?? [];
   return (
     <div className="space-y-4">
-      <PageHead crumb="Catalogue" title="Sections" sub="Switch each part of the app on or off and choose who can order. Staff can always order. Only admins can change these settings." />
+      <PageHead crumbs={["Catalogue"]} title="Sections" sub="Switch each part of the app on or off and choose who can order. Staff can always order. Only admins can change these settings." />
       <div className="grid gap-4 md:grid-cols-3">
         {list.map((s) => <SectionCard key={`${s.channel}-${s.is_enabled}-${s.invite_only}-${s.tagline}-${s.closed_message}`} s={s} canEdit={isAdmin} />)}
       </div>

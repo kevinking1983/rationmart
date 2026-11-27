@@ -67,7 +67,7 @@ export default function LoginCodesPage() {
   const totals = (d?.hours ?? []).reduce((t, h) => ({ codes: t.codes + h.codes, refused: t.refused + h.refused, verified: t.verified + (h.verified ?? 0), fresh: t.fresh + (h.new_customers ?? 0) }), { codes: 0, refused: 0, verified: 0, fresh: 0 });
   return (
     <div className="space-y-4">
-      <PageHead crumb="Reports" title="Login codes" sub={<>
+      <PageHead crumbs={["Reports"]} title="Login codes" sub={<>
           <p>Every login code is a paid SMS. The ceiling is for all customers together in an hour; change it in <Link href="/settings#login-codes" className="font-semibold text-primary-ink">Settings &gt; Login codes</Link>. Verified logins are counted once an hour is over.</p>
       </>} actions={<>
         <div className="w-40"><Select label="Show" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>

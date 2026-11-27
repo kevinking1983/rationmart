@@ -39,9 +39,10 @@ export default function PaymentsReportPage() {
   const maxDay = Math.max(1, ...(r?.days ?? []).map((d) => d.attempts));
   return (
     <div className="space-y-4">
-      <PageHead crumb="Reports" title="Payments" beside={<ExtensionStatsFilter report="payments" />} sub={<>
+      <PageHead crumbs={["Reports"]} title="Payments" sub={<>
           <p>How online payments went (success rate, by method, why they failed) and how customers paid for the orders they placed. What checkout offers is in <Link href="/settings#payment-options" className="font-semibold text-primary-ink">Settings &gt; Payment options</Link>.</p>
       </>} actions={<>
+        <ExtensionStatsFilter report="payments" />
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>

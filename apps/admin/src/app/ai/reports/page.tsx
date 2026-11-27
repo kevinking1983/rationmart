@@ -69,7 +69,7 @@ export default function AiReportsPage() {
   const data = list.data;
   return (
     <div className="space-y-4">
-      <PageHead crumb="Admin" title="AI reports" sub={<>
+      <PageHead crumbs={["Admin"]} title="AI reports" sub={<>
         <p>
           Every AI answer customers see (the shopping assistant, AI and photo search, Shopping list to cart) has a Report button. Read each one, fix what caused it, and mark it reviewed
           with what was done. Back to <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link>.

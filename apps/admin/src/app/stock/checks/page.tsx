@@ -29,7 +29,7 @@ export default function StockChecksPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Stock" title="Stock checks" sub="Count these first. The order comes from a fixed score: “can&apos;t find” reports, recent corrections, how fast an item moves, days since its last count, and stock about to expire."
+      <PageHead crumbs={["Stock"]} title="Stock checks" sub="Count these first. The order comes from a fixed score: “can&apos;t find” reports, recent corrections, how fast an item moves, days since its last count, and stock about to expire."
         actions={<div className="w-64"><Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>
           {locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({KIND_LABEL[l.kind]})</option>)}
         </Select></div>} />

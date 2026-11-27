@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { EmptyNote, PageHead } from "@/components/page-head";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, Table } from "@/components/ui";
 import { admin, describeSizeError, qk, sizes } from "@/lib/api";
 
@@ -93,7 +93,7 @@ export default function LeewayPage() {
   const locations = (stores.data ?? []).filter((s) => s.kind !== "retailer").map((s) => ({ id: s.id, name: s.name }));
   return (
     <div className="space-y-4">
-      <PageHead crumb="Catalogue" title="Loose stock leeway" sub={<p>
+      <PageHead crumbs={["Catalogue"]} title="Loose stock leeway" sub={<p>
         Each loose item sells all its sizes from one basin count per store. Orders stop when the basin holds no more than the leeway, the bit lost to spillage while pouring.
         It is a fixed setting you control (not AI), in grams, millilitres, pieces or bunches. A store can have its own. The sizes themselves are on <Link href="/products/sizes" className="font-semibold text-primary-ink underline">Sizes</Link>.
       </p>} />
@@ -109,7 +109,7 @@ export default function LeewayPage() {
         <Table head={["Loose item", "Kind", "Leeway", "Stores with their own"]}>
           {loose.map((g) => <LeewayRow key={g.id} g={g} kind={kinds.find((k) => k.kind === g.loose_kind)} stores={locations} onError={setError} />)}
         </Table>
-      ) : <EmptyNote title="No loose items yet">Make them on Sizes (Find groups, or Make a loose group).</EmptyNote>}
+      ) : <EmptyState title="No loose items yet" hint={<>Make them on Sizes (Find groups, or Make a loose group).</>} />}
       <Card title="Starting numbers by kind">
         <p className="mb-2 text-sm text-muted">Used by &ldquo;Fill starting sizes and leeway&rdquo; on Sizes: sizes a loose item lacks are added, and a leeway not set yet is filled. What you set by hand stays.</p>
         <Table head={["Kind", "Starting sizes (comma separated)", "Leeway", ""]}>

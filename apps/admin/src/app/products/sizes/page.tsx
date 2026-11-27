@@ -7,7 +7,7 @@ import { useMemo, useRef, useState } from "react";
 
 import { ProductPicker } from "@/components/product-picker";
 import { SettingChanges } from "@/components/setting-changes";
-import { EmptyNote, PageHead } from "@/components/page-head";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
 import { describeSizeError, qk, sizes } from "@/lib/api";
 
@@ -225,7 +225,7 @@ export default function SizesPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Catalogue" title="Sizes" actions={<>
+      <PageHead crumbs={["Catalogue"]} title="Sizes" actions={<>
         <Button variant="secondary" loading={propose.isPending} onClick={() => confirm("Find groups among products without one? Loose items become live at once (their stock moves into a basin at every store, with stock lines); branded ones wait for your OK.") && propose.mutate()}>Find groups</Button>
         <Button variant="secondary" loading={fill.isPending} onClick={() => confirm("Add the starting sizes by kind to every loose group, and fill each leeway not set yet? Sizes and leeways already there stay.") && fill.mutate()}>Fill starting sizes and leeway</Button>
       </>} sub={<p>
@@ -251,7 +251,7 @@ export default function SizesPage() {
 
       {groups.isLoading ? <Spinner /> : shown.length ? (
         <div className="space-y-3">{shown.map((g) => <GroupCard key={g.id} g={g} kinds={kinds} branded={branded} onError={setError} />)}</div>
-      ) : all.length ? <EmptyNote title="No groups here">Choose another filter above.</EmptyNote> : <EmptyNote title="No groups yet">Press Find groups to start from the catalogue.</EmptyNote>}
+      ) : all.length ? <EmptyState title="No groups here" hint={<>Choose another filter above.</>} /> : <EmptyState title="No groups yet" hint={<>Press Find groups to start from the catalogue.</>} />}
 
       <MakeLoose kinds={kinds} onError={setError} />
     </div>

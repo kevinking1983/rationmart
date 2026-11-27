@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 
-import { PageHead } from "@/components/page-head";
-import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table } from "@/components/ui";
+import { PageHead, Tag } from "@/components/page-head";
+import { Button, Card, Checkbox, Field, Select, Spinner, Table } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { listCategories, saveCategory, type ConsoleCategory } from "@/lib/console-a";
 
@@ -168,7 +168,7 @@ export default function CategoriesPage() {
   };
   return (
     <div className="space-y-4">
-      <PageHead crumb="Catalogue" title="Categories" sub="Three levels: department › category › sub category. Products sit on sub categories. Icon, picture and description are optional."
+      <PageHead crumbs={["Catalogue"]} title="Categories" sub="Three levels: department › category › sub category. Products sit on sub categories. Icon, picture and description are optional."
         actions={<>
           <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search categories" aria-label="Search categories" className="h-10 rounded-btn border border-line bg-card px-3 text-sm" />
           <Button onClick={() => addUnder(null)}>+ New department</Button>
@@ -192,7 +192,7 @@ export default function CategoriesPage() {
                 </td>
                 <td className="px-3 py-2 text-muted">{LEVEL_NAME[c.level - 1] ?? "—"}</td>
                 <td className="px-3 py-2">{c.sort_order}</td>
-                <td className="px-3 py-2">{c.is_active ? <Badge value="approved" label="Yes" /> : <Badge value="closed" label="No" />}</td>
+                <td className="px-3 py-2">{c.is_active ? <Tag tone="mint">Yes</Tag> : <Tag tone="grey">No</Tag>}</td>
                 <td className="whitespace-nowrap px-3 py-2 text-right">
                   {c.level < 3 ? <Button size="sm" variant="ghost" onClick={() => addUnder(c)}>+ {LEVEL_NAME[c.level]}</Button> : null}
                   <Button size="sm" variant="secondary" onClick={() => setEditing(c)}>Edit</Button>

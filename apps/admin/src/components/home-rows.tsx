@@ -7,7 +7,7 @@ import { PRODUCT_REQUEST_STATUS_LABEL, errorMessage, type ComboName, type HomeRo
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { EmptyNote, PageHead } from "@/components/page-head";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { ProductPicker } from "@/components/product-picker";
 import { Badge, Button, Card, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeError, discover } from "@/lib/api";
@@ -196,7 +196,7 @@ export function ProductRequestsView() {
   const d = view.data;
   return (
     <div className="max-w-5xl space-y-4">
-      <PageHead crumb="Catalogue" title="Product requests" sub="What customers asked us to stock (Account > Request a product, app and website). The same words are one group. When you add the product to the catalogue, mark the group added with it: each customer who asked gets one notification, &ldquo;It&apos;s in&rdquo;." />
+      <PageHead crumbs={["Catalogue"]} title="Product requests" sub="What customers asked us to stock (Account > Request a product, app and website). The same words are one group. When you add the product to the catalogue, mark the group added with it: each customer who asked gets one notification, &ldquo;It&apos;s in&rdquo;." />
       <div className="flex gap-2">
         {(["open", "added", "declined"] as const).map((s) => (
           <Button key={s} size="sm" variant={s === status ? "primary" : "secondary"} onClick={() => { setStatus(s); setMessage(null); }}>
@@ -243,8 +243,8 @@ export function ProductRequestsView() {
                   </li>
                 ))}
               </ul>
-            ) : status === "open" ? <EmptyNote title="No open requests">When a customer asks for a product we do not stock, it shows here, grouped by their words.</EmptyNote>
-              : <EmptyNote title={`Nothing ${PRODUCT_REQUEST_STATUS_LABEL[status].toLowerCase()} yet`}>Requests you mark {PRODUCT_REQUEST_STATUS_LABEL[status].toLowerCase()} from the open list show here.</EmptyNote>}
+            ) : status === "open" ? <EmptyState title="No open requests" hint={<>When a customer asks for a product we do not stock, it shows here, grouped by their words.</>} />
+              : <EmptyState title={`Nothing ${PRODUCT_REQUEST_STATUS_LABEL[status].toLowerCase()} yet`} hint={<>Requests you mark {PRODUCT_REQUEST_STATUS_LABEL[status].toLowerCase()} from the open list show here.</>} />}
           </Card>
         </>
       ) : null}

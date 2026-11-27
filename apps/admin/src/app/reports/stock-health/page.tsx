@@ -21,7 +21,7 @@ export default function StockHealthPage() {
   const r = rep.data;
   return (
     <div className="space-y-4">
-      <PageHead crumb="Reports" title="Stock health" sub="Are items there when customers want them, and how much is wasted." actions={<>
+      <PageHead crumbs={["Reports"]} title="Stock health" sub="Are items there when customers want them, and how much is wasted." actions={<>
         <div className="flex gap-3">
           <div className="w-40"><Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></Select></div>
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>

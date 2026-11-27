@@ -178,7 +178,7 @@ export default function RulesPage() {
   if (!adminUser) return <p className="text-muted">Only admins change these rules.</p>;
   return (
     <div className="max-w-5xl space-y-4">
-      <PageHead crumb="Admin" title="Words, plan and freshness" sub="Fixed rules the team controls (not AI). Changes apply straight away in the app and website." />
+      <PageHead crumbs={["Admin"]} title="Words, plan and freshness" sub="Fixed rules the team controls (not AI). Changes apply straight away in the app and website." />
       <Words />
       <Staples />
       <Freshness />

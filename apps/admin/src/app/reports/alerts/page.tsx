@@ -92,7 +92,7 @@ export default function AlertsPage() {
   const d = r && !isOff(r) ? r : null;
   return (
     <div className="space-y-4">
-      <PageHead crumb="Reports" title="Alerts" sub="Unusual patterns: customers with many refund or missing-item claims, stock lost at a location, failed deliveries by rider or area, sudden demand for an item. Checked each time this page opens." />
+      <PageHead crumbs={["Reports"]} title="Alerts" sub="Unusual patterns: customers with many refund or missing-item claims, stock lost at a location, failed deliveries by rider or area, sudden demand for an item. Checked each time this page opens." />
       {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
       {rep.isLoading ? <Spinner /> : r && isOff(r) ? (
         <Card><p className="text-sm">Alerts are switched off. Turn them on (Admins only) in <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link>.</p></Card>

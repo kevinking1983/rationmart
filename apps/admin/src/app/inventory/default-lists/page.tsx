@@ -400,7 +400,7 @@ export default function DefaultListsPage() {
   };
   return (
     <div className="space-y-4">
-      <PageHead crumb="Inventory" title="Default lists" sub={<p>
+      <PageHead crumbs={["Inventory"]} title="Default lists" sub={<p>
         Every dark store and godown <strong>follows</strong> its section&apos;s <strong>active</strong> list: what you change on it here reaches those stores at once
         (products they get with no stock wait, not offered, until their first stock comes in). A store becomes <strong>Customised</strong> when an admin offers, stops or prices an item
         there differently; it then reviews list changes on its Inventory page, or follows the list again. B2B shops never follow: a new shop starts from its list (the whole

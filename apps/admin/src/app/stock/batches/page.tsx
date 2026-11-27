@@ -109,7 +109,7 @@ export default function BatchesPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Stock" title="Batches and expiry" sub="Stock goes out first-to-expire first. Record a batch / lot and expiry when goods are received (Stock register). Trace a batch to the orders that received it, and block it for a recall." />
+      <PageHead crumbs={["Stock"]} title="Batches and expiry" sub="Stock goes out first-to-expire first. Record a batch / lot and expiry when goods are received (Stock register). Trace a batch to the orders that received it, and block it for a recall." />
       <Card>
         <div className="grid gap-3 md:grid-cols-4">
           <Select label="Location" value={storeId} onChange={(e) => { setPicked(e.target.value); setOpen(null); }}>

@@ -212,7 +212,7 @@ export default function DishesPage() {
   const shown = (q.data?.dishes ?? []).filter((d) => !toReview || !d.reviewed_at).filter((d) => !filter || `${d.name} ${d.cuisine} ${d.ingredients.map((i) => i.label).join(" ")}`.toLowerCase().includes(filter.toLowerCase()));
   return (
     <div className="max-w-6xl space-y-4">
-      <PageHead crumb="Catalogue" title="Dishes" sub={<p>
+      <PageHead crumbs={["Catalogue"]} title="Dishes" sub={<p>
           The recipe book behind &quot;You&apos;re close to these dishes&quot;, Cook tonight and a week of meals in the app and website. A fixed rule on each customer&apos;s own purchases (not AI):
           customers see their own suggestions only, and add items themselves. Changes apply straight away.
         </p>} />

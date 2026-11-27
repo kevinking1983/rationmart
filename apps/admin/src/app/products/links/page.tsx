@@ -30,7 +30,7 @@ export default function ProductLinksPage() {
   if (!adminUser) return <p className="text-muted">Only admins link products.</p>;
   return (
     <div className="max-w-5xl space-y-4">
-      <PageHead crumb="Catalogue" title="Product links" sub="When an item runs out, store staff can offer a linked pack size or equivalent, within each customer&apos;s choice. Pack sizes and equivalents link both ways." />
+      <PageHead crumbs={["Catalogue"]} title="Product links" sub="When an item runs out, store staff can offer a linked pack size or equivalent, within each customer&apos;s choice. Pack sizes and equivalents link both ways." />
       <Card>{product ? <p className="text-sm">Linking <b>{product.name}</b> <span className="text-muted">· {product.item_code} · {product.unit_label}</span> <button className="ml-2 text-xs text-primary-ink" onClick={() => setProduct(null)}>choose another</button></p> : <ProductPicker label="Product" onPick={setProduct} />}</Card>
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       {product ? (

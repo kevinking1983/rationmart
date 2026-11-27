@@ -107,7 +107,8 @@ export default function ForecastPage() {
   const d = r && !isOff(r) ? r : null;
   return (
     <div className="space-y-4">
-      <PageHead crumb="Reports" title="Forecast" sub="Units customers are expected to order a day for the next 14 days, from order history, with how far off the same method was over the last two weeks. Days an item was out of stock do not count as days without demand." beside={<ExtensionStatsFilter report="forecast" />} actions={<>
+      <PageHead crumbs={["Reports"]} title="Forecast" sub="Units customers are expected to order a day for the next 14 days, from order history, with how far off the same method was over the last two weeks. Days an item was out of stock do not count as days without demand." actions={<>
+        <ExtensionStatsFilter report="forecast" />
         <div className="flex items-end gap-3">
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => { setPicked(e.target.value); setItem(""); }}>{locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.code})</option>)}</Select></div>
           <Button variant="ghost" loading={refresh.isPending} onClick={() => refresh.mutate()}>Refresh now</Button>

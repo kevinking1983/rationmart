@@ -38,7 +38,7 @@ export default function UnmetDemandPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Reports" title="Unmet customer demand" sub="What customers looked for but could not buy. Counts are what the apps recorded; read them as signals, not exact lost sales." actions={<>
+      <PageHead crumbs={["Reports"]} title="Unmet customer demand" sub="What customers looked for but could not buy. Counts are what the apps recorded; read them as signals, not exact lost sales." actions={<>
         <div className="flex gap-3">
           <div className="w-40"><Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}>
             <option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>

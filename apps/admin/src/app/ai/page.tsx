@@ -2,10 +2,9 @@
 
 import { AI_PROVIDER_LABEL, type AiFeature, type AiFeatureRow, type AiFeatureStats, type AiMode, type AiProvider, type AiProvidersStatus } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useState } from "react";
 
-import { PageHead } from "@/components/page-head";
+import { LinkButton, PageHead, Tag } from "@/components/page-head";
 import { AiBadge, Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { ai, aiReports, describeError } from "@/lib/api";
@@ -228,12 +227,12 @@ export default function AiFeaturesPage() {
   if (!adminUser) return <p className="text-muted">Only admins manage AI features.</p>;
   return (
     <div className="space-y-4">
-      <PageHead crumb="Admin" title="AI features" sub={<p>
+      <PageHead crumbs={["Admin"]} title="AI features" sub={<p>
         Company rule: AI recommends and serves; people decide. Every AI output is a suggestion shown with an <AiBadge /> label, and a person accepts, edits or rejects it.
         The AI service has its own database role that can only read what it needs and record its suggestions. Every feature starts off. Use Admins only to test it first.
       </p>} actions={<>
-        <Link href="/ai/scorecard" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">AI scorecard</Link>
-        <Link href="/ai/reports" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">AI reports{reportsNew.data?.counts.new ? <span className="ml-1.5 rounded-tag bg-danger-tint px-1.5 py-0.5 text-[11px] font-extrabold text-danger-ink">{reportsNew.data.counts.new} new</span> : null}</Link>
+        <LinkButton href="/ai/scorecard" variant="secondary">AI scorecard</LinkButton>
+        <LinkButton href="/ai/reports" variant="secondary">AI reports{reportsNew.data?.counts.new ? <span className="ml-1.5"><Tag tone="danger">{reportsNew.data.counts.new} new</Tag></span> : null}</LinkButton>
       </>} />
       <p className="text-xs text-muted">AI scorecard: how each assistant serves people (tasks, accepted, time, rejections with a note). AI reports: answers customers reported.</p>
       <SettingChanges setting="ai_features" />

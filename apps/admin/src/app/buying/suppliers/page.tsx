@@ -93,7 +93,7 @@ export default function SuppliersPage() {
   if (!adminUser) return <p className="text-muted">Only admins manage suppliers.</p>;
   return (
     <div className="space-y-4">
-      <PageHead crumb="Buying" title="Suppliers" sub="Who we buy from: contacts, GSTIN, lead times and minimum orders."
+      <PageHead crumbs={["Buying"]} title="Suppliers" sub="Who we buy from: contacts, GSTIN, lead times and minimum orders."
         actions={<Button onClick={() => setEditing({ is_active: true, lead_time_days: 2, payment_terms_days: 0 })}>+ New supplier</Button>} />
       {editing ? <Card title={editing.id ? "Edit supplier" : "New supplier"}><SupplierForm initial={editing} onDone={() => setEditing(null)} /></Card> : null}
       {suppliers.isLoading ? <Spinner /> : (

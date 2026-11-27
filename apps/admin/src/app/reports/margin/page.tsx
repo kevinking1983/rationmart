@@ -36,7 +36,8 @@ export default function MarginPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumb="Reports" title="Profit by location" sub="Delivered orders only. Margin needs the unit cost entered when goods are received." beside={<ExtensionStatsFilter report="margin" />} actions={<>
+      <PageHead crumbs={["Reports"]} title="Profit by location" sub="Delivered orders only. Margin needs the unit cost entered when goods are received." actions={<>
+        <ExtensionStatsFilter report="margin" />
         <div className="flex flex-wrap gap-3">
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
