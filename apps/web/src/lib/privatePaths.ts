@@ -17,4 +17,7 @@ export const PRIVATE_PATHS = [
   "/search",
   "/offline",
   "/get-app",
+  // forothers build (0120): shared orders and location requests are private links.
+  "/track",
+  "/where",
 ];

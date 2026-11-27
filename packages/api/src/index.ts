@@ -78,3 +78,5 @@ export * from "./wallet";
 // discover build (0118): the data behind the home rows (bought together, combos, trending, deals,
 // fresh, brands, recently viewed, top up), product requests, savings, notification choices, the one-tap rating.
 export * from "./discover";
+// forothers build (0120): orders for family or someone else, sharing an order, asking for a location, the rider's view.
+export * from "./forOthers";

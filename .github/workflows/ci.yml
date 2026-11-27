@@ -315,6 +315,9 @@ jobs:
       # discover build (0118)
       - name: The data behind the home rows (bought together, combos with quantities, trending, deals and Lowest in 30 days, fresh, brands, recently viewed, product requests, savings, top up, notification choices, one-tap rating; 0118)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/discover.sql
+      # forothers build (0120): orders for family or someone else, sharing, asking for a location, the rider's view.
+      - name: For others (0120; who an order is for, the share link needs a login and shows no prices or phones, location requests, the rider calls the orderer only for someone else)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/forothers.sql
 
   e2e:
     name: End-to-end on the open-source stack

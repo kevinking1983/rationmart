@@ -1,4 +1,4 @@
-import { createAccountApi, createAiApi, createDoorApi, createLaunchApi, createOpsApi, createRiderApi, createRiderAppApi, createRiderTabsApi, createTrackingApi, createTwoDayApi } from "@ration/api";
+import { createAccountApi, createAiApi, createDoorApi, createForOthersApi, createLaunchApi, createOpsApi, createRiderApi, createRiderAppApi, createRiderTabsApi, createTrackingApi, createTwoDayApi } from "@ration/api";
 
 import { supabase } from "@/lib/supabase";
 
@@ -23,3 +23,5 @@ export { describeDoorError } from "@ration/api";
 export const riderAppApi = createRiderAppApi(supabase);
 /** Delete my account (0112): the request goes to an admin, who closes it after the last pay. */
 export const accountApi = createAccountApi(supabase);
+/** Orders for family or someone else (0120): who receives it, and who ordered it (call only if the receiver doesn't pick up). */
+export const forOthersApi = createForOthersApi(supabase);

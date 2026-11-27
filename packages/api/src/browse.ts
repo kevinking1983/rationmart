@@ -241,11 +241,12 @@ export type BrowseApi = ReturnType<typeof createBrowseApi>;
 // Website links opened in the app (Android app links)
 // ---------------------------------------------------------------------------------------------
 /** The paths of the website the app opens (assetlinks and the app's intent filters list the same). */
-export const APP_LINK_PATHS = ["/product/", "/account/orders/"] as const;
+export const APP_LINK_PATHS = ["/product/", "/account/orders/", "/track/", "/where/"] as const;
 
 /**
  * The app's screen for a website link: /product/<slug> is the same in both, a website order
- * (/account/orders/<id>) is the app's /order/<id>, any other website page opens the home screen.
+ * (/account/orders/<id>) is the app's /order/<id>, a shared order (/track/<token>) and a location
+ * request (/where/<token>, 0120) open the same paths in the app, any other website page opens the home screen.
  * The app's own links (ration://...) pass through unchanged.
  */
 export const appPathFor = (path: string): string => {
@@ -256,6 +257,8 @@ export const appPathFor = (path: string): string => {
   if (product) return `/product/${product[1]}`;
   const order = /^\/account\/orders\/([0-9a-f-]{36})\/?$/i.exec(p);
   if (order) return `/order/${order[1]}`;
+  const shared = /^\/(track|where)\/([0-9a-f]{32})\/?$/.exec(p);
+  if (shared) return `/${shared[1]}/${shared[2]}`;
   return "/";
 };
 

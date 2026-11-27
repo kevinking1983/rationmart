@@ -74,10 +74,11 @@ export const appPopupDue = (lastShown: string | null, now: number = Date.now()):
 
 /**
  * Pages where the popup never opens: checkout and payment (the customer is paying), the login flow,
- * and the download page itself. The top bar's button stays everywhere.
+ * the download page itself, and a shared order or location request (/track, /where: those pages offer
+ * the app themselves). The top bar's button stays everywhere.
  */
 export const appPopupBlocked = (pathname: string | null): boolean =>
-  !pathname || /^\/(checkout|pay|payment|login|human-check|download)(\/|$)/.test(pathname) || pathname === "/account/dues";
+  !pathname || /^\/(checkout|pay|payment|login|human-check|download|track|where)(\/|$)/.test(pathname) || pathname === "/account/dues";
 
 /** Why a change was refused, for the settings card. */
 export const describeAppDownloadError = (e: unknown): string => {
