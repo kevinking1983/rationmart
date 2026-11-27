@@ -41,7 +41,7 @@ begin
   insert into public.products (category_id, brand_id, name, slug, unit_label, mrp, price, images, manufacturer, packed_by)
   values (v_sub, v_brand, 'Details Test Own Maker', 'details-test-own-1kg', '1 kg', 20000, 18000, array['https://x.example/b.jpg'], 'Co-Packer Foods', 'supplier') returning id into p_own;
   insert into public.products (category_id, name, slug, unit_label, mrp, price, tax_rate, images)
-  values (v_sub, 'Details Test Loose (Loose)', 'details-test-loose-500g', '500 g', 5000, 5000, 12, array['https://x.example/c.jpg']) returning id into p_loose;
+  values (v_sub, 'Details Test Loose (Loose)', 'details-test-loose-500g', '500 g', 5000, 5000, 5, array['https://x.example/c.jpg']) returning id into p_loose;
   insert into public.products (category_id, brand_id, name, slug, unit_label, mrp, price)
   values (v_sub, v_brand, 'Details Test No Photo', 'details-test-nophoto-500g', '500 g', 10000, 9000) returning id into p_nophoto;
 

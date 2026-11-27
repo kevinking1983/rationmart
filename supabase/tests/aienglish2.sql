@@ -34,6 +34,9 @@ end;
 $$;
 
 -- B. A shopping list
+-- No photo, never seen (0108): give every seed product a photo inside this rolled-back test, so B and C
+-- test word matching, not which seed products happen to have a photo.
+update public.products set images = array['https://x.example/test.jpg'] where not core.has_photo(images);
 do $$
 declare
   v_store uuid := (select id from public.stores where code = 'RC01');

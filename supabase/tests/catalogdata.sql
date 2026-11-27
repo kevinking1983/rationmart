@@ -107,7 +107,7 @@ begin
 
   -- 6. The CSV import: a row at 12 % is reported (the table's check), the others go in.
   v_res := public.staff_import_products(jsonb_build_array(
-    jsonb_build_object('row', 2, 'slug', 'gst-test-ors-1sachet', 'name', 'GST Test ORS', 'subcategories', jsonb_build_array('drinks-juices-hydration-drinks'),
+    jsonb_build_object('row', 2, 'slug', 'gst-test-glucose-1sachet', 'name', 'GST Test Glucose', 'subcategories', jsonb_build_array('drinks-juices-hydration-drinks'),
       'unit_label', '1 sachet', 'mrp', 2400, 'price', 2400, 'tax_rate', 5),
     jsonb_build_object('row', 3, 'slug', 'gst-test-namkeen-200g', 'name', 'GST Test Namkeen', 'subcategories', jsonb_build_array('drinks-juices-hydration-drinks'),
       'unit_label', '200 g', 'mrp', 5000, 'price', 5000, 'tax_rate', 12)), null);
