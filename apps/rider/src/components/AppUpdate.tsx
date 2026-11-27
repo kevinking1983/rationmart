@@ -9,10 +9,10 @@ import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, Screen, Typography } from "@/components/ui";
-import { colors, radius, shadow, spacing } from "@/constants/theme";
 import { launchApi, riderApi, updateNeed, type AppStatus } from "@/lib/api";
 import { env } from "@/lib/env";
 import { queryKeys } from "@/lib/query";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /** This copy's version (app.json "version"). */
 export const APP_VERSION = Constants.expoConfig?.version ?? null;
@@ -57,11 +57,12 @@ const openUpdate = (status: AppStatus) => {
 
 /** Below the lowest allowed version: the app cannot be used until it is updated. */
 export function UpdateRequired({ status }: { status: AppStatus }) {
+  const styles = useStyles();
   return (
     <Screen edges={["top", "bottom"]} style={styles.required}>
       <Typography variant="title" center>Please update</Typography>
       <Typography tone="muted" center>{status.message ?? "This version of the app no longer works. Update it to carry on."}</Typography>
-      {status.update_url ? <Button title="Update" variant="accent" size="lg" fullWidth onPress={() => openUpdate(status)} style={{ marginTop: spacing.lg }} /> : null}
+      {status.update_url ? <Button title="Update" size="lg" fullWidth onPress={() => openUpdate(status)} style={styles.update} /> : null}
       {APP_VERSION ? <Typography variant="caption" tone="muted" center>You have version {APP_VERSION}.</Typography> : null}
     </Screen>
   );
@@ -151,6 +152,8 @@ const openUrl = (url: string | null) => {
  * Not now and comes back at the next start.
  */
 export function UpdateBanners({ status, consoleNotice, rider }: { status: AppStatus | null; consoleNotice: boolean; rider: boolean }) {
+  const styles = useStyles();
+  const { space } = useTheme();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   // The same list the home screen shows (shared cache). Until it has answered, a rider counts as delivering.
@@ -178,8 +181,8 @@ export function UpdateBanners({ status, consoleNotice, rider }: { status: AppSta
         ? { title: "A new version is available", caption: "Download it and install it over this app. Your login and deliveries stay.", action: "Update", onPress: () => openUrl(buildDownloadUrl(env.siteUrl, newBuild)) }
         : { title: "A new version is ready", caption: status?.message ?? null, action: status?.update_url ? "Update" : null, onPress: () => openUrl(status?.update_url ?? null) };
   return (
-    <View style={[styles.notice, { top: insets.top + spacing.sm }]} accessibilityLiveRegion="polite">
-      <Typography variant="label" weight="semibold">{content.title}</Typography>
+    <View style={[styles.notice, { top: insets.top + space.sm }]} accessibilityLiveRegion="polite">
+      <Typography variant="label" weight="heavy">{content.title}</Typography>
       {content.caption ? <Typography variant="caption" tone="muted">{content.caption}</Typography> : null}
       <View style={styles.row}>
         <Button title="Not now" variant="ghost" size="sm" onPress={close} disabled={restarting} />
@@ -189,19 +192,26 @@ export function UpdateBanners({ status, consoleNotice, rider }: { status: AppSta
   );
 }
 
-const styles = StyleSheet.create({
-  required: { flexGrow: 1, justifyContent: "center", gap: spacing.md, padding: spacing.xxl },
-  notice: {
-    position: "absolute",
-    left: spacing.lg,
-    right: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.xs,
-    ...shadow.card,
-  },
-  row: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    required: { flexGrow: 1, justifyContent: "center", gap: t.space.md, padding: t.space.xxl },
+    update: { marginTop: t.space.lg },
+    notice: {
+      position: "absolute",
+      left: t.space.gutter,
+      right: t.space.gutter,
+      backgroundColor: c.card,
+      borderRadius: t.radius.box,
+      borderWidth: 1,
+      borderColor: c.line,
+      padding: t.space.md,
+      gap: t.space.xs,
+      shadowColor: c.shadow,
+      shadowOpacity: 0.12,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 4,
+    },
+    row: { flexDirection: "row", justifyContent: "flex-end", gap: t.space.sm },
+  }),
+);

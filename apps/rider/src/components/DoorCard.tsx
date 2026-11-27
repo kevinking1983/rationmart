@@ -4,12 +4,12 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Alert, StyleSheet, TextInput, View } from "react-native";
 
-import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { Button, Card, Typography } from "@/components/ui";
 import { describeDoorError, doorApi } from "@/lib/api";
 import { sendPositionNow } from "@/lib/location";
 import { isNetworkError } from "@/lib/network";
 import { tapError } from "@/lib/taps";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -21,6 +21,8 @@ const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour
  * time, the rider delivers at once; the wait only holds back giving up. No returns at the door.
  */
 export function DoorCard({ orderId, state, onCall, onChanged }: { orderId: string; state: DoorState | undefined; onCall: () => void; onChanged: () => void }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -66,18 +68,17 @@ export function DoorCard({ orderId, state, onCall, onChanged }: { orderId: strin
   const canGiveUp = arrived && waitOver && callsLeft === 0;
 
   return (
-    <View style={styles.card}>
-      <Typography variant="heading">At the door</Typography>
+    <Card tone="outline" eyebrow="At the door" style={styles.card}>
       {!arrived ? (
         <>
           <Typography variant="caption" tone="muted">At the customer&apos;s address? Tap Arrived: it works within {radiusM} m of their pin, and the customer is told you are here.</Typography>
-          <Button title="Arrived" variant="primary" fullWidth loading={arrive.isPending} left={<Ionicons name="location" size={18} color={colors.textOnPrimary} />} onPress={() => { setError(null); arrive.mutate(); }} />
+          <Button title="Arrived" variant="primary" size="lg" fullWidth loading={arrive.isPending} left={<Ionicons name="location" size={20} color={c.onPrimary} />} onPress={() => { setError(null); arrive.mutate(); }} />
         </>
       ) : (
         <>
-          <Typography variant="label">Arrived at {timeOf(state.arrived_at!)}{state.arrived_m !== null ? ` · ${state.arrived_m} m from the pin` : ""}</Typography>
+          <Typography variant="label" weight="bold">Arrived at {timeOf(state.arrived_at!)}{state.arrived_m !== null ? ` · ${state.arrived_m} m from the pin` : ""}</Typography>
           <Typography variant="caption" tone="muted">If the customer comes out, deliver straight away. No returns at the door: they take the order, or refuse it. Problems with items go to support afterwards.</Typography>
-          <Button title={`Call customer (${state.calls} of ${state.calls_needed})`} variant="secondary" fullWidth left={<Ionicons name="call" size={16} color={colors.primary} />} onPress={onCall} />
+          <Button title={`Call customer (${state.calls} of ${state.calls_needed})`} variant="secondary" fullWidth left={<Ionicons name="call" size={18} color={c.primaryInk} />} onPress={onCall} />
           {state.gave_up_at ? (
             <Typography variant="label" tone="accent">
               {state.gave_up_kind === "refused" ? "Refused" : "Not answering"} recorded at {timeOf(state.gave_up_at)}. Wait for support&apos;s call.
@@ -90,7 +91,7 @@ export function DoorCard({ orderId, state, onCall, onChanged }: { orderId: strin
               {callsLeft > 0 ? ` after ${callsLeft} more ${callsLeft === 1 ? "call" : "calls"}` : ""} ({state.wait_min} min and {state.calls_needed} calls from arriving).
             </Typography>
           )}
-          <TextInput value={note} onChangeText={setNote} placeholder="Note for support (optional): gate locked, wrong floor…" placeholderTextColor={colors.textMuted} style={styles.input} maxLength={300} />
+          <TextInput value={note} onChangeText={setNote} placeholder="Note for support (optional): gate locked, wrong floor…" placeholderTextColor={c.muted} style={styles.input} maxLength={300} />
           <View style={styles.row}>
             <Button
               title="Customer not answering"
@@ -124,12 +125,14 @@ export function DoorCard({ orderId, state, onCall, onChanged }: { orderId: strin
       )}
       {error ? <Typography variant="caption" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
       {done ? <Typography variant="caption" tone="success">{done}</Typography> : null}
-    </View>
+    </Card>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.primary, padding: spacing.lg, gap: spacing.sm },
-  row: { flexDirection: "row", gap: spacing.sm },
-  input: { minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text, backgroundColor: colors.surface },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { gap: t.space.sm },
+    row: { flexDirection: "row", gap: t.space.sm },
+    input: { minHeight: t.touch, borderWidth: 1, borderColor: c.line, borderRadius: t.radius.card - 2, paddingHorizontal: t.space.md, color: c.ink, backgroundColor: c.card, fontSize: 15 },
+  }),
+);

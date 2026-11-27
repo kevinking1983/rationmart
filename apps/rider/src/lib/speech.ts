@@ -62,7 +62,7 @@ export type ListenError = "not-allowed" | "language-not-supported" | "no-speech"
 
 /**
  * Listens in the given language. onText gets what was heard so far (final: the phone is sure).
- * Returns a function that stops listening at once. continuous: keep listening (for "Hey RATION").
+ * Returns a function that stops listening at once. continuous: keep listening (for the wake phrase "Mira").
  */
 export const listen = (opts: {
   locale: string;

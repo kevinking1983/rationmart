@@ -2,24 +2,24 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { ActivityIndicator, Alert, Linking, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OrderTile } from "@/components/OrderTile";
 import { PhoneChecks } from "@/components/PhoneChecks";
 import { TodayCard } from "@/components/TodayCard";
-import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { Button, Card, Screen, TopBar, Typography } from "@/components/ui";
 import { riderApi } from "@/lib/api";
 import { hasLocationConsent } from "@/lib/location";
 import { queryKeys } from "@/lib/query";
-import { useLightStatusBar } from "@/lib/statusBar";
 import { supabase } from "@/lib/supabase";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useRider } from "@/stores/rider";
 import { formatInr } from "@ration/shared";
 
+/** The rider's home: online or offline (top bar), today's numbers, the next stop and the deliveries in hand. */
 export default function DeliveriesScreen() {
-  useLightStatusBar();
+  const st = useStyles();
+  const { colors: c } = useTheme();
   const qc = useQueryClient();
   const profile = useAuth((s) => s.profile);
   const { online, busy, error, problem, foregroundOnly, setOnline, hydrate } = useRider();
@@ -70,94 +70,95 @@ export default function DeliveriesScreen() {
 
   const s = summary.data;
   const firstName = profile?.full_name?.split(" ")[0];
+  const count = active.data?.length ?? 0;
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Hello{firstName ? `, ${firstName}` : ""}</Typography>
-          <Typography variant="title" tone="onDark" accessibilityRole="header">
-            {busy ? (online ? "Going offline…" : "Going online…") : online ? "You are online" : "You are offline"}
-          </Typography>
-          {!busy && online && foregroundOnly ? (
-            <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Keep the app open: location is shared only while it is on screen.</Typography>
-          ) : null}
-        </View>
-        {busy ? <ActivityIndicator color={colors.accent} /> : null}
-        <Switch
-          value={online}
-          disabled={busy}
-          onValueChange={(v) => (v ? void goOnline() : goOffline())}
-          trackColor={{ true: colors.accent, false: colors.textMuted }}
-          thumbColor={colors.surface}
-          accessibilityRole="switch"
-          accessibilityLabel={online ? "Online. Turn off to stop receiving deliveries" : "Offline. Turn on to receive deliveries"}
-          accessibilityState={{ checked: online, disabled: busy, busy }}
-        />
-      </View>
-      {error ? (
-        <View style={styles.errorBox} accessibilityLiveRegion="polite">
-          <Typography variant="label" tone="danger">{error}</Typography>
-          {problem === "consent" ? (
-            <Button title="Read and continue" size="sm" variant="secondary" onPress={() => router.push("/location-notice")} />
-          ) : problem === "blocked" ? (
-            <Button title="Open Settings" size="sm" variant="secondary" onPress={() => void Linking.openSettings()} />
-          ) : problem ? (
-            <Button title="Try again" size="sm" variant="secondary" disabled={busy} onPress={() => void goOnline()} />
-          ) : null}
-        </View>
-      ) : null}
-      <ScrollView
-        style={styles.sheet}
-        contentContainerStyle={styles.body}
-        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={colors.primary} />}
+    <Screen padded={false} edges={[]}>
+      <TopBar
+        eyebrow={`Hello${firstName ? `, ${firstName}` : ""}`}
+        title={busy ? (online ? "Going offline…" : "Going online…") : online ? "You are online" : "You are offline"}
+        sub={!busy && online && foregroundOnly ? "Keep the app open: location is shared only while it is on screen." : null}
+        right={
+          <View style={st.switch}>
+            {busy ? <ActivityIndicator color={c.goldOnGreen} /> : null}
+            <Switch
+              value={online}
+              disabled={busy}
+              onValueChange={(v) => (v ? void goOnline() : goOffline())}
+              trackColor={{ true: c.gold, false: c.muted }}
+              thumbColor={c.card}
+              style={st.toggle}
+              accessibilityRole="switch"
+              accessibilityLabel={online ? "Online. Turn off to stop receiving deliveries" : "Offline. Turn on to receive deliveries"}
+              accessibilityState={{ checked: online, disabled: busy, busy }}
+            />
+          </View>
+        }
       >
+        {error ? (
+          <Card tone="danger" accessibilityLiveRegion="polite">
+            <Typography variant="label" weight="bold" tone="danger">{error}</Typography>
+            {problem === "consent" ? (
+              <Button title="Read and continue" size="sm" variant="secondary" onPress={() => router.push("/location-notice")} style={st.left} />
+            ) : problem === "blocked" ? (
+              <Button title="Open Settings" size="sm" variant="secondary" onPress={() => void Linking.openSettings()} style={st.left} />
+            ) : problem ? (
+              <Button title="Try again" size="sm" variant="secondary" disabled={busy} onPress={() => void goOnline()} style={st.left} />
+            ) : null}
+          </Card>
+        ) : null}
+      </TopBar>
+      <ScrollView contentContainerStyle={st.body} refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={c.primaryInk} />}>
         <PhoneChecks online={online} />
-        <View style={styles.tiles}>
+        <View style={st.tiles}>
           {[
             ["Delivered today", String(s?.delivered_today ?? 0)],
             ["Tips today", formatInr(s?.tips_today ?? 0)],
             ["Collected today", formatInr(s?.cod_collected_today ?? 0)],
           ].map(([l, v]) => (
-            <View key={l} style={styles.tile} accessible accessibilityLabel={`${l}: ${v}`}>
-              <Typography variant="caption" tone="muted" numberOfLines={2}>{l}</Typography>
-              <Typography variant="heading" numberOfLines={1} adjustsFontSizeToFit>{v}</Typography>
-            </View>
+            <Card key={l} style={st.tile} accessible accessibilityLabel={`${l}: ${v}`}>
+              <Typography variant="eyebrow" numberOfLines={2}>{l.toUpperCase()}</Typography>
+              <Typography variant="heading" weight="black" numberOfLines={1} adjustsFontSizeToFit>{v}</Typography>
+            </Card>
           ))}
         </View>
         <TodayCard refreshKey={active.dataUpdatedAt} />
-        <Typography variant="heading" style={{ marginTop: spacing.lg, marginBottom: spacing.sm }} accessibilityRole="header">Your deliveries</Typography>
+        <View style={st.head}>
+          <Typography variant="heading" accessibilityRole="header" style={st.flex}>Your deliveries</Typography>
+          {count ? <Typography variant="label" weight="bold" tone="muted">{count} in hand</Typography> : null}
+        </View>
         {active.isLoading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />
+          <ActivityIndicator color={c.primaryInk} size="large" style={st.loading} accessibilityLabel="Loading" />
         ) : active.isError && !active.data ? (
-          <View style={styles.empty}>
+          <Card style={st.empty}>
             <Typography tone="danger" center>Could not load your deliveries.</Typography>
             <Typography variant="caption" tone="muted" center>Check your internet connection and try again.</Typography>
             <Button title="Try again" onPress={() => void refresh()} />
-          </View>
-        ) : active.data?.length ? (
-          active.data.map((o) => (
-            <View key={o.id} style={{ marginBottom: spacing.sm }}>
-              <OrderTile order={o} />
-            </View>
-          ))
+          </Card>
+        ) : count ? (
+          active.data?.map((o) => <OrderTile key={o.id} order={o} />)
         ) : (
-          <View style={styles.empty}>
+          <Card style={st.empty}>
             <Typography tone="muted" center>{online ? "No deliveries yet. Orders near you are assigned automatically, or pick one from the Available tab." : "Go online to receive deliveries."}</Typography>
-            {!online ? <Button title="Go online" variant="accent" loading={busy} onPress={() => void goOnline()} /> : null}
-          </View>
+            {!online ? <Button title="Go online" size="lg" loading={busy} onPress={() => void goOnline()} /> : null}
+          </Card>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.primaryDark },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  errorBox: { marginHorizontal: spacing.lg, marginBottom: spacing.md, padding: spacing.md, gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.dangerTint },
-  sheet: { backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
-  body: { padding: spacing.lg, paddingBottom: 100, flexGrow: 1 },
-  tiles: { flexDirection: "row", gap: spacing.sm },
-  tile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: 2 },
-  empty: { padding: spacing.xl, alignItems: "center", gap: spacing.md },
-});
+const useStyles = makeStyles((_c, t) =>
+  StyleSheet.create({
+    switch: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+    // A bigger switch: riders flip it with gloves on.
+    toggle: { transform: [{ scale: 1.15 }] },
+    left: { alignSelf: "flex-start", marginTop: t.space.xs },
+    body: { padding: t.space.md, paddingBottom: 100, gap: t.space.md, flexGrow: 1 },
+    tiles: { flexDirection: "row", gap: t.space.sm },
+    tile: { flex: 1, gap: 2, padding: t.space.md },
+    head: { flexDirection: "row", alignItems: "center", marginTop: t.space.sm },
+    flex: { flex: 1 },
+    loading: { marginTop: t.space.xl },
+    empty: { alignItems: "center", gap: t.space.md, padding: t.space.xl },
+  }),
+);

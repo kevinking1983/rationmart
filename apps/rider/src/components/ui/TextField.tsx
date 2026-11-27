@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-import { colors, fontSize, fontWeight, radius, spacing } from "@/constants/theme";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 interface Props extends TextInputProps {
   label?: string;
@@ -11,19 +11,40 @@ interface Props extends TextInputProps {
   suffix?: React.ReactNode;
 }
 
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    wrap: { gap: t.space.xs },
+    label: { color: c.ink, fontSize: 14, fontWeight: "700" },
+    field: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: c.card,
+      borderRadius: t.radius.card - 2,
+      minHeight: 52,
+      paddingHorizontal: t.space.md,
+    },
+    affix: { justifyContent: "center", marginRight: t.space.sm },
+    input: { flex: 1, color: c.ink, fontSize: 16, paddingVertical: t.space.md },
+    error: { color: c.dangerInk, fontSize: 12 },
+    hint: { color: c.muted, fontSize: 12 },
+  }),
+);
+
 export function TextField({ label, error, hint, prefix, suffix, style, onFocus, onBlur, accessibilityLabel, ...rest }: Props) {
+  const s = useStyles();
+  const { colors: c } = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
+  const borderColor = error ? c.dangerInk : focused ? c.primaryInk : c.line;
   return (
-    <View style={styles.wrap}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
-      <View style={[styles.field, { borderColor, borderWidth: focused || error ? 1.5 : 1 }]}>
-        {prefix ? <View style={styles.affix}>{prefix}</View> : null}
+    <View style={s.wrap}>
+      {label ? <Text style={s.label}>{label}</Text> : null}
+      <View style={[s.field, { borderColor, borderWidth: focused || error ? 1.5 : 1 }]}>
+        {prefix ? <View style={s.affix}>{prefix}</View> : null}
         <TextInput
           accessibilityLabel={accessibilityLabel ?? label ?? rest.placeholder}
           accessibilityHint={error ?? hint}
-          placeholderTextColor={colors.textMuted}
-          style={[styles.input, style]}
+          placeholderTextColor={c.muted}
+          style={[s.input, style]}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -34,30 +55,13 @@ export function TextField({ label, error, hint, prefix, suffix, style, onFocus, 
           }}
           {...rest}
         />
-        {suffix ? <View style={styles.affix}>{suffix}</View> : null}
+        {suffix ? <View style={s.affix}>{suffix}</View> : null}
       </View>
       {error ? (
-        <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text>
+        <Text style={s.error} accessibilityLiveRegion="polite">{error}</Text>
       ) : hint ? (
-        <Text style={styles.hint}>{hint}</Text>
+        <Text style={s.hint}>{hint}</Text>
       ) : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  label: { color: colors.text, fontSize: fontSize.sm, fontWeight: fontWeight.semibold },
-  field: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    minHeight: 50,
-    paddingHorizontal: spacing.md,
-  },
-  affix: { justifyContent: "center", marginRight: spacing.sm },
-  input: { flex: 1, color: colors.text, fontSize: fontSize.md, paddingVertical: spacing.md },
-  error: { color: colors.danger, fontSize: fontSize.xs },
-  hint: { color: colors.textMuted, fontSize: fontSize.xs },
-});

@@ -1,48 +1,78 @@
-import { StyleSheet, Text, type TextProps } from "react-native";
+import { Text, type TextProps } from "react-native";
 
-import { colors, fontSize, fontWeight } from "@/constants/theme";
+import { fontWeight } from "@/constants/theme";
+import { makeStyles } from "@/lib/theme";
 
-type Variant = "display" | "title" | "heading" | "body" | "label" | "caption";
-type Tone = "default" | "muted" | "onPrimary" | "onDark" | "accent" | "danger" | "success";
+/**
+ * Text in the delivery app (docs/design-system.md, section 6). Riders read on the move, so the sizes
+ * stay a step larger than the customer app's; the colours are the redesign's light set, by tone.
+ * `eyebrow` is the small heavy label over a card's content ("HAND TO", "DELIVER TO").
+ */
+export type TypographyVariant = "display" | "title" | "heading" | "body" | "label" | "caption" | "eyebrow";
+export type TypographyTone =
+  | "default"
+  | "muted"
+  | "primary"
+  | "mint"
+  | "gold"
+  | "danger"
+  | "onPrimary"
+  | "onPrimaryMuted"
+  | "onGold"
+  | "goldOnGreen"
+  /** Older names, kept so a screen reads the same either way. */
+  | "onDark"
+  | "accent"
+  | "success";
 
 interface Props extends TextProps {
-  variant?: Variant;
-  tone?: Tone;
+  variant?: TypographyVariant;
+  tone?: TypographyTone;
   weight?: keyof typeof fontWeight;
   center?: boolean;
 }
 
-const toneColor: Record<Tone, string> = {
-  default: colors.text,
-  muted: colors.textMuted,
-  onPrimary: colors.textOnPrimary,
-  onDark: colors.textOnDark,
-  accent: colors.goldText,
-  danger: colors.danger,
-  success: colors.success,
+// [size, line height, weight] per variant.
+const STEPS: Record<TypographyVariant, [number, number, keyof typeof fontWeight]> = {
+  display: [30, 36, "black"],
+  title: [22, 28, "black"],
+  heading: [17, 23, "heavy"],
+  body: [15, 22, "regular"],
+  label: [14, 19, "medium"],
+  caption: [12, 17, "regular"],
+  eyebrow: [11, 15, "heavy"],
 };
 
-export function Typography({ variant = "body", tone = "default", weight, center, style, ...rest }: Props) {
+const useStyles = makeStyles((c, t) => {
+  const variant = Object.fromEntries(
+    Object.entries(STEPS).map(([k, [size, line, w]]) => [k, { fontSize: t.fs(size), lineHeight: t.fs(line), fontWeight: fontWeight[w], ...(k === "eyebrow" ? { letterSpacing: 0.7 } : null) }]),
+  ) as Record<TypographyVariant, { fontSize: number; lineHeight: number; fontWeight: (typeof fontWeight)[keyof typeof fontWeight] }>;
+  const tone: Record<TypographyTone, { color: string }> = {
+    default: { color: c.ink },
+    muted: { color: c.muted },
+    primary: { color: c.primaryInk },
+    mint: { color: c.mintInk },
+    gold: { color: c.goldInk },
+    danger: { color: c.dangerInk },
+    onPrimary: { color: c.onPrimary },
+    onPrimaryMuted: { color: c.onPrimaryMuted },
+    onGold: { color: c.onGold },
+    goldOnGreen: { color: c.goldOnGreen },
+    onDark: { color: c.onPrimary },
+    accent: { color: c.goldInk },
+    success: { color: c.mintInk },
+  };
+  return { variant, tone };
+});
+
+export function Typography({ variant = "body", tone, weight, center, style, ...rest }: Props) {
+  const s = useStyles();
+  // Eyebrows are muted unless a tone is asked for.
+  const t = tone ?? (variant === "eyebrow" ? "muted" : "default");
   return (
     <Text
       {...rest}
-      style={[
-        styles[variant],
-        { color: toneColor[tone] },
-        weight ? { fontWeight: fontWeight[weight] } : null,
-        center ? { textAlign: "center" } : null,
-        style,
-      ]}
+      style={[s.variant[variant], s.tone[t], weight ? { fontWeight: fontWeight[weight] } : null, center ? { textAlign: "center" } : null, style]}
     />
   );
 }
-
-const styles = StyleSheet.create({
-  // The redesign's weights: heavy titles and numbers; riders keep the larger sizes (read on the move).
-  display: { fontSize: fontSize.display, fontWeight: fontWeight.black, lineHeight: 36 },
-  title: { fontSize: fontSize.xxl, fontWeight: fontWeight.heavy, lineHeight: 30 },
-  heading: { fontSize: fontSize.lg, fontWeight: fontWeight.heavy, lineHeight: 24 },
-  body: { fontSize: fontSize.md, fontWeight: fontWeight.regular, lineHeight: 22 },
-  label: { fontSize: fontSize.sm, fontWeight: fontWeight.medium, lineHeight: 18 },
-  caption: { fontSize: fontSize.xs, fontWeight: fontWeight.regular, lineHeight: 16 },
-});

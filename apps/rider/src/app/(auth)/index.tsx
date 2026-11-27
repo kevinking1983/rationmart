@@ -4,14 +4,16 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Button, Screen, TextField, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
 import { getCaptchaToken } from "@/lib/humanCheck";
 import { normaliseIndianMobile } from "@/lib/phone";
 import { useLightStatusBar } from "@/lib/statusBar";
 import { supabase } from "@/lib/supabase";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 export default function PhoneScreen() {
   useLightStatusBar();
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -51,16 +53,17 @@ export default function PhoneScreen() {
   };
 
   return (
-    <Screen background={colors.primaryDark} keyboard padded={false}>
+    <Screen background={c.primaryDark} keyboard padded={false}>
       <View style={styles.hero}>
-        <Typography variant="display" tone="onDark">RationMart Delivery</Typography>
-        <Typography variant="body" tone="onDark" style={styles.tagline}>
+        <Typography variant="eyebrow" tone="goldOnGreen">FOR DELIVERY PARTNERS</Typography>
+        <Typography variant="display" tone="onPrimary">RationMart Delivery</Typography>
+        <Typography variant="body" tone="onPrimaryMuted">
           Deliver orders, earn per delivery and per km, plus tips. Log in with your registered partner number.
         </Typography>
       </View>
       <View style={styles.sheet}>
         <Typography variant="title" accessibilityRole="header">Partner login</Typography>
-        <Typography variant="body" tone="muted" style={{ marginBottom: spacing.lg }}>
+        <Typography variant="body" tone="muted" style={styles.intro}>
           We will send a one-time password to your number.
         </Typography>
         <TextField
@@ -78,15 +81,15 @@ export default function PhoneScreen() {
           onSubmitEditing={submit}
           autoFocus
         />
-        <Button title="Continue" variant="accent" size="lg" fullWidth loading={loading} onPress={submit} style={{ marginTop: spacing.xl }} />
-        <Button title="I already have a code" variant="ghost" fullWidth onPress={haveCode} style={{ marginTop: spacing.sm }} />
-        <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>
+        <Button title="Continue" size="xl" fullWidth loading={loading} onPress={submit} style={styles.continue} />
+        <Button title="I already have a code" variant="ghost" fullWidth onPress={haveCode} style={styles.have} />
+        <Typography variant="caption" tone="muted" center style={styles.terms}>
           By continuing you agree to the{" "}
-          <Typography variant="caption" weight="semibold" style={{ color: colors.primary }} accessibilityRole="link" onPress={() => router.push({ pathname: "/legal", params: { page: "terms" } })}>
+          <Typography variant="caption" weight="bold" tone="primary" accessibilityRole="link" onPress={() => router.push({ pathname: "/legal", params: { page: "terms" } })}>
             terms of use
           </Typography>{" "}
           and have read the{" "}
-          <Typography variant="caption" weight="semibold" style={{ color: colors.primary }} accessibilityRole="link" onPress={() => router.push({ pathname: "/legal", params: { page: "privacy" } })}>
+          <Typography variant="caption" weight="bold" tone="primary" accessibilityRole="link" onPress={() => router.push({ pathname: "/legal", params: { page: "privacy" } })}>
             privacy notice for delivery partners
           </Typography>
           .
@@ -96,15 +99,20 @@ export default function PhoneScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  hero: { flex: 1, justifyContent: "flex-end", padding: spacing.xxl, gap: spacing.sm },
-  tagline: { opacity: 0.85 },
-  sheet: {
-    backgroundColor: colors.background,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    padding: spacing.xxl,
-    paddingBottom: spacing.xxxl,
-  },
-  prefix: { color: colors.text, fontSize: 15, fontWeight: "600" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    hero: { flex: 1, justifyContent: "flex-end", padding: t.space.xxl, gap: t.space.sm },
+    sheet: {
+      backgroundColor: c.page,
+      borderTopLeftRadius: t.radius.sheet,
+      borderTopRightRadius: t.radius.sheet,
+      padding: t.space.xxl,
+      paddingBottom: t.space.xxxl,
+    },
+    intro: { marginBottom: t.space.lg },
+    continue: { marginTop: t.space.xl },
+    have: { marginTop: t.space.sm },
+    terms: { marginTop: t.space.lg },
+    prefix: { color: c.ink, fontSize: 16, fontWeight: "700" },
+  }),
+);

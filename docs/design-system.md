@@ -319,6 +319,32 @@ signatures as the customer app (no provider, no dark, no Easy mode), so screens 
 way. The old `colors` names in `@/constants/theme` now carry the new light values, so unconverted
 screens already wear the palette.
 
+Every screen follows the RiderOther mockup: a dark top bar with the screen's title and, on the
+right, the figure that matters there (the order's distance, orders waiting, the tab's balance, the
+online switch); white cards on the warm `sunken` page; big buttons (44 at least, 56 to 60 for the
+one main step). Every screen is converted (no `colors.` left in `apps/rider/src`). Components
+(`@/components/ui`):
+
+- `TopBar` — `eyebrow` (small line), `title`, `sub`, `right`, `onBack`, children (an error box on
+  the bar). `primaryDark` with `onPrimary` / `onPrimaryMuted` (the mockup's near-black bar, on the
+  palette's measured pair). It draws behind the status bar and turns its icons light, so the screen
+  leaves out the "top" safe-area edge (`<Screen padded={false} edges={[]}>`). `TopBarFigure` —
+  `value` over `caption` ("2.1 km" / "about 8 min").
+- `Card` — white, `line` border, `box` corners, 14 padding; `eyebrow` ("HAND TO"); `tone` `card` ·
+  `mint` · `cream` · `gold` (filled, `onGold` text: "For someone else") · `danger` (tint) ·
+  `outline` (green border: the step in hand, the door). `Note` (cream box inside a card, "Note:
+  Ring the bell") and `Divider`.
+- `BottomBar` — the white bar fixed under the scroll for the one next step ("Delivered to Ravi"),
+  with the line under it and the phone's bottom inset.
+- `Button` — the customer app's variants plus `outline` (grey border, ink: "Open in maps") and size
+  `xl` (60, the bottom step). `Typography` — `display` `title` `heading` `body` `label` `caption`
+  (a step larger than the customer app's: read on the move) and `eyebrow` (11, heavy, muted), with
+  the customer app's tones. `Screen` — the `sunken` page by default.
+
+Text sits directly on the `sunken` page only in `ink`, `muted`, `primaryInk` (measured), and in
+`dangerInk`, `mintInk`, `goldInk` (5.8, 4.9 and 4.7 to 1 there: errors and short notes; put longer
+coloured text in a card).
+
 ## 7. Checklist for a converted screen
 
 - No hex colours, no `colors.`, no colour in a module-level `StyleSheet.create`: `makeStyles` /

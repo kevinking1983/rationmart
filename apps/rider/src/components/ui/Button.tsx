@@ -1,10 +1,16 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type PressableProps, type ViewStyle } from "react-native";
 
-import { colors, fontSize, fontWeight, radius, spacing } from "@/constants/theme";
 import { tapFeedback } from "@/lib/haptics";
+import { makeStyles } from "@/lib/theme";
 
-type Variant = "primary" | "accent" | "secondary" | "ghost" | "danger";
-type Size = "sm" | "md" | "lg";
+/**
+ * primary: filled green (the main action: Call, Navigate, Delivered) · accent: gold with dark ink
+ * (on the deep green screens) · secondary: green outline on white · outline: grey outline, dark ink
+ * (a quiet second choice: "Open in maps") · ghost: green text · danger: filled red.
+ */
+type Variant = "primary" | "accent" | "secondary" | "outline" | "ghost" | "danger";
+/** xl: the one big step at the bottom of the order screen (riders tap it on the move). */
+type Size = "sm" | "md" | "lg" | "xl";
 
 interface Props extends Omit<PressableProps, "style"> {
   title: string;
@@ -18,21 +24,31 @@ interface Props extends Omit<PressableProps, "style"> {
   haptic?: boolean;
 }
 
-const variantStyles: Record<Variant, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: colors.primary, fg: colors.textOnPrimary },
-  accent: { bg: colors.accent, fg: colors.textOnAccent },
-  secondary: { bg: colors.surface, fg: colors.primary, border: colors.primary },
-  ghost: { bg: "transparent", fg: colors.primary },
-  danger: { bg: colors.danger, fg: colors.surface },
+// Minimum heights (all at least the 44 touch target): buttons grow with the phone's font size instead of clipping their label.
+const SIZES: Record<Size, { height: number; font: number; px: number }> = {
+  sm: { height: 44, font: 14, px: 12 },
+  md: { height: 50, font: 15, px: 16 },
+  lg: { height: 56, font: 16, px: 20 },
+  xl: { height: 60, font: 17, px: 20 },
 };
 
-// Buttons that are not full width sit centred in their column (or row), so notices stay symmetric.
-// Minimum heights: buttons grow with the phone's font size instead of clipping their label.
-const sizeStyles: Record<Size, { height: number; font: number; px: number }> = {
-  sm: { height: 40, font: fontSize.sm, px: spacing.md },
-  md: { height: 48, font: fontSize.md, px: spacing.lg },
-  lg: { height: 54, font: fontSize.lg, px: spacing.xl },
-};
+const useStyles = makeStyles((c, t) => ({
+  ...StyleSheet.create({
+    // The redesign's buttons: 12 corners, heavy labels (docs/design-system.md).
+    base: { borderRadius: t.radius.button + 2, alignItems: "center", justifyContent: "center", paddingVertical: t.space.xs },
+    big: { borderRadius: t.radius.card },
+    row: { flexDirection: "row", alignItems: "center", gap: t.space.sm, flexShrink: 1 },
+    label: { fontWeight: "800", textAlign: "center", flexShrink: 1 },
+  }),
+  variant: {
+    primary: { bg: c.primary, fg: c.onPrimary },
+    accent: { bg: c.gold, fg: c.onGold },
+    secondary: { bg: c.card, fg: c.primaryInk, border: c.primaryInk },
+    outline: { bg: c.card, fg: c.ink, border: c.line },
+    ghost: { bg: "transparent", fg: c.primaryInk },
+    danger: { bg: c.danger, fg: c.onPrimary },
+  } as Record<Variant, { bg: string; fg: string; border?: string }>,
+}));
 
 export function Button({
   title,
@@ -48,8 +64,9 @@ export function Button({
   onPress,
   ...rest
 }: Props) {
-  const v = variantStyles[variant];
-  const s = sizeStyles[size];
+  const st = useStyles();
+  const v = st.variant[variant];
+  const s = SIZES[size];
   const isDisabled = disabled || loading;
   return (
     <Pressable
@@ -63,12 +80,12 @@ export function Button({
         onPress?.(e);
       }}
       style={({ pressed }) => [
-        styles.base,
+        st.base,
+        size === "lg" || size === "xl" ? st.big : null,
         {
           backgroundColor: v.bg,
           minHeight: s.height,
           paddingHorizontal: s.px,
-          paddingVertical: spacing.xs,
           borderColor: v.border ?? "transparent",
           borderWidth: v.border ? 1.5 : 0,
           opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,
@@ -81,19 +98,12 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={v.fg} />
       ) : (
-        <View style={styles.row}>
+        <View style={st.row}>
           {left}
-          <Text style={[styles.label, { color: v.fg, fontSize: s.font }]} maxFontSizeMultiplier={1.6}>{title}</Text>
+          <Text style={[st.label, { color: v.fg, fontSize: s.font }]} maxFontSizeMultiplier={1.6}>{title}</Text>
           {right}
         </View>
       )}
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  // The redesign's buttons: 12 corners, heavy labels (docs/design-system.md).
-  base: { borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 1 },
-  label: { fontWeight: fontWeight.heavy, textAlign: "center", flexShrink: 1 },
-});
