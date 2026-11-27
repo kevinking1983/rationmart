@@ -7,12 +7,12 @@ import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
-import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { Button, Card, Typography } from "@/components/ui";
 import { aiApi, opsApi } from "@/lib/api";
 import { useOpsLang } from "@/lib/assistant";
 import { openUrl } from "@/lib/maps";
 import { askMicrophone, canListen, listen, speak, stopSpeaking } from "@/lib/speech";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /**
  * The rider assistant on the order screen (AI feature rider_assistant, migration 0058). Company rule
@@ -43,6 +43,8 @@ type Pending =
 const HELP = 'Say "picked up", "on my way", "reached", "mark delivered, cash", "customer not answering", "next stop" or "cash today".';
 
 export function RiderAssistant({ order, collect, phone, actions }: { order: Order; collect: number; phone: string | null; actions: RiderActions }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const { lang, load } = useOpsLang();
   useEffect(() => void load(), [load]);
   const [text, setText] = useState("");
@@ -204,16 +206,16 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
   };
 
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <View style={styles.row}>
-        <Typography variant="heading" style={{ flex: 1 }}>Assistant</Typography>
+        <Typography variant="eyebrow" style={{ flex: 1 }}>ASSISTANT</Typography>
         <Typography variant="caption" tone="muted">{assistantLanguage(lang).native}</Typography>
       </View>
       <View style={styles.row}>
-        <TextInput value={text} onChangeText={setText} onSubmitEditing={() => send(text)} placeholder="Say or type a command" placeholderTextColor={colors.textMuted} style={styles.input} accessibilityLabel="Command" returnKeyType="send" />
+        <TextInput value={text} onChangeText={setText} onSubmitEditing={() => send(text)} placeholder="Say or type a command" placeholderTextColor={c.muted} style={styles.input} accessibilityLabel="Command" returnKeyType="send" />
         {mic ? (
           <Pressable onPress={() => void toggleMic()} style={[styles.mic, listening && styles.micOn]} accessibilityRole="button" accessibilityLabel={listening ? "Stop listening" : "Speak a command"}>
-            <Ionicons name={listening ? "stop" : "mic"} size={22} color={listening ? colors.textOnPrimary : colors.primary} />
+            <Ionicons name={listening ? "stop" : "mic"} size={22} color={listening ? c.onPrimary : c.primaryInk} />
           </Pressable>
         ) : null}
       </View>
@@ -230,7 +232,12 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
       {message ? <Typography variant="label">{message}</Typography> : null}
       {pending ? (
         <View style={styles.confirm} accessibilityLiveRegion="polite">
-          {said?.read.output.by === "ai" ? <Typography variant="caption" style={styles.aiTag}>AI read this. Check before you confirm.</Typography> : null}
+          {said?.read.output.by === "ai" ? (
+            <View style={styles.aiRow}>
+              <Typography variant="eyebrow" tone="onGold" style={styles.aiTag}>AI</Typography>
+              <Typography variant="caption" tone="muted" style={{ flex: 1 }}>AI read this. Check before you confirm.</Typography>
+            </View>
+          ) : null}
           <Typography variant="label" weight="semibold">{pending.title}</Typography>
           {pending.kind === "delivered" && collect > 0 ? (
             <View style={styles.row}>
@@ -248,7 +255,7 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
       ) : null}
       {notAnswering ? <NotAnswering order={order} phone={phone} riderLang={lang} onCall={actions.call} onClose={() => setNotAnswering(false)} /> : null}
       {error ? <Typography variant="caption" tone="danger">{error}</Typography> : null}
-    </View>
+    </Card>
   );
 }
 
@@ -258,6 +265,8 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
  * cannot be reached: a ticket for support, who may file a failed delivery for an admin to approve.
  */
 function NotAnswering({ order, phone, riderLang, onCall, onClose }: { order: Order; phone: string | null; riderLang: AssistantLang; onCall: () => void; onClose: () => void }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const [lang, setLang] = useState<AssistantLang>(() => customerLangFor(order.address_snapshot.city, riderLang));
   const [calls, setCalls] = useState(0);
   const [note, setNote] = useState("");
@@ -270,11 +279,11 @@ function NotAnswering({ order, phone, riderLang, onCall, onClose }: { order: Ord
     <View style={styles.confirm}>
       <View style={styles.row}>
         <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Customer not answering</Typography>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}><Ionicons name="close" size={20} color={colors.textMuted} /></Pressable>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}><Ionicons name="close" size={20} color={c.muted} /></Pressable>
       </View>
       {/* The customer's language: a choice only when more than one is offered (English only for now). */}
       {LANGUAGE_CHOICE_SHOWN ? (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.xs }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
         {OFFERED_LANGUAGES.map((l) => (
           <Pressable key={l.code} onPress={() => setLang(l.code)} style={[styles.chip, lang === l.code && styles.chipOn]} accessibilityRole="radio" accessibilityState={{ checked: lang === l.code }}>
             <Typography variant="caption">{l.native}</Typography>
@@ -291,7 +300,7 @@ function NotAnswering({ order, phone, riderLang, onCall, onClose }: { order: Ord
       </View>
       <Button title="Read the script aloud" size="sm" variant="ghost" onPress={() => void speak(script, assistantLanguage(lang).locale)} />
       <Typography variant="caption" tone="muted">Each call is logged. Once the wait is over (from tapping Arrived) and the calls are made, ask support: they call the customer and, if needed, file a failed delivery for an admin to approve. The order does not change until then.</Typography>
-      <TextInput value={note} onChangeText={setNote} placeholder="Note for support (optional): gate locked, wrong floor…" placeholderTextColor={colors.textMuted} style={styles.input} maxLength={300} />
+      <TextInput value={note} onChangeText={setNote} placeholder="Note for support (optional): gate locked, wrong floor…" placeholderTextColor={c.muted} style={styles.input} maxLength={300} />
       {ask.data ? (
         <Typography variant="label" tone="success">Support has ticket {ask.data.ticket_number}{ask.data.existing ? " (your note was added)" : ""}. Wait for their call.</Typography>
       ) : (
@@ -302,14 +311,17 @@ function NotAnswering({ order, phone, riderLang, onCall, onClose }: { order: Ord
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.sm },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  input: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text, backgroundColor: colors.surface },
-  mic: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: colors.primary },
-  micOn: { backgroundColor: colors.primary },
-  confirm: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: radius.md, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.primaryTint },
-  aiTag: { alignSelf: "flex-start", backgroundColor: colors.accent, color: colors.text, paddingHorizontal: spacing.xs, borderRadius: radius.sm, overflow: "hidden" },
-  chip: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
-  chipOn: { borderColor: colors.primary, backgroundColor: colors.surface },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { gap: t.space.sm },
+    row: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+    input: { flex: 1, minHeight: t.touch + 4, borderWidth: 1, borderColor: c.line, borderRadius: t.radius.card - 2, paddingHorizontal: t.space.md, color: c.ink, backgroundColor: c.card, fontSize: 15 },
+    mic: { width: t.touch + 4, height: t.touch + 4, borderRadius: t.radius.pill, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: c.primaryInk },
+    micOn: { backgroundColor: c.primary, borderColor: c.primary },
+    confirm: { borderWidth: 1.5, borderColor: c.primaryInk, borderRadius: t.radius.card, padding: t.space.md, gap: t.space.sm, backgroundColor: c.mint },
+    aiRow: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+    aiTag: { backgroundColor: c.gold, paddingHorizontal: 6, paddingVertical: 1, borderRadius: t.radius.tag, overflow: "hidden" },
+    chip: { paddingHorizontal: t.space.sm, paddingVertical: t.space.xs, borderRadius: t.radius.pill, borderWidth: 1, borderColor: c.line },
+    chipOn: { borderColor: c.primaryInk, backgroundColor: c.card },
+  }),
+);

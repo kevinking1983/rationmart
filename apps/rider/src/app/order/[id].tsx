@@ -1,17 +1,17 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { distanceMetres, firstName, formatSlot, maskPhone, STATUS_LABEL, type Order } from "@ration/api";
+import { distanceMetres, estimateMinutes, firstName, formatDistance, formatSlot, maskPhone, STATUS_LABEL, type Order } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DoorCard } from "@/components/DoorCard";
 import { MapOrFallback } from "@/components/MapOrFallback";
 import { ProblemCard } from "@/components/ProblemCard";
 import { RiderAssistant } from "@/components/RiderAssistant";
 import { RiderHelp } from "@/components/RiderHelp";
-import { Button, Screen, TextField, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { BottomBar, Button, Card, Divider, Note, Screen, TextField, TopBar, TopBarFigure, Typography } from "@/components/ui";
 import { RIDER_CAN_DECLINE, RIDER_NEXT, doorApi, forOthersApi, riderApi } from "@/lib/api";
 import { openInMaps, openUrl } from "@/lib/maps";
 import { useRiderAssistantOn } from "@/lib/assistant";
@@ -22,6 +22,8 @@ import { usePullRefresh } from "@/lib/pull";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { tapError } from "@/lib/taps";
+import { makeStyles, useTheme } from "@/lib/theme";
+import { useRider } from "@/stores/rider";
 import { formatInr } from "@ration/shared";
 
 const ORDER_COLUMNS = "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
@@ -34,9 +36,20 @@ const VIA_CHOICES: { via: CollectedVia; title: string; hint: string; icon: keyof
   { via: "upi", title: "UPI", hint: "Customer paid to RationMart's QR", icon: "qr-code-outline" },
 ];
 
+const timeIst = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+/**
+ * One delivery (the RiderOther mockup; every order uses the same cards): the dark top bar with the
+ * order and the distance, then who to hand it to (Call), where (Navigate), what to collect and how
+ * many items, the door, and the one next step in the white bar at the bottom.
+ */
 export default function RiderOrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const s = useStyles();
+  const { colors: c } = useTheme();
+  const insets = useSafeAreaInsets();
   const qc = useQueryClient();
+  const me = useRider((st) => st.position);
   const [error, setError] = useState<string | null>(null);
   // Each tap goes live and says whether it went through (never kept to send later).
   const [done, setDone] = useState<string | null>(null);
@@ -103,9 +116,9 @@ export default function RiderOrderScreen() {
     refresh();
   };
   const advance = useMutation({
-    mutationFn: (s: keyof typeof STEP_LABEL) => riderApi.advance(id, s as Order["status"]),
+    mutationFn: (st: keyof typeof STEP_LABEL) => riderApi.advance(id, st as Order["status"]),
     onMutate: () => { setError(null); setDone(null); },
-    onSuccess: (_d, s) => { setDone(`Done: ${STEP_LABEL[s].toLowerCase()}.`); refresh(); },
+    onSuccess: (_d, st) => { setDone(`Done: ${STEP_LABEL[st].toLowerCase()}.`); refresh(); },
     onError: failed,
   });
   // Delivery always goes through completeDelivery: pay-on-delivery orders must say how the customer paid,
@@ -170,20 +183,15 @@ export default function RiderOrderScreen() {
     };
   }, [handover, pinLat, pinLng, radiusM]);
 
-  const backButton = (
-    <Pressable onPress={() => goBack()} hitSlop={10} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-      <Ionicons name="arrow-back" size={24} color={colors.text} />
-    </Pressable>
-  );
   const o = order.data;
   // A failed background refresh keeps showing the order already loaded.
   if (!o) {
     return (
-      <Screen padded={false} edges={["top", "bottom"]} keyboard>
-        <View style={styles.header}>{backButton}</View>
-        <View style={styles.state}>
+      <Screen padded={false} edges={["bottom"]}>
+        <TopBar title="Order" onBack={() => goBack()} />
+        <View style={s.state}>
           {order.isLoading ? (
-            <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
+            <ActivityIndicator color={c.primaryInk} size="large" accessibilityLabel="Loading" />
           ) : order.isError ? (
             <>
               <Typography tone="danger" center>Could not load this order.</Typography>
@@ -205,8 +213,8 @@ export default function RiderOrderScreen() {
   const who = forOther ? contacts.data : null;
   const phone = who ? who.receiver_phone : a.recipient_phone;
   // "Hand to Ravi Kumar", "Call Ravi", "Ordered by Lakshmi".
-  const receiver = (who?.receiver_name || a.recipient_name || who?.for_name || a.for_name || "the receiver").trim();
-  const receiverFirst = firstName(receiver) ?? "the receiver";
+  const receiver = forOther ? (who?.receiver_name || a.recipient_name || who?.for_name || a.for_name || "the receiver").trim() : (a.recipient_name || "Customer").trim();
+  const receiverFirst = firstName(receiver) ?? (forOther ? "the receiver" : "the customer");
   const orderer = who?.orderer_first_name ?? null;
   const collect = amountToCollect(o);
   const codeNeeded = (!!door.data?.code_required && !door.data.code_override) || needCode || away;
@@ -216,172 +224,176 @@ export default function RiderOrderScreen() {
   // Before pickup the map leads to the store; after, to the customer.
   const toStore = !!pickup && (o.status === "accepted" || o.status === "packing" || o.status === "ready");
   const destination = toStore && pickup ? { lat: pickup.lat, lng: pickup.lng } : { lat: a.lat, lng: a.lng };
+  const metres = open && me ? distanceMetres(me, destination) : null;
   const confirmDelivered = (v?: CollectedVia) =>
     Alert.alert(forOther ? `Delivered to ${receiverFirst}?` : "Delivered to the customer?", collect > 0 && v ? `You collected ${formatInr(collect)} by ${v === "cash" ? "cash" : "UPI"}.` : "Only confirm once the customer has the order.", [
       { text: "Not yet", style: "cancel" },
       { text: "Yes, delivered", onPress: () => complete.mutate(v) },
     ]);
   const slot = o.channel === "two_day" && o.slot_start && o.slot_end ? formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end }) : null;
+  const when = slot ? `slot ${slot}` : o.promised_at && open ? `by ${timeIst(o.promised_at)}` : null;
+  const items = o.order_items.reduce((n, i) => n + i.quantity, 0);
+  const navigateCustomer = () => openInMaps(a, a.recipient_name || "Customer");
+
+  const pickupCard = pickup ? (
+    <Card eyebrow={`Pick up from · ${STORE_KIND_LABEL[pickup.kind] ?? "Store"}`}>
+      <Typography variant="heading">{pickup.name}</Typography>
+      <Typography variant="caption" tone="muted">{pickup.address}</Typography>
+      {o.status === "accepted" || o.status === "packing" ? (
+        <Note label={`Head to the ${place}.`}>It is being packed for you. Pick it up as soon as it is ready.</Note>
+      ) : o.status === "ready" ? (
+        <Note label="Ready.">Packed and waiting for you at the {place}.</Note>
+      ) : null}
+      <Button
+        title={toStore ? `Navigate to the ${place}` : "Open in maps"}
+        variant={toStore ? "primary" : "outline"}
+        size={toStore ? "lg" : "md"}
+        fullWidth={toStore}
+        left={<Ionicons name={toStore ? "navigate" : "map-outline"} size={18} color={toStore ? c.onPrimary : c.ink} />}
+        onPress={() => openInMaps(pickup, pickup.name)}
+        style={toStore ? s.cardButton : s.cardButtonSmall}
+      />
+    </Card>
+  ) : null;
 
   return (
-    <Screen padded={false} edges={["top", "bottom"]} keyboard>
-      <View style={styles.header}>
-        {backButton}
-        <Typography variant="heading" accessibilityRole="header">Order #{o.order_number}</Typography>
-        <View style={styles.back} />
-      </View>
-      <ScrollView contentContainerStyle={styles.body} refreshControl={<RefreshControl refreshing={pull.pulling} onRefresh={pull.onRefresh} tintColor={colors.primary} />}>
-        <View style={styles.statusRow}>
-          <View style={styles.badge}><Typography variant="label" weight="semibold" style={{ color: colors.primary }}>{STATUS_LABEL[o.status]}</Typography></View>
-          {slot ? <Typography variant="caption" tone="muted">Slot {slot}</Typography> : o.promised_at ? <Typography variant="caption" tone="muted">Deliver by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</Typography> : null}
-        </View>
-
-        {forOther && open ? (
-          <View style={styles.forOther} accessibilityRole="summary">
-            <Ionicons name="people-outline" size={26} color={colors.textOnAccent} />
-            <View style={{ flex: 1 }}>
-              <Typography variant="label" weight="bold" style={{ color: colors.textOnAccent }}>{o.for_whom === "family" ? "For their family" : "For someone else"}</Typography>
-              <Typography variant="caption" style={{ color: colors.textOnAccent }}>Hand it to {receiver}, not the person who ordered</Typography>
-            </View>
-          </View>
+    <Screen padded={false} edges={[]} keyboard>
+      <TopBar
+        eyebrow={[STATUS_LABEL[o.status], when].filter(Boolean).join(" · ")}
+        title={`Order #${o.order_number}`}
+        onBack={() => goBack()}
+        right={metres !== null ? (
+          <TopBarFigure value={formatDistance(metres)} caption={`about ${estimateMinutes(metres)} min`} label={`${formatDistance(metres)} to the ${toStore ? place : "customer"}, about ${estimateMinutes(metres)} minutes`} />
         ) : null}
-
-        {open ? (
-          <View style={[styles.collect, { backgroundColor: collect > 0 ? colors.accentTint : colors.successTint }]}>
-            <Typography variant="title" style={{ color: collect > 0 ? colors.goldText : colors.success }}>{collect > 0 ? `Collect ${formatInr(collect)}` : "Prepaid"}</Typography>
-            <Typography variant="caption" tone="muted">{collect > 0 ? "Cash, or UPI to RationMart's QR" : "Nothing to collect"}</Typography>
-          </View>
+      />
+      <ScrollView
+        contentContainerStyle={[s.body, { paddingBottom: next ? 24 : insets.bottom + 24 }]}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={pull.pulling} onRefresh={pull.onRefresh} tintColor={c.primaryInk} />}
+      >
+        {forOther && open ? (
+          <Card tone="gold" style={s.banner} accessibilityRole="summary">
+            <Ionicons name="people-outline" size={26} color={c.onGold} />
+            <View style={s.flex}>
+              <Typography variant="heading" tone="onGold" weight="black">{o.for_whom === "family" ? "For their family" : "For someone else"}</Typography>
+              <Typography variant="caption" tone="onGold" weight="semibold">Hand it to {receiver}, not the person who ordered</Typography>
+            </View>
+          </Card>
         ) : null}
 
         {open && cold.data && cold.data.frozen + cold.data.chilled > 0 ? (
-          <View style={[styles.note, { backgroundColor: colors.primaryTint }]}>
-            <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Cold items: insulated bag, deliver first</Typography>
-            <Typography variant="caption" tone="muted">{cold.data.frozen ? "Frozen" : "Chilled"} items in this order. Keep them in the insulated bag and make this stop first.</Typography>
-          </View>
+          <Card tone="mint" style={s.banner}>
+            <Ionicons name="snow-outline" size={24} color={c.mintInk} />
+            <View style={s.flex}>
+              <Typography variant="label" weight="heavy" tone="mint">Cold items: insulated bag, deliver first</Typography>
+              <Typography variant="caption" tone="muted">{cold.data.frozen ? "Frozen" : "Chilled"} items in this order. Keep them in the insulated bag and make this stop first.</Typography>
+            </View>
+          </Card>
         ) : null}
 
-        {o.status === "accepted" || o.status === "packing" ? (
-          <View style={styles.note}>
-            <Typography variant="label" weight="semibold">Head to the {place}</Typography>
-            <Typography variant="caption" tone="muted">This order was assigned to you while it is being packed. Pick it up as soon as it is ready.</Typography>
-          </View>
-        ) : null}
+        {/* Before pickup the store comes first: it is where the rider goes now. */}
+        {toStore ? pickupCard : null}
 
-        {open && assistantOn ? (
-          <RiderAssistant
-            order={o}
-            collect={collect}
-            phone={phone ?? null}
-            actions={{
-              pickedUp: () => advance.mutate("picked_up"),
-              startDelivery: () => advance.mutate("out_for_delivery"),
-              deliver: (v) => complete.mutate(v),
-              call: () => callCustomer(phone),
-              arrived: () =>
-                void sendPositionNow()
-                  .then(() => doorApi.rider.arrived(id))
-                  .then(() => void door.refetch(), failed),
-              navigate: () => (toStore && pickup ? openInMaps(pickup, pickup.name) : openInMaps(a, a.recipient_name || "Customer")),
-            }}
+        <Card eyebrow="Hand to">
+          <View style={s.person}>
+            <View style={s.flex}>
+              <Typography variant="title" numberOfLines={2}>{receiver}</Typography>
+              {/* Masked, as for every customer; Call dials it. After delivery the order (and the number) leaves the app. */}
+              <Typography variant="caption" tone="muted">{forOther ? "Receiver" : "Customer"}{phone ? ` · ${maskPhone(phone)}` : ""}</Typography>
+            </View>
+            <Button
+              title={`Call ${receiverFirst}`}
+              left={<Ionicons name="call" size={18} color={c.onPrimary} />}
+              disabled={!phone}
+              onPress={() => callCustomer(phone)}
+              accessibilityLabel={phone ? `Call ${receiver}` : `No phone number for ${receiver}`}
+            />
+          </View>
+          {forOther && open && orderer ? (
+            <>
+              <Divider />
+              <View style={s.person}>
+                <View style={s.flex}>
+                  <Typography variant="label" weight="bold">Ordered by {orderer}</Typography>
+                  <Typography variant="caption" tone="muted">Call only if {receiverFirst} doesn&apos;t pick up</Typography>
+                </View>
+                <Button title={`Call ${orderer}`} variant="secondary" disabled={!who?.orderer_phone} onPress={() => callOrderer(who?.orderer_phone)} accessibilityLabel={`Call ${orderer}, who ordered, only if ${receiverFirst} doesn't pick up`} />
+              </View>
+            </>
+          ) : forOther && open && contacts.isError ? (
+            <Typography variant="caption" tone="danger">Could not load who ordered. Pull down to try again.</Typography>
+          ) : null}
+        </Card>
+
+        <Card eyebrow="Deliver to">
+          <Typography variant="heading">{[a.line1, a.line2].filter(Boolean).join(", ")}</Typography>
+          <Typography variant="caption" tone="muted">
+            {[a.landmark, a.city, a.pincode].filter(Boolean).join(", ")}{forOther && who?.location_shared ? ` · location shared by ${receiverFirst}` : ""}
+          </Typography>
+          {o.customer_note ? <Note label="Note:">{o.customer_note}</Note> : null}
+          {staffNotes.data?.map((n, i) => <Note key={i} label="From the store:">{n.body}</Note>)}
+          <Button
+            title="Navigate"
+            variant={toStore ? "outline" : "primary"}
+            size="lg"
+            fullWidth
+            left={<Ionicons name="navigate" size={18} color={toStore ? c.ink : c.onPrimary} />}
+            onPress={navigateCustomer}
+            accessibilityLabel={`Navigate to ${[a.line1, a.line2].filter(Boolean).join(", ")}`}
+            style={s.cardButton}
           />
-        ) : null}
+        </Card>
+
+        <Card>
+          <View style={s.payRow}>
+            <View style={s.flex}>
+              <Typography variant="eyebrow">PAYMENT</Typography>
+              {collect > 0 ? (
+                <>
+                  <Typography variant="heading" tone="gold">{o.status === "delivered" ? `Collected ${formatInr(collect)}` : `Collect ${formatInr(collect)}`}</Typography>
+                  <Typography variant="caption" tone="muted">Cash, or UPI to RationMart&apos;s QR</Typography>
+                </>
+              ) : (
+                <Typography variant="label" weight="heavy" style={s.payValue}>Prepaid · nothing to collect</Typography>
+              )}
+            </View>
+            <View style={s.right}>
+              <Typography variant="eyebrow">ITEMS</Typography>
+              <Typography variant="label" weight="heavy" style={s.payValue}>{items} {items === 1 ? "item" : "items"}</Typography>
+            </View>
+          </View>
+          <Divider />
+          {o.order_items.map((i) => (
+            <View key={i.id} style={s.item}>
+              <Typography variant="label" style={s.flex}>{i.name} <Typography variant="caption" tone="muted">· {i.unit_label}</Typography></Typography>
+              <Typography variant="label" weight="heavy">× {i.quantity}</Typography>
+            </View>
+          ))}
+          {o.tip > 0 ? <Typography variant="caption" tone="mint" weight="semibold">Customer added a tip of {formatInr(o.tip)}</Typography> : null}
+        </Card>
 
         {o.status === "out_for_delivery" ? <DoorCard orderId={id} state={door.data} onCall={() => callCustomer(phone)} onChanged={() => void door.refetch()} /> : null}
 
-        {open ? <MapOrFallback destination={destination} /> : null}
-
-        {pickup ? (
-          <View style={styles.card}>
-            <Typography variant="caption" tone="muted">Pick up from · {STORE_KIND_LABEL[pickup.kind] ?? "Store"}</Typography>
-            <Typography variant="heading">{pickup.name}</Typography>
-            <Typography tone="muted">{pickup.address}</Typography>
-            <View style={styles.actions}>
-              <Button title="Open in maps" variant="secondary" left={<Ionicons name="map" size={16} color={colors.primary} />} onPress={() => openInMaps(pickup, pickup.name)} style={{ flex: 1 }} />
-            </View>
-          </View>
-        ) : null}
-
-        {forOther && open ? (
-          <View style={styles.card}>
-            <Typography variant="caption" tone="muted">Hand to</Typography>
-            <View style={styles.person}>
-              <View style={{ flex: 1 }}>
-                <Typography variant="heading">{receiver}</Typography>
-                {/* Masked, as for every customer; Call dials it. Hidden once the order is delivered. */}
-                <Typography variant="caption" tone="muted">Receiver{phone ? ` · ${maskPhone(phone)}` : ""}</Typography>
-              </View>
-              <Button title={`Call ${receiverFirst}`} variant="primary" left={<Ionicons name="call" size={16} color={colors.textOnPrimary} />} disabled={!phone} onPress={() => callCustomer(phone)} accessibilityLabel={phone ? `Call ${receiver}` : `No phone number for ${receiver}`} />
-            </View>
-            {orderer ? (
-              <View style={[styles.person, styles.ordered]}>
-                <View style={{ flex: 1 }}>
-                  <Typography variant="label" weight="semibold">Ordered by {orderer}</Typography>
-                  <Typography variant="caption" tone="muted">Call only if {receiverFirst} doesn&apos;t pick up</Typography>
-                </View>
-                <Button title={`Call ${orderer}`} variant="secondary" size="sm" disabled={!who?.orderer_phone} onPress={() => callOrderer(who?.orderer_phone)} accessibilityLabel={`Call ${orderer}, who ordered, only if ${receiverFirst} doesn't pick up`} />
-              </View>
-            ) : contacts.isError ? <Typography variant="caption" tone="danger">Could not load who ordered. Pull down to try again.</Typography> : null}
-          </View>
-        ) : null}
-
-        <View style={styles.card}>
-          <Typography variant="caption" tone="muted">Deliver to</Typography>
-          {forOther && open ? (
-            <>
-              <Typography variant="heading">{[a.line1, a.line2].filter(Boolean).join(", ")}</Typography>
-              <Typography tone="muted">{[a.landmark, a.city, a.pincode].filter(Boolean).join(", ")}{who?.location_shared ? ` · location shared by ${receiverFirst}` : ""}</Typography>
-            </>
-          ) : (
-            <>
-              <Typography variant="heading">{a.recipient_name || "Customer"}</Typography>
-              <Typography tone="muted">{[a.line1, a.line2, a.landmark, a.city, a.pincode].filter(Boolean).join(", ")}</Typography>
-              {/* The number is shown masked; Call dials it. After delivery the order (and its address) leaves the app. */}
-              {phone ? <Typography variant="caption" tone="muted">Phone {maskPhone(phone)}</Typography> : null}
-            </>
-          )}
-          {o.customer_note ? <View style={styles.note}><Typography variant="caption">Note: {o.customer_note}</Typography></View> : null}
-          {staffNotes.data?.map((n, i) => <View key={i} style={styles.note}><Typography variant="caption">From the store: {n.body}</Typography></View>)}
-          <View style={styles.actions}>
-            <Button title="Navigate" variant="primary" left={<Ionicons name="navigate" size={16} color={colors.textOnPrimary} />} onPress={() => openInMaps(a, a.recipient_name || "Customer")} style={{ flex: 1 }} />
-            {forOther && open ? null : (
-              <Button title="Call" variant="secondary" left={<Ionicons name="call" size={16} color={colors.primary} />} disabled={!phone} onPress={() => callCustomer(phone)} style={{ flex: 1 }} accessibilityLabel={phone ? `Call ${a.recipient_name || "the customer"}` : "No phone number for this customer"} />
-            )}
-          </View>
-        </View>
-
-        <View style={styles.card}>
-          <Typography variant="heading">{o.order_items.length} {o.order_items.length === 1 ? "item" : "items"}</Typography>
-          {o.order_items.map((i) => (
-            <View key={i.id} style={styles.item}><Typography variant="label" style={{ flex: 1 }}>{i.name} <Typography variant="caption" tone="muted">· {i.unit_label}</Typography></Typography><Typography variant="label" weight="bold">× {i.quantity}</Typography></View>
-          ))}
-          <View style={[styles.item, { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.sm }]}>
-            <Typography variant="label" weight="bold" style={{ flex: 1 }}>{collect > 0 ? "Collect cash/UPI" : "Prepaid"}</Typography>
-            <Typography variant="heading" style={{ color: collect > 0 ? colors.goldText : colors.success }}>{collect > 0 ? formatInr(collect) : "✓"}</Typography>
-          </View>
-          {o.tip > 0 ? <Typography variant="caption" tone="success">Customer added a tip of {formatInr(o.tip)}</Typography> : null}
-        </View>
-
         {next === "delivered" && collect > 0 ? (
-          <View style={styles.card}>
-            <Typography variant="title" style={{ color: colors.goldText }}>Collect {formatInr(collect)}</Typography>
-            <Typography variant="caption" tone="muted">How did the customer pay?</Typography>
-            <View style={styles.actions}>
-              {VIA_CHOICES.map((c) => (
-                <Pressable key={c.via} accessibilityRole="radio" accessibilityState={{ checked: via === c.via }} accessibilityLabel={`${c.title}: ${c.hint}`} onPress={() => { setError(null); setVia(c.via); }} style={[styles.choice, via === c.via && styles.choiceOn]}>
-                  <Ionicons name={c.icon} size={32} color={via === c.via ? colors.primary : colors.textMuted} />
-                  <Typography variant="heading">{c.title}</Typography>
-                  <Typography variant="caption" tone="muted" center>{c.hint}</Typography>
+          <Card eyebrow="How did they pay?">
+            <Typography variant="title" tone="gold">Collect {formatInr(collect)}</Typography>
+            <View style={s.choices} accessibilityRole="radiogroup">
+              {VIA_CHOICES.map((v) => (
+                <Pressable key={v.via} accessibilityRole="radio" accessibilityState={{ checked: via === v.via }} accessibilityLabel={`${v.title}: ${v.hint}`} onPress={() => { setError(null); setVia(v.via); }} style={[s.choice, via === v.via && s.choiceOn]}>
+                  <Ionicons name={v.icon} size={32} color={via === v.via ? c.primaryInk : c.muted} />
+                  <Typography variant="heading">{v.title}</Typography>
+                  <Typography variant="caption" tone="muted" center>{v.hint}</Typography>
                 </Pressable>
               ))}
             </View>
-          </View>
+          </Card>
         ) : null}
 
         {next === "delivered" && (codeNeeded || away) ? (
-          <View style={styles.card}>
+          <Card eyebrow={away ? "Away from the pin" : "Delivery code"}>
             {away ? (
               <>
-                <Typography variant="label" weight="semibold">You are away from the customer&apos;s pin</Typography>
+                <Typography variant="label" weight="bold">You are away from the customer&apos;s pin</Typography>
                 <Typography variant="caption" tone="muted">Deliver here only if the customer is with you. Write why; support sees it.</Typography>
                 <TextField label="Why here?" value={awayReason} onChangeText={setAwayReason} placeholder="e.g. Customer met me at the main gate" maxLength={300} />
               </>
@@ -398,60 +410,82 @@ export default function RiderOrderScreen() {
               />
             ) : null}
             {door.data?.code_locked ? <Typography variant="caption" tone="danger">Too many wrong codes. Call support: an admin can let this order go without the code.</Typography> : null}
-          </View>
+          </Card>
         ) : null}
 
-        {error ? <Typography variant="label" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
-        {done && !error ? <Typography variant="label" tone="success" accessibilityLiveRegion="polite">{done}</Typography> : null}
-        {next === "delivered" ? (
-          <Button
-            title={collect > 0 ? (via ? `Delivered · ${formatInr(collect)} by ${via === "cash" ? "cash" : "UPI"}` : "Choose cash or UPI") : forOther ? `Delivered to ${receiverFirst}` : STEP_LABEL.delivered}
-            variant="accent"
-            size="lg"
-            fullWidth
-            disabled={(collect > 0 && !via) || (codeNeeded && code.length !== 4) || (away && !awayReason.trim())}
-            loading={complete.isPending}
-            onPress={() => {
-              setError(null);
-              confirmDelivered(collect > 0 && via ? via : undefined);
+        {open && assistantOn ? (
+          <RiderAssistant
+            order={o}
+            collect={collect}
+            phone={phone ?? null}
+            actions={{
+              pickedUp: () => advance.mutate("picked_up"),
+              startDelivery: () => advance.mutate("out_for_delivery"),
+              deliver: (v) => complete.mutate(v),
+              call: () => callCustomer(phone),
+              arrived: () =>
+                void sendPositionNow()
+                  .then(() => doorApi.rider.arrived(id))
+                  .then(() => void door.refetch(), failed),
+              navigate: () => (toStore && pickup ? openInMaps(pickup, pickup.name) : navigateCustomer()),
             }}
           />
         ) : null}
-        {next === "delivered" && forOther ? <Typography variant="caption" tone="muted" center>{receiverFirst}&apos;s number is hidden once you mark it delivered.</Typography> : null}
-        {next === "delivered" ? null : next ? (
-          <Button
-            title={STEP_LABEL[next]}
-            variant="accent"
-            size="lg"
-            fullWidth
-            loading={advance.isPending}
-            onPress={() => advance.mutate(next)}
-          />
-        ) : null}
-        {RIDER_CAN_DECLINE.includes(o.status) ? <Button title="Decline delivery" variant="ghost" fullWidth loading={decline.isPending} onPress={askDecline} /> : null}
+
+        {open ? <MapOrFallback destination={destination} /> : null}
+
+        {toStore ? null : pickupCard}
+
         {/* No AI needed: a plain button to tell support about a problem once the order is picked up. */}
         {o.status === "picked_up" || o.status === "out_for_delivery" ? <ProblemCard orderId={id} onSent={refresh} /> : null}
         {open ? <RiderHelp orderId={id} /> : null}
+        {RIDER_CAN_DECLINE.includes(o.status) ? <Button title="Decline delivery" variant="ghost" fullWidth loading={decline.isPending} onPress={askDecline} /> : null}
+        {/* Without a step at the bottom, what happened shows here. */}
+        {!next && error ? <Typography variant="label" tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
       </ScrollView>
+
+      {next ? (
+        <BottomBar>
+          {error ? <Typography variant="label" tone="danger" center accessibilityLiveRegion="polite">{error}</Typography> : null}
+          {done && !error ? <Typography variant="label" tone="success" center accessibilityLiveRegion="polite">{done}</Typography> : null}
+          {next === "delivered" ? (
+            <Button
+              title={collect > 0 ? (via ? `Delivered · ${formatInr(collect)} by ${via === "cash" ? "cash" : "UPI"}` : "Choose cash or UPI") : forOther ? `Delivered to ${receiverFirst}` : STEP_LABEL.delivered}
+              size="xl"
+              fullWidth
+              disabled={(collect > 0 && !via) || (codeNeeded && code.length !== 4) || (away && !awayReason.trim())}
+              loading={complete.isPending}
+              left={<Ionicons name="checkmark-circle" size={22} color={c.onPrimary} />}
+              onPress={() => {
+                setError(null);
+                confirmDelivered(collect > 0 && via ? via : undefined);
+              }}
+            />
+          ) : (
+            <Button title={STEP_LABEL[next]} size="xl" fullWidth loading={advance.isPending} onPress={() => advance.mutate(next)} />
+          )}
+          {next === "delivered" && forOther ? <Typography variant="caption" tone="muted" center>{receiverFirst}&apos;s number is hidden once you mark it delivered.</Typography> : null}
+        </BottomBar>
+      ) : null}
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  state: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
-  body: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxxl },
-  statusRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  badge: { backgroundColor: colors.primaryTint, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.xs },
-  note: { backgroundColor: colors.accentTint, borderRadius: radius.sm, padding: spacing.sm, marginTop: spacing.xs },
-  actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
-  item: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xs },
-  collect: { borderRadius: radius.lg, padding: spacing.lg, gap: 2 },
-  forOther: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.accent, borderRadius: radius.lg, padding: spacing.lg },
-  person: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.xs },
-  ordered: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.md, marginTop: spacing.md },
-  choice: { flex: 1, alignItems: "center", gap: spacing.xs, padding: spacing.lg, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
-  choiceOn: { borderColor: colors.primary, backgroundColor: colors.primaryTint },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    state: { flex: 1, alignItems: "center", justifyContent: "center", gap: t.space.md, padding: t.space.xl },
+    body: { padding: t.space.md, gap: t.space.md },
+    flex: { flex: 1, gap: 2 },
+    banner: { flexDirection: "row", alignItems: "center", gap: t.space.md },
+    person: { flexDirection: "row", alignItems: "center", gap: t.space.md, marginTop: t.space.xs },
+    cardButton: { marginTop: t.space.sm, alignSelf: "stretch" },
+    cardButtonSmall: { marginTop: t.space.sm, alignSelf: "flex-start" },
+    payRow: { flexDirection: "row", alignItems: "flex-start", gap: t.space.md },
+    payValue: { marginTop: t.space.xs },
+    right: { alignItems: "flex-end", gap: 2 },
+    item: { flexDirection: "row", alignItems: "center", gap: t.space.sm, paddingVertical: 3 },
+    choices: { flexDirection: "row", gap: t.space.sm, marginTop: t.space.sm },
+    choice: { flex: 1, alignItems: "center", gap: t.space.xs, padding: t.space.lg, borderRadius: t.radius.card, borderWidth: 1.5, borderColor: c.line, backgroundColor: c.card },
+    choiceOn: { borderColor: c.primaryInk, backgroundColor: c.mint },
+  }),
+);

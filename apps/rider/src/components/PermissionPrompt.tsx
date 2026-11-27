@@ -4,8 +4,8 @@ import { Linking, Modal, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
 import { PERMISSION_COPY, usePermissionPrompts } from "@/lib/permissions";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /**
  * The one screen the microphone and notifications go through (lib/permissions.ts), mounted once in the root
@@ -13,6 +13,8 @@ import { PERMISSION_COPY, usePermissionPrompts } from "@/lib/permissions";
  * blocked it, "Open settings" to RATION's own settings page.
  */
 export function PermissionPrompt() {
+  const styles = useStyles();
+  const { colors: c, space } = useTheme();
   const req = usePermissionPrompts((s) => s.queue[0]);
   const insets = useSafeAreaInsets();
   useEffect(() => {
@@ -29,9 +31,9 @@ export function PermissionPrompt() {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={() => req.done("close")} statusBarTranslucent>
       <View style={styles.backdrop}>
-        <View style={[styles.sheet, { paddingBottom: spacing.lg + insets.bottom }]} accessibilityViewIsModal>
+        <View style={[styles.sheet, { paddingBottom: space.lg + insets.bottom }]} accessibilityViewIsModal>
           <View style={styles.icon}>
-            <Ionicons name={copy.icon} size={32} color={colors.primary} />
+            <Ionicons name={copy.icon} size={32} color={c.primaryInk} />
           </View>
           <Typography variant="heading" center accessibilityRole="header">{blocked ? `${copy.name} is off for RationMart Delivery` : copy.title}</Typography>
           <Typography center>{req.why ?? copy.why}</Typography>
@@ -57,8 +59,10 @@ export function PermissionPrompt() {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
-  sheet: { backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, gap: spacing.md, alignItems: "stretch" },
-  icon: { alignSelf: "center", width: 64, height: 64, borderRadius: 32, backgroundColor: colors.primaryTint, alignItems: "center", justifyContent: "center" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: c.overlay },
+    sheet: { backgroundColor: c.page, borderTopLeftRadius: t.radius.sheet, borderTopRightRadius: t.radius.sheet, padding: t.space.lg, gap: t.space.md, alignItems: "stretch" },
+    icon: { alignSelf: "center", width: 64, height: 64, borderRadius: 32, backgroundColor: c.mint, alignItems: "center", justifyContent: "center" },
+  }),
+);

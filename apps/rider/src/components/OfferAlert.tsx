@@ -7,10 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import { Modal, StyleSheet, Vibration, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
 import { riderApi, riderAppApi } from "@/lib/api";
 import { queryKeys } from "@/lib/query";
 import { tapError } from "@/lib/taps";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { formatInr } from "@ration/shared";
 
 /**
@@ -32,6 +32,8 @@ export function OfferAlert({ online }: { online: boolean }) {
 }
 
 function OfferModal({ offer, receivedAt }: { offer: RiderOffer; receivedAt: number }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const deadline = useRef(receivedAt + offer.seconds_left * 1000);
@@ -69,28 +71,35 @@ function OfferModal({ offer, receivedAt }: { offer: RiderOffer; receivedAt: numb
   return (
     <Modal visible animationType="slide" onRequestClose={() => undefined}>
       <View style={styles.wrap} accessibilityViewIsModal>
-        <Ionicons name="notifications" size={48} color={colors.accent} />
+        <Ionicons name="notifications" size={48} color={c.goldOnGreen} />
         <Typography variant="title" tone="onDark" center accessibilityRole="header">New order for you</Typography>
         <Typography variant="display" tone="onDark" center accessibilityLiveRegion="polite" accessibilityLabel={`${left} seconds left to accept`}>
           {over ? "Time is up" : `${left} s`}
         </Typography>
         <View style={styles.card}>
-          <Typography variant="heading">#{offer.order_number}</Typography>
-          <Typography tone="muted">Pick up from {offer.store}</Typography>
-          <Typography variant="label">{offer.items} {offer.items === 1 ? "item" : "items"} · {offer.cash_to_collect > 0 ? `collect ${formatInr(offer.cash_to_collect)}` : "prepaid"}</Typography>
+          <Typography variant="eyebrow">PICK UP FROM</Typography>
+          <Typography variant="heading">{offer.store}</Typography>
+          <View style={styles.row}>
+            <Typography variant="label" tone="muted" style={{ flex: 1 }}>#{offer.order_number} · {offer.items} {offer.items === 1 ? "item" : "items"}</Typography>
+            <Typography variant="label" weight="heavy" tone={offer.cash_to_collect > 0 ? "gold" : "mint"}>{offer.cash_to_collect > 0 ? `Collect ${formatInr(offer.cash_to_collect)}` : "Prepaid"}</Typography>
+          </View>
         </View>
-        {error ? <Typography variant="label" style={{ color: colors.accent }} center accessibilityLiveRegion="polite">{error}</Typography> : null}
+        {error ? <Typography variant="label" tone="goldOnGreen" center accessibilityLiveRegion="polite">{error}</Typography> : null}
         <Button title={over ? "Check if it is still yours" : "Accept order"} variant="accent" size="lg" fullWidth loading={accept.isPending} disabled={decline.isPending}
                 onPress={() => { setError(null); accept.mutate(); }} />
         <Button title="Decline" variant="secondary" fullWidth loading={decline.isPending} disabled={accept.isPending}
                 onPress={() => { setError(null); decline.mutate(); }} />
-        <Typography variant="caption" tone="onDark" center style={{ opacity: 0.8 }}>Not accepted in time, the order goes to the next rider.</Typography>
+        <Typography variant="caption" tone="onPrimaryMuted" center>Not accepted in time, the order goes to the next rider.</Typography>
       </View>
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.primaryDark, padding: spacing.xxl, justifyContent: "center", alignItems: "center", gap: spacing.lg },
-  card: { alignSelf: "stretch", backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    // Deep green, the whole screen: an offer must not be missed. Gold Accept (dark ink) stands out on it.
+    wrap: { flex: 1, backgroundColor: c.primaryDark, padding: t.space.xxl, justifyContent: "center", alignItems: "center", gap: t.space.lg },
+    card: { alignSelf: "stretch", backgroundColor: c.card, borderRadius: t.radius.box, padding: t.space.lg, gap: t.space.xs },
+    row: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+  }),
+);

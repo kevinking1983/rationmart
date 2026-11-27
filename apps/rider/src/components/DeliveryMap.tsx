@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
 import { env } from "@/lib/env";
+import { makeStyles } from "@/lib/theme";
 import { useRider } from "@/stores/rider";
 
 /** Destination plus my own position (from the publishing watcher). */
 export function DeliveryMap({ destination }: { destination: { lat: number; lng: number } }) {
+  const styles = useStyles();
   const camera = useRef<CameraRef>(null);
   const me = useRider((s) => s.position);
   const mapStyle = useMemo(() => mapStyleFor(env.mapsProvider === "ola" ? "ola" : "osm", env.olaMapsApiKey) as string | StyleSpecification, []);
@@ -32,16 +33,18 @@ export function DeliveryMap({ destination }: { destination: { lat: number; lng: 
         {me ? <Marker id="me" lngLat={[me.lng, me.lat]} anchor="center"><View style={styles.me}><Text style={{ fontSize: 16 }}>🛵</Text></View></Marker> : null}
       </MapLibreMap>
       <View style={styles.footer}>
-        <Typography variant="label">{metres !== null ? `${(metres / 1000).toFixed(1)} km · about ${estimateMinutes(metres)} min` : "Waiting for your location…"}</Typography>
+        <Typography variant="label" weight="bold">{metres !== null ? `${(metres / 1000).toFixed(1)} km · about ${estimateMinutes(metres)} min` : "Waiting for your location…"}</Typography>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: "hidden", backgroundColor: colors.surface },
-  map: { height: 240, backgroundColor: colors.primaryTint },
-  footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  pin: { width: 26, height: 26, borderRadius: 13, borderBottomRightRadius: 0, transform: [{ rotate: "45deg" }], backgroundColor: colors.primary, borderWidth: 2, borderColor: colors.surface },
-  me: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accent, borderWidth: 3, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    wrap: { borderRadius: t.radius.box, borderWidth: 1, borderColor: c.line, overflow: "hidden", backgroundColor: c.card },
+    map: { height: 240, backgroundColor: c.mint },
+    footer: { paddingHorizontal: 14, paddingVertical: t.space.md },
+    pin: { width: 26, height: 26, borderRadius: 13, borderBottomRightRadius: 0, transform: [{ rotate: "45deg" }], backgroundColor: c.primary, borderWidth: 2, borderColor: c.card },
+    me: { width: 32, height: 32, borderRadius: 16, backgroundColor: c.gold, borderWidth: 3, borderColor: c.card, alignItems: "center", justifyContent: "center" },
+  }),
+);

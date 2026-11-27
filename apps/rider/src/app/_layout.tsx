@@ -9,9 +9,9 @@ import { UpdateBanners, UpdateRequired, useAppUpdate } from "@/components/AppUpd
 import { NetworkBar } from "@/components/NetworkBar";
 import { OfferAlert } from "@/components/OfferAlert";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
-import { colors } from "@/constants/theme";
 import { registerForPush, useNotificationTaps } from "@/lib/push";
 import { queryClient } from "@/lib/query";
+import { useTheme } from "@/lib/theme";
 import { isRider, useAuth } from "@/stores/auth";
 import { useRider } from "@/stores/rider";
 
@@ -20,6 +20,7 @@ import "@/lib/location";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const { colors: c } = useTheme();
   const status = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id);
@@ -54,7 +55,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         {/* Dark icons on the light screens; the dark-headed screens switch to light while focused (useLightStatusBar). */}
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.sunken } }}>
           <Stack.Protected guard={rider}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="order/[id]" />

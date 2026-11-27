@@ -5,11 +5,11 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { Card, Typography } from "@/components/ui";
 import { opsApi } from "@/lib/api";
 import { useOpsLang } from "@/lib/assistant";
 import { hasVoiceFor, speak } from "@/lib/speech";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { formatInr } from "@ration/shared";
 
 /**
@@ -17,6 +17,7 @@ import { formatInr } from "@ration/shared";
  * Read aloud in fixed sentences in the rider's language when the phone can speak (a new app build).
  */
 export function TodayCard({ refreshKey }: { refreshKey: number }) {
+  const styles = useStyles();
   const { lang, load } = useOpsLang();
   useEffect(() => void load(), [load]);
   const stop = useQuery({ queryKey: ["rider-next-stop", refreshKey], queryFn: () => opsApi.rider.nextStop(), refetchInterval: 30_000 });
@@ -37,11 +38,11 @@ export function TodayCard({ refreshKey }: { refreshKey: number }) {
   const cashText = c ? p.cash({ cash: spokenRupees(c.collected_cash), upi: spokenRupees(c.collected_upi), toCollect: spokenRupees(c.to_collect), inHand: spokenRupees(c.cash_in_hand) }) : null;
   if (stop.isError && cash.isError) return null;
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <Pressable style={styles.row} onPress={() => s && router.push(`/order/${s.order_id}`)} accessibilityRole="button" accessibilityLabel={stopText}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Typography variant="caption" tone="muted">Next stop</Typography>
-          <Typography variant="label" weight="semibold">{s ? `#${s.order_number}${s.area ? ` · ${s.area}` : ""}` : "No orders right now"}</Typography>
+          <Typography variant="eyebrow">NEXT STOP</Typography>
+          <Typography variant="heading">{s ? `#${s.order_number}${s.area ? ` · ${s.area}` : ""}` : "No orders right now"}</Typography>
           {s ? <Typography variant="caption" tone="muted">{s.items} items · {s.cash_to_collect > 0 ? `collect ${formatInr(s.cash_to_collect)}` : "prepaid"}{s.note ? ` · note: ${s.note}` : ""}</Typography> : null}
         </View>
         {voice ? <SpeakButton text={stopText} locale={locale} /> : null}
@@ -56,21 +57,25 @@ export function TodayCard({ refreshKey }: { refreshKey: number }) {
           {voice && cashText ? <SpeakButton text={cashText} locale={locale} /> : null}
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 function SpeakButton({ text, locale }: { text: string; locale: string }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   return (
     <Pressable onPress={() => void speak(text, locale)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Read aloud" style={styles.speak}>
-      <Ionicons name="volume-high" size={22} color={colors.primary} />
+      <Ionicons name="volume-high" size={22} color={c.primaryInk} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: spacing.sm, marginTop: spacing.md },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  divider: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.sm },
-  speak: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { gap: t.space.sm },
+    row: { flexDirection: "row", alignItems: "center", gap: t.space.sm, minHeight: t.touch },
+    divider: { borderTopWidth: 1, borderTopColor: c.lineSoft, paddingTop: t.space.sm },
+    speak: { width: t.touch + 4, height: t.touch + 4, borderRadius: t.radius.pill, backgroundColor: c.mint, alignItems: "center", justifyContent: "center" },
+  }),
+);

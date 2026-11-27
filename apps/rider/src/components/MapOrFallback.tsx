@@ -1,9 +1,7 @@
 import { distanceMetres, estimateMinutes } from "@ration/api";
 import type { ComponentType } from "react";
-import { StyleSheet, View } from "react-native";
 
-import { Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { Card, Typography } from "@/components/ui";
 import { useRider } from "@/stores/rider";
 
 interface Props {
@@ -30,15 +28,13 @@ function Fallback({ destination }: Props) {
   const me = useRider((s) => s.position);
   const metres = me ? distanceMetres(me, destination) : null;
   return (
-    <View style={styles.card}>
+    <Card>
       <Typography variant="heading">{metres !== null ? `${(metres / 1000).toFixed(1)} km · about ${estimateMinutes(metres)} min` : "Waiting for your location…"}</Typography>
       <Typography variant="caption" tone="muted">Use Navigate to open directions. The in-app map needs a development build.</Typography>
-    </View>
+    </Card>
   );
 }
 
 export function MapOrFallback(props: Props) {
   return NativeMap ? <NativeMap {...props} /> : <Fallback {...props} />;
 }
-
-const styles = StyleSheet.create({ card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.xs } });

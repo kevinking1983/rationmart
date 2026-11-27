@@ -3,11 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { Button, Card, Typography } from "@/components/ui";
 import { doorApi } from "@/lib/api";
 import { currentPosition } from "@/lib/location";
 import { openUrl } from "@/lib/maps";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /** A tel: link: Indian mobiles get +91, short numbers (112) stay as they are. */
 const telOf = (digits: string) => `tel:${digits.length === 12 && digits.startsWith("91") ? `+${digits}` : digits}`;
@@ -19,6 +19,8 @@ const telOf = (digits: string) => `tel:${digits.length === 12 && digits.startsWi
  * the call never waits for the network.
  */
 export function RiderHelp({ orderId }: { orderId?: string | null }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const help = useQuery({ queryKey: ["rider-help", orderId ?? "current"], queryFn: () => doorApi.rider.help(orderId ?? null), staleTime: 5 * 60_000 });
   const [sent, setSent] = useState<"sending" | "sent" | "failed" | null>(null);
   const [hint, setHint] = useState(false);
@@ -42,14 +44,13 @@ export function RiderHelp({ orderId }: { orderId?: string | null }) {
   };
 
   return (
-    <View style={styles.card}>
-      <Typography variant="heading">Need help?</Typography>
+    <Card eyebrow="Need help?" style={styles.card}>
       <View style={styles.row}>
         <Button
           title="Call store"
           size="sm"
           variant="secondary"
-          left={<Ionicons name="storefront-outline" size={16} color={colors.primary} />}
+          left={<Ionicons name="storefront-outline" size={16} color={c.primaryInk} />}
           disabled={!h?.store_phone}
           onPress={() => h?.store_phone && openUrl(telOf(h.store_phone))}
           accessibilityLabel={h?.store_phone ? `Call ${h.store_name ?? "the store"}` : "No store number for this order"}
@@ -59,7 +60,7 @@ export function RiderHelp({ orderId }: { orderId?: string | null }) {
           title="Call support"
           size="sm"
           variant="secondary"
-          left={<Ionicons name="headset-outline" size={16} color={colors.primary} />}
+          left={<Ionicons name="headset-outline" size={16} color={c.primaryInk} />}
           disabled={!h?.support_phone}
           onPress={() => h?.support_phone && openUrl(telOf(h.support_phone))}
           style={{ flex: 1 }}
@@ -69,7 +70,7 @@ export function RiderHelp({ orderId }: { orderId?: string | null }) {
         title="Emergency: hold to call"
         variant="danger"
         fullWidth
-        left={<Ionicons name="warning" size={18} color={colors.surface} />}
+        left={<Ionicons name="warning" size={18} color={c.onPrimary} />}
         haptic={false}
         onPress={() => setHint(true)}
         onLongPress={emergency}
@@ -80,11 +81,13 @@ export function RiderHelp({ orderId }: { orderId?: string | null }) {
       {sent === "sending" ? <Typography variant="caption" tone="muted">Alerting RationMart…</Typography> : null}
       {sent === "sent" ? <Typography variant="caption" tone="success">RationMart&apos;s admins have your alert and location.</Typography> : null}
       {sent === "failed" ? <Typography variant="caption" tone="danger">The alert did not go through (no internet?). Call support when you can.</Typography> : null}
-    </View>
+    </Card>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.sm },
-  row: { flexDirection: "row", gap: spacing.sm },
-});
+const useStyles = makeStyles((_c, t) =>
+  StyleSheet.create({
+    card: { gap: t.space.sm },
+    row: { flexDirection: "row", gap: t.space.sm },
+  }),
+);

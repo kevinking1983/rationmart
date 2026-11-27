@@ -6,13 +6,13 @@ import { useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 
 import { LoadError } from "@/components/LoadError";
-import { Button, Screen, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { Button, Card, Screen, TopBar, TopBarFigure, Typography } from "@/components/ui";
 import { riderApi, riderAppApi } from "@/lib/api";
 import { STORE_KIND_LABEL } from "@/lib/orders";
 import { usePullRefresh } from "@/lib/pull";
 import { queryKeys } from "@/lib/query";
 import { tapError } from "@/lib/taps";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { useRider } from "@/stores/rider";
 import { formatInr } from "@ration/shared";
 
@@ -22,6 +22,8 @@ import { formatInr } from "@ration/shared";
  * drop's pincode, the items and the cash. Taking one needs the rider online and near its store.
  */
 export default function PoolScreen() {
+  const s = useStyles();
+  const { colors: c } = useTheme();
   const qc = useQueryClient();
   const online = useRider((s) => s.online);
   const pool = useQuery({ queryKey: queryKeys.pool, queryFn: riderAppApi.rider.pool, refetchInterval: 15_000 });
@@ -43,34 +45,38 @@ export default function PoolScreen() {
   });
   const p = pool.data;
   const radius = formatDistance(p?.radius_m ?? 2000);
+  const waiting = p?.orders.length ?? 0;
+  // Why the list is what it is: offline, the distance, or no position yet.
+  const why = !online ? "Go online on the Deliveries tab to accept orders."
+    : p && !p.shop_rider ? (p.has_position ? `Orders from stores within ${radius} of you.` : "Your position is not coming through: orders near you show once it does.")
+    : null;
   return (
-    <Screen padded={false}>
-      <Typography variant="title" style={styles.title} accessibilityRole="header">Available for pickup</Typography>
-      {!online ? <Typography variant="caption" tone="muted" style={styles.hint}>Go online on the Deliveries tab to accept orders.</Typography> : null}
-      {p && !p.shop_rider ? (
-        <Typography variant="caption" tone="muted" style={styles.hint}>
-          {p.has_position ? `Orders from stores within ${radius} of you.` : "Your position is not coming through: orders near you show once it does."}
-        </Typography>
-      ) : null}
-      {error ? <Typography variant="label" tone="danger" style={styles.hint} accessibilityLiveRegion="polite">{error}</Typography> : null}
+    <Screen padded={false} edges={[]}>
+      <TopBar
+        eyebrow="Ready orders nobody has yet"
+        title="Available for pickup"
+        sub={why}
+        right={p ? <TopBarFigure value={String(waiting)} caption={waiting === 1 ? "order waiting" : "orders waiting"} /> : null}
+      />
+      {error ? <Card tone="danger" style={s.error} accessibilityLiveRegion="polite"><Typography variant="label" weight="bold" tone="danger">{error}</Typography></Card> : null}
       {pool.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} size="large" style={s.loading} accessibilityLabel="Loading" />
       ) : pool.isError && !p ? (
         <LoadError what="the orders waiting for pickup" onRetry={pull.onRefresh} />
       ) : (
         <FlatList
           data={p?.orders ?? []}
           keyExtractor={(o) => o.id}
-          contentContainerStyle={styles.list}
-          ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-          refreshControl={<RefreshControl refreshing={pull.pulling} onRefresh={pull.onRefresh} tintColor={colors.primary} />}
+          contentContainerStyle={s.list}
+          ItemSeparatorComponent={() => <View style={s.gap} />}
+          refreshControl={<RefreshControl refreshing={pull.pulling} onRefresh={pull.onRefresh} tintColor={c.primaryInk} />}
           renderItem={({ item }) => (
             <PoolTile
               order={item}
               action={
                 <Button
                   title="Accept delivery"
-                  variant="accent"
+                  size="lg"
                   fullWidth
                   disabled={!online || claim.isPending}
                   loading={claim.isPending && claim.variables === item.id}
@@ -80,10 +86,15 @@ export default function PoolScreen() {
               }
             />
           )}
-          ListEmptyComponent={<Typography tone="muted" center style={{ marginTop: spacing.xxl }}>Nothing waiting near you right now. Pull down to check again.</Typography>}
+          ListEmptyComponent={
+            <Card style={s.empty}>
+              <Ionicons name="layers-outline" size={32} color={c.muted} />
+              <Typography tone="muted" center>Nothing waiting near you right now. Pull down to check again.</Typography>
+            </Card>
+          }
           ListFooterComponent={
             p && p.farther > 0 ? (
-              <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>
+              <Typography variant="caption" tone="muted" center style={s.footer}>
                 {p.farther} more {p.farther === 1 ? "order is" : "orders are"} waiting at stores farther than {radius}.
               </Typography>
             ) : undefined
@@ -95,37 +106,46 @@ export default function PoolScreen() {
 }
 
 function PoolTile({ order, action }: { order: PoolOrder; action: React.ReactNode }) {
+  const s = useStyles();
+  const { colors: c } = useTheme();
   const when = order.channel === "two_day" && order.slot_start && order.slot_end ? formatSlot({ slot_start: order.slot_start, slot_end: order.slot_end })
     : order.promised_at ? `by ${new Date(order.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}` : null;
   const money = order.cash_to_collect > 0 ? `Collect ${formatInr(order.cash_to_collect)}` : "Prepaid";
   return (
-    <View style={styles.tile} accessible accessibilityLabel={`Order ${order.order_number} at ${order.store.name}, ${formatDistance(order.store_m)} from you. ${money}. ${order.items} items.`}>
-      <View style={styles.row}>
-        <Typography variant="label" weight="bold">#{order.order_number}</Typography>
-        <Typography variant="label" weight="bold" tone={order.cash_to_collect > 0 ? "accent" : "success"} style={{ marginLeft: "auto" }}>{money}</Typography>
+    <Card style={s.tile}>
+      <View accessible accessibilityLabel={`Order ${order.order_number} at ${order.store.name}, ${formatDistance(order.store_m)} from you. ${money}. ${order.items} items.`} style={s.tileBody}>
+        <View style={s.row}>
+          <Typography variant="eyebrow" style={s.flex}>{`Pick up from · ${STORE_KIND_LABEL[order.store.kind] ?? "Store"}`.toUpperCase()}</Typography>
+          {order.store_m != null ? <Typography variant="label" weight="black">{formatDistance(order.store_m)}</Typography> : null}
+        </View>
+        <Typography variant="heading" numberOfLines={1}>{order.store.name}</Typography>
+        <View style={s.row}>
+          <Ionicons name="location-outline" size={18} color={c.muted} />
+          <Typography variant="label" tone="muted" style={s.flex}>
+            Drop {order.drop_m != null ? `${formatDistance(order.drop_m)} from the store` : ""}{order.pincode ? ` · ${order.pincode}` : ""}{when ? ` · ${when}` : ""}
+          </Typography>
+        </View>
+        <View style={s.row}>
+          <Typography variant="label" weight="bold" style={s.flex}>#{order.order_number} · {order.items} {order.items === 1 ? "item" : "items"}{order.tip > 0 ? ` · tip ${formatInr(order.tip)}` : ""}</Typography>
+          <Typography variant="label" weight="heavy" tone={order.cash_to_collect > 0 ? "gold" : "mint"}>{money}</Typography>
+        </View>
       </View>
-      <View style={styles.row}>
-        <Ionicons name="storefront-outline" size={16} color={colors.textMuted} />
-        <Typography variant="caption" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
-          {STORE_KIND_LABEL[order.store.kind] ?? "Store"}: {order.store.name}{order.store_m != null ? ` · ${formatDistance(order.store_m)} from you` : ""}
-        </Typography>
-      </View>
-      <View style={styles.row}>
-        <Ionicons name="location-outline" size={16} color={colors.textMuted} />
-        <Typography variant="caption" tone="muted" style={{ flex: 1 }}>
-          Drop {order.drop_m != null ? `${formatDistance(order.drop_m)} from the store` : ""}{order.pincode ? ` · ${order.pincode}` : ""} · {order.items} {order.items === 1 ? "item" : "items"}
-          {order.tip > 0 ? ` · tip ${formatInr(order.tip)}` : ""}{when ? ` · ${when}` : ""}
-        </Typography>
-      </View>
-      <View style={{ marginTop: spacing.sm }}>{action}</View>
-    </View>
+      {action}
+    </Card>
   );
 }
 
-const styles = StyleSheet.create({
-  title: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  hint: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
-  list: { padding: spacing.lg, paddingBottom: 100 },
-  tile: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, gap: 4 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-});
+const useStyles = makeStyles((_c, t) =>
+  StyleSheet.create({
+    error: { margin: t.space.md, marginBottom: 0 },
+    loading: { marginTop: t.space.xxl },
+    list: { padding: t.space.md, paddingBottom: 100, flexGrow: 1 },
+    gap: { height: t.space.md },
+    empty: { alignItems: "center", gap: t.space.sm, padding: t.space.xl },
+    footer: { marginTop: t.space.lg },
+    tile: { gap: t.space.sm },
+    tileBody: { gap: t.space.xs },
+    row: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
+    flex: { flex: 1 },
+  }),
+);
