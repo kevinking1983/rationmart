@@ -13,6 +13,8 @@ import { OrderWaitSettingsCard } from "@/components/order-wait";
 import { OwnerSettingsCard } from "@/components/owner-settings";
 import { PricingSettingsCard } from "@/components/prices";
 import { SettingChanges } from "@/components/setting-changes";
+// details build (0109): the shelf life by kind.
+import { ShelfLifeSettingsCard } from "@/components/shelf-life";
 import { StoreOpsSettingsCard } from "@/components/store-ops";
 import { Card, Spinner } from "@/components/ui";
 import { ExtensionSettingsCards } from "@/extension";
@@ -77,6 +79,7 @@ export default function SettingsPage() {
       <StoreOpsSettingsCard />
       <PricingSettingsCard />
       <CatalogSettingsCard />
+      <ShelfLifeSettingsCard />
       <ConsoleControlsCards />
       <AppDownloadSettingsCard />
       {owner.data ? <OwnerSettingsCard /> : null}

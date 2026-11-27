@@ -12,7 +12,7 @@ import { PhotoCarousel } from "@/components/catalog/PhotoCarousel";
 import { SimilarItems } from "@/components/catalog/SimilarItems";
 import { Stars } from "@/components/catalog/Stars";
 import { ProductDetailsBlock, SizeRows } from "@/components/catalog/Sizes";
-import { hasSizes, productUrl, shareText, storeIdOf } from "@ration/api";
+import { hasSizes, productUrl, shareText, storeIdOf, unitPriceText } from "@ration/api";
 import { discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
@@ -94,9 +94,11 @@ export default function ProductScreen() {
               <View style={{ flex: 1, gap: 2 }}>
                 <View style={styles.price}>
                   <Typography variant="title">{formatInr(p.price)}</Typography>
-                  {discountPercent(p) > 0 ? <Typography tone="muted" style={styles.mrp}>MRP {formatInr(p.mrp)}</Typography> : null}
                 </View>
-                {discountPercent(p) > 0 ? <Typography variant="label" weight="bold" tone="success">{discountPercent(p)}% OFF · inclusive of all taxes</Typography> : <Typography variant="caption" tone="muted">Inclusive of all taxes</Typography>}
+                {discountPercent(p) > 0 ? <Typography variant="label" weight="bold" tone="success">{discountPercent(p)}% OFF</Typography> : null}
+                {/* What the law asks for on the page (0109): MRP inclusive of all taxes, and the unit sale price. */}
+                <Typography variant="caption" tone="muted">MRP <Typography variant="caption" tone="muted" style={discountPercent(p) > 0 ? styles.mrp : undefined}>{formatInr(p.mrp)}</Typography> (inclusive of all taxes)</Typography>
+                {unitPriceText(p.price, p.unit_label) ? <Typography variant="caption" tone="muted">{unitPriceText(p.price, p.unit_label)}</Typography> : null}
               </View>
               {hasSizes(p) ? null : <AddButton product={p} />}
             </View>

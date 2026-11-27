@@ -344,7 +344,7 @@ begin
     raise exception 'an ungrouped product should sell as before';
   end if;
   if (select string_agg(product_id || ':' || quantity, ',') from public.order_stock_out(v_o)) <> v_milk || ':2' then raise exception 'order_stock_out for ungrouped'; end if;
-  if (public.product_details(v_store, v_milk)->>'kind') is distinct from (case when (select brand_id from public.products where id = v_milk) is null then null else 'packed' end) then
+  if (public.product_details(v_store, v_milk)->>'kind') is distinct from (case when (select brand_id from public.products where id = v_milk) is null then 'loose' else 'packed' end) then
     raise exception 'product details kind for a packed product: %', public.product_details(v_store, v_milk);
   end if;
   raise notice 'ungrouped products OK';

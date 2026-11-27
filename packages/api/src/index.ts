@@ -50,6 +50,7 @@ export * as Intents from "./assistantIntents";
 export type { AssistCard, AssistChange, AssistData, AssistEffects, AssistLink, AssistRoute, CardProduct, PayChoice, Resolution, TicketDraft } from "./assistantIntents";
 export * from "./usp";
 export * from "./defaultLists";
+export * from "./productDetails";
 export * from "./launch";
 /** The packer's and the rider's assistants: picking list, voice commands, next stop, cash today (ops.ts, opsPhrases.ts, opsRules.ts). */
 export * from "./ops";

@@ -224,19 +224,25 @@ export interface ProductRow {
   customer_care?: string | null;
 }
 
+/** A brand's own details (0109): each of its products shows them unless the product has its own. */
+export type BrandLegal = { manufacturer?: string | null; manufacturer_address?: string | null; country_of_origin?: string | null; customer_care?: string | null };
+
 /**
  * A packed item (branded or supplier-packed, not loose) and the legal details it still lacks
- * (manufacturer or packer, address, country of origin, customer care). A warning, not a block.
+ * (manufacturer or packer, address, country of origin, customer care), counting what it takes from
+ * its brand (a product's own maker comes with its own address). A warning in the list; the database's
+ * check (0109, with best before) is what parks a product.
  */
-export const missingLegalDetails = (p: Pick<ProductRow, "brand_id" | "packed_by" | "is_basin" | "manufacturer" | "manufacturer_address" | "country_of_origin" | "customer_care">): string[] => {
+export const missingLegalDetails = (p: Pick<ProductRow, "brand_id" | "packed_by" | "is_basin" | "manufacturer" | "manufacturer_address" | "country_of_origin" | "customer_care">, brand?: BrandLegal | null): string[] => {
   const packed = !p.is_basin && (p.packed_by ? p.packed_by !== "we_pack" : !!p.brand_id);
   if (!packed) return [];
+  const own = !!p.manufacturer?.trim();
   return (
     [
-      ["manufacturer or packer", p.manufacturer],
-      ["address", p.manufacturer_address],
-      ["country of origin", p.country_of_origin],
-      ["customer care", p.customer_care],
+      ["manufacturer or packer", own ? p.manufacturer : brand?.manufacturer],
+      ["address", own ? p.manufacturer_address : brand?.manufacturer_address],
+      ["country of origin", p.country_of_origin?.trim() ? p.country_of_origin : brand?.country_of_origin],
+      ["customer care", p.customer_care?.trim() ? p.customer_care : brand?.customer_care],
     ] as [string, string | null | undefined][]
   )
     .filter(([, v]) => !v?.trim())

@@ -1,6 +1,6 @@
 "use client";
 
-import { buildCategoryTree, categoryPath, hasSizes, productUrl, shareText, storeIdOf } from "@ration/api";
+import { buildCategoryTree, categoryPath, hasSizes, productUrl, shareText, storeIdOf, unitPriceText } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -93,9 +93,11 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
         <div className="mt-1 flex flex-wrap items-center gap-3"><Stars product={p} large /><ShareButton name={p.name} unit={p.unit_label} price={p.price} slug={p.slug} /></div>
         <div className="mt-4 flex items-end gap-3">
           <span className="text-3xl font-bold">{formatInr(p.price)}</span>
-          {off > 0 ? <><span className="text-muted line-through">MRP {formatInr(p.mrp)}</span><span className="font-bold text-success">{off}% OFF</span></> : null}
+          {off > 0 ? <span className="font-bold text-success">{off}% OFF</span> : null}
         </div>
-        <p className="text-xs text-muted">Inclusive of all taxes</p>
+        {/* What the law asks for on the page (0109): MRP inclusive of all taxes, and the unit sale price. */}
+        <p className="text-sm text-muted">MRP <span className={off > 0 ? "line-through" : undefined}>{formatInr(p.mrp)}</span> (inclusive of all taxes)</p>
+        {unitPriceText(p.price, p.unit_label) ? <p className="text-xs text-muted">{unitPriceText(p.price, p.unit_label)}</p> : null}
         {isOutOfStock(p) ? <p className="mt-3 text-sm font-semibold text-danger">Out of stock at this store right now.</p> : null}
         {isOutOfStock(p) ? <NotifyMe storeId={storeId} productId={p.id} /> : null}
         {hasSizes(p) ? (

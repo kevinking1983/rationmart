@@ -74,16 +74,22 @@ export interface ProductGroup {
   default_product_id: string | null;
 }
 
-/** The "Product details" block (point 79): what the pack says, or for a loose item, how it is packed. */
+/** The "Product details" block (point 79; 0109): what the law asks the page to show. */
 export interface ProductDetails {
-  /** packed: branded or supplier-packed; loose: weighed and packed for the order by RATION; null: nothing to show. */
+  /** packed: branded or supplier-packed; loose: a loose or unbranded item packed by RationMart; null: nothing to show. */
   kind: "packed" | "loose" | null;
   packed_by: "brand" | "supplier" | "we_pack" | null;
+  /** "Manufacturer", "Packer", "Importer", "Marketer", "Manufacturer or packer"; "Packed by" for a loose item (0109). */
+  maker_label?: string | null;
+  /** The maker (the product's own, else its brand's); "RationMart" for a loose item. */
   manufacturer: string | null;
+  /** The maker's address; a loose item: the store's address (the registered office before a location is set). */
   manufacturer_address: string | null;
   country_of_origin: string | null;
   net_quantity: string;
+  /** From the pack, else the shelf life ("6 months from packing"). */
   best_before: string | null;
+  shelf_life_days?: number | null;
   customer_care: string | null;
   /** A loose item: the best-before date of the basin's batch sold first, when it has one. */
   basin_best_before: string | null;
@@ -94,18 +100,62 @@ export interface ProductDetails {
 export const looseDetailsLine = (d: Pick<ProductDetails, "store_fssai">): string =>
   `Packed fresh for your order from our loose stock · Net quantity as ordered${d.store_fssai ? ` · FSSAI ${d.store_fssai}` : ""}`;
 
-/** What a product page lists in its details block, in order (empty values left out). */
-export const productDetailRows = (d: ProductDetails): [string, string][] =>
+/**
+ * What a product page lists in its details block, in order (empty values left out): the maker with
+ * its label (a loose item: "Packed by RationMart"), address, country of origin, net quantity, best
+ * before and customer care. A loose item's basin date, when given, is its best before.
+ */
+export const productDetailRows = (d: ProductDetails, basinBestBefore?: string | null): [string, string][] =>
   (
     [
-      [d.packed_by === "supplier" ? "Packer" : "Manufacturer or packer", d.manufacturer],
+      [d.maker_label ?? (d.packed_by === "supplier" ? "Packer" : "Manufacturer or packer"), d.manufacturer],
       ["Address", d.manufacturer_address],
       ["Country of origin", d.country_of_origin],
       ["Net quantity", d.net_quantity],
-      ["Best before", d.best_before],
+      ["Best before", (d.kind === "loose" && basinBestBefore) || d.best_before],
       ["Customer care", d.customer_care],
-    ] as [string, string | null][]
+    ] as [string, string | null | undefined][]
   ).filter((r): r is [string, string] => !!r[1]);
+
+/** Base amount of a size label (as the database's size_parse, 0072): grams, millilitres or pieces. */
+export const sizeAmount = (label: string): { amount: number; unit: "g" | "ml" | "piece" } | null => {
+  let v = label.toLowerCase().trim().replace(/\s+/g, " ");
+  const times = /^(\d+) ?x ?(\d+(?:\.\d+)?) ?(kg|kgs|g|gm|gms|grams?|l|ltr|litres?|liters?|ml)$/.exec(v);
+  if (times) v = `${Number(times[1]) * Number(times[2])} ${times[3]}`;
+  const m = /^(\d+(?:\.\d+)?) ?(kg|kgs|kilos?|g|gm|gms|grams?|l|ltr|litres?|liters?|ml)$/.exec(v);
+  if (m) {
+    const n = Number(m[1]);
+    if (/^(kg|kgs|kilos?)$/.test(m[2])) return { amount: Math.round(n * 1000), unit: "g" };
+    if (/^(l|ltr|litres?|liters?)$/.test(m[2])) return { amount: Math.round(n * 1000), unit: "ml" };
+    return { amount: Math.round(n), unit: m[2] === "ml" ? "ml" : "g" };
+  }
+  const pieces = /^(\d+) ?(pc|pcs|piece|pieces|nos|no)$/.exec(v) ?? /^pack of (\d+)$/.exec(v);
+  if (pieces) return { amount: Number(pieces[1]), unit: "piece" };
+  const dozen = /^(\d+)? ?dozens?$/.exec(v);
+  if (dozen) return { amount: (dozen[1] ? Number(dozen[1]) : 1) * 12, unit: "piece" };
+  return null;
+};
+
+/**
+ * The unit sale price (Legal Metrology, from memory: the prime review confirms): the price per kg
+ * or per litre for a weight or volume, per piece for a pack of several. Null when the size is not a
+ * measure (a set, a bunch) or is a single piece. Paise, rounded.
+ */
+export const unitPrice = (price: number, unitLabel: string): { paise: number; per: "kg" | "litre" | "piece" } | null => {
+  const s = sizeAmount(unitLabel);
+  if (!s || s.amount <= 0 || !(price > 0)) return null;
+  if (s.unit === "piece") return s.amount > 1 ? { paise: Math.round(price / s.amount), per: "piece" } : null;
+  return { paise: Math.round((price * 1000) / s.amount), per: s.unit === "g" ? "kg" : "litre" };
+};
+
+/** "₹240 per kg", "₹62.50 per litre", "₹5 per piece"; null when there is none (see unitPrice). */
+export const unitPriceText = (price: number, unitLabel: string): string | null => {
+  const u = unitPrice(price, unitLabel);
+  if (!u) return null;
+  const rupees = u.paise / 100;
+  const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(rupees) ? 0 : 2, maximumFractionDigits: Number.isInteger(rupees) ? 0 : 2 }).format(rupees);
+  return `${money} per ${u.per}`;
+};
 
 /** A card with several sizes: "Add" opens the size picker. */
 export const hasSizes = (p: Pick<Product, "sizes">): boolean => (p.sizes?.length ?? 0) > 1;

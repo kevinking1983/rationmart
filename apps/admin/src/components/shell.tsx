@@ -36,6 +36,7 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/stock/batches", "Batches and expiry"],
       ["/stock/checks", "Stock checks"],
       ["/products", "Products"],
+      ["/products/review", "To review"],
       ["/products/sizes", "Sizes"],
       ["/products/leeway", "Loose stock leeway"],
       ["/products/links", "Product links"],
