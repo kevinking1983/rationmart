@@ -112,8 +112,8 @@ const ready = (over = {}) => {
     [/table_name ~ 'banned'/, "banned_words|word"],
     [/column_name ~ 'allow'/, ""],
     [/join public."banned_words" b/, ""],
-    [/table_name ~ 'wallet.\*setting'/, "wallet_settings|enabled"],
-    [/bool_or\("enabled"\)/, "f"],
+    [/table_name ~ 'wallet.\*setting'/, "wallet_settings|is_on"],
+    [/bool_or\("is_on"\)/, "f"],
     [/phone ~ '\^915/, "0"],
     [/table_name ~ 'reviewer'/, "reviewer_logins|enabled"],
     [/from public."reviewer_logins"/, "2"],
@@ -176,7 +176,7 @@ test("each problem is a ✗ with what to fix; parts not built yet are 'not avail
       "/account/delete": { status: 404, headers: {}, text: "" },
     },
     sql: [
-      [/bool_or\("enabled"\)/, "t"],
+      [/bool_or\("is_on"\)/, "t"],
       [/table_name ~ 'banned'/, ""],
       [/table_name ~ 'reviewer'/, ""],
       [/table_name = 'stores' and data_type = 'boolean' and column_name ~ 'demo'/, ""],
@@ -222,4 +222,14 @@ test("production not running: the website lines still run, the database lines sa
   assert.match(r.find((x) => x.label === "Last night's backup made").detail, /hours old/);
   assert.equal(newestBackup(old.ctx.backups, "ration-prod").name, "ration-prod-2026-11-25T22-00-00");
   assert.equal(newestBackup(path.join(old.ctx.root, "none"), "ration-prod"), null);
+});
+
+test("the Wallet switch lookup finds the real switch: wallet_settings.is_on (0114), not wallet_credit_settings", () => {
+  const dir = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "..", "supabase", "migrations");
+  const sql = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+  const m = /create table public\.(wallet\w*setting\w*) \(([\s\S]*?)\n\);/.exec(sql.replace(/create table public\.wallet_credit_settings/g, "create table public.x_credit"));
+  assert.ok(m, "a wallet settings table");
+  assert.equal(m[1], "wallet_settings");
+  assert.ok(new RegExp("wallet.*setting").test(m[1]));
+  assert.match(m[2], /\bis_on boolean not null default false\b/, "Off when a database is new");
 });

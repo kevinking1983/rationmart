@@ -99,6 +99,10 @@ export const DELETION_KEPT = [
   "B2B business details (GSTIN) on business orders, for the invoices",
 ];
 
+/** What is kept, as the customer is told: no word of the wallet while the Wallet switch is Off (0114, wallet build). */
+export const deletionKept = (walletOn: boolean): string[] =>
+  walletOn ? DELETION_KEPT : DELETION_KEPT.map((t) => (t.startsWith("Wallet entries") ? "Any dues, as records" : t));
+
 export const createAccountApi = (client: Client) => ({
   mine: () => call<MyAccountDeletion>(client, "my_account_deletion"),
   request: (source: DeletionSource, reason?: string) => call<MyAccountDeletion>(client, "request_account_deletion", { p_reason: reason?.trim() || null, p_source: source }),

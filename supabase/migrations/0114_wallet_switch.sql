@@ -27,7 +27,7 @@
 --
 -- Replaced (latest definitions in brackets): cancel_order (0093), refund_order_difference (0093),
 -- pay_support_refund (0093), open_ticket (0017), create_support_ticket (0070; p_refund_preference
--- now defaults to null), support_log_ticket (0017; the same), admin_credit_wallet (0087),
+-- now defaults to null), support_log_ticket (0111; the same), admin_credit_wallet (0087),
 -- reward_referral_on_delivery (0004).
 -- Tables altered: customer_preferences (refund_to_set_at), support_tickets (refund_preference
 -- defaults to 'original'; refund_preference_at).
@@ -429,7 +429,7 @@ begin
     raise exception 'USER_NOT_FOUND' using errcode = 'P0001';
   end if;
   if nullif(trim(p_order_number), '') is not null then
-    select id into v_order from public.orders where order_number = upper(trim(p_order_number)) and user_id = v_user;
+    select id into v_order from public.orders where order_number = core.plain_number(p_order_number) and user_id = v_user;
     if v_order is null then
       raise exception 'ORDER_NOT_FOUND' using errcode = 'P0001';
     end if;

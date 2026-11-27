@@ -1,6 +1,6 @@
 "use client";
 
-import { DELETION_ERASED, DELETION_KEPT, describeDeletionError } from "@ration/api";
+import { DELETION_ERASED, deletionKept, describeDeletionError } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -8,10 +8,12 @@ import { useState } from "react";
 
 import { Button, Card, Spinner, formatDate } from "@/components/ui";
 import { accountApi } from "@/lib/api";
+import { useWalletOn } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 
 /** What goes and what stays (the same words as the apps). */
 function WhatHappens({ graceDays }: { graceDays: number | null }) {
+  const walletOn = useWalletOn();
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Card>
@@ -24,7 +26,7 @@ function WhatHappens({ graceDays }: { graceDays: number | null }) {
       <Card>
         <h2 className="font-semibold">Kept, as the privacy policy says</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-          {DELETION_KEPT.map((t) => <li key={t}>{t}</li>)}
+          {deletionKept(walletOn).map((t) => <li key={t}>{t}</li>)}
         </ul>
       </Card>
       <p className="text-sm text-muted md:col-span-2">
@@ -43,6 +45,7 @@ export default function DeleteAccountPage() {
   const status = useAuth((s) => s.status);
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const signOut = useAuth((s) => s.signOut);
+  const walletOn = useWalletOn();
   const qc = useQueryClient();
   const [reason, setReason] = useState("");
   const [sure, setSure] = useState(false);
@@ -99,7 +102,7 @@ export default function DeleteAccountPage() {
         <>
           <WhatHappens graceDays={d.grace_days} />
           <Card className="space-y-3">
-            {d.wallet_balance > 0 ? <p className="text-sm font-semibold text-danger">Your wallet has {formatInr(d.wallet_balance)}. Use it before you delete: it cannot be used after.</p> : null}
+            {walletOn && d.wallet_balance > 0 ? <p className="text-sm font-semibold text-danger">Your wallet has {formatInr(d.wallet_balance)}. Use it before you delete: it cannot be used after.</p> : null}
             {d.dues > 0 ? <p className="text-sm">You owe {formatInr(d.dues)} from a failed delivery. Deleting the account does not clear it; the record is kept.</p> : null}
             {d.waiting_for === "open_orders" ? <p className="text-sm">An order is still on its way. You can ask now; the account is deleted after it is delivered.</p> : null}
             <label className="block text-sm font-semibold" htmlFor="delete-reason">Why are you leaving? (optional)</label>

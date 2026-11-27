@@ -54,3 +54,16 @@ test("the switch reads Off when it cannot be read", async () => {
   assert.equal(await api(async () => ({ data: null, error: { message: "down" } })).isOn(), false);
   assert.equal(await api(async () => { throw new Error("offline"); }).isOn(), false);
 });
+
+test("the legal pages say nothing of the wallet while it is Off, and keep their wallet parts while On", async () => {
+  const L = await import("../packages/shared/src/legal.ts");
+  const { COMPANY } = await import("../packages/shared/src/company.ts");
+  for (const key of L.LEGAL_PAGE_KEYS) {
+    const off = L.legalPage(key, COMPANY, { wallet: false });
+    const text = off.sections.map((s) => [s.heading ?? "", ...s.body].join(" ")).join(" ");
+    assert.ok(!/wallet/i.test(text), `${key} mentions the wallet while Off: ${text.match(/[^.]*wallet[^.]*/i)?.[0]}`);
+    const on = L.legalPage(key, COMPANY, { wallet: true });
+    assert.ok(on.sections.length >= off.sections.length);
+  }
+  assert.ok(L.legalPage("refunds", COMPANY, { wallet: true }).sections.some((s) => s.wallet), "the refunds page has its wallet part");
+});

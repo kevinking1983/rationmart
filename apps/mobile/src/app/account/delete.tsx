@@ -1,4 +1,4 @@
-import { DELETION_ERASED, DELETION_KEPT, describeDeletionError } from "@ration/api";
+import { DELETION_ERASED, deletionKept, describeDeletionError } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack } from "expo-router";
@@ -8,6 +8,7 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, View } from "
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { accountApi } from "@/lib/api/account";
+import { useWalletOn } from "@/lib/api/wallet";
 import { useAuth } from "@/stores/auth";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
@@ -20,6 +21,8 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "n
 export default function DeleteAccountScreen() {
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const signOut = useAuth((s) => s.signOut);
+  // The wallet is not mentioned while the Wallet switch is Off (0114).
+  const walletOn = useWalletOn();
   const qc = useQueryClient();
   const [reason, setReason] = useState("");
   const [sure, setSure] = useState(false);
@@ -70,12 +73,12 @@ export default function DeleteAccountScreen() {
             </View>
             <View style={styles.card}>
               <Typography variant="heading">Kept, as the privacy policy says</Typography>
-              {DELETION_KEPT.map((t) => <Typography key={t} variant="caption">• {t}</Typography>)}
+              {deletionKept(walletOn).map((t) => <Typography key={t} variant="caption">• {t}</Typography>)}
             </View>
             <Typography variant="caption" tone="muted">
               Your account is deleted {d.grace_days} days after you ask, once any order on its way is delivered. Until then you can log in and tap Keep my account.
             </Typography>
-            {d.wallet_balance > 0 ? <Typography tone="danger" weight="semibold">Your wallet has {formatInr(d.wallet_balance)}. Use it before you delete: it cannot be used after.</Typography> : null}
+            {walletOn && d.wallet_balance > 0 ? <Typography tone="danger" weight="semibold">Your wallet has {formatInr(d.wallet_balance)}. Use it before you delete: it cannot be used after.</Typography> : null}
             {d.dues > 0 ? <Typography variant="caption">You owe {formatInr(d.dues)} from a failed delivery. Deleting the account does not clear it; the record is kept.</Typography> : null}
             <TextField label="Why are you leaving? (optional)" value={reason} onChangeText={setReason} maxLength={500} multiline />
             <View style={styles.row}>

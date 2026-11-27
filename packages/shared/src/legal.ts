@@ -355,9 +355,19 @@ const PAGES: Record<LegalPageKey, { title: string; short: string; sections: (c: 
  */
 export const legalPage = (key: LegalPageKey, c: Company, opts: { wallet?: boolean } = {}): LegalPage => {
   const p = PAGES[key] ?? PAGES.terms;
-  const sections = p.sections(c).filter((s) => opts.wallet !== false || !s.wallet);
+  const sections = p.sections(c).filter((s) => opts.wallet !== false || !s.wallet)
+    .map((s) => (opts.wallet === false ? { ...s, body: s.body.map(withoutWallet) } : s));
   return { key, title: p.title, short: p.short, updated: LEGAL_UPDATED, sections };
 };
+
+// Wallet build (0114): while the Wallet switch is Off nothing on a page mentions the wallet, so the few
+// sentences outside the wallet's own sections lose their wallet words (the records are still kept).
+const WITHOUT_WALLET: [RegExp, string][] = [
+  [/your orders and your wallet/g, "your orders"],
+  [/Bills, payment and wallet records/g, "Bills and payment records"],
+  [/Bills, payments, refunds and wallet records/g, "Bills, payments and refunds"],
+];
+export const withoutWallet = (text: string): string => WITHOUT_WALLET.reduce((t, [re, to]) => t.replace(re, to), text);
 
 export const isLegalPageKey = (k: unknown): k is LegalPageKey => typeof k === "string" && (LEGAL_PAGE_KEYS as string[]).includes(k);
 
