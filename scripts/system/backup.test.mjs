@@ -1,6 +1,7 @@
 // node --test scripts/system/
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -16,20 +17,28 @@ import {
   backup,
   backupName,
   backupPattern,
+  backupFit,
+  backupTime,
   copyDirFor,
+  copyWithProgress,
   dumpCommand,
   dumpMigrations,
   filterRestoreList,
   keptBeforeMigration,
   listBackups,
+  migrationArrivals,
   migrationMismatch,
   noteTriggersSql,
+  progressLine,
+  readSidecar,
   pruneBackups,
   putBackTriggersSql,
   resetSequencesSql,
   restoreCommands,
+  sidecarFile,
   truncateSql,
   watch,
+  writeSidecar,
 } from "./backup.mjs";
 import { fakeProfile, quietly, tmpDir } from "./fixtures.mjs";
 import { Failure } from "./procs.mjs";
@@ -300,4 +309,81 @@ test("before new migrations change a database: its data is saved in a backup nam
     console.log = log;
   }
   assert.match(said.join("\n"), /\(The backup before the new migrations failed: RATION unit test is not running, so no backup was made\..*; carrying on\.\)/);
+});
+
+// testsetfix (27 Nov 2026): whether a backup fits is known before the file is copied anywhere.
+test("a backup's sidecar: the migrations it was made with, written beside it and pruned with it", () => {
+  const dir = tmpDir();
+  const name = backupName("ration-test", new Date("2026-11-20T10:00:00Z"));
+  writeSidecar(dir, name, { migrations: ["0001", "0002"], at: new Date("2026-11-20T10:00:00Z") });
+  assert.deepEqual(readSidecar(dir, name).migrations, ["0001", "0002"]);
+  assert.equal(readSidecar(dir, "ration-test-2026-11-21T10-00-00"), null, "none");
+  writeSidecar(dir, "ration-test-2026-11-22T10-00-00", { migrations: null });
+  assert.equal(readSidecar(dir, "ration-test-2026-11-22T10-00-00"), null, "a sidecar without the list tells nothing");
+  fs.writeFileSync(path.join(dir, `${name}.dump`), "x");
+  for (const d of [21, 22, 23]) fs.writeFileSync(path.join(dir, `ration-test-2026-11-${d}T10-00-00.dump`), "x");
+  pruneBackups(dir, "ration-test", 2);
+  assert.ok(!fs.existsSync(sidecarFile(dir, name)), "pruned with its backup");
+  assert.equal(backupTime("ration-test-before-testset-1-2026-11-02T14-36-30").toISOString(), "2026-11-02T14:36:30.000Z");
+  assert.equal(backupTime("whatever"), null);
+});
+
+test("backupFit: from the sidecar; for an older backup, from the updates' own backups or the migrations' dates in git; else unknown", () => {
+  const dir = tmpDir();
+  const applied = ["0070", "0071", "0072", "0073", "0110", "0111"];
+  // With a sidecar: the same check as the restore's, without copying the file.
+  writeSidecar(dir, "ration-test-2026-11-25T10-00-00", { migrations: applied });
+  assert.deepEqual(backupFit({ dir, prefix: "ration-test", name: "ration-test-2026-11-25T10-00-00", applied }), { fits: true, why: null, since: [] });
+  const short = backupFit({ dir, prefix: "ration-test", name: "ration-test-2026-11-25T10-00-00", applied: [...applied, "0112"] });
+  assert.equal(short.fits, false);
+  assert.match(short.why, /made before migrations 0112 changed this database/);
+  // No sidecar (made before them): the backup saved just before an update's migrations, made after it.
+  const old = "ration-test-before-testset-1-2026-11-02T14-36-30";
+  fs.writeFileSync(path.join(dir, `${old}.dump`), "x");
+  assert.deepEqual(backupFit({ dir, prefix: "ration-test", name: old, applied }), { fits: null, why: null, since: [] }, "nothing tells");
+  fs.writeFileSync(path.join(dir, "ration-test-before-0072-2026-11-10T08-00-00.dump"), "x");
+  fs.writeFileSync(path.join(dir, "ration-test-before-0070-2026-10-28T08-00-00.dump"), "x");
+  const fit = backupFit({ dir, prefix: "ration-test", name: old, applied });
+  assert.equal(fit.fits, false);
+  assert.deepEqual(fit.since, ["0072", "0073", "0110", "0111"]);
+  assert.equal(fit.why, "It was made on 2 Nov 2026, before 4 migrations (0072 to 0111) changed this database, so its data no longer fits it.");
+  // Or git: a migration first written after the backup cannot be in it.
+  const dir2 = tmpDir();
+  const byGit = backupFit({ dir: dir2, prefix: "ration-test", name: old, applied, arrived: (v) => (v >= "0110" ? new Date("2026-11-26T00:00:00Z") : new Date("2026-10-01T00:00:00Z")) });
+  assert.deepEqual(byGit.since, ["0110", "0111"]);
+  assert.match(byGit.why, /before 2 migrations \(0110 to 0111\)/);
+  assert.equal(backupFit({ dir: dir2, prefix: "ration-test", name: old, applied, arrived: () => new Date("2026-10-01T00:00:00Z") }).fits, null);
+  assert.equal(backupFit({ dir: dir2, prefix: "ration-test", name: old, applied: null }).fits, null, "the database cannot say");
+});
+
+test("migrationArrivals: the first time git saw each migration file (newest first in the log)", () => {
+  const stdout = ["@2026-11-26T10:00:00+05:30", "", "supabase/migrations/0111_numbers.sql", "@2026-11-10T09:00:00+05:30", "", "supabase/migrations/0072_sizes.sql", "supabase/migrations/0071_x.sql", "@2026-11-01T09:00:00+05:30", "", "supabase/migrations/0071_x.sql"].join("\n");
+  const got = migrationArrivals("/x", { exec: (args) => (assert.ok(args.includes("--diff-filter=A")), { status: 0, stdout }) });
+  assert.equal(got["0111"].toISOString(), "2026-11-26T04:30:00.000Z");
+  assert.equal(got["0072"].toISOString(), "2026-11-10T03:30:00.000Z");
+  assert.equal(got["0071"].toISOString(), "2026-11-01T03:30:00.000Z", "the oldest add counts");
+  assert.deepEqual(migrationArrivals("/x", { exec: () => ({ status: 128, stdout: "" }) }), {});
+});
+
+test("copyWithProgress: a line every few seconds while docker copies, a plain word when nothing arrives, and the failure said", async () => {
+  const fake = (code, after) => () => {
+    const c = new EventEmitter();
+    c.stderr = new EventEmitter();
+    setTimeout(() => {
+      if (code) c.stderr.emit("data", "Error: no space left\n");
+      c.emit("close", code);
+    }, after);
+    return c;
+  };
+  const lines = [];
+  let size = null;
+  setTimeout(() => (size = 5 * 1048576), 120);
+  await copyWithProgress(["cp", "a", "b:/tmp/x"], { label: "copying the backup in", total: 10 * 1048576, sizeNow: () => size, every: 30, stall: 60, log: (l) => lines.push(l), spawnFn: fake(0, 250) });
+  assert.ok(lines.some((l) => l === "  copying the backup in: nothing yet (0 s)"), lines.join("|"));
+  assert.ok(lines.some((l) => /Nothing has arrived yet/.test(l)), "says so when nothing comes");
+  assert.equal(lines.filter((l) => /Nothing has arrived yet/.test(l)).length, 1, "once");
+  assert.ok(lines.some((l) => l === "  copying the backup in: 5.0 of 10 MB (0 s)"));
+  assert.match(lines.at(-1), /copying the backup in: done/);
+  await assert.rejects(() => copyWithProgress(["cp", "a", "b"], { label: "x", spawnFn: fake(1, 5), log: () => {} }), /exited with 1: Error: no space left/);
+  assert.equal(progressLine("copying the backup out", 806354944, 806354944, 200_000), "  copying the backup out: 769 of 769 MB (3 min)");
 });
