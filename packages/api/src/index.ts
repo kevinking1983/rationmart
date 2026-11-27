@@ -75,3 +75,5 @@ export * from "./account";
 export * from "./openingSoon";
 /** The Wallet switch (0114): Settings > Wallet, what customers see while it is Off, where refunds go. */
 export * from "./wallet";
+// dishes build (0119): recipes from what customers buy, Cook tonight, a week of meals, the festival planner, and their Console pages.
+export * from "./dishes";

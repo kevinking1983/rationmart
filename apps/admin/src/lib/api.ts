@@ -12,6 +12,8 @@ import { createControlsApi, describeControlsError } from "@ration/api";
 // reviewers build (0112): account deletions and reports on AI answers.
 import { createAccountApi, createAiReportsApi } from "@ration/api";
 import { createProductDetailsApi, describeDetailsError } from "@ration/api";
+// dishes build (0119): the recipe book and the festival planner.
+import { createDishesAdminApi, describeDishesError } from "@ration/api";
 
 import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
@@ -78,6 +80,11 @@ export const describeControlError = (e: unknown): string => describeControlsErro
 export const productDetails = createProductDetailsApi(supabase);
 /** Errors from the product details screens. */
 export const describeDetailError = (e: unknown): string => describeDetailsError(errorMessage(e)) ?? describeError(e);
+
+/** The recipe book and festivals (0119, Console > Dishes and Festivals): fixed rules on customers' own purchases, not AI. */
+export const dishesAdmin = createDishesAdminApi(supabase);
+/** Errors from the Dishes and Festivals pages. */
+export const describeDishError = (e: unknown): string => describeDishesError(errorMessage(e)) ?? describeError(e);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

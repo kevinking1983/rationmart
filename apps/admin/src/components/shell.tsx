@@ -42,6 +42,9 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/products/leeway", "Loose stock leeway"],
       ["/products/links", "Product links"],
       ["/categories", "Categories"],
+      // dishes build (0119): the recipe book and the festival planner (catalogue data the team reviews).
+      ["/dishes", "Dishes"],
+      ["/festivals", "Festivals"],
       ["/coupons", "Coupons"],
       ["/banners", "Banners"],
       ["/stores", "Stores"],

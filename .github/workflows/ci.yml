@@ -312,6 +312,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/wallet-switch.sql
       - name: Photos offline (0117; thumb.wikimedia.org links moved to upload.wikimedia.org, a photo that cannot be copied comes off and the product is parked)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/photos-offline.sql
+      # dishes build (0119)
+      - name: Recipes from what customers buy, Cook tonight, a week of meals and the festival planner (0119; own purchases only, fresh items within their days)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/dishes.sql
 
   e2e:
     name: End-to-end on the open-source stack
