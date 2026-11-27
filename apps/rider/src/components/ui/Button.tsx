@@ -92,7 +92,8 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
+  // The redesign's buttons: 12 corners, heavy labels (docs/design-system.md).
   base: { borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 1 },
-  label: { fontWeight: fontWeight.semibold, textAlign: "center", flexShrink: 1 },
+  label: { fontWeight: fontWeight.heavy, textAlign: "center", flexShrink: 1 },
 });

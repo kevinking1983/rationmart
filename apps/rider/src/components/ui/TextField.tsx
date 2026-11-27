@@ -47,7 +47,7 @@ export function TextField({ label, error, hint, prefix, suffix, style, onFocus, 
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xs },
-  label: { color: colors.text, fontSize: fontSize.sm, fontWeight: fontWeight.medium },
+  label: { color: colors.text, fontSize: fontSize.sm, fontWeight: fontWeight.semibold },
   field: {
     flexDirection: "row",
     alignItems: "center",
