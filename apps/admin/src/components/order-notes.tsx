@@ -33,14 +33,14 @@ export function OrderNotesCard({ orderId }: { orderId: string }) {
   return (
     <Card title="Notes (private)">
       <p className="mb-2 text-xs text-muted">For RATION staff, support and admins. The customer never sees these.</p>
-      {notes.isLoading ? <Spinner /> : notes.error ? <p className="text-sm text-danger">{describeError(notes.error)}</p> : (
+      {notes.isLoading ? <Spinner /> : notes.error ? <p className="text-sm text-danger-ink">{describeError(notes.error)}</p> : (
         <ul className="space-y-2 text-sm">
           {(notes.data ?? []).map((n) => (
-            <li key={n.id} className="rounded-lg border border-border p-2">
+            <li key={n.id} className="rounded-lg border border-line p-2">
               <p className="whitespace-pre-wrap">{n.body}</p>
               <p className="mt-1 text-xs text-muted">
                 {n.author_name ?? "Someone"}{n.author_role ? ` · ${ROLE_LABEL[n.author_role] ?? n.author_role}` : ""} · {fmtDate(n.created_at)}
-                {n.show_to_rider ? <span className="ml-1 rounded-full bg-primary-tint px-2 py-0.5 font-semibold text-primary">Shown to rider</span> : null}
+                {n.show_to_rider ? <span className="ml-1 rounded-full bg-mint px-2 py-0.5 font-semibold text-primary-ink">Shown to rider</span> : null}
               </p>
             </li>
           ))}
@@ -54,12 +54,12 @@ export function OrderNotesCard({ orderId }: { orderId: string }) {
           if (body.trim()) add.mutate();
         }}
       >
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={2} maxLength={1000} placeholder="Add a note…" aria-label="New note" className="w-full rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary" />
+        <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={2} maxLength={1000} placeholder="Add a note…" aria-label="New note" className="w-full rounded-lg border border-line bg-card p-2 text-sm outline-none focus:border-primary-ink" />
         <div className="flex items-center gap-3">
           <Checkbox label="Show to rider" checked={rider} onChange={(e) => setRider(e.target.checked)} />
           <Button size="sm" type="submit" className="ml-auto" loading={add.isPending} disabled={!body.trim()}>Add note</Button>
         </div>
-        {error ? <p className="text-xs text-danger">{error}</p> : null}
+        {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
       </form>
     </Card>
   );

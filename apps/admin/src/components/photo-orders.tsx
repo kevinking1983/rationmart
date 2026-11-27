@@ -12,7 +12,8 @@ import { CHANNEL_LABEL, PAYMENT_LABEL, ai, describePhotoError, partner, photoCal
 
 import { ListingSearch, availableQty, listedPrice, stockText, useListing } from "./listing";
 import { photoAsImage } from "./photo-reading";
-import { Button, Card, Field, Spinner, fmtDate, fmtTime, rupees, toPaise } from "./ui";
+import { EmptyState, Tag } from "./page-head";
+import { AiBadge, Button, Card, Field, Spinner, fmtDate, fmtTime, rupees, toPaise } from "./ui";
 
 // Handwritten list orders (decided 28 Nov 2026; photocall build, 0121). The executive's screen as in
 // the approved mockup "Console photo order": the customer's photo (zoom, rotate), the suggested cart
@@ -21,12 +22,14 @@ import { Button, Card, Field, Spinner, fmtDate, fmtTime, rupees, toPaise } from 
 
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
-const textarea = "w-full rounded-lg border border-border bg-surface p-2 text-sm";
+const textarea = "block w-full rounded-lg border border-line bg-card p-2 text-[13px] font-medium outline-none focus:border-primary-ink focus:ring-1 focus:ring-primary-ink";
+// The mockup's small inputs in the table (8px corners, 13px text).
+const cellInput = "h-8 rounded-lg border border-line bg-card px-2 text-[13px] font-medium outline-none focus:border-primary-ink focus:ring-1 focus:ring-primary-ink";
 
 const SURE_CLASS: Record<PhotoSure, string> = {
-  clear: "bg-success-tint text-success",
-  check: "bg-accent-tint text-gold-text",
-  unclear: "bg-danger-tint text-danger",
+  clear: "bg-mint text-primary-ink",
+  check: "bg-cream text-gold-ink",
+  unclear: "bg-danger-tint text-danger-ink",
 };
 
 const minutesAgo = (iso: string, now: number) => Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
@@ -51,9 +54,9 @@ function useNow(everyMs = 30_000) {
 // ---------------------------------------------------------------------------------------------
 
 const BOX: Record<string, string> = {
-  matched: "border-success bg-success/10",
-  no_match: "border-gold-text bg-gold-text/10",
-  unread: "border-danger border-dashed bg-danger/10",
+  matched: "border-mint-ink bg-mint",
+  no_match: "border-gold-ink bg-cream",
+  unread: "border-danger-ink border-dashed bg-danger-tint",
 };
 
 function PhotoViewer({ paths, readings, note }: { paths: string[]; readings: PhotoReadingRecord[]; note: string | null }) {
@@ -66,9 +69,9 @@ function PhotoViewer({ paths, readings, note }: { paths: string[]; readings: Pho
   return (
     <Card title="The customer's photo">
       <div className="space-y-2">
-        <div className="h-[28rem] overflow-auto rounded-lg bg-accent-tint">
+        <div className="h-[380px] overflow-auto rounded-xl bg-cream">
           {url.isLoading ? <div className="grid h-full place-items-center"><Spinner /></div> : !url.data ? (
-            <div className="grid h-full place-items-center text-xs text-muted">Could not load this photo</div>
+            <div className="grid h-full place-items-center px-4 text-center text-xs font-bold text-gold-ink">Could not load this photo.<br />Try Full size, or refresh the page.</div>
           ) : (
             <div className="relative origin-top-left transition-transform" style={{ transform: `scale(${zoom}) rotate(${turn}deg)`, transformOrigin: "center" }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a private photo through a short-lived signed link */}
@@ -76,7 +79,7 @@ function PhotoViewer({ paths, readings, note }: { paths: string[]; readings: Pho
               {reading?.output.lines.map((l) => (
                 <span key={l.n} className={`absolute rounded border-2 ${BOX[l.status] ?? BOX.unread}`}
                   style={{ left: `${l.box[0] * 100}%`, top: `${l.box[1] * 100}%`, width: `${l.box[2] * 100}%`, height: `${l.box[3] * 100}%` }}>
-                  <span className="absolute -left-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold text-white">{l.n}</span>
+                  <span className="absolute -left-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary-dark px-1 text-[10px] font-bold text-on-primary">{l.n}</span>
                 </span>
               ))}
             </div>
@@ -86,7 +89,7 @@ function PhotoViewer({ paths, readings, note }: { paths: string[]; readings: Pho
           <Button size="sm" variant="ghost" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(3, z + 0.5))}>Zoom in</Button>
           <Button size="sm" variant="ghost" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => setZoom((z) => Math.max(1, z - 0.5))}>Zoom out</Button>
           <Button size="sm" variant="ghost" aria-label="Rotate the photo" onClick={() => setTurn((t) => (t + 90) % 360)}>Rotate</Button>
-          {url.data ? <a href={url.data} target="_blank" rel="noreferrer" className="ml-auto text-xs font-semibold text-primary hover:underline">Full size</a> : null}
+          {url.data ? <a href={url.data} target="_blank" rel="noreferrer" className="ml-auto text-xs font-semibold text-primary-ink hover:underline">Full size</a> : null}
         </div>
         {paths.length > 1 ? (
           <div className="flex flex-wrap gap-1">
@@ -95,7 +98,7 @@ function PhotoViewer({ paths, readings, note }: { paths: string[]; readings: Pho
             ))}
           </div>
         ) : null}
-        {note ? <p className="text-sm text-muted">Note from the customer: &ldquo;{note}&rdquo;</p> : null}
+        {note ? <p className="text-xs text-muted">Note from the customer: &ldquo;{note}&rdquo;</p> : null}
       </div>
     </Card>
   );
@@ -172,33 +175,32 @@ function SuggestedCart({ detail, storeId, lines, setLines, saving, saveError, re
 
   return (
     <Card>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="text-base font-bold">Suggested cart</h2>
-        {fromAi ? <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-black tracking-wider text-white">AI</span> : null}
-        <span className="text-xs text-muted">{fromAi ? "a first read to help you; you decide every line" : "build it from the photo and the call"}</span>
+      <div className="mb-1.5 flex flex-wrap items-center gap-2">
+        <h2 className="text-sm font-extrabold">Suggested cart</h2>
+        {fromAi ? <AiBadge note="a first read to help you; you decide every line" /> : <span className="text-xs font-medium text-muted">build it from the photo and the call</span>}
         <div className="ml-auto flex gap-2">
           {reading.on && !detail.readings.length ? (
             <Button size="sm" variant="secondary" loading={reading.busy} onClick={reading.read}>
-              <span className="mr-1 rounded bg-accent px-1 text-[10px] font-bold text-ink">AI</span> Read the photo
+              <AiBadge /> Read the photo
             </Button>
           ) : null}
           <Button size="sm" variant="secondary" onClick={() => { const key = newKey(); setLines((ls) => [...ls, { key, readingId: null, n: null, ai: null, written: "", productId: null, qty: "1", removed: false }]); setPicking(key); }}>+ Add a line</Button>
         </div>
       </div>
-      {reading.error ? <p className="mb-2 text-xs text-danger">{reading.error}</p> : null}
+      {reading.error ? <p className="mb-2 text-xs text-danger-ink">{reading.error}</p> : null}
       {reading.busy ? <p className="mb-2 text-xs text-muted">Reading the photo on RationMart&apos;s computer…</p> : null}
       {!shown.length ? (
-        <p className="text-sm text-muted">{reading.on ? "No lines yet. Add each item on the customer's list, or read the photo." : "Add each item on the customer's list: + Add a line."}</p>
+        <EmptyState compact title="No lines yet" hint={reading.on ? "Add each item on the customer's list with + Add a line, or read the photo." : "Add each item on the customer's list with + Add a line."} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-[13px]">
             <thead>
-              <tr className="border-b border-border text-left text-xs text-muted">
-                <th className="px-2 py-1.5 font-semibold">Written</th>
-                <th className="px-2 py-1.5 font-semibold">Product</th>
-                <th className="w-20 px-2 py-1.5 font-semibold">Qty</th>
-                <th className="px-2 py-1.5 font-semibold">How sure</th>
-                <th className="px-2 py-1.5"><span className="sr-only">Remove</span></th>
+              <tr className="border-b border-line text-left text-[11px] text-muted">
+                <th className="px-2 py-1.5 font-bold">Written</th>
+                <th className="px-2 py-1.5 font-bold">Product</th>
+                <th className="w-20 px-2 py-1.5 font-bold">Qty</th>
+                <th className="px-2 py-1.5 font-bold">How sure</th>
+                <th className="w-[70px] px-2 py-1.5"><span className="sr-only">Remove</span></th>
               </tr>
             </thead>
             <tbody>
@@ -206,19 +208,19 @@ function SuggestedCart({ detail, storeId, lines, setLines, saving, saveError, re
                 const row = l.productId ? rows.get(l.productId) : undefined;
                 const changed = l.ai && (l.productId !== l.ai.productId || Number(l.qty) !== l.ai.quantity);
                 return (
-                  <tr key={l.key} className="border-b border-divider align-top">
+                  <tr key={l.key} className="border-b border-line-soft align-middle">
                     <td className="px-2 py-2">
-                      {l.ai ? <span>{l.n}. {l.written}</span> : (
+                      {l.ai ? <span className="italic text-muted">{l.n}. {l.written}</span> : (
                         <input value={l.written} onChange={(e) => set(l.key, { written: e.target.value.slice(0, 200) })} placeholder="As written" aria-label="As written on the list"
-                          className="h-8 w-28 rounded border border-border bg-surface px-2 text-sm" />
+                          className={`${cellInput} w-28`} />
                       )}
                     </td>
                     <td className="min-w-56 px-2 py-2">
                       {l.productId && picking !== l.key ? (
                         <div>
                           <span className="font-medium">{nameOf(l.productId)}</span>
-                          {row ? <span className="text-xs text-muted"> · {row.products?.unit_label} · ₹{rupees(listedPrice(row))} · {stockText(row)}</span> : <span className="block text-xs text-danger">Not listed here: pick another</span>}
-                          <button type="button" className="ml-2 text-xs font-semibold text-primary hover:underline" onClick={() => setPicking(l.key)}>Change</button>
+                          {row ? <span className="text-xs text-muted"> · {row.products?.unit_label} · ₹{rupees(listedPrice(row))} · {stockText(row)}</span> : <span className="block text-xs text-danger-ink">Not listed here: pick another</span>}
+                          <button type="button" className="ml-2 text-xs font-semibold text-primary-ink hover:underline" onClick={() => setPicking(l.key)}>Change</button>
                         </div>
                       ) : (
                         <div className="space-y-1">
@@ -230,13 +232,13 @@ function SuggestedCart({ detail, storeId, lines, setLines, saving, saveError, re
                     </td>
                     <td className="px-2 py-2">
                       <input value={l.qty} onChange={(e) => set(l.key, { qty: e.target.value.replace(/\D/g, "").slice(0, 2) })} inputMode="numeric"
-                        aria-label={`Quantity of ${nameOf(l.productId) ?? l.written}`} className="h-8 w-16 rounded border border-border bg-surface px-2 text-sm" />
+                        aria-label={`Quantity of ${nameOf(l.productId) ?? l.written}`} className={`${cellInput} w-16`} />
                     </td>
                     <td className="px-2 py-2">
-                      {l.ai ? <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${SURE_CLASS[l.ai.sure]}`}>{PHOTO_SURE_LABEL[l.ai.sure]}</span> : <span className="text-xs text-muted">Added by you</span>}
+                      {l.ai ? <span className={`rounded-tag px-1.5 py-0.5 text-[10px] font-extrabold ${SURE_CLASS[l.ai.sure]}`}>{PHOTO_SURE_LABEL[l.ai.sure]}</span> : <span className="text-xs text-muted">Added by you</span>}
                     </td>
                     <td className="px-2 py-2 text-right">
-                      <button type="button" className="text-xs font-bold text-danger hover:underline"
+                      <button type="button" className="text-xs font-bold text-danger-ink hover:underline"
                         onClick={() => (l.ai ? set(l.key, { removed: true }) : setLines((ls) => ls.filter((x) => x.key !== l.key)))}>Remove</button>
                     </td>
                   </tr>
@@ -249,15 +251,15 @@ function SuggestedCart({ detail, storeId, lines, setLines, saving, saveError, re
       {removed.length ? (
         <p className="mt-2 text-xs text-muted">
           Removed: {removed.map((l, i) => (
-            <span key={l.key}>{i ? ", " : ""}{l.written} <button type="button" className="font-semibold text-primary hover:underline" onClick={() => set(l.key, { removed: false })}>Undo</button></span>
+            <span key={l.key}>{i ? ", " : ""}{l.written} <button type="button" className="font-semibold text-primary-ink hover:underline" onClick={() => set(l.key, { removed: false })}>Undo</button></span>
           ))}
         </p>
       ) : null}
-      <p className="mt-3 text-xs text-muted">
+      <p className="mt-2.5 text-xs text-muted">
         Each line you change is saved under your name. The suggestion is kept beside it so the reading gets better.
         {saving === "saving" ? " Saving…" : saving === "saved" ? " Saved." : ""}
       </p>
-      {saveError ? <p className="mt-1 text-xs text-danger">{saveError}</p> : null}
+      {saveError ? <p className="mt-1 text-xs text-danger-ink">{saveError}</p> : null}
     </Card>
   );
 }
@@ -321,8 +323,8 @@ function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChange
   return (
     <div className="space-y-3">
       <div>
-        <h2 className="text-base font-bold">Call the customer</h2>
-        <p className="text-sm"><span className="font-bold">{detail.customer.name}</span>{detail.customer.address ? ` · ${detail.customer.address}` : ""}</p>
+        <h2 className="text-sm font-extrabold">Call the customer</h2>
+        <p className="mt-1.5 text-[13px]"><span className="font-bold">{detail.customer.name}</span>{detail.customer.address ? ` · ${detail.customer.address}` : ""}</p>
         <p className="text-xs text-muted">{status} Calls so far: {r.call_attempts}.</p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -338,16 +340,16 @@ function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChange
         </div>
       ) : null}
       {messages.length ? (
-        <ul className="space-y-1 rounded-lg bg-surface-muted p-2 text-xs">
+        <ul className="space-y-1 rounded-btn bg-sunken p-2 text-xs">
           {messages.map((m, i) => (
             <li key={i}><span className="font-semibold">{m.kind === "reply" ? "Customer" : m.by_name ?? "Store"}</span> <span className="text-muted">{fmtTime(m.at)}</span>: {m.body}</li>
           ))}
         </ul>
       ) : null}
       <fieldset className="space-y-1.5">
-        <legend className="mb-1 text-sm font-bold">How did the call go?</legend>
+        <legend className="mb-1 text-xs font-extrabold">How did the call go?</legend>
         {(["confirmed", "no_answer", "call_later", ...(sentMessage ? ["confirmed_by_message" as const] : [])] as PhotoCallOutcome[]).map((o) => (
-          <label key={o} className="flex items-center gap-2 text-sm">
+          <label key={o} className="flex items-center gap-2 text-[13px]">
             <input type="radio" name={`call-${r.id}`} checked={outcome === o} onChange={() => setOutcome(o)} className="accent-primary" />
             {OUTCOME_TEXT[o].replace("{m}", String(detail.retry_minutes))}
           </label>
@@ -356,12 +358,12 @@ function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChange
           <Field label="Call at" type="datetime-local" value={later} min={localInput(new Date(now))} max={localInput(new Date(now + 24 * 3600_000))} onChange={(e) => setLater(e.target.value)} />
         ) : null}
       </fieldset>
-      <label className="block space-y-1 text-sm">
+      <label className="block space-y-1 text-xs">
         <span className="font-bold">What you agreed</span>
         <textarea value={agreed} onChange={(e) => setAgreed(e.target.value.slice(0, 1000))} rows={3} className={textarea} placeholder="e.g. Toor dal 1 kg, the usual brand. No agarbatti, she meant ajwain." />
       </label>
       <Button variant="secondary" loading={record.isPending} onClick={() => { setError(null); record.mutate(); }}>Save how the call went</Button>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
     </div>
   );
 }
@@ -388,13 +390,13 @@ function BillByTotal({ request, storeId, confirmed, onBilled }: { request: Photo
       <Field label="Bill total (₹)" value={total} onChange={(e) => setTotal(e.target.value)} inputMode="decimal" placeholder="0.00" />
       <label className="block space-y-1 text-sm">
         <span className="font-medium">Photo of your bill</span>
-        <input type="file" accept={PHOTO_TYPES.join(",")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-primary file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary" />
+        <input type="file" accept={PHOTO_TYPES.join(",")} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-primary-ink file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-ink" />
       </label>
-      <label className="block space-y-1 text-sm"><span className="font-medium">Note to the customer (optional)</span><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={textarea} /></label>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-      {!confirmed ? <p className="text-xs text-gold-text">Confirm the list with the customer first: a call, or their answer to your message.</p> : null}
+      <label className="block space-y-1 text-xs"><span className="font-bold">Note to the customer (optional)</span><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={textarea} /></label>
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+      {!confirmed ? <p className="text-xs text-gold-ink">Confirm the list with the customer first: a call, or their answer to your message.</p> : null}
       <Button loading={send.isPending} disabled={!confirmed} onClick={() => { setError(null); send.mutate(); }}>Send bill to customer</Button>
-      <p className="text-xs text-muted">The customer sees the total and your bill photo, and has 2 hours to accept it.</p>
+      <p className="text-[11px] text-muted">The customer sees the total and your bill photo, and has 2 hours to accept it.</p>
     </div>
   );
 }
@@ -500,27 +502,33 @@ function RequestPanel({ requestId, storeId, byTotal, onBilled, onChanged }: { re
   });
 
   if (detail.isLoading || !lines) return <Spinner />;
-  if (detail.error || !d) return <p className="text-sm text-danger">{describePhotoError(detail.error)}</p>;
+  if (detail.error || !d) return <p className="text-sm text-danger-ink">{describePhotoError(detail.error)}</p>;
   const r = d.request;
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-extrabold">Handwritten list from {d.customer.name}{r.store_name ? ` · ${r.store_name}` : ""}</h2>
-          <p className="text-xs text-muted">
+      {/* The mockup's header: who sent which list to which store, the two tags on the right. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[22px] font-black leading-tight">Handwritten list from {d.customer.name}{r.store_name ? ` · ${r.store_name}` : ""}</h2>
+          <p className="text-xs font-semibold text-muted">
             {CHANNEL_LABEL[r.channel] ?? r.channel} · {PAYMENT_LABEL[r.payment_method]}{r.slot_start ? ` · slot asked for ${fmtDate(r.slot_start)}` : ""}
           </p>
         </div>
-        <span className="rounded-full bg-accent-tint px-2.5 py-1 text-[11px] font-bold text-gold-text">Call to confirm: always</span>
-        <span className="rounded-full bg-success-tint px-2.5 py-1 text-[11px] font-bold text-success">Received {ago(r.sent_at ?? r.created_at, now)}</span>
+        <div className="flex items-center gap-2">
+          <Tag tone="cream">Call to confirm: always</Tag>
+          <Tag tone="mint">Received {ago(r.sent_at ?? r.created_at, now)}</Tag>
+        </div>
       </div>
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)_minmax(0,330px)]">
-        <PhotoViewer paths={r.image_paths} readings={d.readings} note={r.note} />
-        <SuggestedCart detail={d} storeId={storeId} lines={lines} setLines={setLines} saving={saving} saveError={saveError}
-          reading={{ on: readingOn, busy: read.isPending, error: readError, read: () => read.mutate() }} />
-        <Card>
+      {/* Three panels that wrap as the mockup's do: the photo, the cart (takes the room), the call. */}
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-[1_1_260px]"><PhotoViewer paths={r.image_paths} readings={d.readings} note={r.note} /></div>
+        <div className="min-w-0 flex-[999_1_520px]">
+          <SuggestedCart detail={d} storeId={storeId} lines={lines} setLines={setLines} saving={saving} saveError={saveError}
+            reading={{ on: readingOn, busy: read.isPending, error: readError, read: () => read.mutate() }} />
+        </div>
+        <Card className="min-w-0 flex-[1_1_280px]">
           <CallPanel key={r.id} detail={d} onChanged={refresh} />
-          <div className="mt-4 space-y-3 border-t border-border pt-4">
+          <div className="mt-3.5 space-y-3 border-t border-line-soft pt-3">
             {byTotal ? (
               <div className="flex gap-1">
                 <Button size="sm" variant={mode === "items" ? "primary" : "ghost"} onClick={() => setMode("items")}>Bill from the lines</Button>
@@ -529,17 +537,17 @@ function RequestPanel({ requestId, storeId, byTotal, onBilled, onChanged }: { re
             ) : null}
             {byTotal && mode === "total" ? <BillByTotal request={r} storeId={storeId} confirmed={confirmed} onBilled={onBilled} /> : (
               <>
-                <label className="block space-y-1 text-sm"><span className="font-medium">Note to the customer (optional)</span><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={textarea} placeholder="e.g. Brown bread was not available, so it is left out" /></label>
+                <label className="block space-y-1 text-xs"><span className="font-bold">Note to the customer (optional)</span><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={textarea} placeholder="e.g. Brown bread was not available, so it is left out" /></label>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="mr-auto">
                     <p className="text-xs text-muted">Bill</p>
-                    <p className="text-xl font-extrabold">₹{rupees(total)}</p>
+                    <p className="text-lg font-black">₹{rupees(total)}</p>
                   </div>
                   <Button loading={bill.isPending} disabled={!confirmed} onClick={() => { setBillError(null); bill.mutate(); }}>Send bill to customer</Button>
                 </div>
-                {!confirmed ? <p className="text-xs text-gold-text">Confirm the list with the customer first: a call, or their answer to your message.</p> : null}
-                {billError ? <p className="text-sm text-danger">{billError}</p> : null}
-                <p className="text-xs text-muted">Delivery fees are added to the bill. The customer accepts the bill in the app (within 2 hours), then it is packed.</p>
+                {!confirmed ? <p className="text-xs text-gold-ink">Confirm the list with the customer first: a call, or their answer to your message.</p> : null}
+                {billError ? <p className="text-sm text-danger-ink">{billError}</p> : null}
+                <p className="text-[11px] text-muted">Delivery fees are added to the bill. The customer accepts the bill in the app (within 2 hours), then it is packed.</p>
               </>
             )}
           </div>
@@ -566,7 +574,7 @@ function QueueItem({ r, group, selected, now, onPick }: { r: PhotoQueueItem; gro
     : r.call_attempts ? `${r.call_attempts} call${r.call_attempts === 1 ? "" : "s"}, no answer yet` : "not called yet";
   return (
     <li>
-      <button type="button" onClick={onPick} className={`block w-full rounded-lg px-2 py-2 text-left text-sm ${selected ? "bg-primary-tint" : "hover:bg-surface-muted"}`}>
+      <button type="button" onClick={onPick} aria-current={selected ? "true" : undefined} className={`block w-full rounded-btn px-2 py-2 text-left text-[13px] ${selected ? "bg-mint shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-sunken"}`}>
         <span className="font-semibold">{fmtTime(when)}</span> <span className="text-xs text-muted">({ago(when, now)})</span>
         <span className="block text-xs text-muted">{CHANNEL_LABEL[r.channel] ?? r.channel} · {r.image_paths.length} photo{r.image_paths.length === 1 ? "" : "s"} · {extra}{r.note ? ` · ${r.note}` : ""}</span>
       </button>
@@ -601,20 +609,20 @@ export function PhotoQueue({ storeId, byTotal }: { storeId: string; byTotal: boo
   };
 
   if (queue.isLoading) return <Spinner />;
-  if (queue.error) return <p className="text-sm text-danger">{describePhotoError(queue.error)}</p>;
+  if (queue.error) return <p className="text-sm text-danger-ink">{describePhotoError(queue.error)}</p>;
   return (
     <div className="space-y-4">
-      {done ? <p className="rounded-lg bg-success-tint px-3 py-2 text-sm text-success">{done}</p> : null}
-      {!requests.length ? <p className="text-sm text-muted">No handwritten lists waiting. New ones appear here by themselves.</p> : (
+      {done ? <p className="rounded-btn bg-mint px-3 py-2 text-sm font-semibold text-mint-ink">{done}</p> : null}
+      {!requests.length ? <EmptyState title="No handwritten lists waiting" hint="When a customer sends a photo of their list, it appears here by itself." /> : (
         <>
           <div className="grid gap-3 md:grid-cols-3">
             {GROUPS.map((g) => (
               <Card key={g.key} title={`${g.title} (${grouped[g.key].length})`}>
                 {grouped[g.key].length ? (
-                  <ul className="-my-2 max-h-60 divide-y divide-divider overflow-y-auto">
+                  <ul className="-my-2 max-h-60 divide-y divide-line-soft overflow-y-auto">
                     {grouped[g.key].map((r) => <QueueItem key={r.id} r={r} group={g.key} now={now} selected={selected?.id === r.id} onPick={() => { setSelectedId(r.id); setDone(null); }} />)}
                   </ul>
-                ) : <p className="text-xs text-muted">{g.empty}</p>}
+                ) : <EmptyState compact title={g.empty} />}
               </Card>
             ))}
           </div>

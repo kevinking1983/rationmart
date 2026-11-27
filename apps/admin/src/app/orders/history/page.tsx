@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
 import { Badge, Button, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { CHANNEL_LABEL, PAYMENT_LABEL, admin, describeError, qk } from "@/lib/api";
 import { allOrders, searchOrders, type OrderFilters, type OrderSearchRow } from "@/lib/console-a";
@@ -90,13 +91,17 @@ export default function OrderHistoryPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">Orders</h1>
-        <Link href="/orders" className="text-sm font-semibold text-primary">Board</Link>
-        <Button size="sm" variant="secondary" className="ml-auto" loading={exporting} disabled={!total} onClick={() => void exportCsv()}>Export {total ? `${total} ` : ""}to CSV</Button>
-      </div>
+      <PageHead
+        crumbs={[{ label: "Orders", href: "/orders" }]}
+        title="All orders"
+        sub="Search every order, filter by status, section, location, payment and day, and export what matches."
+        actions={<>
+          <LinkButton href="/orders" variant="secondary">Live board</LinkButton>
+          <Button loading={exporting} disabled={!total} onClick={() => void exportCsv()}>Export {total ? `${total} ` : ""}to CSV</Button>
+        </>}
+      />
       <form
-        className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-3 rounded-box border border-line bg-card p-4 sm:grid-cols-2 lg:grid-cols-4"
         onSubmit={(e) => {
           e.preventDefault();
           setApplied(q.trim());
@@ -128,7 +133,7 @@ export default function OrderHistoryPage() {
           <Checkbox label="Failed deliveries only" checked={failed} onChange={(e) => change(setFailed)(e.target.checked)} />
           <button
             type="button"
-            className="text-sm text-primary underline"
+            className="text-sm text-primary-ink underline"
             onClick={() => {
               setQ("");
               setApplied("");
@@ -147,19 +152,19 @@ export default function OrderHistoryPage() {
           <span className="ml-auto text-xs text-muted">Days are in India time. The export has every matching order, not only this page.</span>
         </div>
       </form>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-      {orders.error ? <p className="text-sm text-danger">{describeError(orders.error)}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+      {orders.error ? <p className="text-sm text-danger-ink">{describeError(orders.error)}</p> : null}
       {orders.isLoading ? <Spinner /> : (
         <>
           <Table head={["Order", "Placed", "Location", "Status", "Customer", "Items", "Payment", "Total"]}>
             {rows.map((o) => (
               <tr key={o.id}>
-                <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-semibold text-primary">#{o.order_number}</Link><span className="block text-xs text-muted">{CHANNEL_LABEL[o.channel] ?? o.channel}</span></td>
+                <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-semibold text-primary-ink">#{o.order_number}</Link><span className="block text-xs text-muted">{CHANNEL_LABEL[o.channel] ?? o.channel}</span></td>
                 <td className="px-3 py-2 text-muted">{fmtDate(o.created_at)}</td>
                 <td className="px-3 py-2">{o.store_name}</td>
                 <td className="px-3 py-2"><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus] ?? o.status} />{o.failed ? <span className="ml-1"><Badge value="rejected" label="Failed delivery" /></span> : null}</td>
                 <td className="px-3 py-2">
-                  {adminUser ? <Link href={`/people/${o.customer_id}`} className="text-primary hover:underline">{o.customer_name || "Customer"}</Link> : <span>{o.customer_name || "Customer"}</span>}
+                  {adminUser ? <Link href={`/people/${o.customer_id}`} className="text-primary-ink hover:underline">{o.customer_name || "Customer"}</Link> : <span>{o.customer_name || "Customer"}</span>}
                   <span className="block text-xs text-muted">{o.customer_phone}</span>
                 </td>
                 <td className="px-3 py-2">{o.units}</td>
@@ -168,7 +173,7 @@ export default function OrderHistoryPage() {
               </tr>
             ))}
           </Table>
-          {!rows.length ? <p className="text-sm text-muted">No orders match. Try fewer filters.</p> : null}
+          {!rows.length ? <EmptyState title="No orders match" hint="Try fewer filters, a wider range of days, or Clear filters." /> : null}
           {total > PAGE ? (
             <div className="flex items-center gap-3 text-sm">
               <Button size="sm" variant="ghost" disabled={page === 0 || orders.isFetching} onClick={() => setPage(page - 1)}>Newer</Button>

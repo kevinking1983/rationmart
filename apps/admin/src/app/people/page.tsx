@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import Link from "next/link";
 import { useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { ExtensionPeopleTools, hasPeopleTools, useExtension } from "@/extension";
 import { ROLE_LABEL, describeError, qk, storeControl } from "@/lib/api";
@@ -32,7 +33,7 @@ function TwoStepAdmins() {
   return (
     <Card title="Two-step login (admins and the accountant)">
       <p className="mb-3 text-sm text-muted">Every admin logs in with the phone code and then a code from an authenticator app. If an admin loses their phone, remove their authenticator here; they set up a new one at their next login.</p>
-      {people.isLoading ? <Spinner /> : people.error ? <p className="text-sm text-danger">{describeError(people.error)}</p> : (
+      {people.isLoading ? <Spinner /> : people.error ? <p className="text-sm text-danger-ink">{describeError(people.error)}</p> : (
         <Table head={["Admin", "Phone", "Authenticator", ""]}>
           {(people.data ?? []).map((p) => (
             <tr key={p.user_id}>
@@ -48,8 +49,8 @@ function TwoStepAdmins() {
           ))}
         </Table>
       )}
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
-      {done ? <p className="mt-2 text-sm text-success">{done}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
+      {done ? <p className="mt-2 text-sm text-mint-ink">{done}</p> : null}
     </Card>
   );
 }
@@ -74,10 +75,10 @@ export default function PeoplePage() {
   const total = all[0]?.total_count ?? 0;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">People</h1>
+      <div className="flex flex-wrap items-end gap-3">
+        <PageHead crumbs={["People"]} title="People" />
         <form className="ml-auto flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); setApplied(q.trim()); setPage(0); }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone or email" aria-label="Search people by name, phone or email" className="h-9 rounded-lg border border-border bg-surface px-3 text-sm" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone or email" aria-label="Search people by name, phone or email" className="h-9 rounded-lg border border-line bg-card px-3 text-sm" />
           <Select aria-label="Role" value={role} onChange={(e) => { setRole(e.target.value); setPage(0); }} className="h-9">
             <option value="">Every role</option>
             {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -88,12 +89,12 @@ export default function PeoplePage() {
       <ExtensionPeopleTools people={all} refresh={refresh} />
       <p className="text-sm text-muted">Riders, store staff and support agents are regular accounts with a role, given and changed only by the company owner. Store staff work only at the locations they are added to (Stores → Staff shows who works where). Open a person for their profile, orders and tickets.</p>
       <TwoStepAdmins />
-      {people.error ? <p className="text-sm text-danger">{describeError(people.error)}</p> : null}
+      {people.error ? <p className="text-sm text-danger-ink">{describeError(people.error)}</p> : null}
       {people.isLoading ? <Spinner /> : (
         <Table head={rowTools ? ["Person", "Phone", "Role", "Orders", "Wallet", "Joined", ""] : ["Person", "Phone", "Role", "Orders", "Wallet", "Joined"]}>
           {all.map((p) => (
             <tr key={p.id}>
-              <td className="px-3 py-2 font-medium"><Link href={`/people/${p.id}`} className="text-primary hover:underline">{p.full_name ?? "No name"}</Link>{p.email ? <span className="block text-xs text-muted">{p.email}</span> : null}</td>
+              <td className="px-3 py-2 font-medium"><Link href={`/people/${p.id}`} className="text-primary-ink hover:underline">{p.full_name ?? "No name"}</Link>{p.email ? <span className="block text-xs text-muted">{p.email}</span> : null}</td>
               <td className="px-3 py-2 text-muted">{p.phone}</td>
               <td className="px-3 py-2">
                 {p.role === "partner" ? <span>{ROLE_LABEL.partner} <span className="text-xs text-muted">· managed on Stores</span></span> : <span>{ROLE_LABEL[p.role] ?? p.role}</span>}

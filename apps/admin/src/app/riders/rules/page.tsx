@@ -8,6 +8,7 @@ import { BusyRulesCard } from "@/components/busy";
 import { DoorRulesCard } from "@/components/door";
 import { RiderRulesCard } from "@/components/riders-app";
 import { SettingChanges } from "@/components/setting-changes";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -94,7 +95,7 @@ export default function DeliveryRulesPage() {
   });
   const r = rules.data;
   if (rules.isLoading) return <Spinner />;
-  if (rules.error || !r) return <p className="text-sm text-danger">{rules.error ? rulesError(rules.error) : "Not available."}</p>;
+  if (rules.error || !r) return <p className="text-sm text-danger-ink">{rules.error ? rulesError(rules.error) : "Not available."}</p>;
 
   const submit = () => {
     if (!edit) return;
@@ -114,11 +115,10 @@ export default function DeliveryRulesPage() {
   return (
     <div className="max-w-3xl space-y-4">
       <div>
-        <h1 className="text-2xl font-bold">Delivery rules</h1>
-        <p className="text-sm text-muted">
+        <PageHead crumbs={[{ label: "Riders", href: "/riders" }]} title="Delivery rules" sub={<>
           Fixed rules for rider limits, 2-day slots, the nightly plan, 10-minute grouping and busy times. They apply from the next booking or plan.
           {r.updated_by_name ? ` Last changed by ${r.updated_by_name}${r.updated_at ? `, ${fmtDate(r.updated_at)}` : ""}.` : ""}
-        </p>
+        </>} />
         <SettingChanges setting="delivery_rules" className="mt-2" />
       </div>
       {admin && !edit ? (
@@ -153,8 +153,8 @@ export default function DeliveryRulesPage() {
           <Button variant="ghost" onClick={() => { setEdit(null); setError(null); }}>Cancel</Button>
         </div>
       ) : null}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-      {done ? <p className="text-sm text-success">{done}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+      {done ? <p className="text-sm text-mint-ink">{done}</p> : null}
       <BusyRulesCard admin={admin} />
       <DoorRulesCard admin={admin} />
       <RiderRulesCard admin={admin} />

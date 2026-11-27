@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { useAiFeature } from "@/components/ai";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Badge, Card, Spinner, fmtTime } from "@/components/ui";
 import { admin, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
@@ -24,29 +25,28 @@ export default function PackingPage() {
   const now = orders.dataUpdatedAt;
   return (
     <div className="max-w-3xl space-y-4">
-      <h1 className="text-2xl font-bold">Packing</h1>
-      <p className="text-sm text-muted">
+      <PageHead crumbs={["Ops"]} title="Packing" sub={<>
         Open an order to pack it: items in rack order, the batch to take first, and what to do when one is out.
         {assistant ? " The packer assistant (AI) reads the list aloud and takes spoken commands; you confirm every step." : ""}
-      </p>
+      </>} />
       {orders.isLoading ? <Spinner /> : (
         <Card title={`To pack (${toPack.length})`}>
           {toPack.length ? (
-            <ul className="divide-y divide-divider text-sm">
+            <ul className="divide-y divide-line-soft text-sm">
               {toPack.map((o) => {
                 const late = o.promised_at ? new Date(o.promised_at).getTime() < now : false;
                 return (
                   <li key={o.id} className="flex flex-wrap items-center gap-3 py-2">
-                    <Link href={`/orders/${o.id}`} className="font-bold text-primary">#{o.order_number}</Link>
+                    <Link href={`/orders/${o.id}`} className="font-bold text-primary-ink">#{o.order_number}</Link>
                     <Badge value={o.status} label={STATUS_LABEL[o.status]} />
                     <span className="text-muted">{o.order_items.length} items · {o.order_items.reduce((n, i) => n + i.quantity, 0)} units</span>
-                    <span className={`ml-auto ${late ? "font-semibold text-danger" : "text-muted"}`}>{o.promised_at ? `by ${fmtTime(o.promised_at)}` : fmtTime(o.created_at)}</span>
-                    <Link href={`/orders/${o.id}`} className="font-semibold text-primary">Pack</Link>
+                    <span className={`ml-auto ${late ? "font-semibold text-danger-ink" : "text-muted"}`}>{o.promised_at ? `by ${fmtTime(o.promised_at)}` : fmtTime(o.created_at)}</span>
+                    <Link href={`/orders/${o.id}`} className="font-semibold text-primary-ink">Pack</Link>
                   </li>
                 );
               })}
             </ul>
-          ) : <p className="text-sm text-muted">Nothing to pack right now.</p>}
+          ) : <EmptyState compact title="Nothing to pack right now" hint="New orders show here as soon as they are accepted." />}
         </Card>
       )}
     </div>

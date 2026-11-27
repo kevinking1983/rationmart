@@ -31,10 +31,10 @@ export function SosBanner() {
   const open = alerts.data ?? [];
   if (!open.length) return null;
   return (
-    <div className="space-y-2 border-b-4 border-danger bg-danger px-4 py-3 text-white" role="alert">
+    <div className="space-y-2 border-b-4 border-danger-ink bg-danger px-4 py-3 text-on-primary" role="alert">
       {open.map((a) => (
         <div key={a.id} className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="rounded bg-white px-2 py-0.5 text-xs font-bold uppercase text-danger">Emergency</span>
+          <span className="rounded-tag bg-card px-2 py-0.5 text-xs font-bold uppercase text-danger-ink">Emergency</span>
           <b>{a.rider ?? "A rider"}</b>
           {a.rider_phone ? <a href={`tel:+${a.rider_phone}`} className="underline">{a.rider_phone}</a> : null}
           <span>pressed emergency at {fmtTime(a.created_at)}</span>
@@ -47,7 +47,7 @@ export function SosBanner() {
             value={notes[a.id] ?? ""}
             onChange={(e) => setNotes({ ...notes, [a.id]: e.target.value })}
             placeholder="What was done (optional)"
-            className="h-8 min-w-48 flex-1 rounded border-0 px-2 text-ink"
+            className="h-8 min-w-48 flex-1 rounded-lg border-0 px-2 text-ink"
             aria-label="What was done"
           />
           <Button size="sm" variant="secondary" loading={handle.isPending && handle.variables === a.id} onClick={() => handle.mutate(a.id)}>Mark handled</Button>
@@ -121,7 +121,7 @@ export function DoorRulesCard({ admin }: { admin: boolean }) {
     onError: (e) => { setDone(null); setError(describeDoorError(e)); },
   });
   const r = rules.data;
-  if (!r) return rules.error ? <p className="text-sm text-danger">{describeDoorError(rules.error)}</p> : null;
+  if (!r) return rules.error ? <p className="text-sm text-danger-ink">{describeDoorError(rules.error)}</p> : null;
   const submit = () => {
     if (!edit) return;
     const patch: Record<string, number | string | null> = {};
@@ -171,8 +171,8 @@ export function DoorRulesCard({ admin }: { admin: boolean }) {
           </div>
         ) : null}
         {r.updated_by_name ? <p className="text-xs text-muted">Last changed by {r.updated_by_name}{r.updated_at ? `, ${fmtDate(r.updated_at)}` : ""}.</p> : null}
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
-        {done ? <p className="text-sm text-success">{done}</p> : null}
+        {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+        {done ? <p className="text-sm text-mint-ink">{done}</p> : null}
       </div>
       <SettingChanges setting="door_rules" />
     </Card>
@@ -198,7 +198,7 @@ export function OrderDoorCard({ orderId, admin, onChanged }: { orderId: string; 
   return (
     <Card title="At the door">
       <div className="space-y-2 text-sm">
-        {flaggedOpen ? <p className="rounded bg-danger-tint p-2 font-semibold text-danger">Delivered away from the pin{s.delivered_m !== null ? ` (${s.delivered_m} m)` : " (no location)"}: “{s.away_reason}”</p> : null}
+        {flaggedOpen ? <p className="rounded-btn bg-danger-tint p-2 font-semibold text-danger-ink">Delivered away from the pin{s.delivered_m !== null ? ` (${s.delivered_m} m)` : " (no location)"}: “{s.away_reason}”</p> : null}
         <p className="text-muted">
           {s.code_required ? "Needs the delivery code." : "No delivery code needed at the door."} Wait {s.wait_min} min and {s.calls_needed} calls before giving up.
           {s.code_override ? ` Admin let it go without the code${s.record?.override_by_name ? ` (${s.record.override_by_name})` : ""}.` : ""}
@@ -206,14 +206,14 @@ export function OrderDoorCard({ orderId, admin, onChanged }: { orderId: string; 
         </p>
         {s.proof ? <p><b>Proof:</b> {s.proof}</p> : null}
         {s.events.length ? (
-          <ol className="space-y-0.5 border-l-2 border-divider pl-3">
+          <ol className="space-y-0.5 border-l-2 border-line-soft pl-3">
             {s.events.map((e, i) => (
               <li key={i}>
                 <span className="text-muted">{fmtDate(e.at)}</span> · {DOOR_EVENT_LABEL[e.kind] ?? e.kind}
                 {e.distance_m !== null ? ` · ${e.distance_m} m from the pin` : e.kind === "call" || e.kind.startsWith("delivered") ? " · no location" : ""}
                 {e.by && !["call", "arrived"].includes(e.kind) ? ` · ${e.by}` : ""}
                 {e.note ? ` · “${e.note}”` : ""}
-                {e.lat !== null && e.lng !== null ? <> · <a href={mapLink(e.lat, e.lng)} target="_blank" rel="noreferrer" className="text-primary">map</a></> : null}
+                {e.lat !== null && e.lng !== null ? <> · <a href={mapLink(e.lat, e.lng)} target="_blank" rel="noreferrer" className="text-primary-ink">map</a></> : null}
               </li>
             ))}
           </ol>
@@ -221,12 +221,12 @@ export function OrderDoorCard({ orderId, admin, onChanged }: { orderId: string; 
         {s.dues ? (
           <p>
             <b>Penalty {formatInr(s.dues.amount)}</b> ({DUES_REASON_LABEL[s.dues.reason].toLowerCase()}): {formatInr(s.dues.from_refund)} kept from the refund
-            {s.dues.owed > 0 ? `, ${formatInr(s.dues.owed)} dues ${DUES_STATUS_LABEL[s.dues.status].toLowerCase()}${s.dues.paid_via ? ` (${DUES_PAID_VIA_LABEL[s.dues.paid_via]})` : ""}` : ""}. <Link href="/orders/door" className="text-primary">Dues</Link>
+            {s.dues.owed > 0 ? `, ${formatInr(s.dues.owed)} dues ${DUES_STATUS_LABEL[s.dues.status].toLowerCase()}${s.dues.paid_via ? ` (${DUES_PAID_VIA_LABEL[s.dues.paid_via]})` : ""}` : ""}. <Link href="/orders/door" className="text-primary-ink">Dues</Link>
           </p>
         ) : null}
-        {s.cod_blocked ? <p className="text-xs text-danger">This customer has open dues: cash on delivery is off for them.</p> : null}
+        {s.cod_blocked ? <p className="text-xs text-danger-ink">This customer has open dues: cash on delivery is off for them.</p> : null}
         {(admin && open && !s.code_override) || flaggedOpen ? (
-          <div className="space-y-2 border-t border-divider pt-2">
+          <div className="space-y-2 border-t border-line-soft pt-2">
             <Field label="Reason" value={note} onChange={(e) => setNote(e.target.value)} placeholder={flaggedOpen ? "e.g. Called the customer: they have it" : "e.g. Customer lost the code, checked on a call"} />
             <div className="flex flex-wrap gap-2">
               {admin && open && !s.code_override ? <Button size="sm" variant="secondary" loading={override.isPending} disabled={!note.trim()} onClick={() => confirm("Let the rider deliver this order without the code? It is logged under you.") && override.mutate()}>Deliver without the code</Button> : null}
@@ -234,7 +234,7 @@ export function OrderDoorCard({ orderId, admin, onChanged }: { orderId: string; 
             </div>
           </div>
         ) : null}
-        {error ? <p className="text-xs text-danger">{error}</p> : null}
+        {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
       </div>
     </Card>
   );

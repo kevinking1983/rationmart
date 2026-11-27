@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, TicketPhoto, textarea, useDeskRefs } from "@/components/support";
+import { PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
 import { describeDeskError, qk, supportApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
@@ -41,24 +42,24 @@ export default function StoreTicketPage() {
   });
 
   if (ticket.isLoading) return <Spinner />;
-  if (ticket.error) return <p className="text-sm text-danger">{describeDeskError(ticket.error)}</p>;
-  if (!ticket.data) return <p className="text-muted">Ticket not found. <Link href="/store-support" className="font-semibold text-primary">Back</Link></p>;
+  if (ticket.error) return <p className="text-sm text-danger-ink">{describeDeskError(ticket.error)}</p>;
+  if (!ticket.data) return <p className="text-muted">Ticket not found. <Link href="/store-support" className="font-semibold text-primary-ink">Back</Link></p>;
   const { ticket: t, messages } = ticket.data;
 
   return (
     <div className="max-w-3xl space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/store-support" className="text-sm text-primary">← Store support</Link>
-        <h1 className="text-2xl font-bold">{t.ticket_number}</h1>
-        <Badge value={t.status} label={TICKET_STATUS_LABEL[t.status]} />
-        <span className="text-sm text-muted">{playbookTitle(t.category)} · {fmtDate(t.created_at)}</span>
-      </div>
+      <PageHead
+        crumbs={[{ label: "Store support", href: "/store-support" }]}
+        title={t.ticket_number}
+        sub={`${playbookTitle(t.category)} · ${fmtDate(t.created_at)}`}
+        tags={<Badge value={t.status} label={TICKET_STATUS_LABEL[t.status]} />}
+      />
       <Card title="Conversation with support">
         <ol className="space-y-3">
           {messages.map((m) => {
             const fromSupport = m.author_kind === "agent";
             return (
-              <li key={m.id} className={`rounded-lg border p-3 text-sm ${fromSupport ? "border-primary-tint bg-primary-tint" : "border-border bg-surface-muted"}`}>
+              <li key={m.id} className={`rounded-lg border p-3 text-sm ${fromSupport ? "border-mint bg-mint" : "border-line bg-sunken"}`}>
                 <p className="mb-1 text-xs text-muted">{fromSupport ? "RATION support" : m.author_id === userId ? "You" : "Store staff"} · {fmtDate(m.created_at)}</p>
                 <p className="whitespace-pre-wrap">{m.body}</p>
                 {m.attachments.length ? <div className="mt-2 flex flex-wrap gap-2">{m.attachments.map((p) => <TicketPhoto key={p} path={p} />)}</div> : null}
@@ -66,7 +67,7 @@ export default function StoreTicketPage() {
             );
           })}
         </ol>
-        <form className="mt-4 space-y-2 border-t border-divider pt-4" onSubmit={(e) => { e.preventDefault(); setError(null); reply.mutate(); }}>
+        <form className="mt-4 space-y-2 border-t border-line-soft pt-4" onSubmit={(e) => { e.preventDefault(); setError(null); reply.mutate(); }}>
           <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={4000} className={textarea} placeholder="Reply to support" />
           <div className="flex flex-wrap items-center gap-3">
             <input
@@ -75,13 +76,13 @@ export default function StoreTicketPage() {
               multiple
               accept={PHOTO_TYPES.join(",")}
               onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-              className="min-w-0 flex-1 text-sm file:mr-3 file:rounded-lg file:border file:border-primary file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary"
+              className="min-w-0 flex-1 text-sm file:mr-3 file:rounded-lg file:border file:border-primary-ink file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-ink"
               aria-label="Attach photos"
             />
             <Button type="submit" loading={reply.isPending}>Send</Button>
           </div>
           {t.status === "resolved" || t.status === "closed" ? <p className="text-xs text-muted">Replying reopens this ticket.</p> : null}
-          {error ? <p className="text-sm text-danger">{error}</p> : null}
+          {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
         </form>
       </Card>
     </div>

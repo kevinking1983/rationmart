@@ -37,7 +37,8 @@ import { useState } from "react";
 import { AiSuggestion, useAiFeature } from "@/components/ai";
 import { MessageTranslation, ReplyTranslation, ThreadSummary, TriageCard } from "@/components/support-ai";
 import { DESTINATION_LABEL, MAX_PHOTO_BYTES, PHOTO_TYPES, PRIORITY_LABEL, SOURCE_LABEL, TicketPhoto, requestSummary, textarea, useDeskRefs } from "@/components/support";
-import { Badge, Button, Card, Checkbox, Field, Select, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
+import { PageHead } from "@/components/page-head";
+import { AiBadge, Badge, Button, Card, Checkbox, Field, Select, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { useWalletOn } from "@/components/wallet-switch";
 import { CHANNEL_LABEL, KIND_LABEL, PAYMENT_LABEL, admin as adminApi, ai, describeDeskError, desk, qk, supportApi } from "@/lib/api";
 import { COLD_LABEL, productsCold } from "@/lib/store-ops";
@@ -77,11 +78,11 @@ function Conversation({ data, refs }: { data: TicketData; refs: Refs }) {
       {data.messages.map((m) => {
         if (m.author_kind === "system") return <li key={m.id} className="text-center text-xs text-muted">{m.body} · {fmtDate(m.created_at)}</li>;
         const agent = m.author_kind === "agent";
-        const tone = m.internal ? "border-accent bg-accent-tint" : agent ? "border-primary-tint bg-primary-tint" : "border-border bg-surface-muted";
+        const tone = m.internal ? "border-gold bg-cream" : agent ? "border-mint bg-mint" : "border-line bg-sunken";
         return (
-          <li key={m.id} className={`max-w-[85%] rounded-xl border p-3 text-sm ${tone} ${agent ? "ml-auto" : ""}`}>
+          <li key={m.id} className={`max-w-[85%] rounded-card border p-3 text-sm ${tone} ${agent ? "ml-auto" : ""}`}>
             <p className="mb-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-              {m.internal ? <span className="rounded bg-accent px-1.5 py-0.5 font-semibold text-ink">Internal note</span> : null}
+              {m.internal ? <span className="rounded-tag bg-gold px-1.5 py-0.5 font-semibold text-ink">Internal note</span> : null}
               <span className="font-semibold text-ink">{agent ? (refs.agentName(m.author_id) ?? "Agent") : customer}</span>
               <span>{fmtDate(m.created_at)}</span>
             </p>
@@ -172,7 +173,7 @@ function Composer({ ticketId, onSent, orderNumber = null, customerText = "" }: {
     onError: (e) => setError(describeDeskError(e)),
   });
   return (
-    <form className="space-y-2 border-t border-divider pt-4" onSubmit={(e) => { e.preventDefault(); setError(null); send.mutate(); }}>
+    <form className="space-y-2 border-t border-line-soft pt-4" onSubmit={(e) => { e.preventDefault(); setError(null); send.mutate(); }}>
       <div className="flex gap-1">
         <Button type="button" size="sm" variant={!internal ? "primary" : "ghost"} onClick={() => setInternal(false)}>Reply to customer</Button>
         <Button type="button" size="sm" variant={internal ? "accent" : "ghost"} onClick={() => setInternal(true)}>Internal note</Button>
@@ -194,7 +195,7 @@ function Composer({ ticketId, onSent, orderNumber = null, customerText = "" }: {
             </>
           }
         >
-          <p className="whitespace-pre-wrap rounded-lg bg-surface p-2">{draft.output.reply}</p>
+          <p className="whitespace-pre-wrap rounded-btn bg-card p-2">{draft.output.reply}</p>
           <p><span className="font-semibold">Suggested remedy:</span> {REMEDY_LABEL[draft.output.suggested_remedy]}{draft.output.remedy_reason ? ` — ${draft.output.remedy_reason}` : ""}</p>
           {draft.output.check_before_sending.length ? (
             <div>
@@ -205,7 +206,7 @@ function Composer({ ticketId, onSent, orderNumber = null, customerText = "" }: {
           <p className="text-xs text-muted">A remedy is only a suggestion: offer it through the normal refund or credit steps on this ticket.</p>
         </AiSuggestion>
       ) : null}
-      {usedDraft && !internal ? <p className="text-xs text-gold-text">Using the AI draft. Edit it as needed; it is sent only when you press Send reply.</p> : null}
+      {usedDraft && !internal ? <p className="flex flex-wrap items-center gap-1.5 text-xs text-gold-ink"><AiBadge /> Using the AI draft. Edit it as needed; it is sent only when you press Send reply.</p> : null}
       {!internal ? (
         <div className="flex flex-wrap items-end gap-2">
           <Select label="Reply for a situation" value="" disabled={askSituation.isPending} onChange={(e) => e.target.value && pickSituation(e.target.value as SituationKey)} className="w-56">
@@ -224,8 +225,8 @@ function Composer({ ticketId, onSent, orderNumber = null, customerText = "" }: {
       ) : null}
       {templateNote && !internal ? <p className="text-xs text-muted">{templateNote}</p> : null}
       {!internal ? <ReplyTranslation ticketId={ticketId} body={body} customerText={customerText} onUse={(r) => { setBody(r.text); setUsedTranslation(r); }} /> : null}
-      {usedTranslation && !internal ? <p className="text-xs text-gold-text">Using the AI translation. Check it against your English; it is sent only when you press Send reply.</p> : null}
-      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} className={`${textarea} ${internal ? "bg-accent-tint" : ""}`} placeholder={internal ? "Only agents and admins see internal notes" : "The customer sees this in the app and gets a notification"} />
+      {usedTranslation && !internal ? <p className="flex flex-wrap items-center gap-1.5 text-xs text-gold-ink"><AiBadge /> Using the AI translation. Check it against your English; it is sent only when you press Send reply.</p> : null}
+      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000} className={`${textarea} ${internal ? "bg-cream" : ""}`} placeholder={internal ? "Only agents and admins see internal notes" : "The customer sees this in the app and gets a notification"} />
       <div className="flex flex-wrap items-center gap-3">
         <input
           key={inputKey}
@@ -233,13 +234,13 @@ function Composer({ ticketId, onSent, orderNumber = null, customerText = "" }: {
           multiple
           accept={PHOTO_TYPES.join(",")}
           onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-          className="min-w-0 flex-1 text-sm file:mr-3 file:rounded-lg file:border file:border-primary file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary"
+          className="min-w-0 flex-1 text-sm file:mr-3 file:rounded-lg file:border file:border-primary-ink file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-ink"
           aria-label="Attach photos"
         />
         <Button type="submit" variant={internal ? "accent" : "primary"} loading={send.isPending}>{internal ? "Add note" : "Send reply"}</Button>
       </div>
       {!internal ? <p className="text-xs text-muted">Sending a reply moves a new or open ticket to Waiting for customer.</p> : null}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
     </form>
   );
 }
@@ -269,11 +270,11 @@ function CustomerCard({ data, settings }: { data: TicketData; settings: SupportS
         <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted">Delivered orders</dt><dd>{s.orders}</dd>
           <dt className="text-muted">Tickets</dt><dd>{s.tickets}</dd>
-          <dt className="text-muted">Refunded tickets, 30 days</dt><dd className={repeat ? "font-semibold text-danger" : ""}>{s.refunded_tickets_30d}</dd>
+          <dt className="text-muted">Refunded tickets, 30 days</dt><dd className={repeat ? "font-semibold text-danger-ink" : ""}>{s.refunded_tickets_30d}</dd>
           <dt className="text-muted">Refunded in total</dt><dd>{formatInr(s.refunded_total)}</dd>
         </dl>
       ) : null}
-      {repeat ? <p className="mt-2 rounded bg-danger-tint p-2 text-xs text-danger">Repeat claimant: another refund needs approval ({settings?.repeat_claims} claims in {settings?.repeat_claims_days} days).</p> : null}
+      {repeat ? <p className="mt-2 rounded-btn bg-danger-tint p-2 text-xs text-danger-ink">Repeat claimant: another refund needs approval ({settings?.repeat_claims} claims in {settings?.repeat_claims_days} days).</p> : null}
     </Card>
   );
 }
@@ -287,23 +288,23 @@ function OrderCard({ data }: { data: TicketData }) {
   const lateMin = o.promised_at && o.delivered_at ? Math.round((Date.parse(o.delivered_at) - Date.parse(o.promised_at)) / 60_000) : null;
   const events = [...(o.order_events ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at));
   return (
-    <Card title="Order" actions={<Link href={`/orders/${o.id}`} className="text-sm font-semibold text-primary">Open order</Link>}>
+    <Card title="Order" actions={<Link href={`/orders/${o.id}`} className="text-sm font-semibold text-primary-ink">Open order</Link>}>
       <div className="space-y-3 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-bold">#{o.order_number}</span>
           <Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus]} />
           <span className="text-muted">{CHANNEL_LABEL[o.channel] ?? o.channel}</span>
         </div>
-        <ul className="divide-y divide-divider rounded-lg border border-border">
+        <ul className="divide-y divide-line-soft rounded-lg border border-line">
           {o.order_items.map((i) => {
             const hit = affected.get(i.id);
             const back = refunded.get(i.id);
             return (
-              <li key={i.id} className={`flex justify-between gap-3 px-3 py-2 ${hit ? "bg-accent-tint" : ""}`}>
+              <li key={i.id} className={`flex justify-between gap-3 px-3 py-2 ${hit ? "bg-cream" : ""}`}>
                 <span>
                   {i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span>
-                  {hit ? <span className="ml-2 text-xs font-semibold text-gold-text">customer reports {hit}</span> : null}
-                  {back ? <span className="ml-2 text-xs font-semibold text-success">refunded {back}</span> : null}
+                  {hit ? <span className="ml-2 text-xs font-semibold text-gold-ink">customer reports {hit}</span> : null}
+                  {back ? <span className="ml-2 text-xs font-semibold text-mint-ink">refunded {back}</span> : null}
                 </span>
                 <span>{formatInr(i.line_total)}</span>
               </li>
@@ -329,11 +330,11 @@ function OrderCard({ data }: { data: TicketData }) {
           {o.slot_start ? <><dt className="text-muted">Slot</dt><dd>{fmtDate(o.slot_start)}{o.slot_end ? ` to ${fmtDate(o.slot_end)}` : ""}</dd></> : null}
           {o.promised_at ? <><dt className="text-muted">Promised</dt><dd>{fmtDate(o.promised_at)}</dd></> : null}
           <dt className="text-muted">Delivered</dt>
-          <dd>{o.delivered_at ? fmtDate(o.delivered_at) : "Not delivered"}{lateMin !== null && lateMin > 0 ? <span className="ml-2 font-semibold text-danger">{lateMin} min late</span> : null}</dd>
+          <dd>{o.delivered_at ? fmtDate(o.delivered_at) : "Not delivered"}{lateMin !== null && lateMin > 0 ? <span className="ml-2 font-semibold text-danger-ink">{lateMin} min late</span> : null}</dd>
           {o.cancelled_at ? <><dt className="text-muted">Cancelled</dt><dd>{fmtDate(o.cancelled_at)}{o.cancel_reason ? ` · ${o.cancel_reason}` : ""}</dd></> : null}
         </dl>
         {events.length ? (
-          <ol className="space-y-0.5 border-t border-divider pt-2 text-xs">
+          <ol className="space-y-0.5 border-t border-line-soft pt-2 text-xs">
             {events.map((e, n) => <li key={n} className="flex gap-2"><span className="w-28 shrink-0 text-muted">{fmtDate(e.created_at)}</span><span><b>{STATUS_LABEL[e.status as OrderStatus] ?? e.status}</b>{e.note ? ` · ${e.note}` : ""}</span></li>)}
           </ol>
         ) : null}
@@ -358,7 +359,7 @@ function PlaybookCard({ playbook, suggested }: { playbook: Playbook | undefined;
       <div className="space-y-2 text-sm">
         <pre className="whitespace-pre-wrap font-sans">{playbook.steps}</pre>
         <p className="text-xs text-muted">{remedyText(playbook.remedy)}{playbook.photo_required ? " A photo is required." : ""}</p>
-        <p className="rounded bg-primary-tint p-2">Suggested remedy: <b>{suggested > 0 ? formatInr(suggested) : "none"}</b></p>
+        <p className="rounded-btn bg-mint p-2">Suggested remedy: <b>{suggested > 0 ? formatInr(suggested) : "none"}</b></p>
       </div>
     </Card>
   );
@@ -432,20 +433,20 @@ function RefundForm({ data, suggested, settings, admin, onDone }: { data: Ticket
   return (
     <Card title="Refund">
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setError(null); setResult(null); pay.mutate(); }}>
-        {pending ? <p className="rounded bg-accent-tint p-2 text-xs text-gold-text">A refund on this ticket is waiting for approval.</p> : null}
+        {pending ? <p className="rounded-btn bg-cream p-2 text-xs text-gold-ink">A refund on this ticket is waiting for approval.</p> : null}
         {lines.length ? (
           <div className="space-y-1 text-sm">
             <p className="font-medium">Items refunded</p>
-            <ul className="divide-y divide-divider rounded-lg border border-border">
+            <ul className="divide-y divide-line-soft rounded-lg border border-line">
               {lines.map((i) => (
                 <li key={i.id} className="flex items-center gap-2 px-3 py-1.5">
                   <span className="min-w-0 flex-1 truncate">{i.name} <span className="text-muted">· ₹{rupees(i.unit_price)} × {i.quantity}</span></span>
-                  <input value={qty[i.id] ?? "0"} onChange={(e) => setQty({ ...qty, [i.id]: e.target.value.replace(/\D/g, "") })} className="h-8 w-14 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label={`Quantity of ${i.name} to refund`} />
+                  <input value={qty[i.id] ?? "0"} onChange={(e) => setQty({ ...qty, [i.id]: e.target.value.replace(/\D/g, "") })} className="h-8 w-14 rounded-lg border border-line px-2 text-sm" inputMode="numeric" aria-label={`Quantity of ${i.name} to refund`} />
                 </li>
               ))}
             </ul>
             {itemsValue > 0 ? (
-              <p className="text-xs text-muted">Items chosen: ₹{rupees(itemsValue)} <button type="button" className="font-semibold text-primary hover:underline" onClick={() => setAmount(rupees(itemsValue))}>Use this amount</button></p>
+              <p className="text-xs text-muted">Items chosen: ₹{rupees(itemsValue)} <button type="button" className="font-semibold text-primary-ink hover:underline" onClick={() => setAmount(rupees(itemsValue))}>Use this amount</button></p>
             ) : null}
           </div>
         ) : null}
@@ -461,8 +462,8 @@ function RefundForm({ data, suggested, settings, admin, onDone }: { data: Ticket
         <Checkbox label="Outside policy" checked={offPolicy} onChange={(e) => setOffPolicy(e.target.checked)} />
         <label className="block space-y-1 text-sm"><span className="font-medium">Note{offPolicy ? "" : " (optional)"}</span><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={textarea} placeholder="Why this amount; the approver reads it" /></label>
         <p className="text-xs text-muted">{admin ? "You are an admin: the refund is paid at once." : rules.length ? `Needs approval: ${rulesText(rules)}.` : "Within policy: paid at once."}</p>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
-        {result ? <p className="rounded-lg bg-success-tint px-3 py-2 text-sm text-success">{result}</p> : null}
+        {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+        {result ? <p className="rounded-btn bg-mint px-3 py-2 text-sm text-mint-ink">{result}</p> : null}
         <Button type="submit" loading={pay.isPending}>{!admin && rules.length ? "Ask for approval" : "Pay refund"}</Button>
       </form>
     </Card>
@@ -472,7 +473,7 @@ function RefundForm({ data, suggested, settings, admin, onDone }: { data: Ticket
 function RefundsCard({ data, refs, admin }: { data: TicketData; refs: Refs; admin: boolean }) {
   if (!data.refunds.length && !data.approvals.length) return null;
   return (
-    <Card title="Refunds and requests" actions={admin && data.approvals.some((a) => a.status === "pending") ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
+    <Card title="Refunds and requests" actions={admin && data.approvals.some((a) => a.status === "pending") ? <Link href="/support/approvals" className="text-sm font-semibold text-primary-ink">Decide</Link> : null}>
       <div className="space-y-3 text-sm">
         {data.refunds.length ? (
           <ul className="space-y-1">
@@ -489,7 +490,7 @@ function RefundsCard({ data, refs, admin }: { data: TicketData; refs: Refs; admi
           </ul>
         ) : null}
         {data.approvals.length ? (
-          <ul className="space-y-2 border-t border-divider pt-2">
+          <ul className="space-y-2 border-t border-line-soft pt-2">
             {data.approvals.map((a) => (
               <li key={a.id}>
                 <p className="flex justify-between gap-2"><span><Badge value={a.status} label={a.status === "pending" ? "Waiting for approval" : a.status === "approved" ? "Approved" : "Rejected"} /> {a.kind === "refund" ? DESTINATION_LABEL[a.destination ?? ""] : requestSummary(a)}</span>{a.kind === "refund" || a.kind === "missing_items" ? <span className="font-semibold">{formatInr(a.amount)}</span> : null}</p>
@@ -534,7 +535,7 @@ function LinkDuplicate({ ticket, onDone }: { ticket: Ticket; onDone: () => void 
   const link = useMutation({ mutationFn: (originalId: string) => desk.linkDuplicate(ticket.id, originalId), onSuccess: onDone, onError: (e) => setError(describeDeskError(e)) });
 
   if (ticket.linked_ticket_id) {
-    return <p className="text-sm">Duplicate of {linked.data ? <Link href={`/support/${linked.data.id}`} className="font-semibold text-primary">{linked.data.ticket_number}</Link> : "another ticket"}.</p>;
+    return <p className="text-sm">Duplicate of {linked.data ? <Link href={`/support/${linked.data.id}`} className="font-semibold text-primary-ink">{linked.data.ticket_number}</Link> : "another ticket"}.</p>;
   }
   const found = lookup.data;
   return (
@@ -544,12 +545,12 @@ function LinkDuplicate({ ticket, onDone }: { ticket: Ticket; onDone: () => void 
         <Button type="submit" variant="secondary" loading={lookup.isPending}>Look up</Button>
       </form>
       {found ? (
-        <div className="rounded-lg border border-border p-2 text-sm">
-          <p><Link href={`/support/${found.id}`} className="font-semibold text-primary">{found.ticket_number}</Link> · {TICKET_STATUS_LABEL[found.status]} · {fmtDate(found.created_at)}</p>
+        <div className="rounded-lg border border-line p-2 text-sm">
+          <p><Link href={`/support/${found.id}`} className="font-semibold text-primary-ink">{found.ticket_number}</Link> · {TICKET_STATUS_LABEL[found.status]} · {fmtDate(found.created_at)}</p>
           <Button size="sm" className="mt-2" loading={link.isPending} onClick={() => confirm(`Close ${ticket.ticket_number} as a duplicate of ${found.ticket_number}?`) && link.mutate(found.id)}>Close as duplicate</Button>
         </div>
       ) : null}
-      {error ? <p className="text-xs text-danger">{error}</p> : null}
+      {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
     </div>
   );
 }
@@ -558,7 +559,7 @@ function LinkDuplicate({ ticket, onDone }: { ticket: Ticket; onDone: () => void 
 function NoCancelNote({ data }: { data: TicketData }) {
   const o = data.order;
   if (!o || FINAL_ORDER.includes(o.status)) return null;
-  return <p className="border-t border-divider pt-3 text-xs text-muted">Placed orders are not cancelled from a ticket. If the delivery failed, use Failed delivery (an admin approves it).</p>;
+  return <p className="border-t border-line-soft pt-3 text-xs text-muted">Placed orders are not cancelled from a ticket. If the delivery failed, use Failed delivery (an admin approves it).</p>;
 }
 
 const EDIT_STATUS: Record<string, string> = { pending: "Waiting for an admin", approved: "Approved and made", rejected: "Rejected", withdrawn: "Withdrawn" };
@@ -571,7 +572,7 @@ function OldOrderChanges({ data, refs }: { data: TicketData; refs: Refs }) {
     <Card title="Order changes (earlier)">
       <ul className="space-y-2 text-sm">
         {data.orderEdits.map((e) => (
-          <li key={e.id} className="rounded-lg border border-border p-2">
+          <li key={e.id} className="rounded-lg border border-line p-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge value={EDIT_TONE[e.status]} label={EDIT_STATUS[e.status]} />
               <span className="text-xs text-muted">by {refs.agentName(e.requested_by) ?? "an agent"} · {fmtDate(e.created_at)}</span>
@@ -611,10 +612,10 @@ function FailedDeliveryCard({ data, admin, onDone }: { data: TicketData; admin: 
   });
   if (!o || (!OUT_FOR_DELIVERY.includes(o.status) && !done)) return null;
   return (
-    <Card title="Failed delivery" actions={admin && pending ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
+    <Card title="Failed delivery" actions={admin && pending ? <Link href="/support/approvals" className="text-sm font-semibold text-primary-ink">Decide</Link> : null}>
       <div className="space-y-3 text-sm">
         <p className="text-xs text-muted">The order went out but could not be delivered. Once an admin approves: the order is cancelled and marked as a failed delivery, money paid in advance goes back (wallet at once, online through the refund queue), and the stock register shows the goods back in stock or lost. Not reachable or refused, with the rider&apos;s record at the door (open the order): a penalty is kept from the refund or owed as dues, and cash on delivery goes off until it is paid.</p>
-        {pending ? <p className="rounded bg-accent-tint p-2 text-xs text-gold-text">A failed delivery for this order is waiting for an admin.</p> : null}
+        {pending ? <p className="rounded-btn bg-cream p-2 text-xs text-gold-ink">A failed delivery for this order is waiting for an admin.</p> : null}
         {!pending && !closed && OUT_FOR_DELIVERY.includes(o.status) ? (
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); if (confirm(`Mark order #${o.order_number} as a failed delivery?`)) send.mutate(); }}>
             <div className="grid grid-cols-2 gap-3">
@@ -629,7 +630,7 @@ function FailedDeliveryCard({ data, admin, onDone }: { data: TicketData; admin: 
             <Button type="submit" size="sm" variant="danger" loading={send.isPending}>{admin ? "Cancel as a failed delivery" : "Send for approval"}</Button>
           </form>
         ) : null}
-        {error ? <p className="text-xs text-danger">{error}</p> : done ? <p className="text-xs text-success">{done}</p> : null}
+        {error ? <p className="text-xs text-danger-ink">{error}</p> : done ? <p className="text-xs text-mint-ink">{done}</p> : null}
       </div>
     </Card>
   );
@@ -675,17 +676,17 @@ function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: bo
   });
   if (!o || o.status !== "delivered" || !lines.length) return null;
   return (
-    <Card title="Missing items" actions={admin && pending ? <Link href="/support/approvals" className="text-sm font-semibold text-primary">Decide</Link> : null}>
+    <Card title="Missing items" actions={admin && pending ? <Link href="/support/approvals" className="text-sm font-semibold text-primary-ink">Decide</Link> : null}>
       <div className="space-y-3 text-sm">
         <p className="text-xs text-muted">Items the customer did not get: they are refunded and go back into the stock register (they never left the store). The order is not changed. Agents settle them alone within the ticket&apos;s refund limit when the ticket has a photo of what arrived; above the limit, without a photo, or for a customer with frequent missing-item claims, an admin approves.</p>
-        {pending ? <p className="rounded bg-accent-tint p-2 text-xs text-gold-text">Missing items on this ticket are waiting for an admin.</p> : null}
+        {pending ? <p className="rounded-btn bg-cream p-2 text-xs text-gold-ink">Missing items on this ticket are waiting for an admin.</p> : null}
         {!pending && !closed ? (
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); send.mutate(); }}>
-            <ul className="divide-y divide-divider rounded-lg border border-border">
+            <ul className="divide-y divide-line-soft rounded-lg border border-line">
               {lines.map((i) => (
                 <li key={i.id} className="flex items-center gap-2 px-3 py-1.5">
                   <span className="min-w-0 flex-1 truncate">{i.name} <span className="text-muted">· ₹{rupees(i.unit_price)} × {i.quantity}</span></span>
-                  <input value={qty[i.id] ?? ""} onChange={(e) => setQty({ ...qty, [i.id]: e.target.value.replace(/\D/g, "") })} placeholder="0" className="h-8 w-14 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label={`Missing ${i.name}`} />
+                  <input value={qty[i.id] ?? ""} onChange={(e) => setQty({ ...qty, [i.id]: e.target.value.replace(/\D/g, "") })} placeholder="0" className="h-8 w-14 rounded-lg border border-line px-2 text-sm" inputMode="numeric" aria-label={`Missing ${i.name}`} />
                 </li>
               ))}
             </ul>
@@ -701,7 +702,7 @@ function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: bo
             <Button type="submit" size="sm" loading={send.isPending} disabled={value <= 0}>{admin ? "Refund and put back in stock" : "Refund (or send for approval)"}</Button>
           </form>
         ) : null}
-        {error ? <p className="text-xs text-danger">{error}</p> : done ? <p className="text-xs text-success">{done}</p> : null}
+        {error ? <p className="text-xs text-danger-ink">{error}</p> : done ? <p className="text-xs text-mint-ink">{done}</p> : null}
       </div>
     </Card>
   );
@@ -739,8 +740,8 @@ function ControlsCard({ data, refs, me, onDone }: { data: TicketData; refs: Refs
           </div>
           {me && t.assignee_id !== me ? <Button variant="secondary" disabled={update.isPending} onClick={() => update.mutate({ assignee: me })}>Assign to me</Button> : null}
         </div>
-        {error ? <p className="text-xs text-danger">{error}</p> : null}
-        <div className="border-t border-divider pt-3"><LinkDuplicate ticket={t} onDone={onDone} /></div>
+        {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
+        <div className="border-t border-line-soft pt-3"><LinkDuplicate ticket={t} onDone={onDone} /></div>
         <NoCancelNote data={data} />
       </div>
     </Card>
@@ -868,17 +869,17 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
       ) : (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (f.kind === "stock_left") left.mutate(); else change.mutate(false); }}>
           {product ? (
-            <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm">
+            <div className="flex items-center justify-between gap-2 rounded-btn bg-sunken px-3 py-2 text-sm">
               <span><b>{product.name}</b> · {product.unit_label}{stock.data ? <span className="text-muted"> · {stock.data.quantity} in stock, {stock.data.reserved} held by open orders</span> : null}</span>
-              <button type="button" className="text-xs font-semibold text-primary" onClick={() => { setProduct(null); setHolding(null); }}>Change</button>
+              <button type="button" className="text-xs font-semibold text-primary-ink" onClick={() => { setProduct(null); setHolding(null); }}>Change</button>
             </div>
           ) : (
             <div className="relative">
               <Field label="Product" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the catalogue by name" />
               {matches.data?.length ? (
-                <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
+                <ul className="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-line bg-card shadow-lg">
                   {matches.data.map((p) => (
-                    <li key={p.id}><button type="button" onClick={() => { setProduct(p); setSearch(""); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-primary-tint">{p.name} <span className="text-muted">· {p.unit_label}</span></button></li>
+                    <li key={p.id}><button type="button" onClick={() => { setProduct(p); setSearch(""); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-mint">{p.name} <span className="text-muted">· {p.unit_label}</span></button></li>
                   ))}
                 </ul>
               ) : null}
@@ -920,17 +921,17 @@ function StockCard({ data, me, isAdminUser, onDone }: { data: TicketData; me: st
           <Field label={isAdminUser ? "What happened (optional)" : "What happened"} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Delivery from Sri Traders, checked against the bill" />
           <Button type="submit" loading={(change.isPending && !holding) || left.isPending}>{f.kind === "stock_left" && !isAdminUser ? "Send for approval" : "Record"}</Button>
           {holding ? (
-            <div className="rounded-lg border border-danger p-3 text-sm">
+            <div className="rounded-lg border border-danger-ink p-3 text-sm">
               <p className="font-semibold">These open orders hold this product:</p>
               <ul className="my-2 list-disc pl-5">
-                {holding.map((o) => <li key={o.order_id}><Link href={`/orders/${o.order_id}`} className="text-primary">{o.order_number}</Link> · {o.quantity} · {STATUS_LABEL[o.status as OrderStatus] ?? o.status}</li>)}
+                {holding.map((o) => <li key={o.order_id}><Link href={`/orders/${o.order_id}`} className="text-primary-ink">{o.order_number}</Link> · {o.quantity} · {STATUS_LABEL[o.status as OrderStatus] ?? o.status}</li>)}
               </ul>
               <p className="text-xs text-muted">If you go ahead, some of them cannot be filled: tell the store which ones.</p>
               <Button type="button" variant="danger" size="sm" className="mt-2" loading={change.isPending} onClick={() => change.mutate(true)}>Change anyway</Button>
             </div>
           ) : null}
-          {done ? <p className="text-sm text-success">{done}</p> : null}
-          {error && !holding ? <p className="text-sm text-danger">{error}</p> : null}
+          {done ? <p className="text-sm text-mint-ink">{done}</p> : null}
+          {error && !holding ? <p className="text-sm text-danger-ink">{error}</p> : null}
         </form>
       )}
     </Card>
@@ -1032,23 +1033,24 @@ export default function SupportTicketPage() {
   const settings = useQuery({ queryKey: qk.supportSettings, queryFn: supportApi.settings, staleTime: 10 * 60_000 });
 
   if (ticket.isLoading || refs.playbooks.isLoading) return <Spinner />;
-  if (ticket.error) return <p className="text-sm text-danger">{describeDeskError(ticket.error)}</p>;
+  if (ticket.error) return <p className="text-sm text-danger-ink">{describeDeskError(ticket.error)}</p>;
   const data = ticket.data as TicketData | null | undefined;
-  if (!data) return <p className="text-muted">Ticket not found. <Link href="/support" className="font-semibold text-primary">Back to the inbox</Link></p>;
+  if (!data) return <p className="text-muted">Ticket not found. <Link href="/support" className="font-semibold text-primary-ink">Back to the inbox</Link></p>;
   const t = data.ticket;
   const playbook = refs.playbooks.data?.find((p) => p.category === t.category);
   const suggested = suggestedRemedy(playbook, data.order, data.items);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/support" className="text-sm text-primary">← Inbox</Link>
-        <h1 className="text-2xl font-bold">{t.ticket_number}</h1>
-        <Badge value={t.status} label={TICKET_STATUS_LABEL[t.status]} />
-        {t.priority !== "normal" ? <Badge value={t.priority} label={PRIORITY_LABEL[t.priority]} /> : null}
-        <span className="text-sm text-muted">{refs.playbookTitle(t.category)} · {SOURCE_LABEL[t.source]} · {fmtDate(t.created_at)}</span>
-        {t.rating ? <span className="text-sm">Rated {t.rating}/5{t.rating_note ? `: “${t.rating_note}”` : ""}</span> : null}
-      </div>
+      <PageHead
+        crumbs={[{ label: "Support inbox", href: "/support" }]}
+        title={t.ticket_number}
+        sub={<>{refs.playbookTitle(t.category)} · {SOURCE_LABEL[t.source]} · {fmtDate(t.created_at)}{t.rating ? <span className="text-ink"> · Rated {t.rating}/5{t.rating_note ? `: “${t.rating_note}”` : ""}</span> : null}</>}
+        tags={<>
+          <Badge value={t.status} label={TICKET_STATUS_LABEL[t.status]} />
+          {t.priority !== "normal" ? <Badge value={t.priority} label={PRIORITY_LABEL[t.priority]} /> : null}
+        </>}
+      />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_440px]">
         <Card title="Conversation">
           <div className="space-y-4">

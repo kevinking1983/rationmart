@@ -27,7 +27,7 @@ export const requestSummary = (a: Pick<Approval, "kind" | "details" | "destinati
   }
 };
 
-export const textarea = "w-full rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary";
+export const textarea = "w-full rounded-lg border border-line bg-card p-2 text-sm outline-none focus:border-primary-ink";
 
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
@@ -56,11 +56,11 @@ export function useDeskRefs() {
 /** A ticket photo as a thumbnail through a short-lived signed link; opens full size. */
 export function TicketPhoto({ path }: { path: string }) {
   const url = useQuery({ queryKey: qk.photoUrl(path), queryFn: () => desk.photoUrl(path), staleTime: 45 * 60_000 });
-  if (url.isLoading) return <div className="grid h-24 w-24 place-items-center rounded-lg bg-surface-muted"><Spinner /></div>;
-  if (!url.data) return <div className="grid h-24 w-24 place-items-center rounded-lg bg-surface-muted p-1 text-center text-xs text-muted">Could not load</div>;
+  if (url.isLoading) return <div className="grid h-24 w-24 place-items-center rounded-btn bg-sunken"><Spinner /></div>;
+  if (!url.data) return <div className="grid h-24 w-24 place-items-center rounded-btn bg-sunken p-1 text-center text-xs text-muted">Could not load</div>;
   return (
     <a href={url.data} target="_blank" rel="noreferrer" title="Open full size">
-      <Image src={url.data} alt="Attachment" width={96} height={96} className="h-24 w-24 rounded-lg border border-border bg-surface-muted object-cover" unoptimized />
+      <Image src={url.data} alt="Attachment" width={96} height={96} className="h-24 w-24 rounded-lg border border-line bg-sunken object-cover" unoptimized />
     </a>
   );
 }

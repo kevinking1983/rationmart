@@ -101,7 +101,7 @@ export function TriageCard({ ticket, playbooks, onDone }: { ticket: Ticket; play
             <p><span className="font-semibold">Suggested:</span> {s.out.category_title} · {PRIORITY_LABEL[s.out.urgency]} · {QUEUE_LABEL[s.out.queue]}{/* The customer's language only when the Console offers it by name (English only for now, OFFERED_LANGUAGES). */}{s.out.language !== "other" && s.out.language !== "en" && TRANSLATE_LANGUAGES.some((l) => l.code === s.out.language) ? ` · writes ${langName(s.out.language)}` : ""}</p>
             {s.out.reason ? <p className="text-muted">{s.out.reason}</p> : null}
             {!s.out.same_queue ? (
-              <p className="rounded bg-danger-tint p-2 text-xs text-danger">
+              <p className="rounded-btn bg-danger-tint p-2 text-xs text-danger-ink">
                 This looks like a {QUEUE_LABEL[s.out.queue].toLowerCase()} matter. Tickets do not move between queues: pick a category of this ticket below, and raise it with {QUEUE_LABEL[s.out.queue].toLowerCase()} if needed.
               </p>
             ) : null}
@@ -116,7 +116,7 @@ export function TriageCard({ ticket, playbooks, onDone }: { ticket: Ticket; play
             <p className="text-xs text-muted">Accept sets them on this ticket as you (it shows in the audit trail).</p>
           </AiSuggestion>
         )}
-        {error ? <p className="text-xs text-danger">{error}</p> : done ? <p className="text-xs text-success">{done}</p> : null}
+        {error ? <p className="text-xs text-danger-ink">{error}</p> : done ? <p className="text-xs text-mint-ink">{done}</p> : null}
       </div>
     </Card>
   );
@@ -151,14 +151,14 @@ export function ThreadSummary({ ticketId, messages }: { ticketId: string; messag
             </>
           }
         >
-          {!s.out.checked ? <p className="rounded bg-danger-tint p-2 text-xs text-danger">It has a number that is not in the conversation: check it against the messages.</p> : null}
+          {!s.out.checked ? <p className="rounded-btn bg-danger-tint p-2 text-xs text-danger-ink">It has a number that is not in the conversation: check it against the messages.</p> : null}
           <p>{s.out.summary}</p>
           <p><span className="font-semibold">Wants now:</span> {s.out.customer_wants} · <span className="font-semibold">Mood:</span> {MOOD_LABEL[s.out.mood]}</p>
           {s.out.done_so_far.length ? <div><p className="font-semibold">Done so far</p><ul className="list-disc pl-5">{s.out.done_so_far.map((x, i) => <li key={i}>{x}</li>)}</ul></div> : null}
           {s.out.open_points.length ? <div><p className="font-semibold">Still open</p><ul className="list-disc pl-5">{s.out.open_points.map((x, i) => <li key={i}>{x}</li>)}</ul></div> : null}
         </AiSuggestion>
       )}
-      {error ? <p className="text-xs text-danger">{error}</p> : null}
+      {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
     </div>
   );
 }
@@ -183,10 +183,10 @@ export function MessageTranslation({ messageId }: { messageId: string }) {
   if (!s) {
     return (
       <div className="mt-1">
-        <button type="button" className="text-xs font-semibold text-primary" disabled={ask.isPending} onClick={() => { setError(null); ask.mutate(); }}>
+        <button type="button" className="text-xs font-semibold text-primary-ink" disabled={ask.isPending} onClick={() => { setError(null); ask.mutate(); }}>
           {ask.isPending ? "Translating…" : "Translate to English (AI)"}
         </button>
-        {error ? <span className="ml-2 text-xs text-danger">{error}</span> : null}
+        {error ? <span className="ml-2 text-xs text-danger-ink">{error}</span> : null}
       </div>
     );
   }
@@ -236,7 +236,7 @@ export function ReplyTranslation({ ticketId, body, customerText, onUse }: { tick
   // Replies are translated only into offered languages other than English: none for now (OFFERED_LANGUAGES).
   if (!on || !TRANSLATE_LANGUAGES.some((l) => l.code !== "en")) return null;
   return (
-    <div className="space-y-2 rounded-lg border border-border p-2">
+    <div className="space-y-2 rounded-lg border border-line p-2">
       <div className="flex flex-wrap items-end gap-2">
         <Select label="Translate my reply into" value={to} onChange={(e) => setTo(e.target.value)} className="w-44">
           {TRANSLATE_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.name} ({l.native})</option>)}
@@ -254,7 +254,7 @@ export function ReplyTranslation({ ticketId, body, customerText, onUse }: { tick
             </>
           }
         >
-          {!s.out.checked ? <p className="rounded bg-danger-tint p-2 text-xs text-danger">A number or a hidden detail may be missing: compare it with your English before sending.</p> : null}
+          {!s.out.checked ? <p className="rounded-btn bg-danger-tint p-2 text-xs text-danger-ink">A number or a hidden detail may be missing: compare it with your English before sending.</p> : null}
           <div className="grid gap-2 sm:grid-cols-2">
             <div><p className="text-xs font-semibold text-muted">Your English</p><p className="whitespace-pre-wrap">{s.from}</p></div>
             <div><p className="text-xs font-semibold text-muted">{langName(s.out.to)}</p><p className="whitespace-pre-wrap" dir={s.out.to === "ur" && !s.out.latin ? "rtl" : undefined}>{s.out.translation}</p></div>
@@ -262,7 +262,7 @@ export function ReplyTranslation({ ticketId, body, customerText, onUse }: { tick
           {s.out.notes.length ? <p className="text-xs text-muted">Unsure: {s.out.notes.join("; ")}</p> : null}
         </AiSuggestion>
       ) : null}
-      {error ? <p className="text-xs text-danger">{error}</p> : null}
+      {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
     </div>
   );
 }

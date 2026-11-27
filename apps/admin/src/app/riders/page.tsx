@@ -11,6 +11,7 @@ import { useState } from "react";
 
 import { RiderWorkCard } from "@/components/rider-work";
 import { RetripsCard, RiderHistoryCard } from "@/components/riders-app";
+import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { describeError } from "@/lib/api";
@@ -57,7 +58,7 @@ function RatesCard() {
   });
   return (
     <Card title="Pay rates" actions={r && !edit ? <Button size="sm" variant="secondary" onClick={start}>Change rates</Button> : null}>
-      {rates.isLoading ? <Spinner /> : rates.error ? <p className="text-sm text-danger">{tabError(rates.error)}</p> : r ? (
+      {rates.isLoading ? <Spinner /> : rates.error ? <p className="text-sm text-danger-ink">{tabError(rates.error)}</p> : r ? (
         <div className="space-y-3">
           <p className="text-sm text-muted">
             Pay for a delivery = per drop + per km, never less than the minimum, plus the customer&apos;s tip. Distance is the straight line from the
@@ -91,7 +92,7 @@ function RatesCard() {
                 {r.updated_by_name ? <span className="text-muted"> · last changed by {r.updated_by_name}{r.updated_at ? `, ${fmtDate(r.updated_at)}` : ""}</span> : null}</p>
             )}
           </div>
-          {error ? <p className="text-sm text-danger">{error}</p> : null}
+          {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
         </div>
       ) : null}
       <SettingChanges setting="rider_pay" />
@@ -136,7 +137,7 @@ function RecordForm({ rider, onDone }: { rider: RiderTabRow; onDone: (msg: strin
       <div className="w-40"><Field label="Date" type="date" value={paidOn} max={todayIst()} onChange={(e) => setPaidOn(e.target.value)} /></div>
       <div className="min-w-48 flex-1"><Field label={kind === "payment" ? "Note (optional)" : "Why"} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} /></div>
       <Button type="submit" loading={save.isPending}>Record</Button>
-      {error ? <p className="w-full text-sm text-danger">{error}</p> : null}
+      {error ? <p className="w-full text-sm text-danger-ink">{error}</p> : null}
     </form>
   );
 }
@@ -162,14 +163,14 @@ function RiderTabPanel({ rider, onChanged }: { rider: RiderTabRow; onChanged: ()
       {s ? (
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {[
-            ["Owed now", money(s.balance), s.balance > 0 ? "text-danger" : "text-success"],
+            ["Owed now", money(s.balance), s.balance > 0 ? "text-danger-ink" : "text-mint-ink"],
             ["Earned", `${formatInr(s.earned)} · ${s.earned_count}`, ""],
             ["Of which tips", formatInr(s.tips), ""],
             ["Pending", `${formatInr(s.pending)} · ${s.pending_count}`, ""],
             ["Bonuses − deductions", money(s.bonuses - s.deductions), ""],
             ["Paid", `${formatInr(s.paid)}${s.last_paid_on ? ` · last ${fmtDay(s.last_paid_on)}` : ""}`, ""],
           ].map(([label, value, tone]) => (
-            <div key={label} className="rounded-lg border border-border bg-surface px-3 py-2">
+            <div key={label} className="rounded-lg border border-line bg-card px-3 py-2">
               <p className="text-xs text-muted">{label}</p>
               <p className={`font-semibold ${tone}`}>{value}</p>
             </div>
@@ -177,7 +178,7 @@ function RiderTabPanel({ rider, onChanged }: { rider: RiderTabRow; onChanged: ()
         </div>
       ) : null}
       <p className="text-xs text-muted">Owed now = earned + bonuses − deductions − paid (all time). Pending deliveries count once delivered. Cash the rider collects at the door is not on the tab: it is handed in on the <Link className="underline" href="/ops/cash">Cash and UPI</Link> page.</p>
-      {done ? <p className="rounded-lg bg-success-tint px-3 py-2 text-sm text-success">{done}</p> : null}
+      {done ? <p className="rounded-btn bg-mint px-3 py-2 text-sm text-mint-ink">{done}</p> : null}
       <Card title="Record a payment, bonus or deduction">
         <RecordForm key={rider.balance} rider={rider} onDone={(msg) => { setDone(msg); refresh(); }} />
       </Card>
@@ -185,7 +186,7 @@ function RiderTabPanel({ rider, onChanged }: { rider: RiderTabRow; onChanged: ()
         <Field label="From" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
         <Field label="To" type="date" value={to} max={todayIst()} onChange={(e) => setTo(e.target.value)} />
       </div>
-      {tab.isLoading ? <Spinner /> : tab.error ? <p className="text-sm text-danger">{tabError(tab.error)}</p> : tab.data ? (
+      {tab.isLoading ? <Spinner /> : tab.error ? <p className="text-sm text-danger-ink">{tabError(tab.error)}</p> : tab.data ? (
         <>
           <h3 className="font-semibold">Deliveries</h3>
           {tab.data.lines.length ? (
@@ -230,7 +231,7 @@ function RiderTabPanel({ rider, onChanged }: { rider: RiderTabRow; onChanged: ()
               ))}
             </Table>
           ) : <p className="text-sm text-muted">Nothing recorded in this period.</p>}
-          {cancel.error ? <p className="text-sm text-danger">{tabError(cancel.error)}</p> : null}
+          {cancel.error ? <p className="text-sm text-danger-ink">{tabError(cancel.error)}</p> : null}
         </>
       ) : null}
     </div>
@@ -252,25 +253,20 @@ export default function RidersPage() {
   const owed = rows.reduce((t, r) => t + Math.max(0, r.balance), 0);
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Riders and tabs</h1>
-        <p className="text-sm text-muted">
-          What each RATION rider has earned and been paid. A delivery goes on the rider&apos;s tab when it is allotted to them (pending) and counts once
-          delivered, or failed at the door. Pay riders in person, then record it here. A B2B shop&apos;s own delivery partners have no tab.
-        </p>
-      </div>
+      <PageHead crumbs={["Riders"]} title="Riders and tabs" sub={<>What each RATION rider has earned and been paid. A delivery goes on the rider&apos;s tab when it is allotted to them (pending) and counts once
+          delivered, or failed at the door. Pay riders in person, then record it here. A B2B shop&apos;s own delivery partners have no tab.</>} />
       <RatesCard />
       <RetripsCard />
       <RiderWorkCard />
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-      {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger">{tabError(list.error)}</p> : (
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+      {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{tabError(list.error)}</p> : (
         <Table head={["Rider", "Bike", "Pending", "Earned", "Paid", "Owed now", "Last paid", ""]}>
           {rows.map((r) => (
-            <tr key={r.rider_id} className={open === r.rider_id ? "bg-accent-tint/40" : ""}>
+            <tr key={r.rider_id} className={open === r.rider_id ? "bg-cream/40" : ""}>
               <td className="px-3 py-2"><span className="font-medium">{r.name ?? "Rider"}</span><span className="block text-xs text-muted">{r.phone ?? ""}</span></td>
               <td className="px-3 py-2">
                 {r.has_tab ? (
-                  <select aria-label={`Bike for ${r.name ?? "rider"}`} className="h-9 rounded-lg border border-border bg-surface px-2 text-sm" value={r.vehicle}
+                  <select aria-label={`Bike for ${r.name ?? "rider"}`} className="h-9 rounded-lg border border-line bg-card px-2 text-sm" value={r.vehicle}
                           disabled={vehicle.isPending} onChange={(e) => vehicle.mutate({ id: r.rider_id, v: e.target.value as RiderVehicle })}>
                     {(Object.keys(VEHICLE_LABEL) as RiderVehicle[]).map((v) => <option key={v} value={v}>{VEHICLE_LABEL[v]}</option>)}
                   </select>
@@ -279,13 +275,13 @@ export default function RidersPage() {
               <td className="px-3 py-2">{r.pending_count ? `${formatInr(r.pending)} · ${r.pending_count}` : "—"}</td>
               <td className="px-3 py-2">{formatInr(r.earned + r.bonuses - r.deductions)}</td>
               <td className="px-3 py-2">{formatInr(r.paid)}</td>
-              <td className={`px-3 py-2 font-semibold ${r.balance > 0 ? "text-danger" : "text-success"}`}>{money(r.balance)}</td>
+              <td className={`px-3 py-2 font-semibold ${r.balance > 0 ? "text-danger-ink" : "text-mint-ink"}`}>{money(r.balance)}</td>
               <td className="px-3 py-2 text-sm">{r.last_paid_on ? fmtDay(r.last_paid_on) : "Never"}</td>
               <td className="px-3 py-2 text-right"><Button size="sm" variant={open === r.rider_id ? "ghost" : "secondary"} onClick={() => setOpen(open === r.rider_id ? null : r.rider_id)}>{open === r.rider_id ? "Close" : "Open tab"}</Button></td>
             </tr>
           ))}
           {rows.length ? (
-            <tr className="bg-surface-muted font-semibold">
+            <tr className="bg-sunken font-semibold">
               <td className="px-3 py-2" colSpan={5}>Owed to all riders</td>
               <td className="px-3 py-2">{formatInr(owed)}</td>
               <td colSpan={2} />
@@ -293,7 +289,7 @@ export default function RidersPage() {
           ) : null}
         </Table>
       )}
-      {list.data && !rows.length ? <p className="text-sm text-muted">No riders yet. Give someone the rider role on the People page.</p> : null}
+      {list.data && !rows.length ? <EmptyState title="No riders yet" hint="Give someone the rider role on the People page; they show here." action={<LinkButton href="/people" variant="secondary">People</LinkButton>} /> : null}
       {selected ? (
         <Card title={`${selected.name ?? "Rider"}'s tab`}>
           <RiderTabPanel key={selected.rider_id} rider={selected} onChanged={() => void qc.invalidateQueries({ queryKey: ["rider-tabs"] })} />

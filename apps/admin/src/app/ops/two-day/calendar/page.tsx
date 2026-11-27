@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
 import { Button, Card, Select, Spinner } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { useWorkLocations } from "@/lib/shop";
@@ -16,10 +17,10 @@ const dayLabel = (day: string) => new Date(`${day}T00:00:00+05:30`).toLocaleDate
 /** How full a slot is: the share of its capacity used, as a bar. */
 function Fill({ s }: { s: CalendarSlot }) {
   const share = s.capacity > 0 ? Math.min(1, s.used / s.capacity) : s.used > 0 ? 1 : 0;
-  const tone = share >= 1 ? "bg-danger" : share >= 0.8 ? "bg-accent" : "bg-primary";
+  const tone = share >= 1 ? "bg-danger" : share >= 0.8 ? "bg-gold" : "bg-primary";
   return (
     <div className="space-y-1">
-      <div className="h-2 w-full overflow-hidden rounded bg-surface-muted"><div className={`h-full ${tone}`} style={{ width: `${Math.round(share * 100)}%` }} /></div>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-sunken"><div className={`h-full ${tone}`} style={{ width: `${Math.round(share * 100)}%` }} /></div>
       <p className="text-xs text-muted">{s.used} of {s.capacity} used{s.capacity ? ` (${Math.round(share * 100)}%)` : ""}</p>
     </div>
   );
@@ -28,15 +29,15 @@ function Fill({ s }: { s: CalendarSlot }) {
 function SlotCell({ s }: { s: CalendarSlot }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className={`space-y-2 rounded-lg border p-2 text-sm ${s.reason === "full" ? "border-danger" : "border-border"}`}>
+    <div className={`space-y-2 rounded-lg border p-2 text-sm ${s.reason === "full" ? "border-danger-ink" : "border-line"}`}>
       <div className="flex items-center gap-2">
         <b>{formatTimeIst(s.slot_start)}–{formatTimeIst(s.slot_end)}</b>
-        {s.reason ? <span className="ml-auto rounded bg-surface-muted px-1.5 text-xs">{SLOT_REASON_LABEL[s.reason as keyof typeof SLOT_REASON_LABEL] ?? s.reason}</span> : s.offered ? <span className="ml-auto rounded bg-success-tint px-1.5 text-xs text-success">Open</span> : null}
+        {s.reason ? <span className="ml-auto rounded-tag bg-sunken px-1.5 text-xs">{SLOT_REASON_LABEL[s.reason as keyof typeof SLOT_REASON_LABEL] ?? s.reason}</span> : s.offered ? <span className="ml-auto rounded-tag bg-mint px-1.5 text-xs text-mint-ink">Open</span> : null}
       </div>
       <Fill s={s} />
       <p className="text-xs">
         <b>{s.booked}</b> order{s.booked === 1 ? "" : "s"} · <b>{s.riders}</b> rider{s.riders === 1 ? "" : "s"} rostered
-        {s.plan ? <> · plan {s.plan.status === "released" ? "released" : s.plan.travel === "osrm" ? "draft" : <span className="font-semibold text-danger">not released (road map off)</span>}</> : null}
+        {s.plan ? <> · plan {s.plan.status === "released" ? "released" : s.plan.travel === "osrm" ? "draft" : <span className="font-semibold text-danger-ink">not released (road map off)</span>}</> : null}
       </p>
       {s.rostered.length ? <p className="text-xs text-muted">{s.rostered.map((r) => `${r.name ?? "Rider"} (${VEHICLE_TYPE_LABEL[r.vehicle_type as keyof typeof VEHICLE_TYPE_LABEL] ?? r.vehicle_type})`).join(", ")}</p> : null}
       {s.orders.length ? (
@@ -44,7 +45,7 @@ function SlotCell({ s }: { s: CalendarSlot }) {
           <Button size="sm" variant="ghost" onClick={() => setOpen(!open)}>{open ? "Hide orders" : "Show orders"}</Button>
           {open ? (
             <ul className="flex flex-wrap gap-1">
-              {s.orders.map((o) => <li key={o.id}><Link href={`/orders/${o.id}`} className="rounded bg-primary-tint px-1.5 text-xs font-semibold text-primary">#{o.order_number}</Link></li>)}
+              {s.orders.map((o) => <li key={o.id}><Link href={`/orders/${o.id}`} className="rounded-tag bg-mint px-1.5 text-xs font-semibold text-primary-ink">#{o.order_number}</Link></li>)}
             </ul>
           ) : null}
         </>
@@ -70,13 +71,8 @@ export default function TwoDayCalendarPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">2-day slots</h1>
-        <p className="text-sm text-muted">
-          The coming days per godown: each slot&apos;s orders, capacity used and riders rostered. Roster riders on <Link className="underline" href="/riders/roster">Roster (2 day)</Link>;
-          a slot&apos;s plan is on <Link className="underline" href="/ops/two-day">2-day plan</Link>.
-        </p>
-      </div>
+      <PageHead crumbs={[{ label: "2-day plan", href: "/ops/two-day" }]} title="2-day slots" sub={<>The coming days per godown: each slot&apos;s orders, capacity used and riders rostered. Roster riders on <Link className="underline" href="/riders/roster">Roster (2 day)</Link>;
+          a slot&apos;s plan is on <Link className="underline" href="/ops/two-day">2-day plan</Link>.</>} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-64">
           <Select label="Godown" value={storeId} onChange={(e) => setPicked(e.target.value)}>
@@ -89,8 +85,8 @@ export default function TwoDayCalendarPage() {
           </Select>
         </div>
       </div>
-      {isLoading || cal.isLoading ? <Spinner /> : !godowns.length ? <p className="text-sm text-muted">No godowns you work at.</p> : null}
-      {cal.error ? <p className="text-sm text-danger">{describeError(cal.error)}</p> : null}
+      {isLoading || cal.isLoading ? <Spinner /> : !godowns.length ? <EmptyState title="No godowns you work at" hint="An admin adds you to a godown on Stores, under Staff." /> : null}
+      {cal.error ? <p className="text-sm text-danger-ink">{describeError(cal.error)}</p> : null}
       {cal.data && !cal.data.slots_from_roster ? <p className="text-sm text-muted">This godown&apos;s slots do not follow the roster: capacity is each slot&apos;s own number of orders.</p> : null}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {[...byDay.entries()].map(([day, slots]) => (
@@ -99,7 +95,7 @@ export default function TwoDayCalendarPage() {
           </Card>
         ))}
       </div>
-      {cal.data && !cal.data.slots.length ? <p className="text-sm text-muted">No slots in these days. Add slot windows under Stores.</p> : null}
+      {cal.data && !cal.data.slots.length ? <EmptyState title="No slots in these days" hint="Add slot windows to the godown on Stores, then they show here." action={<LinkButton href="/stores" variant="secondary">Stores</LinkButton>} /> : null}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Field, fmtDate, rupees, toPaise } from "@/components/ui";
 import { useWalletOn } from "@/components/wallet-switch";
 import { controls, describeControlError } from "@/lib/api";
@@ -43,23 +44,20 @@ export default function WalletCreditPage() {
   if (!adminUser) return <p className="text-muted">Only admins give wallet credit.</p>;
   return (
     <div className="max-w-2xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Wallet credit</h1>
-        <p className="text-sm text-muted">Money into a customer&apos;s RATION wallet, outside a help request (refunds for an order go through the ticket). Every credit needs a reason and is recorded under your name. Limits are in <Link href="/settings" className="font-semibold text-primary">Settings &gt; Wallet credit</Link>.</p>
-      </div>
+      <PageHead crumbs={[{ label: "People", href: "/people" }]} title="Wallet credit" sub={<>Money into a customer&apos;s RATION wallet, outside a help request (refunds for an order go through the ticket). Every credit needs a reason and is recorded under your name. Limits are in <Link href="/settings" className="font-semibold text-primary-ink">Settings &gt; Wallet credit</Link>.</>} />
       <Card title="Customer">
         <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); find.mutate(); }}>
           <div className="flex-1"><Field label="Mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="98765 43210" /></div>
           <Button type="submit" variant="secondary" loading={find.isPending}>Find</Button>
         </form>
-        {find.error ? <p className="mt-2 text-sm text-danger">{describeControlError(find.error)}</p> : null}
+        {find.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(find.error)}</p> : null}
         {find.isSuccess && !who ? <p className="mt-2 text-sm text-muted">No one with that number.</p> : null}
         {who ? (
           <div className="mt-3 space-y-2 text-sm">
             <p><b>{who.full_name ?? "No name"}</b> · {who.phone} · {who.role} · wallet <b>{formatInr(who.wallet_balance)}</b></p>
             {who.recent.length ? (
-              <ul className="divide-y divide-divider rounded-lg border border-border text-xs">
-                {who.recent.map((t) => <li key={t.id} className="flex gap-2 px-3 py-1"><span className="w-28 text-muted">{fmtDate(t.created_at)}</span><span className="flex-1">{t.note ?? t.kind}{t.by ? ` · by ${t.by}` : ""}</span><span className={t.amount < 0 ? "text-danger" : "text-success"}>{formatInr(t.amount)}</span></li>)}
+              <ul className="divide-y divide-line-soft rounded-lg border border-line text-xs">
+                {who.recent.map((t) => <li key={t.id} className="flex gap-2 px-3 py-1"><span className="w-28 text-muted">{fmtDate(t.created_at)}</span><span className="flex-1">{t.note ?? t.kind}{t.by ? ` · by ${t.by}` : ""}</span><span className={t.amount < 0 ? "text-danger-ink" : "text-mint-ink"}>{formatInr(t.amount)}</span></li>)}
               </ul>
             ) : null}
           </div>
@@ -67,7 +65,7 @@ export default function WalletCreditPage() {
       </Card>
       {!wallet.loading && !wallet.on ? (
         <Card title="The wallet is Off">
-          <p className="text-sm text-muted">Customers do not see the wallet and no credit can be given while <Link href="/settings" className="font-semibold text-primary">Settings &gt; Wallet</Link> is Off. Give goodwill as a coupon from the customer&apos;s help request.</p>
+          <p className="text-sm text-muted">Customers do not see the wallet and no credit can be given while <Link href="/settings" className="font-semibold text-primary-ink">Settings &gt; Wallet</Link> is Off. Give goodwill as a coupon from the customer&apos;s help request.</p>
         </Card>
       ) : null}
       {who && who.role === "customer" && wallet.on ? (
@@ -77,7 +75,7 @@ export default function WalletCreditPage() {
             <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Goodwill for ticket RTT260001234, delivery 2 hours late" />
             <Button type="submit" loading={credit.isPending}>Credit the wallet</Button>
           </form>
-          {credit.error ? <p className="mt-2 text-sm text-danger">{describeControlError(credit.error)}</p> : done ? <p className="mt-2 text-sm text-success">{done}</p> : null}
+          {credit.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(credit.error)}</p> : done ? <p className="mt-2 text-sm text-mint-ink">{done}</p> : null}
         </Card>
       ) : null}
     </div>

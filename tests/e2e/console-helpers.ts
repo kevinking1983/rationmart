@@ -132,7 +132,7 @@ export const boardColumn = (page: Page, title: string): Locator =>
 
 /** An order's card on the board. */
 export const boardCard = (page: Page, orderNumber: string): Locator =>
-  page.locator("div.rounded-xl").filter({ has: page.getByRole("link", { name: `#${orderNumber}`, exact: true }) });
+  page.locator("div.rounded-card").filter({ has: page.getByRole("link", { name: `#${orderNumber}`, exact: true }) });
 
 /** A titled card on a Console page ("Record goods in or out", "Physical count"). */
 export const consoleCard = (page: Page, title: string): Locator =>

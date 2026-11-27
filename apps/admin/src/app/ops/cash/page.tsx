@@ -4,6 +4,7 @@ import type { CashRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
 import { useWorkLocations } from "@/lib/shop";
@@ -31,7 +32,7 @@ function HandoverForm({ storeId, row, onDone }: { storeId: string; row: CashRow;
       <div className="w-36"><Field label="Amount (₹)" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" autoFocus /></div>
       <div className="min-w-48 flex-1"><Field label="Note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Evening handover" /></div>
       <Button type="submit" loading={save.isPending}>Record handover</Button>
-      {error ? <p className="w-full text-sm text-danger">{error}</p> : null}
+      {error ? <p className="w-full text-sm text-danger-ink">{error}</p> : null}
     </form>
   );
 }
@@ -56,10 +57,7 @@ export default function CashPage() {
   if (isLoading) return <Spinner />;
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Cash and UPI</h1>
-        <p className="text-sm text-muted">Pay-on-delivery collections per rider for one day (India time): cash and UPI collected, cash handed over at the location, and cash still with the rider.</p>
-      </div>
+      <PageHead crumbs={["Ops"]} title="Cash and UPI" sub="Pay-on-delivery collections per rider for one day (India time): cash and UPI collected, cash handed over at the location, and cash still with the rider." />
       <Card>
         <div className="grid gap-3 md:grid-cols-2">
           <Select label="Location" value={storeId} onChange={(e) => { setPicked(e.target.value); setOpen(null); setDone(null); }}>
@@ -70,8 +68,8 @@ export default function CashPage() {
         </div>
         {!canRecord ? <p className="mt-3 text-xs text-muted">{storeId ? "Handovers can only be recorded on today's sheet." : "Choose a location to record handovers."}</p> : null}
       </Card>
-      {done ? <p className="rounded-lg bg-success-tint px-3 py-2 text-sm text-success">{done}</p> : null}
-      {cash.isLoading ? <Spinner /> : cash.error ? <p className="text-sm text-danger">{describeError(cash.error)}</p> : (
+      {done ? <p className="rounded-btn bg-mint px-3 py-2 text-sm text-mint-ink">{done}</p> : null}
+      {cash.isLoading ? <Spinner /> : cash.error ? <p className="text-sm text-danger-ink">{describeError(cash.error)}</p> : (
         <Table head={["Rider", "Orders", "Cash", "UPI", "Handed over", "Still due", ""]}>
           {rows.map((r) => (
             <Fragment key={r.rider_id}>
@@ -81,11 +79,11 @@ export default function CashPage() {
                 <td className="px-3 py-2">{formatInr(r.cash_collected)}</td>
                 <td className="px-3 py-2">{formatInr(r.upi_collected)}</td>
                 <td className="px-3 py-2">{formatInr(r.cash_handed_over)}</td>
-                <td className={`px-3 py-2 font-semibold ${r.cash_due > 0 ? "text-danger" : r.cash_due < 0 ? "text-gold-text" : "text-success"}`}>{formatInr(r.cash_due)}</td>
+                <td className={`px-3 py-2 font-semibold ${r.cash_due > 0 ? "text-danger-ink" : r.cash_due < 0 ? "text-gold-ink" : "text-mint-ink"}`}>{formatInr(r.cash_due)}</td>
                 <td className="px-3 py-2 text-right">{canRecord ? <Button size="sm" variant={open === r.rider_id ? "ghost" : "secondary"} onClick={() => { setOpen(open === r.rider_id ? null : r.rider_id); setDone(null); }}>{open === r.rider_id ? "Close" : "Record handover"}</Button> : null}</td>
               </tr>
               {open === r.rider_id && canRecord ? (
-                <tr className="bg-surface-muted/50">
+                <tr className="bg-sunken/50">
                   <td colSpan={7} className="px-3 py-3">
                     <HandoverForm
                       storeId={storeId}
@@ -102,7 +100,7 @@ export default function CashPage() {
             </Fragment>
           ))}
           {rows.length ? (
-            <tr className="bg-surface-muted font-semibold">
+            <tr className="bg-sunken font-semibold">
               <td className="px-3 py-2">Total</td>
               <td className="px-3 py-2">{sum("orders")}</td>
               <td className="px-3 py-2">{formatInr(sum("cash_collected"))}</td>
@@ -114,7 +112,7 @@ export default function CashPage() {
           ) : null}
         </Table>
       )}
-      {cash.data && !rows.length ? <p className="text-sm text-muted">No pay-on-delivery collections or handovers on this day.</p> : null}
+      {cash.data && !rows.length ? <EmptyState title="No cash or UPI on this day" hint="Pay-on-delivery collections and handovers show here per rider. Pick another day or location." /> : null}
     </div>
   );
 }

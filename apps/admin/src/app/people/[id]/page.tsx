@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
+import { LinkButton, PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Spinner, Table, fmtDate } from "@/components/ui";
 import { CHANNEL_LABEL, ROLE_LABEL, describeError, privacyNotices } from "@/lib/api";
 import { customerPage, searchOrders } from "@/lib/console-a";
@@ -27,17 +28,18 @@ export default function CustomerPage() {
 
   if (!adminUser) return <p className="text-muted">Only admins open a person&apos;s page.</p>;
   if (person.isLoading) return <Spinner />;
-  if (person.error || !person.data) return <p className="text-sm text-danger">{person.error ? describeError(person.error) : "Not found."}</p>;
+  if (person.error || !person.data) return <p className="text-sm text-danger-ink">{person.error ? describeError(person.error) : "Not found."}</p>;
   const { profile: p, stats, addresses, wallet, tickets } = person.data;
   const total = orders.data?.[0]?.total_count ?? 0;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline gap-3">
-        <h1 className="text-2xl font-bold">{p.full_name ?? "No name"}</h1>
-        <Badge value="open" label={ROLE_LABEL[p.role] ?? p.role} />
-        <Link href="/people" className="ml-auto text-sm font-semibold text-primary">All people</Link>
-      </div>
+      <PageHead
+        crumbs={[{ label: "People", href: "/people" }]}
+        title={p.full_name ?? "No name"}
+        tags={<Badge value="open" label={ROLE_LABEL[p.role] ?? p.role} />}
+        actions={<LinkButton href="/people" variant="secondary">All people</LinkButton>}
+      />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Profile">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
@@ -76,13 +78,13 @@ export default function CustomerPage() {
         </Card>
       </div>
 
-      <Card title={`Orders (${total || stats.orders})`} actions={<Link href="/orders/history" className="text-xs font-semibold text-primary">Search all orders</Link>}>
-        {orders.isLoading ? <Spinner /> : orders.error ? <p className="text-sm text-danger">{describeError(orders.error)}</p> : (orders.data ?? []).length ? (
+      <Card title={`Orders (${total || stats.orders})`} actions={<Link href="/orders/history" className="text-xs font-semibold text-primary-ink">Search all orders</Link>}>
+        {orders.isLoading ? <Spinner /> : orders.error ? <p className="text-sm text-danger-ink">{describeError(orders.error)}</p> : (orders.data ?? []).length ? (
           <>
             <Table head={["Order", "Placed", "Location", "Status", "Items", "Total"]}>
               {(orders.data ?? []).map((o) => (
                 <tr key={o.id}>
-                  <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-semibold text-primary">#{o.order_number}</Link><span className="block text-xs text-muted">{CHANNEL_LABEL[o.channel] ?? o.channel}</span></td>
+                  <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-semibold text-primary-ink">#{o.order_number}</Link><span className="block text-xs text-muted">{CHANNEL_LABEL[o.channel] ?? o.channel}</span></td>
                   <td className="px-3 py-2 text-muted">{fmtDate(o.created_at)}</td>
                   <td className="px-3 py-2">{o.store_name}</td>
                   <td className="px-3 py-2"><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus] ?? o.status} />{o.failed ? <span className="ml-1"><Badge value="rejected" label="Failed delivery" /></span> : null}</td>
@@ -105,14 +107,14 @@ export default function CustomerPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title={`Tickets (${tickets.length})`}>
           {tickets.length ? (
-            <ul className="divide-y divide-divider text-sm">
+            <ul className="divide-y divide-line-soft text-sm">
               {tickets.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center gap-2 py-2">
-                  <Link href={`/support/${t.id}`} className="font-semibold text-primary">{t.ticket_number}</Link>
+                  <Link href={`/support/${t.id}`} className="font-semibold text-primary-ink">{t.ticket_number}</Link>
                   <Badge value={t.status} label={TICKET_STATUS_LABEL[t.status as TicketStatus] ?? t.status} />
                   {t.priority !== "normal" ? <Badge value={t.priority} /> : null}
                   <span className="capitalize text-muted">{words(t.category)}</span>
-                  {t.order_number && t.order_id ? <Link href={`/orders/${t.order_id}`} className="text-xs text-primary">#{t.order_number}</Link> : null}
+                  {t.order_number && t.order_id ? <Link href={`/orders/${t.order_id}`} className="text-xs text-primary-ink">#{t.order_number}</Link> : null}
                   <span className="ml-auto text-xs text-muted">{fmtDate(t.created_at)}</span>
                 </li>
               ))}
@@ -121,13 +123,13 @@ export default function CustomerPage() {
         </Card>
         <Card title="Wallet (latest 20)">
           {wallet.length ? (
-            <ul className="divide-y divide-divider text-sm">
+            <ul className="divide-y divide-line-soft text-sm">
               {wallet.map((w, i) => (
                 <li key={i} className="flex flex-wrap items-center gap-2 py-2">
-                  <span className={`font-semibold ${w.amount < 0 ? "text-danger" : "text-success"}`}>{w.amount < 0 ? "−" : "+"}{formatInr(Math.abs(w.amount))}</span>
+                  <span className={`font-semibold ${w.amount < 0 ? "text-danger-ink" : "text-mint-ink"}`}>{w.amount < 0 ? "−" : "+"}{formatInr(Math.abs(w.amount))}</span>
                   <span className="capitalize">{words(w.kind)}</span>
                   {w.note ? <span className="text-muted">{w.note}</span> : null}
-                  {w.order_number && w.order_id ? <Link href={`/orders/${w.order_id}`} className="text-xs text-primary">#{w.order_number}</Link> : null}
+                  {w.order_number && w.order_id ? <Link href={`/orders/${w.order_id}`} className="text-xs text-primary-ink">#{w.order_number}</Link> : null}
                   <span className="ml-auto text-xs text-muted">{fmtDate(w.created_at)}</span>
                 </li>
               ))}

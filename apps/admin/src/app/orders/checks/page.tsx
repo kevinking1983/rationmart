@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Checkbox, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { checks, type CheckLogRow } from "@/lib/store-ops";
@@ -30,13 +31,8 @@ export default function CheckLogPage() {
   const typed = rows.filter((r) => r.how === "typed").length;
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Check items log</h1>
-        <p className="text-sm text-muted">
-          Before an order leaves, the store scans every item. Codes typed by hand (a damaged barcode) and wrong items are listed here;
-          many typed codes from one person or store are worth a look.
-        </p>
-      </div>
+      <PageHead crumbs={[{ label: "Orders", href: "/orders" }]} title="Check items log" sub={<>Before an order leaves, the store scans every item. Codes typed by hand (a damaged barcode) and wrong items are listed here;
+          many typed codes from one person or store are worth a look.</>} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-40"><Select label="Days" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}>{[1, 7, 30, 90].map((n) => <option key={n} value={n}>Last {n} day{n === 1 ? "" : "s"}</option>)}</Select></div>
         <div className="w-64">
@@ -47,14 +43,14 @@ export default function CheckLogPage() {
         </div>
         <Checkbox label="Show every scan" checked={all} onChange={(e) => setAll(e.target.checked)} />
       </div>
-      {log.isLoading ? <Spinner /> : log.error ? <p className="text-sm text-danger">{describeError(log.error)}</p> : (
+      {log.isLoading ? <Spinner /> : log.error ? <p className="text-sm text-danger-ink">{describeError(log.error)}</p> : (
         <>
           <p className="text-sm">{rows.length} line{rows.length === 1 ? "" : "s"} · {typed} typed by hand</p>
           <Table head={["When", "Order", "Location", "Item", "How", "Code", "Result", "By"]}>
             {rows.map((r, i) => (
-              <tr key={`${r.at}-${i}`} className={r.outcome === "wrong_item" ? "text-danger" : ""}>
+              <tr key={`${r.at}-${i}`} className={r.outcome === "wrong_item" ? "text-danger-ink" : ""}>
                 <td className="px-3 py-2 text-xs">{fmtDate(r.at)}</td>
-                <td className="px-3 py-2"><Link href={`/orders/${r.order_id}`} className="font-semibold text-primary">#{r.order_number}</Link></td>
+                <td className="px-3 py-2"><Link href={`/orders/${r.order_id}`} className="font-semibold text-primary-ink">#{r.order_number}</Link></td>
                 <td className="px-3 py-2 text-xs">{r.store_code}</td>
                 <td className="px-3 py-2">{r.item ?? "—"}</td>
                 <td className="px-3 py-2 text-xs">{HOW[r.how] ?? r.how}</td>

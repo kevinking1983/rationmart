@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Badge, Card, Spinner, fmtDate } from "@/components/ui";
 import { describeWorkError } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
@@ -18,17 +19,12 @@ export default function ShopClawbacksPage() {
   const open = (list.data ?? []).filter((c) => c.status === "open").reduce((n, c) => n + c.amount, 0);
   return (
     <div className="max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Complaints charged</h1>
-        <p className="text-sm text-muted">
-          When a buyer reports a missing, damaged, wrong or expired item with a photo and RATION refunds it, the item&apos;s value is charged back to your shop and deducted from your next payout.
-          Mark items unavailable before sending (Orders &gt; Not available) so buyers are refunded at once instead.
-        </p>
-      </div>
-      {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger">{describeWorkError(list.error)}</p> : (
+      <PageHead crumbs={["Shop"]} title="Complaints charged" sub={<>When a buyer reports a missing, damaged, wrong or expired item with a photo and RATION refunds it, the item&apos;s value is charged back to your shop and deducted from your next payout.
+          Mark items unavailable before sending (Orders &gt; Not available) so buyers are refunded at once instead.</>} />
+      {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{describeWorkError(list.error)}</p> : (
         <Card title={open ? `To be deducted: ${formatInr(open)}` : "Nothing to be deducted"}>
           {list.data?.length ? (
-            <ul className="divide-y divide-divider text-sm">
+            <ul className="divide-y divide-line-soft text-sm">
               {list.data.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-2 py-2">
                   <span className="min-w-0 flex-1">
@@ -40,7 +36,7 @@ export default function ShopClawbacksPage() {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-muted">No complaints charged to your shop.</p>}
+          ) : <EmptyState title="No complaints charged to your shop" hint="When a complaint about your shop's order is charged back, it shows here with the ticket." />}
         </Card>
       )}
     </div>

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Badge, Button, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { clawbacks, type Clawback } from "@/lib/store-ops";
@@ -36,13 +37,8 @@ export default function ClawbacksPage() {
   const rows = list.data ?? [];
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Shop clawbacks</h1>
-        <p className="text-sm text-muted">
-          When support refunds a B2B order&apos;s items (missing, damaged, wrong or expired, with a photo), the amount is charged back to the shop, up to the items&apos; value.
-          Mark it settled once it is deducted from the shop&apos;s payout, or waive it with a reason.
-        </p>
-      </div>
+      <PageHead crumbs={[{ label: "Stores", href: "/stores" }]} title="Shop clawbacks" sub={<>When support refunds a B2B order&apos;s items (missing, damaged, wrong or expired, with a photo), the amount is charged back to the shop, up to the items&apos; value.
+          Mark it settled once it is deducted from the shop&apos;s payout, or waive it with a reason.</>} />
       <div className="w-48">
         <Select label="Show" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
           <option value="open">To settle</option>
@@ -51,15 +47,15 @@ export default function ClawbacksPage() {
           <option value="">All</option>
         </Select>
       </div>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-      {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger">{describeError(list.error)}</p> : (
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+      {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{describeError(list.error)}</p> : (
         <Table head={["When", "Shop", "Order", "Ticket", "Items", "Amount", "Status", ""]}>
           {rows.map((c) => (
             <tr key={c.id}>
               <td className="px-3 py-2 text-xs">{fmtDate(c.created_at)}</td>
               <td className="px-3 py-2">{c.store_name} <span className="text-xs text-muted">{c.store_code}</span></td>
-              <td className="px-3 py-2">{c.order_id ? <Link href={`/orders/${c.order_id}`} className="font-semibold text-primary">#{c.order_number}</Link> : `#${c.order_number}`}</td>
-              <td className="px-3 py-2">{c.ticket_id ? <Link href={`/support/${c.ticket_id}`} className="text-primary">{c.ticket_number ?? "Ticket"}</Link> : "—"}</td>
+              <td className="px-3 py-2">{c.order_id ? <Link href={`/orders/${c.order_id}`} className="font-semibold text-primary-ink">#{c.order_number}</Link> : `#${c.order_number}`}</td>
+              <td className="px-3 py-2">{c.ticket_id ? <Link href={`/support/${c.ticket_id}`} className="text-primary-ink">{c.ticket_number ?? "Ticket"}</Link> : "—"}</td>
               <td className="px-3 py-2 text-xs">{c.items.map((i) => `${i.name} ${i.unit_label} × ${i.quantity}`).join(", ")}</td>
               <td className="px-3 py-2 font-semibold">{formatInr(c.amount)}</td>
               <td className="px-3 py-2"><Badge value={c.status === "open" ? "pending" : c.status === "settled" ? "delivered" : "cancelled"} label={CLAWBACK_STATUS[c.status]} />{c.note ? <span className="block text-xs text-muted">{c.note}{c.decided_by_name ? ` · ${c.decided_by_name}` : ""}</span> : null}</td>
@@ -75,7 +71,7 @@ export default function ClawbacksPage() {
           ))}
         </Table>
       )}
-      {list.data && !rows.length ? <p className="text-sm text-muted">Nothing here.</p> : null}
+      {list.data && !rows.length ? <EmptyState title="Nothing here" hint="Complaints charged back to shops show here. Try another filter." /> : null}
     </div>
   );
 }

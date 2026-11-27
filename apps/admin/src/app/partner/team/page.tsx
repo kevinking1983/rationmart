@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeWorkError, partner } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
@@ -57,13 +58,8 @@ export default function ShopTeamPage() {
   if (!shop) return <Spinner />;
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Team</h1>
-        <p className="text-sm text-muted">
-          People who run {shop.name} in this console. Everyone here can confirm and pack orders, change the listing, prices and stock, and add delivery partners;
-          owners also add and remove staff. Delivery partners are on <Link href="/partner/delivery" className="text-primary">Delivery partners</Link>.
-        </p>
-      </div>
+      <PageHead crumbs={["Shop"]} title="Team" sub={<>People who run {shop.name} in this console. Everyone here can confirm and pack orders, change the listing, prices and stock, and add delivery partners;
+          owners also add and remove staff. Delivery partners are on <Link href="/partner/delivery" className="text-primary-ink">Delivery partners</Link>.</>} />
       {owner ? (
         <Card title="Add a staff member">
           <form className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
@@ -71,17 +67,17 @@ export default function ShopTeamPage() {
             <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             <Button type="submit" loading={add.isPending}>Add</Button>
           </form>
-          {done ? <p className="mt-2 text-sm text-success">{done}</p> : null}
-          {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+          {done ? <p className="mt-2 text-sm text-mint-ink">{done}</p> : null}
+          {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
         </Card>
       ) : (
         <p className="text-sm text-muted">
           {adminUser ? "The shop's owner adds its staff here; you can take people off the shop. A shop's owners are added by the company owner." : "Only the shop's owner can add or remove staff."}
         </p>
       )}
-      {!owner && error ? <p className="text-sm text-danger">{error}</p> : null}
+      {!owner && error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       <Card title="Your team">
-        {team.isLoading ? <Spinner /> : team.error ? <p className="text-sm text-danger">{describeWorkError(team.error)}</p> : !team.data?.length ? <p className="text-sm text-muted">Nobody yet.</p> : (
+        {team.isLoading ? <Spinner /> : team.error ? <p className="text-sm text-danger-ink">{describeWorkError(team.error)}</p> : !team.data?.length ? <p className="text-sm text-muted">Nobody yet.</p> : (
           <Table head={["Name", "Phone", "Role", "Added", ""]}>
             {team.data.map((m) => {
               const canRemove = adminUser || (owner && m.role === "staff" && m.user_id !== me);

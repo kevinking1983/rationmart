@@ -15,6 +15,8 @@ import { OrderNotesCard } from "@/components/order-notes";
 // discover build (0118): the customer's one-tap or star rating of the order and of the delivery.
 import { OrderFeedbackCard } from "@/components/home-rows";
 import { PackerAssistant } from "@/components/packer-assistant";
+import { ReceiverLine, receiverOf } from "@/components/order-receiver";
+import { EmptyState, LinkButton, PageHead, Tag } from "@/components/page-head";
 import { SubstitutePanel, prefText } from "@/components/substitute";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
 import { ExtensionOrderPanel } from "@/extension";
@@ -97,29 +99,40 @@ export default function AdminOrderPage() {
 
   const o = order.data;
   if (order.isLoading) return <Spinner />;
-  if (!o) return <p className="text-muted">Order not found.</p>;
+  if (!o) return <EmptyState title="Order not found" hint="It may have been removed, or the link is wrong. Find it on the orders list." action={<LinkButton href="/orders/history">All orders</LinkButton>} />;
   const next = NEXT_STATUS[o.status as OrderStatus];
   const addr = o.address_snapshot as { line1: string; line2: string | null; landmark: string | null; city: string; pincode: string; recipient_name?: string | null; recipient_phone?: string | null };
   const customer = o.profiles as { full_name: string | null; phone: string | null } | null;
+  // console-a: an order for family or someone else (0120) goes to the receiver, not the customer.
+  const receiver = receiverOf(o as never);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-bold">Order #{o.order_number}</h1><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus]} />{failed.data ? <Badge value="rejected" label="Failed delivery" /> : null}<span className="text-sm text-muted">{fmtDate(o.created_at)}</span></div>
+        <PageHead
+          crumbs={[{ label: "Orders", href: "/orders" }]}
+          title={`Order #${o.order_number}`}
+          tags={<>
+            <Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus]} />
+            {failed.data ? <Badge value="rejected" label="Failed delivery" /> : null}
+            {receiver ? <Tag tone="cream">{receiver.label}</Tag> : null}
+            <Tag tone="grey">Placed {fmtDate(o.created_at)}</Tag>
+          </>}
+        />
         {failed.data ? (
-          <div className="rounded-lg border border-danger bg-danger-tint px-3 py-2 text-sm">
-            <p className="font-semibold text-danger">Failed delivery: {FAILED_REASON_LABEL[failed.data.reason] ?? failed.data.reason} · goods {FAILED_GOODS_LABEL[failed.data.goods]?.toLowerCase() ?? failed.data.goods}</p>
-            <p className="text-muted">
+          <div className="rounded-card border border-danger-ink bg-danger-tint px-3 py-2 text-sm text-ink">
+            <p className="font-semibold text-danger-ink">Failed delivery: {FAILED_REASON_LABEL[failed.data.reason] ?? failed.data.reason} · goods {FAILED_GOODS_LABEL[failed.data.goods]?.toLowerCase() ?? failed.data.goods}</p>
+            <p>
               Approved {fmtDate(failed.data.failed_at)} · served, no income ({formatInr(failed.data.order_total)})
               {failed.data.refund_online + failed.data.refund_wallet ? ` · ${formatInr(failed.data.refund_online + failed.data.refund_wallet)} given back` : ""}
-              {failed.data.ticket_id ? <> · <Link href={`/support/${failed.data.ticket_id}`} className="font-semibold text-primary">ticket</Link></> : null}
+              {failed.data.ticket_id ? <> · <Link href={`/support/${failed.data.ticket_id}`} className="font-semibold underline">ticket</Link></> : null}
             </p>
-            {failed.data.note ? <p className="text-muted">“{failed.data.note}”</p> : null}
+            {failed.data.note ? <p>“{failed.data.note}”</p> : null}
           </div>
         ) : null}
         {packing && canAct && packerAssistant ? <PackerAssistant orderId={id} status={o.status as OrderStatus} onChanged={refresh} /> : null}
         <Card title="Items">
-          <ul className="divide-y divide-divider text-sm">
+          <ul className="divide-y divide-line-soft text-sm">
             {(o.order_items as { id: string; product_id: string; name: string; unit_label: string; quantity: number; line_total: number }[])
               .slice().sort((a, b) => Number(cold.data?.has(a.product_id) ?? false) - Number(cold.data?.has(b.product_id) ?? false)
                 || (bins.data?.get(a.product_id) ?? "~").localeCompare(bins.data?.get(b.product_id) ?? "~"))
@@ -130,20 +143,20 @@ export default function AdminOrderPage() {
                 <Fragment key={i.id}>
                 <li className="flex justify-between gap-3 py-2">
                   <span className={i.quantity === 0 ? "text-muted line-through" : ""}>
-                    {packing && bins.data?.get(i.product_id) ? <span className="mr-2 rounded bg-surface-muted px-1.5 font-mono text-xs">{bins.data.get(i.product_id)}</span> : null}
+                    {packing && bins.data?.get(i.product_id) ? <span className="mr-2 rounded-tag bg-sunken px-1.5 font-mono text-xs">{bins.data.get(i.product_id)}</span> : null}
                     {i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span>
-                    {cold.data?.get(i.product_id) ? <span className="ml-2 rounded bg-primary-tint px-1.5 text-xs font-semibold text-primary">{COLD_LABEL[cold.data.get(i.product_id)!]}{packing ? ": pick last" : ""}</span> : null}
+                    {cold.data?.get(i.product_id) ? <span className="ml-2 rounded-tag bg-mint px-1.5 text-xs font-semibold text-primary-ink">{COLD_LABEL[cold.data.get(i.product_id)!]}{packing ? ": pick last" : ""}</span> : null}
                     {/* A loose size: packed for this order from the item's one basin. */}
-                    {packing && (i as { basin_amount?: number | null }).basin_amount ? <span className="ml-2 rounded bg-accent-tint px-1.5 text-xs font-semibold text-gold-text">Weigh {i.unit_label} from the basin{i.quantity > 1 ? `, ${i.quantity} packs` : ""}</span> : null}
+                    {packing && (i as { basin_amount?: number | null }).basin_amount ? <span className="ml-2 rounded-tag bg-cream px-1.5 text-xs font-semibold text-gold-ink">Weigh {i.unit_label} from the basin{i.quantity > 1 ? `, ${i.quantity} packs` : ""}</span> : null}
                   </span>
                   {packing && canAct && i.quantity > 0 ? (
                     <span className="flex gap-2">
                       {reported[i.id] ? <span className="text-xs text-muted">Reported</span>
-                        : <button className="text-xs text-danger underline" onClick={() => confirm(`Report that ${i.name} cannot be found on the rack? Stock does not change; it goes to Stock checks to be counted.`) && cantFind.mutate(i.id)}>Can&apos;t find</button>}
-                      {(i as { change?: string | null }).change !== "substitute" ? <button className="text-xs text-primary underline" onClick={() => setReplacing(replacing === i.id ? null : i.id)}>Out of stock?</button> : null}
+                        : <button className="text-xs text-danger-ink underline" onClick={() => confirm(`Report that ${i.name} cannot be found on the rack? Stock does not change; it goes to Stock checks to be counted.`) && cantFind.mutate(i.id)}>Can&apos;t find</button>}
+                      {(i as { change?: string | null }).change !== "substitute" ? <button className="text-xs text-primary-ink underline" onClick={() => setReplacing(replacing === i.id ? null : i.id)}>Out of stock?</button> : null}
                     </span>
                   ) : null}
-                  {changes.length ? <span className="ml-auto rounded-full bg-accent-tint px-2 py-0.5 text-xs text-gold-text">{changes.map((c) => `${c.from} → ${c.to} · ticket ${c.ticket}`).join("; ")}</span> : null}
+                  {changes.length ? <span className="ml-auto rounded-full bg-cream px-2 py-0.5 text-xs text-gold-ink">{changes.map((c) => `${c.from} → ${c.to} · ticket ${c.ticket}`).join("; ")}</span> : null}
                   <span>{formatInr(i.line_total)}</span>
                 </li>
                 {replacing === i.id ? <li><SubstitutePanel orderId={id} itemId={i.id} name={i.name} quantity={i.quantity} pref={o.substitution_pref as never} onClose={() => setReplacing(null)} /></li> : null}
@@ -152,13 +165,13 @@ export default function AdminOrderPage() {
             })}
           </ul>
           {copy.data ? (
-            <div className="mt-2 rounded-lg border border-border p-2 text-sm">
+            <div className="mt-2 rounded-card border border-line p-2 text-sm">
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted">Changed through a customer service ticket. The customer still sees the order as they placed it ({formatInr(copy.data.snapshot.order.total)}).</span>
                 <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? "Hide" : "Original order"}</Button>
               </div>
               {showOriginal ? (
-                <ul className="mt-1 divide-y divide-divider">
+                <ul className="mt-1 divide-y divide-line-soft">
                   {copy.data.snapshot.items.map((i) => <li key={i.id} className="flex justify-between py-1.5"><span>{i.name} <span className="text-muted">· {i.unit_label} × {i.quantity}</span></span><span>{formatInr(i.line_total)}</span></li>)}
                   <li className="flex justify-between py-1.5 font-semibold"><span>Total as placed</span><span>{formatInr(copy.data.snapshot.order.total)}</span></li>
                 </ul>
@@ -178,19 +191,22 @@ export default function AdminOrderPage() {
         </Card>
       </div>
       <div className="space-y-4">
-        <Card title="Customer">
-          <p className="text-sm font-semibold">{addr.recipient_name || customer?.full_name || "Customer"}</p>
-          {isAdmin(profile) ? <Link href={`/people/${o.user_id}`} className="text-xs font-semibold text-primary">Customer page</Link> : null}
-          <p className="text-sm text-muted">{addr.recipient_phone || customer?.phone}</p>
+        <Card title={receiver ? "Who receives it" : "Customer"}>
+          {receiver ? (
+            <div className="mb-2"><ReceiverLine order={o as never} orderedBy={customer?.full_name ?? null} /></div>
+          ) : <p className="text-sm font-semibold">{addr.recipient_name || customer?.full_name || "Customer"}</p>}
+          {isAdmin(profile) ? <Link href={`/people/${o.user_id}`} className="text-xs font-semibold text-primary-ink">{receiver ? "Page of the customer who ordered" : "Customer page"}</Link> : null}
+          <p className="text-sm text-muted">{receiver && addr.recipient_phone ? `${receiver.name ?? "Receiver"}: ${addr.recipient_phone}` : addr.recipient_phone || customer?.phone}</p>
+          {receiver && customer?.phone && customer.phone !== addr.recipient_phone ? <p className="text-xs text-muted">Ordered by: {customer.phone} (call only if the receiver doesn&apos;t pick up)</p> : null}
           <p className="mt-2 text-sm">{[addr.line1, addr.line2, addr.landmark, addr.city, addr.pincode].filter(Boolean).join(", ")}</p>
-          {o.customer_note ? <p className="mt-2 rounded bg-accent-tint p-2 text-xs">Note: {o.customer_note}</p> : null}
+          {o.customer_note ? <p className="mt-2 rounded-btn bg-cream p-2 text-xs">Note: {o.customer_note}</p> : null}
         </Card>
         {canAct || isSupport(profile) ? <OrderNotesCard orderId={id} /> : null}
         {o.status === "delivered" && (canAct || isSupport(profile)) ? <OrderFeedbackCard orderId={id} /> : null}
         {canAct ? (
           <Card title="Actions">
             <div className="space-y-2">
-              <select value={o.rider_id ?? ""} onChange={(e) => assign.mutate(e.target.value || null)} className="h-10 w-full rounded-lg border border-border bg-surface px-2 text-sm">
+              <select value={o.rider_id ?? ""} onChange={(e) => assign.mutate(e.target.value || null)} className="h-10 w-full rounded-lg border border-line bg-card px-2 text-sm">
                 <option value="">No rider assigned</option>
                 {(riders.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.full_name ?? r.phone}</option>)}
               </select>
@@ -200,12 +216,12 @@ export default function AdminOrderPage() {
                 return (
                   <>
                     <Button className="w-full" disabled={locked} loading={advance.isPending} onClick={() => advance.mutate(next)}>Mark {STATUS_LABEL[next]}</Button>
-                    {locked ? <p className="text-xs text-danger">Check items first: every line must match before the order is picked up.</p> : null}
+                    {locked ? <p className="text-xs text-danger-ink">Check items first: every line must match before the order is picked up.</p> : null}
                   </>
                 );
               })() : null}
               {!["delivered", "cancelled", "refunded"].includes(o.status) ? <Button className="w-full" variant="danger" loading={cancel.isPending} onClick={() => confirm("Cancel this order and refund the customer?") && cancel.mutate()}>Cancel order</Button> : null}
-              {error ? <p className="text-xs text-danger">{error}</p> : null}
+              {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
             </div>
           </Card>
         ) : null}

@@ -4,13 +4,14 @@ import { agentIsOnline, type AgentSettings, type TicketKind } from "@ration/api"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeDeskError, desk, qk } from "@/lib/api";
 import { useNow } from "@/lib/live";
 
 type Draft = Pick<AgentSettings, "handles_customer" | "handles_store" | "customer_limit" | "store_limit" | "first_queue">;
 
-const numberInput = "h-8 w-16 rounded border border-border bg-surface px-2 text-sm";
+const numberInput = "h-8 w-16 rounded-lg border border-line bg-card px-2 text-sm";
 
 function AgentRow({ agent, now }: { agent: AgentSettings; now: number }) {
   const qc = useQueryClient();
@@ -37,7 +38,7 @@ function AgentRow({ agent, now }: { agent: AgentSettings; now: number }) {
     <tr>
       <td className="px-3 py-2">
         <span className="font-medium">{agent.profiles?.full_name ?? agent.profiles?.phone ?? "Agent"}{agent.profiles?.role === "admin" ? <span className="text-xs text-muted"> · admin</span> : null}</span>
-        <span className={`mt-0.5 block text-xs ${online ? "font-semibold text-success" : "text-muted"}`}>
+        <span className={`mt-0.5 block text-xs ${online ? "font-semibold text-mint-ink" : "text-muted"}`}>
           {online ? "Online" : agent.last_seen_at ? `Offline · last seen ${fmtDate(agent.last_seen_at)}` : "Not logged in yet"}
         </span>
       </td>
@@ -50,14 +51,14 @@ function AgentRow({ agent, now }: { agent: AgentSettings; now: number }) {
         <input value={d.store_limit} onChange={(e) => setD({ ...d, store_limit: limit(e.target.value) })} className={`${numberInput} mt-1`} inputMode="numeric" aria-label="Store ticket limit" disabled={!d.handles_store} />
       </td>
       <td className="px-3 py-2">
-        <select value={d.first_queue} onChange={(e) => setD({ ...d, first_queue: e.target.value as TicketKind })} className="h-8 rounded border border-border bg-surface px-2 text-sm" disabled={!(d.handles_customer && d.handles_store)} aria-label="Preferred queue">
+        <select value={d.first_queue} onChange={(e) => setD({ ...d, first_queue: e.target.value as TicketKind })} className="h-8 rounded-lg border border-line bg-card px-2 text-sm" disabled={!(d.handles_customer && d.handles_store)} aria-label="Preferred queue">
           <option value="customer">Customer first</option>
           <option value="store">Store first</option>
         </select>
       </td>
       <td className="px-3 py-2 text-right">
         <Button size="sm" disabled={!changed} loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
-        {error ? <p className="mt-1 text-xs text-danger">{error}</p> : null}
+        {error ? <p className="mt-1 text-xs text-danger-ink">{error}</p> : null}
       </td>
     </tr>
   );
@@ -71,17 +72,12 @@ export default function SupportAgentsPage() {
   const rows = (agents.data ?? []).filter((a) => a.profiles?.role === "support" || a.profiles?.role === "admin");
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Support agents</h1>
-        <p className="text-sm text-muted">
-          Agents are online while their console is open. New tickets go to the online agent of that kind with the fewest open tickets, up to their limit; waiting
+      <PageHead crumbs={["Support"]} title="Support agents" sub={<>Agents are online while their console is open. New tickets go to the online agent of that kind with the fewest open tickets, up to their limit; waiting
           tickets are handed out as agents come online or finish one. Tickets an agent has not answered go back to the queue after they have been away for 10 minutes.
-          Admins get tickets while they work in View as: Support agent (unless they switch to Appear offline), or anywhere with Receive tickets on.
-        </p>
-      </div>
+          Admins get tickets while they work in View as: Support agent (unless they switch to Appear offline), or anywhere with Receive tickets on.</>} />
       <Card>
-        {agents.isLoading ? <Spinner /> : agents.error ? <p className="text-sm text-danger">{describeDeskError(agents.error)}</p> : !rows.length ? (
-          <p className="text-sm text-muted">No support agents yet: people with the Support role appear here.</p>
+        {agents.isLoading ? <Spinner /> : agents.error ? <p className="text-sm text-danger-ink">{describeDeskError(agents.error)}</p> : !rows.length ? (
+          <EmptyState title="No support agents yet" hint="People with the Support role appear here. Give the role on the People page." />
         ) : (
           <Table head={["Agent", "Customer tickets (limit)", "Store tickets (limit)", "When both", ""]}>
             {rows.map((a) => <AgentRow key={`${a.user_id}:${a.handles_customer}:${a.handles_store}:${a.customer_limit}:${a.store_limit}:${a.first_queue}`} agent={a} now={now} />)}

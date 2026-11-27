@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { useWorkLocations } from "@/lib/shop";
@@ -31,7 +32,7 @@ function SlotLine({ slot }: { slot: SlotCapacity | undefined }) {
   return (
     <p className="text-xs text-muted" title={`Riders' drops ${slot.rider_drops}, packing ${slot.pack_capacity} (${slot.packers} packers), slot cap ${slot.window_capacity}`}>
       Takes {slot.capacity} drops · booked {slot.used}
-      {slot.reason && slot.reason !== "full" ? <span className="block text-danger">{SLOT_REASON_LABEL[slot.reason]}</span> : slot.reason === "full" ? <span className="block font-semibold">Full</span> : null}
+      {slot.reason && slot.reason !== "full" ? <span className="block text-danger-ink">{SLOT_REASON_LABEL[slot.reason]}</span> : slot.reason === "full" ? <span className="block font-semibold">Full</span> : null}
     </p>
   );
 }
@@ -48,9 +49,9 @@ function Grid({ roster, admin, storeId }: { roster: Roster; admin: boolean; stor
   const today = istDay(new Date());
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <div className="overflow-x-auto rounded-box border border-line bg-card">
         <table className="w-full text-sm">
-          <thead className="bg-surface-muted text-left text-xs text-muted">
+          <thead className="bg-sunken text-left text-[11px] font-bold text-muted">
             <tr>
               <th className="px-3 py-2">Slot</th>
               {days.map((d) => <th key={d} className="px-3 py-2">{dayLabel(d)}</th>)}
@@ -58,7 +59,7 @@ function Grid({ roster, admin, storeId }: { roster: Roster; admin: boolean; stor
           </thead>
           <tbody>
             {roster.windows.filter((w) => w.is_active).map((w) => (
-              <tr key={w.id} className="border-t border-border align-top">
+              <tr key={w.id} className="border-t border-line align-top">
                 <td className="px-3 py-2 font-medium">{hhmm(w.start_time)}–{hhmm(w.end_time)}<span className="block text-xs text-muted">cap {w.capacity}</span></td>
                 {days.map((d) => {
                   const here = roster.shifts.filter((s) => s.window_id === w.id && s.day === d);
@@ -68,17 +69,17 @@ function Grid({ roster, admin, storeId }: { roster: Roster; admin: boolean; stor
                     <td key={d} className="min-w-40 px-3 py-2">
                       <ul className="space-y-1">
                         {here.map((s) => (
-                          <li key={s.id} className="flex items-center justify-between gap-1 rounded bg-accent-tint/40 px-2 py-1">
+                          <li key={s.id} className="flex items-center justify-between gap-1 rounded-tag bg-cream/40 px-2 py-1">
                             <span>{s.name ?? "Rider"} <span className="text-xs text-muted">{VEHICLE_TYPE_LABEL[s.vehicle_type]}{s.two_day ? "" : " · not 2-day"}</span></span>
                             {admin && d >= today ? (
-                              <button type="button" className="text-xs text-danger" aria-label={`Take ${s.name ?? "rider"} off ${dayLabel(d)} ${hhmm(w.start_time)}`}
+                              <button type="button" className="text-xs text-danger-ink" aria-label={`Take ${s.name ?? "rider"} off ${dayLabel(d)} ${hhmm(w.start_time)}`}
                                       disabled={shift.isPending} onClick={() => shift.mutate({ windowId: w.id, day: d, riderId: s.rider_id, on: false })}>×</button>
                             ) : null}
                           </li>
                         ))}
                       </ul>
                       {admin && d >= today && free.length ? (
-                        <select aria-label={`Add a rider to ${dayLabel(d)} ${hhmm(w.start_time)}`} className="mt-1 h-8 w-full rounded border border-border bg-surface px-1 text-xs" value=""
+                        <select aria-label={`Add a rider to ${dayLabel(d)} ${hhmm(w.start_time)}`} className="mt-1 h-8 w-full rounded-lg border border-line bg-card px-1 text-xs" value=""
                                 disabled={shift.isPending} onChange={(e) => e.target.value && shift.mutate({ windowId: w.id, day: d, riderId: e.target.value, on: true })}>
                           <option value="">Add rider…</option>
                           {free.map((r) => <option key={r.id} value={r.id}>{r.name ?? r.phone ?? "Rider"} · {VEHICLE_TYPE_LABEL[r.vehicle_type]}</option>)}
@@ -93,7 +94,7 @@ function Grid({ roster, admin, storeId }: { roster: Roster; admin: boolean; stor
           </tbody>
         </table>
       </div>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
     </div>
   );
 }
@@ -123,13 +124,8 @@ export default function RosterPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Roster (2 day)</h1>
-        <p className="text-sm text-muted">
-          Who works each 2-day slot at a godown. Rostered riders get 2-day work even when offline. Customers can book a slot only when someone is rostered,
-          up to what the riders, the packers and the slot&apos;s cap allow. Vehicles and work are set on <Link className="underline" href="/riders">Riders and tabs</Link>.
-        </p>
-      </div>
+      <PageHead crumbs={[{ label: "Riders", href: "/riders" }]} title="Roster (2 day)" sub={<>Who works each 2-day slot at a godown. Rostered riders get 2-day work even when offline. Customers can book a slot only when someone is rostered,
+          up to what the riders, the packers and the slot&apos;s cap allow. Vehicles and work are set on <Link className="underline" href="/riders">Riders and tabs</Link>.</>} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-64">
           <Select label="Godown" value={storeId} onChange={(e) => setPicked(e.target.value)}>
@@ -140,8 +136,8 @@ export default function RosterPage() {
         <Button variant="secondary" onClick={() => setWeek(mondayOf(istDay(new Date())))}>This week</Button>
         <Button variant="secondary" onClick={() => setWeek(addDays(week, 7))}>Next week</Button>
       </div>
-      {isLoading ? <Spinner /> : !godowns.length ? <p className="text-sm text-muted">No godowns you work at.</p> : null}
-      {roster.isLoading && storeId ? <Spinner /> : roster.error ? <p className="text-sm text-danger">{rosterError(roster.error)}</p> : roster.data ? (
+      {isLoading ? <Spinner /> : !godowns.length ? <EmptyState title="No godowns you work at" hint="The roster is per godown. An admin adds you to a godown on Stores, under Staff." /> : null}
+      {roster.isLoading && storeId ? <Spinner /> : roster.error ? <p className="text-sm text-danger-ink">{rosterError(roster.error)}</p> : roster.data ? (
         <>
           <Card>
             <Checkbox label="Slots at this godown follow the roster" checked={roster.data.slots_from_roster} disabled={!admin || mode.isPending}
@@ -160,8 +156,8 @@ export default function RosterPage() {
           ) : null}
         </>
       ) : null}
-      {message ? <p className="text-sm text-success">{message}</p> : null}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {message ? <p className="text-sm text-mint-ink">{message}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
     </div>
   );
 }

@@ -106,7 +106,7 @@ export function AdminAssistant({ feature }: { feature: boolean }) {
   if (!feature) {
     return (
       <Card>
-        <p className="text-sm">The assistant is off. {role === "admin" ? <>Turn on <b>Admin assistant</b> in <Link href="/ai" className="text-primary hover:underline">AI features</Link> (admins only while testing).</> : "Ask an admin to turn it on."}</p>
+        <p className="text-sm">The assistant is off. {role === "admin" ? <>Turn on <b>Admin assistant</b> in <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link> (admins only while testing).</> : "Ask an admin to turn it on."}</p>
       </Card>
     );
   }
@@ -119,7 +119,7 @@ export function AdminAssistant({ feature }: { feature: boolean }) {
             <textarea id="assistant-ask" value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={800}
                       onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
                       placeholder={listening ? "Listening…" : "e.g. show today's failed deliveries at RC01"}
-                      className="min-w-0 flex-1 rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary" />
+                      className="min-w-0 flex-1 rounded-lg border border-line bg-card p-2 text-sm outline-none focus:border-primary-ink" />
             {mic ? (
               <Button type="button" variant={listening ? "danger" : "secondary"} onClick={toggleMic} aria-label={listening ? "Stop listening" : "Speak"} title="Speak (English)">
                 {listening ? "Stop" : "🎤"}
@@ -133,11 +133,11 @@ export function AdminAssistant({ feature }: { feature: boolean }) {
                 <Button type="button" size="sm" variant="ghost" onClick={() => fileRef.current?.click()}>📷 Photo of a bill, slip or price list</Button>
                 {photo ? (
                   <span className="flex items-center gap-2 text-xs">
-                    <span className="rounded bg-surface-muted px-2 py-0.5">{photo.name}</span>
-                    <select value={document} onChange={(e) => setDocument(e.target.value as AdminDocument)} className="h-8 rounded border border-border bg-surface px-2" aria-label="What the photo is">
+                    <span className="rounded-tag bg-sunken px-2 py-0.5">{photo.name}</span>
+                    <select value={document} onChange={(e) => setDocument(e.target.value as AdminDocument)} className="h-8 rounded-lg border border-line bg-card px-2" aria-label="What the photo is">
                       {(Object.keys(DOCUMENTS) as AdminDocument[]).map((d) => <option key={d} value={d}>{DOCUMENTS[d]}</option>)}
                     </select>
-                    <button type="button" className="text-danger" onClick={() => setPhoto(null)}>Remove</button>
+                    <button type="button" className="text-danger-ink" onClick={() => setPhoto(null)}>Remove</button>
                   </span>
                 ) : null}
               </>
@@ -146,14 +146,14 @@ export function AdminAssistant({ feature }: { feature: boolean }) {
             <Button type="submit" loading={send.isPending}>Ask</Button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {(EXAMPLES[role] ?? []).map((x) => <button key={x} type="button" className="rounded-full border border-border px-3 py-1 text-xs hover:border-primary" onClick={() => setText(x)}>{x}</button>)}
+            {(EXAMPLES[role] ?? []).map((x) => <button key={x} type="button" className="rounded-full border border-line px-3 py-1 text-xs hover:border-primary-ink" onClick={() => setText(x)}>{x}</button>)}
           </div>
         </form>
       </Card>
       {turns.map((t) => (
         <div key={t.at} className="space-y-2">
           <p className="text-sm"><span className="text-muted">You:</span> <b>{t.asked}</b>{t.photo ? " 📷" : ""}</p>
-          {t.error ? <p className="rounded-lg bg-danger-tint p-2 text-sm text-danger">{t.error}</p> : t.result ? <AnswerCard result={t.result} /> : <Spinner />}
+          {t.error ? <p className="rounded-btn bg-danger-tint p-2 text-sm text-danger-ink">{t.error}</p> : t.result ? <AnswerCard result={t.result} /> : <Spinner />}
         </div>
       ))}
       <WaitingSuggestions shown={turns.map((t) => t.result?.recommendation_id).filter((x): x is string => !!x)} />
@@ -181,21 +181,21 @@ export function AnswerCard({ result }: { result: Pick<AiResult<AdminAnswer>, "ou
       {o.figures.length ? (
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-muted"><tr><th className="py-1">Figure (RATION)</th><th>Value</th></tr></thead>
-          <tbody className="divide-y divide-divider">{o.figures.map((f, i) => <tr key={i}><td className="py-1">{f.label}</td><td className="font-semibold">{f.value}</td></tr>)}</tbody>
+          <tbody className="divide-y divide-line-soft">{o.figures.map((f, i) => <tr key={i}><td className="py-1">{f.label}</td><td className="font-semibold">{f.value}</td></tr>)}</tbody>
         </table>
       ) : null}
       {o.tables.filter((t) => t.rows.length).map((t, i) => (
-        <details key={i} open={i === 0 && t.rows.length <= 12} className="rounded-lg border border-border bg-surface p-2">
+        <details key={i} open={i === 0 && t.rows.length <= 12} className="rounded-lg border border-line bg-card p-2">
           <summary className="cursor-pointer text-xs font-semibold">{t.title} ({t.rows.length})</summary>
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-muted"><tr>{t.columns.map((c) => <th key={c} className="py-1 pr-3">{c}</th>)}</tr></thead>
-              <tbody className="divide-y divide-divider">{t.rows.map((r, j) => <tr key={j}>{r.map((v, k) => <td key={k} className="py-1 pr-3">{v ?? "—"}</td>)}</tr>)}</tbody>
+              <tbody className="divide-y divide-line-soft">{t.rows.map((r, j) => <tr key={j}>{r.map((v, k) => <td key={k} className="py-1 pr-3">{v ?? "—"}</td>)}</tr>)}</tbody>
             </table>
           </div>
         </details>
       ))}
-      {o.notes.map((n, i) => <p key={i} className="text-gold-text">{n}</p>)}
+      {o.notes.map((n, i) => <p key={i} className="text-gold-ink">{n}</p>)}
       {o.navigate ? (
         <Button size="sm" onClick={() => {
           mark("accepted", { opened: o.navigate!.href });
@@ -212,7 +212,7 @@ export function AnswerCard({ result }: { result: Pick<AiResult<AdminAnswer>, "ou
           {decided ? null : <Button type="button" size="sm" variant="ghost" onClick={() => mark("rejected")}>Not useful (close this answer)</Button>}
         </div>
       ) : o.recommendation ? <Recommendation rec={o.recommendation} onDecide={mark} decided={decided} /> : null}
-      {o.links.length ? <p className="flex flex-wrap gap-3 text-xs">{o.links.map((l) => <Link key={l.href} href={l.href} className="text-primary hover:underline">{l.label}</Link>)}</p> : null}
+      {o.links.length ? <p className="flex flex-wrap gap-3 text-xs">{o.links.map((l) => <Link key={l.href} href={l.href} className="text-primary-ink hover:underline">{l.label}</Link>)}</p> : null}
       {o.kind === "answer" && id ? (
         decided ? <p className="text-xs text-muted">Marked {decided === "accepted" ? "right" : "wrong"}. Thank you.</p> : (
           <div className="flex gap-2">
@@ -263,7 +263,7 @@ function Drafts({ answer, onDecide, decided }: { answer: AdminAnswer; onDecide: 
         <label key={i} className="block space-y-1">
           <span className="text-xs font-semibold">{d.label} ({d.language})</span>
           <textarea value={texts[i]} onChange={(e) => setTexts(texts.map((t, j) => (j === i ? e.target.value : t)))} rows={Math.min(8, 2 + Math.ceil(texts[i].length / 90))}
-                    className="w-full rounded-lg border border-border bg-surface p-2 text-sm" disabled={!!decided} />
+                    className="w-full rounded-lg border border-line bg-card p-2 text-sm" disabled={!!decided} />
           {!decided ? (
             <span className="flex gap-2">
               <Button type="button" size="sm" variant="secondary" onClick={() => { void navigator.clipboard?.writeText(texts[i]); onDecide(status(), { used: "copied", label: d.label }); }}>Copy and use</Button>
@@ -277,7 +277,7 @@ function Drafts({ answer, onDecide, decided }: { answer: AdminAnswer; onDecide: 
         </label>
       ))}
       {answer.check_before_using.length ? <p className="text-xs">Check before using: {answer.check_before_using.join("; ")}</p> : null}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       {decided ? <p className="text-xs text-muted">{decided === "rejected" ? "Not used." : "Used. Recorded as your decision."}</p> : (
         <Button type="button" size="sm" variant="ghost" onClick={() => onDecide("rejected")}>Not useful</Button>
       )}
@@ -335,12 +335,12 @@ function Recommendation({ rec, onDecide, decided }: { rec: AdminRecommendation; 
   return (
     <div className="space-y-2">
       <RecommendationBody rec={draft} edit={edit} rider={rider} setRider={(r) => { setRider(r); }} locked={!!done} />
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       {done ? (
         <p className="text-xs font-semibold">{done === "rejected" ? "Rejected. Nothing was changed." : `Done (${done}). It was done as you, and your decision is recorded.`}</p>
       ) : rejecting ? (
         <div className="flex flex-wrap items-center gap-2">
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why not? (optional)" className="h-8 flex-1 rounded border border-border px-2 text-sm" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why not? (optional)" className="h-8 flex-1 rounded-lg border border-line px-2 text-sm" />
           <Button size="sm" variant="danger" onClick={reject}>Reject</Button>
           <Button size="sm" variant="ghost" onClick={() => setRejecting(false)}>Back</Button>
         </div>
@@ -365,7 +365,7 @@ const ACCEPT_LABEL: Record<AdminRecommendation["type"], string> = {
 
 const num = (v: string) => (v.trim() === "" || Number.isNaN(Number(v)) ? 0 : Math.max(0, Math.round(Number(v))));
 const Qty = ({ value, onChange, locked, label }: { value: number; onChange: (n: number) => void; locked: boolean; label: string }) =>
-  <input type="number" min={0} value={value} disabled={locked} onChange={(e) => onChange(num(e.target.value))} aria-label={label} className="h-7 w-20 rounded border border-border px-1 text-right text-sm" />;
+  <input type="number" min={0} value={value} disabled={locked} onChange={(e) => onChange(num(e.target.value))} aria-label={label} className="h-7 w-20 rounded-lg border border-line px-1 text-right text-sm" />;
 
 function RecommendationBody({ rec, edit, rider, setRider, locked }: { rec: AdminRecommendation; edit: (r: AdminRecommendation) => void; rider: string; setRider: (r: string) => void; locked: boolean }) {
   switch (rec.type) {
@@ -373,7 +373,7 @@ function RecommendationBody({ rec, edit, rider, setRider, locked }: { rec: Admin
       return (
         <div className="space-y-2">
           {rec.orders.map((o, oi) => (
-            <div key={oi} className="rounded-lg border border-border bg-surface p-2 text-sm">
+            <div key={oi} className="rounded-lg border border-line bg-card p-2 text-sm">
               <p className="font-semibold">{o.supplier} → {o.store_code}</p>
               <table className="w-full text-xs">
                 <thead className="text-muted"><tr><th className="text-left">Item</th><th>Quantity</th><th>Price</th><th className="text-left">Why</th></tr></thead>
@@ -385,7 +385,7 @@ function RecommendationBody({ rec, edit, rider, setRider, locked }: { rec: Admin
               </table>
             </div>
           ))}
-          {rec.without_supplier.length ? <p className="text-xs text-gold-text">No preferred supplier: {rec.without_supplier.map((w) => `${w.name} at ${w.store_code} (${w.quantity})`).join(", ")}.</p> : null}
+          {rec.without_supplier.length ? <p className="text-xs text-gold-ink">No preferred supplier: {rec.without_supplier.map((w) => `${w.name} at ${w.store_code} (${w.quantity})`).join(", ")}.</p> : null}
         </div>
       );
     case "expiry_price_cut":
@@ -396,10 +396,10 @@ function RecommendationBody({ rec, edit, rider, setRider, locked }: { rec: Admin
         <table className="w-full text-xs">
           <thead className="text-muted"><tr><th className="text-left">Ticket</th><th>Now</th><th>Suggested</th><th className="text-left">Why</th></tr></thead>
           <tbody>{rec.tickets.map((t, i) => (
-            <tr key={t.ticket_id}><td><Link href={`/support/${t.ticket_id}`} className="text-primary hover:underline">{t.ticket_number}</Link> <span className="text-muted">{t.category}</span></td>
+            <tr key={t.ticket_id}><td><Link href={`/support/${t.ticket_id}`} className="text-primary-ink hover:underline">{t.ticket_number}</Link> <span className="text-muted">{t.category}</span></td>
               <td className="text-center">{t.priority_now}</td>
               <td className="text-center">
-                <select value={t.priority} disabled={locked} onChange={(e) => edit({ ...rec, tickets: rec.tickets.map((x, j) => (j !== i ? x : { ...x, priority: e.target.value as typeof x.priority })) })} className="h-7 rounded border border-border">
+                <select value={t.priority} disabled={locked} onChange={(e) => edit({ ...rec, tickets: rec.tickets.map((x, j) => (j !== i ? x : { ...x, priority: e.target.value as typeof x.priority })) })} className="h-7 rounded-lg border border-line">
                   {["normal", "high", "urgent"].map((p) => <option key={p}>{p}</option>)}
                 </select>
               </td><td className="text-muted">{t.why}</td></tr>
@@ -421,7 +421,7 @@ function RecommendationBody({ rec, edit, rider, setRider, locked }: { rec: Admin
     case "rider_for_order":
       return (
         <div className="space-y-1 text-sm">
-          <p>Order <Link href={`/orders/${rec.order_id}`} className="text-primary hover:underline">{rec.order_number}</Link> at {rec.store_code} ({rec.status}){rec.has_rider ? ": already has a rider; accepting replaces it." : "."}</p>
+          <p>Order <Link href={`/orders/${rec.order_id}`} className="text-primary-ink hover:underline">{rec.order_number}</Link> at {rec.store_code} ({rec.status}){rec.has_rider ? ": already has a rider; accepting replaces it." : "."}</p>
           {rec.options.length ? (
             <Select label="Rider" value={rider} disabled={locked} onChange={(e) => setRider(e.target.value)}>
               {rec.options.map((r) => <option key={r.rider_id} value={r.rider_id}>{r.name}: {r.why}</option>)}
@@ -447,11 +447,11 @@ function RecommendationBody({ rec, edit, rider, setRider, locked }: { rec: Admin
               <tr key={l.line_id}><td>{l.name} <span className="text-muted">({l.as_printed})</span></td><td className="text-center">{l.ordered}</td><td className="text-center">{l.received_so_far}</td>
                 <td className="text-center"><Qty value={l.received} locked={locked} label={`Received ${l.name}`} onChange={(n) => edit({ ...rec, lines: rec.lines.map((x, j) => (j !== i ? x : { ...x, received: n })) })} /></td>
                 <td className="text-center"><Qty value={l.rejected} locked={locked} label={`Rejected ${l.name}`} onChange={(n) => edit({ ...rec, lines: rec.lines.map((x, j) => (j !== i ? x : { ...x, rejected: n })) })} /></td>
-                <td className="text-center">{rs(l.unit_price)}{l.expected_unit_price && l.unit_price && l.unit_price !== l.expected_unit_price ? <span className="text-gold-text"> (PO {rs(l.expected_unit_price)})</span> : null}</td>
+                <td className="text-center">{rs(l.unit_price)}{l.expected_unit_price && l.unit_price && l.unit_price !== l.expected_unit_price ? <span className="text-gold-ink"> (PO {rs(l.expected_unit_price)})</span> : null}</td>
                 <td className="text-center">{l.batch_code ?? "—"} / {l.expiry ?? "—"}</td></tr>
             ))}</tbody>
           </table>
-          {rec.unmatched.length ? <p className="text-xs text-gold-text">Not matched (enter by hand): {rec.unmatched.map((u) => `${u.as_printed} (${u.notes})`).join("; ")}</p> : null}
+          {rec.unmatched.length ? <p className="text-xs text-gold-ink">Not matched (enter by hand): {rec.unmatched.map((u) => `${u.as_printed} (${u.notes})`).join("; ")}</p> : null}
         </div>
       );
     case "supplier_costs":
@@ -460,14 +460,14 @@ function RecommendationBody({ rec, edit, rider, setRider, locked }: { rec: Admin
           <table className="w-full text-xs">
             <thead className="text-muted"><tr><th className="text-left">Item</th><th>Old</th><th>New (₹)</th><th>Change</th></tr></thead>
             <tbody>{rec.lines.map((l, i) => (
-              <tr key={l.product_id} className={l.change_pct !== null && Math.abs(l.change_pct) > 5 ? "text-gold-text" : ""}><td>{l.name} {l.unit_label} <span className="text-muted">({l.as_printed})</span></td>
+              <tr key={l.product_id} className={l.change_pct !== null && Math.abs(l.change_pct) > 5 ? "text-gold-ink" : ""}><td>{l.name} {l.unit_label} <span className="text-muted">({l.as_printed})</span></td>
                 <td className="text-center">{rs(l.old_price)}</td>
-                <td className="text-center"><input type="number" min={0} step="0.01" disabled={locked} value={l.new_price / 100} aria-label={`New price of ${l.name}`} className="h-7 w-24 rounded border border-border px-1 text-right"
+                <td className="text-center"><input type="number" min={0} step="0.01" disabled={locked} value={l.new_price / 100} aria-label={`New price of ${l.name}`} className="h-7 w-24 rounded-lg border border-line px-1 text-right"
                   onChange={(e) => edit({ ...rec, lines: rec.lines.map((x, j) => (j !== i ? x : { ...x, new_price: Math.max(1, Math.round(Number(e.target.value || 0) * 100)) })) })} /></td>
                 <td className="text-center">{l.change_pct === null ? "new" : `${l.change_pct > 0 ? "+" : ""}${l.change_pct}%`}</td></tr>
             ))}</tbody>
           </table>
-          {rec.unmatched.length ? <p className="text-xs text-gold-text">Not matched: {rec.unmatched.map((u) => u.as_printed).join("; ")}</p> : null}
+          {rec.unmatched.length ? <p className="text-xs text-gold-ink">Not matched: {rec.unmatched.map((u) => u.as_printed).join("; ")}</p> : null}
         </div>
       );
   }
@@ -481,11 +481,11 @@ function PriceLines({ items, onChange, locked }: { items: AdminPriceItem[]; onCh
       <tbody>{items.map((i, k) => (
         <tr key={`${i.store_id}-${i.product_id}`}><td>{i.name} {i.unit_label} <span className="text-muted">at {i.store_code}</span></td>
           <td className="text-center">{rs(i.mrp)}</td><td className="text-center">{rs(i.price_now)}</td>
-          <td className="text-center"><input type="number" min={1} step="1" disabled={locked} value={i.new_price / 100} aria-label={`New price of ${i.name}`} className="h-7 w-20 rounded border border-border px-1 text-right"
+          <td className="text-center"><input type="number" min={1} step="1" disabled={locked} value={i.new_price / 100} aria-label={`New price of ${i.name}`} className="h-7 w-20 rounded-lg border border-line px-1 text-right"
             onChange={(e) => onChange(items.map((x, j) => (j !== k ? x : { ...x, new_price: priceOffMrp(x.mrp, Math.max(0, 100 - (Math.round(Number(e.target.value || 0) * 100) * 100) / x.mrp)) })))} />
-            {i.unit_cost !== null && i.new_price < i.unit_cost ? <span className="block text-danger">below cost {rs(i.unit_cost)}</span> : null}</td>
+            {i.unit_cost !== null && i.new_price < i.unit_cost ? <span className="block text-danger-ink">below cost {rs(i.unit_cost)}</span> : null}</td>
           <td className="text-muted">{i.why}</td>
-          <td>{locked ? null : <button type="button" className="text-danger" onClick={() => onChange(items.filter((_, j) => j !== k))}>Leave out</button>}</td></tr>
+          <td>{locked ? null : <button type="button" className="text-danger-ink" onClick={() => onChange(items.filter((_, j) => j !== k))}>Leave out</button>}</td></tr>
       ))}</tbody>
     </table>
   );

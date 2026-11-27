@@ -4,6 +4,7 @@ import { hoursLabel, type PartnerStore, type ShopSettings } from "@ration/api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
 import { describeWorkError, partner, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
@@ -56,7 +57,7 @@ function SettingsForm({ shop }: { shop: PartnerStore }) {
           <div className="space-y-1">
             {lockedByRation ? (
               <>
-                <p className="font-semibold text-danger">Closed by RATION. Contact RATION to reopen.</p>
+                <p className="font-semibold text-danger-ink">Closed by RATION. Contact RATION to reopen.</p>
                 <p className="text-xs text-muted">Customers see your shop as closed for now and cannot order.</p>
               </>
             ) : (
@@ -75,7 +76,7 @@ function SettingsForm({ shop }: { shop: PartnerStore }) {
           <Field label="Shop phone" value={f.phone} onChange={(e) => set({ phone: e.target.value.replace(/[^\d+ ]/g, "") })} inputMode="numeric" placeholder="10-digit mobile" />
           <div className="space-y-1">
             <Field label="GSTIN (required)" value={f.gstin} onChange={(e) => set({ gstin: e.target.value.toUpperCase() })} placeholder="29ABCDE1234F1Z5" maxLength={15} />
-            {shop.gstin ? null : <p className="text-xs text-danger">Buyers do not see your shop until you add your GSTIN.</p>}
+            {shop.gstin ? null : <p className="text-xs text-danger-ink">Buyers do not see your shop until you add your GSTIN.</p>}
           </div>
         </div>
       </Card>
@@ -104,8 +105,8 @@ function SettingsForm({ shop }: { shop: PartnerStore }) {
 
       <div className="flex items-center gap-3">
         <Button type="submit" loading={save.isPending}>Save settings</Button>
-        {done ? <span className="text-sm text-success">Saved.</span> : null}
-        {error ? <span className="text-sm text-danger">{error}</span> : null}
+        {done ? <span className="text-sm text-mint-ink">Saved.</span> : null}
+        {error ? <span className="text-sm text-danger-ink">{error}</span> : null}
       </div>
     </form>
   );
@@ -116,10 +117,7 @@ export default function ShopSettingsPage() {
   if (!shop) return <Spinner />;
   return (
     <div className="max-w-4xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Shop settings</h1>
-        <p className="text-sm text-muted">{shop.name} · {shop.code}</p>
-      </div>
+      <PageHead crumbs={["Shop"]} title="Shop settings" sub={<>{shop.name} · {shop.code}</>} />
       <SettingsForm key={`${shop.id}:${shop.is_open}:${shop.closed_by ?? ""}:${shop.min_order_amount}:${shop.order_mode}:${shop.delivery_mode}:${shop.confirm_minutes}`} shop={shop} />
     </div>
   );

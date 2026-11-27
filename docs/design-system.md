@@ -305,6 +305,13 @@ first read to help you; you decide every line"), `Stat` (`label`, `value`, `sub`
 (`components/shell.tsx`) is the deep green sidebar; its items and roles are not changed here. Build a
 Console feature once in Console 1; Console 2 gets it.
 
+Page parts (console-a build, `components/page-head.tsx`): `PageHead` (`crumbs` like "Orders" or
+`{ label, href }`, `title`, `sub`, `tags`, `actions`: the mockup's small breadcrumb after "RationMart
+Business Console", the heavy title, tags and buttons on the right), `Tag` (`tone` mint · cream · danger ·
+grey · primary, for labels that are not an order or ticket status), `EmptyState` (`title`, `hint` saying
+what to do, `action`, `compact`) and `LinkButton` (a link in the button look). Orders for family or
+someone else: `components/order-receiver.tsx` (`receiverOf`, `ReceiverLine`, `useOrderedBy`).
+
 ## 6. Delivery app (apps/rider)
 
 Light only (riders work outdoors). `@/lib/theme` has `useTheme()` and `makeStyles()` with the same

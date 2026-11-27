@@ -91,7 +91,7 @@ function Details({ c, readOnly }: { c: CompanyInfo; readOnly: boolean }) {
           ))}
         </dl>
       )}
-      {error ? <p className="mt-2 text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger-ink" role="alert">{error}</p> : null}
       <p className="mt-3 text-xs text-muted">The website and apps show these on their legal, about and contact pages.</p>
     </Card>
   );
@@ -144,7 +144,7 @@ function BrandState({ c, readOnly }: { c: CompanyInfo; readOnly: boolean }) {
           </p>
         </div>
       </div>
-      {error ? <p className="mt-2 text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger-ink" role="alert">{error}</p> : null}
     </Card>
   );
 }
@@ -171,7 +171,7 @@ function Registrations({ c, readOnly }: { c: CompanyInfo; readOnly: boolean }) {
         Each with the date it starts (a GSTIN from its registration date) and, where it has one, the date it ends (an FSSAI licence&apos;s expiry). A new one of the same kind ends the one before it the day before.
       </p>
       {form ? (
-        <form className="mb-4 grid gap-3 rounded-lg border border-border p-3 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
+        <form className="mb-4 grid gap-3 rounded-lg border border-line p-3 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(form); }}>
           {form.id ? <p className="text-sm font-semibold md:col-span-2">Correct the {REGISTRATION_LABEL[form.kind]}</p> : (
             <Select label="Kind" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as RegistrationKind })}>
               {KINDS.map((k) => <option key={k} value={k}>{REGISTRATION_LABEL[k]}</option>)}
@@ -187,7 +187,7 @@ function Registrations({ c, readOnly }: { c: CompanyInfo; readOnly: boolean }) {
           </div>
         </form>
       ) : null}
-      {error ? <p className="mb-2 text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? <p className="mb-2 text-sm text-danger-ink" role="alert">{error}</p> : null}
       <Table head={["Kind", "Number", "From", "Until", "", ""]}>
         {c.registrations.map((r) => (
           <tr key={r.id} className={r.current ? "" : "text-muted"}>
@@ -195,7 +195,7 @@ function Registrations({ c, readOnly }: { c: CompanyInfo; readOnly: boolean }) {
             <td className="px-3 py-2 font-mono">{r.number}</td>
             <td className="px-3 py-2">{day(r.valid_from)}</td>
             <td className="px-3 py-2">{r.valid_to ? day(r.valid_to) : "—"}</td>
-            <td className="px-3 py-2">{r.current ? <span className="text-xs font-semibold text-success">In force</span> : <span className="text-xs">Not in force</span>}{r.notes ? <span className="block text-xs text-muted">{r.notes}</span> : null}</td>
+            <td className="px-3 py-2">{r.current ? <span className="text-xs font-semibold text-mint-ink">In force</span> : <span className="text-xs">Not in force</span>}{r.notes ? <span className="block text-xs text-muted">{r.notes}</span> : null}</td>
             <td className="px-3 py-2 text-right">
               {readOnly ? null : <Button size="sm" variant="ghost" onClick={() => setForm({ id: r.id, kind: r.kind, number: r.number, validFrom: r.valid_from.slice(0, 10), validTo: r.valid_to?.slice(0, 10) ?? "", notes: r.notes ?? "" })}>Correct or end</Button>}
             </td>
@@ -222,7 +222,7 @@ function StoreFssai({ c, readOnly }: { c: CompanyInfo; readOnly: boolean }) {
   });
   return (
     <Card title="FSSAI licence of each location">
-      {error ? <p className="mb-2 text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? <p className="mb-2 text-sm text-danger-ink" role="alert">{error}</p> : null}
       <Table head={["Location", "FSSAI licence", "Expires", ""]}>
         {c.stores.map((s) =>
           edit?.id === s.id ? (
@@ -267,7 +267,7 @@ function PaymentAccounts({ c, readOnly }: { c: CompanyInfo; readOnly: boolean })
         The gateway&apos;s merchant ID, test or live, and from when: identifiers only. The keys never go here (they stay in the system&apos;s settings). A new account of the same gateway and mode ends the one before; a test and a live account stand side by side.
       </p>
       {form ? (
-        <form className="mb-4 grid gap-3 rounded-lg border border-border p-3 md:grid-cols-4" onSubmit={(e) => { e.preventDefault(); add.mutate(form); }}>
+        <form className="mb-4 grid gap-3 rounded-lg border border-line p-3 md:grid-cols-4" onSubmit={(e) => { e.preventDefault(); add.mutate(form); }}>
           <Select label="Gateway" value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value as "cashfree" | "razorpay" })}>
             <option value="cashfree">Cashfree</option>
             <option value="razorpay">Razorpay</option>
@@ -284,7 +284,7 @@ function PaymentAccounts({ c, readOnly }: { c: CompanyInfo; readOnly: boolean })
           </div>
         </form>
       ) : null}
-      {error ? <p className="mb-2 text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? <p className="mb-2 text-sm text-danger-ink" role="alert">{error}</p> : null}
       <Table head={["Gateway", "Merchant ID", "Mode", "From", "Until", ""]}>
         {c.payment_accounts.map((a) => (
           <tr key={a.id} className={a.current ? "" : "text-muted"}>
@@ -311,7 +311,7 @@ function PaymentAccounts({ c, readOnly }: { c: CompanyInfo; readOnly: boolean })
 export function CompanyPanel({ load, readOnly = false, queryKey }: { load?: () => Promise<CompanyInfo>; readOnly?: boolean; queryKey?: readonly unknown[] }) {
   const data = useQuery({ queryKey: queryKey ?? COMPANY_KEY, queryFn: load ?? company.get });
   if (data.isLoading) return <Spinner />;
-  if (data.error || !data.data) return <p className="text-sm text-danger">{data.error ? describe(data.error) : "Could not load the company's details."}</p>;
+  if (data.error || !data.data) return <p className="text-sm text-danger-ink">{data.error ? describe(data.error) : "Could not load the company's details."}</p>;
   const c = data.data;
   return (
     <div className="space-y-4">

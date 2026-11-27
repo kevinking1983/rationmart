@@ -52,15 +52,15 @@ export function PlanMap({ plan }: { plan: TwoDayPlanView }) {
       const el = document.createElement("div");
       el.textContent = text;
       el.title = title;
-      el.style.cssText = `background:${colour};color:#fff;border-radius:9999px;min-width:20px;height:20px;padding:0 4px;font:600 11px/20px sans-serif;text-align:center;border:1px solid #fff`;
+      el.style.cssText = `background:${colour};color:var(--on-primary);border-radius:9999px;min-width:20px;height:20px;padding:0 4px;font:600 11px/20px sans-serif;text-align:center;border:1px solid var(--card)`;
       return el;
     };
-    const godown = new Marker({ element: dot("G", "#111827", plan.store.name) }).setLngLat([plan.store.lng, plan.store.lat]).addTo(m);
+    const godown = new Marker({ element: dot("G", "var(--primary-dark)", plan.store.name) }).setLngLat([plan.store.lng, plan.store.lat]).addTo(m);
     const stops = plan.routes.flatMap((r, k) =>
       r.stops.map((s) => new Marker({ element: dot(String(s.seq), ROUTE_COLOURS[k % ROUTE_COLOURS.length], `${r.name ?? "Rider"}: stop ${s.seq}, #${s.order_number}`) }).setLngLat([s.lng, s.lat]).addTo(m)),
     );
     const loose = plan.unplanned.filter((o) => Number.isFinite(o.lat) && Number.isFinite(o.lng))
-      .map((o) => new Marker({ element: dot("?", "#9ca3af", `#${o.order_number}: on no route`) }).setLngLat([o.lng, o.lat]).addTo(m));
+      .map((o) => new Marker({ element: dot("?", "var(--muted)", `#${o.order_number}: on no route`) }).setLngLat([o.lng, o.lat]).addTo(m));
     markers.current = [godown, ...stops, ...loose];
     const bounds = new LngLatBounds([plan.store.lng, plan.store.lat], [plan.store.lng, plan.store.lat]);
     markers.current.forEach((x) => bounds.extend(x.getLngLat()));
@@ -68,5 +68,5 @@ export function PlanMap({ plan }: { plan: TwoDayPlanView }) {
   }, [plan, ready]);
 
   if (unavailable) return <p className="text-sm text-muted">This browser cannot show maps. The routes are listed below.</p>;
-  return <div ref={container} className="h-96 w-full overflow-hidden rounded-xl border border-border" />;
+  return <div ref={container} className="h-96 w-full overflow-hidden rounded-box border border-line" />;
 }

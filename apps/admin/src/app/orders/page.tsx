@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import { ReceiverLine, useOrderedBy } from "@/components/order-receiver";
+import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Spinner, fmtTime } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { useAlertSound } from "@/lib/live";
@@ -19,7 +21,15 @@ const COLUMNS: { title: string; statuses: OrderStatus[] }[] = [
   { title: "Out for delivery", statuses: ["out_for_delivery"] },
 ];
 
-function OrderCard({ order, riders, now }: { order: Order; riders: { id: string; full_name: string | null; phone: string | null }[]; now: number }) {
+/** What an empty column means, so nobody wonders whether the board is stuck. */
+const EMPTY_HINT: Record<string, string> = {
+  New: "New orders land here and ring until someone acknowledges them.",
+  Preparing: "Accepted orders wait here while they are packed.",
+  Ready: "Packed orders wait here for a rider.",
+  "Out for delivery": "Orders on the road show here until they are delivered.",
+};
+
+function OrderCard({ order, riders, now, orderedBy }: { order: Order; riders: { id: string; full_name: string | null; phone: string | null }[]; now: number; orderedBy: string | null }) {
   const qc = useQueryClient();
   const storeId = useAuth((s) => s.storeId);
   const [error, setError] = useState<string | null>(null);
@@ -33,16 +43,18 @@ function OrderCard({ order, riders, now }: { order: Order; riders: { id: string;
   const next = NEXT_STATUS[order.status];
   const late = order.promised_at ? new Date(order.promised_at).getTime() < now : false;
   return (
-    <div className={`rounded-xl border bg-surface p-3 text-sm ${late ? "border-danger" : "border-border"}`}>
+    <div className={`rounded-card border bg-card p-3 text-sm ${late ? "border-danger-ink" : "border-line"}`}>
       <div className="flex items-center justify-between">
-        <Link href={`/orders/${order.id}`} className="font-bold text-primary">#{order.order_number}</Link>
-        <span className={late ? "font-semibold text-danger" : "text-muted"}>{order.promised_at ? `by ${fmtTime(order.promised_at)}` : fmtTime(order.created_at)}</span>
+        <Link href={`/orders/${order.id}`} className="font-bold text-primary-ink">#{order.order_number}</Link>
+        <span className={late ? "font-semibold text-danger-ink" : "text-muted"}>{order.promised_at ? `by ${fmtTime(order.promised_at)}` : fmtTime(order.created_at)}</span>
       </div>
       <p className="mt-1 line-clamp-2 text-muted">{order.order_items.map((i) => `${i.name} ×${i.quantity}`).join(", ")}</p>
       <p className="mt-1 truncate text-xs text-muted">{order.address_snapshot.line1}, {order.address_snapshot.line2}</p>
+      {/* console-a: orders for family or someone else name who receives them and who ordered. */}
+      <ReceiverLine order={order} orderedBy={orderedBy} compact />
       <div className="mt-2 flex items-center justify-between"><Badge value={order.status} label={STATUS_LABEL[order.status]} /><span className="font-semibold">{formatInr(order.total)} · {order.payment_method === "cod" ? "COD" : "paid"}</span></div>
       {["ready", "picked_up", "out_for_delivery"].includes(order.status) || order.rider_id ? (
-        <select value={order.rider_id ?? ""} onChange={(e) => assign.mutate(e.target.value || null)} className="mt-2 h-8 w-full rounded-lg border border-border bg-surface px-2 text-xs">
+        <select value={order.rider_id ?? ""} onChange={(e) => assign.mutate(e.target.value || null)} className="mt-2 h-8 w-full rounded-lg border border-line bg-card px-2 text-xs">
           <option value="">Assign rider…</option>
           {riders.map((r) => <option key={r.id} value={r.id}>{r.full_name ?? r.phone}</option>)}
         </select>
@@ -51,7 +63,7 @@ function OrderCard({ order, riders, now }: { order: Order; riders: { id: string;
         {next ? <Button size="sm" className="flex-1" loading={advance.isPending} onClick={() => advance.mutate(next)}>→ {STATUS_LABEL[next]}</Button> : null}
         {["placed", "accepted", "packing"].includes(order.status) ? <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => confirm(`Cancel order #${order.order_number}?`) && cancel.mutate()}>Cancel</Button> : null}
       </div>
-      {error ? <p className="mt-1 text-xs text-danger">{error}</p> : null}
+      {error ? <p className="mt-1 text-xs text-danger-ink">{error}</p> : null}
     </div>
   );
 }
@@ -62,6 +74,7 @@ export default function OrdersBoardPage() {
   // Polled in the background too, so the new-order sound still plays when the tab is not in front.
   const orders = useQuery({ queryKey: qk.orders(storeId, true), queryFn: () => admin.orders.list({ storeId: storeId ?? undefined, active: true }), refetchInterval: 20_000, refetchIntervalInBackground: true });
   const riders = useQuery({ queryKey: qk.riders, queryFn: admin.people.riders });
+  const orderedBy = useOrderedBy(orders.data);
   // New orders ring until someone acknowledges them on this page (as the B2B partner page does).
   const [acked, setAcked] = useState<ReadonlySet<string>>(new Set());
   // Only 10-minute orders: 2-day orders wait for their slot, and B2B shops ring on their own page.
@@ -92,11 +105,16 @@ export default function OrdersBoardPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Orders board</h1><Link href="/orders/history" className="text-sm font-semibold text-primary">All orders: search and export</Link></div>
+      <PageHead
+        crumbs={["Orders"]}
+        title="Orders board"
+        sub="Live orders at this location, from new to out for delivery. The board refreshes by itself."
+        actions={<LinkButton href="/orders/history" variant="secondary">All orders: search and export</LinkButton>}
+      />
       {unacked.length ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-tint px-4 py-3">
-          <span className="font-semibold text-danger">{unacked.length} new order{unacked.length === 1 ? "" : "s"} to accept</span>
-          <span className="text-xs text-muted">No sound? Press <b>Turn on sounds</b> at the top; browsers only play sound after a click.</span>
+        <div className="flex flex-wrap items-center gap-3 rounded-box border border-danger-ink bg-danger-tint px-4 py-3">
+          <span className="font-semibold text-danger-ink">{unacked.length} new order{unacked.length === 1 ? "" : "s"} to accept</span>
+          <span className="text-xs text-ink">No sound? Press <b>Turn on sounds</b> at the top; browsers only play sound after a click.</span>
           <Button size="sm" variant="danger" className="ml-auto" onClick={() => setAcked(new Set([...acked, ...unacked.map((o) => o.id)]))}>Acknowledge</Button>
         </div>
       ) : null}
@@ -106,7 +124,7 @@ export default function OrdersBoardPage() {
             const items = (orders.data ?? []).filter((o) => col.statuses.includes(o.status));
             return (
               <Card key={col.title} title={`${col.title} (${items.length})`}>
-                <div className="space-y-3">{items.map((o) => <OrderCard key={o.id} order={o} riders={riders.data ?? []} now={now} />)}{items.length === 0 ? <p className="text-xs text-muted">Nothing here.</p> : null}</div>
+                <div className="space-y-3">{items.map((o) => <OrderCard key={o.id} order={o} riders={riders.data ?? []} now={now} orderedBy={orderedBy(o.user_id)} />)}{items.length === 0 ? <EmptyState compact title="Nothing here" hint={EMPTY_HINT[col.title]} /> : null}</div>
               </Card>
             );
           })}

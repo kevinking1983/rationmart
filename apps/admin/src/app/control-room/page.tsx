@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { WaitingOrdersCard } from "@/components/order-wait";
-import { Card, Spinner, fmtDate } from "@/components/ui";
+import { PageHead, Tag } from "@/components/page-head";
+import { AiBadge, Card, Spinner, fmtDate } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { analytics, describeError, reports } from "@/lib/api";
 import { waitingOrders } from "@/lib/console-a";
@@ -20,13 +21,13 @@ function DeliveryEstimatesCard() {
   const d = est.data && !isOff(est.data) ? est.data : null;
   if (!d || !d.stores.length) return null;
   return (
-    <Card title="Delivery time now (AI estimate)">
+    <Card title="Delivery time now (estimate)" actions={<AiBadge note="information only" />}>
       <p className="mb-2 text-xs text-muted">From the last 28 days&apos; 10-minute deliveries at this hour ({d.hour}:00, India time). Information only. Last 7 days&apos; average miss shown beside it.</p>
       <ul className="grid gap-2 text-sm sm:grid-cols-2 xl:grid-cols-3">
         {d.stores.map((s) => (
-          <li key={s.store_id} className="rounded-lg border border-border p-2">
+          <li key={s.store_id} className="rounded-card border border-line p-3">
             <span className="font-semibold">{s.name}</span> <span className="text-xs text-muted">{s.code}</span>
-            <span className={`block text-lg font-bold ${s.minutes_now > s.promised_minutes ? "text-danger" : ""}`}>{s.minutes_now} min <span className="text-xs font-normal text-muted">most within {s.p80_now} · promise {s.promised_minutes}</span></span>
+            <span className={`block text-lg font-black ${s.minutes_now > s.promised_minutes ? "text-danger-ink" : ""}`}>{s.minutes_now} min <span className="text-xs font-normal text-muted">most within {s.p80_now} · promise {s.promised_minutes}</span></span>
             <span className="block text-xs text-muted">{s.basis_now === "promise" ? "Too few deliveries yet: the promise" : `${s.orders_now} deliveries at this hour`}{s.mae_minutes !== null ? ` · off by ${s.mae_minutes} min on average` : ""}</span>
           </li>
         ))}
@@ -51,28 +52,26 @@ export default function ControlRoomPage() {
   if (!adminUser) return <p className="text-muted">Only admins see the control room.</p>;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Control room</h1>
-          <p className="text-sm text-muted">Only what needs a person, across 10-minute, 2-day and B2B. Everything else runs on its own.</p>
-        </div>
-        <ExtensionStatsFilter report="controlRoom" />
-        {room.data ? <span className="ml-auto text-xs text-muted">Updated {fmtDate(room.data.at)} · refreshes every 30 s</span> : null}
-      </div>
+      <PageHead
+        title="Control room"
+        sub="Only what needs a person, across 10-minute, 2-day and B2B. Everything else runs on its own."
+        tags={room.data ? <Tag tone="grey">Updated {fmtDate(room.data.at)} · refreshes every 30 s</Tag> : null}
+        actions={<ExtensionStatsFilter report="controlRoom" />}
+      />
       <WaitingOrdersCard />
-      {room.error ? <p className="text-sm text-danger">{describeError(room.error)}</p> : null}
+      {room.error ? <p className="text-sm text-danger-ink">{describeError(room.error)}</p> : null}
       {room.isLoading ? <Spinner /> : !room.data?.items.length ? (waiting.data?.length ? null : (
-        <Card><p className="text-lg font-semibold text-success">All clear.</p><p className="text-sm text-muted">No late orders, waiting approvals, expiring batches or other problems right now.</p></Card>
+        <div className="rounded-box border border-mint bg-mint p-5"><p className="text-lg font-black text-primary-ink">All clear.</p><p className="text-sm text-muted">No late orders, waiting approvals, expiring batches or other problems right now.</p></div>
       )) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {room.data.items.map((i) => (
             <Card key={i.kind}>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold text-danger">{i.count}</span>
-                <span className="font-semibold">{i.title}{i.day ? <span className="ml-1 whitespace-nowrap text-xs font-normal text-muted">· {dayLabel(i.day)}</span> : null}</span>
+                <span className="text-[26px] font-black leading-none text-danger-ink">{i.count}</span>
+                <span className="font-extrabold">{i.title}{i.day ? <span className="ml-1 whitespace-nowrap text-xs font-normal text-muted">· {dayLabel(i.day)}</span> : null}</span>
               </div>
               <ul className="mt-2 space-y-1 text-sm">
-                {i.examples.map((e, n) => <li key={n}><Link href={e.href} className="text-primary hover:underline">{e.label}</Link></li>)}
+                {i.examples.map((e, n) => <li key={n}><Link href={e.href} className="text-primary-ink hover:underline">{e.label}</Link></li>)}
               </ul>
             </Card>
           ))}

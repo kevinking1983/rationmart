@@ -4,6 +4,7 @@ import { errorMessage } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError, partner } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
@@ -54,14 +55,9 @@ export default function DeliveryPartnersPage() {
   if (!shop) return <Spinner />;
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Delivery partners</h1>
-        <p className="text-sm text-muted">
-          {shop.delivery_mode === "self"
+      <PageHead crumbs={["Shop"]} title="Delivery partners" sub={<>{shop.delivery_mode === "self"
             ? `People who deliver ${shop.name}'s orders. They use the RATION Delivery app, see only your shop's orders once they are ready, and customers can track them live.`
-            : "RATION riders deliver your orders. Add your own delivery partners only if you also deliver some orders yourself."}
-        </p>
-      </div>
+            : "RATION riders deliver your orders. Add your own delivery partners only if you also deliver some orders yourself."}</>} />
       {adminUser ? (
         <p className="text-sm text-muted">The shop&apos;s own people add its delivery partners here; you can take them off.</p>
       ) : (
@@ -71,12 +67,12 @@ export default function DeliveryPartnersPage() {
             <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             <Button type="submit" loading={add.isPending}>Add</Button>
           </form>
-          {done ? <p className="mt-2 text-sm text-success">{done}</p> : null}
+          {done ? <p className="mt-2 text-sm text-mint-ink">{done}</p> : null}
         </Card>
       )}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       <Card title="Your delivery partners">
-        {people.isLoading ? <Spinner /> : !people.data?.length ? <p className="text-sm text-muted">No delivery partners yet.</p> : (
+        {people.isLoading ? <Spinner /> : !people.data?.length ? <EmptyState compact title="No delivery partners yet" hint="Add the people who deliver your orders with the form on this page." /> : (
           <Table head={["Name", "Phone", "Added", ""]}>
             {people.data.map((p) => (
               <tr key={p.user_id}>

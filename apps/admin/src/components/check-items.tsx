@@ -68,8 +68,8 @@ function CameraScanner({ onCode, onClose }: { onCode: (code: string) => void; on
     };
   }, [onCode]);
   return (
-    <div className="space-y-2 rounded-lg border border-border p-2">
-      {error ? <p className="text-xs text-danger">{error}</p> : <video ref={video} className="max-h-60 w-full rounded bg-black object-cover" muted playsInline />}
+    <div className="space-y-2 rounded-lg border border-line p-2">
+      {error ? <p className="text-xs text-danger-ink">{error}</p> : <video ref={video} className="max-h-60 w-full rounded-card bg-ink object-cover" muted playsInline />}
       <Button size="sm" variant="ghost" onClick={onClose}>Close camera</Button>
     </div>
   );
@@ -168,13 +168,13 @@ export function CheckItemsCard({ check, shop = false, onChanged }: { check: Orde
                 <input ref={input} autoFocus value={code} aria-label="Barcode or item code"
                        onKeyDown={(e) => { if (e.key.length === 1) keys.current.push(performance.now()); }}
                        onChange={(e) => { setCode(e.target.value); if (!e.target.value) keys.current = []; }}
-                       className="h-10 w-full rounded-lg border border-border bg-surface px-2 font-mono" placeholder="Scan or type, then Enter" />
+                       className="h-10 w-full rounded-lg border border-line bg-card px-2 font-mono" placeholder="Scan or type, then Enter" />
               </label>
               {countMode ? (
                 <label className="w-24 space-y-1">
                   <span className="text-xs font-medium">Count</span>
                   <input value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))} inputMode="numeric" aria-label="Units counted"
-                         className="h-10 w-full rounded-lg border border-border bg-surface px-2" />
+                         className="h-10 w-full rounded-lg border border-line bg-card px-2" />
                 </label>
               ) : null}
               <Button type="submit" loading={send.isPending}>Check</Button>
@@ -185,7 +185,7 @@ export function CheckItemsCard({ check, shop = false, onChanged }: { check: Orde
               <div className="flex flex-wrap items-end gap-2">
                 <label className="min-w-0 flex-1 space-y-1">
                   <span className="text-xs font-medium">Items without a barcode</span>
-                  <select value={picked} onChange={(e) => setPicked(e.target.value)} className="h-10 w-full rounded-lg border border-border bg-surface px-2">
+                  <select value={picked} onChange={(e) => setPicked(e.target.value)} className="h-10 w-full rounded-lg border border-line bg-card px-2">
                     <option value="">Choose the item…</option>
                     {noBarcode.map((l) => <option key={l.order_item_id} value={l.order_item_id}>{lineText(l)} ({l.item_code})</option>)}
                   </select>
@@ -195,17 +195,17 @@ export function CheckItemsCard({ check, shop = false, onChanged }: { check: Orde
             ) : null}
           </>
         ) : null}
-        {answer ? <p className={`rounded-lg px-3 py-2 font-semibold ${answer.ok ? "bg-success-tint text-success" : "bg-danger-tint text-danger"}`} role="status">{answer.text}</p> : null}
-        {error ? <p className="text-danger">{error}</p> : null}
-        <ul className="divide-y divide-divider">
+        {answer ? <p className={`rounded-btn px-3 py-2 font-semibold ${answer.ok ? "bg-mint text-mint-ink" : "bg-danger-tint text-danger-ink"}`} role="status">{answer.text}</p> : null}
+        {error ? <p className="text-danger-ink">{error}</p> : null}
+        <ul className="divide-y divide-line-soft">
           {check.lines.map((l) => (
             <li key={l.order_item_id} className="flex flex-wrap items-center gap-2 py-2">
               <span className="min-w-0 flex-1">
-                <span className={l.matched ? "text-success" : ""}>{l.matched ? "✓ " : ""}{lineText(l)}</span>
+                <span className={l.matched ? "text-mint-ink" : ""}>{l.matched ? "✓ " : ""}{lineText(l)}</span>
                 <span className="ml-2 font-mono text-xs text-muted">{l.barcode ?? l.item_code}</span>
-                {l.cold ? <span className="ml-2 rounded bg-primary-tint px-1.5 text-xs font-semibold text-primary">{COLD_LABEL[l.cold]}</span> : null}
+                {l.cold ? <span className="ml-2 rounded-tag bg-mint px-1.5 text-xs font-semibold text-primary-ink">{COLD_LABEL[l.cold]}</span> : null}
               </span>
-              <span className={l.checked === l.quantity ? "font-semibold" : "font-semibold text-danger"}>{l.checked} / {l.quantity}</span>
+              <span className={l.checked === l.quantity ? "font-semibold" : "font-semibold text-danger-ink"}>{l.checked} / {l.quantity}</span>
               {l.cold ? (
                 <label className="flex items-center gap-1 text-xs">
                   <input type="checkbox" checked={!!l.cold_bag} disabled={!check.can_check || bag.isPending} onChange={(e) => bag.mutate({ id: l.order_item_id, on: e.target.checked })} />

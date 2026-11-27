@@ -8,6 +8,7 @@ import { useState } from "react";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 
+import { EmptyState } from "./page-head";
 import { Card, Spinner, Table } from "./ui";
 
 const twoDay = createTwoDayApi(supabase);
@@ -36,13 +37,13 @@ export function RiderWorkCard() {
         Each rider does 10-minute orders, 2-day orders, or both. Autos and vans do 2-day and B2B work only. Weight and drops per slot for each vehicle are
         on <Link className="underline" href="/riders/rules">Delivery rules</Link>; who works which 2-day slot is on the <Link className="underline" href="/riders/roster">Roster</Link>.
       </p>
-      {riders.isLoading ? <Spinner /> : riders.error ? <p className="text-sm text-danger">{workError(riders.error)}</p> : (
+      {riders.isLoading ? <Spinner /> : riders.error ? <p className="text-sm text-danger-ink">{workError(riders.error)}</p> : (
         <Table head={["Rider", "Vehicle", "10 min", "2 day", "Per trip", "Drops per 3 hours"]}>
           {(riders.data ?? []).map((r) => (
             <tr key={r.rider_id}>
               <td className="px-3 py-2"><span className="font-medium">{r.name ?? "Rider"}</span><span className="block text-xs text-muted">{r.phone ?? ""}</span></td>
               <td className="px-3 py-2">
-                <select aria-label={`Vehicle for ${r.name ?? "rider"}`} className="h-9 rounded-lg border border-border bg-surface px-2 text-sm" value={r.vehicle_type}
+                <select aria-label={`Vehicle for ${r.name ?? "rider"}`} className="h-9 rounded-lg border border-line bg-card px-2 text-sm" value={r.vehicle_type}
                         disabled={save.isPending} onChange={(e) => change(r, { vehicle_type: e.target.value as VehicleType })}>
                   {(Object.keys(VEHICLE_TYPE_LABEL) as VehicleType[]).map((v) => <option key={v} value={v}>{VEHICLE_TYPE_LABEL[v]}</option>)}
                 </select>
@@ -61,8 +62,8 @@ export function RiderWorkCard() {
           ))}
         </Table>
       )}
-      {riders.data && !riders.data.length ? <p className="text-sm text-muted">No RATION riders yet.</p> : null}
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+      {riders.data && !riders.data.length ? <EmptyState title="No RATION riders yet" hint="Give someone the rider role on the People page; they show here." /> : null}
+      {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
     </Card>
   );
 }

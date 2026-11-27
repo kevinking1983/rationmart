@@ -4,6 +4,7 @@ import { hoursLabel } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeWorkError } from "@/lib/api";
 import { useReopenLabel } from "@/lib/reopen";
@@ -29,9 +30,9 @@ function HoursCard({ storeId, x, onSaved }: { storeId: string; x: ShopExtras; on
           <Field label="Opens at" type="time" value={opens} onChange={(e) => { setDone(false); setOpens(e.target.value); }} className="w-36" />
           <Field label="Closes at" type="time" value={closes} onChange={(e) => { setDone(false); setCloses(e.target.value); }} className="w-36" />
           <Button loading={save.isPending} onClick={() => save.mutate()}>Save hours</Button>
-          {done ? <span className="text-success">Saved.</span> : null}
+          {done ? <span className="text-mint-ink">Saved.</span> : null}
         </div>
-        {save.error ? <p className="text-danger">{describeWorkError(save.error)}</p> : null}
+        {save.error ? <p className="text-danger-ink">{describeWorkError(save.error)}</p> : null}
       </div>
     </Card>
   );
@@ -51,9 +52,9 @@ function PauseCard({ storeId, x, isOpen, closedBy, onSaved }: { storeId: string;
     <Card title="Pause taking orders">
       <div className="space-y-3 text-sm">
         {x.paused_until ? (
-          <p className="font-semibold text-danger">Paused until {fmtDate(x.paused_until)}. Customers see {reopen ? <>&ldquo;{reopen}&rdquo;</> : "your shop as closed"}; it opens again by itself.</p>
+          <p className="font-semibold text-danger-ink">Paused until {fmtDate(x.paused_until)}. Customers see {reopen ? <>&ldquo;{reopen}&rdquo;</> : "your shop as closed"}; it opens again by itself.</p>
         ) : !isOpen ? (
-          <p className="font-semibold text-danger">{closedBy === "shop" ? "Closed by you. Open it in Shop settings, or with Open now below." : "Closed by RATION. Contact RATION to reopen."}</p>
+          <p className="font-semibold text-danger-ink">{closedBy === "shop" ? "Closed by you. Open it in Shop settings, or with Open now below." : "Closed by RATION. Contact RATION to reopen."}</p>
         ) : <p className="text-muted">Too busy, short of staff, or stepping out? Pause new orders; orders you already have carry on.</p>}
         <div className="flex flex-wrap gap-2">
           {isOpen || x.paused_until ? (
@@ -65,7 +66,7 @@ function PauseCard({ storeId, x, isOpen, closedBy, onSaved }: { storeId: string;
           ) : null}
           {!isOpen && closedBy === "shop" ? <Button loading={resume.isPending} onClick={() => resume.mutate()}>Open now</Button> : null}
         </div>
-        {error ? <p className="text-danger">{describeWorkError(error)}</p> : null}
+        {error ? <p className="text-danger-ink">{describeWorkError(error)}</p> : null}
       </div>
     </Card>
   );
@@ -89,7 +90,7 @@ function HolidaysCard({ storeId, x, onSaved }: { storeId: string; x: ShopExtras;
           <Button disabled={!day} loading={set.isPending && set.variables?.on} onClick={() => set.mutate({ d: day, on: true })}>Add holiday</Button>
         </div>
         {x.holidays.length ? (
-          <ul className="divide-y divide-divider">
+          <ul className="divide-y divide-line-soft">
             {x.holidays.map((h) => (
               <li key={h.day} className="flex items-center gap-3 py-1.5">
                 <span className="flex-1">{dayLabel(h.day)}{h.note ? <span className="text-muted"> · {h.note}</span> : null}</span>
@@ -98,7 +99,7 @@ function HolidaysCard({ storeId, x, onSaved }: { storeId: string; x: ShopExtras;
             ))}
           </ul>
         ) : <p className="text-muted">No holidays coming up.</p>}
-        {set.error ? <p className="text-danger">{describeWorkError(set.error)}</p> : null}
+        {set.error ? <p className="text-danger-ink">{describeWorkError(set.error)}</p> : null}
       </div>
     </Card>
   );
@@ -114,7 +115,7 @@ function CheckCard({ storeId, x, onSaved }: { storeId: string; x: ShopExtras; on
           Ticked: each order&apos;s items are scanned (branded items by their barcode, loose items by their item code or from a list) and the order cannot go out until every line matches.
           A USB or Bluetooth barcode scanner works in the browser; the phone&apos;s camera is the backup.
         </p>
-        {save.error ? <p className="text-danger">{describeWorkError(save.error)}</p> : null}
+        {save.error ? <p className="text-danger-ink">{describeWorkError(save.error)}</p> : null}
       </div>
     </Card>
   );
@@ -125,7 +126,7 @@ export default function ShopHoursPage() {
   const qc = useQueryClient();
   const { shop } = useMyShops();
   const extras = useQuery({ queryKey: ["shop-extras", shop?.id], queryFn: () => shops.extras(shop!.id), enabled: !!shop });
-  if (!shop || !extras.data) return extras.error ? <p className="text-sm text-danger">{describeWorkError(extras.error)}</p> : <Spinner />;
+  if (!shop || !extras.data) return extras.error ? <p className="text-sm text-danger-ink">{describeWorkError(extras.error)}</p> : <Spinner />;
   const saved = () => {
     void qc.invalidateQueries({ queryKey: ["shop-extras", shop.id] });
     void qc.invalidateQueries({ predicate: (q) => ["admin-all-shops", "partner-shops"].includes(String(q.queryKey[0])) });
@@ -133,10 +134,7 @@ export default function ShopHoursPage() {
   const x = extras.data;
   return (
     <div className="max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Hours and pauses</h1>
-        <p className="text-sm text-muted">{shop.name} · {shop.code}</p>
-      </div>
+      <PageHead crumbs={["Shop"]} title="Hours and pauses" sub={<>{shop.name} · {shop.code}</>} />
       <PauseCard storeId={shop.id} x={x} isOpen={shop.is_open} closedBy={shop.closed_by ?? null} onSaved={saved} />
       <HoursCard key={`${x.opens_at}-${x.closes_at}`} storeId={shop.id} x={x} onSaved={saved} />
       <HolidaysCard storeId={shop.id} x={x} onSaved={saved} />

@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
-import { Button, Card, Checkbox, Select } from "@/components/ui";
+import { AiBadge, Button, Card, Checkbox, Select } from "@/components/ui";
 import { admin, ai, ops, qk, subs as subsApi, supportApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 
@@ -238,7 +238,7 @@ export function PackerAssistant({ orderId, status, onChanged }: { orderId: strin
   };
 
   if (list.isLoading) return <Card title="Packer assistant"><p className="text-sm text-muted">Loading the picking list…</p></Card>;
-  if (list.isError || !list.data) return <Card title="Packer assistant"><p className="text-sm text-danger">{describeOpsError(list.error)}</p></Card>;
+  if (list.isError || !list.data) return <Card title="Packer assistant"><p className="text-sm text-danger-ink">{describeOpsError(list.error)}</p></Card>;
   const pickedCount = lines.filter((l) => picked.includes(l.order_item_id)).length;
 
   return (
@@ -260,38 +260,38 @@ export function PackerAssistant({ orderId, status, onChanged }: { orderId: strin
           {pickedCount} of {lines.length} picked · status {STATUS_LABEL[status]}. The list, racks and batches are RATION&apos;s own data. Say or type
           &quot;next&quot;, &quot;repeat&quot;, &quot;done&quot;, &quot;out of stock&quot;, &quot;can&apos;t find&quot;, &quot;only 2 here&quot; or &quot;order ready&quot;; nothing changes until you confirm.
         </p>
-        <ol className="divide-y divide-divider rounded-lg border border-border">
+        <ol className="divide-y divide-line-soft rounded-lg border border-line">
           {lines.map((l, i) => (
-            <li key={l.order_item_id} className={`flex flex-wrap items-center gap-2 px-2 py-1.5 ${i === index ? "bg-accent-tint" : ""}`}>
+            <li key={l.order_item_id} className={`flex flex-wrap items-center gap-2 px-2 py-1.5 ${i === index ? "bg-cream" : ""}`}>
               <button className="text-left" onClick={() => goTo(i)} aria-current={i === index}>
-                <span className="mr-2 rounded bg-surface-muted px-1.5 font-mono text-xs">{l.bin ?? "no rack"}</span>
+                <span className="mr-2 rounded-tag bg-sunken px-1.5 font-mono text-xs">{l.bin ?? "no rack"}</span>
                 <span className={picked.includes(l.order_item_id) ? "text-muted line-through" : "font-medium"}>{l.name}</span>
                 <span className="text-muted"> · {l.unit_label} × {l.quantity}</span>
-                {l.weigh ? <span className="ml-2 rounded bg-accent-tint px-1.5 text-xs font-semibold text-gold-text">{l.weigh}</span> : null}
+                {l.weigh ? <span className="ml-2 rounded-tag bg-cream px-1.5 text-xs font-semibold text-gold-ink">{l.weigh}</span> : null}
               </button>
               <span className="ml-auto text-xs text-muted">
                 {l.batches[0] ? <>take batch <b>{l.batches[0].batch_code ?? "without a code"}</b>{l.batches[0].expiry_date ? ` (expires ${l.batches[0].expiry_date})` : ""} first{l.batches[0].breaks_freshness ? " · near expiry" : ""}</> : "no batch recorded"}
               </span>
-              <button className="text-xs text-primary underline" onClick={() => markPicked(l, !picked.includes(l.order_item_id))}>{picked.includes(l.order_item_id) ? "Undo" : "Picked"}</button>
+              <button className="text-xs text-primary-ink underline" onClick={() => markPicked(l, !picked.includes(l.order_item_id))}>{picked.includes(l.order_item_id) ? "Undo" : "Picked"}</button>
             </li>
           ))}
         </ol>
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); heardText(text); }}>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type or say a command" aria-label="Command" className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3" />
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type or say a command" aria-label="Command" className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-card px-3" />
           {mic ? <Button type="button" variant={listening ? "danger" : "secondary"} onClick={toggleMic}>{listening ? "Stop" : "Speak"}</Button> : null}
           <Button type="submit" loading={command.isPending}>Send</Button>
           <Button type="button" variant="ghost" onClick={() => goTo(index)}>Read item</Button>
         </form>
         {heard ? (
           <p className="text-xs text-muted">
-            Heard “{heard.said}” → {heard.read.output.by === "ai" ? <><span className="rounded bg-accent px-1 font-bold text-ink">AI</span> read</> : "read"} <b>{heard.read.output.intent.replace(/_/g, " ")}</b>
+            Heard “{heard.said}” → {heard.read.output.by === "ai" ? <><AiBadge /> read</> : "read"} <b>{heard.read.output.intent.replace(/_/g, " ")}</b>
             {heard.read.output.ai_unavailable ? " (no AI answered: use the buttons)" : ""}
           </p>
         ) : null}
-        {message ? <p className="rounded bg-surface-muted p-2">{message}</p> : null}
+        {message ? <p className="rounded-btn bg-sunken p-2">{message}</p> : null}
 
         {card ? (
-          <div className="space-y-2 rounded-lg border border-primary p-3" role="dialog" aria-label="Confirm">
+          <div className="space-y-2 rounded-lg border border-primary-ink p-3" role="dialog" aria-label="Confirm">
             <p className="font-semibold">
               {card.kind === "done" ? `Picked ${card.line.name} (${card.line.unit_label} × ${card.line.quantity})?`
                 : card.kind === "cant_find" ? `Report that ${card.line.name} cannot be found on the rack? Stock does not change; it goes to Stock checks.`
@@ -308,7 +308,7 @@ export function PackerAssistant({ orderId, status, onChanged }: { orderId: strin
 
         {subs ? <Substitutes {...subs} onDone={(msg) => { setSubs(null); setMessage(msg); refresh(); }} /> : null}
         {check ? <StockCheck {...check} userId={userId} onDone={(msg) => { setCheck(null); setMessage(msg); }} /> : null}
-        {error ? <p className="text-xs text-danger">{error}</p> : null}
+        {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
       </div>
     </Card>
   );
@@ -346,14 +346,14 @@ function Substitutes({ rec, line, suggestions, onDone }: { rec: string | null; l
           {suggestions.map((s, i) => (
             <li key={s.product_id} className="flex flex-wrap items-center gap-2">
               <span>{s.name} <span className="text-muted">· {s.unit_label} · {formatInr(s.unit_price)} · {s.available} free</span></span>
-              <span className={`text-xs ${s.needs_call ? "text-gold-text" : "text-success"}`}>{s.why}</span>
+              <span className={`text-xs ${s.needs_call ? "text-gold-ink" : "text-mint-ink"}`}>{s.why}</span>
               <Button size="sm" className="ml-auto" disabled={s.needs_call && !agreed} loading={busy === s.product_id} onClick={() => void accept(s, i > 0)}>{i === 0 ? "Accept" : "Use this instead"}</Button>
             </li>
           ))}
         </ul>
       ) : <p className="text-muted">Nothing similar is in stock.</p>}
       <Checkbox label="The customer agreed on the phone" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-      {error ? <p className="text-xs text-danger">{error}</p> : null}
+      {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
     </AiSuggestion>
   );
 }
@@ -382,8 +382,8 @@ function StockCheck({ rec, suggestion, userId, onDone }: { rec: string | null; s
       }
     >
       <p>Counted <b>{suggestion.counted}</b>; RATION expects <b>{suggestion.expected}</b> on the shelf ({suggestion.in_stock} in stock, {suggestion.packed_elsewhere} packed for other orders). Stock does not change from here.</p>
-      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={4000} aria-label="Ticket text" className="w-full rounded-lg border border-border bg-surface p-2" />
-      {error ? <p className="text-xs text-danger">{error}</p> : null}
+      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={4000} aria-label="Ticket text" className="w-full rounded-lg border border-line bg-card p-2" />
+      {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
     </AiSuggestion>
   );
 }

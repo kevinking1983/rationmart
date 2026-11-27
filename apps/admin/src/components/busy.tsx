@@ -41,7 +41,7 @@ export function BusyRulesCard({ admin }: { admin: boolean }) {
     onError: (e) => { setDone(null); setError(busyError(e)); },
   });
   const r = rules.data;
-  if (!r) return rules.error ? <p className="text-sm text-danger">{busyError(rules.error)}</p> : null;
+  if (!r) return rules.error ? <p className="text-sm text-danger-ink">{busyError(rules.error)}</p> : null;
   const submit = () => {
     if (!edit) return;
     const patch: Record<string, number> = {};
@@ -59,7 +59,7 @@ export function BusyRulesCard({ admin }: { admin: boolean }) {
           For each dark store: its open 10-minute orders for each rider online there. Over the first limit customers see the longer promise and
           orders are due by its end; over the second, or with no rider online, new 10-minute orders pause and customers see why and when to try
           again. They reopen by themselves when it clears. 2-day and B2B orders are never paused. Every change is in the{" "}
-          <Link href="/stores/log" className="text-primary underline">busy log</Link>.
+          <Link href="/stores/log" className="text-primary-ink underline">busy log</Link>.
         </p>
         <Checkbox label="Stretch and pause 10-minute orders when riders are busy" checked={r.is_on} disabled={!admin || save.isPending} onChange={(e) => save.mutate({ is_on: e.target.checked })} />
         <div className="grid gap-3 sm:grid-cols-2">
@@ -80,8 +80,8 @@ export function BusyRulesCard({ admin }: { admin: boolean }) {
           </div>
         ) : null}
         {r.updated_by_name ? <p className="text-xs text-muted">Last changed by {r.updated_by_name}{r.updated_at ? `, ${fmtDate(r.updated_at)}` : ""}.</p> : null}
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
-        {done ? <p className="text-sm text-success">{done}</p> : null}
+        {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+        {done ? <p className="text-sm text-mint-ink">{done}</p> : null}
       </div>
       <SettingChanges setting="busy_rule" />
     </Card>

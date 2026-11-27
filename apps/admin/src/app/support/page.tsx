@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { PRIORITY_LABEL, SOURCE_LABEL, age, useDeskRefs } from "@/components/support";
+import { LinkButton, PageHead } from "@/components/page-head";
 import { Badge, Button, Checkbox, Spinner, Table } from "@/components/ui";
 import { admin, describeDeskError, desk, qk } from "@/lib/api";
 import { countdown, useNow } from "@/lib/live";
@@ -38,10 +39,10 @@ const recentlyResolved = async (assignee: string | null, kind: TicketKind | null
 
 /** Time left to the first reply; red once the deadline has passed without one. */
 function FirstResponse({ t, now }: { t: InboxRow; now: number }) {
-  if (t.first_response_at) return <span className="text-success">Answered</span>;
+  if (t.first_response_at) return <span className="text-mint-ink">Answered</span>;
   if (t.status === "resolved" || t.status === "closed") return <span className="text-muted">—</span>;
   const overdue = new Date(t.first_response_due).getTime() <= now;
-  return <span className={overdue ? "font-semibold text-danger" : "text-muted"}>{countdown(t.first_response_due, now)}</span>;
+  return <span className={overdue ? "font-semibold text-danger-ink" : "text-muted"}>{countdown(t.first_response_due, now)}</span>;
 }
 
 export default function SupportInboxPage() {
@@ -64,16 +65,13 @@ export default function SupportInboxPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Support inbox</h1>
-        <Link href="/support/new" className="inline-flex h-8 items-center rounded-lg border border-primary bg-surface px-3 text-xs font-semibold text-primary hover:bg-primary-tint">Log a call or message</Link>
-      </div>
+      <PageHead crumbs={["Support"]} title="Support inbox" actions={<LinkButton href="/support/new" variant="secondary">Log a call or message</LinkButton>} />
       <div className="flex flex-wrap items-center gap-2">
         <div className="no-scrollbar flex gap-1 overflow-x-auto">
           {TABS.map((t) => <Button key={t.key} size="sm" variant={tab === t.key ? "primary" : "ghost"} className="shrink-0" onClick={() => setTab(t.key)}>{t.label}</Button>)}
         </div>
         <div className="ml-auto flex items-center gap-3">
-          <select value={kind ?? ""} onChange={(e) => setKind((e.target.value || null) as TicketKind | null)} className="h-8 rounded-lg border border-border bg-surface px-2 text-sm" aria-label="Ticket kind">
+          <select value={kind ?? ""} onChange={(e) => setKind((e.target.value || null) as TicketKind | null)} className="h-8 rounded-lg border border-line bg-card px-2 text-sm" aria-label="Ticket kind">
             <option value="">Customer and store</option>
             <option value="customer">Customer tickets</option>
             <option value="store">Store tickets</option>
@@ -81,19 +79,19 @@ export default function SupportInboxPage() {
           <Checkbox label="Mine only" checked={mine} onChange={(e) => setMine(e.target.checked)} />
         </div>
       </div>
-      {tickets.isLoading ? <Spinner /> : tickets.error ? <p className="text-sm text-danger">{describeDeskError(tickets.error)}</p> : !rows.length ? (
+      {tickets.isLoading ? <Spinner /> : tickets.error ? <p className="text-sm text-danger-ink">{describeDeskError(tickets.error)}</p> : !rows.length ? (
         <p className="text-sm text-muted">{tab === "open" ? "No new or open tickets. New ones appear here automatically." : "No tickets here."}</p>
       ) : (
         <>
           <Table head={["Ticket", "From", "Category", "Source", "Priority", "Age", "First reply", "Assignee"]}>
             {rows.map((t) => (
-              <tr key={t.id} onClick={() => router.push(`/support/${t.id}`)} className="cursor-pointer hover:bg-surface-muted/60">
+              <tr key={t.id} onClick={() => router.push(`/support/${t.id}`)} className="cursor-pointer hover:bg-sunken/60">
                 <td className="px-3 py-2">
-                  <Link href={`/support/${t.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-primary">{t.ticket_number}</Link>
+                  <Link href={`/support/${t.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-primary-ink">{t.ticket_number}</Link>
                   <span className="mt-0.5 block"><Badge value={t.status} label={TICKET_STATUS_LABEL[t.status]} /></span>
                 </td>
                 <td className="px-3 py-2">
-                  {t.kind === "store" ? <span className="mb-0.5 block text-xs font-semibold text-gold-text">Store · {stores.data?.find((st) => st.id === t.store_id)?.name ?? "location"}</span> : null}
+                  {t.kind === "store" ? <span className="mb-0.5 block text-xs font-semibold text-gold-ink">Store · {stores.data?.find((st) => st.id === t.store_id)?.name ?? "location"}</span> : null}
                   <span className="font-medium">{t.profiles?.full_name ?? (t.kind === "store" ? "Store staff" : "Customer")}</span><span className="block text-xs text-muted">{t.profiles?.phone ?? ""}</span>
                 </td>
                 <td className="px-3 py-2">{playbookTitle(t.category)}</td>

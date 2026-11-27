@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ROUTE_COLOURS } from "@/components/route-colours";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { useWorkLocations } from "@/lib/shop";
@@ -29,7 +30,7 @@ function MoveTo({ view, orderId, from, onMoved }: { view: TwoDayPlanView; orderI
   const riders = view.riders.filter((r) => r.rider_id !== from);
   if (!view.plan || !riders.length) return null;
   return (
-    <select aria-label="Move to rider" className="h-8 rounded border border-border bg-surface px-1 text-xs" value="" disabled={move.isPending}
+    <select aria-label="Move to rider" className="h-8 rounded-lg border border-line bg-card px-1 text-xs" value="" disabled={move.isPending}
             onChange={(e) => e.target.value && move.mutate(e.target.value)}>
       <option value="">Move to rider…</option>
       {riders.map((r) => <option key={r.rider_id} value={r.rider_id}>{r.name ?? "Rider"} · {VEHICLE_TYPE_LABEL[r.vehicle_type]}</option>)}
@@ -72,15 +73,10 @@ export default function TwoDayPlanPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">2-day plan</h1>
-        <p className="text-sm text-muted">
-          Each slot&apos;s orders grouped by area and given to the rostered riders within their drops, weight and the slot&apos;s hours, with the order of stops
+      <PageHead crumbs={["Ops"]} title="2-day plan" sub={<>Each slot&apos;s orders grouped by area and given to the rostered riders within their drops, weight and the slot&apos;s hours, with the order of stops
           and arrival times. The plan is made when bookings close and goes to the riders at the release time, unless you release it earlier.
           Riders are rostered on <Link className="underline" href="/riders/roster">Roster (2 day)</Link>; the coming days at a glance are on <Link className="underline" href="/ops/two-day/calendar">2-day slots</Link>.
-          Plans use the road map only: when it is off or down, the plan is not released and the admins are alerted.
-        </p>
-      </div>
+          Plans use the road map only: when it is off or down, the plan is not released and the admins are alerted.</>} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-64">
           <Select label="Godown" value={storeId} onChange={(e) => { setPicked(e.target.value); setSlotPicked(null); setMessage(null); }}>
@@ -97,9 +93,9 @@ export default function TwoDayPlanPage() {
           </Select>
         </div>
       </div>
-      {isLoading || roster.isLoading ? <Spinner /> : !godowns.length ? <p className="text-sm text-muted">No godowns you work at.</p> : null}
-      {roster.error ? <p className="text-sm text-danger">{planError(roster.error)}</p> : null}
-      {view.isLoading && slotStart ? <Spinner /> : view.error ? <p className="text-sm text-danger">{planError(view.error)}</p> : v ? (
+      {isLoading || roster.isLoading ? <Spinner /> : !godowns.length ? <EmptyState title="No godowns you work at" hint="The 2-day plan is per godown. An admin adds you to a godown on Stores, under Staff." /> : null}
+      {roster.error ? <p className="text-sm text-danger-ink">{planError(roster.error)}</p> : null}
+      {view.isLoading && slotStart ? <Spinner /> : view.error ? <p className="text-sm text-danger-ink">{planError(view.error)}</p> : v ? (
         <>
           <Card>
             <div className="flex flex-wrap items-center gap-3">
@@ -111,14 +107,14 @@ export default function TwoDayPlanPage() {
                 ) : <>No plan yet. It is made when bookings close, or make it now.</>}
                 {v.plan ? <span className="block text-xs text-muted">Riders leave the godown at {formatTimeIst(v.plan.depart_at)}. Travel times: {v.plan.travel === "osrm" ? "road map" : "straight line"}.</span> : null}
                 {/* No silent straight-line backup (decided 23 Nov 2026): such a plan never goes to the riders. */}
-                {v.plan && v.plan.travel !== "osrm" && v.plan.status === "draft" ? <span className="block font-semibold text-danger">Road map engine is off: plan not released. Start the road map on the PC, then make the plan again.</span> : null}
-                {v.plan?.note ? <span className="block text-xs text-danger">{v.plan.note}</span> : null}
+                {v.plan && v.plan.travel !== "osrm" && v.plan.status === "draft" ? <span className="block font-semibold text-danger-ink">Road map engine is off: plan not released. Start the road map on the PC, then make the plan again.</span> : null}
+                {v.plan?.note ? <span className="block text-xs text-danger-ink">{v.plan.note}</span> : null}
               </p>
               {v.plan?.status !== "released" ? <Button variant="secondary" loading={make.isPending} onClick={() => make.mutate()}>{v.plan ? "Make the plan again" : "Make the plan now"}</Button> : null}
               {v.plan?.status === "draft" && v.plan.travel === "osrm" ? <Button loading={release.isPending} onClick={() => release.mutate(v.plan!.id)}>Release to riders now</Button> : null}
             </div>
           </Card>
-          {message ? <p className={`text-sm ${message.error ? "text-danger" : "text-success"}`}>{message.text}</p> : null}
+          {message ? <p className={`text-sm ${message.error ? "text-danger-ink" : "text-mint-ink"}`}>{message.text}</p> : null}
           {v.routes.length || v.unplanned.length ? <PlanMap plan={v} /> : null}
           {v.routes.map((r, k) => (
             <Card key={r.rider_id} title={`${r.name ?? "Rider"} · ${VEHICLE_TYPE_LABEL[r.vehicle_type]}`}
@@ -155,8 +151,8 @@ export default function TwoDayPlanPage() {
               </Table>
             </Card>
           ) : null}
-          {!v.routes.length && !v.unplanned.length ? <p className="text-sm text-muted">No orders in this slot.</p> : null}
-          {!v.riders.length ? <p className="text-sm text-danger">Nobody is rostered for this slot.</p> : null}
+          {!v.routes.length && !v.unplanned.length ? <EmptyState compact title="No orders in this slot" hint="Orders booked for this slot show here, grouped by area, with the riders' routes." /> : null}
+          {!v.riders.length ? <p className="text-sm text-danger-ink">Nobody is rostered for this slot.</p> : null}
         </>
       ) : null}
     </div>

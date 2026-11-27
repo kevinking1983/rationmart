@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { textarea, useDeskRefs } from "@/components/support";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner } from "@/components/ui";
 import { useWalletOn } from "@/components/wallet-switch";
 import { describeDeskError, desk, qk } from "@/lib/api";
@@ -46,10 +47,7 @@ export default function NewTicketPage() {
   if (playbooks.isLoading) return <Spinner />;
   return (
     <div className="max-w-2xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">New ticket</h1>
-        <p className="text-sm text-muted">Log a phone call, WhatsApp message or email from a customer. Their words become the first message on the ticket.</p>
-      </div>
+      <PageHead crumbs={[{ label: "Support inbox", href: "/support" }]} title="New ticket" sub="Log a phone call, WhatsApp message or email from a customer. Their words become the first message on the ticket." />
       <Card>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setError(null); log.mutate(); }}>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -80,7 +78,7 @@ export default function NewTicketPage() {
             <p className="text-xs text-muted">A refund goes back to how the customer paid (a cash order by bank or UPI transfer): the wallet is Off in Settings.</p>
           )}
           {book?.item_issue ? <p className="text-xs text-muted">Item problems: choose the affected items in the refund form on the ticket.</p> : null}
-          {error ? <p className="text-sm text-danger">{error}</p> : null}
+          {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
           <Button type="submit" loading={log.isPending}>Log ticket</Button>
         </form>
       </Card>

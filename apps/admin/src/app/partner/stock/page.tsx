@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import { useListing } from "@/components/listing";
 import { CountForm, RecordForm, StockHistory } from "@/components/stock";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Field, Spinner, Table } from "@/components/ui";
 import { admin, describeWorkError, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
@@ -43,19 +44,14 @@ export default function ShopStockPage() {
   };
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Stock register</h1>
-        <p className="text-sm text-muted">
-          Record goods received (with the supplier bill and cost), goods sent out, damage, returns and physical counts at {shop.name}. Every change is kept with who
+      <PageHead crumbs={["Shop"]} title="Stock register" sub={<>Record goods received (with the supplier bill and cost), goods sent out, damage, returns and physical counts at {shop.name}. Every change is kept with who
           made it; sales are recorded when orders are delivered.
-          {shop.order_mode === "review" ? " Your shop confirms every order, so keeping stock here is optional." : " Customers see only what is in stock, so keep this up to date."}
-        </p>
-      </div>
-      {listing.error ? <p className="text-sm text-danger">{describeWorkError(listing.error)}</p> : null}
+          {shop.order_mode === "review" ? " Your shop confirms every order, so keeping stock here is optional." : " Customers see only what is in stock, so keep this up to date."}</>} />
+      {listing.error ? <p className="text-sm text-danger-ink">{describeWorkError(listing.error)}</p> : null}
 
       {picked ? (
         <>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-surface-muted px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-btn bg-sunken px-4 py-3 text-sm">
             <span><span className="font-semibold">{picked.products!.name}</span> <span className="text-muted">· {picked.products!.unit_label}</span></span>
             <span>Stock <b>{picked.quantity}</b></span>
             <span>Held for orders <b>{picked.reserved}</b></span>
@@ -73,7 +69,7 @@ export default function ShopStockPage() {
             <div className="min-w-64 flex-1"><Field label="Product" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search your products by name" /></div>
             <div className="flex flex-wrap gap-1 text-sm">
               {([["stocked", `In stock (${counts.stocked})`], ["low", `Low: 5 or fewer (${counts.low})`], ["out", `Out of stock (${counts.out})`], ["all", `All (${listing.data?.length ?? 0})`]] as const).map(([v, label]) => (
-                <button key={v} type="button" onClick={() => setShow(v)} className={`rounded-full border px-3 py-1 ${show === v ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}>{label}</button>
+                <button key={v} type="button" onClick={() => setShow(v)} className={`rounded-full border px-3 py-1 ${show === v ? "border-primary bg-primary text-on-primary" : "border-line bg-card"}`}>{label}</button>
               ))}
             </div>
           </div>

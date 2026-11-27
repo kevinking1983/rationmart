@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { SettingChanges, settingChangesKey } from "@/components/setting-changes";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { accounts } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -64,16 +65,13 @@ export default function AccountDeletionsPage() {
   const data = list.data;
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Account deletions</h1>
-        <p className="max-w-3xl text-sm text-muted">
+      <PageHead crumbs={[{ label: "People", href: "/people" }]} title="Account deletions" sub={<>
           Customers ask in the app, on the website (rationmart.in/account/delete) or through support. Their account is deleted after the grace days, once no order or refund is
           open. Deleted: name, phone, e-mail, addresses, cart, saved choices, shopping history, reviews and their words in help requests. Kept: orders, bills, payments,
           refunds, wallet entries and dues, under &quot;Deleted customer&quot;. Delivery partners&apos; accounts are closed here by an admin after their last pay (pay and cash records kept).
-        </p>
-      </div>
-      {msg ? <p className="text-sm text-success">{msg}</p> : null}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      </>} />
+      {msg ? <p className="text-sm text-mint-ink">{msg}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Grace days">
           <div className="flex flex-wrap items-end gap-2">
@@ -101,7 +99,7 @@ export default function AccountDeletionsPage() {
           <option value="">All</option>
         </Select>
       }>
-        {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger">{describeDeletionError(list.error)}</p> : !data?.requests.length ? <p className="text-sm text-muted">No requests here.</p> : (
+        {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{describeDeletionError(list.error)}</p> : !data?.requests.length ? <EmptyState compact title="No requests here" /> : (
           <Table head={["Asked", "Who", "From", "Status", "Deleted on", "Notes", ""]}>
             {data.requests.map((r) => (
               <tr key={r.id}>

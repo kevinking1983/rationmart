@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk, storeControl } from "@/lib/api";
 import { useReopenLabel } from "@/lib/reopen";
@@ -151,13 +152,13 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
         {kind === "godown" && initial.kind !== "godown" ? <p className="text-sm text-muted">Save the godown, then edit it again to add its delivery slot windows.</p> : null}
         {kind === "retailer" && initial.kind !== "retailer" ? <p className="text-sm text-muted">Save the retailer, then edit it again to add its staff.</p> : null}
       </div>
-      {error ? <p className="text-sm text-danger md:col-span-3">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink md:col-span-3">{error}</p> : null}
       <div className="flex gap-2 md:col-span-3"><Button type="submit" loading={save.isPending}>Save store</Button><Button type="button" variant="ghost" onClick={onDone}>Cancel</Button></div>
     </form>
   );
 }
 
-const timeInput = "h-8 w-28 rounded border border-border px-2 text-sm";
+const timeInput = "h-8 w-28 rounded-lg border border-line px-2 text-sm";
 
 /** One slot window, edited in place like an inventory row. */
 function SlotRow({ w, onSaved }: { w: SlotWindowRow; onSaved: () => void }) {
@@ -181,11 +182,11 @@ function SlotRow({ w, onSaved }: { w: SlotWindowRow; onSaved: () => void }) {
     <tr>
       <td className="px-3 py-2"><input type="time" value={start} onChange={(e) => setStart(e.target.value)} className={timeInput} /></td>
       <td className="px-3 py-2"><input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={timeInput} /></td>
-      <td className="px-3 py-2"><input value={capacity} onChange={(e) => setCapacity(e.target.value.replace(/\D/g, ""))} className="h-8 w-20 rounded border border-border px-2 text-sm" inputMode="numeric" /></td>
+      <td className="px-3 py-2"><input value={capacity} onChange={(e) => setCapacity(e.target.value.replace(/\D/g, ""))} className="h-8 w-20 rounded-lg border border-line px-2 text-sm" inputMode="numeric" /></td>
       <td className="px-3 py-2"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-4 w-4 accent-primary" aria-label="Active" /></td>
       <td className="px-3 py-2 text-right">
         <span className="inline-flex gap-1"><Button size="sm" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>Save</Button><Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => confirm(`Delete the ${start}–${end} slot?`) && remove.mutate()}>Delete</Button></span>
-        {error ? <span className="block text-xs text-danger">{error}</span> : null}
+        {error ? <span className="block text-xs text-danger-ink">{error}</span> : null}
       </td>
     </tr>
   );
@@ -213,16 +214,16 @@ function SlotWindows({ store }: { store: StoreRow }) {
       {windows.isLoading ? <Spinner /> : (
         <Table head={["Start", "End", "Capacity", "Active", ""]}>
           {(windows.data ?? []).map((w) => <SlotRow key={`${w.id}-${w.start_time}-${w.end_time}-${w.capacity}-${w.is_active}`} w={w} onSaved={refresh} />)}
-          <tr className="bg-surface-muted/50">
+          <tr className="bg-sunken/50">
             <td className="px-3 py-2"><input type="time" value={n.start} onChange={(e) => setN({ ...n, start: e.target.value })} className={timeInput} aria-label="New slot start" /></td>
             <td className="px-3 py-2"><input type="time" value={n.end} onChange={(e) => setN({ ...n, end: e.target.value })} className={timeInput} aria-label="New slot end" /></td>
-            <td className="px-3 py-2"><input value={n.capacity} onChange={(e) => setN({ ...n, capacity: e.target.value.replace(/\D/g, "") })} className="h-8 w-20 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label="New slot capacity" /></td>
+            <td className="px-3 py-2"><input value={n.capacity} onChange={(e) => setN({ ...n, capacity: e.target.value.replace(/\D/g, "") })} className="h-8 w-20 rounded-lg border border-line px-2 text-sm" inputMode="numeric" aria-label="New slot capacity" /></td>
             <td className="px-3 py-2" />
             <td className="px-3 py-2 text-right"><Button size="sm" loading={add.isPending} onClick={() => add.mutate()}>+ Add slot</Button></td>
           </tr>
         </Table>
       )}
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
     </Card>
   );
 }
@@ -264,7 +265,7 @@ function LocationStaff({ store }: { store: StoreRow }) {
           ))}
         </Table>
       ) : <p className="text-sm text-muted">No staff linked yet.</p>}
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
     </Card>
   );
 }
@@ -290,13 +291,13 @@ function ShopItems({ store }: { store: StoreRow }) {
               <td className="px-3 py-2">₹{rupees(p.mrp)}</td>
               <td className="px-3 py-2">₹{rupees(p.price)}</td>
               <td className="px-3 py-2">{Number(p.tax_rate)}%</td>
-              <td className="px-3 py-2">{p.admin_hidden ? <span className="text-danger">Hidden by RATION</span> : p.is_active ? "On sale" : <span className="text-muted">Taken off by the shop</span>}</td>
+              <td className="px-3 py-2">{p.admin_hidden ? <span className="text-danger-ink">Hidden by RATION</span> : p.is_active ? "On sale" : <span className="text-muted">Taken off by the shop</span>}</td>
               <td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" loading={hide.isPending && hide.variables?.id === p.id} onClick={() => hide.mutate({ id: p.id, hidden: !p.admin_hidden })}>{p.admin_hidden ? "Show again" : "Hide"}</Button></td>
             </tr>
           ))}
         </Table>
       )}
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
     </Card>
   );
 }
@@ -331,27 +332,27 @@ function OpenControl({ store }: { store: StoreRow }) {
   const why = store.closed_reason ? CLOSE_REASONS[store.closed_reason as CloseReason] ?? store.closed_reason : null;
   return (
     <div className="space-y-1">
-      <span className={state === "open" ? "font-medium text-success" : "font-medium text-danger"}>{STORE_STATE_LABEL[state]}</span>
+      <span className={state === "open" ? "font-medium text-mint-ink" : "font-medium text-danger-ink"}>{STORE_STATE_LABEL[state]}</span>
       {state === "closed_hours" ? <span className="block text-xs text-muted">Opens at {timeLabel(store.opens_at)}</span> : null}
       {state === "closed_admin" || state === "closed_shop" ? (
         <span className="block text-xs text-muted">{[why, store.closed_note].filter(Boolean).join(": ") || "No reason given"}{store.closed_at ? ` · since ${fmtDate(store.closed_at)}` : ""}</span>
       ) : null}
-      {reopen ? <span className="block text-xs font-semibold text-danger">Customers see: {reopen}</span> : null}
+      {reopen ? <span className="block text-xs font-semibold text-danger-ink">Customers see: {reopen}</span> : null}
       {store.is_open ? (
         closing ? (
           <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); close.mutate(); }}>
-            <select value={reason} onChange={(e) => setReason(e.target.value as CloseReason | "")} className="h-8 w-full rounded border border-border bg-surface px-2 text-sm" aria-label="Reason (optional)">
+            <select value={reason} onChange={(e) => setReason(e.target.value as CloseReason | "")} className="h-8 w-full rounded-lg border border-line bg-card px-2 text-sm" aria-label="Reason (optional)">
               <option value="">Reason (optional)</option>
               {(Object.keys(CLOSE_REASONS) as CloseReason[]).map((r) => <option key={r} value={r}>{CLOSE_REASONS[r]}</option>)}
             </select>
-            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={reason === "other" ? "Reason (required)" : "Note (optional)"} className="h-8 w-full rounded border border-border px-2 text-sm" aria-label="Note" />
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={reason === "other" ? "Reason (required)" : "Note (optional)"} className="h-8 w-full rounded-lg border border-line px-2 text-sm" aria-label="Note" />
             <span className="flex gap-1"><Button size="sm" variant="danger" type="submit" loading={close.isPending}>Close now</Button><Button size="sm" variant="ghost" type="button" onClick={() => { setClosing(false); setError(null); }}>Cancel</Button></span>
           </form>
         ) : <Button size="sm" variant="secondary" onClick={() => setClosing(true)} title="Customers cannot order until an admin opens it again, whatever the hours">Close now</Button>
       ) : (
         <Button size="sm" loading={open.isPending} onClick={() => open.mutate()} title={store.closed_by === "shop" ? "The shop closed itself; opening it now takes orders again within its hours" : "Takes orders again within its hours"}>Open now</Button>
       )}
-      {error ? <span className="block text-xs text-danger">{error}</span> : null}
+      {error ? <span className="block text-xs text-danger-ink">{error}</span> : null}
     </div>
   );
 }
@@ -374,7 +375,12 @@ export default function StoresPage() {
   const staffStore = staffOf ?? (editing?.id ? (editing as StoreRow) : null);
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Stores</h1><Button onClick={() => setEditing({ kind: "dark_store", is_open: true, service_radius_m: 3000, auto_assign_riders: true, assign_radius_m: 5000, promise_from_minutes: 10, promised_minutes: 15, slot_lead_days: 1, slot_days: 3, opens_at: "06:00", closes_at: "23:59" })}>+ New store</Button></div>
+      <PageHead
+        crumbs={["Stores"]}
+        title="Stores"
+        sub="Dark stores, godowns and partner shops: where they are, how far they deliver, their hours and who works there."
+        actions={<Button onClick={() => setEditing({ kind: "dark_store", is_open: true, service_radius_m: 3000, auto_assign_riders: true, assign_radius_m: 5000, promise_from_minutes: 10, promised_minutes: 15, slot_lead_days: 1, slot_days: 3, opens_at: "06:00", closes_at: "23:59" })}>+ New store</Button>}
+      />
       {editing ? <Card title={editing.id ? "Edit store" : "New store"}><StoreForm key={editing.id ?? "new"} initial={editing} onDone={() => setEditing(null)} /></Card> : null}
       {editingGodown ? <SlotWindows key={editingGodown.id} store={editingGodown} /> : null}
       {staffStore ? <LocationStaff key={staffStore.id} store={staffStore} /> : null}
@@ -383,7 +389,7 @@ export default function StoresPage() {
       {stores.isLoading ? <Spinner /> : (
         <Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "State", ""]}>
           {(stores.data ?? []).map((s) => (
-            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span>{s.is_demo ? <span className="mt-1 block text-xs font-semibold text-warning">Demo for reviewers</span> : null}</td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{hoursLabel(s.opens_at, s.closes_at)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.kind === "retailer" && !s.gstin ? <span className="mb-1 block text-xs text-danger">Hidden: GSTIN missing</span> : null}<OpenControl key={`${s.id}:${s.is_open}:${s.closed_by ?? ""}:${s.closed_reason ?? ""}`} store={s} /></td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" onClick={() => openShop(s)}>Open shop</Button> : null}<Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
+            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span>{s.is_demo ? <span className="mt-1 block text-xs font-semibold text-gold-ink">Demo for reviewers</span> : null}</td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{hoursLabel(s.opens_at, s.closes_at)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.kind === "retailer" && !s.gstin ? <span className="mb-1 block text-xs text-danger-ink">Hidden: GSTIN missing</span> : null}<OpenControl key={`${s.id}:${s.is_open}:${s.closed_by ?? ""}:${s.closed_reason ?? ""}`} store={s} /></td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" onClick={() => openShop(s)}>Open shop</Button> : null}<Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
           ))}
         </Table>
       )}

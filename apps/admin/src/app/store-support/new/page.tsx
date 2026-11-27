@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, textarea } from "@/components/support";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Select, Spinner } from "@/components/ui";
 import { describeDeskError, qk, supportApi } from "@/lib/api";
 import { useWorkLocations } from "@/lib/shop";
@@ -47,7 +48,7 @@ export default function NewStoreTicketPage() {
   if (isLoading || topics.isLoading) return <Spinner />;
   return (
     <div className="max-w-2xl space-y-4">
-      <h1 className="text-2xl font-bold">Report a store problem</h1>
+      <PageHead crumbs={[{ label: "Store support", href: "/store-support" }]} title="Report a store problem" sub="Tell support what is wrong at the location. They answer here and you can follow it on Store support." />
       <Card>
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setError(null); send.mutate(); }}>
           <Select label="Location" value={storeId} onChange={(e) => setF({ ...f, store_id: e.target.value })}>
@@ -75,11 +76,11 @@ export default function NewStoreTicketPage() {
               multiple
               accept={PHOTO_TYPES.join(",")}
               onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-              className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-primary file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary"
+              className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-primary-ink file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-ink"
             />
           </label>
           <Button type="submit" loading={send.isPending}>Send to support</Button>
-          {error ? <p className="text-sm text-danger">{error}</p> : null}
+          {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
         </form>
       </Card>
     </div>

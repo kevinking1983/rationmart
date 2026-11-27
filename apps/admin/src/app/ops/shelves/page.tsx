@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, fmtDate } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { describeShelfGuideError, shelf } from "@/lib/api";
@@ -27,9 +28,9 @@ function changeText(change: "new" | "moved" | null, list: ShelfList): string | n
 function ItemNotes({ heavy, cold }: { heavy: boolean; cold: "chilled" | "frozen" | null }) {
   return (
     <>
-      {heavy ? <span className="rounded bg-surface-muted px-1.5 py-0.5 text-xs font-semibold">Heavy: keep low</span> : null}
-      {cold === "frozen" ? <span className="rounded bg-primary-tint px-1.5 py-0.5 text-xs font-semibold text-primary">Freezer</span> : null}
-      {cold === "chilled" ? <span className="rounded bg-primary-tint px-1.5 py-0.5 text-xs font-semibold text-primary">Fridge</span> : null}
+      {heavy ? <span className="rounded-tag bg-sunken px-1.5 py-0.5 text-xs font-semibold">Heavy: keep low</span> : null}
+      {cold === "frozen" ? <span className="rounded-tag bg-mint px-1.5 py-0.5 text-xs font-semibold text-primary-ink">Freezer</span> : null}
+      {cold === "chilled" ? <span className="rounded-tag bg-mint px-1.5 py-0.5 text-xs font-semibold text-primary-ink">Fridge</span> : null}
     </>
   );
 }
@@ -49,12 +50,12 @@ function StaffLists({ storeId }: { storeId: string }) {
     onSettled: () => void qc.invalidateQueries({ queryKey: key }),
   });
   if (lists.isLoading) return <Spinner />;
-  if (lists.error) return <p className="text-sm text-danger">{describeShelfGuideError(lists.error)}</p>;
+  if (lists.error) return <p className="text-sm text-danger-ink">{describeShelfGuideError(lists.error)}</p>;
   const d = lists.data;
   if (!d) return null;
   if (isOff(d)) return <Card><p className="text-sm">The shelf guide is not in use at the moment.</p></Card>;
   const v: StaffShelfLists = d;
-  if (!v.guide) return <Card><p className="text-sm text-muted">No shelf guide yet. It shows here once an admin accepts one.</p></Card>;
+  if (!v.guide) return <EmptyState title="No shelf guide yet" hint="It shows here once an admin accepts one." />;
   const guide = v.guide;
   return (
     <div className="space-y-4">
@@ -62,7 +63,7 @@ function StaffLists({ storeId }: { storeId: string }) {
         Week of {weekOf(guide.week_start)}. Keep the easy-reach items closest to where you pack, the middle ones next, the far ones further away; fridge and freezer items in their fridges.
         Where each place is in your store is up to you. {guide.first ? "" : "This week's changes are at the top of each list: tick Done when you have moved them."}
       </p>
-      {tick.error ? <p className="text-sm text-danger">{describeShelfGuideError(tick.error)}</p> : null}
+      {tick.error ? <p className="text-sm text-danger-ink">{describeShelfGuideError(tick.error)}</p> : null}
       {v.lists.map((l) => {
         const changed = l.items.filter((i) => i.change);
         const rest = l.items.filter((i) => !i.change);
@@ -81,8 +82,8 @@ function StaffLists({ storeId }: { storeId: string }) {
                 {changed.length ? (
                   <ul className="space-y-1" aria-label="This week's changes">
                     {changed.map((i) => (
-                      <li key={i.key} className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 ${i.done ? "border-border bg-surface" : "border-accent bg-accent-tint"}`}>
-                        <span className="text-xs font-bold text-gold-text">{changeText(i.change, l.list)}</span>
+                      <li key={i.key} className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 ${i.done ? "border-line bg-card" : "border-gold bg-cream"}`}>
+                        <span className="text-xs font-bold text-gold-ink">{changeText(i.change, l.list)}</span>
                         <span className="font-semibold">{i.name}</span>
                         {i.sizes.length > 1 ? <span className="text-muted">{i.sizes.join(" · ")}</span> : <span className="text-muted">{i.sizes[0]}</span>}
                         {i.change === "moved" && i.from ? <span className="text-xs text-muted">(was {SHELF_LIST_LABEL[i.from]})</span> : null}
@@ -146,7 +147,7 @@ function ColdPicker({ item, onError }: { item: ShelfGuideItem; onError: (m: stri
     onError: (e) => onError(describeShelfGuideError(e)),
   });
   return (
-    <select aria-label={`Fridge or shelf for ${item.name}, from the next guide`} className="h-8 rounded border border-border bg-surface px-1 text-xs"
+    <select aria-label={`Fridge or shelf for ${item.name}, from the next guide`} className="h-8 rounded-lg border border-line bg-card px-1 text-xs"
             value={item.cold_now ?? "guess"} disabled={set.isPending} onChange={(e) => set.mutate(e.target.value)}>
       <option value="guess">Cold: guess</option>
       <option value="none">Shelf</option>
@@ -183,8 +184,8 @@ function SettingsCard({ settings }: { settings: ShelfSettings }) {
       </div>
       <div className="mt-3 flex items-center gap-3">
         <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>Save settings</Button>
-        {save.isSuccess ? <span className="text-xs text-success">Saved. The next guide uses them.</span> : null}
-        {save.error ? <span className="text-xs text-danger">{describeShelfGuideError(save.error)}</span> : null}
+        {save.isSuccess ? <span className="text-xs text-mint-ink">Saved. The next guide uses them.</span> : null}
+        {save.error ? <span className="text-xs text-danger-ink">{describeShelfGuideError(save.error)}</span> : null}
       </div>
       <SettingChanges setting="shelf_guide" />
     </Card>
@@ -232,9 +233,9 @@ function Review({ storeId }: { storeId: string }) {
     return (v?.items ?? []).filter((i) => !q || i.name.toLowerCase().includes(q) || (i.category ?? "").toLowerCase().includes(q));
   }, [v, filter]);
   if (view.isLoading) return <Spinner />;
-  if (view.error) return <p className="text-sm text-danger">{describeShelfGuideError(view.error)}</p>;
+  if (view.error) return <p className="text-sm text-danger-ink">{describeShelfGuideError(view.error)}</p>;
   if (d && isOff(d)) {
-    return <Card><p className="text-sm">The shelf guide is switched off. Turn it on (Admins only to test) in <Link href="/ai" className="text-primary hover:underline">AI features</Link>.</p></Card>;
+    return <Card><p className="text-sm">The shelf guide is switched off. Turn it on (Admins only to test) in <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link>.</p></Card>;
   }
   if (!v) return null;
   const g = v.guide;
@@ -252,9 +253,9 @@ function Review({ storeId }: { storeId: string }) {
         ) : null}
         <Button variant="secondary" loading={make.isPending} onClick={() => make.mutate()}>Make this week&apos;s guide now</Button>
       </div>
-      {message ? <p className={`text-sm ${message.error ? "text-danger" : "text-success"}`}>{message.text}</p> : null}
+      {message ? <p className={`text-sm ${message.error ? "text-danger-ink" : "text-mint-ink"}`}>{message.text}</p> : null}
       {!g ? (
-        <Card><p className="text-sm text-muted">No guide for this store yet. One is made every Monday (03:17 India time), or make this week&apos;s now.</p></Card>
+        <EmptyState title="No guide for this store yet" hint="One is made every Monday (03:17 India time), or make this week's now." />
       ) : (
         <>
           <AiSuggestion title={`Shelf guide (AI) · week of ${weekOf(g.week_start)}`}
@@ -265,7 +266,7 @@ function Review({ storeId }: { storeId: string }) {
                 </Button>
                 <Button size="sm" variant="danger" loading={decide.isPending} onClick={() => decide.mutate({ guideId: g.id, decision: "reject" })}>Reject</Button>
                 <input aria-label="Note (optional)" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)}
-                       className="h-8 min-w-48 flex-1 rounded border border-border bg-surface px-2 text-xs" />
+                       className="h-8 min-w-48 flex-1 rounded-lg border border-line bg-card px-2 text-xs" />
               </>
             ) : null}>
             <p>
@@ -289,22 +290,22 @@ function Review({ storeId }: { storeId: string }) {
             return (
               <Card key={list} title={`${SHELF_LIST_LABEL[list]} (${inList.length})`}>
                 {inList.length ? (
-                  <ul className="divide-y divide-divider text-sm">
+                  <ul className="divide-y divide-line-soft text-sm">
                     {shown.map((i) => {
                       const moved = v.compared_with && i.previous !== i.list;
                       return (
-                        <li key={i.key} className={`flex flex-wrap items-start gap-2 py-2 ${i.chosen ? "bg-accent-tint" : ""}`}>
+                        <li key={i.key} className={`flex flex-wrap items-start gap-2 py-2 ${i.chosen ? "bg-cream" : ""}`}>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-semibold">{i.name}</span>
                               <span className="text-xs text-muted">{i.sizes.join(" · ")}{i.category ? ` · ${i.category}` : ""}</span>
-                              {moved ? <span className="text-xs font-semibold text-gold-text">{i.previous ? `was ${SHELF_LIST_LABEL[i.previous]}` : "new"}</span> : null}
-                              {i.chosen ? <span className="text-xs font-semibold text-gold-text">changed from {SHELF_LIST_LABEL[i.suggested]}</span> : null}
+                              {moved ? <span className="text-xs font-semibold text-gold-ink">{i.previous ? `was ${SHELF_LIST_LABEL[i.previous]}` : "new"}</span> : null}
+                              {i.chosen ? <span className="text-xs font-semibold text-gold-ink">changed from {SHELF_LIST_LABEL[i.suggested]}</span> : null}
                             </div>
                             <Reasons item={i} />
                           </div>
                           {pending ? (
-                            <select aria-label={`List for ${i.name}`} className="h-8 rounded border border-border bg-surface px-1 text-xs" value={i.list} disabled={setList.isPending}
+                            <select aria-label={`List for ${i.name}`} className="h-8 rounded-lg border border-line bg-card px-1 text-xs" value={i.list} disabled={setList.isPending}
                                     onChange={(e) => setList.mutate({ guideId: g.id, key: i.key, list: e.target.value as ShelfList })}>
                               {SHELF_LISTS.map((x) => <option key={x} value={x}>{SHELF_LIST_LABEL[x]}{x === i.suggested ? " (AI)" : ""}</option>)}
                             </select>
@@ -344,23 +345,20 @@ export default function ShelfGuidePage() {
   const showReview = adminUser && tab === "review";
   return (
     <div className="max-w-5xl space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Shelf guide</h1>
-          <p className="max-w-3xl text-sm text-muted">
-            {adminUser
-              ? "Each week, per dark store: what to keep within easy reach, in the middle or far, and what goes in the fridge, from the store's picks. You check and accept it; staff then see the lists."
-              : "Where to keep things this week: easy reach, middle, far and the fridge. You decide where those places are in your store."}
-          </p>
-        </div>
-        {stores.length > 1 ? (
-          <div className="ml-auto w-64">
+      <PageHead
+        crumbs={["Ops"]}
+        title="Shelf guide"
+        sub={adminUser
+          ? "Each week, per dark store: what to keep within easy reach, in the middle or far, and what goes in the fridge, from the store's picks. You check and accept it; staff then see the lists."
+          : "Where to keep things this week: easy reach, middle, far and the fridge. You decide where those places are in your store."}
+        actions={stores.length > 1 ? (
+          <div className="w-64">
             <Select label="Dark store" value={storeId} onChange={(e) => setPicked(e.target.value)}>
               {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </Select>
           </div>
         ) : null}
-      </div>
+      />
       {adminUser ? (
         <div className="flex gap-2" role="tablist">
           <Button size="sm" variant={tab === "review" ? "primary" : "ghost"} role="tab" aria-selected={tab === "review"} onClick={() => setTab("review")}>Review (AI)</Button>

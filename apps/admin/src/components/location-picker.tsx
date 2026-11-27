@@ -113,8 +113,8 @@ export function LocationPicker({ initial, onConfirm, onClose }: { initial: Point
 
   const closeEnough = view.zoom >= MIN_ZOOM;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label="Pick the location on the map">
-      <div className="flex max-h-full w-full max-w-3xl flex-col gap-3 overflow-auto rounded-2xl bg-surface p-4 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4" role="dialog" aria-modal="true" aria-label="Pick the location on the map">
+      <div className="flex max-h-full w-full max-w-3xl flex-col gap-3 overflow-auto rounded-sheet bg-card p-4 shadow-xl">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Pick the location</h2>
           <Button type="button" size="sm" variant="secondary" onClick={onClose}>Close</Button>
@@ -133,12 +133,12 @@ export function LocationPicker({ initial, onConfirm, onClose }: { initial: Point
                 }}
               />
               {suggestions.length ? (
-                <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-lg">
+                <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-line bg-card shadow-lg">
                   {suggestions.map((s) => (
                     <li key={s.id}>
                       <button
                         type="button"
-                        className="block w-full px-3 py-2 text-left text-sm hover:bg-surface-muted"
+                        className="block w-full px-3 py-2 text-left text-sm hover:bg-sunken"
                         onClick={() => {
                           setSuggestions([]);
                           setQuery(s.title);
@@ -153,10 +153,10 @@ export function LocationPicker({ initial, onConfirm, onClose }: { initial: Point
                 </ul>
               ) : null}
             </div>
-            <div className="relative overflow-hidden rounded-xl border border-border">
-              <div ref={container} className="h-[55vh] min-h-72 w-full bg-surface-muted" data-testid="location-picker-map" />
+            <div className="relative overflow-hidden rounded-box border border-line">
+              <div ref={container} className="h-[55vh] min-h-72 w-full bg-sunken" data-testid="location-picker-map" />
               <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full">
-                <div className="h-8 w-8 rotate-[-45deg] rounded-[50%_50%_50%_0] border-2 border-white bg-primary shadow-md" />
+                <div className="h-8 w-8 rotate-[-45deg] rounded-[50%_50%_50%_0] border-2 border-card bg-primary shadow-md" />
               </div>
             </div>
             <p className="text-xs text-muted">
