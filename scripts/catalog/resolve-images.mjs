@@ -15,7 +15,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { factsThumb } from "../photos/lib.mjs";
+import { factsThumb, wikimediaUploadUrl } from "../photos/lib.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CAT = path.join(ROOT, "supabase/catalog");
@@ -75,7 +75,8 @@ const wiki = async (title) => {
   const license = stripHtml(meta.LicenseShortName?.value);
   if (meta.NonFree?.value === "true" || !FREE.test(license)) return miss(`wikipedia: licence not free (${license || "unknown"})`);
   const artist = stripHtml(meta.Artist?.value).slice(0, 80) || "Unknown author";
-  return { url: ii.thumburl ?? ii.url, credit: `Photo: ${artist}, ${license}, via Wikimedia Commons`, page: ii.descriptionurl, source: "wikimedia" };
+  // Never thumb.wikimedia.org, which browsers do not load (lib.wikimediaUploadUrl).
+  return { url: wikimediaUploadUrl(ii.thumburl ?? ii.url), credit: `Photo: ${artist}, ${license}, via Wikimedia Commons`, page: ii.descriptionurl, source: "wikimedia" };
 };
 
 // --- Open Food / Beauty / Products Facts --------------------------------------------------

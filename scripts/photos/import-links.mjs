@@ -44,7 +44,7 @@ function parse(link) {
   if (page) return { kind: page.kind, barcode: page.code };
   const img = /^https:\/\/images\.open(food|beauty|products)facts\.org\/images\/products\/([\d/]+)\/([\w.-]+\.(?:jpg|png|webp))$/i.exec(s);
   if (img) return { kind: img[1].toLowerCase(), barcode: img[2].replace(/\//g, ""), image: s };
-  const title = lib.commonsTitleFromLink(s) ?? /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/i.exec(s)?.[1];
+  const title = lib.commonsTitleFromLink(s) ?? /^https:\/\/(?:upload|thumb)\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/i.exec(s)?.[1];
   if (title) return { commons: decodeURIComponent(title).replace(/_/g, " ").replace(/^File:/i, "") };
   return null;
 }

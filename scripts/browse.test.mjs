@@ -17,6 +17,7 @@ process.removeAllListeners("warning");
 const B = await import("../packages/api/src/browse.ts");
 const I = await import("../apps/web/src/lib/images.ts");
 const L = await import("../apps/web/src/lib/assetLinks.ts");
+const N = await import("../packages/shared/src/next-security.ts");
 
 const p = (id, price, extra = {}) => ({ id, slug: id, name: id, price, mrp: price, available: 5, orderable: true, is_veg: true, brand_name: null, images: [], rating_avg: 4.26, rating_count: 0, ...extra });
 
@@ -83,6 +84,14 @@ test("photos resized for the screen only from the photo store and the open libra
   assert.equal(I.canOptimize("http://127.0.0.1:54321/storage/v1/object/public/a.jpg", "http://127.0.0.1:54321"), false);
   assert.equal(I.canOptimize("https://evil.example/a.jpg", "https://api.rationmart.in"), false);
   assert.deepEqual(I.optimizedHosts("http://127.0.0.1:54321"), I.PHOTO_LIBRARY_HOSTS);
+});
+
+test("every host the website resizes is one the image server may fetch (photosoffline)", () => {
+  // A host resized here but missing from next.config's list is refused by the image server, and the
+  // photo falls back to the basket placeholder: what thumb.wikimedia.org links did (27 Nov 2026).
+  for (const host of I.PHOTO_LIBRARY_HOSTS) assert.ok(N.CATALOGUE_IMAGE_HOSTS.includes(host), `${host} is resized but next.config does not allow it`);
+  assert.equal(I.canOptimize("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/A.jpg/500px-A.jpg", "https://api.rationmart.in"), false);
+  assert.equal(I.canOptimize("https://upload.wikimedia.org/wikipedia/commons/0/01/A.jpg", "https://api.rationmart.in"), true);
 });
 
 test("assetlinks.json: the app and its fingerprints, or nothing until one is set", () => {

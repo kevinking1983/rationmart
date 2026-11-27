@@ -26,7 +26,8 @@ const audit = lib.readIf(AUDIT, {});
 const rejects = lib.readIf(lib.REJECTS, {});
 const known = new Set(lib.loadCatalog().map((p) => p.slug));
 const count = { ok: 0, wrong: 0, unsure: 0, skipped: 0 };
-for (const r of results) {
+// Photo links are kept on upload.wikimedia.org (never thumb.wikimedia.org, see lib.wikimediaUploadUrl).
+for (const r of results.map((x) => ({ ...x, url: lib.wikimediaUploadUrl(x.url) }))) {
   if (!known.has(r.slug) || !/^https:\/\//.test(r.url ?? "") || !["ok", "wrong", "unsure"].includes(r.final)) {
     count.skipped++;
     continue;

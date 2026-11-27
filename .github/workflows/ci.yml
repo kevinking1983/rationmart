@@ -310,6 +310,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/cloud.sql
       - name: Wallet switch (refunds to how the customer paid; Off hides the wallet)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/wallet-switch.sql
+      - name: Photos offline (0117; thumb.wikimedia.org links moved to upload.wikimedia.org, a photo that cannot be copied comes off and the product is parked)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/photos-offline.sql
 
   e2e:
     name: End-to-end on the open-source stack

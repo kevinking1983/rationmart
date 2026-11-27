@@ -26,7 +26,7 @@ for (const [slug, c] of Object.entries(choices)) {
   if (!known.has(slug)) skipped.push(`${slug}: no such product`);
   else if (c?.none) (overrides[slug] = { none: true }), applied++;
   else if (typeof c?.url === "string" && ALLOWED.test(c.url) && typeof c.credit === "string" && c.credit.trim() && /^https:\/\//.test(c.page ?? ""))
-    (overrides[slug] = { url: c.url, credit: c.credit.trim().slice(0, 200), page: c.page, source: String(c.source ?? ""), license: String(c.license ?? "") }), applied++;
+    (overrides[slug] = { url: lib.wikimediaUploadUrl(c.url), credit: c.credit.trim().slice(0, 200), page: c.page, source: String(c.source ?? ""), license: String(c.license ?? "") }), applied++;
   else skipped.push(`${slug}: not a photo from Wikimedia Commons or Open Facts with a credit`);
 }
 lib.writeJson(lib.OVERRIDES, overrides);

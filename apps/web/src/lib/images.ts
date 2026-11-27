@@ -5,7 +5,6 @@
  * which the image server must not fetch from), shows the photo as it is.
  */
 export const PHOTO_LIBRARY_HOSTS = [
-  "thumb.wikimedia.org",
   "upload.wikimedia.org",
   "images.openfoodfacts.org",
   "images.openbeautyfacts.org",

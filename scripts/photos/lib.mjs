@@ -76,6 +76,38 @@ export async function getJson(url, { retries = 2 } = {}) {
 }
 
 // --- Wikimedia Commons ------------------------------------------------------------------
+// Wikimedia's API names some thumbnails on thumb.wikimedia.org, which browsers (and the website's
+// image server) do not load; the same path on upload.wikimedia.org does. Every photo link the tools
+// write or read goes through wikimediaUploadUrl, so thumb.wikimedia.org is never written again.
+const THUMB_HOST = /^https?:\/\/thumb\.wikimedia\.org\//i;
+/** A thumb.wikimedia.org link as the same path on upload.wikimedia.org; anything else as it is. */
+export const wikimediaUploadUrl = (url) => (typeof url === "string" ? url.replace(THUMB_HOST, "https://upload.wikimedia.org/") : url);
+
+// /wikipedia/<project>/[thumb/]<a>/<ab>/<File>[/<n>px-<File>][?query]
+const WIKI_FILE = /^https?:\/\/(?:upload|thumb)\.wikimedia\.org(\/wikipedia\/[^/]+)\/(thumb\/)?([0-9a-f]\/[0-9a-f]{2})\/([^/?#]+)(?:\/[^/?#]+)?(\?[^#]*)?$/i;
+/** Thumbnail widths tried when the original file is too large (or not a photo, e.g. a drawing). */
+export const WIKIMEDIA_THUMB_WIDTHS = [1280, 960];
+
+/**
+ * The addresses to try for a Wikimedia photo, best first: the same file on upload.wikimedia.org,
+ * then the original file (the thumbnail path without "/thumb" and the last "<n>px-..." part), then
+ * its 1280 and 960 px thumbnails (for an original over the size limit). One entry for any other link.
+ */
+export function wikimediaAlternatives(url) {
+  const m = WIKI_FILE.exec(String(url ?? ""));
+  if (!m) return [url];
+  const [, base, , dir, file] = m;
+  const host = "https://upload.wikimedia.org";
+  // Wikimedia renders drawings and scans as PNG or JPEG thumbnails, named with that ending.
+  const thumbName = (w) => `${w}px-${file}${/\.svg$/i.test(file) ? ".png" : /\.(tiff?|pdf|djvu)$/i.test(file) ? ".jpg" : ""}`;
+  const list = [wikimediaUploadUrl(url), `${host}${base}/${dir}/${file}`, ...WIKIMEDIA_THUMB_WIDTHS.map((w) => `${host}${base}/thumb/${dir}/${file}/${thumbName(w)}`)];
+  const seen = new Set();
+  return list.filter((u) => {
+    const bare = u.replace(/\?.*$/, "");
+    return !seen.has(bare) && seen.add(bare);
+  });
+}
+
 const FREE = /^(cc[ -]|cc0|public domain|pd)/i;
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=640";
 
@@ -90,7 +122,7 @@ export function commonsCandidate(page) {
   const artist = stripHtml(meta.Artist?.value).slice(0, 80) || "Unknown author";
   return {
     title: page.title.replace(/^File:/, ""),
-    url: ii.thumburl ?? ii.url,
+    url: wikimediaUploadUrl(ii.thumburl ?? ii.url),
     page: ii.descriptionurl,
     license,
     credit: `Photo: ${artist}, ${license}, via Wikimedia Commons`,
@@ -321,14 +353,17 @@ export function imageResolver(products, sources = {}) {
   const rejects = sources.rejects ?? readIf(REJECTS, {});
   const varieties = varietyListings(products);
   const keyOf = (img) => (!img ? null : img.wiki ? `wiki:${img.wiki}` : `off:${img.off.brand.toLowerCase()}|${img.off.query.toLowerCase()}`);
+  // Links are compared and returned on upload.wikimedia.org (see wikimediaUploadUrl), whichever host a file names.
+  const fixed = (ph) => ({ ...ph, url: wikimediaUploadUrl(ph.url) });
   return (p) => {
     const manual = overrides[p.slug];
-    if (manual) return manual.url ? { ...manual, from: "manual" } : null;
-    const rejected = new Set(rejects[p.slug] ?? []);
-    const a = auto[p.slug]?.url && !(p.brand && auto[p.slug].match !== "pack") && !rejected.has(auto[p.slug].url) ? auto[p.slug] : null;
+    if (manual) return manual.url ? { ...fixed(manual), from: "manual" } : null;
+    const rejected = new Set((rejects[p.slug] ?? []).map(wikimediaUploadUrl));
+    const isRejected = (u) => rejected.has(wikimediaUploadUrl(u));
+    const a = auto[p.slug]?.url && !(p.brand && auto[p.slug].match !== "pack") && !isRejected(auto[p.slug].url) ? fixed(auto[p.slug]) : null;
     if (a?.match === "variety") return { ...a, from: "auto" };
     const hit = images[keyOf(p.image)];
-    if (hit?.url && !varieties.has(p.slug) && !rejected.has(hit.url)) return { ...hit, from: "strict", key: keyOf(p.image) };
+    if (hit?.url && !varieties.has(p.slug) && !isRejected(hit.url)) return { ...fixed(hit), from: "strict", key: keyOf(p.image) };
     if (a && !varieties.has(p.slug)) return { ...a, from: "auto" };
     return null;
   };

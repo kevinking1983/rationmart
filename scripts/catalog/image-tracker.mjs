@@ -56,7 +56,7 @@ const rows = catalog.map((p) => {
   let notes;
   let priority;
   // An audit result only counts for the photo it was given for.
-  const a = ph && audit[p.slug]?.url === ph.url ? audit[p.slug] : null;
+  const a = ph && lib.wikimediaUploadUrl(audit[p.slug]?.url) === ph.url ? audit[p.slug] : null;
   if (ph) {
     status = "LINKED";
     // Approved photos need nothing more; the rest wait for an audit or a person's decision.
