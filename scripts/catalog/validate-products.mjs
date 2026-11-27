@@ -22,10 +22,13 @@ for (const d of assortment.departments)
 const dir = path.join(ROOT, "supabase/catalog/products");
 const files = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => path.join(dir, f));
 
+// GST has only these rates since 22 Sep 2025: 12% and 28% can never come back (docs/gst-rates-sheet.md).
+const GST_RATES = [0, 5, 18, 40];
+
 const errors = [];
 const seen = new Map();
 let count = 0;
-const UNIT = /^\d+(\.\d+)?\s?(g|kg|ml|L|pc|pcs|pack|packs|bunch|dozen|sheets|rolls|m|cm|in|tabs|caps|sachets|units|pairs|set)( x \d+)?$|^(pack of \d+|\d+ x \d+(\.\d+)?\s?(g|kg|ml|L|pc|pcs))$/i;
+const UNIT = /^\d+(\.\d+)?\s?(g|kg|ml|L|pc|pcs|pack|packs|bunch|dozen|sheets|rolls|m|cm|in|tabs|caps|sachet|sachets|units|pairs|set)( x \d+)?$|^(pack of \d+|\d+ x \d+(\.\d+)?\s?(g|kg|ml|L|pc|pcs))$/i;
 for (const file of files) {
   let list;
   try {
@@ -55,7 +58,8 @@ for (const file of files) {
     if (!Number.isInteger(p.price) || p.price < 500 || p.price > p.mrp) bad("price must be integer paise, at least 500 and not above mrp");
     if (Number.isInteger(p.mrp) && Number.isInteger(p.price) && p.price < p.mrp * 0.6) bad("price more than 40% below mrp");
     if (typeof p.description !== "string" || p.description.length < 40 || p.description.length > 420) bad("description must be 40-420 characters");
-    if (![0, 5, 12, 18, 28].includes(p.tax_rate)) bad("tax_rate must be one of 0, 5, 12, 18, 28");
+    if (!GST_RATES.includes(p.tax_rate)) bad(`tax_rate must be one of ${GST_RATES.join(", ")} (the GST rates since 22 Sep 2025)`);
+    if (p.price_note !== undefined && (typeof p.price_note !== "string" || p.price_note.length < 10)) bad("price_note must say where the price comes from");
     if (![true, false, null].includes(p.is_veg)) bad("is_veg must be true, false or null");
     if (!Array.isArray(p.tags) || p.tags.some((t) => typeof t !== "string")) bad("tags must be an array of strings");
     if (typeof p.orderable !== "boolean") bad("orderable must be true or false");

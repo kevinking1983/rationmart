@@ -24,7 +24,11 @@ local reset. Do not edit it by hand:
 ```bash
 node scripts/catalog/validate-products.mjs   # check product files
 node scripts/catalog/build-seed.mjs          # regenerate seeds/catalog.sql
+node scripts/catalog/price-check.mjs         # docs/price-check.md: prices that look wrong (changes nothing)
 ```
+
+GST: only 0, 5, 18 and 40 % (the rates since 22 Sep 2025); the CA's sheet of every product's rate and
+why is `docs/gst-rates-sheet.md`. A product's optional `price_note` says where its sample price comes from.
 
 CI fails if the seed is out of date.
 

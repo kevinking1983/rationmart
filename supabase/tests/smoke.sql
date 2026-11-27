@@ -136,7 +136,7 @@ begin
     v_rows jsonb := jsonb_build_array(
       jsonb_build_object('row', 2, 'slug', 'smoke-test-ghee-500ml', 'name', 'Smoke Test Ghee', 'brand', 'Smoke Brand',
         'subcategories', jsonb_build_array('oil-ghee-masala-desi-ghee', 'oil-ghee-masala-cow-ghee'), 'unit_label', '500 ml',
-        'mrp', 35000, 'price', 33000, 'tax_rate', 12, 'tags', jsonb_build_array('ghee'), 'is_veg', true, 'stock', 7),
+        'mrp', 35000, 'price', 33000, 'tax_rate', 5, 'tags', jsonb_build_array('ghee'), 'is_veg', true, 'stock', 7),
       jsonb_build_object('row', 3, 'slug', 'smoke-bad-row', 'name', 'Bad Row', 'subcategories', jsonb_build_array('no-such-shelf'),
         'unit_label', '1 pc', 'mrp', 1000, 'price', 900));
   begin
@@ -312,7 +312,7 @@ begin
     if (select count(distinct order_number) from public.orders) <> (select count(*) from public.orders) then raise exception 'order numbers repeat'; end if;
     select * into v_line from public.order_items oi join public.products p on p.id = oi.product_id where p.tax_rate = 5 limit 1;
     if v_line is null then
-      -- the smoke ghee was imported at 12%
+      -- no 5% line among the orders
       select * into v_line from public.order_items limit 1;
     end if;
     if v_line.taxable_value + v_line.tax_amount <> v_line.line_total then raise exception 'tax snapshot does not add up'; end if;

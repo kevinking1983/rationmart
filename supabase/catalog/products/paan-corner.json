@@ -63,7 +63,7 @@
     "unit_label": "50 g",
     "mrp": 8000,
     "price": 8000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sweet, coated mouth freshener pellets to have after meals. Keep the pack sealed in a dry place.",
     "tags": [
@@ -90,7 +90,7 @@
     "unit_label": "200 g",
     "mrp": 12000,
     "price": 11000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mukhwas mix of seeds such as saunf and dhana dal, served after meals. Store in an airtight jar.",
     "tags": [
@@ -117,7 +117,7 @@
     "unit_label": "40 pcs",
     "mrp": 8000,
     "price": 7000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Larger pack of mint chewing gum with a liquid centre, individually wrapped. Good to keep at a paan counter or desk; store away from heat.",
     "tags": [
@@ -144,7 +144,7 @@
     "unit_label": "Pack of 10",
     "mrp": 10000,
     "price": 9000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Value pack of sugar-free chewing gum sticks. Handy for after meals and travel; keep away from heat.",
     "tags": [
@@ -171,7 +171,7 @@
     "unit_label": "200 g",
     "mrp": 11000,
     "price": 9900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sugar-coated fennel seeds (meethi saunf) for after meals or as a paan filling. Store in an airtight container.",
     "tags": [
@@ -198,7 +198,7 @@
     "unit_label": "100 g",
     "mrp": 7000,
     "price": 6900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sweetened fennel seed mouth freshener, tobacco-free. Have a pinch after meals; keep the pack closed.",
     "tags": [
@@ -225,7 +225,7 @@
     "unit_label": "50 g",
     "mrp": 9000,
     "price": 8000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Catechu (kattha), a traditional paan ingredient used as a thin paste on betel leaves. Store dry in a closed container.",
     "tags": [

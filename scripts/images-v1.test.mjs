@@ -161,6 +161,32 @@ test("batch checks: the name and photo as in names.json, sizes with source and c
   assert.deepEqual(products[0].photo, { zip: "Folder 2/Grocery_Photos_Batch_01.zip", file: "Approximate/Fortune - Besan — Coarse.jpg", review: "approximate: close", result: "Approximate" });
 });
 
+// catalogdata build (26 Nov 2026): sizes sold as a set, a pack or by the metre link to their catalogue
+// products; an entry can be held back for a licence check ("park").
+test("batch checks: '1 set', '1 pack' and metre sizes link to the catalogue; park says why", () => {
+  const names = [{ batch: 1, label: "Oddy - Wraps — Cling wrap", zip: null, file: null }];
+  const catalogue = [{ slug: "oddy-cling-wrap-30m", name: "Oddy Cling Wrap", brand: "Oddy", unit_label: "30 m" }];
+  const ctx = () => ({ names, subcategories: new Set(["atta-rice-dal-besan-sooji-maida"]), catalogue, taken: new Map(), productNames: new Map() });
+  const wrap = (sizes, over = {}) => ({
+    set: "images-v1",
+    batch: 1,
+    entries: [entry({ label: "Oddy - Wraps — Cling wrap", zip: null, file: null, result: "Missing", photo: { review: null }, brand: "Oddy", slug: "oddy-cling-wrap", existing_slug: "oddy-cling-wrap-30m", name: "Oddy Cling Wrap", sizes, ...over })],
+  });
+  const linked = { unit_label: "30 m", slug: "oddy-cling-wrap-30m", existing: true, mrp: 20000, price: 18900, source: "catalogue", confidence: "low" };
+  const more = (unit, slug) => ({ unit_label: unit, slug, mrp: 30000, price: 30000, source: "estimate", confidence: "low" });
+  assert.deepEqual(V.checkBatch(wrap([linked, more("1 set", "oddy-cling-wrap-1set"), more("2 packs", "oddy-cling-wrap-2packs"), more("1 pack", "oddy-cling-wrap-1pack"), more("1 sachet", "oddy-cling-wrap-1sachet")]), ctx()), []);
+  assert.match(V.checkBatch(wrap([linked, more("1 roll of 30", "oddy-cling-wrap-roll")]), ctx()).join("\n"), /unit_label like/);
+  assert.match(V.checkBatch(wrap([{ ...linked, unit_label: "1 set" }]), ctx()).join("\n"), /existing oddy-cling-wrap-30m is 30 m/);
+  assert.equal(V.sizeSlugPart("30 m"), "30m");
+  assert.equal(V.sizeSlugPart("1 set"), "1set");
+  const park = { kind: "licence_check", reason: "needs a licence check" };
+  assert.deepEqual(V.checkBatch(wrap([linked], { park }), ctx()), []);
+  assert.match(V.checkBatch(wrap([linked], { park: { kind: "maybe", reason: "needs a licence check" } }), ctx()).join("\n"), /park must be/);
+  assert.match(V.checkBatch(wrap([linked], { park: { kind: "licence_check" } }), ctx()).join("\n"), /park must be/);
+  assert.deepEqual(V.batchProducts(wrap([linked], { park })).map((p) => p.park), [park]);
+  assert.deepEqual(V.batchProducts(wrap([linked])).map((p) => p.park), [null]);
+});
+
 test("every batch file in the repository passes the checks, and covers its names", () => {
   assert.deepEqual(V.checkAll(), []);
   const names = V.readNames();

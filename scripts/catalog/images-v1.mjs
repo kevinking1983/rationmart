@@ -482,7 +482,7 @@ export const sizeSlugPart = (unit) =>
   String(unit)
     .toLowerCase()
     .replace(/(\d)\.(\d)/g, "$1-$2")
-    .replace(/(\d)\s+(g|kg|ml|l|pcs?|pc)\b/g, "$1$2")
+    .replace(/(\d)\s+(g|kg|ml|l|pcs?|pc|set|pack|m)\b/g, "$1$2")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 export const slugify = (s) =>
@@ -497,7 +497,12 @@ export const slugify = (s) =>
 
 export const CONFIDENCE = ["high", "medium", "low"];
 export const GST_RATES = [0, 5, 18, 40]; // the rates since 22 Sep 2025
-const UNIT = /^\d+(\.\d+)?\s?(g|kg|ml|L|pc|pcs|bunch|dozen|sheets|rolls|tabs|caps|sachets)$|^(pack of \d+|\d+ x \d+(\.\d+)?\s?(g|kg|ml|L|pc|pcs))$/i;
+// Sizes sold as a set, a pack or by the metre ("1 set", "1 pack", "30 m", catalogdata build, 26 Nov
+// 2026): the catalogue has 36 such products, and a name of the set could not be linked to them while
+// the check refused their unit.
+const UNIT = /^\d+(\.\d+)?\s?(g|kg|ml|L|pc|pcs|bunch|dozen|sheets|rolls|tabs|caps|sachet|sachets|set|sets|pack|packs|m)$|^(pack of \d+|\d+ x \d+(\.\d+)?\s?(g|kg|ml|L|pc|pcs))$/i;
+/** Why an entry stays off the active lists until a person checks it (park.kind). */
+export const PARK_KINDS = { licence_check: "needs a licence check" };
 const BASIS_FIELDS = ["name", "subcategory", "description", "is_veg", "tax_rate", "tags"];
 
 /**
@@ -550,7 +555,7 @@ export const checkBatch = (batch, ctx) => {
     const units = new Set();
     for (const s of e.sizes) {
       const sat = `${at} ${s.unit_label}`;
-      if (typeof s.unit_label !== "string" || !UNIT.test(s.unit_label)) bad(sat, "unit_label like 500 g, 1 kg, 1 L, 200 ml, 6 pcs, Pack of 3");
+      if (typeof s.unit_label !== "string" || !UNIT.test(s.unit_label)) bad(sat, "unit_label like 500 g, 1 kg, 1 L, 200 ml, 6 pcs, Pack of 3, 1 set, 1 pack, 30 m");
       if (units.has(String(s.unit_label).toLowerCase())) bad(sat, "size twice");
       units.add(String(s.unit_label).toLowerCase());
       if (!Number.isInteger(s.mrp) || s.mrp < 500 || s.mrp > 5_000_000) bad(sat, "mrp: integer paise, 500 to 5000000");
@@ -570,6 +575,8 @@ export const checkBatch = (batch, ctx) => {
       ctx.taken.set(s.slug, at);
     }
     if (e.existing_slug && !e.sizes.some((s) => s.existing && s.slug === e.existing_slug)) bad(at, "existing_slug must be one of its sizes, marked existing");
+    if (e.park !== undefined && (!e.park || !PARK_KINDS[e.park.kind] || typeof e.park.reason !== "string" || e.park.reason.length < 5))
+      bad(at, `park must be {"kind": ${Object.keys(PARK_KINDS).map((k) => `"${k}"`).join(" or ")}, "reason": "<plain words>"}`);
     // The sizes of one product are found by brand and name (Sizes > Find sizes): two products with one
     // name would become one product, so a name is used once, and a catalogue product's name only by a
     // name linked to it.
@@ -620,6 +627,8 @@ export const batchProducts = (batch) =>
       slug: e.slug,
       name: e.name,
       photo: e.file ? { zip: e.zip, file: e.file, review: e.photo?.review ?? null, result: e.result } : null,
+      // Kept off the active lists until a person checks it (the import parks it on the backup lists).
+      park: e.park ?? null,
       sizes: e.sizes.map((s) => ({
         slug: s.slug,
         unit_label: s.unit_label,

@@ -1149,7 +1149,7 @@
     "unit_label": "500 g",
     "mrp": 8500,
     "price": 7800,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Corn starch for thickening soups and gravies and for crisp coatings on Indo-Chinese starters. Mix with cold water before adding to hot liquids.",
     "tags": [
@@ -1176,7 +1176,7 @@
     "unit_label": "200 g",
     "mrp": 6000,
     "price": 5500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Fine corn starch for custards, sauces, soups and batters. Stir into cold liquid first to avoid lumps; store in a dry place.",
     "tags": [
@@ -1680,7 +1680,7 @@
     "unit_label": "500 g",
     "mrp": 15000,
     "price": 13500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "A blend of millet flours for dosas, rotis and porridge. Follow the pack directions for batter consistency and refrigerate any leftover batter.",
     "tags": [
@@ -1707,7 +1707,7 @@
     "unit_label": "500 g",
     "mrp": 16000,
     "price": 14500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mixed millet flour for quick dosas, idlis and rotis. Store in a cool, dry place and close the pack tightly after each use.",
     "tags": [
@@ -2301,7 +2301,7 @@
     "unit_label": "200 g",
     "mrp": 14000,
     "price": 12900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ragi-based powder to stir into milk or water for a warm or chilled drink. Follow the pack ratio and keep the container tightly closed.",
     "tags": [
@@ -2328,7 +2328,7 @@
     "unit_label": "200 g",
     "mrp": 19900,
     "price": 18500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "A millet drink base made with ragi to mix into milk, hot or cold. Use a dry spoon and close the pack well after each use.",
     "tags": [

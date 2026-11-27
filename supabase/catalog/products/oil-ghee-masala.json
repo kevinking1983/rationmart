@@ -441,7 +441,7 @@
     "unit_label": "1 L",
     "mrp": 64000,
     "price": 60900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Clarified butter for tadka, rotis, dal and Indian sweets. Store at room temperature with the lid closed and use a dry spoon.",
     "tags": [
@@ -468,7 +468,7 @@
     "unit_label": "1 L",
     "mrp": 68000,
     "price": 63900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Desi ghee with a rich aroma for halwa, laddoos, biryani and drizzling over hot rice. Keep tightly closed away from moisture.",
     "tags": [
@@ -495,7 +495,7 @@
     "unit_label": "500 ml",
     "mrp": 105000,
     "price": 94900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ghee made by the bilona method of churning curd into butter and slowly heating it. Grainy texture is natural; store at room temperature.",
     "tags": [
@@ -522,7 +522,7 @@
     "unit_label": "500 ml",
     "mrp": 145000,
     "price": 134900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Traditionally churned bilona ghee from a farm producer, for rotis, dal and sweets. Use a clean, dry spoon and keep the jar closed.",
     "tags": [
@@ -549,7 +549,7 @@
     "unit_label": "1 L",
     "mrp": 68000,
     "price": 64900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ghee made from cow milk, pale yellow with a mild flavour, for everyday cooking and sweets. Store in a cool place with the lid shut.",
     "tags": [
@@ -576,7 +576,7 @@
     "unit_label": "1 L",
     "mrp": 72000,
     "price": 67900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Cow ghee for tadka, parathas and festive sweets. Solidifies in cold weather, which does not affect quality; keep away from moisture.",
     "tags": [
@@ -603,7 +603,7 @@
     "unit_label": "500 ml",
     "mrp": 85000,
     "price": 78900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Cow ghee sold by the producer as A2, made from milk of its partner farms. Use for cooking or on hot rice; store sealed at room temperature.",
     "tags": [
@@ -630,7 +630,7 @@
     "unit_label": "500 ml",
     "mrp": 110000,
     "price": 99900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Producer-labelled A2 cow ghee with a granular texture, for rotis, dal and sweets. Keep the jar tightly closed and use a dry spoon.",
     "tags": [
@@ -1549,7 +1549,7 @@
     "unit_label": "200 g",
     "mrp": 7500,
     "price": 6900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready ginger-garlic paste for curries, marinades and biryani. Saute in oil until the raw smell goes; refrigerate after opening.",
     "tags": [
@@ -1576,7 +1576,7 @@
     "unit_label": "300 g",
     "mrp": 9500,
     "price": 8900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ginger-garlic paste for everyday sabzis, chicken and paneer dishes. Use a clean, dry spoon and keep refrigerated once opened.",
     "tags": [
@@ -1603,7 +1603,7 @@
     "unit_label": "200 g",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Smooth tomato puree for gravies, pasta sauce and soups. Saves chopping fresh tomatoes; refrigerate and use within a few days of opening.",
     "tags": [
@@ -1630,7 +1630,7 @@
     "unit_label": "200 g",
     "mrp": 4500,
     "price": 4200,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Tomato puree for makhani gravy, pizza sauce and soups. Shake or stir before use and store the opened pack in the fridge.",
     "tags": [
@@ -1657,7 +1657,7 @@
     "unit_label": "200 g",
     "mrp": 7000,
     "price": 6500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready tamarind paste for sambar, rasam, chutneys and chaat. Saves soaking and straining imli; refrigerate after opening.",
     "tags": [
@@ -1684,7 +1684,7 @@
     "unit_label": "200 g",
     "mrp": 7000,
     "price": 6500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Green chilli paste for adding heat to dals, chutneys and marinades. Start with a small amount; keep refrigerated once opened.",
     "tags": [
@@ -1711,7 +1711,7 @@
     "unit_label": "100 g",
     "mrp": 8000,
     "price": 7500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Instant gravy mix for paneer dishes; mix with water, simmer and add paneer cubes. Store in a cool, dry place.",
     "tags": [
@@ -1738,7 +1738,7 @@
     "unit_label": "100 g",
     "mrp": 8500,
     "price": 7900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready mix for a buttery tomato makhani gravy to use with paneer, vegetables or chicken. Follow the pack directions for water quantity.",
     "tags": [
@@ -1819,7 +1819,7 @@
     "unit_label": "40 g",
     "mrp": 16000,
     "price": 14900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "A dried herb mix for pasta, pizza, roasted vegetables and dips. Sprinkle while cooking or over finished dishes; keep the jar sealed.",
     "tags": [
@@ -1846,7 +1846,7 @@
     "unit_label": "20 g",
     "mrp": 11000,
     "price": 9900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mixed dried herbs for soups, sauces, marinades and garlic butter. Store in a cool, dry place away from steam.",
     "tags": [
@@ -2062,7 +2062,7 @@
     "unit_label": "500 ml",
     "mrp": 78000,
     "price": 72900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Cow ghee from an organic dairy farm producer, for rotis, dal and sweets. Store at room temperature with the lid closed.",
     "tags": [

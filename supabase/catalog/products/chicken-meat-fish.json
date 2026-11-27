@@ -523,7 +523,7 @@
     "unit_label": "400 g",
     "mrp": 28000,
     "price": 26000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Frozen breaded chicken nuggets to deep-fry, air-fry or bake straight from the freezer. Keep frozen at -18 C.",
     "tags": [
@@ -550,7 +550,7 @@
     "unit_label": "400 g",
     "mrp": 30000,
     "price": 28000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Ready-to-cook frozen chicken nuggets for quick snacks and party platters. Cook from frozen and do not refreeze once thawed.",
     "tags": [
@@ -577,7 +577,7 @@
     "unit_label": "250 g",
     "mrp": 25000,
     "price": 23000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Frozen chicken seekh kebabs to pan-fry, grill or air-fry for starters and wraps. Keep frozen until use.",
     "tags": [
@@ -604,7 +604,7 @@
     "unit_label": "300 g",
     "mrp": 32000,
     "price": 29900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Ready-to-cook chicken seekh kebabs for quick starters. Cook from frozen as directed and store at -18 C.",
     "tags": [
@@ -631,7 +631,7 @@
     "unit_label": "300 g",
     "mrp": 30000,
     "price": 28000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Frozen breaded fish fingers to fry or bake for snacks and lunch boxes. Keep frozen and cook straight from the pack.",
     "tags": [
@@ -658,7 +658,7 @@
     "unit_label": "300 g",
     "mrp": 28000,
     "price": 26000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Crumb-coated frozen fish fingers for a quick evening snack. Fry or air-fry from frozen; do not refreeze after thawing.",
     "tags": [
@@ -684,7 +684,7 @@
     "unit_label": "250 g",
     "mrp": 22000,
     "price": 20500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Chicken sausages to grill, pan-fry or slice into pasta and breakfast plates. Keep refrigerated or frozen.",
     "tags": [
@@ -710,7 +710,7 @@
     "unit_label": "250 g",
     "mrp": 20000,
     "price": 18500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Chicken sausages for breakfasts, hot dogs and stir-fries. Store chilled and use within the date on the pack.",
     "tags": [
@@ -736,7 +736,7 @@
     "unit_label": "200 g",
     "mrp": 22000,
     "price": 20500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Sliced chicken salami for sandwiches, pizzas and cold platters. Keep refrigerated and reseal after opening.",
     "tags": [
@@ -762,7 +762,7 @@
     "unit_label": "200 g",
     "mrp": 20000,
     "price": 18500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Ready-to-eat chicken salami slices for sandwiches and wraps. Store chilled and consume soon after opening.",
     "tags": [
@@ -788,7 +788,7 @@
     "unit_label": "200 g",
     "mrp": 30000,
     "price": 28000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Sliced pork ham for sandwiches, breakfast plates and salads. Keep refrigerated and use within a few days of opening.",
     "tags": [
@@ -814,7 +814,7 @@
     "unit_label": "200 g",
     "mrp": 28000,
     "price": 26000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Sliced ham for sandwiches and cold platters. Store chilled and reseal the pack after each use.",
     "tags": [

@@ -9,7 +9,7 @@
     "unit_label": "750 ml",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Carbonated cola soft drink in a PET bottle. Serve chilled with ice; close the cap tightly after opening to keep the fizz.",
     "tags": [
@@ -36,7 +36,7 @@
     "unit_label": "750 ml",
     "mrp": 4000,
     "price": 3600,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Carbonated cola soft drink in a PET bottle, best served chilled. Recap the bottle after pouring to retain carbonation.",
     "tags": [
@@ -63,7 +63,7 @@
     "unit_label": "750 ml",
     "mrp": 4000,
     "price": 4000,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Clear lemon-lime flavoured carbonated drink. Serve chilled or use as a mixer for mocktails; keep the cap tight after opening.",
     "tags": [
@@ -90,7 +90,7 @@
     "unit_label": "750 ml",
     "mrp": 4000,
     "price": 3700,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Lemon-lime flavoured carbonated soft drink. Serve chilled with ice or use in mocktails; recap tightly to keep it fizzy.",
     "tags": [
@@ -117,7 +117,7 @@
     "unit_label": "750 ml",
     "mrp": 4000,
     "price": 3500,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Orange flavoured carbonated soft drink. Best served chilled at parties and meals; close the bottle well after opening.",
     "tags": [
@@ -144,7 +144,7 @@
     "unit_label": "750 ml",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Orange flavoured fizzy drink in a PET bottle. Serve chilled; recap tightly after pouring to retain the fizz.",
     "tags": [
@@ -171,7 +171,7 @@
     "unit_label": "1 L",
     "mrp": 13000,
     "price": 11900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mixed fruit juice in a carton, ready to pour for breakfast or with snacks. Shake well, serve chilled and refrigerate after opening.",
     "tags": [
@@ -198,7 +198,7 @@
     "unit_label": "1 L",
     "mrp": 14000,
     "price": 13000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Orange juice in a carton for breakfast and snacks. Shake well and serve chilled; refrigerate after opening and use within a few days.",
     "tags": [
@@ -225,7 +225,7 @@
     "unit_label": "1 L",
     "mrp": 13000,
     "price": 12000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Guava fruit juice in a carton with a thick, fruity taste. Shake before pouring and serve chilled; refrigerate once opened.",
     "tags": [
@@ -252,7 +252,7 @@
     "unit_label": "1 L",
     "mrp": 13000,
     "price": 13000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Guava juice beverage in a carton, ready to drink. Serve chilled with meals or snacks; refrigerate after opening.",
     "tags": [
@@ -279,7 +279,7 @@
     "unit_label": "300 ml",
     "mrp": 4000,
     "price": 3600,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Cola soft drink with no sugar, in a can. Serve chilled; check the label for the sweeteners used.",
     "tags": [
@@ -306,7 +306,7 @@
     "unit_label": "300 ml",
     "mrp": 4000,
     "price": 3600,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Zero-sugar cola in a can, best served chilled. Check the label for sweetener details.",
     "tags": [
@@ -333,7 +333,7 @@
     "unit_label": "300 ml",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Lemon-lime carbonated drink without sugar, in a can. Serve chilled or use in mocktails; see the label for sweeteners used.",
     "tags": [
@@ -360,7 +360,7 @@
     "unit_label": "300 ml",
     "mrp": 6000,
     "price": 5900,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Sugar-free tonic water in a can for mixing with mocktails and drinks. Serve well chilled; see the label for sweetener details.",
     "tags": [
@@ -387,7 +387,7 @@
     "unit_label": "250 ml",
     "mrp": 12500,
     "price": 12500,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Caffeinated energy drink in a can. Serve chilled; not recommended for children, pregnant women or people sensitive to caffeine.",
     "tags": [
@@ -414,7 +414,7 @@
     "unit_label": "350 ml",
     "mrp": 12500,
     "price": 11900,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Carbonated caffeinated energy drink in a large can. Serve chilled; not recommended for children or people sensitive to caffeine.",
     "tags": [
@@ -441,7 +441,7 @@
     "unit_label": "300 ml",
     "mrp": 4000,
     "price": 3500,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Classic caffeinated cola in a single-serve can. Chill before serving; a handy size for lunch boxes and parties.",
     "tags": [
@@ -468,7 +468,7 @@
     "unit_label": "300 ml",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Caffeinated cola in a single-serve can. Serve chilled with snacks and meals; recycle the can after use.",
     "tags": [
@@ -495,7 +495,7 @@
     "unit_label": "500 ml",
     "mrp": 5000,
     "price": 4500,
-    "tax_rate": 12,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Ready-to-drink sports beverage with electrolytes for drinking during or after exercise. Serve chilled; check the label for flavour.",
     "tags": [
@@ -522,7 +522,7 @@
     "unit_label": "200 ml",
     "mrp": 3000,
     "price": 2900,
-    "tax_rate": 12,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Ready-to-drink electrolyte beverage for hot days and active routines. Serve chilled; see the pack for flavour and directions.",
     "tags": [
@@ -549,7 +549,7 @@
     "unit_label": "200 ml",
     "mrp": 4000,
     "price": 3700,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Packaged tender coconut water in a single-serve pack. A refreshing drink for summer days; shake well and serve chilled.",
     "tags": [
@@ -576,7 +576,7 @@
     "unit_label": "200 ml",
     "mrp": 4500,
     "price": 4500,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Single-serve packaged coconut water. Keep refrigerated, shake before drinking and consume soon after opening.",
     "tags": [
@@ -603,7 +603,7 @@
     "unit_label": "750 ml",
     "mrp": 2000,
     "price": 1800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Carbonated club soda for mixing with lime, juices and mocktails. Serve chilled and recap tightly after opening.",
     "tags": [
@@ -630,7 +630,7 @@
     "unit_label": "750 ml",
     "mrp": 3000,
     "price": 2700,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sparkling soda water for nimbu soda, mocktails and mixers. Serve chilled; close the cap well to keep the fizz.",
     "tags": [
@@ -657,7 +657,7 @@
     "unit_label": "300 ml",
     "mrp": 6000,
     "price": 5900,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Classic tonic water with a bitter-sweet taste, used as a mixer. Serve over ice with lime; best kept chilled.",
     "tags": [
@@ -684,7 +684,7 @@
     "unit_label": "200 ml",
     "mrp": 7000,
     "price": 6000,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Indian craft tonic water for mixing and mocktails. Serve well chilled over ice with a citrus garnish.",
     "tags": [
@@ -711,7 +711,7 @@
     "unit_label": "1 L",
     "mrp": 2000,
     "price": 2000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Packaged drinking water in a sealed bottle. Keep in a cool place away from sunlight; drink soon after opening.",
     "tags": [
@@ -738,7 +738,7 @@
     "unit_label": "1 L",
     "mrp": 2000,
     "price": 1800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sealed bottle of packaged drinking water for home, office or travel. Store away from sunlight and heat.",
     "tags": [
@@ -765,7 +765,7 @@
     "unit_label": "330 ml",
     "mrp": 12000,
     "price": 10900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Naturally sparkling mineral water from France in a glass bottle. Serve chilled with a slice of lemon or on its own.",
     "tags": [
@@ -792,7 +792,7 @@
     "unit_label": "300 ml",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sparkling water in a can for drinking chilled or mixing. Serve over ice with mint or lime.",
     "tags": [
@@ -843,7 +843,7 @@
     "unit_label": "600 ml",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mango fruit drink with a thick, sweet mango taste. Serve chilled; refrigerate after opening.",
     "tags": [
@@ -870,7 +870,7 @@
     "unit_label": "600 ml",
     "mrp": 4000,
     "price": 3700,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Thick mango fruit drink in a bottle, best enjoyed chilled. Refrigerate after opening and finish soon.",
     "tags": [
@@ -897,7 +897,7 @@
     "unit_label": "1 L",
     "mrp": 13000,
     "price": 13000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mango juice beverage in a carton, made from mango pulp. Shake well and serve chilled; refrigerate after opening.",
     "tags": [
@@ -924,7 +924,7 @@
     "unit_label": "1 L",
     "mrp": 13000,
     "price": 11900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Mango fruit juice in a carton, ready to pour. Shake before serving and keep refrigerated once opened.",
     "tags": [
@@ -952,7 +952,7 @@
     "unit_label": "180 ml",
     "mrp": 5000,
     "price": 4400,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready-to-drink milk coffee in a can, made to be served cold. Shake well and chill before drinking.",
     "tags": [
@@ -980,7 +980,7 @@
     "unit_label": "200 ml",
     "mrp": 12000,
     "price": 11000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Bottled chilled coffee beverage with milk. Keep refrigerated, shake before opening and drink cold.",
     "tags": [
@@ -1008,7 +1008,7 @@
     "unit_label": "350 ml",
     "mrp": 4000,
     "price": 3600,
-    "tax_rate": 12,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Lemon-flavoured iced tea, ready to drink. Serve chilled over ice; refrigerate after opening.",
     "tags": [
@@ -1036,7 +1036,7 @@
     "unit_label": "350 ml",
     "mrp": 4000,
     "price": 4000,
-    "tax_rate": 12,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Ready-to-drink lemon iced tea. Serve well chilled with ice and a slice of lemon.",
     "tags": [
@@ -1111,7 +1111,7 @@
     "unit_label": "1 L",
     "mrp": 16000,
     "price": 15000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Packaged coconut water in a family-size carton. Shake well and serve chilled; refrigerate after opening.",
     "tags": [
@@ -1138,7 +1138,7 @@
     "unit_label": "1 L",
     "mrp": 18000,
     "price": 16000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Coconut water in a large bottle for the family. Keep refrigerated and shake before pouring.",
     "tags": [
@@ -1165,7 +1165,7 @@
     "unit_label": "500 g",
     "mrp": 15000,
     "price": 14000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Orange flavoured powdered drink concentrate. Mix with chilled water as directed on the pack for a quick summer drink; keep the jar closed.",
     "tags": [
@@ -1192,7 +1192,7 @@
     "unit_label": "500 g",
     "mrp": 17500,
     "price": 16000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Orange flavoured instant drink powder. Stir into cold water as directed for a quick drink; store airtight in a dry place.",
     "tags": [
@@ -1220,7 +1220,7 @@
     "unit_label": "750 ml",
     "mrp": 19900,
     "price": 19900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Rose-flavoured sharbat syrup for summer coolers, falooda and milk drinks. Dilute with chilled water or milk; store in a cool place.",
     "tags": [
@@ -1248,7 +1248,7 @@
     "unit_label": "750 ml",
     "mrp": 19900,
     "price": 18000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Kokum fruit syrup for making a tangy sherbet. Mix with chilled water as directed; refrigerate after opening.",
     "tags": [
@@ -1275,7 +1275,7 @@
     "unit_label": "250 ml",
     "mrp": 9900,
     "price": 8900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Cold-pressed juice in a bottle. Keep refrigerated at all times, shake before drinking and consume by the date on the pack.",
     "tags": [
@@ -1302,7 +1302,7 @@
     "unit_label": "250 ml",
     "mrp": 5000,
     "price": 4800,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Fruit juice blend in a single-serve pack. Shake well and serve chilled; see the pack for the fruits used.",
     "tags": [
@@ -1329,7 +1329,7 @@
     "unit_label": "250 ml",
     "mrp": 7000,
     "price": 6000,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Premium Indian tonic water in a can for mocktails and mixers. Serve well chilled over ice.",
     "tags": [
@@ -1356,7 +1356,7 @@
     "unit_label": "4 x 200 ml",
     "mrp": 26000,
     "price": 26000,
-    "tax_rate": 28,
+    "tax_rate": 40,
     "is_veg": true,
     "description": "Multipack of craft tonic water bottles for hosting. Chill before serving and pour over ice with citrus.",
     "tags": [
@@ -1383,7 +1383,7 @@
     "unit_label": "4 x 1 L",
     "mrp": 49900,
     "price": 45900,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Assorted pack of Real fruit juice cartons in different flavours, good for gifting or stocking up. Refrigerate each carton after opening.",
     "tags": [
@@ -1410,7 +1410,7 @@
     "unit_label": "4 x 1 L",
     "mrp": 54900,
     "price": 48000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "A pack of assorted Tropicana juice cartons for gifting and parties. See the pack for flavours; refrigerate after opening.",
     "tags": [
@@ -1437,7 +1437,7 @@
     "unit_label": "4 x 200 ml",
     "mrp": 48000,
     "price": 45000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Gift pack of bottled ready-to-drink Starbucks coffee beverages. Keep refrigerated and shake before serving.",
     "tags": [
@@ -1464,7 +1464,7 @@
     "unit_label": "6 x 180 ml",
     "mrp": 30000,
     "price": 27000,
-    "tax_rate": 12,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Six cans of ready-to-drink Nescafe cold coffee for sharing or gifting. Chill before serving and shake well.",
     "tags": [
@@ -1482,6 +1482,33 @@
     "orderable": true
   },
   {
+    "slug": "electral-ors-powder-1sachet",
+    "name": "Electral ORS Powder",
+    "brand": "Electral",
+    "subcategories": [
+      "drinks-juices-hydration-drinks"
+    ],
+    "unit_label": "1 sachet",
+    "mrp": 2400,
+    "price": 2300,
+    "price_note": "Sample prices from memory (not checked against a pack or a bill); real prices at launch.",
+    "tax_rate": 5,
+    "is_veg": true,
+    "description": "One sachet of oral rehydration salts. Dissolve it in the amount of clean drinking water stated on the pack and use as directed; keep it dry.",
+    "tags": [
+      "ors",
+      "oral rehydration",
+      "electrolyte"
+    ],
+    "image": {
+      "off": {
+        "brand": "electral",
+        "query": "ors powder"
+      }
+    },
+    "orderable": true
+  },
+  {
     "slug": "electral-ors-powder-pack-of-10",
     "name": "Electral ORS Powder",
     "brand": "Electral",
@@ -1489,11 +1516,12 @@
       "drinks-juices-hydration-drinks"
     ],
     "unit_label": "Pack of 10",
-    "mrp": 2400,
-    "price": 2300,
-    "tax_rate": 12,
+    "mrp": 24000,
+    "price": 23000,
+    "price_note": "Sample prices from memory (not checked against a pack or a bill); real prices at launch.",
+    "tax_rate": 5,
     "is_veg": true,
-    "description": "Oral rehydration salts in single-use sachets. Dissolve one sachet in the amount of clean drinking water stated on the pack and use as directed.",
+    "description": "Ten sachets of oral rehydration salts in one box. Dissolve one sachet in the amount of clean drinking water stated on the pack and use as directed.",
     "tags": [
       "ors",
       "oral rehydration",

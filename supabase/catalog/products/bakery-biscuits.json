@@ -9,7 +9,7 @@
     "unit_label": "200 g",
     "mrp": 5000,
     "price": 4700,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crumbly butter cookies for tea-time or a quick snack. Keep the pack sealed after opening so the cookies stay crisp.",
     "tags": [
@@ -36,7 +36,7 @@
     "unit_label": "150 g",
     "mrp": 6000,
     "price": 5500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Rich, melt-in-the-mouth butter cookies that pair well with tea or coffee. Store in a cool, dry place away from sunlight.",
     "tags": [
@@ -62,7 +62,7 @@
     "unit_label": "200 g",
     "mrp": 6000,
     "price": 5500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crunchy cookies studded with chocolate chips, a lunch-box and tea-time favourite. Reseal the pack to keep them crunchy.",
     "tags": [
@@ -89,7 +89,7 @@
     "unit_label": "200 g",
     "mrp": 6000,
     "price": 5600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate-flavoured cookies for an anytime snack or a quick dessert with milk. Store sealed in a cool, dry place.",
     "tags": [
@@ -115,7 +115,7 @@
     "unit_label": "150 g",
     "mrp": 4500,
     "price": 4200,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Oat-based cookies for a lighter tea-time snack. Keep the pack closed after opening to retain crunch.",
     "tags": [
@@ -142,7 +142,7 @@
     "unit_label": "150 g",
     "mrp": 6000,
     "price": 5500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Cookies made with millets such as ragi for a wholesome-tasting snack. Store in an airtight jar once opened.",
     "tags": [
@@ -169,7 +169,7 @@
     "unit_label": "150 g",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Sandwich biscuits with a sweet cream filling, popular with kids. Keep away from heat so the cream does not soften.",
     "tags": [
@@ -196,7 +196,7 @@
     "unit_label": "150 g",
     "mrp": 3500,
     "price": 3300,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crisp biscuits sandwiched with a sweet cream layer, good for snack time. Store in a cool, dry place after opening.",
     "tags": [
@@ -222,7 +222,7 @@
     "unit_label": "150 g",
     "mrp": 4000,
     "price": 3700,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate biscuits with a chocolate cream centre and a light sugar topping. Enjoy with milk or tea; keep the pack sealed.",
     "tags": [
@@ -248,7 +248,7 @@
     "unit_label": "75 g",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Chocolate-flavoured biscuits with a soft filled centre for an indulgent snack. Store away from heat to keep the filling smooth.",
     "tags": [
@@ -275,7 +275,7 @@
     "unit_label": "250 g",
     "mrp": 6000,
     "price": 5600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Wheat-based digestive biscuits with a mildly sweet, crumbly bite. Good with morning tea; reseal the pack after use.",
     "tags": [
@@ -302,7 +302,7 @@
     "unit_label": "250 g",
     "mrp": 7000,
     "price": 6500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Classic wholewheat digestive biscuits with a crumbly texture. Enjoy with tea or coffee and store sealed in a dry place.",
     "tags": [
@@ -328,7 +328,7 @@
     "unit_label": "150 g",
     "mrp": 5500,
     "price": 5000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Biscuits made with millets like ragi for a hearty tea-time snack. Keep in an airtight container once opened.",
     "tags": [
@@ -355,7 +355,7 @@
     "unit_label": "200 g",
     "mrp": 5000,
     "price": 4700,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Biscuits baked with a mix of grains for a nutty, wholesome taste. Store sealed in a cool, dry cupboard.",
     "tags": [
@@ -381,7 +381,7 @@
     "unit_label": "150 g",
     "mrp": 3000,
     "price": 2800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Light, crisp salted crackers that go well with tea or a cheese spread. Reseal the pack to keep them crunchy.",
     "tags": [
@@ -408,7 +408,7 @@
     "unit_label": "200 g",
     "mrp": 3500,
     "price": 3300,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crunchy crackers with a sweet and salty taste, a tea-time staple. Store in a dry place after opening.",
     "tags": [
@@ -435,7 +435,7 @@
     "unit_label": "120 g",
     "mrp": 3000,
     "price": 2800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crisp biscuits with a balance of sweet and salty flavours. A handy snack with chai; keep the pack sealed.",
     "tags": [
@@ -462,7 +462,7 @@
     "unit_label": "150 g",
     "mrp": 3000,
     "price": 2800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Light biscuits sprinkled with salt for a sweet-salty bite. Pairs well with tea; store in a cool, dry place.",
     "tags": [
@@ -488,7 +488,7 @@
     "unit_label": "800 g",
     "mrp": 9000,
     "price": 8500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Classic glucose biscuits loved for dunking in tea or milk. The family pack is handy for daily use; keep it in a dry jar.",
     "tags": [
@@ -515,7 +515,7 @@
     "unit_label": "500 g",
     "mrp": 6000,
     "price": 5700,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Everyday glucose biscuits for tea-time and school snacks. Store in an airtight container to keep them crisp.",
     "tags": [
@@ -541,7 +541,7 @@
     "unit_label": "250 g",
     "mrp": 4000,
     "price": 3800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Light, thin Marie biscuits that are mildly sweet and perfect with tea. Reseal the pack after use.",
     "tags": [
@@ -567,7 +567,7 @@
     "unit_label": "250 g",
     "mrp": 3500,
     "price": 3300,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crisp, lightly sweet Marie biscuits for dunking in chai or coffee. Store in a dry place once opened.",
     "tags": [
@@ -646,7 +646,7 @@
     "unit_label": "Pack of 5",
     "mrp": 5000,
     "price": 4800,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crunchy wafer biscuits coated in a chocolatey layer, sold as a multipack of single bars. Store away from heat.",
     "tags": [
@@ -673,7 +673,7 @@
     "unit_label": "Pack of 4",
     "mrp": 8000,
     "price": 7600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crisp wafer fingers covered in milk chocolate, sold as a multipack. Keep in a cool place so the chocolate does not melt.",
     "tags": [
@@ -699,7 +699,7 @@
     "unit_label": "250 g",
     "mrp": 9000,
     "price": 8500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Soft packaged cake with bits of candied fruit, ready to slice for tea-time. Keep the pack closed and consume within a few days of opening.",
     "tags": [
@@ -726,7 +726,7 @@
     "unit_label": "200 g",
     "mrp": 8000,
     "price": 7600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Packaged chocolate sponge cake for a quick dessert or snack. Store in a cool, dry place and check the pack for best-before date.",
     "tags": [
@@ -752,7 +752,7 @@
     "unit_label": "150 g",
     "mrp": 5000,
     "price": 4700,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Soft sponge rolled with a sweet cream filling, sliced for snacks or lunch boxes. Store in a cool place and finish soon after opening.",
     "tags": [
@@ -778,7 +778,7 @@
     "unit_label": "200 g",
     "mrp": 7000,
     "price": 6600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Sponge cake rolled with a cream or jam filling, ready to slice and serve. Keep it cool and consume within the date on the pack.",
     "tags": [
@@ -804,7 +804,7 @@
     "unit_label": "Pack of 4",
     "mrp": 12000,
     "price": 11200,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Soft chocolate muffins packed individually, handy for breakfast or snack boxes. Store in a cool, dry place.",
     "tags": [
@@ -830,7 +830,7 @@
     "unit_label": "Pack of 6",
     "mrp": 9000,
     "price": 8500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Individually wrapped chocolate muffins for lunch boxes and tea-time. Keep the pack sealed and away from heat.",
     "tags": [
@@ -856,7 +856,7 @@
     "unit_label": "100 g",
     "mrp": 5000,
     "price": 4700,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Double-acting raising agent for cakes, muffins and dhoklas. Close the lid tightly after use and keep away from moisture.",
     "tags": [
@@ -882,7 +882,7 @@
     "unit_label": "100 g",
     "mrp": 4500,
     "price": 4300,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Baking powder that helps cakes, cookies and bhaturas rise evenly. Store in a dry place with the lid closed.",
     "tags": [
@@ -908,7 +908,7 @@
     "unit_label": "50 g",
     "mrp": 7000,
     "price": 6600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Unsweetened cocoa powder for cakes, brownies and hot chocolate. Store airtight in a cool, dry place.",
     "tags": [
@@ -935,7 +935,7 @@
     "unit_label": "225 g",
     "mrp": 28000,
     "price": 26000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Natural unsweetened cocoa for baking, desserts and chocolate drinks. Keep the tin closed and away from humidity.",
     "tags": [
@@ -961,7 +961,7 @@
     "unit_label": "100 g",
     "mrp": 15000,
     "price": 13900,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Colourful sugar sprinkles for decorating cakes, cupcakes and cookies. Store in a cool, dry place away from sunlight.",
     "tags": [
@@ -987,7 +987,7 @@
     "unit_label": "100 g",
     "mrp": 4500,
     "price": 4200,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Fine powdered sugar for frostings, glazes and dusting desserts. Keep it sealed so it does not form lumps.",
     "tags": [
@@ -1013,7 +1013,7 @@
     "unit_label": "285 g",
     "mrp": 14000,
     "price": 13000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Ready cake mix that can be baked in an oven or pressure cooker by following the pack directions. Store in a cool, dry place.",
     "tags": [
@@ -1039,7 +1039,7 @@
     "unit_label": "500 g",
     "mrp": 45000,
     "price": 42000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Brownie mix for fudgy, homemade-style brownies; follow the pack directions for added ingredients. Keep sealed once opened.",
     "tags": [
@@ -1091,7 +1091,7 @@
     "unit_label": "Pack of 2",
     "mrp": 20000,
     "price": 19000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": false,
     "description": "Flaky, buttery croissants for breakfast or a cafe-style snack. Warm briefly before serving and consume within a day or two.",
     "tags": [
@@ -1117,7 +1117,7 @@
     "unit_label": "150 g",
     "mrp": 6000,
     "price": 5600,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Crunchy cookies loaded with chocolate chips for a richer tea-time treat. Store in an airtight container after opening.",
     "tags": [
@@ -1143,7 +1143,7 @@
     "unit_label": "250 g",
     "mrp": 40000,
     "price": 38000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Bakery-style cookies with chunks of chocolate, good for gifting or snacking. Keep in an airtight box to retain texture.",
     "tags": [
@@ -1169,7 +1169,7 @@
     "unit_label": "400 g",
     "mrp": 25000,
     "price": 23000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "A box of assorted biscuits and cookies, suitable for festive gifting or guests. Store in a cool, dry place.",
     "tags": [
@@ -1195,7 +1195,7 @@
     "unit_label": "400 g",
     "mrp": 20000,
     "price": 18500,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Assorted family pack of biscuits for sharing at home or gifting during festivals. Reseal after opening.",
     "tags": [
@@ -1221,7 +1221,7 @@
     "unit_label": "500 g",
     "mrp": 45000,
     "price": 42000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "Gift tin of assorted cookies for festivals, celebrations and corporate gifting. Keep the lid closed to retain freshness.",
     "tags": [
@@ -1247,7 +1247,7 @@
     "unit_label": "500 g",
     "mrp": 90000,
     "price": 86000,
-    "tax_rate": 18,
+    "tax_rate": 5,
     "is_veg": true,
     "description": "A gift box of assorted bakery cookies for festive or special occasions. Store in a cool, dry place and consume within the date on the box.",
     "tags": [

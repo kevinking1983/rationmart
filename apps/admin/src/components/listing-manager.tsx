@@ -15,7 +15,8 @@ import { KIND_LABEL, admin, browse, defaultLists, describeWorkError, partner, qk
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { isAdmin, useAuth } from "@/stores/auth";
 
-const GST_RATES = [0, 5, 12, 18, 28];
+// The GST rates since 22 Sep 2025 (12% and 28% are gone; the database refuses any other rate).
+const GST_RATES = [0, 5, 18, 40];
 
 /** Stock and price as typed; price "" = RATION's price. Throws a readable error when invalid. */
 const parseListing = (qty: string, price: string, mrp: number): { quantity: number; price: number | null } => {

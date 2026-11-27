@@ -15,11 +15,14 @@ import { indiaDay } from "@ration/shared";
 
 type ProductRow = ConsoleProduct;
 const PRODUCTS_KEY = [...qk.products, "full"] as const;
+/** The GST rates since 22 Sep 2025 (12% and 28% are gone; the database refuses any other rate). */
+const GST_RATES = [0, 5, 18, 40];
 
 /** Errors from the product form: the database's checks in plain words. */
 const productError = (e: unknown): string => {
   const m = describeError(e);
   if (/products_hsn_code_check/.test(m)) return "The HSN code is 4 to 8 digits.";
+  if (/products_tax_rate_gst/.test(m)) return "GST is 0, 5, 18 or 40 %.";
   if (/products_weight_g|weight_g/.test(m)) return "The weight is in whole grams, more than 0.";
   if (/products_slug_key/.test(m)) return "Another product already uses this slug. Change the slug.";
   if (/brands_name_key|brands_slug_key/.test(m)) return "That brand already exists. Pick it from the list.";
@@ -136,7 +139,13 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
       <Field label="Weight in grams (packed, for the rider's bag)" value={weight} onChange={(e) => setWeight(e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={6} placeholder="e.g. 520" />
       <Field label="MRP (₹)" value={mrp} onChange={(e) => setMrp(e.target.value)} inputMode="decimal" />
       <div><Field label="Selling price (₹)" value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" />{mark("price")}</div>
-      <div><Field label="GST rate (%)" value={String(f.tax_rate ?? 0)} onChange={(e) => set("tax_rate", Number(e.target.value) || 0)} inputMode="decimal" />{mark("tax_rate")}</div>
+      <div>
+        <Select label="GST rate" value={String(Number(f.tax_rate ?? 0))} onChange={(e) => set("tax_rate", Number(e.target.value))}>
+          {GST_RATES.includes(Number(f.tax_rate ?? 0)) ? null : <option value={String(Number(f.tax_rate))}>{Number(f.tax_rate)}% (no longer a GST rate)</option>}
+          {GST_RATES.map((r) => <option key={r} value={r}>{r}%</option>)}
+        </Select>
+        {mark("tax_rate")}
+      </div>
       <Field label="Tags (comma separated)" value={tags} onChange={(e) => setTags(e.target.value)} />
       <label className="block space-y-1 text-sm md:col-span-2"><span className="font-medium">Description</span><textarea value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} rows={3} className="w-full rounded-lg border border-border bg-surface p-2 text-sm" /></label>
       <div className="flex flex-wrap items-center gap-4 md:col-span-2">
