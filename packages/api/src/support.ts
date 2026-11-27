@@ -280,7 +280,8 @@ export const createSupportApi = (client: Client) => ({
       p_body: input.body,
       p_items: (input.items ?? []) as unknown as Json,
       p_attachments: attachments,
-      p_refund_preference: input.refund_preference ?? "wallet",
+      // No answer (the wallet is Off, or the customer was not asked): back to how they paid (0114).
+      p_refund_preference: input.refund_preference,
     });
     if (error) throw error;
     return data as string;
@@ -428,7 +429,7 @@ export const createSupportDeskApi = (client: Client) => ({
       p_category: input.category,
       p_body: input.body,
       p_source: input.source,
-      p_refund_preference: input.refund_preference ?? "wallet",
+      p_refund_preference: input.refund_preference,
     });
     if (error) throw error;
     return data as string;
@@ -672,7 +673,8 @@ export const describeSupportError = (e: unknown): string => {
     APPROVAL_PENDING: "An approval is still pending on this ticket.",
     REFUND_EXCEEDS_ORDER: "That would refund more than the order total.",
     ITEM_ALREADY_REFUNDED: "Some of these items have already been refunded.",
-    ORIGINAL_NOT_AVAILABLE: "This order was not paid online. Refund to the wallet, or by manual transfer with a reference.",
+    ORIGINAL_NOT_AVAILABLE: "This order was not paid online. Refund by manual transfer (bank or UPI) with a reference, or to the wallet while it is on.",
+    WALLET_OFF: "The wallet is switched off: refunds go back to how the customer paid (a cash order by bank or UPI transfer), goodwill as a coupon.",
     REFERENCE_REQUIRED: "Enter the bank or UPI transfer reference.",
     SELF_APPROVAL: "Someone else must approve what you asked for.",
     INVALID_TRANSITION: "That is not possible in the ticket's current state.",

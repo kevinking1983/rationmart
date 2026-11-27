@@ -37,6 +37,7 @@ import { ordersApi } from "@/lib/api/orders";
 import { preferencesApi } from "@/lib/api/preferences";
 import { supportApi } from "@/lib/api/support";
 import { uspApi } from "@/lib/api/usp";
+import { walletApi } from "@/lib/api/wallet";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
@@ -114,6 +115,8 @@ export default function AssistantScreen() {
     products: (ids) => catalogApi.byIds(storeId, ids),
     walletBalance: async () => (userId ? (await profileApi.get(userId))?.wallet_balance ?? 0 : 0),
     walletTransactions: profileApi.walletTransactions,
+    // The Wallet switch (0114): while Off the assistant never mentions the wallet.
+    walletOn: walletApi.isOn,
     tickets: supportApi.mine,
     coupons: () => couponsApi.list(storeId || null),
     addresses: addressesApi.list,
@@ -148,7 +151,8 @@ export default function AssistantScreen() {
     setLanguage: (code) => setLang(code),
     rateOrder: (orderId, rating) => ordersApi.rate(orderId, rating),
     sendTicket: async (input) => {
-      const id = await supportApi.create(userId, { ...input, refund_preference: "wallet" });
+      // No answer from the assistant: the refund goes back to how the customer paid, and support asks (0114).
+      const id = await supportApi.create(userId, input);
       void qc.invalidateQueries({ queryKey: queryKeys.supportTickets(userId) });
       return id;
     },

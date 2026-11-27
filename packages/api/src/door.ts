@@ -338,6 +338,8 @@ export const describeDoorError = (e: unknown, radius = 200): string => {
       return "Cash on delivery is off until your dues are paid. Pay them in Account > Dues, or pay online.";
     case "INSUFFICIENT_WALLET":
       return "Your RATION wallet does not have enough balance.";
+    case "WALLET_OFF":
+      return "The wallet is not available right now. Please pay online or at a store.";
     case "DUES_SETTLED":
       return "These dues are already settled.";
     case "PAYMENT_UNAVAILABLE":

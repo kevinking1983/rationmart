@@ -10,6 +10,7 @@ import { Button, Card, Checkbox, Field, Spinner, fmtDate, rupees, toPaise } from
 import { controls, describeControlError, supportApi } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { SettingChanges } from "./setting-changes";
+import { WalletSwitchCard } from "./wallet-switch";
 
 // Console controls (0087). Fixed settings the team sets here (not AI) and the Console's alerts.
 
@@ -105,7 +106,7 @@ function PaymentOptionsCard() {
             <Checkbox label="Netbanking" checked={v.netbanking_on} disabled={save.isPending || !v.online_on} onChange={(e) => save.mutate({ netbanking_on: e.target.checked })} />
           </div>
           <Checkbox label="Cash on delivery" checked={v.cod_on} disabled={save.isPending} onChange={(e) => save.mutate({ cod_on: e.target.checked })} />
-          <p className="text-xs text-muted">The RATION wallet is always offered. <Link href="/reports/payments" className="font-semibold text-primary">Payment figures</Link></p>
+          <p className="text-xs text-muted">The RATION wallet is offered while Settings &gt; Wallet is On. <Link href="/reports/payments" className="font-semibold text-primary">Payment figures</Link></p>
         </div>
       )}
       {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
@@ -184,7 +185,7 @@ function WalletCreditCard() {
   const save = useMutation({ mutationFn: () => controls.wallet.settings(toPaise(max), toPaise(confirm)), onSuccess: setSaved });
   return (
     <Card title="Wallet credit by admins">
-      <p className="mb-3 text-xs text-muted">Credit given by an admin on <Link href="/people/wallet" className="font-semibold text-primary">Wallet credit</Link> (goodwill, a correction): it always needs a reason and is recorded under the admin. Starting values: at most ₹2,000 at a time, a second yes above ₹500.</p>
+      <p className="mb-3 text-xs text-muted">Credit given by an admin on <Link href="/people/wallet" className="font-semibold text-primary">Wallet credit</Link> (goodwill, a correction): it always needs a reason and is recorded under the admin. None while Settings &gt; Wallet is Off. Starting values: at most ₹2,000 at a time, a second yes above ₹500.</p>
       <div className="space-y-2">
         <NumberRow label="At most, in one credit" value={max} onChange={setMax} unit="₹" />
         <NumberRow label="Ask to confirm above" value={confirm} onChange={setConfirm} unit="₹" />
@@ -234,6 +235,8 @@ export function ConsoleControlsCards() {
       <PaymentOptionsCard />
       <StockLevelSettingsCard />
       <LoginCodesCard />
+      {/* Settings > Wallet (0114, wallet build): On / Off for customers, logged. */}
+      <WalletSwitchCard />
       <WalletCreditCard />
       <MissingItemsCard />
     </>

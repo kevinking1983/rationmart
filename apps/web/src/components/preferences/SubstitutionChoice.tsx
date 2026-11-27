@@ -1,9 +1,10 @@
 "use client";
 
-import { DEFAULT_PREFERENCES, REFUND_TO_LABEL, SUBSTITUTION_LABEL, type CustomerPreferences, type SubstitutionMode } from "@ration/api";
+import { DEFAULT_PREFERENCES, SUBSTITUTION_LABEL, type CustomerPreferences, type SubstitutionMode } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { preferencesApi, queryKeys } from "@/lib/api";
+import { useWalletOn } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 
 /** What to do if an item runs out: saved for every order (changeable any time). */
@@ -12,6 +13,7 @@ export function SubstitutionChoice({ title = "If an item runs out" }: { title?: 
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const prefs = useQuery({ queryKey: queryKeys.preferences(userId), queryFn: preferencesApi.get, enabled: !!userId });
   const current = prefs.data ?? DEFAULT_PREFERENCES;
+  const walletOn = useWalletOn();
   const save = useMutation({
     mutationFn: (next: CustomerPreferences) => preferencesApi.save(next),
     onMutate: (next) => qc.setQueryData(queryKeys.preferences(userId), next),
@@ -33,15 +35,9 @@ export function SubstitutionChoice({ title = "If an item runs out" }: { title?: 
           </label>
         ))}
       </div>
-      <p className="mt-3 text-sm font-semibold">Money back on paid orders (missing items, cancellations)</p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {(["original", "wallet"] as const).map((r) => (
-          <label key={r} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm ${(current.refund_to ?? "original") === r ? "border-primary bg-primary-tint" : "border-border"}`}>
-            <input type="radio" name="refund_to" className="accent-primary" checked={(current.refund_to ?? "original") === r} onChange={() => save.mutate({ ...current, refund_to: r })} />
-            {REFUND_TO_LABEL[r]}
-          </label>
-        ))}
-      </div>
+      {/* Money back goes back to how the customer paid; "use my wallet by default" is in the wallet's
+          settings (Account), shown only while the Wallet switch is On (0114). */}
+      <p className="mt-3 text-xs text-muted">Money back for missing items and cancellations goes back to how you paid{walletOn ? ", or to your RATION wallet if you chose that in your wallet settings" : ""}.</p>
       {save.isError ? <p className="mt-1 text-xs text-danger">Could not save your choice.</p> : null}
     </fieldset>
   );

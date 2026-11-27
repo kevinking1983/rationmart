@@ -66,3 +66,5 @@ export * from "./riderApp";
 export * from "./controls";
 /** "Get the app" on the website (0095): the setting, what visitors read, downloads counted, the visitor's device. */
 export * from "./appDownload";
+/** The Wallet switch (0114): Settings > Wallet, what customers see while it is Off, where refunds go. */
+export * from "./wallet";

@@ -1,0 +1,77 @@
+"use client";
+
+import { WALLET_SWITCH_STALE_MS, createWalletApi, describeWalletError, type WalletSettings } from "@ration/api";
+import { formatInr } from "@ration/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { describeError } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
+import { isAdmin, useAuth } from "@/stores/auth";
+
+import { SettingChanges } from "./setting-changes";
+import { Button, Card, Spinner, fmtDate } from "./ui";
+
+// The Wallet switch (0114, decided 26 Nov 2026): a fixed setting the team controls (not AI). Built once
+// here, so Console 2 has it too.
+
+export const walletApi = createWalletApi(supabase);
+const settingsKey = ["wallet-settings"] as const;
+const switchKey = ["wallet-switch"] as const;
+
+/** Whether the wallet is On, for the Console's forms (support refunds, wallet credit): Off hides the wallet choices. */
+export const useWalletOn = (): { on: boolean; loading: boolean } => {
+  const q = useQuery({ queryKey: switchKey, queryFn: walletApi.isOn, staleTime: WALLET_SWITCH_STALE_MS });
+  return { on: q.data === true, loading: q.isLoading };
+};
+
+/** Settings > Wallet: On or Off; every change logged under the admin. */
+export function WalletSwitchCard() {
+  const admin = isAdmin(useAuth((s) => s.profile));
+  const s = useQuery({ queryKey: settingsKey, queryFn: walletApi.settings, enabled: admin });
+  if (!admin) return null;
+  return (
+    <Card title="Wallet">
+      <p className="mb-3 text-xs text-muted">
+        Off (the start): customers see nothing of the RATION wallet on the website or either app: no balance, no &ldquo;Use wallet&rdquo; at
+        checkout, no wallet choice on refunds or help requests, no wallet settings and no wallet lines. Every refund goes back to how the customer paid
+        (an order paid in cash by the manual bank or UPI transfer with a reference), and staff cannot give wallet credit: goodwill goes as a coupon.
+        On: all of it comes back, refunds go to the wallet only when the customer chose &ldquo;use my wallet by default&rdquo; or answers so on a help
+        request, and the wallet screens say it is store credit (no cash-out, no transfer). Keep it Off until the payment gateway has approved the
+        account and agreed to the wallet. Changes reach customers within a minute.
+      </p>
+      {s.isLoading ? <Spinner /> : s.data ? <WalletSwitchForm v={s.data} /> : <p className="text-sm text-danger">{describeError(s.error)}</p>}
+      <SettingChanges setting="wallet" />
+    </Card>
+  );
+}
+
+function WalletSwitchForm({ v }: { v: WalletSettings }) {
+  const qc = useQueryClient();
+  const save = useMutation({
+    mutationFn: (on: boolean) => walletApi.update(on),
+    onSuccess: (next) => {
+      qc.setQueryData(settingsKey, next);
+      void qc.invalidateQueries({ queryKey: switchKey });
+      void qc.invalidateQueries({ queryKey: ["setting-changes"] });
+    },
+  });
+  const flip = () => {
+    const next = !v.is_on;
+    if (!window.confirm(next ? "Switch the wallet On for every customer?" : "Switch the wallet Off? Customers stop seeing it at once and every refund goes back to how they paid.")) return;
+    save.mutate(next);
+  };
+  return (
+    <div className="space-y-2 text-sm">
+      <p>
+        The wallet is <b>{v.is_on ? "On" : "Off"}</b>
+        {v.updated_by_name ? <span className="text-xs text-muted"> · last changed by {v.updated_by_name}, {fmtDate(v.updated_at)}</span> : null}
+      </p>
+      <p className="text-xs text-muted">
+        {v.customers_with_balance} customer{v.customers_with_balance === 1 ? "" : "s"} hold {formatInr(v.balances)} in the wallet;
+        {" "}{v.wallet_by_default} chose &ldquo;use my wallet by default&rdquo;{v.is_on ? "" : " (kept, used only while On)"}.
+      </p>
+      <Button variant={v.is_on ? "secondary" : "primary"} loading={save.isPending} onClick={flip}>{v.is_on ? "Switch Off" : "Switch On"}</Button>
+      {save.error ? <p className="text-sm text-danger">{describeWalletError(save.error) ?? describeError(save.error)}</p> : null}
+    </div>
+  );
+}

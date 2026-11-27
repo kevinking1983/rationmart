@@ -3,8 +3,11 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Screen, Typography } from "@/components/ui";
 import { spacing } from "@/constants/theme";
 import { useCompany } from "@/lib/api/company";
+import { useWalletOn } from "@/lib/api/wallet";
+import { WALLET_STORE_CREDIT } from "@ration/api";
 
-const pages = (legalName: string): Record<string, { title: string; body: string[] }> => ({
+// wallet: a page's wallet part, shown only while Console > Settings > Wallet is On (0114).
+const pages = (legalName: string): Record<string, { title: string; body: string[]; wallet?: string[] }> => ({
   terms: {
     title: "Terms of service",
     body: [
@@ -31,9 +34,12 @@ const pages = (legalName: string): Record<string, { title: string; body: string[
     title: "Refund and cancellation policy",
     body: [
       "Once an order is placed it cannot be cancelled. If something is wrong with it (missing, damaged, wrong or late items), tell us from the order page or Help and our support team will put it right. An order whose online payment did not go through is not placed, and nothing is charged.",
-      "Missing, damaged or incorrect items reported within 24 hours of delivery are refunded to your RATION wallet immediately.",
-      "Refunds to the original payment method take 5 to 7 working days depending on your bank. Cash on delivery orders are refunded to the wallet.",
+      "Missing, damaged or incorrect items reported within 24 hours of delivery are refunded after a check.",
+      "Every refund goes back to how you paid: the UPI, card or bank account, in 5 to 7 working days depending on your bank. An order paid in cash on delivery is refunded by bank or UPI transfer; support asks you for the details.",
       "Perishable items are not eligible for return once accepted at the door unless they are damaged or expired.",
+    ],
+    wallet: [
+      `RATION wallet: a refund goes to your wallet only when you choose it: "Use my wallet by default" in Wallet and refunds (for automatic refunds such as an item missing at packing, a cancelled order or a failed delivery), or your answer when you ask for help. Money in the wallet is there at once. ${WALLET_STORE_CREDIT}`,
     ],
   },
 });
@@ -42,11 +48,12 @@ export default function LegalScreen() {
   const { page } = useLocalSearchParams<{ page?: string }>();
   const all = pages(useCompany().legalName);
   const content = all[page ?? "terms"] ?? all.terms;
+  const walletOn = useWalletOn();
   return (
     <Screen scroll edges={["bottom"]}>
       <Stack.Screen options={{ title: content.title }} />
       <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.md }}>Last updated 16 October 2026.</Typography>
-      {content.body.map((p, i) => (
+      {[...content.body, ...(walletOn ? content.wallet ?? [] : [])].map((p, i) => (
         <Typography key={i} style={{ marginBottom: spacing.md }}>{p}</Typography>
       ))}
     </Screen>

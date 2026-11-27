@@ -413,6 +413,8 @@ export const describeOrderError = (e: unknown): string => {
         return "Cash on delivery is not available right now. Please pay online.";
       case "INSUFFICIENT_WALLET":
         return "Your RATION wallet does not have enough balance.";
+      case "WALLET_OFF":
+        return "The wallet is not available right now. Please choose another way to pay.";
       case "PAYMENT_PENDING":
         return "Your payment is still being confirmed. Do not pay again: check the order in a few minutes.";
       case "PHONE_REQUIRED":

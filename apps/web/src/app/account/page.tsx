@@ -1,17 +1,19 @@
 "use client";
 
 import { LOCAL_ITEM_NAMES_SHOWN, PhoneError } from "@ration/api";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
 import { SavedAddresses } from "@/components/location/SavedAddresses";
-import { Button, Card, Spinner, TextField, formatDate } from "@/components/ui";
-import { launchApi, profileApi, queryKeys } from "@/lib/api";
+import { Button, Card, Spinner, TextField } from "@/components/ui";
+import { WalletCard } from "@/components/wallet/WalletCard";
+import { launchApi, profileApi } from "@/lib/api";
 import { useMyDues } from "@/lib/door";
 import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
+import { useWalletOn } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 import { useNameLang, type NameLang } from "@/stores/language";
 import { formatInr } from "@ration/shared";
@@ -38,7 +40,6 @@ function NameLanguage() {
   );
 }
 
-const KIND: Record<string, string> = { refund: "Refund", referral: "Referral reward", cashback: "Cashback", order_debit: "Order payment", adjustment: "Adjustment", penalty: "Penalty: failed delivery", dues: "Dues paid" };
 
 function ProfileForm({ userId, initialName, initialEmail, onSaved }: { userId: string; initialName: string; initialEmail: string; onSaved: () => void }) {
   const [name, setName] = useState(initialName);
@@ -128,7 +129,7 @@ export default function AccountPage() {
     if (status === "signed_out") router.replace("/login?next=/account");
   }, [status, router]);
 
-  const wallet = useQuery({ queryKey: queryKeys.wallet(userId), queryFn: profileApi.walletTransactions, enabled: !!userId });
+  const walletOn = useWalletOn();
   const dues = useMyDues();
   const apply = useMutation({
     mutationFn: () => profileApi.applyReferral(referral),
@@ -144,14 +145,15 @@ export default function AccountPage() {
         <p className="-mt-4 text-muted">{profile.phone ? formatIndianMobile(profile.phone) : ""}</p>
         {profile.phone ? null : <AddPhone onAdded={() => { void refreshProfile(); setMsg("Your phone number is added."); }} />}
         <ProfileForm key={`${profile.id}:${profile.full_name ?? ""}:${profile.email ?? ""}`} userId={userId} initialName={profile.full_name ?? ""} initialEmail={profile.email ?? ""} onSaved={() => { void refreshProfile(); setMsg("Saved."); }} />
-        <Card>
+        {/* The reward is wallet money: offered only while the Wallet switch is On (0114). */}
+        {walletOn ? <Card>
           <h2 className="font-semibold">Refer friends, earn rewards</h2>
           <p className="mt-1 text-sm text-muted">Share your code <b className="text-ink">{profile.referral_code}</b>. They get ₹50 off their first order and you get ₹50 after it is delivered.</p>
           <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); apply.mutate(); }}>
             <div className="flex-1"><TextField name="referral" placeholder="Have a code? Enter it" value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} /></div>
             <Button type="submit" variant="secondary" loading={apply.isPending}>Apply</Button>
           </form>
-        </Card>
+        </Card> : null}
         <SavedAddresses userId={userId} />
         {LOCAL_ITEM_NAMES_SHOWN ? <NameLanguage /> : null}
         {msg ? <p className="text-sm text-primary">{msg}</p> : null}
@@ -174,23 +176,8 @@ export default function AccountPage() {
             <Link href="/account/dues" className="mt-2 inline-block text-sm font-semibold text-primary">{dues.data.open_total > 0 ? "Pay dues" : "See dues"}</Link>
           </Card>
         ) : null}
-        <Card className="bg-primary-dark text-ivory">
-          <p className="text-xs uppercase tracking-wide text-accent">RATION wallet</p>
-          <p className="text-3xl font-bold">{formatInr(profile.wallet_balance)}</p>
-          <p className="text-sm text-ivory/80">Refunds and rewards land here instantly. Use it at checkout.</p>
-        </Card>
-        <Card>
-          <h2 className="font-semibold">Wallet activity</h2>
-          <ul className="mt-2 divide-y divide-divider">
-            {(wallet.data ?? []).map((t) => (
-              <li key={t.id} className="flex items-center justify-between py-2 text-sm">
-                <span><span className="block font-medium">{KIND[t.kind] ?? t.kind}</span><span className="text-xs text-muted">{t.note ?? ""} · {formatDate(t.created_at)}</span></span>
-                <span className={`font-bold ${t.amount >= 0 ? "text-success" : ""}`}>{t.amount >= 0 ? "+" : "-"}{formatInr(Math.abs(t.amount))}</span>
-              </li>
-            ))}
-            {wallet.data?.length === 0 ? <li className="py-4 text-center text-sm text-muted">No wallet activity yet.</li> : null}
-          </ul>
-        </Card>
+        {/* The wallet: balance, its settings and activity, only while the Wallet switch is On (0114). */}
+        <WalletCard />
       </div>
     </div>
   );

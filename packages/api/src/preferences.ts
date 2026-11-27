@@ -12,13 +12,15 @@ export interface CustomerPreferences {
   personal_suggestions?: boolean;
   /** Money back for items not delivered (short picks, cheaper replacements) on prepaid orders. */
   refund_to?: "original" | "wallet";
+  /** When the customer last chose where refunds go (0114; set by the database, never saved from here). */
+  refund_to_set_at?: string | null;
 }
 
 export const DEFAULT_PREFERENCES: CustomerPreferences = { substitution_mode: "call_me", max_price_increase_pct: 10, same_brand_only: false, personal_suggestions: true, refund_to: "original" };
 
 export const REFUND_TO_LABEL: Record<"original" | "wallet", string> = {
   original: "Back to how I paid",
-  wallet: "To my RATION wallet (instant)",
+  wallet: "Use my wallet by default (instant)",
 };
 
 export const SUBSTITUTION_LABEL: Record<SubstitutionMode, string> = {
@@ -115,12 +117,16 @@ export const createPreferencesApi = (client: Client) => ({
       same_brand_only: row.same_brand_only,
       personal_suggestions: row.personal_suggestions,
       refund_to: row.refund_to ?? "original",
+      refund_to_set_at: row.refund_to_set_at ?? null,
     };
   },
   save: async (prefs: CustomerPreferences): Promise<void> => {
     const uid = await sessionUserId(client);
     if (!uid) throw new Error("Log in first");
-    await ok(client.from("customer_preferences").upsert({ user_id: uid, ...prefs } as never));
+    // The time of the refund choice is the database's (0114 trigger); never sent.
+    const { refund_to_set_at: _at, ...rest } = prefs;
+    void _at;
+    await ok(client.from("customer_preferences").upsert({ user_id: uid, ...rest } as never));
   },
   neverSubstitute: async (productId: string): Promise<boolean> => {
     const uid = await sessionUserId(client);

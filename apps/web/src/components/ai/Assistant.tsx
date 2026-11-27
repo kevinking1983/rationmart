@@ -29,6 +29,7 @@ import { AssistantCard } from "@/components/ai/AssistantCard";
 import { Button, Card } from "@/components/ui";
 import { addressesApi, aiApi, catalogApi, couponsApi, ordersApi, preferencesApi, profileApi, queryKeys, supportApi, uspApi } from "@/lib/api";
 import { canListen, hasVoiceFor, listen, speak, stopSpeaking } from "@/lib/speech";
+import { walletApi } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 import { MAX_PER_LINE, selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
@@ -106,6 +107,8 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     products: (ids) => catalogApi.byIds(storeId, ids),
     walletBalance: async () => (userId ? (await profileApi.get(userId))?.wallet_balance ?? 0 : 0),
     walletTransactions: profileApi.walletTransactions,
+    // The Wallet switch (0114): while Off the assistant never mentions the wallet.
+    walletOn: walletApi.isOn,
     tickets: supportApi.mine,
     coupons: () => couponsApi.list(storeId || null),
     addresses: addressesApi.list,
@@ -141,7 +144,8 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     setLanguage: (code) => setVoiceLang(code),
     rateOrder: (orderId, rating) => ordersApi.rate(orderId, rating),
     sendTicket: async (input) => {
-      const id = await supportApi.create(userId, { ...input, refund_preference: "wallet" });
+      // No answer from the assistant: the refund goes back to how the customer paid, and support asks (0114).
+      const id = await supportApi.create(userId, input);
       void qc.invalidateQueries({ queryKey: queryKeys.myTickets(userId) });
       return id;
     },

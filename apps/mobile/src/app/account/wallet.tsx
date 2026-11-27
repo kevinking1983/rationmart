@@ -1,9 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { DEFAULT_PREFERENCES, WALLET_OFF_CUSTOMER, WALLET_STORE_CREDIT, describeWalletError, type CustomerPreferences } from "@ration/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack } from "expo-router";
-import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Switch, View } from "react-native";
 
+import { OptionCard } from "@/components/checkout/OptionCard";
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
+import { preferencesApi } from "@/lib/api/preferences";
+import { useWalletOn } from "@/lib/api/wallet";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
@@ -25,11 +29,16 @@ const KIND_LABEL: Record<string, string> = {
   adjustment: "Adjustment",
   penalty: "Penalty: failed delivery",
   dues: "Dues paid",
+  admin_credit: "Credit from RATION",
 };
+
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 export default function WalletScreen() {
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const balance = useAuth((s) => s.profile?.wallet_balance ?? 0);
+  // The Wallet switch (0114): while Off the wallet is not shown at all.
+  const walletOn = useWalletOn();
   const tx = useQuery({
     queryKey: queryKeys.wallet(userId),
     queryFn: async (): Promise<WalletTx[]> => {
@@ -37,8 +46,17 @@ export default function WalletScreen() {
       if (error) throw error;
       return data ?? [];
     },
-    enabled: !!userId,
+    enabled: !!userId && walletOn,
   });
+
+  if (!walletOn) {
+    return (
+      <Screen edges={["bottom"]}>
+        <Stack.Screen options={{ title: "Refunds" }} />
+        <Typography tone="muted" center style={{ marginTop: spacing.xl }}>Refunds go back to how you paid: your UPI, card or bank. For an order paid in cash, support sends the refund by bank or UPI transfer.</Typography>
+      </Screen>
+    );
+  }
 
   return (
     <Screen padded={false} edges={["bottom"]}>
@@ -47,7 +65,9 @@ export default function WalletScreen() {
         <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>AVAILABLE BALANCE</Typography>
         <Typography variant="display" tone="onDark">{formatInr(balance)}</Typography>
         <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Use it at checkout by choosing RATION wallet.</Typography>
+        <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>{WALLET_STORE_CREDIT}</Typography>
       </View>
+      <RefundDefault />
       {tx.isLoading ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />
       ) : tx.isError ? (
@@ -76,7 +96,37 @@ export default function WalletScreen() {
   );
 }
 
+/** Wallet settings: automatic refunds (missing items, cancellations, failed deliveries) to the wallet only when the customer turns it on; the time is kept. */
+function RefundDefault() {
+  const qc = useQueryClient();
+  const userId = useAuth((s) => s.session?.user.id ?? "");
+  const prefs = useQuery({ queryKey: queryKeys.preferences(userId), queryFn: preferencesApi.get, enabled: !!userId });
+  const current = prefs.data ?? DEFAULT_PREFERENCES;
+  const save = useMutation({
+    mutationFn: (next: CustomerPreferences) => preferencesApi.save(next),
+    onSettled: () => void qc.invalidateQueries({ queryKey: queryKeys.preferences(userId) }),
+  });
+  const on = (current.refund_to ?? "original") === "wallet";
+  const set = (v: boolean) => save.mutate({ ...current, refund_to: v ? "wallet" : "original" });
+  return (
+    <View style={styles.settings}>
+      <OptionCard
+        icon="wallet-outline"
+        title="Use my wallet by default"
+        subtitle={on ? "Automatic refunds (missing items, cancellations, failed deliveries) come here at once" : "Off: automatic refunds go back to how you paid"}
+        selected={on}
+        disabled={!prefs.data || save.isPending}
+        onPress={() => set(!on)}
+        right={<Switch value={on} onValueChange={set} disabled={!prefs.data || save.isPending} accessibilityLabel="Use my wallet by default" trackColor={{ true: colors.primary }} />}
+      />
+      <Typography variant="caption" tone="muted">For a help request you are always asked.{current.refund_to_set_at ? ` Chosen on ${day(current.refund_to_set_at)}.` : ""}</Typography>
+      {save.isError ? <Typography variant="caption" tone="danger">{describeWalletError(save.error) ? WALLET_OFF_CUSTOMER : "Could not save your choice. Check your connection."}</Typography> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  settings: { marginHorizontal: spacing.lg, marginBottom: spacing.md, gap: spacing.xs },
   balance: { margin: spacing.lg, padding: spacing.xl, borderRadius: radius.lg, backgroundColor: colors.primaryDark, gap: spacing.xs },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },

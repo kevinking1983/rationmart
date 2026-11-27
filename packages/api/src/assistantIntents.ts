@@ -72,6 +72,8 @@ export interface AssistData {
   /** Fresh price and stock at the location. */
   products: (ids: string[]) => Promise<Product[]>;
   walletBalance: () => Promise<number>;
+  /** The Wallet switch (0114): while Off the assistant never mentions the wallet. Not given: On. */
+  walletOn?: () => Promise<boolean>;
   walletTransactions: () => Promise<WalletTx[]>;
   tickets: () => Promise<Ticket[]>;
   coupons: () => Promise<Coupon[]>;
@@ -487,16 +489,18 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
 
     // ---------------------------------------------------------------- money
     case "wallet_balance":
+      if (!(await walletIsOn(data))) return card(info(intent, [a.walletOff], [{ label: "Help", to: { page: "help" } }], rec));
       return card(info(intent, [a.wallet(rupees(await data.walletBalance()))], [{ label: "Wallet", to: { page: "wallet" } }], rec));
 
     case "refund_status": {
-      const [tickets, txs] = await Promise.all([data.tickets().catch(() => [] as Ticket[]), data.walletTransactions().catch(() => [] as WalletTx[])]);
+      const walletOn = await walletIsOn(data);
+      const [tickets, txs] = await Promise.all([data.tickets().catch(() => [] as Ticket[]), walletOn ? data.walletTransactions().catch(() => [] as WalletTx[]) : Promise.resolve([] as WalletTx[])]);
       const status = (t: Ticket) => (t.status === "waiting_approval" ? a.ticketStatus.waiting : t.status === "waiting_customer" ? a.ticketStatus.replied : t.status === "resolved" || t.status === "closed" ? a.ticketStatus.resolved : a.ticketStatus.open);
       const open = tickets.filter((t) => t.status !== "closed").slice(0, 3);
       const refunds = txs.filter((t) => t.kind === "refund" && t.amount > 0).slice(0, 3);
       if (!open.length && !refunds.length) return card(info(intent, [a.noRefunds], [{ label: "Help", to: { page: "help" } }], rec));
       const rows = [a.refundsIntro, ...refunds.map((t) => a.refundToWallet(rupees(t.amount), day(t.created_at))), ...open.map((t) => a.request(t.ticket_number, status(t)))];
-      return card(info(intent, rows, [...open.map((t) => ({ label: t.ticket_number, to: { page: "ticket", id: t.id } as AssistRoute })), { label: "Wallet", to: { page: "wallet" } }], rec));
+      return card(info(intent, rows, [...open.map((t) => ({ label: t.ticket_number, to: { page: "ticket", id: t.id } as AssistRoute })), ...(walletOn ? [{ label: "Wallet", to: { page: "wallet" } as AssistRoute }] : [])], rec));
     }
 
     case "offers": {
@@ -580,7 +584,8 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
     case "help": {
       const topic: HelpTopic = s?.help_topic ?? "assistant";
       const links: AssistLink[] = topic === "returns" ? [{ label: "Refund policy", to: { page: "refunds" } }, { label: "Help", to: { page: "help" } }] : [{ label: "Help", to: { page: "help" } }];
-      return card(info(intent, [a.help[topic], ...(topic === "assistant" ? [a.canDo] : [])], links, rec));
+      const text = topic === "how_to_pay" && !(await walletIsOn(data)) ? a.howToPayNoWallet : a.help[topic];
+      return card(info(intent, [text, ...(topic === "assistant" ? [a.canDo] : [])], links, rec));
     }
 
     case "change_language": {
@@ -603,8 +608,10 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
       }
       const payWord = (p: PayChoice | null) => (p === "cod" ? a.pay.cod : p === "ration_wallet" ? a.pay.wallet : a.pay.online);
       const change = (p: PayChoice | null): AssistChange => ({ type: "checkout", pay: p, address });
-      const choices: PayChoice[] = data.section === "b2b" ? ["online", "cod"] : ["online", "cod", "ration_wallet"];
-      return card({ kind: "confirm", intent, recommendationId: rec, rows: [a.checkoutAsk(payWord(pay))], links: [], change: change(pay), choices: choices.map((p) => ({ label: payWord(p), change: change(p) })), edited: false });
+      const walletOn = data.section !== "b2b" && (await walletIsOn(data));
+      const choices: PayChoice[] = walletOn ? ["online", "cod", "ration_wallet"] : ["online", "cod"];
+      const asked = pay === "ration_wallet" && !walletOn ? null : pay;
+      return card({ kind: "confirm", intent, recommendationId: rec, rows: [a.checkoutAsk(payWord(asked))], links: [], change: change(asked), choices: choices.map((p) => ({ label: payWord(p), change: change(p) })), edited: false });
     }
 
     // ---------------------------------------------------------------- B2B
@@ -619,6 +626,9 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
       return card(info(intent, [a.unknown, a.canDo], [{ label: "Help", to: { page: "help" } }], rec));
   }
 };
+
+/** The Wallet switch as the screen read it (0114); a screen that does not say is On, as before. */
+const walletIsOn = async (data: AssistData): Promise<boolean> => (data.walletOn ? data.walletOn().catch(() => false) : true);
 
 /** The help request's message, in the customer's language, naming the chosen items (from the order). */
 export const ticketBody = (lang: AssistantLang, draft: TicketDraft, problem: ProblemKind | null = null): string => {

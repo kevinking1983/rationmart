@@ -17,6 +17,7 @@ import { assistantLanguage, LANGUAGE_CHOICE_SHOWN, LOCAL_ITEM_NAMES_SHOWN } from
 
 import { useAiFeature } from "@/lib/api/ai";
 import { useMyDues } from "@/lib/api/door";
+import { useWalletOn } from "@/lib/api/wallet";
 import { registerForPush, usePushAllowed } from "@/lib/push";
 import { useAssistantLang } from "@/stores/voice";
 
@@ -60,6 +61,8 @@ export default function AccountScreen() {
   const profile = useAuth((s) => s.profile);
   const signedIn = useAuth((s) => s.status === "signed_in");
   const dues = useMyDues();
+  // Wallet build (0114): the wallet, its rewards and its screen show only while the Wallet switch is On.
+  const walletOn = useWalletOn();
   // Notifications off on this phone: one tap asks kindly, or offers "Open settings" when Android blocked them.
   const userId = useAuth((s) => s.session?.user.id);
   const [pushAllowed, recheckPush] = usePushAllowed();
@@ -112,7 +115,7 @@ export default function AccountScreen() {
             card
             icon="person-circle-outline"
             title="Your RATION account"
-            body="Log in with your phone number to order, follow your deliveries, use your wallet and get help. Your cart comes with you."
+            body={`Log in with your phone number to order, follow your deliveries${walletOn ? ", use your wallet" : ""} and get help. Your cart comes with you.`}
           />
           <View style={styles.group}>
             {LOCAL_ITEM_NAMES_SHOWN ? <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} /> : null}
@@ -145,18 +148,19 @@ export default function AccountScreen() {
           <Ionicons name="create-outline" size={20} color={colors.textMuted} />
         </Pressable>
 
-        <View style={styles.wallet}>
+        {walletOn ? <View style={styles.wallet}>
           <View style={{ flex: 1 }}>
             <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>RATION WALLET</Typography>
             <Typography variant="title" tone="onDark">{formatInr(profile?.wallet_balance ?? 0)}</Typography>
-            <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Refunds and rewards land here instantly</Typography>
+            <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Use it at checkout. Refunds come here only when you choose it</Typography>
           </View>
           <Pressable onPress={() => router.push("/account/wallet")} style={styles.walletCta} accessibilityRole="button" accessibilityLabel="Wallet history">
             <Typography variant="label" weight="bold" style={{ color: colors.textOnAccent }}>History</Typography>
           </Pressable>
-        </View>
+        </View> : null}
 
-        <View style={styles.referral}>
+        {/* The referral reward is wallet money: offered only while the wallet is On. */}
+        {walletOn ? <View style={styles.referral}>
           <Ionicons name="gift-outline" size={24} color={colors.goldText} />
           <View style={{ flex: 1 }}>
             <Typography variant="label" weight="semibold">Refer friends, earn rewards</Typography>
@@ -168,13 +172,13 @@ export default function AccountScreen() {
           <Pressable onPress={share} disabled={!code} hitSlop={8} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Share referral code" accessibilityState={{ disabled: !code }}>
             <Ionicons name="share-social-outline" size={20} color={code ? colors.primary : colors.border} />
           </Pressable>
-        </View>
+        </View> : null}
 
         <View style={styles.group}>
           <Row icon="receipt-outline" title="Your orders" onPress={() => router.navigate("/(tabs)/orders")} />
           <Row icon="repeat-outline" title="Buy again" subtitle="Everything you ordered before, one tap to add" onPress={() => router.push("/buy-again")} />
           <Row icon="location-outline" title="Saved addresses" onPress={() => router.push("/location")} />
-          <Row icon="wallet-outline" title="Wallet and refunds" onPress={() => router.push("/account/wallet")} />
+          {walletOn ? <Row icon="wallet-outline" title="Wallet and refunds" onPress={() => router.push("/account/wallet")} /> : null}
           {dues.data?.dues.length ? (
             <Row icon="alert-circle-outline" title="Dues" subtitle={dues.data.open_total > 0 ? `${formatInr(dues.data.open_total)} due · cash on delivery is off` : "Nothing due"} onPress={() => router.push("/account/dues")} />
           ) : null}
