@@ -462,7 +462,8 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
  * nightly housekeeping, the nightly forecasts and delivery-time estimates, the weekly shelf
  * guide (made for an admin to decide on; 0079) and, every minute, the alerts for orders nobody
  * has accepted (0086) and the store jobs (cold orders waiting, shops' pauses and holidays; 0088);
- * hourly, the accounts whose deletion grace days are over (0112).
+ * hourly, the accounts whose deletion grace days are over (0112); nightly, the home rows' bought
+ * together, combos and trending (0118).
  * Scheduling again replaces the jobs of the same
  * name, so a start never doubles them.
  */
@@ -474,6 +475,7 @@ select public.schedule_shelf_guide_job();
 select public.schedule_order_wait_job();
 select public.schedule_store_ops_job();
 select public.schedule_account_deletion_job();
+select public.schedule_discover_job();
 `;
 export const scheduleJobs = (profile) => {
   try {

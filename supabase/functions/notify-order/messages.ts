@@ -56,3 +56,16 @@ export const areaOpenMessage = (kind: string, area: string | null): { title: str
     ? { title: "We deliver here now", body: `RationMart now delivers${where}, in 2 days. Open the app to start shopping.` }
     : { title: "We deliver here now", body: `RationMart now delivers${where} in minutes. Open the app to start shopping.` };
 };
+
+// discover build (0118) ---------------------------------------------------------------------------
+/** A product the customer asked for (Request a product) is now in the catalogue. */
+export const productAddedMessage = (name: string): OrderMessage => ({
+  title: `It's in: ${name.trim() || "the item you asked for"}`,
+  body: "You asked for it, and it's here now. Open RationMart to add it to your cart.",
+});
+
+/**
+ * Whether the customer gets order-status pushes: on unless they switched order updates off
+ * (Account > Notifications; notification_prefs, 0118). No row means the default, on.
+ */
+export const orderUpdatesOn = (prefs: { order_updates?: boolean | null } | null | undefined): boolean => prefs?.order_updates !== false;

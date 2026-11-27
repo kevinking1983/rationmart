@@ -94,7 +94,9 @@ export default function MemoryPage() {
           <div className="mt-1 space-y-2 text-sm">
             <p>{m.history.searches} searches, {m.history.views} product views and {m.history.cart_changes} cart changes, used only to improve what we stock and how RationMart works.</p>
             {m.history.recent_searches.length ? <p className="text-muted">Recent searches: {m.history.recent_searches.join(", ")}</p> : null}
-            <Button variant="secondary" loading={clear.isPending} onClick={() => confirm("Clear your shopping history? Searches, views and cart changes are deleted; orders are kept.") && clear.mutate()}>Clear my shopping history</Button>
+            {/* discover build (0118): "Recently viewed" on Home. */}
+            {m.history.recently_viewed ? <p className="text-muted">Recently viewed: {m.history.recently_viewed} {m.history.recently_viewed === 1 ? "product" : "products"}, shown on Home so you can find them again.</p> : null}
+            <Button variant="secondary" loading={clear.isPending} onClick={() => confirm("Clear your shopping history? Searches, views (Recently viewed too) and cart changes are deleted; orders are kept.") && clear.mutate()}>Clear my shopping history</Button>
           </div>
         ) : null}
       </Card>
