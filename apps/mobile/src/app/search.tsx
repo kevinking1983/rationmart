@@ -3,7 +3,7 @@ import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, storeIdOf, type BrowseOptions } from "@ration/api";
+import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, storeIdOf, type AiReportFeature, type BrowseOptions } from "@ration/api";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { AiResults } from "@/components/assistant/AiResults";
@@ -26,7 +26,7 @@ import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
 import { useRecentSearches } from "@/stores/recentSearches";
 
 /** An AI search or product-photo answer shown above the normal results. */
-type AiAnswer = { id: string | null; note: string; ids: string[]; searches?: string[]; used: boolean };
+type AiAnswer = { id: string | null; note: string; ids: string[]; searches?: string[]; used: boolean; feature: AiReportFeature; asked: string | null };
 /** A request in words ("breakfast things under 100") rather than an item name. */
 const looksLikeRequest = (q: string) => q.split(/\s+/).length >= 3 || /\d/.test(q);
 
@@ -75,7 +75,7 @@ export default function SearchScreen() {
   const askAi = () =>
     runAi(async () => {
       const r = await aiApi.smartSearch(storeId, debounced, lang);
-      return { id: r.recommendation_id, note: r.output.note, ids: r.output.product_ids, searches: r.output.searches, used: false };
+      return { id: r.recommendation_id, note: r.output.note, ids: r.output.product_ids, searches: r.output.searches, used: false, feature: "smart_search", asked: debounced };
     });
   const photoSearch = async () => {
     try {
@@ -88,13 +88,13 @@ export default function SearchScreen() {
             const r = await aiApi.lensSearch(storeId, image);
             const read = r.output.read_text.length ? ` Read on the pack: ${r.output.read_text.join(" ")}.` : "";
             const note = r.output.not_indexed ? "Lens is still learning the catalogue's photos. Try again later, or type a search." : `The closest-looking products here, the best match first.${read}`;
-            return { id: r.recommendation_id, note, ids: r.output.product_ids, used: false };
+            return { id: r.recommendation_id, note, ids: r.output.product_ids, used: false, feature: "lens_search", asked: "(a photo, not kept)" };
           } catch (e) {
             if (!(photoOn && isVisionUnavailable(e))) throw e;
           }
         }
         const r = await aiApi.photoSearch(storeId, image, lang);
-        return { id: r.recommendation_id, note: r.output.what, ids: r.output.product_ids, used: false };
+        return { id: r.recommendation_id, note: r.output.what, ids: r.output.product_ids, used: false, feature: "photo_search", asked: "(a photo, not kept)" };
       });
     } catch (e) {
       setAiError(describeAiError(e));
@@ -139,7 +139,8 @@ export default function SearchScreen() {
   };
   const aiCard = ai ? (
     <View style={{ padding: spacing.lg }}>
-      <AiResults storeId={storeId} note={ai.note} ids={ai.ids} searches={ai.searches} onSearch={(t) => { dropAi(null); setText(t); }} onAdded={usedAi} onReject={() => dropAi("rejected")} />
+      <AiResults storeId={storeId} note={ai.note} ids={ai.ids} searches={ai.searches} onSearch={(t) => { dropAi(null); setText(t); }} onAdded={usedAi} onReject={() => dropAi("rejected")}
+        report={{ feature: ai.feature, asked: ai.asked, recommendationId: ai.id }} />
     </View>
   ) : null;
   const aiBar = smartOn && storeId && debounced.length >= 2 && !ai ? (

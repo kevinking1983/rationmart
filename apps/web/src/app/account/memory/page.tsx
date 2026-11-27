@@ -99,7 +99,7 @@ export default function MemoryPage() {
         ) : null}
       </Card>
       <Button variant="ghost" loading={forget.isPending} onClick={() => confirm("Forget your preferences? They go back to the defaults, and items to suggest together and back-in-stock alerts are removed.") && forget.mutate()}>Forget all my preferences</Button>
-      <p className="text-xs text-muted">Your orders, addresses and payments are kept as the law requires; ask Help and support to delete your account.</p>
+      <p className="text-xs text-muted">Your orders and payments are kept as the law requires. To delete your account, go to <Link href="/account/delete" className="text-primary underline">Delete my account</Link>.</p>
     </div>
   );
 }

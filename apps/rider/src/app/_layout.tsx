@@ -59,6 +59,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="order/[id]" />
             <Stack.Screen name="location-notice" />
+            <Stack.Screen name="delete-account" />
           </Stack.Protected>
           <Stack.Protected guard={status === "signed_in" && !rider}>
             <Stack.Screen name="not-partner" />

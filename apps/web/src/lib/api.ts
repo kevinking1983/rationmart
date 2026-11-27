@@ -1,6 +1,6 @@
 "use client";
 
-import { createAddressesApi, createAiApi, createBillApi, createLaunchApi, createUspApi, createB2bApi, createCatalogApi, createCouponsApi, createPreferencesApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi } from "@ration/api";
+import { createAccountApi, createAddressesApi, createAiApi, createAiReportsApi, createBillApi, createLaunchApi, createUspApi, createB2bApi, createCatalogApi, createCouponsApi, createPreferencesApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -22,6 +22,10 @@ export const aiApi = createAiApi(supabase);
 export const uspApi = createUspApi(supabase);
 /** The launch event: sign-up with the event code, and adding a phone number later. */
 export const launchApi = createLaunchApi(supabase);
+/** Deleting the account (0112): asked here or in the app, emptied after the grace days. */
+export const accountApi = createAccountApi(supabase);
+/** Report on an AI answer (0112): goes to Console > AI features > AI reports. */
+export const aiReportsApi = createAiReportsApi(supabase);
 
 export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,

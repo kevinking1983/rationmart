@@ -9,6 +9,8 @@ import { createShelfApi, describeShelfError } from "@ration/api";
 import { createPricesApi, describePricesError } from "@ration/api";
 import { createBrowseApi } from "@ration/api";
 import { createControlsApi, describeControlsError } from "@ration/api";
+// reviewers build (0112): account deletions and reports on AI answers.
+import { createAccountApi, createAiReportsApi } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -30,6 +32,10 @@ export const subs = createSubstitutionsApi(supabase);
 export const reports = createReportsApi(supabase);
 /** AI suggestions: recommend only; a person accepts, edits or rejects (CLAUDE.md). */
 export const ai = createAiApi(supabase);
+/** Account deletion requests (People > Account deletions, 0112): waiting, erased, kept. */
+export const accounts = createAccountApi(supabase);
+/** Customers' reports of AI answers (AI features > AI reports, 0112). */
+export const aiReports = createAiReportsApi(supabase);
 /** Customer words (Telugu/Hindi), item names, ration plan staples and freshness rules. */
 export const usp = createUspApi(supabase);
 /** The starting listings per section (active and backup), and filling a location from them. */

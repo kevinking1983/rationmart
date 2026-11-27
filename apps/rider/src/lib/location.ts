@@ -13,6 +13,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RIDER_NOTICE_VERSION } from "@ration/api";
 import * as Location from "expo-location";
 import * as TaskManager from "expo-task-manager";
+import { Alert } from "react-native";
 import { create } from "zustand";
 
 import { trackingApi } from "@/lib/api";
@@ -85,6 +86,23 @@ export const saveLocationConsent = async (): Promise<void> => {
   await AsyncStorage.setItem(NOTICE_KEY, "yes").catch(() => undefined);
 };
 
+/**
+ * Said again right before the phone asks for location all the time: live delivery tracking (the one
+ * feature declared to Google Play) uses the location even when the app is closed. "Not now" asks nothing.
+ */
+const backgroundNote = (): Promise<boolean> =>
+  new Promise((resolve) =>
+    Alert.alert(
+      "Location is used even when the app is closed",
+      "For live delivery tracking, RationMart Delivery shares your location while you are online, also when the app is closed or the phone is locked. Next, choose \"Allow all the time\".",
+      [
+        { text: "Not now", style: "cancel", onPress: () => resolve(false) },
+        { text: "Continue", onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    ),
+  );
+
 export const requestLocationPermissions = async (): Promise<{ foreground: boolean; background: boolean }> => {
   // Google Play: the prominent disclosure comes before any location permission is asked.
   if (!(await hasLocationConsent())) throw new LocationUnavailable("consent");
@@ -94,6 +112,8 @@ export const requestLocationPermissions = async (): Promise<{ foreground: boolea
   const bgNow = await Location.getBackgroundPermissionsAsync().catch(() => null);
   if (bgNow?.granted) return { foreground: true, background: true };
   if (bgNow && !bgNow.canAskAgain) return { foreground: true, background: false };
+  // The note right before Android's "Allow all the time" step (0112, Google Play's background location rule).
+  if (!(await backgroundNote())) return { foreground: true, background: false };
   const bg = await Location.requestBackgroundPermissionsAsync().catch(() => ({ status: "denied" as const }));
   return { foreground: true, background: bg.status === "granted" };
 };
@@ -148,7 +168,7 @@ export const startPublishing = async (onPosition?: (p: { lat: number; lng: numbe
         distanceInterval: 0,
         pausesUpdatesAutomatically: false,
         showsBackgroundLocationIndicator: true,
-        foregroundService: { notificationTitle: "RATION Delivery is online", notificationBody: "Sharing your location with customers and RATION while you are online.", notificationColor: "#20543B" },
+        foregroundService: { notificationTitle: "RATION Delivery is online", notificationBody: "Live delivery tracking: sharing your location while you are online. Go offline to stop.", notificationColor: "#20543B" },
       });
     }
   }

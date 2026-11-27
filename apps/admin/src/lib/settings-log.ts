@@ -69,6 +69,7 @@ export const SETTING_LABEL: Record<string, string> = {
   app_versions: "App versions",
   ai_features: "AI features",
   app_download: "App download on the website",
+  account_deletion: "Account deletions",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");

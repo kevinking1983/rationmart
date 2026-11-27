@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useAiFeature } from "@/components/ai";
 import { SavedAddresses } from "@/components/location/SavedAddresses";
 import { Button, Card, Spinner, TextField, formatDate } from "@/components/ui";
-import { launchApi, profileApi, queryKeys } from "@/lib/api";
+import { accountApi, launchApi, profileApi, queryKeys } from "@/lib/api";
 import { useMyDues } from "@/lib/door";
 import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
 import { useAuth } from "@/stores/auth";
@@ -129,6 +129,9 @@ export default function AccountPage() {
   }, [status, router]);
 
   const wallet = useQuery({ queryKey: queryKeys.wallet(userId), queryFn: profileApi.walletTransactions, enabled: !!userId });
+  // A deletion asked for (here, in the app or by support) waits the grace days: "Keep my account" stops it (0112).
+  const deletion = useQuery({ queryKey: ["account-deletion", userId], queryFn: accountApi.mine, enabled: !!userId });
+  const keep = useMutation({ mutationFn: accountApi.cancel, onSuccess: () => void deletion.refetch() });
   const dues = useMyDues();
   const apply = useMutation({
     mutationFn: () => profileApi.applyReferral(referral),
@@ -142,6 +145,13 @@ export default function AccountPage() {
       <div className="space-y-6">
         <h1 className="text-2xl font-bold">{profile.full_name ?? "Your account"}</h1>
         <p className="-mt-4 text-muted">{profile.phone ? formatIndianMobile(profile.phone) : ""}</p>
+        {deletion.data?.waiting ? (
+          <Card className="space-y-2 border-danger">
+            <p className="font-semibold">{deletion.data.erase_after ? `Your account will be deleted on ${formatDate(deletion.data.erase_after)}.` : "You asked us to delete your account."}</p>
+            <p className="text-sm text-muted">Changed your mind? Keep it and nothing is deleted.</p>
+            <Button size="sm" loading={keep.isPending} onClick={() => keep.mutate()}>Keep my account</Button>
+          </Card>
+        ) : null}
         {profile.phone ? null : <AddPhone onAdded={() => { void refreshProfile(); setMsg("Your phone number is added."); }} />}
         <ProfileForm key={`${profile.id}:${profile.full_name ?? ""}:${profile.email ?? ""}`} userId={userId} initialName={profile.full_name ?? ""} initialEmail={profile.email ?? ""} onSaved={() => { void refreshProfile(); setMsg("Saved."); }} />
         <Card>
@@ -163,6 +173,7 @@ export default function AccountPage() {
           <Link href="/account/memory" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">What RATION remembers</Link>
           {assistantOn ? <Link href="/account/assistant" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Shopping assistant</Link> : null}
           <Link href="/contact" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Help and support</Link>
+          {deletion.data?.can_delete && !deletion.data.waiting ? <Link href="/account/delete" className="rounded-xl px-4 py-2 font-semibold text-danger hover:bg-danger-tint">Delete my account</Link> : null}
           <Button variant="ghost" onClick={() => signOut().then(() => { qc.clear(); router.replace("/"); })} title="Your cart and delivery location are cleared from this browser">Log out</Button>
         </div>
       </div>

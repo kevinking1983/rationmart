@@ -283,6 +283,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/sizes-find-groups.sql
       - name: No photo, never seen (0108; every catalogue function leaves it out, the old catalogue parked once as a batch)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/visibility.sql
+      # reviewers build (0112)
+      - name: Account deletion (grace days, open orders first, data erased, orders and wallet kept) and reporting AI answers (0112)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/reviewers.sql
 
   e2e:
     name: End-to-end on the open-source stack

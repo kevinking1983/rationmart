@@ -353,6 +353,19 @@ export const decisions = (conv: Conversation): Record<string, "accepted" | "edit
 /** Recommendation ids in the conversation (to reject them all on cancel). */
 export const recommendationIds = (conv: Conversation): string[] => [...new Set(conv.drafts.map((d) => d.recommendationId).filter((x): x is string => !!x))];
 
+/**
+ * The AI suggestion behind what the assistant shows now (the card, else the latest lines read), for
+ * a Report of its answer (0112). Null when fixed rules answered.
+ */
+export const latestRecommendationId = (conv: Conversation): string | null =>
+  conv.card?.recommendationId ?? [...conv.drafts].reverse().find((d) => d.recommendationId)?.recommendationId ?? null;
+
+/** What the customer said just before a turn of RATION's (index into turns), for a Report (0112). */
+export const askedBefore = (conv: Conversation, turnIndex: number): string | null => {
+  for (let i = Math.min(turnIndex, conv.turns.length) - 1; i >= 0; i--) if (conv.turns[i].from === "customer") return conv.turns[i].text;
+  return null;
+};
+
 // ---------------------------------------------------------------------------------------------
 // "Hey RATION"
 // ---------------------------------------------------------------------------------------------

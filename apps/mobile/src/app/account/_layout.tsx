@@ -27,6 +27,7 @@ export default function AccountLayout() {
         <Stack.Screen name="memory" />
         <Stack.Screen name="plan" />
         <Stack.Screen name="assistant" />
+        <Stack.Screen name="delete" />
       </Stack.Protected>
     </Stack>
   );
