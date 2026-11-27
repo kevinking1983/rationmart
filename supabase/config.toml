@@ -136,3 +136,7 @@ verify_jwt = false
 
 [functions.plan-two-day]
 verify_jwt = false
+
+# Reviewer logins (0116): called before anybody is logged in; it checks the fixed code itself.
+[functions.reviewer-login]
+verify_jwt = false
