@@ -44,6 +44,9 @@ const CONSOLE_NAV: NavGroup[] = [
       // discover build (0118): what customers asked us to stock.
       ["/products/requests", "Product requests"],
       ["/categories", "Categories"],
+      // dishes build (0119): the recipe book and the festival planner (catalogue data the team reviews).
+      ["/dishes", "Dishes"],
+      ["/festivals", "Festivals"],
       ["/coupons", "Coupons"],
       ["/banners", "Banners"],
       ["/stores", "Stores"],

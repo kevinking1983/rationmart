@@ -14,6 +14,8 @@ declare
     'default_list_categories', 'default_list_prices', 'default_list_search', 'default_list_similar', 'event_sign_up_state', 'is_location_staff',
     -- opensoon build (0116): opening soon for the policy pages and the apps, and who a store serves (a reviewer login or not).
     'find_serving_location', 'is_reviewer', 'opening_soon',
+    -- dishes build (0119): the recipe book, Cook tonight, a week of meals and the festival planner (catalogue and stock; no pantry without a login).
+    'cook_tonight', 'dishes_list', 'festival_plan', 'festivals_coming', 'plan_meals', 'upcoming_festival',
     'is_store_member', 'local_names',
     'log_events', 'match_shopping_list', 'order_photo_access', 'ordering_open', 'ordering_settings_get',
     'product_details', 'product_freshness', 'product_reviews_public', 'rider_serves_store', 'section_status', 'store_busy_states', 'store_categories', 'store_open_states',

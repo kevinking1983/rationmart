@@ -324,6 +324,9 @@ jobs:
       # photocall build (0121): handwritten list orders, always call, the AI's lines decided per line.
       - name: Handwritten list orders (0121; always call before the bill, call outcomes, the AI's lines decided per line, fixed by the customer)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/photocall.sql
+      # dishes build (0119)
+      - name: Recipes from what customers buy, Cook tonight, a week of meals and the festival planner (0119; own purchases only, fresh items within their days)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/dishes.sql
 
   e2e:
     name: End-to-end on the open-source stack

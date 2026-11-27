@@ -89,6 +89,8 @@ export const SETTING_LABEL: Record<string, string> = {
   for_others: "Order for someone else",
   // familycart build (0122).
   family_cart: "Family cart",
+  // dishes build (0119).
+  dishes: "Dishes and festivals (You're close to these dishes, the season row)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -117,6 +119,11 @@ const FIELD_LABEL: Record<string, string> = {
   planned_areas: "Planned areas",
   demo_store: "Demo for reviewers",
   word: "Word",
+  // dishes build (0119).
+  recent_days: "Bought within (days) counts as at home",
+  max_to_add: "Most items to add",
+  min_have: "Fewest ingredients at home",
+  festival_days: "Show a festival (days before)",
   laptop_ai_rule: "Hide customers' AI buttons while the laptop's AI does not answer",
   laptop_ai_features: "AI buttons the laptop rule hides",
   backup_copy_warn_days: "Backup warning after (days)",

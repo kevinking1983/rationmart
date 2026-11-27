@@ -84,3 +84,5 @@ export * from "./forOthers";
 export * from "./familyCart";
 // photocall build (0121): handwritten list orders: always call, the AI's lines decided per line, fixed by the customer.
 export * from "./photoCall";
+// dishes build (0119): recipes from what customers buy, Cook tonight, a week of meals, the festival planner, and their Console pages.
+export * from "./dishes";

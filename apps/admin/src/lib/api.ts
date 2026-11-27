@@ -16,6 +16,8 @@ import { createProductDetailsApi, describeDetailsError } from "@ration/api";
 import { createDiscoverApi } from "@ration/api";
 // photocall build (0121): handwritten list orders (always call, the AI's lines decided per line).
 import { createPhotoCallApi, describePhotoCallError } from "@ration/api";
+// dishes build (0119): the recipe book and the festival planner.
+import { createDishesAdminApi, describeDishesError } from "@ration/api";
 
 import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
@@ -92,6 +94,11 @@ export const describePhotoError = (e: unknown): string => {
   const m = describePhotoCallError(e);
   return m === errorMessage(e) ? describeWorkError(e) : m;
 };
+
+/** The recipe book and festivals (0119, Console > Dishes and Festivals): fixed rules on customers' own purchases, not AI. */
+export const dishesAdmin = createDishesAdminApi(supabase);
+/** Errors from the Dishes and Festivals pages. */
+export const describeDishError = (e: unknown): string => describeDishesError(errorMessage(e)) ?? describeError(e);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,
