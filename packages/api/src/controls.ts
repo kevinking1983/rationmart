@@ -172,6 +172,8 @@ export const describeControlsError = (code: string): string | null => {
       return `Credits above ${rupees(arg)} need a second yes.`;
     case "NOT_A_CUSTOMER":
       return "Wallet credit is only for customers.";
+    case "WALLET_OFF":
+      return "The wallet is switched off (Settings > Wallet): no credit can be given. Give goodwill as a coupon from the customer's help request.";
     default:
       return null;
   }

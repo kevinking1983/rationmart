@@ -219,7 +219,7 @@ export default function HelpRequestScreen() {
               ) : null}
               <Typography variant="caption" tone="muted">
                 Raised {stamp(t.created_at)}
-                {playbook?.remedy.kind === "refund" ? ` · Refunds to ${t.refund_preference === "original" ? "your original payment method" : t.refund_preference === "coupon" ? "a coupon" : "your RationMart wallet"}` : ""}
+                {playbook?.remedy.kind === "refund" ? ` · Refunds ${t.refund_preference === "wallet" ? "to your RationMart wallet" : t.refund_preference === "coupon" ? "as a coupon" : "back to how you paid"}` : ""}
               </Typography>
               {refunds.length ? (
                 <View style={styles.refunds}>

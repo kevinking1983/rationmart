@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from "react-na
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { describeDoorError, doorApi, DUES_PAID_VIA_LABEL, DUES_REASON_LABEL, DUES_STATUS_LABEL, duesKey, penaltyLines, useMyDues, type Dues } from "@/lib/api/door";
+import { useWalletOn } from "@/lib/api/wallet";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
@@ -20,6 +21,8 @@ export default function DuesScreen() {
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const balance = useAuth((s) => s.profile?.wallet_balance ?? 0);
   const options = usePaymentOptions();
+  // Paying from the wallet only while the Wallet switch is On (0114).
+  const walletOn = useWalletOn();
   const dues = useMyDues();
   const [message, setMessage] = useState<string | null>(null);
   const done = () => {
@@ -78,14 +81,14 @@ export default function DuesScreen() {
                 <>
                   <Typography variant="label" tone="danger">Due: {formatInr(d.owed)}</Typography>
                   {options.online ? <Button title={`Pay online · ${formatInr(d.owed)}`} variant="accent" fullWidth loading={online.isPending && online.variables?.id === d.id} onPress={() => online.mutate(d)} /> : null}
-                  <Button
+                  {walletOn ? <Button
                     title={`Pay from wallet (balance ${formatInr(balance)})`}
                     variant="secondary"
                     fullWidth
                     disabled={balance < d.owed}
                     loading={wallet.isPending && wallet.variables?.id === d.id}
                     onPress={() => wallet.mutate(d)}
-                  />
+                  /> : null}
                 </>
               ) : d.owed > 0 ? (
                 <Typography variant="caption" tone="success">{d.status === "waived" ? "Waived by RationMart." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</Typography>

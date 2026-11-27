@@ -73,3 +73,5 @@ export * from "./appDownload";
 export * from "./account";
 // opensoon build (0116): opening soon, the demo store and reviewer logins.
 export * from "./openingSoon";
+/** The Wallet switch (0114): Settings > Wallet, what customers see while it is Off, where refunds go. */
+export * from "./wallet";

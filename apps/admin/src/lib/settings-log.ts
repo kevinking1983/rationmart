@@ -49,6 +49,7 @@ export const SETTING_LABEL: Record<string, string> = {
   cloud_server: "Cloud server (laptop AI rule, backup warning)",
   login_codes: "Login codes",
   wallet_credit: "Wallet credit by admins",
+  wallet: "Wallet (On / Off for customers)",
   support: "Support rules (missing-item refunds)",
   stock_levels: "Low-stock levels",
   cold_chain: "Cold chain",

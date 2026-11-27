@@ -16,7 +16,9 @@ declare
     'find_serving_location', 'is_reviewer', 'opening_soon',
     'is_store_member', 'local_names',
     'log_events', 'match_shopping_list', 'order_photo_access', 'ordering_open', 'ordering_settings_get',
-    'product_details', 'product_freshness', 'product_reviews_public', 'rider_serves_store', 'section_status', 'store_busy_states', 'store_categories', 'store_open_states'];
+    'product_details', 'product_freshness', 'product_reviews_public', 'rider_serves_store', 'section_status', 'store_busy_states', 'store_categories', 'store_open_states',
+    -- The Wallet switch (0114, wallet build): whether the website, the apps and the legal pages show the wallet.
+    'wallet_is_on'];
   v_open text[];
   v_customer uuid := (select id from public.profiles where phone = '919999900001');
   r record;

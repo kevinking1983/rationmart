@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { textarea, useDeskRefs } from "@/components/support";
 import { Button, Card, Field, Select, Spinner } from "@/components/ui";
+import { useWalletOn } from "@/components/wallet-switch";
 import { describeDeskError, desk, qk } from "@/lib/api";
 import { TEST_NUMBERS } from "@/lib/env";
 
@@ -18,7 +19,10 @@ export default function NewTicketPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const { playbooks } = useDeskRefs();
-  const [f, setF] = useState({ phone: "", order: "", category: "", body: "", source: "phone" as "phone" | "whatsapp" | "email", refund: "wallet" as Ticket["refund_preference"] });
+  const [f, setF] = useState({ phone: "", order: "", category: "", body: "", source: "phone" as "phone" | "whatsapp" | "email", refund: "" as Ticket["refund_preference"] | "" });
+  // Where the refund goes: the customer is always asked while the wallet is On; while Off it goes back
+  // to how they paid and nothing is asked (0114).
+  const wallet = useWalletOn();
   const [error, setError] = useState<string | null>(null);
   const book = playbooks.data?.find((p) => p.category === f.category);
 
@@ -29,7 +33,8 @@ export default function NewTicketPage() {
       if (!book) throw new Error("Choose what the problem is about");
       if (book.item_issue && !f.order.trim()) throw new Error("Enter the order number: this kind of problem is about an order");
       if (!f.body.trim()) throw new Error("Write down what the customer said");
-      return desk.logTicket({ phone: digits, order_number: f.order.trim() || undefined, category: f.category, body: f.body.trim(), source: f.source, refund_preference: f.refund });
+      if (wallet.on && book.remedy.kind === "refund" && !f.refund) throw new Error("Ask the customer: to their UPI/card or to their wallet?");
+      return desk.logTicket({ phone: digits, order_number: f.order.trim() || undefined, category: f.category, body: f.body.trim(), source: f.source, refund_preference: wallet.on && f.refund ? f.refund : undefined });
     },
     onSuccess: (id) => {
       void qc.invalidateQueries({ queryKey: qk.supportInbox() });
@@ -64,11 +69,16 @@ export default function NewTicketPage() {
             <span className="font-medium">What they said</span>
             <textarea value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} rows={5} maxLength={4000} className={textarea} placeholder="In the customer's words: what happened, which items, what they would like" />
           </label>
-          <Select label="Refund preference, if a refund is due" value={f.refund} onChange={(e) => setF({ ...f, refund: e.target.value as Ticket["refund_preference"] })}>
-            <option value="wallet">RATION wallet (instant)</option>
-            <option value="original">Original payment method</option>
-            <option value="coupon">Coupon (one use, 90 days, any store, no minimum order)</option>
-          </Select>
+          {wallet.on ? (
+            <Select label="If a refund is due: to their UPI/card or to their wallet? (ask the customer)" value={f.refund} onChange={(e) => setF({ ...f, refund: e.target.value as Ticket["refund_preference"] | "" })}>
+              <option value="">Not asked yet</option>
+              <option value="original">Back to how they paid (UPI, card or bank; a cash order by bank or UPI transfer)</option>
+              <option value="wallet">RATION wallet (instant)</option>
+              <option value="coupon">Coupon (one use, 90 days, any store, no minimum order)</option>
+            </Select>
+          ) : (
+            <p className="text-xs text-muted">A refund goes back to how the customer paid (a cash order by bank or UPI transfer): the wallet is Off in Settings.</p>
+          )}
           {book?.item_issue ? <p className="text-xs text-muted">Item problems: choose the affected items in the refund form on the ticket.</p> : null}
           {error ? <p className="text-sm text-danger">{error}</p> : null}
           <Button type="submit" loading={log.isPending}>Log ticket</Button>

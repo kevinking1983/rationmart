@@ -27,6 +27,7 @@ import {
   SITUATIONS,
   type SituationKey,
   situationTemplate,
+  defaultRefundDestination,
 } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -37,6 +38,7 @@ import { AiSuggestion, useAiFeature } from "@/components/ai";
 import { MessageTranslation, ReplyTranslation, ThreadSummary, TriageCard } from "@/components/support-ai";
 import { DESTINATION_LABEL, MAX_PHOTO_BYTES, PHOTO_TYPES, PRIORITY_LABEL, SOURCE_LABEL, TicketPhoto, requestSummary, textarea, useDeskRefs } from "@/components/support";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
+import { useWalletOn } from "@/components/wallet-switch";
 import { CHANNEL_LABEL, KIND_LABEL, PAYMENT_LABEL, admin as adminApi, ai, describeDeskError, desk, qk, supportApi } from "@/lib/api";
 import { COLD_LABEL, productsCold } from "@/lib/store-ops";
 import { supabase } from "@/lib/supabase";
@@ -344,7 +346,7 @@ const remedyText = (r: Playbook["remedy"]) => {
   if (r.kind === "refund") return `Refund ${r.percent ?? 100}% of the affected items' price.`;
   if (r.kind === "credit") {
     const tiers = (r.tiers ?? []).map((t) => `${t.from}+ min late ${formatInr(t.amount)}`).join(", ");
-    return `Late-delivery wallet credit: ${tiers}${r.two_day_missed_slot ? `; 2-day slot missed ${formatInr(r.two_day_missed_slot)}` : ""}.`;
+    return `Late-delivery credit (to the wallet, or a coupon while the wallet is Off): ${tiers}${r.two_day_missed_slot ? `; 2-day slot missed ${formatInr(r.two_day_missed_slot)}` : ""}.`;
   }
   return "No automatic remedy.";
 };
@@ -386,7 +388,11 @@ function RefundForm({ data, suggested, settings, admin, onDone }: { data: Ticket
   const canOriginal = data.payments.some((p) => (p.provider === "razorpay" || p.provider === "cashfree") && (p.status === "captured" || p.status === "partially_refunded"));
   const [amount, setAmount] = useState(suggested > 0 ? rupees(suggested) : "");
   const [qty, setQty] = useState<Record<string, string>>(() => Object.fromEntries(lines.map((i) => [i.id, String(data.items.find((t) => t.order_item_id === i.id)?.quantity ?? 0)])));
-  const [destination, setDestination] = useState<RefundDestination>(data.ticket.refund_preference === "original" && canOriginal ? "original" : data.ticket.refund_preference === "coupon" ? "coupon" : "wallet");
+  // The customer's answer, else back to how they paid; never the wallet while it is Off (0114). Worked
+  // out until the agent picks, so it follows the switch once it is read.
+  const wallet = useWalletOn();
+  const [picked, setDestination] = useState<RefundDestination | null>(null);
+  const destination: RefundDestination = picked ?? defaultRefundDestination({ preference: data.ticket.refund_preference, canOriginal, walletOn: wallet.on, paidFromWallet: o?.payment_method === "ration_wallet" });
   const [reference, setReference] = useState("");
   const [offPolicy, setOffPolicy] = useState(false);
   const [note, setNote] = useState("");
@@ -409,7 +415,7 @@ function RefundForm({ data, suggested, settings, admin, onDone }: { data: Ticket
         if (!Number.isInteger(n) || n < 0 || n > i.quantity) throw new Error(`Enter 0 to ${i.quantity} for ${i.name}`);
         if (n > 0) items.push({ order_item_id: i.id, quantity: n });
       }
-      if (destination === "original" && !canOriginal) throw new Error("This order was not paid online. Refund to the wallet, or by manual transfer with a reference.");
+      if (destination === "original" && !canOriginal) throw new Error(`This order was not paid online. Refund by manual transfer (bank or UPI) with a reference${wallet.on ? ", or to the wallet" : ""}.`);
       if (destination === "manual" && !reference.trim()) throw new Error("Enter the bank or UPI transfer reference");
       if (offPolicy && !note.trim()) throw new Error("Explain in the note why this is outside policy");
       return desk.refund(data.ticket.id, { amount: paise, destination, items, offPolicy, note: note.trim(), reference: reference.trim() });
@@ -445,7 +451,7 @@ function RefundForm({ data, suggested, settings, admin, onDone }: { data: Ticket
         ) : null}
         <Field label="Amount (₹)" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" placeholder="0.00" />
         <Select label="Refund to" value={destination} onChange={(e) => setDestination(e.target.value as RefundDestination)}>
-          <option value="wallet">RATION wallet (instant)</option>
+          {wallet.on ? <option value="wallet">RATION wallet (instant)</option> : null}
           <option value="original" disabled={!canOriginal}>Original payment method{canOriginal ? "" : " (not paid online)"}</option>
           <option value="coupon">Coupon (one use, 90 days, any store; only if the customer chose it)</option>
           <option value="manual">Manual transfer (bank/UPI)</option>
@@ -639,7 +645,11 @@ function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: bo
   const lines = (o?.order_items ?? []).filter((i) => i.quantity > 0);
   const canOriginal = data.payments.some((p) => (p.provider === "razorpay" || p.provider === "cashfree") && (p.status === "captured" || p.status === "partially_refunded"));
   const [qty, setQty] = useState<Record<string, string>>(() => Object.fromEntries(lines.map((i) => [i.id, data.ticket.category === "missing_item" ? String(data.items.find((t) => t.order_item_id === i.id)?.quantity ?? "") : ""])));
-  const [destination, setDestination] = useState<RefundDestination>(data.ticket.refund_preference === "original" && canOriginal ? "original" : data.ticket.refund_preference === "coupon" ? "coupon" : "wallet");
+  // The customer's answer, else back to how they paid; never the wallet while it is Off (0114). Worked
+  // out until the agent picks, so it follows the switch once it is read.
+  const wallet = useWalletOn();
+  const [picked, setDestination] = useState<RefundDestination | null>(null);
+  const destination: RefundDestination = picked ?? defaultRefundDestination({ preference: data.ticket.refund_preference, canOriginal, walletOn: wallet.on, paidFromWallet: o?.payment_method === "ration_wallet" });
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -681,7 +691,7 @@ function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: bo
             </ul>
             <p className="text-xs">Refund {formatInr(value)}</p>
             <Select label="Refund to" value={destination} onChange={(e) => setDestination(e.target.value as RefundDestination)}>
-              <option value="wallet">RATION wallet (instant)</option>
+              {wallet.on ? <option value="wallet">RATION wallet (instant)</option> : null}
               <option value="original" disabled={!canOriginal}>Original payment method{canOriginal ? "" : " (not paid online)"}</option>
               <option value="coupon">Coupon (one use, 90 days, any store; only if the customer chose it)</option>
               <option value="manual">Manual transfer (bank/UPI)</option>

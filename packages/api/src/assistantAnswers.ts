@@ -63,6 +63,9 @@ export interface Answers {
   noOrderForProblem: string;
   // money
   wallet: (balance: string) => string;
+  /** While the Wallet switch is Off (0114): no wallet, refunds back to how the customer paid. English only (0096). */
+  walletOff: string;
+  howToPayNoWallet: string;
   refundsIntro: string;
   refundToWallet: (amount: string, date: string) => string;
   ticketStatus: Record<"open" | "waiting" | "replied" | "resolved", string>;
@@ -178,6 +181,8 @@ const EN: Answers = {
   ticketSent: "Sent. Support will reply in Help.",
   noOrderForProblem: "I could not find the order. Open Help to tell us about it.",
   wallet: (balance) => `Your RationMart wallet has ${balance}.`,
+  walletOff: "Refunds go back to how you paid: your UPI, card or bank. For an order paid in cash, support sends the refund by bank or UPI transfer.",
+  howToPayNoWallet: "You can pay online (UPI, cards, netbanking), or in cash on delivery where the store offers it. You choose at checkout.",
   refundsIntro: "Your refunds and help requests:",
   refundToWallet: (amount, date) => `${amount} was refunded to your wallet on ${date}.`,
   ticketStatus: { open: "we are looking into it", waiting: "waiting for approval", replied: "we replied", resolved: "resolved" },

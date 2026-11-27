@@ -4,6 +4,7 @@ import { Alert, StyleSheet, View } from "react-native";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { queryKeys } from "@/lib/query";
+import { useWalletOn } from "@/lib/api/wallet";
 import { supabase } from "@/lib/supabase";
 
 type Wait = { stage: "slow" | "cancel" | null; since: string | null; cancel_from: string | null };
@@ -19,6 +20,7 @@ const NOT_ACCEPTED = "Not accepted in time";
 export function OrderWait({ orderId, status }: { orderId: string; status: string }) {
   const qc = useQueryClient();
   const waiting = status === "placed" || status === "awaiting_confirmation";
+  const walletOn = useWalletOn();
   const wait = useQuery({
     queryKey: ["order-wait", orderId],
     queryFn: async () => {
@@ -53,7 +55,7 @@ export function OrderWait({ orderId, status }: { orderId: string; status: string
             variant="secondary"
             loading={cancel.isPending}
             onPress={() =>
-              Alert.alert("Cancel this order?", "You get a full refund: back to how you paid, or all to your RationMart wallet if you chose wallet refunds.", [
+              Alert.alert("Cancel this order?", walletOn ? "You get a full refund: back to how you paid, or all to your RationMart wallet if you chose that in Wallet and refunds." : "You get a full refund, back to how you paid.", [
                 { text: "Keep waiting", style: "cancel" },
                 { text: "Cancel order", style: "destructive", onPress: () => cancel.mutate() },
               ])

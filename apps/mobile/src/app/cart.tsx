@@ -22,6 +22,7 @@ import { codBlockedText, useMyDues } from "@/lib/api/door";
 import { coerceOrderError, ordersApi, type PlaceOrderResult } from "@/lib/api/orders";
 import { analytics } from "@/lib/analytics";
 import { goBack } from "@/lib/nav";
+import { useWalletOn } from "@/lib/api/wallet";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
 import { askLogin } from "@/lib/login";
@@ -139,7 +140,9 @@ export default function CartScreen() {
   const codOff = !!dues.data?.cod_blocked;
   const pay: PayChoice | null = chosenPay === "cod" && codOff && onlineOk ? firstOnline : chosenPay;
   // Wallet first (not for B2B orders, which are paid after the shop confirms them).
-  const walletUsable = !b2b && !guest && walletBalance > 0;
+  // Only while the Wallet switch is On (0114).
+  const walletOn = useWalletOn();
+  const walletUsable = !b2b && !guest && walletOn && walletBalance > 0;
   const split = walletSplit(payable, walletBalance, walletUsable && !walletOff);
   const method: PaymentMethod | null = split.covers ? "ration_wallet" : pay;
   const online = !split.covers && pay !== null && ONLINE.includes(pay);

@@ -7,6 +7,7 @@ import { isLegalPageKey, LEGAL_DRAFT_NOTE, legalPage } from "@ration/shared";
 import { Screen, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { useCompany } from "@/lib/api/company";
+import { useWalletOn } from "@/lib/api/wallet";
 import { useLocation } from "@/stores/location";
 
 /**
@@ -15,7 +16,9 @@ import { useLocation } from "@/stores/location";
  */
 export default function LegalScreen() {
   const { page } = useLocalSearchParams<{ page?: string }>();
-  const p = legalPage(isLegalPageKey(page) ? page : "terms", useCompany());
+  // The wallet's sections only while Console > Settings > Wallet is On (0114).
+  const walletOn = useWalletOn();
+  const p = legalPage(isLegalPageKey(page) ? page : "terms", useCompany(), { wallet: walletOn });
   // opensoon build (0116): "launching soon" with the planned areas while opening soon is on.
   const soon = useLocation((s) => s.openingSoon);
   return (

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button, Card, Spinner, formatDate } from "@/components/ui";
 import { doorApi, duesKey, useMyDues } from "@/lib/door";
 import { openDuesCheckout, usePaymentOptions } from "@/lib/payments";
+import { useWalletOn } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
@@ -21,6 +22,8 @@ export default function DuesPage() {
   const balance = useAuth((s) => s.profile?.wallet_balance ?? 0);
   const refreshProfile = useAuth((s) => s.refreshProfile);
   const options = usePaymentOptions();
+  // Paying from the wallet only while the Wallet switch is On (0114).
+  const walletOn = useWalletOn();
   const dues = useMyDues();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +74,7 @@ export default function DuesPage() {
               <p className="text-sm font-semibold text-danger">Due: {formatInr(x.owed)}</p>
               <div className="flex flex-wrap gap-2">
                 {options.online ? <Button variant="accent" loading={online.isPending && online.variables?.id === x.id} onClick={() => online.mutate(x)}>Pay online · {formatInr(x.owed)}</Button> : null}
-                <Button variant="secondary" disabled={balance < x.owed} loading={wallet.isPending && wallet.variables?.id === x.id} onClick={() => wallet.mutate(x)}>Pay from wallet (balance {formatInr(balance)})</Button>
+                {walletOn ? <Button variant="secondary" disabled={balance < x.owed} loading={wallet.isPending && wallet.variables?.id === x.id} onClick={() => wallet.mutate(x)}>Pay from wallet (balance {formatInr(balance)})</Button> : null}
               </div>
             </div>
           ) : x.owed > 0 ? (

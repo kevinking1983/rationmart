@@ -20,6 +20,7 @@ import { catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib
 import { useBusinessProfile } from "@/lib/b2b";
 import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
+import { useWalletOn } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
@@ -132,8 +133,10 @@ export default function CheckoutPage() {
   const dues = useMyDues();
   const codOff = !!dues.data?.cod_blocked;
   const pay: PayChoice | null = picked === "cod" && codOff && onlineOk ? firstOnline : picked;
-  // Wallet first (not for B2B orders, which are paid after the shop confirms them).
-  const walletUsable = !b2b && wallet > 0;
+  // Wallet first (not for B2B orders, which are paid after the shop confirms them), only while the
+  // Wallet switch is On (0114).
+  const walletOn = useWalletOn();
+  const walletUsable = !b2b && walletOn && wallet > 0;
   const split = walletSplit(payable, wallet, walletUsable && !walletOff);
   const method: PaymentMethod | null = split.covers ? "ration_wallet" : pay;
   const online = !split.covers && pay !== null && ONLINE.includes(pay);

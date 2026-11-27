@@ -308,6 +308,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/catalogdata.sql
       - name: Production on the cloud server (0115; AI buttons hidden while the owner's laptop does not answer, the backup copy warning, Settings > Cloud server)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/cloud.sql
+      - name: Wallet switch (refunds to how the customer paid; Off hides the wallet)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/wallet-switch.sql
 
   e2e:
     name: End-to-end on the open-source stack

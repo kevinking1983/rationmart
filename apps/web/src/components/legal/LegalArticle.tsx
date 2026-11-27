@@ -2,16 +2,19 @@ import Link from "next/link";
 
 import { LEGAL_DRAFT_NOTE, LEGAL_PAGE_KEYS, legalPage, type Company, type LegalPageKey } from "@ration/shared";
 
+import { getWalletOn } from "@/lib/walletServer";
+
 import { LaunchingSoon } from "./LaunchingSoon";
 
 const HREF: Record<LegalPageKey, string> = { terms: "/terms", privacy: "/privacy", refunds: "/refunds", shipping: "/shipping" };
 
 /**
  * One legal page (terms, privacy, refunds, shipping) from the shared drafts (packages/shared/src/legal.ts):
- * the same text the customer app shows. wallet: false leaves out the wallet's sections (Wallet switch Off).
+ * the same text the customer app shows. wallet: false leaves out the wallet's sections; not given, they
+ * follow Console > Settings > Wallet (wallet_is_on, 0114): shown only while it is On.
  */
-export function LegalArticle({ page, company, wallet }: { page: LegalPageKey; company: Company; wallet?: boolean }) {
-  const p = legalPage(page, company, { wallet });
+export async function LegalArticle({ page, company, wallet }: { page: LegalPageKey; company: Company; wallet?: boolean }) {
+  const p = legalPage(page, company, { wallet: wallet ?? (await getWalletOn()) });
   return (
     <article className="max-w-3xl space-y-6 py-10 leading-7">
       <header className="space-y-2">

@@ -24,10 +24,11 @@ import {
   useSupportTickets,
   type Playbook,
 } from "@/lib/api/support";
+import { useWalletOn } from "@/lib/api/wallet";
 import { queryKeys } from "@/lib/query";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
-import { itemWindowClosed, type RefundPreference } from "@ration/api";
+import { itemWindowClosed, refundAnswer, refundToSourceText, type RefundChoice } from "@ration/api";
 import { goBack } from "@/lib/nav";
 import { selectionFeedback } from "@/lib/haptics";
 
@@ -93,7 +94,10 @@ export default function NewHelpScreen() {
   const [category, setCategory] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [body, setBody] = useState("");
-  const [refundTo, setRefundTo] = useState<RefundPreference>("wallet");
+  // Where the refund goes: asked every time while the wallet is On, nothing chosen for the customer;
+  // while Off nothing is asked and it goes back to how they paid (0114).
+  const walletOn = useWalletOn();
+  const [refundTo, setRefundTo] = useState<RefundChoice | null>(null);
   const photos = usePhotoPicker();
 
   const orderId = fixedOrderId ?? chosenOrderId;
@@ -114,7 +118,7 @@ export default function NewHelpScreen() {
   const affectable = (o?.order_items ?? []).filter((i) => i.quantity > 0 && i.change !== "removed");
   const items = Object.entries(quantities).filter(([, q]) => q > 0).map(([order_item_id, quantity]) => ({ order_item_id, quantity }));
   const online = !!o && paidOnline(o);
-  const refundPreference: RefundPreference = online || refundTo !== "original" ? refundTo : "wallet";
+  const refundPreference = refundTo;
   // Every problem with items needs a photo, a missing item too (a photo of what arrived).
   const photoNeeded = !!playbook && (playbook.item_issue || playbook.photo_required);
   const asksRefund = !!o && playbook?.remedy.kind === "refund";
@@ -141,9 +145,10 @@ export default function NewHelpScreen() {
       // Item issues speak for themselves; anything else needs the customer's words.
       const text = body.trim() || (playbook.item_issue ? playbook.customer_label : "");
       if (!text) throw new Error("Tell us what happened.");
+      if (asksRefund && walletOn && !refundTo) throw new Error("Choose where the refund should go.");
       return supportApi.create(
         userId,
-        { order_id: noOrder ? null : orderId, category: playbook.category, body: text, items: playbook.item_issue ? items : [], refund_preference: refundPreference },
+        { order_id: noOrder ? null : orderId, category: playbook.category, body: text, items: playbook.item_issue ? items : [], refund_preference: asksRefund ? refundAnswer(walletOn, refundTo) : undefined },
         await readPhotos(photos.photos),
       );
     },
@@ -279,18 +284,16 @@ export default function NewHelpScreen() {
         {asksRefund && o ? (
           <>
             <Typography variant="heading" style={styles.section}>If we refund you</Typography>
-            <View style={styles.options}>
-              <OptionCard icon="wallet-outline" title="RationMart wallet" subtitle="Instant. Use it on your next order." selected={refundPreference === "wallet"} onPress={() => setRefundTo("wallet")} />
-              {online ? (
-                <OptionCard icon="card-outline" title="Original payment method" subtitle={`Back to the card, UPI or bank you paid with in 5 to 7 working days.${o.wallet_paid ? " Anything more than you paid that way goes back to your RationMart wallet, where it came from." : ""}`} selected={refundPreference === "original"} onPress={() => setRefundTo("original")} />
-              ) : null}
-              <OptionCard icon="pricetag-outline" title="A coupon" subtitle="A code worth the refund for one order in the next 90 days, at any store, with no minimum order." selected={refundPreference === "coupon"} onPress={() => setRefundTo("coupon")} />
-              {!online ? (
-                <Typography variant="caption" tone="muted">
-                  This order was paid {o.payment_method === "cod" ? "on delivery" : "with your RationMart wallet"}, so a refund cannot go back to a card or bank. If you need a bank or UPI transfer instead, say so in your message and support can arrange it.
-                </Typography>
-              ) : null}
-            </View>
+            {walletOn ? (
+              <View style={styles.options}>
+                <Typography variant="caption" tone="muted">To your UPI/card or to your wallet?</Typography>
+                <OptionCard icon="card-outline" title={o.payment_method === "cod" ? "Bank or UPI transfer" : "Back to how I paid"} subtitle={`${refundToSourceText(o.payment_method)}${online && o.wallet_paid ? " Anything more than you paid that way goes back to your RationMart wallet, where it came from." : ""}`} selected={refundPreference === "original"} onPress={() => setRefundTo("original")} />
+                <OptionCard icon="wallet-outline" title="RationMart wallet" subtitle="Instant. Use it on your next order." selected={refundPreference === "wallet"} onPress={() => setRefundTo("wallet")} />
+                <OptionCard icon="pricetag-outline" title="A coupon" subtitle="A code worth the refund for one order in the next 90 days, at any store, with no minimum order." selected={refundPreference === "coupon"} onPress={() => setRefundTo("coupon")} />
+              </View>
+            ) : (
+              <Typography variant="caption" tone="muted">{refundToSourceText(o.payment_method)}</Typography>
+            )}
           </>
         ) : null}
 

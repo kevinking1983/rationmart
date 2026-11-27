@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button, Card, Field, fmtDate, rupees, toPaise } from "@/components/ui";
+import { useWalletOn } from "@/components/wallet-switch";
 import { controls, describeControlError } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
@@ -16,6 +17,8 @@ import { formatInr } from "@ration/shared";
  */
 export default function WalletCreditPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
+  // No credit while Settings > Wallet is Off (0114): goodwill goes as a coupon from the help request.
+  const wallet = useWalletOn();
   const [phone, setPhone] = useState("");
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
@@ -62,7 +65,12 @@ export default function WalletCreditPage() {
           </div>
         ) : null}
       </Card>
-      {who && who.role === "customer" ? (
+      {!wallet.loading && !wallet.on ? (
+        <Card title="The wallet is Off">
+          <p className="text-sm text-muted">Customers do not see the wallet and no credit can be given while <Link href="/settings" className="font-semibold text-primary">Settings &gt; Wallet</Link> is Off. Give goodwill as a coupon from the customer&apos;s help request.</p>
+        </Card>
+      ) : null}
+      {who && who.role === "customer" && wallet.on ? (
         <Card title="Credit">
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); credit.mutate(); }}>
             <Field label={`Amount (₹, at most ₹${rupees(who.settings.max_credit)})`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />

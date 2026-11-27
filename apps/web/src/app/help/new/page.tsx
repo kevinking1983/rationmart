@@ -1,6 +1,6 @@
 "use client";
 
-import { STATUS_LABEL, describeSupportError, itemWindowClosed, type Order, type Playbook, type RefundPreference } from "@ration/api";
+import { STATUS_LABEL, describeSupportError, itemWindowClosed, refundAnswer, refundChoices, refundToSourceText, type Order, type Playbook, type RefundChoice } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -11,12 +11,11 @@ import { PhotoPicker, toUploads } from "@/components/support/Photos";
 import { Button, Card, Empty, Spinner, formatDate } from "@/components/ui";
 import { ordersApi, queryKeys, supportApi } from "@/lib/api";
 import { isOpenTicket, itemIssueBlock, needsOrder, paidOnline } from "@/lib/support";
+import { useWalletOn } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
 const NO_ORDER = "none";
-
-const PAID_VIA: Record<string, string> = { cod: "on delivery", ration_wallet: "from your RationMart wallet" };
 
 function NewRequest() {
   const router = useRouter();
@@ -40,7 +39,10 @@ function NewRequest() {
   const [items, setItems] = useState<Record<string, number>>({});
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [preference, setPreference] = useState<RefundPreference>("wallet");
+  // Where the refund goes: asked every time while the wallet is On, nothing chosen for the customer;
+  // while Off nothing is asked and it goes back to how they paid (0114).
+  const walletOn = useWalletOn();
+  const [preference, setPreference] = useState<RefundChoice | null>(null);
   const [now] = useState(() => Date.now());
 
   const orderId = orderParam ?? chosenOrder;
@@ -87,9 +89,10 @@ function NewRequest() {
       if (itemIssue && !chosen.length) throw new Error("ITEMS_REQUIRED");
       if (photoNeeded && !files.length) throw new Error("PHOTO_REQUIRED");
       if (!body.trim()) throw new Error("Tell us what happened.");
+      if (refundable && walletOn && !preference) throw new Error("Choose where the refund should go.");
       return supportApi.create(
         userId,
-        { order_id: order?.id ?? null, category: playbook.category, body: body.trim(), items: chosen, refund_preference: refundable && (online || preference !== "original") ? preference : "wallet" },
+        { order_id: order?.id ?? null, category: playbook.category, body: body.trim(), items: chosen, refund_preference: refundable ? refundAnswer(walletOn, preference) : undefined },
         toUploads(files),
       );
     },
@@ -212,23 +215,25 @@ function NewRequest() {
           {refundable ? (
             <Card>
               <h2 className="font-semibold">If we refund you</h2>
-              <div className="mt-2 space-y-2 text-sm">
-                {([
-                  ["wallet", "RationMart wallet", "Instant. Use it on your next order."],
-                  ...(online ? [["original", "Original payment method", `Takes ${settings.data?.refund_settlement_text ?? "5 to 7 working days to the original payment method"}.${order?.wallet_paid ? " Anything more than you paid that way goes back to your RationMart wallet, where it came from." : ""}`]] : []),
-                  ["coupon", "A coupon", "A code worth the refund for one order in the next 90 days, at any store, with no minimum order."],
-                ] as [RefundPreference, string, string][]).map(([v, title, sub]) => (
-                  <label key={v} className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === v ? "border-primary bg-primary-tint" : "border-border"}`}>
-                    <input type="radio" name="preference" checked={preference === v} onChange={() => setPreference(v)} className="mt-1 accent-primary" />
-                    <span><span className="block font-medium">{title}</span><span className="text-xs text-muted">{sub}</span></span>
-                  </label>
-                ))}
-              </div>
-              {!online ? (
-                <p className="mt-2 text-xs text-muted">
-                  This order was paid {PAID_VIA[order!.payment_method] ?? "offline"}, so a refund cannot go back to a card or bank. If you need a bank or UPI transfer instead, say so in your message.
-                </p>
-              ) : null}
+              {walletOn ? (
+                <div className="mt-2 space-y-2 text-sm">
+                  <p className="text-muted">To your UPI/card or to your wallet?</p>
+                  {refundChoices(walletOn).map((v) => {
+                    const [title, sub] = v === "original"
+                      ? [order!.payment_method === "cod" ? "Bank or UPI transfer" : "Back to how I paid", `${refundToSourceText(order!.payment_method, settings.data?.refund_settlement_text)}${online && order?.wallet_paid ? " Anything more than you paid that way goes back to your RationMart wallet, where it came from." : ""}`]
+                      : v === "wallet" ? ["RationMart wallet", "Instant. Use it on your next order."]
+                        : ["A coupon", "A code worth the refund for one order in the next 90 days, at any store, with no minimum order."];
+                    return (
+                      <label key={v} className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === v ? "border-primary bg-primary-tint" : "border-border"}`}>
+                        <input type="radio" name="preference" checked={preference === v} onChange={() => setPreference(v)} className="mt-1 accent-primary" />
+                        <span><span className="block font-medium">{title}</span><span className="text-xs text-muted">{sub}</span></span>
+                      </label>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-muted">{refundToSourceText(order!.payment_method, settings.data?.refund_settlement_text)}</p>
+              )}
             </Card>
           ) : null}
 
