@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { ListingManager } from "@/components/listing-manager";
 import { PricePanel } from "@/components/prices";
+import { PageHead } from "@/components/page-head";
 import { Select, Spinner } from "@/components/ui";
 import { KIND_LABEL, admin, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
@@ -26,14 +27,10 @@ export default function InventoryPage() {
   if (!store) return <p className="text-muted">Create a store first.</p>;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-4">
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold">Inventory</h1>
-          <p className="text-sm text-muted">
-            Each location has its own inventory: what it offers, at what price and with how much stock. Every location starts from its section&apos;s{" "}
-            <Link href="/inventory/default-lists" className="text-primary hover:underline">default list</Link>; dark stores and godowns keep following it until an admin customises them here. Stock changes are recorded in the stock register.
-          </p>
-        </div>
+      <PageHead crumb="Inventory" title="Inventory" sub={<p>
+        Each location has its own inventory: what it offers, at what price and with how much stock. Every location starts from its section&apos;s{" "}
+        <Link href="/inventory/default-lists" className="font-semibold text-primary-ink hover:underline">default list</Link>; dark stores and godowns keep following it until an admin customises them here. Stock changes are recorded in the stock register.
+      </p>} actions={<div className="w-64">
         <Select label="Location" value={store.id} onChange={(e) => setPicked(e.target.value)}>
           {(["dark_store", "godown", "retailer"] as const).map((kind) => (
             <optgroup key={kind} label={KIND_LABEL[kind]}>
@@ -41,7 +38,7 @@ export default function InventoryPage() {
             </optgroup>
           ))}
         </Select>
-      </div>
+      </div>} />
       <ListingManager key={store.id} store={store} />
       <PricePanel key={`prices-${store.id}`} store={store} />
     </div>

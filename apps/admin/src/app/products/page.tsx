@@ -6,7 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
+import { EmptyNote, PageHead } from "@/components/page-head";
+import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { admin, describeError, qk, usp } from "@/lib/api";
 import { brandByName, listBrands, listProducts, productShelves, saveProduct, type ConsoleProduct } from "@/lib/console-a";
 import { LegalDetailsPanel, MarkNote, markFor, useProductLegal } from "@/components/product-details";
@@ -147,13 +148,13 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
         {mark("tax_rate")}
       </div>
       <Field label="Tags (comma separated)" value={tags} onChange={(e) => setTags(e.target.value)} />
-      <label className="block space-y-1 text-sm md:col-span-2"><span className="font-medium">Description</span><textarea value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} rows={3} className="w-full rounded-lg border border-border bg-surface p-2 text-sm" /></label>
+      <label className="block space-y-1 text-sm md:col-span-2"><span className="font-medium">Description</span><textarea value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} rows={3} className="w-full rounded-lg border border-line bg-card p-2 text-sm" /></label>
       <div className="flex flex-wrap items-center gap-4 md:col-span-2">
         <Select label="Diet" value={f.is_veg === null || f.is_veg === undefined ? "" : f.is_veg ? "veg" : "nonveg"} onChange={(e) => set("is_veg", e.target.value === "" ? null : e.target.value === "veg")}><option value="">Not applicable</option><option value="veg">Vegetarian</option><option value="nonveg">Non-vegetarian</option></Select>
         <Checkbox label="Active (visible to customers)" checked={!!f.is_active} onChange={(e) => set("is_active", e.target.checked)} disabled={!!f.is_basin} />
         <Checkbox label="Orderable (unticked: shown as Coming soon)" checked={f.orderable ?? true} onChange={(e) => set("orderable", e.target.checked)} disabled={!!f.is_basin} />
       </div>
-      <fieldset className="grid gap-3 rounded-lg border border-border p-3 md:col-span-2 md:grid-cols-2">
+      <fieldset className="grid gap-3 rounded-lg border border-line p-3 md:col-span-2 md:grid-cols-2">
         <legend className="px-1 text-sm font-medium">Product details (shown on the product page, as printed on the pack)</legend>
         <Select label="Who packs it" value={f.packed_by ?? ""} onChange={(e) => set("packed_by", (e.target.value || null) as PackedBy | null)}>
           <option value="">{f.brand_id ? "The brand (not set yet)" : "Not set"}</option>
@@ -173,16 +174,16 @@ function ProductForm({ initial, onDone }: { initial: Partial<ProductRow>; onDone
         <div className="mt-1 flex flex-wrap items-center gap-2">
           {(f.images ?? []).map((u, i) => (
             <span key={u} className="relative flex flex-col items-center gap-0.5">
-              <Image src={u} alt={`Photo ${i + 1}`} width={64} height={64} className={`h-16 w-16 rounded-lg object-cover ${i === 0 ? "ring-2 ring-primary" : ""}`} unoptimized />
-              <button type="button" onClick={() => set("images", (f.images ?? []).filter((x) => x !== u))} className="absolute -right-1 -top-1 rounded-full bg-danger px-1 text-xs text-white" aria-label={`Remove photo ${i + 1}`}>✕</button>
-              {i === 0 ? <span className="text-[10px] text-muted">Main</span> : <button type="button" className="text-[10px] text-primary" onClick={() => set("images", [u, ...(f.images ?? []).filter((x) => x !== u)])}>Make main</button>}
+              <Image src={u} alt={`Photo ${i + 1}`} width={64} height={64} className={`h-16 w-16 rounded-lg object-cover ${i === 0 ? "ring-2 ring-primary-ink" : ""}`} unoptimized />
+              <button type="button" onClick={() => set("images", (f.images ?? []).filter((x) => x !== u))} className="absolute -right-1 -top-1 rounded-full bg-danger px-1 text-xs text-on-primary" aria-label={`Remove photo ${i + 1}`}>✕</button>
+              {i === 0 ? <span className="text-[10px] text-muted">Main</span> : <button type="button" className="text-[10px] text-primary-ink" onClick={() => set("images", [u, ...(f.images ?? []).filter((x) => x !== u)])}>Make main</button>}
             </span>
           ))}
-          <label className="cursor-pointer rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted hover:border-primary">{uploading ? "Uploading…" : "+ Upload"}<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
+          <label className="cursor-pointer rounded-lg border border-dashed border-line px-3 py-2 text-sm text-muted hover:border-primary-ink">{uploading ? "Uploading…" : "+ Upload"}<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} /></label>
         </div>
         <div className="mt-2"><Field label="Photo credit (for openly licensed photos, optional)" value={f.image_credit ?? ""} onChange={(e) => set("image_credit", e.target.value || null)} maxLength={300} placeholder="e.g. Photo: Jane Doe, CC BY-SA 4.0, Wikimedia Commons" /></div>
       </div>
-      {error ? <p className="text-sm text-danger md:col-span-2">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink md:col-span-2">{error}</p> : null}
       <div className="flex gap-2 md:col-span-2"><Button type="submit" loading={save.isPending}>Save product</Button><Button type="button" variant="ghost" onClick={onDone}>Cancel</Button></div>
     </form>
   );
@@ -202,7 +203,7 @@ function LocalNames({ productId }: { productId: string }) {
     onSuccess: () => setSaved(true),
   });
   return (
-    <div className="mt-4 grid gap-3 border-t border-divider pt-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+    <div className="mt-4 grid gap-3 border-t border-line-soft pt-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
       <Field label="Telugu name (optional)" lang="te" value={te ?? names.data?.te ?? ""} onChange={(e) => { setTe(e.target.value); setSaved(false); }} placeholder="e.g. కందిపప్పు" />
       <Field label="Hindi name (optional)" lang="hi" value={hi ?? names.data?.hi ?? ""} onChange={(e) => { setHi(e.target.value); setSaved(false); }} placeholder="e.g. अरहर दाल" />
       <Button type="button" variant="secondary" loading={save.isPending} onClick={() => save.mutate()}>{saved ? "Saved" : "Save names"}</Button>
@@ -228,24 +229,26 @@ export default function ProductsPage() {
   const brands = useQuery({ queryKey: ["admin-brands"], queryFn: listBrands });
   const brandOf = (p: ProductRow) => brands.data?.find((b) => b.id === p.brand_id) ?? null;
   const missing = (p: ProductRow) => missingLegalDetails(p, brandOf(p));
+  const shown = (products.data ?? []).filter((p) => `${p.name} ${p.item_code ?? ""}`.toLowerCase().includes(filter.toLowerCase()) && (!noDetails || (p.is_active && missing(p).length > 0)));
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">Products</h1>
-        <Checkbox label={`Packed items without legal details (${(products.data ?? []).filter((p) => p.is_active && missing(p).length).length})`} checked={noDetails} onChange={(e) => setNoDetails(e.target.checked)} />
-        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search by name or item ID" aria-label="Search products by name or item ID" className="ml-auto h-9 rounded-lg border border-border bg-surface px-3 text-sm" />
-        <Link href="/products/review" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">To review</Link>
-        <Link href="/products/sizes" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Sizes</Link>
-        <Link href="/products/import" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Import CSV</Link>
-        <Link href="/settings#banned-goods" className="inline-flex h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary-tint">Banned goods</Link>
+      <PageHead crumb="Catalogue" title="Products" sub="Every item customers can buy: its price, photos, legal details and sizes." actions={<>
+        <Link href="/products/review" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">To review</Link>
+        <Link href="/products/sizes" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">Sizes</Link>
+        <Link href="/products/import" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">Import CSV</Link>
+        <Link href="/settings#banned-goods" className="inline-flex h-10 items-center rounded-btn border border-line bg-card px-3 text-sm font-bold text-primary-ink hover:bg-mint">Banned goods</Link>
         <Button variant="secondary" loading={exporting} disabled={!products.data?.length} onClick={() => {
           setExporting(true);
           setExportError(null);
           exportProducts(products.data ?? [], categories.data ?? []).catch((e: unknown) => setExportError(describeError(e))).finally(() => setExporting(false));
         }}>Export CSV</Button>
         <Button onClick={() => setEditing(empty(categories.data?.[0]?.id ?? ""))}>+ New product</Button>
+      </>} />
+      <div className="flex flex-wrap items-center gap-3">
+        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search by name or item ID" aria-label="Search products by name or item ID" className="h-9 w-72 max-w-full rounded-btn border border-line bg-card px-3 text-sm" />
+        <Checkbox label={`Packed items without legal details (${(products.data ?? []).filter((p) => p.is_active && missing(p).length).length})`} checked={noDetails} onChange={(e) => setNoDetails(e.target.checked)} />
       </div>
-      {exportError ? <p className="text-sm text-danger">{exportError}</p> : null}
+      {exportError ? <p className="text-sm text-danger-ink">{exportError}</p> : null}
       {editing ? (
         <Card title={editing.id ? "Edit product" : "New product"}>
           <ProductForm initial={editing} onDone={() => setEditing(null)} />
@@ -253,16 +256,19 @@ export default function ProductsPage() {
           {editing.id ? <LegalDetailsPanel key={`legal-${editing.id}`} productId={editing.id} /> : null}
         </Card>
       ) : null}
-      {products.isLoading ? <Spinner /> : (
+      {products.isLoading ? <Spinner /> : !shown.length ? (
+        products.data?.length ? <EmptyNote title="No product matches">Clear the search or untick the filter to see every product.</EmptyNote>
+          : <EmptyNote title="No products yet">Add one with + New product, or many at once with Import CSV.</EmptyNote>
+      ) : (
         <Table head={["Item ID", "Product", "Category", "MRP", "Price", "Active", ""]}>
-          {(products.data ?? []).filter((p) => `${p.name} ${p.item_code ?? ""}`.toLowerCase().includes(filter.toLowerCase()) && (!noDetails || (p.is_active && missing(p).length > 0))).map((p) => (
+          {shown.map((p) => (
             <tr key={p.id}>
               <td className="px-3 py-2 font-mono text-xs text-muted">{p.item_code}</td>
-              <td className="px-3 py-2"><span className="flex items-center gap-2">{p.images[0] ? <Image src={p.images[0]} alt="" width={32} height={32} className="h-8 w-8 rounded object-cover" unoptimized /> : <span className="h-8 w-8 rounded bg-primary-tint" />}<span><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.unit_label}{p.is_basin ? " · loose basin (stock only)" : p.group_id ? " · a size" : ""}</span>{missing(p).length ? <span className="block text-xs text-gold-text">Missing: {missing(p).join(", ")}</span> : null}</span></span></td>
+              <td className="px-3 py-2"><span className="flex items-center gap-2">{p.images[0] ? <Image src={p.images[0]} alt="" width={32} height={32} className="h-8 w-8 rounded object-cover" unoptimized /> : <span className="h-8 w-8 rounded bg-mint" />}<span><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.unit_label}{p.is_basin ? " · loose basin (stock only)" : p.group_id ? " · a size" : ""}</span>{missing(p).length ? <span className="block text-xs text-gold-ink">Missing: {missing(p).join(", ")}</span> : null}</span></span></td>
               <td className="px-3 py-2 text-muted">{catName(p.category_id)}</td>
               <td className="px-3 py-2">₹{rupees(p.mrp)}</td>
               <td className="px-3 py-2 font-semibold">₹{rupees(p.price)}</td>
-              <td className="px-3 py-2">{p.is_active ? (p.orderable ? "Yes" : "Coming soon") : "No"}</td>
+              <td className="px-3 py-2">{p.is_active ? (p.orderable ? <Badge value="approved" label="Yes" /> : <Badge value="pending" label="Coming soon" />) : <Badge value="closed" label="No" />}</td>
               <td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" onClick={() => setEditing(p)}>Edit</Button></td>
             </tr>
           ))}

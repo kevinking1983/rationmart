@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { AreaWaitlistCard } from "@/components/browse";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
@@ -32,8 +33,8 @@ function SectionCard({ s, canEdit }: { s: SectionRow; canEdit: boolean }) {
         <Checkbox label="Taking orders" checked={f.is_enabled} onChange={(e) => setF({ ...f, is_enabled: e.target.checked })} disabled={!canEdit} />
         <Checkbox label="Invite-only" checked={f.invite_only} onChange={(e) => setF({ ...f, invite_only: e.target.checked })} disabled={!canEdit} />
         <Field label="Tagline" value={f.tagline} onChange={(e) => setF({ ...f, tagline: e.target.value })} disabled={!canEdit} />
-        <label className="block space-y-1 text-sm"><span className="font-medium">Closed message</span><textarea value={f.closed_message} onChange={(e) => setF({ ...f, closed_message: e.target.value })} rows={2} disabled={!canEdit} className="w-full rounded-lg border border-border bg-surface p-2 text-sm" /></label>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        <label className="block space-y-1 text-sm"><span className="font-medium">Closed message</span><textarea value={f.closed_message} onChange={(e) => setF({ ...f, closed_message: e.target.value })} rows={2} disabled={!canEdit} className="w-full rounded-lg border border-line bg-card p-2 text-sm" /></label>
+        {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
         <Button type="submit" size="sm" disabled={!dirty || !canEdit} loading={save.isPending}>Save</Button>
       </form>
     </Card>
@@ -62,7 +63,7 @@ function Invites({ sections, canEdit }: { sections: SectionRow[]; canEdit: boole
   const remove = useMutation({ mutationFn: (p: string) => admin.invites.remove(p), onSuccess: refresh, onError: (e) => setError(describeError(e)) });
   const rows = (invites.data ?? []).filter((i) => `${i.phone} ${i.note ?? ""}`.toLowerCase().includes(filter.toLowerCase()));
   return (
-    <Card title="Invites" actions={canEdit ? <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search phone or note" className="h-8 rounded-lg border border-border bg-surface px-3 text-sm" /> : null}>
+    <Card title="Invites" actions={canEdit ? <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search phone or note" className="h-8 rounded-lg border border-line bg-card px-3 text-sm" /> : null}>
       {!canEdit ? <p className="text-sm text-muted">Only an admin can see and change invites.</p> : (
         <div className="space-y-4">
           <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
@@ -76,7 +77,7 @@ function Invites({ sections, canEdit }: { sections: SectionRow[]; canEdit: boole
             <div className="min-w-48 flex-1"><Field label="Note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Friends and family" /></div>
             <Button type="submit" loading={add.isPending}>Add invite</Button>
           </form>
-          {error ? <p className="text-sm text-danger">{error}</p> : null}
+          {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
           {invites.isLoading ? <Spinner /> : (
             <Table head={["Phone", "Sections", "Note", "Added", ""]}>
               {rows.map((i) => (
@@ -125,7 +126,7 @@ function Waitlist({ sections, canEdit }: { sections: SectionRow[]; canEdit: bool
       <div className="space-y-4">
         <div className="flex flex-wrap gap-3">
           {counts.map(({ s, total, waiting }) => (
-            <div key={s.channel} className="rounded-lg border border-border px-4 py-2">
+            <div key={s.channel} className="rounded-lg border border-line px-4 py-2">
               <p className="text-xs text-muted">{s.name}</p>
               <p className="text-lg font-bold">{total}</p>
               <p className="text-xs text-muted">{waiting} not notified</p>
@@ -138,7 +139,7 @@ function Waitlist({ sections, canEdit }: { sections: SectionRow[]; canEdit: bool
           {selected.size ? <Button variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button> : null}
           {canEdit ? <Button onClick={() => notify.mutate()} disabled={!selected.size} loading={notify.isPending}>{selected.size ? `Mark ${selected.size} notified` : "Mark notified"}</Button> : <span className="text-sm text-muted">Only an admin can mark people notified.</span>}
         </div>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
         {waitlist.isLoading ? <Spinner /> : (
           <Table head={["", "Phone", "Name", "Section", "Pincode", "Joined", "Notified"]}>
             {rows.map((w) => (
@@ -166,10 +167,7 @@ export default function SectionsPage() {
   const list = sections.data ?? [];
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Sections</h1>
-        <p className="text-sm text-muted">Switch each part of the app on or off and choose who can order. Staff can always order. Only admins can change these settings.</p>
-      </div>
+      <PageHead crumb="Catalogue" title="Sections" sub="Switch each part of the app on or off and choose who can order. Staff can always order. Only admins can change these settings." />
       <div className="grid gap-4 md:grid-cols-3">
         {list.map((s) => <SectionCard key={`${s.channel}-${s.is_enabled}-${s.invite_only}-${s.tagline}-${s.closed_message}`} s={s} canEdit={isAdmin} />)}
       </div>

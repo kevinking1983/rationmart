@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { ProductPicker } from "@/components/product-picker";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { describeBuyingError, purchasing } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -40,7 +41,7 @@ function SupplierForm({ initial, onDone }: { initial: Partial<SupplierRow>; onDo
       <Field label="Minimum order value (₹)" value={f.min_order} onChange={(e) => set("min_order", e.target.value)} inputMode="decimal" />
       <Field label="Notes" value={f.notes ?? ""} onChange={(e) => set("notes", e.target.value)} className="md:col-span-2" />
       <div className="self-end pb-2"><Checkbox label="Active" checked={f.is_active ?? true} onChange={(e) => set("is_active", e.target.checked)} /></div>
-      {error ? <p className="text-sm text-danger md:col-span-3">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink md:col-span-3">{error}</p> : null}
       <div className="flex gap-2 md:col-span-3"><Button type="submit" loading={save.isPending}>Save supplier</Button><Button type="button" variant="ghost" onClick={onDone}>Cancel</Button></div>
     </form>
   );
@@ -61,18 +62,18 @@ function SupplierItems({ supplier }: { supplier: SupplierRow }) {
     <Card title={`What ${supplier.name} supplies`}>
       <div className="space-y-3">
         <ProductPicker exclude={(items.data ?? []).map((i) => i.product_id)} onPick={(p) => save.mutate({ supplier_id: supplier.id, product_id: p.id, supplier_code: null, case_size: 1, min_order_qty: 1, last_price: null, is_preferred: false })} />
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
         {items.isLoading ? <Spinner /> : (
           <Table head={["Item", "Their code", "Case size", "Min. order", "Price (₹ / unit)", "Preferred", ""]}>
             {(items.data ?? []).map((r) => (
               <tr key={r.product_id}>
                 <td className="px-3 py-2">{r.products?.name} <span className="block text-xs text-muted">{r.products?.item_code} · {r.products?.unit_label}</span></td>
-                <td className="px-3 py-2"><input defaultValue={r.supplier_code ?? ""} onBlur={(e) => e.target.value !== (r.supplier_code ?? "") && update(r, { supplier_code: e.target.value || null })} className="h-8 w-24 rounded border border-border px-2" aria-label="Supplier's code" /></td>
-                <td className="px-3 py-2"><input defaultValue={r.case_size} onBlur={(e) => Number(e.target.value) !== r.case_size && update(r, { case_size: Math.max(1, Number(e.target.value) || 1) })} className="h-8 w-16 rounded border border-border px-2" inputMode="numeric" aria-label="Case size" /></td>
-                <td className="px-3 py-2"><input defaultValue={r.min_order_qty} onBlur={(e) => Number(e.target.value) !== r.min_order_qty && update(r, { min_order_qty: Math.max(1, Number(e.target.value) || 1) })} className="h-8 w-16 rounded border border-border px-2" inputMode="numeric" aria-label="Minimum order" /></td>
-                <td className="px-3 py-2"><input defaultValue={r.last_price ? rupees(r.last_price) : ""} onBlur={(e) => { const v = e.target.value.trim() ? toPaise(e.target.value) : null; if (v !== r.last_price) update(r, { last_price: v }); }} className="h-8 w-24 rounded border border-border px-2" inputMode="decimal" aria-label="Price per unit" /></td>
+                <td className="px-3 py-2"><input defaultValue={r.supplier_code ?? ""} onBlur={(e) => e.target.value !== (r.supplier_code ?? "") && update(r, { supplier_code: e.target.value || null })} className="h-8 w-24 rounded border border-line px-2" aria-label="Supplier's code" /></td>
+                <td className="px-3 py-2"><input defaultValue={r.case_size} onBlur={(e) => Number(e.target.value) !== r.case_size && update(r, { case_size: Math.max(1, Number(e.target.value) || 1) })} className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label="Case size" /></td>
+                <td className="px-3 py-2"><input defaultValue={r.min_order_qty} onBlur={(e) => Number(e.target.value) !== r.min_order_qty && update(r, { min_order_qty: Math.max(1, Number(e.target.value) || 1) })} className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label="Minimum order" /></td>
+                <td className="px-3 py-2"><input defaultValue={r.last_price ? rupees(r.last_price) : ""} onBlur={(e) => { const v = e.target.value.trim() ? toPaise(e.target.value) : null; if (v !== r.last_price) update(r, { last_price: v }); }} className="h-8 w-24 rounded border border-line px-2" inputMode="decimal" aria-label="Price per unit" /></td>
                 <td className="px-3 py-2"><input type="checkbox" checked={r.is_preferred} onChange={(e) => update(r, { is_preferred: e.target.checked })} className="h-4 w-4 accent-primary" aria-label="Preferred supplier for this item" /></td>
-                <td className="px-3 py-2 text-right"><button className="text-xs text-danger" onClick={() => remove.mutate(r.product_id)}>Remove</button></td>
+                <td className="px-3 py-2 text-right"><button className="text-xs text-danger-ink" onClick={() => remove.mutate(r.product_id)}>Remove</button></td>
               </tr>
             ))}
             {items.isSuccess && !items.data.length ? <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">Add the items this supplier delivers.</td></tr> : null}
@@ -92,10 +93,8 @@ export default function SuppliersPage() {
   if (!adminUser) return <p className="text-muted">Only admins manage suppliers.</p>;
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-bold">Suppliers</h1>
-        <Button className="ml-auto" onClick={() => setEditing({ is_active: true, lead_time_days: 2, payment_terms_days: 0 })}>+ New supplier</Button>
-      </div>
+      <PageHead crumb="Buying" title="Suppliers" sub="Who we buy from: contacts, GSTIN, lead times and minimum orders."
+        actions={<Button onClick={() => setEditing({ is_active: true, lead_time_days: 2, payment_terms_days: 0 })}>+ New supplier</Button>} />
       {editing ? <Card title={editing.id ? "Edit supplier" : "New supplier"}><SupplierForm initial={editing} onDone={() => setEditing(null)} /></Card> : null}
       {suppliers.isLoading ? <Spinner /> : (
         <Table head={["Supplier", "Phone", "GSTIN", "Lead time", "Min. order", "", ""]}>
@@ -110,7 +109,7 @@ export default function SuppliersPage() {
               <td className="px-3 py-2 text-right"><Button size="sm" variant="ghost" onClick={() => setEditing(s)}>Edit</Button></td>
             </tr>
           ))}
-          {suppliers.isSuccess && !suppliers.data.length ? <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">No suppliers yet.</td></tr> : null}
+          {suppliers.isSuccess && !suppliers.data.length ? <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">No suppliers yet. Add one with + New supplier.</td></tr> : null}
         </Table>
       )}
       {open ? <SupplierItems key={open.id} supplier={open} /> : null}

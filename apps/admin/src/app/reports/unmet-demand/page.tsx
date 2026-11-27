@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { PageHead } from "@/components/page-head";
+import { Card, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { admin, describeError, qk, tools } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -37,12 +38,8 @@ export default function UnmetDemandPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Unmet customer demand</h1>
-          <p className="text-sm text-muted">What customers looked for but could not buy. Counts are what the apps recorded; read them as signals, not exact lost sales.</p>
-        </div>
-        <div className="ml-auto flex gap-3">
+      <PageHead crumb="Reports" title="Unmet customer demand" sub="What customers looked for but could not buy. Counts are what the apps recorded; read them as signals, not exact lost sales." actions={<>
+        <div className="flex gap-3">
           <div className="w-40"><Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}>
             <option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
           </Select></div>
@@ -51,17 +48,17 @@ export default function UnmetDemandPage() {
             {(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
           </Select></div>
         </div>
-      </div>
-      {report.error ? <p className="text-sm text-danger">{describeError(report.error)}</p> : null}
+      </>} />
+      {report.error ? <p className="text-sm text-danger-ink">{describeError(report.error)}</p> : null}
       {!r ? <Spinner /> : (
         <>
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Card><p className="text-xs text-muted">Searches with nothing to buy</p><p className="text-2xl font-bold">{r.searches.reduce((n, s) => n + s.times, 0)}</p></Card>
-            <Card><p className="text-xs text-muted">Items viewed while out of stock</p><p className="text-2xl font-bold">{r.items.reduce((n, i) => n + i.views_while_out, 0)}</p></Card>
-            <Card><p className="text-xs text-muted">Carts opened, no order within 2 hours</p><p className="text-2xl font-bold">{abandoned}<span className="ml-1 text-sm font-normal text-muted">of {r.checkouts.started}</span></p></Card>
-            <Card><p className="text-xs text-muted">Asked to be told when an item is back</p><p className="text-2xl font-bold">{r.notify_me ?? 0}</p></Card>
-            <Card><p className="text-xs text-muted">Asked to be told when a closed section opens</p><p className="text-2xl font-bold">{r.waitlist}</p></Card>
-            <Card><p className="text-xs text-muted">Asked to be told when we deliver to their area</p><p className="text-2xl font-bold">{r.area_waitlist ?? 0}</p><Link href="/sections" className="text-xs text-primary hover:underline">See them on the map</Link></Card>
+            <Stat label="Searches with nothing to buy" value={r.searches.reduce((n, s) => n + s.times, 0)} />
+            <Stat label="Items viewed while out of stock" value={r.items.reduce((n, i) => n + i.views_while_out, 0)} />
+            <Stat label="Carts opened, no order within 2 hours" value={<>{abandoned}<span className="ml-1 text-sm font-normal text-muted">of {r.checkouts.started}</span></>} />
+            <Stat label="Asked to be told when an item is back" value={r.notify_me ?? 0} />
+            <Stat label="Asked to be told when a closed section opens" value={r.waitlist} />
+            <Stat label="Asked to be told when we deliver to their area" value={r.area_waitlist ?? 0} sub={<Link href="/sections" className="font-semibold text-primary-ink hover:underline">See them on the map</Link>} />
           </div>
 
           <Card title="Searches that found nothing in stock">
@@ -93,7 +90,7 @@ export default function UnmetDemandPage() {
                     <td className="px-3 py-2">{i.people}</td>
                     <td className="px-3 py-2">{i.notify_me ?? 0}</td>
                     <td className="px-3 py-2">{i.hours_out}</td>
-                    <td className="px-3 py-2">{i.out_now ? <span className="text-danger">Out</span> : "In stock"}</td>
+                    <td className="px-3 py-2">{i.out_now ? <span className="text-danger-ink">Out</span> : "In stock"}</td>
                   </tr>
                 ))}
               </Table>

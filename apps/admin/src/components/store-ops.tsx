@@ -37,7 +37,7 @@ export function StoreOpsSettingsCard() {
           <Field label="Alert when a packed cold order waits more than (minutes)" value={minutes ?? String(s.data.cold_wait_min)} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className="w-28" />
           <Button disabled={minutes === null} loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
         </div>
-        {save.error ? <p className="text-xs text-danger">{describeError(save.error)}</p> : null}
+        {save.error ? <p className="text-xs text-danger-ink">{describeError(save.error)}</p> : null}
       </div>
       <SettingChanges setting="cold_chain" />
     </Card>
@@ -59,7 +59,7 @@ export function StoreOpsAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[
             <span className="min-w-0 flex-1">
               <b>Road map engine is {d.why === "down" ? "down" : "off"}: plan not released.</b> {a.store_name ?? "Godown"}{d.slot_start ? `, slot ${fmtDate(d.slot_start)}` : ""}.
               Start the road map on the PC (road-map status); the plan is made again within 10 minutes.{" "}
-              <Link href="/ops/two-day" className="font-semibold text-primary">2-day plan</Link>
+              <Link href="/ops/two-day" className="font-semibold text-primary-ink">2-day plan</Link>
             </span>
             <Button size="sm" variant="ghost" loading={busy} onClick={() => onSeen(a.id)}>Seen</Button>
           </div>
@@ -68,13 +68,13 @@ export function StoreOpsAlerts({ alerts, onSeen, busy }: { alerts: ConsoleAlert[
       {cold.length ? (
         <div>
           <p className="mb-1 text-xs text-muted">Packed orders with cold items waiting for a rider. Each closes once the order is picked up.</p>
-          <ul className="divide-y divide-divider rounded-lg border border-border">
+          <ul className="divide-y divide-line-soft rounded-lg border border-line">
             {cold.map((a) => {
               const d = a.details as { order_id?: string; order_number?: string; since?: string; cold?: string };
               return (
                 <li key={a.id} className={`flex flex-wrap items-center gap-2 px-3 py-1.5 ${a.seen_at ? "opacity-60" : ""}`}>
                   <span className="min-w-0 flex-1">
-                    <Link href={`/orders/${d.order_id}`} className="font-bold text-primary">#{d.order_number}</Link> · {d.cold === "frozen" ? "frozen" : "chilled"} items · packed since {d.since ? fmtTime(d.since) : "—"}
+                    <Link href={`/orders/${d.order_id}`} className="font-bold text-primary-ink">#{d.order_number}</Link> · {d.cold === "frozen" ? "frozen" : "chilled"} items · packed since {d.since ? fmtTime(d.since) : "—"}
                     <span className="text-muted"> · {a.store_code}</span>
                   </span>
                   {a.seen_at ? <span className="text-xs text-muted">seen</span> : <Button size="sm" variant="ghost" loading={busy} onClick={() => onSeen(a.id)}>Seen</Button>}

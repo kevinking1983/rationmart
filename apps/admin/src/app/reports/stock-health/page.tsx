@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Definitions } from "@/components/definitions";
-import { Card, Select, Spinner, Table } from "@/components/ui";
+import { PageHead } from "@/components/page-head";
+import { Card, Select, Spinner, Stat, Table } from "@/components/ui";
 import { admin, describeError, qk, reports } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
@@ -20,29 +21,25 @@ export default function StockHealthPage() {
   const r = rep.data;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Stock health</h1>
-          <p className="text-sm text-muted">Are items there when customers want them, and how much is wasted.</p>
-        </div>
-        <div className="ml-auto flex gap-3">
+      <PageHead crumb="Reports" title="Stock health" sub="Are items there when customers want them, and how much is wasted." actions={<>
+        <div className="flex gap-3">
           <div className="w-40"><Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></Select></div>
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>
         </div>
-      </div>
-      {rep.error ? <p className="text-sm text-danger">{describeError(rep.error)}</p> : null}
+      </>} />
+      {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
       {!r ? <Spinner /> : (
         <>
           <div className="grid gap-3 sm:grid-cols-3">
             {r.availability.map((a) => (
-              <Card key={a.store_id}><p className="text-xs text-muted">{a.name}: available now</p><p className={`text-2xl font-bold ${(a.pct ?? 0) < 90 ? "text-danger" : "text-success"}`}>{a.pct ?? 0} %</p><p className="text-xs text-muted">{a.in_stock} of {a.listed} listed items</p></Card>
+              <Stat key={a.store_id} label={`${a.name}: available now`} value={`${a.pct ?? 0} %`} sub={`${a.in_stock} of ${a.listed} listed items`} tone={(a.pct ?? 0) < 90 ? "danger" : "mint"} />
             ))}
           </div>
           <Card title="Longest out of stock (items that sell here)">
             {r.hours_out.length ? (
               <Table head={["Item", "Location", "Hours out", "Now"]}>
                 {r.hours_out.map((h, i) => (
-                  <tr key={i}><td className="px-3 py-2">{h.name} <span className="block text-xs text-muted">{h.item_code}</span></td><td className="px-3 py-2">{h.store}</td><td className="px-3 py-2">{h.hours}</td><td className="px-3 py-2">{h.out_now ? <span className="text-danger">Out</span> : "In stock"}</td></tr>
+                  <tr key={i}><td className="px-3 py-2">{h.name} <span className="block text-xs text-muted">{h.item_code}</span></td><td className="px-3 py-2">{h.store}</td><td className="px-3 py-2">{h.hours}</td><td className="px-3 py-2">{h.out_now ? <span className="text-danger-ink">Out</span> : "In stock"}</td></tr>
                 ))}
               </Table>
             ) : <p className="text-sm text-muted">Nothing that sells here was out of stock in this period.</p>}

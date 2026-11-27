@@ -39,7 +39,7 @@ export function CatalogSettingsCard() {
     onSuccess: () => { setF(null); setMessage({ text: "Saved.", ok: true }); void qc.invalidateQueries({ queryKey: ["catalog-settings-admin"] }); },
     onError: (e) => setMessage({ text: e instanceof Error && !/^[A-Z_]+$/.test(e.message) ? e.message : describeError(e), ok: false }),
   });
-  if (!s.data) return <Card title="Ratings and the area waitlist">{s.error ? <p className="text-sm text-danger">{describeError(s.error)}</p> : <Spinner />}</Card>;
+  if (!s.data) return <Card title="Ratings and the area waitlist">{s.error ? <p className="text-sm text-danger-ink">{describeError(s.error)}</p> : <Spinner />}</Card>;
   const d: CatalogSettings = s.data;
   const v = f ?? {
     low: String(d.rating_min_low), mid: String(d.rating_min_mid), high: String(d.rating_min_high),
@@ -63,7 +63,7 @@ export function CatalogSettingsCard() {
         </div>
         <p className="text-xs text-muted">One rating per customer per product; the newest replaces the old. After the days above it is locked, until they receive the product again.</p>
         <Button size="sm" loading={save.isPending} disabled={!f} onClick={() => save.mutate()}>Save</Button>
-        {message ? <p className={`text-sm ${message.ok ? "text-success" : "text-danger"}`}>{message.text}</p> : null}
+        {message ? <p className={`text-sm ${message.ok ? "text-mint-ink" : "text-danger-ink"}`}>{message.text}</p> : null}
       </div>
       <SettingChanges setting="catalogue" />
     </Card>
@@ -104,11 +104,11 @@ export function PhotoPicker({ photos, onChange, slug }: { photos: string[]; onCh
             <div key={label} className="w-28 space-y-1 text-center">
               {url ? (
                 <span className="relative block">
-                  <Image src={url} alt={label} width={112} height={112} className="h-28 w-28 rounded-lg border border-border object-cover" unoptimized />
-                  <button type="button" onClick={() => onChange(photos.filter((_, k) => k !== i))} className="absolute -right-1 -top-1 rounded-full bg-danger px-1.5 text-xs text-white" aria-label={`Remove the ${label.toLowerCase()} photo`}>✕</button>
+                  <Image src={url} alt={label} width={112} height={112} className="h-28 w-28 rounded-lg border border-line object-cover" unoptimized />
+                  <button type="button" onClick={() => onChange(photos.filter((_, k) => k !== i))} className="absolute -right-1 -top-1 rounded-full bg-danger px-1.5 text-xs text-on-primary" aria-label={`Remove the ${label.toLowerCase()} photo`}>✕</button>
                 </span>
               ) : (
-                <label className={`grid h-28 w-28 place-items-center rounded-lg border border-dashed border-border text-xs text-muted ${open ? "cursor-pointer hover:border-primary" : "opacity-50"}`}>
+                <label className={`grid h-28 w-28 place-items-center rounded-lg border border-dashed border-line text-xs text-muted ${open ? "cursor-pointer hover:border-primary-ink" : "opacity-50"}`}>
                   {busy === i ? "Uploading…" : "+ Upload"}
                   <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" disabled={!open || busy !== null}
                     onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void upload(Math.min(i, photos.length), file); }} />
@@ -120,7 +120,7 @@ export function PhotoPicker({ photos, onChange, slug }: { photos: string[]; onCh
         })}
       </div>
       <p className="text-xs text-muted">Customers swipe through them on the product page; the first is the main photo. More can be added later on the Products page.</p>
-      {error ? <p className="text-xs text-danger">{error}</p> : null}
+      {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
     </div>
   );
 }
@@ -146,7 +146,7 @@ export function AreaWaitlistCard({ canEdit }: { canEdit: boolean }) {
   const store = v?.stores.find((s) => s.id === storeId);
   return (
     <Card title="Waiting for delivery in their area">
-      {!v ? (view.error ? <p className="text-sm text-danger">{describeError(view.error)}</p> : <Spinner />) : (
+      {!v ? (view.error ? <p className="text-sm text-danger-ink">{describeError(view.error)}</p> : <Spinner />) : (
         <div className="space-y-4">
           <p className="text-xs text-muted">
             Customers who asked to be told when RATION delivers where they are (with their consent, for one message). {v.signups.length} sign-up{v.signups.length === 1 ? "" : "s"}, {waiting} still waiting. Kept {v.months} months, then deleted.
@@ -165,12 +165,12 @@ export function AreaWaitlistCard({ canEdit }: { canEdit: boolean }) {
               Notify the waitlist for this store&apos;s area
             </Button>
           </div>
-          {message ? <p className={`text-sm ${message.ok ? "text-success" : "text-danger"}`}>{message.text}</p> : null}
+          {message ? <p className={`text-sm ${message.ok ? "text-mint-ink" : "text-danger-ink"}`}>{message.text}</p> : null}
           {v.signups.length ? (
             <details>
-              <summary className="cursor-pointer text-sm text-primary">The list ({v.signups.length})</summary>
+              <summary className="cursor-pointer text-sm text-primary-ink">The list ({v.signups.length})</summary>
               <ul className="mt-2 max-h-64 overflow-y-auto text-sm">
-                {v.signups.map((w) => <li key={w.id} className="border-b border-divider py-1">{w.area ?? "—"}{w.pincode ? ` · ${w.pincode}` : ""} · {fmtDate(w.created_at)} · {w.notified_at ? `told ${fmtDate(w.notified_at)} (${w.notified_store ?? "a store"})` : "waiting"}</li>)}
+                {v.signups.map((w) => <li key={w.id} className="border-b border-line-soft py-1">{w.area ?? "—"}{w.pincode ? ` · ${w.pincode}` : ""} · {fmtDate(w.created_at)} · {w.notified_at ? `told ${fmtDate(w.notified_at)} (${w.notified_store ?? "a store"})` : "waiting"}</li>)}
               </ul>
             </details>
           ) : null}

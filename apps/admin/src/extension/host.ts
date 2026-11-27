@@ -7,6 +7,8 @@ export { supabase } from "@/lib/supabase";
 export * from "@/lib/api";
 export * from "@/components/ui";
 export * from "@/components/option-row";
+// console-b build (wave 2): the page header and empty note every Console page uses, Console 2 too.
+export { CONSOLE_NAME, EmptyNote, PageHead } from "@/components/page-head";
 export { CompanyPanel } from "@/components/company";
 export { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSupport, useAuth, type ViewAs } from "@/stores/auth";
 export type * from "./types";

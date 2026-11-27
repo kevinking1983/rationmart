@@ -33,15 +33,15 @@ export function WaitlistMap({ view }: { view: AreaWaitlistView }) {
     const dot = (colour: string, title: string, square = false) => {
       const el = document.createElement("div");
       el.title = title;
-      el.style.cssText = `width:${square ? 14 : 12}px;height:${square ? 14 : 12}px;border-radius:${square ? "3px" : "9999px"};background:${colour};border:2px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.5)`;
+      el.style.cssText = `width:${square ? 14 : 12}px;height:${square ? 14 : 12}px;border-radius:${square ? "3px" : "9999px"};background:${colour};border:2px solid var(--card);box-shadow:0 0 2px rgba(0,0,0,.5)`;
       return el;
     };
     markers.current = [
-      ...view.stores.map((s) => new Marker({ element: dot("#123C2D", `${s.name} (${s.code}): ${s.waiting} waiting in its area`, true) }).setLngLat([s.lng, s.lat]).addTo(m)),
-      ...view.signups.map((w) => new Marker({ element: dot(w.notified_at ? "#9CA3AF" : "#D9A441", `${w.area ?? "Signed up"} · ${fmtDate(w.created_at)}${w.notified_at ? ` · told (${w.notified_store ?? "a store"})` : " · waiting"}`) }).setLngLat([w.lng, w.lat]).addTo(m)),
+      ...view.stores.map((s) => new Marker({ element: dot("var(--primary-dark)", `${s.name} (${s.code}): ${s.waiting} waiting in its area`, true) }).setLngLat([s.lng, s.lat]).addTo(m)),
+      ...view.signups.map((w) => new Marker({ element: dot(w.notified_at ? "var(--muted)" : "var(--gold)", `${w.area ?? "Signed up"} · ${fmtDate(w.created_at)}${w.notified_at ? ` · told (${w.notified_store ?? "a store"})` : " · waiting"}`) }).setLngLat([w.lng, w.lat]).addTo(m)),
     ];
   }, [view]);
   if (unavailable) return <p className="text-sm text-muted">The map needs WebGL, which this browser does not have. The list below has every sign-up.</p>;
-  return <div ref={box} className="h-80 w-full overflow-hidden rounded-lg border border-border" />;
+  return <div ref={box} className="h-80 w-full overflow-hidden rounded-lg border border-line" />;
 }
 

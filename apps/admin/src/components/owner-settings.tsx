@@ -39,7 +39,7 @@ function AppVersionForm({ status }: { status: AppStatus }) {
       <Field label="Message (optional)" maxLength={300} value={f.message} onChange={(e) => set({ message: e.target.value })} />
       <div className="flex items-center gap-3">
         <Button type="submit" size="sm" loading={save.isPending}>Save</Button>
-        {note ? <span className={`text-xs ${note.ok ? "text-primary" : "text-danger"}`}>{note.text}</span> : <span className="text-xs text-muted">Last changed {fmtDate(status.updated_at)}</span>}
+        {note ? <span className={`text-xs ${note.ok ? "text-primary-ink" : "text-danger-ink"}`}>{note.text}</span> : <span className="text-xs text-muted">Last changed {fmtDate(status.updated_at)}</span>}
       </div>
     </form>
   );
@@ -63,7 +63,7 @@ export function OwnerSettingsCard() {
   return (
     <Card title="Owner settings">
       <p className="mb-4 text-xs text-muted">Only you, the company owner, see this card.</p>
-      {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
+      {error ? <p className="mb-3 text-sm text-danger-ink">{error}</p> : null}
       {ordering.data ? (
         <OptionRow
           n={1}

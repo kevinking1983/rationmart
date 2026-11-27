@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { PageHead } from "@/components/page-head";
+import { Card, Field, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, controls, describeControlError, qk } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
@@ -38,19 +39,16 @@ export default function PaymentsReportPage() {
   const maxDay = Math.max(1, ...(r?.days ?? []).map((d) => d.attempts));
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Payments</h1>
-          <p className="max-w-3xl text-sm text-muted">How online payments went (success rate, by method, why they failed) and how customers paid for the orders they placed. What checkout offers is in <Link href="/settings" className="font-semibold text-primary">Settings &gt; Payment options</Link>.</p>
-        </div>
-        <div className="ml-auto flex flex-wrap items-end gap-3">
+      <PageHead crumb="Reports" title="Payments" beside={<ExtensionStatsFilter report="payments" />} sub={<>
+          <p>How online payments went (success rate, by method, why they failed) and how customers paid for the orders they placed. What checkout offers is in <Link href="/settings#payment-options" className="font-semibold text-primary-ink">Settings &gt; Payment options</Link>.</p>
+      </>} actions={<>
+        <div className="flex flex-wrap items-end gap-3">
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>
         </div>
-      </div>
-      <ExtensionStatsFilter report="payments" />
-      {rep.error ? <p className="text-sm text-danger">{describeControlError(rep.error)}</p> : null}
+      </>} />
+      {rep.error ? <p className="text-sm text-danger-ink">{describeControlError(rep.error)}</p> : null}
       {rep.isLoading ? <Spinner /> : r ? (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
@@ -61,7 +59,7 @@ export default function PaymentsReportPage() {
               ["Failed", String(r.online.failed)],
               ["Abandoned", String(r.online.abandoned)],
               ["Paid online", formatInr(r.online.amount)],
-            ] as [string, string][]).map(([l, v]) => <div key={l} className="rounded-card border border-border bg-surface p-4"><p className="text-xs uppercase tracking-wide text-muted">{l}</p><p className="mt-1 text-2xl font-bold">{v}</p></div>)}
+            ] as [string, string][]).map(([l, v]) => <Stat key={l} label={l} value={v} />)}
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <Card title="How customers paid (orders placed)">
@@ -94,15 +92,15 @@ export default function PaymentsReportPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card title="Why payments failed">
               {r.reasons.length ? (
-                <ul className="divide-y divide-divider text-sm">{r.reasons.map((x) => <li key={x.reason} className="flex gap-2 py-1.5"><span className="flex-1">{x.reason}</span><b>{x.times}</b></li>)}</ul>
+                <ul className="divide-y divide-line-soft text-sm">{r.reasons.map((x) => <li key={x.reason} className="flex gap-2 py-1.5"><span className="flex-1">{x.reason}</span><b>{x.times}</b></li>)}</ul>
               ) : <p className="text-sm text-muted">No failed payments.</p>}
             </Card>
             <Card title="Latest failures">
               {r.recent_failures.length ? (
-                <ul className="divide-y divide-divider text-sm">
+                <ul className="divide-y divide-line-soft text-sm">
                   {r.recent_failures.map((f) => (
                     <li key={`${f.order_id}${f.at}`} className="py-1.5">
-                      <Link href={`/orders/${f.order_id}`} className="font-semibold text-primary">#{f.order_number}</Link> · {METHOD[f.method] ?? f.method} · {formatInr(f.amount)} · <span className="text-muted">{fmtDate(f.at)}</span>
+                      <Link href={`/orders/${f.order_id}`} className="font-semibold text-primary-ink">#{f.order_number}</Link> · {METHOD[f.method] ?? f.method} · {formatInr(f.amount)} · <span className="text-muted">{fmtDate(f.at)}</span>
                       <span className="block text-xs text-muted">{f.reason}</span>
                     </li>
                   ))}

@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 
-import { Button, Card, Checkbox, Field, Select, Spinner, Table } from "@/components/ui";
+import { PageHead } from "@/components/page-head";
+import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { listCategories, saveCategory, type ConsoleCategory } from "@/lib/console-a";
 
@@ -57,7 +58,7 @@ const treeOrder = (nodes: Node[]): Node[] => {
 /** What customers see: the picture, else the icon (else the nearest parent's), the name and description. */
 function Preview({ f, fallbackIcon }: { f: Partial<ConsoleCategory>; fallbackIcon: string }) {
   return (
-    <div className="flex w-40 flex-col items-center gap-1 rounded-card border border-border bg-surface-muted p-3 text-center">
+    <div className="flex w-40 flex-col items-center gap-1 rounded-card border border-line bg-sunken p-3 text-center">
       {f.image_url ? <Image src={f.image_url} alt="" width={64} height={64} className="h-16 w-16 rounded-lg object-cover" unoptimized /> : <span className="text-4xl" aria-hidden>{f.icon?.trim() || fallbackIcon}</span>}
       <span className="text-sm font-semibold">{f.name || "Name"}</span>
       {f.description ? <span className="line-clamp-3 text-xs text-muted">{f.description}</span> : null}
@@ -131,17 +132,17 @@ function CategoryForm({ initial, nodes, onDone }: { initial: Partial<ConsoleCate
       <div className="space-y-1 text-sm">
         <span className="font-medium">Picture (optional)</span>
         <div className="flex h-10 items-center gap-3">
-          <label className="cursor-pointer font-semibold text-primary">{uploading ? "Uploading…" : f.image_url ? "Change picture" : "Upload picture"}<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} /></label>
-          {f.image_url ? <button type="button" className="text-danger underline" onClick={() => setF({ ...f, image_url: null })}>Remove</button> : null}
+          <label className="cursor-pointer font-semibold text-primary-ink">{uploading ? "Uploading…" : f.image_url ? "Change picture" : "Upload picture"}<input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} /></label>
+          {f.image_url ? <button type="button" className="text-danger-ink underline" onClick={() => setF({ ...f, image_url: null })}>Remove</button> : null}
         </div>
       </div>
       <label className="block space-y-1 text-sm md:col-span-2">
         <span className="font-medium">Description (optional)</span>
-        <textarea value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} rows={2} maxLength={500} className="w-full rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary" placeholder="A line about what is in it" />
+        <textarea value={f.description ?? ""} onChange={(e) => setF({ ...f, description: e.target.value })} rows={2} maxLength={500} className="w-full rounded-lg border border-line bg-card p-2 text-sm outline-none focus:border-primary-ink" placeholder="A line about what is in it" />
       </label>
       <div className="md:hidden"><p className="mb-1 text-sm font-medium">Preview</p><Preview f={f} fallbackIcon={fallbackIcon} /></div>
       <div className="md:col-span-2"><Checkbox label="Active (customers see it)" checked={f.is_active ?? true} onChange={(e) => setF({ ...f, is_active: e.target.checked })} /></div>
-      {error ? <p className="text-sm text-danger md:col-span-3">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink md:col-span-3">{error}</p> : null}
       <div className="flex gap-2 md:col-span-3"><Button type="submit" loading={save.isPending}>Save</Button><Button type="button" variant="ghost" onClick={onDone}>Cancel</Button></div>
     </form>
   );
@@ -167,14 +168,13 @@ export default function CategoriesPage() {
   };
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">Categories</h1>
-        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search categories" aria-label="Search categories" className="ml-auto h-9 rounded-lg border border-border bg-surface px-3 text-sm" />
-        <Button onClick={() => addUnder(null)}>+ New department</Button>
-      </div>
-      <p className="text-sm text-muted">Three levels: department › category › sub category. Products sit on sub categories. Icon, picture and description are optional.</p>
+      <PageHead crumb="Catalogue" title="Categories" sub="Three levels: department › category › sub category. Products sit on sub categories. Icon, picture and description are optional."
+        actions={<>
+          <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search categories" aria-label="Search categories" className="h-10 rounded-btn border border-line bg-card px-3 text-sm" />
+          <Button onClick={() => addUnder(null)}>+ New department</Button>
+        </>} />
       {editing ? <Card title={editing.id ? `Edit ${editing.name}` : "New category"}><CategoryForm key={editing.id ?? `new-${editing.parent_id ?? "top"}`} initial={editing} nodes={nodes} onDone={() => setEditing(null)} /></Card> : null}
-      {categories.isLoading ? <Spinner /> : categories.error ? <p className="text-sm text-danger">{describeError(categories.error)}</p> : (
+      {categories.isLoading ? <Spinner /> : categories.error ? <p className="text-sm text-danger-ink">{describeError(categories.error)}</p> : (
         <Table head={["Category", "Level", "Order", "Active", ""]}>
           {shown.map((c) => {
             const kids = nodes.some((n) => n.parent_id === c.id);
@@ -192,7 +192,7 @@ export default function CategoriesPage() {
                 </td>
                 <td className="px-3 py-2 text-muted">{LEVEL_NAME[c.level - 1] ?? "—"}</td>
                 <td className="px-3 py-2">{c.sort_order}</td>
-                <td className="px-3 py-2">{c.is_active ? "Yes" : "No"}</td>
+                <td className="px-3 py-2">{c.is_active ? <Badge value="approved" label="Yes" /> : <Badge value="closed" label="No" />}</td>
                 <td className="whitespace-nowrap px-3 py-2 text-right">
                   {c.level < 3 ? <Button size="sm" variant="ghost" onClick={() => addUnder(c)}>+ {LEVEL_NAME[c.level]}</Button> : null}
                   <Button size="sm" variant="secondary" onClick={() => setEditing(c)}>Edit</Button>

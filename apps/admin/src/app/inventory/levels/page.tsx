@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { EmptyNote, PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { admin, controls, describeControlError, qk } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -26,9 +27,9 @@ function OwnLevel({ storeId, item }: { storeId: string; item: StockLevelItem }) 
   const changed = (v.trim() === "" ? null : Number(v)) !== item.override;
   return (
     <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <input value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ""))} placeholder="auto" className="h-8 w-20 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label={`Own level for ${item.name}`} />
+      <input value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ""))} placeholder="auto" className="h-8 w-20 rounded border border-line px-2 text-sm" inputMode="numeric" aria-label={`Own level for ${item.name}`} />
       {changed ? <Button size="sm" variant="secondary" type="submit" loading={save.isPending}>Save</Button> : null}
-      {save.error ? <span className="text-xs text-danger">{describeControlError(save.error)}</span> : null}
+      {save.error ? <span className="text-xs text-danger-ink">{describeControlError(save.error)}</span> : null}
     </form>
   );
 }
@@ -60,15 +61,12 @@ export default function StockLevelsPage() {
   const d = levels.data;
   return (
     <div className="space-y-4">
+      <PageHead crumb="Inventory" title="Low-stock levels" sub={<p>
+        When an item&apos;s stock falls to its level, the store and admins get an alert on the Dashboard. The level is the sales expected over {d ? d.settings.cover_days : "N"} days plus the supplier&apos;s lead time
+        ({d?.forecast_on ? "from the demand forecast" : "the demand forecast is off: from the last 28 days' sales"}). Loose items work from their basin, in grams, millilitres or pieces, with its leeway on top.
+        N and the alerts are in <Link href="/settings#low-stock-levels" className="font-semibold text-primary-ink">Settings</Link>. Type your own level to replace an item&apos;s; clear it to go back.
+      </p>} />
       <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Low-stock levels</h1>
-          <p className="max-w-3xl text-sm text-muted">
-            When an item&apos;s stock falls to its level, the store and admins get an alert on the Dashboard. The level is the sales expected over {d ? d.settings.cover_days : "N"} days plus the supplier&apos;s lead time
-            ({d?.forecast_on ? "from the demand forecast" : "the demand forecast is off: from the last 28 days' sales"}). Loose items work from their basin, in grams, millilitres or pieces, with its leeway on top.
-            N and the alerts are in <Link href="/settings" className="font-semibold text-primary">Settings</Link>. Type your own level to replace an item&apos;s; clear it to go back.
-          </p>
-        </div>
         <div className="ml-auto flex flex-wrap items-end gap-3">
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>{locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.code})</option>)}</Select></div>
           <div className="w-48"><Field label="Find an item" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
@@ -76,8 +74,8 @@ export default function StockLevelsPage() {
           <Button variant="ghost" loading={refresh.isPending} onClick={() => refresh.mutate()}>Work out now</Button>
         </div>
       </div>
-      {levels.error ? <p className="text-sm text-danger">{describeControlError(levels.error)}</p> : null}
-      {refresh.error ? <p className="text-sm text-danger">{describeControlError(refresh.error)}</p> : null}
+      {levels.error ? <p className="text-sm text-danger-ink">{describeControlError(levels.error)}</p> : null}
+      {refresh.error ? <p className="text-sm text-danger-ink">{describeControlError(refresh.error)}</p> : null}
       {levels.isLoading ? <Spinner /> : d ? (
         <Card title={`${d.items.length} items${d.computed_at ? ` · worked out ${fmtDate(d.computed_at)}` : ""}`}>
           {d.items.length ? (
@@ -95,7 +93,7 @@ export default function StockLevelsPage() {
                 </tr>
               ))}
             </Table>
-          ) : <p className="text-sm text-muted">{lowOnly ? "Nothing is at or below its level here." : "No items yet. Work out now."}</p>}
+          ) : lowOnly ? <EmptyNote title="Nothing is at or below its level here">Untick &ldquo;Only at or below the level&rdquo; to see every item.</EmptyNote> : <EmptyNote title="No items yet">Press Work out now to work out the levels for this location.</EmptyNote>}
         </Card>
       ) : null}
     </div>

@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { AiSuggestion, fileToAiImage, useAiFeature } from "@/components/ai";
 import { ProductPicker } from "@/components/product-picker";
+import { PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { admin, ai, describeBuyingError, purchasing, qk } from "@/lib/api";
 import { productsCold } from "@/lib/store-ops";
@@ -73,29 +74,29 @@ function OrderEditor({ po, onDone }: { po: PurchaseOrderRow | null; onDone: (id?
           <div className="flex flex-wrap gap-1">
             <span className="text-xs text-muted">This supplier&apos;s items:</span>
             {supplierItems.data.filter((i) => !lines.some((l) => l.product_id === i.product_id)).slice(0, 30).map((i) => (
-              <button key={i.product_id} type="button" onClick={() => add({ id: i.product_id, name: i.products?.name ?? "", unit_label: i.products?.unit_label ?? "", item_code: i.products?.item_code })} className="rounded-full border border-border px-2 py-0.5 text-xs text-primary hover:bg-primary-tint">+ {i.products?.name}</button>
+              <button key={i.product_id} type="button" onClick={() => add({ id: i.product_id, name: i.products?.name ?? "", unit_label: i.products?.unit_label ?? "", item_code: i.products?.item_code })} className="rounded-full border border-line px-2 py-0.5 text-xs text-primary-ink hover:bg-mint">+ {i.products?.name}</button>
             ))}
           </div>
         ) : null}
         <ProductPicker exclude={lines.map((l) => l.product_id)} onPick={add} />
         {lines.length ? (
           <table className="w-full">
-            <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item</th><th>Quantity</th><th>Price (₹ / unit)</th><th className="text-right">Line</th><th /></tr></thead>
-            <tbody className="divide-y divide-divider">
+            <thead className="text-left text-[11px] font-bold text-muted"><tr><th className="py-1">Item</th><th>Quantity</th><th>Price (₹ / unit)</th><th className="text-right">Line</th><th /></tr></thead>
+            <tbody className="divide-y divide-line-soft">
               {lines.map((l, i) => (
                 <tr key={l.product_id}>
                   <td className="py-1.5">{l.name} <span className="text-xs text-muted">{l.item_code} · {l.unit_label}</span></td>
-                  <td><input value={l.quantity} onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, quantity: e.target.value.replace(/\D/g, "") } : x)))} className="h-8 w-20 rounded border border-border px-2" inputMode="numeric" aria-label={`Quantity of ${l.name}`} /></td>
-                  <td><input value={l.price} onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} className="h-8 w-24 rounded border border-border px-2" inputMode="decimal" aria-label={`Price of ${l.name}`} /></td>
+                  <td><input value={l.quantity} onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, quantity: e.target.value.replace(/\D/g, "") } : x)))} className="h-8 w-20 rounded border border-line px-2" inputMode="numeric" aria-label={`Quantity of ${l.name}`} /></td>
+                  <td><input value={l.price} onChange={(e) => setLines((ls) => ls.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} className="h-8 w-24 rounded border border-line px-2" inputMode="decimal" aria-label={`Price of ${l.name}`} /></td>
                   <td className="text-right">{l.price.trim() ? formatInr(toPaise(l.price) * (Number(l.quantity) || 0)) : "—"}</td>
-                  <td className="text-right"><button type="button" className="text-xs text-danger" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button></td>
+                  <td className="text-right"><button type="button" className="text-xs text-danger-ink" onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}>Remove</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : null}
         {lines.length ? <p className="text-right font-semibold">Order value {formatInr(total)}</p> : null}
-        {error ? <p className="text-danger">{error}</p> : null}
+        {error ? <p className="text-danger-ink">{error}</p> : null}
         <div className="flex gap-2">
           <Button loading={save.isPending && !save.variables} onClick={() => { setError(null); save.mutate(false); }}>Save draft</Button>
           <Button variant="accent" loading={save.isPending && save.variables} onClick={() => { setError(null); save.mutate(true); }}>Save and mark sent</Button>
@@ -114,7 +115,7 @@ function Receipts({ poId }: { poId: string }) {
     <div className="space-y-2">
       <p className="font-medium">Deliveries received</p>
       {receipts.data.map((r) => (
-        <div key={r.id} className="rounded-lg border border-border p-2">
+        <div key={r.id} className="rounded-lg border border-line p-2">
           <p className="text-xs text-muted">{fmtDate(r.received_at)}{r.bill_reference ? ` · bill ${r.bill_reference}` : ""}{r.received_by ? ` · by ${r.received_by}` : ""}{r.days_late && r.days_late > 0 ? ` · ${r.days_late} day(s) late` : ""}</p>
           <ul className="mt-1 space-y-0.5">
             {r.lines.map((l) => (
@@ -141,7 +142,7 @@ function BillPhotos({ poId }: { poId: string }) {
     <p className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-medium">Bill photos:</span>
       {photos.data.map((p, i) => (
-        <button key={p.id} type="button" className="text-primary hover:underline" onClick={() => void open(p.path)}>
+        <button key={p.id} type="button" className="text-primary-ink hover:underline" onClick={() => void open(p.path)}>
           {i + 1}. {fmtDate(p.created_at)}{p.receipt_id ? " (received)" : ""}
         </button>
       ))}
@@ -232,10 +233,10 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
                 capture="environment"
                 disabled={savePhoto.isPending}
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { setError(null); savePhoto.mutate(f); } }}
-                className="text-sm file:mr-3 file:rounded-lg file:border file:border-primary file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary"
+                className="text-sm file:mr-3 file:rounded-lg file:border file:border-primary-ink file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-primary-ink"
               />
             </label>
-            {savePhoto.isPending ? <Spinner /> : photo ? <span className="text-xs text-success">Saved with this order</span> : null}
+            {savePhoto.isPending ? <Spinner /> : photo ? <span className="text-xs text-mint-ink">Saved with this order</span> : null}
             {aiOn && photo && photo.type.startsWith("image/") ? (
               <Button size="sm" variant="secondary" loading={readBill.isPending} onClick={() => { setError(null); readBill.mutate(photo); }}>Read it with AI</Button>
             ) : null}
@@ -254,7 +255,7 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
             <p>Bill {reading.output.bill_number ?? "number not read"}{reading.output.bill_date ? ` · ${reading.output.bill_date}` : ""}</p>
             <ul className="space-y-1">
               {reading.output.lines.map((l, i) => (
-                <li key={i} className={l.line_id ? "" : "text-gold-text"}>
+                <li key={i} className={l.line_id ? "" : "text-gold-ink"}>
                   <span className="font-medium">{nameOf(l.line_id) ?? `Not on this order: ${l.as_printed}`}</span>
                   {" · "}qty {l.quantity ?? "?"} · {l.unit_price_paise !== null ? `₹${rupees(l.unit_price_paise)}` : "price ?"}
                   {l.batch_code ? ` · batch ${l.batch_code}` : ""}{l.expiry ? ` · exp ${l.expiry}` : ""}
@@ -266,23 +267,23 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
             <p className="text-xs text-muted">Filling only changes the form. Check each line against the goods before you record them.</p>
           </AiSuggestion>
         ) : null}
-        {aiFilled ? <p className="text-xs text-gold-text">Filled from the AI reading of the bill. Check every line before recording.</p> : null}
+        {aiFilled ? <p className="text-xs text-gold-ink">Filled from the AI reading of the bill. Check every line before recording.</p> : null}
         <table className="w-full">
-          <thead className="text-left text-xs text-muted"><tr><th className="py-1">Item</th><th>Due</th><th>Received</th><th>Rejected</th><th>Price (₹)</th><th>Batch / lot</th><th>Expiry</th>{coldOf.data?.size ? <th>Arrived cold?</th> : null}</tr></thead>
-          <tbody className="divide-y divide-divider">
+          <thead className="text-left text-[11px] font-bold text-muted"><tr><th className="py-1">Item</th><th>Due</th><th>Received</th><th>Rejected</th><th>Price (₹)</th><th>Batch / lot</th><th>Expiry</th>{coldOf.data?.size ? <th>Arrived cold?</th> : null}</tr></thead>
+          <tbody className="divide-y divide-line-soft">
             {rows.map((r, i) => (
               <tr key={r.line_id}>
                 <td className="py-1.5">{r.name} <span className="text-xs text-muted">· {r.unit}</span></td>
                 <td>{r.due}</td>
-                <td><input value={r.received} onChange={(e) => set(i, "received", e.target.value.replace(/\D/g, ""))} className="h-8 w-16 rounded border border-border px-2" inputMode="numeric" aria-label={`Received ${r.name}`} /></td>
-                <td><input value={r.rejected} onChange={(e) => set(i, "rejected", e.target.value.replace(/\D/g, ""))} className="h-8 w-16 rounded border border-border px-2" inputMode="numeric" aria-label={`Rejected ${r.name}`} /></td>
-                <td><input value={r.price} onChange={(e) => set(i, "price", e.target.value)} className="h-8 w-20 rounded border border-border px-2" inputMode="decimal" aria-label={`Price of ${r.name}`} /></td>
-                <td><input value={r.batch} onChange={(e) => set(i, "batch", e.target.value)} className="h-8 w-24 rounded border border-border px-2" aria-label={`Batch of ${r.name}`} /></td>
-                <td><input type="date" value={r.expiry} onChange={(e) => set(i, "expiry", e.target.value)} className="h-8 rounded border border-border px-2" aria-label={`Expiry of ${r.name}`} /></td>
+                <td><input value={r.received} onChange={(e) => set(i, "received", e.target.value.replace(/\D/g, ""))} className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label={`Received ${r.name}`} /></td>
+                <td><input value={r.rejected} onChange={(e) => set(i, "rejected", e.target.value.replace(/\D/g, ""))} className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label={`Rejected ${r.name}`} /></td>
+                <td><input value={r.price} onChange={(e) => set(i, "price", e.target.value)} className="h-8 w-20 rounded border border-line px-2" inputMode="decimal" aria-label={`Price of ${r.name}`} /></td>
+                <td><input value={r.batch} onChange={(e) => set(i, "batch", e.target.value)} className="h-8 w-24 rounded border border-line px-2" aria-label={`Batch of ${r.name}`} /></td>
+                <td><input type="date" value={r.expiry} onChange={(e) => set(i, "expiry", e.target.value)} className="h-8 rounded border border-line px-2" aria-label={`Expiry of ${r.name}`} /></td>
                 {coldOf.data?.size ? (
                   <td>
                     {coldOf.data.has(r.product_id) ? (
-                      <select value={r.cold} onChange={(e) => set(i, "cold", e.target.value)} className="h-8 rounded border border-border px-1 text-xs" aria-label={`Did ${r.name} arrive cold?`}>
+                      <select value={r.cold} onChange={(e) => set(i, "cold", e.target.value)} className="h-8 rounded border border-line px-1 text-xs" aria-label={`Did ${r.name} arrive cold?`}>
                         <option value="">Choose…</option>
                         <option value="yes">Yes</option>
                         <option value="no">No: refuse</option>
@@ -294,7 +295,7 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
             ))}
           </tbody>
         </table>
-        {error ? <p className="text-danger">{error}</p> : message ? <p className="text-success">{message}</p> : null}
+        {error ? <p className="text-danger-ink">{error}</p> : message ? <p className="text-mint-ink">{message}</p> : null}
         {!message ? <Button loading={receive.isPending} onClick={() => { setError(null); receive.mutate(); }}>Record goods received</Button> : null}
         <p className="text-xs text-muted">Received units go into the stock register with this order&apos;s number, batch and expiry. Rejected units open a supplier claim. Anything not yet delivered stays due. A cold item that did not arrive cold is refused: it does not enter stock and counts as rejected.</p>
       </div>
@@ -321,17 +322,16 @@ export default function PurchaseOrdersPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <h1 className="text-2xl font-bold">Purchase orders</h1>
-        <div className="ml-auto w-52"><Select label="Show" value={filter} onChange={(e) => setFilter(e.target.value as PurchaseOrderStatus | "open" | "")}>
+      <PageHead crumb="Buying" title="Purchase orders" sub="What we order from suppliers: draft, send, then receive it into stock." actions={<>
+        <div className="w-52"><Select label="Show" value={filter} onChange={(e) => setFilter(e.target.value as PurchaseOrderStatus | "open" | "")}>
           <option value="open">Open (draft, sent, partly received)</option>
           <option value="received">Received</option>
           <option value="cancelled">Cancelled</option>
           <option value="">All</option>
         </Select></div>
         <Button onClick={() => { setSelected(null); setMode("new"); }}>+ New order</Button>
-      </div>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      </>} />
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       {mode === "new" ? <OrderEditor po={null} onDone={(id) => { setMode(null); if (id) open(id, null); }} /> : null}
       {selected && po.data && mode === "edit" ? <OrderEditor key={po.data.id} po={po.data} onDone={() => setMode(null)} /> : null}
       {selected && po.data && mode === "receive" ? <Receive key={po.data.id} po={po.data} onDone={() => setMode(null)} /> : null}

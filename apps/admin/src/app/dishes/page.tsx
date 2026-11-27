@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { MatchPreview, ShelfSelect, UnitSelect, useShelfOptions } from "@/components/dish-match";
 import { SettingChanges } from "@/components/setting-changes";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeDishError, dishesAdmin } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -134,7 +135,7 @@ function Editor({ dish, onDone }: { dish: AdminDish | null; onDone: () => void }
           <Field label="Short name for links (slug)" value={d.slug} onChange={(e) => setD({ ...d, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} />
           <label className="block space-y-1 text-sm">
             <span className="font-medium">Cuisine</span>
-            <input list="dish-cuisines" value={d.cuisine} onChange={(e) => setD({ ...d, cuisine: e.target.value })} className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm" />
+            <input list="dish-cuisines" value={d.cuisine} onChange={(e) => setD({ ...d, cuisine: e.target.value })} className="h-10 w-full rounded-lg border border-line bg-card px-3 text-sm" />
             <datalist id="dish-cuisines">{DISH_CUISINES.map((c) => <option key={c} value={c} />)}</datalist>
           </label>
           <div className="sm:col-span-3"><Field label="Short line customers read" value={d.short_line} onChange={(e) => setD({ ...d, short_line: e.target.value })} placeholder="Toor dal cooked with ripe tomatoes, a Telugu lunch staple" maxLength={140} /></div>
@@ -158,7 +159,7 @@ function Editor({ dish, onDone }: { dish: AdminDish | null; onDone: () => void }
           </p>
           <div className="space-y-3">
             {d.ingredients.map((i, n) => (
-              <div key={n} className="rounded-lg border border-divider p-2">
+              <div key={n} className="rounded-lg border border-line-soft p-2">
                 <div className="grid gap-2 sm:grid-cols-[1.2fr_1.6fr_1.4fr_1.2fr_5rem_7rem_5rem]">
                   <Field aria-label="Name customers read" placeholder="Curry leaves" value={i.label} onChange={(e) => setIng(n, { label: e.target.value })} />
                   <Field aria-label="Product words" placeholder="curry leaves" value={i.words} onChange={(e) => setIng(n, { words: e.target.value })} />
@@ -171,9 +172,9 @@ function Editor({ dish, onDone }: { dish: AdminDish | null; onDone: () => void }
                 <div className="mt-1 flex flex-wrap items-center gap-3">
                   <Checkbox label="Garnish (optional)" checked={i.optional} onChange={(e) => setIng(n, { optional: e.target.checked })} />
                   <Checkbox label="Kitchen basic" checked={i.basic} onChange={(e) => setIng(n, { basic: e.target.checked })} />
-                  <button type="button" className="text-xs text-primary" onClick={() => move(n, -1)} disabled={n === 0}>Up</button>
-                  <button type="button" className="text-xs text-primary" onClick={() => move(n, 1)} disabled={n === d.ingredients.length - 1}>Down</button>
-                  <button type="button" className="text-xs text-danger" onClick={() => setD({ ...d, ingredients: d.ingredients.filter((_, k) => k !== n) })}>Remove</button>
+                  <button type="button" className="text-xs text-primary-ink" onClick={() => move(n, -1)} disabled={n === 0}>Up</button>
+                  <button type="button" className="text-xs text-primary-ink" onClick={() => move(n, 1)} disabled={n === d.ingredients.length - 1}>Down</button>
+                  <button type="button" className="text-xs text-danger-ink" onClick={() => setD({ ...d, ingredients: d.ingredients.filter((_, k) => k !== n) })}>Remove</button>
                   <MatchPreview draft={i} />
                 </div>
               </div>
@@ -181,7 +182,7 @@ function Editor({ dish, onDone }: { dish: AdminDish | null; onDone: () => void }
           </div>
           <Button type="button" variant="secondary" size="sm" className="mt-2" onClick={() => setD({ ...d, ingredients: [...d.ingredients, emptyIngredient()] })}>Add ingredient</Button>
         </div>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
         <div className="flex gap-2">
           <Button type="submit" loading={save.isPending}>Save dish</Button>
           <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
@@ -211,14 +212,11 @@ export default function DishesPage() {
   const shown = (q.data?.dishes ?? []).filter((d) => !toReview || !d.reviewed_at).filter((d) => !filter || `${d.name} ${d.cuisine} ${d.ingredients.map((i) => i.label).join(" ")}`.toLowerCase().includes(filter.toLowerCase()));
   return (
     <div className="max-w-6xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Dishes</h1>
-        <p className="text-sm text-muted">
+      <PageHead crumb="Catalogue" title="Dishes" sub={<p>
           The recipe book behind &quot;You&apos;re close to these dishes&quot;, Cook tonight and a week of meals in the app and website. A fixed rule on each customer&apos;s own purchases (not AI):
           customers see their own suggestions only, and add items themselves. Changes apply straight away.
-        </p>
-      </div>
-      {q.isLoading ? <Spinner /> : q.error ? <p className="text-danger">{describeDishError(q.error)}</p> : (
+        </p>} />
+      {q.isLoading ? <Spinner /> : q.error ? <p className="text-danger-ink">{describeDishError(q.error)}</p> : (
         <>
           {q.data ? <SettingsCard key={q.data.settings.updated_at} settings={q.data.settings} /> : null}
           {editing ? <Editor key={editing === "new" ? "new" : editing.id} dish={editing === "new" ? null : editing} onDone={() => setEditing(null)} /> : null}
@@ -231,17 +229,17 @@ export default function DishesPage() {
             <Table head={["Dish", "Cuisine", "Meals", "Ingredients", "Checked", "", ""]}>
               {shown.map((d) => (
                 <tr key={d.id} className={d.active ? "" : "text-muted"}>
-                  <td className="px-3 py-1.5"><span className="font-medium">{d.name}</span>{d.is_veg ? null : <span className="ml-1 text-xs text-danger">non-veg</span>}<span className="block text-xs text-muted">{d.short_line}</span></td>
+                  <td className="px-3 py-1.5"><span className="font-medium">{d.name}</span>{d.is_veg ? null : <span className="ml-1 text-xs text-danger-ink">non-veg</span>}<span className="block text-xs text-muted">{d.short_line}</span></td>
                   <td className="px-3 py-1.5 text-xs">{d.cuisine}</td>
                   <td className="px-3 py-1.5 text-xs">{d.meals.map((m) => MEAL_LABEL[m]).join(", ")}</td>
                   <td className="px-3 py-1.5 text-xs">{d.ingredients.filter((i) => !i.optional && !i.basic).map((i) => i.label).join(", ")}</td>
                   <td className="px-3 py-1.5 text-xs">
                     {d.reviewed_at ? <>{fmtDate(d.reviewed_at)}{d.reviewed_by_name ? ` · ${d.reviewed_by_name}` : ""}</> : (
-                      <><span className="font-semibold text-warning">To review</span> <button className="text-primary" onClick={() => reviewed.mutate(d)}>Reviewed</button></>
+                      <><span className="font-semibold text-gold-ink">To review</span> <button className="text-primary-ink" onClick={() => reviewed.mutate(d)}>Reviewed</button></>
                     )}
                   </td>
-                  <td className="px-3 py-1.5"><button className="text-xs text-primary" onClick={() => setEditing(d)}>Edit</button></td>
-                  <td className="px-3 py-1.5 text-right"><button className="text-xs text-primary" onClick={() => toggle.mutate(d)}>{d.active ? "Switch off" : "Switch on"}</button></td>
+                  <td className="px-3 py-1.5"><button className="text-xs text-primary-ink" onClick={() => setEditing(d)}>Edit</button></td>
+                  <td className="px-3 py-1.5 text-right"><button className="text-xs text-primary-ink" onClick={() => toggle.mutate(d)}>{d.active ? "Switch off" : "Switch on"}</button></td>
                 </tr>
               ))}
             </Table>

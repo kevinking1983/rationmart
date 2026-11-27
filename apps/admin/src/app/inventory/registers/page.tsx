@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ProductPicker } from "@/components/product-picker";
+import { PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate, rupees } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { downloadCsv } from "@/lib/csv";
@@ -24,8 +25,8 @@ const VIEWS: Record<RegisterView, { title: string; text: string }> = {
 function LineWhy({ l }: { l: StockRegisterLine }) {
   return (
     <>
-      {l.order_id ? <Link href={`/orders/${l.order_id}`} className="block text-primary">#{l.order_number}</Link> : null}
-      {l.ticket_id ? <Link href={`/support/${l.ticket_id}`} className="block text-primary">{l.ticket_number}</Link> : null}
+      {l.order_id ? <Link href={`/orders/${l.order_id}`} className="block text-primary-ink">#{l.order_number}</Link> : null}
+      {l.ticket_id ? <Link href={`/support/${l.ticket_id}`} className="block text-primary-ink">{l.ticket_number}</Link> : null}
       {l.supplier || l.po_number || l.bill ? <span className="block">{[l.supplier, l.po_number, l.bill ? `bill ${l.bill}` : null].filter(Boolean).join(" · ")}</span> : null}
       {!l.order_id && !l.ticket_id && !l.po_number && l.reference ? <span className="block truncate" title={l.reference}>{l.reference}</span> : null}
       {l.raised_by || l.entered_by || l.approved_by ? (
@@ -45,7 +46,7 @@ function LinesTable({ view, rows }: { view: "inward" | "outward"; rows: StockReg
           <td className="px-3 py-2">{l.store_code}</td>
           <td className="px-3 py-2">{l.product_name}<span className="block text-xs text-muted">{l.item_code} · {l.unit_label}</span></td>
           <td className="px-3 py-2"><Badge value={l.kind} label={STOCK_KIND_LABEL[l.kind] ?? l.kind} /></td>
-          <td className={`px-3 py-2 font-semibold ${view === "inward" ? "text-success" : "text-danger"}`}>{Math.abs(l.quantity)}{l.quantity !== l.recorded_quantity ? <span className="block text-xs font-normal text-muted">recorded {Math.abs(l.recorded_quantity)}</span> : null}</td>
+          <td className={`px-3 py-2 font-semibold ${view === "inward" ? "text-mint-ink" : "text-danger-ink"}`}>{Math.abs(l.quantity)}{l.quantity !== l.recorded_quantity ? <span className="block text-xs font-normal text-muted">recorded {Math.abs(l.recorded_quantity)}</span> : null}</td>
           <td className="px-3 py-2">{l.stock_after}</td>
           <td className="px-3 py-2 font-mono text-xs">{view === "inward" ? (l.influx_id ?? "—") : (l.taken_from?.join(", ") || "—")}{l.batch_codes?.length ? <span className="block font-sans text-muted">batch {l.batch_codes.join(", ")}</span> : null}</td>
           <td className="max-w-64 px-3 py-2"><LineWhy l={l} /></td>
@@ -66,11 +67,11 @@ function NetTable({ rows }: { rows: StockNetLine[] }) {
           <td className="px-3 py-2">{n.store_code}</td>
           <td className="px-3 py-2">{n.product_name}<span className="block text-xs text-muted">{n.item_code} · {n.unit_label}</span></td>
           <td className="px-3 py-2">{n.opening}</td>
-          <td className="px-3 py-2 text-success">+{n.inward}</td>
-          <td className="px-3 py-2 text-danger">−{n.outward}</td>
+          <td className="px-3 py-2 text-mint-ink">+{n.inward}</td>
+          <td className="px-3 py-2 text-danger-ink">−{n.outward}</td>
           <td className="px-3 py-2 font-semibold">{n.closing}</td>
-          <td className={`px-3 py-2 ${n.matches ? "" : "font-semibold text-danger"}`}>{n.held}</td>
-          <td className="px-3 py-2 text-xs text-danger">{n.matches ? "" : "Does not match"}</td>
+          <td className={`px-3 py-2 ${n.matches ? "" : "font-semibold text-danger-ink"}`}>{n.held}</td>
+          <td className="px-3 py-2 text-xs text-danger-ink">{n.matches ? "" : "Does not match"}</td>
         </tr>
       ))}
       {!rows.length ? <tr><td colSpan={8} className="px-3 py-6 text-center text-muted">No stock at this location in this period.</td></tr> : null}
@@ -120,13 +121,7 @@ export default function RegistersPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Stock registers</h1>
-          <p className="text-sm text-muted">{VIEWS[view].text}</p>
-        </div>
-        <ExtensionStatsFilter report={view} />
-      </div>
+      <PageHead crumb="Inventory" title="Stock registers" beside={<ExtensionStatsFilter report={view} />} sub={VIEWS[view].text} />
       <Card>
         <div className="grid gap-3 md:grid-cols-5">
           <Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>
@@ -136,7 +131,7 @@ export default function RegistersPage() {
           {product ? (
             <div className="space-y-1 text-sm">
               <span className="font-medium">Item</span>
-              <p className="flex h-10 items-center gap-2 rounded-lg border border-border px-3"><span className="truncate">{product.name}</span><button type="button" className="ml-auto text-xs font-semibold text-primary" onClick={() => setProduct(null)}>All items</button></p>
+              <p className="flex h-10 items-center gap-2 rounded-lg border border-line px-3"><span className="truncate">{product.name}</span><button type="button" className="ml-auto text-xs font-semibold text-primary-ink" onClick={() => setProduct(null)}>All items</button></p>
             </div>
           ) : <ProductPicker label="Item (all if empty)" onPick={setProduct} />}
           <Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -147,9 +142,9 @@ export default function RegistersPage() {
       <div className="flex gap-1">
         {(Object.keys(VIEWS) as RegisterView[]).map((v) => <Button key={v} size="sm" variant={view === v ? "primary" : "ghost"} onClick={() => setView(v)}>{VIEWS[v].title}</Button>)}
       </div>
-      {from > to ? <p className="text-sm text-danger">The start date is after the end date.</p> : null}
-      {lines.error ? <p className="text-sm text-danger">{describeError(lines.error)}</p> : null}
-      {mismatches ? <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger">{mismatches} item(s) do not add up: the register does not explain all the stock held. Count them, then check the lines.</p> : null}
+      {from > to ? <p className="text-sm text-danger-ink">The start date is after the end date.</p> : null}
+      {lines.error ? <p className="text-sm text-danger-ink">{describeError(lines.error)}</p> : null}
+      {mismatches ? <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger-ink">{mismatches} item(s) do not add up: the register does not explain all the stock held. Count them, then check the lines.</p> : null}
       {lines.isLoading ? <Spinner /> : !lines.data ? null : view === "net" ? <NetTable rows={lines.data as StockNetLine[]} /> : <LinesTable view={view} rows={lines.data as StockRegisterLine[]} />}
       {lines.data && lines.data.length > (view === "net" ? 2000 : 1000) ? <p className="text-xs text-muted">Showing the first {view === "net" ? 2000 : 1000}. The CSV has every line; or narrow the dates, location or item.</p> : null}
     </div>

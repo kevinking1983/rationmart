@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { PromoTargeting, promoDates, promoReachText, type PromoReach } from "@/components/promo-targeting";
-import { Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
+import { EmptyNote, PageHead } from "@/components/page-head";
+import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 
 const reachOf = (c: Partial<CouponRow>): PromoReach => ({
@@ -66,7 +67,7 @@ function CouponForm({ initial, onDone }: { initial: Partial<CouponRow>; onDone: 
         <Checkbox label="Show in the coupon list at checkout" checked={f.listed ?? true} onChange={(e) => setF({ ...f, listed: e.target.checked })} />
         <span className="text-xs text-muted">Unticked: a private code. Customers who know it can type it at checkout; it is never listed.</span>
       </div>
-      {error ? <p className="text-sm text-danger md:col-span-3">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink md:col-span-3">{error}</p> : null}
       <div className="flex gap-2 md:col-span-3"><Button type="submit" loading={save.isPending}>Save coupon</Button><Button type="button" variant="ghost" onClick={onDone}>Cancel</Button></div>
     </form>
   );
@@ -88,10 +89,11 @@ export default function CouponsPage() {
   const list = [...(coupons.data ?? [])].sort((a, b) => Number(!!a.user_id) - Number(!!b.user_id) || a.code.localeCompare(b.code));
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Coupons</h1><Button onClick={() => setEditing({ code: "", title: "", discount_type: "flat", discount_value: 0, min_order_amount: 0, per_user_limit: 1, is_active: true, listed: true })}>+ New coupon</Button></div>
+      <PageHead crumb="Marketing" title="Coupons" sub="Codes customers type or pick at checkout, with who can use them and when."
+        actions={<Button onClick={() => setEditing({ code: "", title: "", discount_type: "flat", discount_value: 0, min_order_amount: 0, per_user_limit: 1, is_active: true, listed: true })}>+ New coupon</Button>} />
       {editing ? <Card title={editing.id ? "Edit coupon" : "New coupon"}><CouponForm key={editing.id ?? "new"} initial={editing} onDone={() => setEditing(null)} /></Card> : null}
       {note ? <p className="text-sm">{note}</p> : null}
-      {coupons.isLoading ? <Spinner /> : (
+      {coupons.isLoading ? <Spinner /> : !list.length ? <EmptyNote title="No coupons yet">Add one with + New coupon. Refund coupons made for a customer show here too.</EmptyNote> : (
         <Table head={["Code", "Title", "Discount", "Min order", "Dates", "Who", "Used", "Active", ""]}>
           {list.map((c) => (
             <tr key={c.id}>
@@ -102,7 +104,7 @@ export default function CouponsPage() {
               <td className="px-3 py-2 text-xs">{promoDates(c.starts_at, c.ends_at)}</td>
               <td className="px-3 py-2 text-xs">{c.user_id ? "One customer" : promoReachText({ store_ids: c.store_ids ?? [], pincodes: c.pincodes ?? [], sections: c.sections ?? [], new_customers: c.first_order_only, inactive_days: c.inactive_days ?? null }, storeName, "first order")}</td>
               <td className="px-3 py-2">{c.used_count}{c.total_limit ? ` / ${c.total_limit}` : ""}</td>
-              <td className="px-3 py-2">{c.is_active ? "Yes" : "No"}</td>
+              <td className="px-3 py-2">{c.is_active ? <Badge value="approved" label="Yes" /> : <Badge value="closed" label="No" />}</td>
               <td className="px-3 py-2 text-right"><span className="flex justify-end gap-1"><Button size="sm" variant="secondary" onClick={() => setEditing(c)}>Edit</Button><Button size="sm" variant="ghost" loading={remove.isPending && remove.variables === c.id} onClick={() => confirm(`Delete coupon ${c.code}? A coupon that was used is switched off and kept for its orders.`) && remove.mutate(c.id)}>Delete</Button></span></td>
             </tr>
           ))}

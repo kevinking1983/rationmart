@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { ProductPicker } from "@/components/product-picker";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Spinner, Table } from "@/components/ui";
 import { describeError, subs } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -29,23 +30,20 @@ export default function ProductLinksPage() {
   if (!adminUser) return <p className="text-muted">Only admins link products.</p>;
   return (
     <div className="max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Product links</h1>
-        <p className="text-sm text-muted">When an item runs out, store staff can offer a linked pack size or equivalent, within each customer&apos;s choice. Pack sizes and equivalents link both ways.</p>
-      </div>
-      <Card>{product ? <p className="text-sm">Linking <b>{product.name}</b> <span className="text-muted">· {product.item_code} · {product.unit_label}</span> <button className="ml-2 text-xs text-primary" onClick={() => setProduct(null)}>choose another</button></p> : <ProductPicker label="Product" onPick={setProduct} />}</Card>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      <PageHead crumb="Catalogue" title="Product links" sub="When an item runs out, store staff can offer a linked pack size or equivalent, within each customer&apos;s choice. Pack sizes and equivalents link both ways." />
+      <Card>{product ? <p className="text-sm">Linking <b>{product.name}</b> <span className="text-muted">· {product.item_code} · {product.unit_label}</span> <button className="ml-2 text-xs text-primary-ink" onClick={() => setProduct(null)}>choose another</button></p> : <ProductPicker label="Product" onPick={setProduct} />}</Card>
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       {product ? (
         <>
           <Card title="Linked now">
             {links.isLoading ? <Spinner /> : links.data?.length ? (
-              <ul className="divide-y divide-divider text-sm">
+              <ul className="divide-y divide-line-soft text-sm">
                 {links.data.map((l) => (
                   <li key={`${l.related_id}:${l.kind}`} className="flex items-center gap-3 py-2">
                     <span className="font-mono text-xs text-muted">{l.products?.item_code}</span>
                     <span>{l.products?.name} <span className="text-muted">· {l.products?.unit_label}</span></span>
                     <span className="text-xs text-muted">{KIND[l.kind]}</span>
-                    <button className="ml-auto text-xs text-danger" onClick={() => link.mutate({ related: l.related_id, kind: l.kind, remove: true })}>Unlink</button>
+                    <button className="ml-auto text-xs text-danger-ink" onClick={() => link.mutate({ related: l.related_id, kind: l.kind, remove: true })}>Unlink</button>
                   </li>
                 ))}
               </ul>
@@ -61,7 +59,7 @@ export default function ProductLinksPage() {
                     <td className="px-3 py-2">{c.same_brand ? "Yes" : "—"}</td>
                     {(Object.keys(KIND) as Kind[]).map((k) => (
                       <td key={k} className="px-1 py-2 text-right">
-                        {c.linked.includes(k) ? <span className="text-xs text-success">{KIND[k]} ✓</span>
+                        {c.linked.includes(k) ? <span className="text-xs text-mint-ink">{KIND[k]} ✓</span>
                           : <Button size="sm" variant="secondary" onClick={() => link.mutate({ related: c.product_id, kind: k })}>{k === "pack_size" ? "Pack size" : k === "equivalent" ? "Equivalent" : "Goes with"}</Button>}
                       </td>
                     ))}

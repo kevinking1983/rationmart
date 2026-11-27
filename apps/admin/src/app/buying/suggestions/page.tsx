@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
-import { Button, Card, Field, Select, Spinner, Table, toPaise } from "@/components/ui";
+import { PageHead } from "@/components/page-head";
+import { AiBadge, Button, Card, Field, Select, Spinner, Table, toPaise } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeBuyingError, purchasing, qk } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -58,13 +59,7 @@ export default function ReorderSuggestionsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Reorder suggestions</h1>
-          <p className="text-sm text-muted">Suggestions from a fixed formula, not decisions: change quantities, untick lines, then create draft purchase orders (one per supplier) to review and send. Lines marked AI are sized from the demand forecast (Reports &gt; Forecast) when it is on.</p>
-        </div>
-        <ExtensionStatsFilter report="reorder" />
-      </div>
+      <PageHead crumb="Buying" title="Reorder suggestions" sub={<p>Suggestions from a fixed formula, not decisions: change quantities, untick lines, then create draft purchase orders (one per supplier) to review and send. Lines marked <AiBadge /> are sized from the demand forecast (Reports &gt; Forecast) when it is on.</p>} beside={<ExtensionStatsFilter report="reorder" />} />
       <Card>
         <div className="grid gap-3 md:grid-cols-4">
           <Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>
@@ -84,14 +79,14 @@ export default function ReorderSuggestionsPage() {
               <tr key={r.product_id} className={out || !r.supplier_id ? "text-muted" : ""}>
                 <td className="px-3 py-2"><input type="checkbox" checked={!!r.supplier_id && !out && !skip[r.product_id]} disabled={!r.supplier_id || out} onChange={(e) => setSkip({ ...skip, [r.product_id]: !e.target.checked })} className="h-4 w-4 accent-primary" aria-label={`Order ${r.name}`} /></td>
                 <td className="px-3 py-2">{r.name} <span className="block text-xs text-muted">{r.item_code} · {r.unit_label}</span></td>
-                <td className="px-3 py-2">{r.supplier ?? <span className="text-danger">None set</span>}</td>
+                <td className="px-3 py-2">{r.supplier ?? <span className="text-danger-ink">None set</span>}</td>
                 <td className="px-3 py-2">{r.available}</td>
                 <td className="px-3 py-2">{r.on_order || "—"}</td>
                 <td className="px-3 py-2">{r.daily_demand}</td>
-                <td className={`px-3 py-2 ${r.days_left !== null && r.days_left <= r.lead_days ? "font-semibold text-danger" : ""}`}>{r.days_left ?? "—"}</td>
-                <td className="px-3 py-2"><input value={qty[r.product_id] ?? String(r.suggested)} onChange={(e) => setQty({ ...qty, [r.product_id]: e.target.value.replace(/\D/g, "") })} className="h-8 w-16 rounded border border-border px-2" inputMode="numeric" aria-label={`Quantity of ${r.name}`} /></td>
+                <td className={`px-3 py-2 ${r.days_left !== null && r.days_left <= r.lead_days ? "font-semibold text-danger-ink" : ""}`}>{r.days_left ?? "—"}</td>
+                <td className="px-3 py-2"><input value={qty[r.product_id] ?? String(r.suggested)} onChange={(e) => setQty({ ...qty, [r.product_id]: e.target.value.replace(/\D/g, "") })} className="h-8 w-16 rounded border border-line px-2" inputMode="numeric" aria-label={`Quantity of ${r.name}`} /></td>
                 <td className="px-3 py-2">{r.unit_price ? formatInr(r.unit_price * qtyOf(r)) : "—"}{out ? <span className="block text-xs">over budget</span> : null}</td>
-                <td className="max-w-xs px-3 py-2 text-xs text-muted">{r.basis === "forecast" ? <span className="mr-1 rounded bg-accent px-1 font-bold text-ink" title="Sized from the demand forecast (AI). Check it: you decide.">AI</span> : null}{r.reason}</td>
+                <td className="max-w-xs px-3 py-2 text-xs text-muted">{r.basis === "forecast" ? <span className="mr-1" title="Sized from the demand forecast (AI). Check it: you decide."><AiBadge /></span> : null}{r.reason}</td>
               </tr>
             );
           })}
@@ -101,7 +96,7 @@ export default function ReorderSuggestionsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm">Chosen: <b>{chosen.length}</b> item(s), <b>{formatInr(total)}</b></span>
         <Button disabled={!chosen.length} loading={create.isPending} onClick={() => { setError(null); create.mutate(); }}>Create draft purchase orders</Button>
-        {error ? <span className="text-sm text-danger">{error}</span> : null}
+        {error ? <span className="text-sm text-danger-ink">{error}</span> : null}
       </div>
       <p className="text-xs text-muted">Items without a preferred supplier cannot be ordered from here: set one under Suppliers &gt; Items.</p>
     </div>

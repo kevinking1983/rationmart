@@ -37,7 +37,7 @@ export function PhotoOrderSettingsCard() {
             <Field label="No answer: try again after (minutes)" inputMode="numeric" value={draft ?? String(settings.data.retry_minutes)} onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 3))} />
           </div>
           <Button type="submit" size="sm" loading={save.isPending} disabled={draft === null}>Save</Button>
-          {msg ? <span className={`text-sm ${msg.ok ? "text-success" : "text-danger"}`}>{msg.text}</span> : null}
+          {msg ? <span className={`text-sm ${msg.ok ? "text-mint-ink" : "text-danger-ink"}`}>{msg.text}</span> : null}
         </form>
       )}
       <SettingChanges setting="photo_orders" />

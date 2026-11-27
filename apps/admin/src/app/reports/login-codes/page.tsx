@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
-import { Button, Card, Select, Spinner } from "@/components/ui";
+import { PageHead } from "@/components/page-head";
+import { Button, Card, Select, Spinner, Stat } from "@/components/ui";
 import { ai, controls, describeControlError } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -38,14 +39,14 @@ function Advice({ id, advice, onDone }: { id: string; advice: LoginCodeAdvice; o
         <>
           <Button size="sm" loading={decide.isPending && decide.variables === "accept"} onClick={() => decide.mutate("accept")}>{advice.kind === "raise" ? "Accept" : "Accept (keep the ceiling)"}</Button>
           {advice.kind === "raise" ? (editing ? (
-            <span className="flex items-center gap-1"><input value={edit} onChange={(e) => setEdit(e.target.value.replace(/\D/g, ""))} className="h-8 w-20 rounded border border-border px-2 text-sm" inputMode="numeric" aria-label="Ceiling to set" /><Button size="sm" variant="secondary" loading={decide.isPending && decide.variables === "edit"} onClick={() => decide.mutate("edit")}>Save</Button></span>
+            <span className="flex items-center gap-1"><input value={edit} onChange={(e) => setEdit(e.target.value.replace(/\D/g, ""))} className="h-8 w-20 rounded border border-line px-2 text-sm" inputMode="numeric" aria-label="Ceiling to set" /><Button size="sm" variant="secondary" loading={decide.isPending && decide.variables === "edit"} onClick={() => decide.mutate("edit")}>Save</Button></span>
           ) : <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>Edit</Button>) : null}
           <Button size="sm" variant="ghost" loading={decide.isPending && decide.variables === "reject"} onClick={() => decide.mutate("reject")}>Reject</Button>
         </>
       }
     >
       <p>{advice.reason}</p>
-      {decide.error ? <p className="text-xs text-danger">{describeControlError(decide.error)}</p> : null}
+      {decide.error ? <p className="text-xs text-danger-ink">{describeControlError(decide.error)}</p> : null}
     </AiSuggestion>
   );
 }
@@ -66,18 +67,16 @@ export default function LoginCodesPage() {
   const totals = (d?.hours ?? []).reduce((t, h) => ({ codes: t.codes + h.codes, refused: t.refused + h.refused, verified: t.verified + (h.verified ?? 0), fresh: t.fresh + (h.new_customers ?? 0) }), { codes: 0, refused: 0, verified: 0, fresh: 0 });
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Login codes</h1>
-          <p className="max-w-3xl text-sm text-muted">Every login code is a paid SMS. The ceiling is for all customers together in an hour; change it in <Link href="/settings" className="font-semibold text-primary">Settings &gt; Login codes</Link>. Verified logins are counted once an hour is over.</p>
-        </div>
-        <div className="ml-auto w-40"><Select label="Show" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
-      </div>
-      {q.error ? <p className="text-sm text-danger">{describeControlError(q.error)}</p> : null}
+      <PageHead crumb="Reports" title="Login codes" sub={<>
+          <p>Every login code is a paid SMS. The ceiling is for all customers together in an hour; change it in <Link href="/settings#login-codes" className="font-semibold text-primary-ink">Settings &gt; Login codes</Link>. Verified logins are counted once an hour is over.</p>
+      </>} actions={<>
+        <div className="w-40"><Select label="Show" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
+      </>} />
+      {q.error ? <p className="text-sm text-danger-ink">{describeControlError(q.error)}</p> : null}
       {q.isLoading ? <Spinner /> : d ? (
         <>
           {d.suggestion ? <Advice id={d.suggestion.id} advice={d.suggestion.output} onDone={() => void qc.invalidateQueries({ queryKey: ["login-codes"] })} />
-            : !d.advice_open ? <p className="text-xs text-muted">The AI card that suggests a higher ceiling or warns of an attack is off (<Link href="/ai" className="font-semibold text-primary">AI features</Link>: Login-code advice).</p> : null}
+            : !d.advice_open ? <p className="text-xs text-muted">The AI card that suggests a higher ceiling or warns of an attack is off (<Link href="/ai" className="font-semibold text-primary-ink">AI features</Link>: Login-code advice).</p> : null}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             {([
               ["Last hour", `${d.last_hour} of ${d.settings.per_hour}`],
@@ -85,7 +84,7 @@ export default function LoginCodesPage() {
               ["Codes sent", String(totals.codes)],
               ["Refused (a limit)", String(totals.refused)],
               ["Logins verified", `${totals.verified} (${totals.fresh} new)`],
-            ] as [string, string][]).map(([l, v]) => <div key={l} className="rounded-card border border-border bg-surface p-4"><p className="text-xs uppercase tracking-wide text-muted">{l}</p><p className="mt-1 text-xl font-bold">{v}</p></div>)}
+            ] as [string, string][]).map(([l, v]) => <Stat key={l} label={l} value={v} />)}
           </div>
           <Card title="Codes per hour">
             <div className="relative flex h-48 items-end gap-px" role="img" aria-label="Login codes per hour against the ceiling">

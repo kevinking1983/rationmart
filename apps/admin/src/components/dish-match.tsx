@@ -31,7 +31,7 @@ export interface MatchDraft {
 
 export function ShelfSelect({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { slug: string; label: string }[] }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Shelf" className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs">
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Shelf" className="h-9 w-full rounded-lg border border-line bg-card px-2 text-xs">
       <option value="">Any shelf</option>
       {options.map((o) => <option key={o.slug} value={o.slug}>{o.label}</option>)}
     </select>
@@ -40,7 +40,7 @@ export function ShelfSelect({ value, onChange, options }: { value: string; onCha
 
 export function UnitSelect({ value, onChange }: { value: DishUnit; onChange: (v: DishUnit) => void }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value as DishUnit)} aria-label="Unit" className="h-9 w-full rounded-lg border border-border bg-surface px-2 text-xs">
+    <select value={value} onChange={(e) => onChange(e.target.value as DishUnit)} aria-label="Unit" className="h-9 w-full rounded-lg border border-line bg-card px-2 text-xs">
       {DISH_UNITS.map((u) => <option key={u} value={u}>{DISH_UNIT_LABEL[u]}</option>)}
     </select>
   );
@@ -59,12 +59,12 @@ export function MatchPreview({ draft }: { draft: MatchDraft }) {
   const stale = asked && (asked.words !== draft.words || asked.category_slug !== draft.category_slug || asked.not_words !== draft.not_words);
   return (
     <div className="text-xs">
-      <button type="button" className="text-primary hover:underline" onClick={() => setAsked({ ...draft })}>{asked && !stale ? "Check again" : "What does it match?"}</button>
+      <button type="button" className="text-primary-ink hover:underline" onClick={() => setAsked({ ...draft })}>{asked && !stale ? "Check again" : "What does it match?"}</button>
       {asked && !stale ? (
         q.isLoading ? <span className="ml-2 text-muted">Looking…</span>
-          : q.error ? <span className="ml-2 text-danger">Could not check.</span>
+          : q.error ? <span className="ml-2 text-danger-ink">Could not check.</span>
           : q.data ? (
-            <span className={`ml-2 ${q.data.count === 0 ? "text-danger" : "text-muted"}`}>
+            <span className={`ml-2 ${q.data.count === 0 ? "text-danger-ink" : "text-muted"}`}>
               {q.data.count === 0 ? "Matches nothing in the catalogue: customers will see it as not in stock." : `Matches ${q.data.count}: `}
               {q.data.products.map((p) => `${p.name} ${p.unit_label}${storeId && !p.in_stock ? " (not in stock here)" : ""}`).join(", ")}
               {q.data.count > q.data.products.length ? " …" : ""}

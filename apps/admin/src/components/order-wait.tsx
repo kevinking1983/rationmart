@@ -20,21 +20,21 @@ const STAGE_TEXT: Record<string, string> = {
 export function WaitingOrdersCard() {
   const list = useQuery({ queryKey: ["waiting-orders"], queryFn: waitingOrders, refetchInterval: 30_000 });
   const rows = list.data ?? [];
-  if (list.error) return <p className="text-sm text-danger">{describeError(list.error)}</p>;
+  if (list.error) return <p className="text-sm text-danger-ink">{describeError(list.error)}</p>;
   if (!rows.length) return null;
   return (
     <section className="rounded-card border-2 border-danger bg-danger-tint p-4">
       <div className="flex flex-wrap items-baseline gap-2">
-        <span className="text-3xl font-bold text-danger">{rows.length}</span>
-        <span className="font-semibold text-danger">Order{rows.length === 1 ? "" : "s"} nobody has accepted</span>
-        <Link href="/settings" className="ml-auto text-xs text-primary">Times in Settings</Link>
+        <span className="text-3xl font-bold text-danger-ink">{rows.length}</span>
+        <span className="font-semibold text-danger-ink">Order{rows.length === 1 ? "" : "s"} nobody has accepted</span>
+        <Link href="/settings#orders-nobody-accepts" className="ml-auto text-xs text-primary-ink">Times in Settings</Link>
       </div>
       <ul className="mt-2 space-y-1 text-sm">
         {rows.map((o) => (
           <li key={o.id} className="flex flex-wrap gap-2">
-            <Link href={`/orders/${o.id}`} className="font-semibold text-primary hover:underline">#{o.order_number}</Link>
+            <Link href={`/orders/${o.id}`} className="font-semibold text-primary-ink hover:underline">#{o.order_number}</Link>
             <span>{o.store_name}</span>
-            <span className="font-semibold text-danger">waiting {o.minutes} min</span>
+            <span className="font-semibold text-danger-ink">waiting {o.minutes} min</span>
             <span className="text-muted">since {fmtTime(o.waiting_since)} · {STAGE_TEXT[o.stage] ?? o.stage}{o.store_alerted_at && !o.store_people ? " · nobody at the store to alert" : ""}</span>
           </li>
         ))}
@@ -81,7 +81,7 @@ export function OrderWaitSettingsCard() {
           ))}
           <div className="flex items-center gap-3 sm:col-span-2">
             <Button type="submit" size="sm" loading={save.isPending} disabled={!Object.keys(draft).length}>Save times</Button>
-            {msg ? <span className={`text-sm ${msg.ok ? "text-success" : "text-danger"}`}>{msg.text}</span> : null}
+            {msg ? <span className={`text-sm ${msg.ok ? "text-mint-ink" : "text-danger-ink"}`}>{msg.text}</span> : null}
           </div>
         </form>
       )}

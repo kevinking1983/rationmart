@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 import { SettingChanges } from "./setting-changes";
-import { Button, Card, Checkbox, Field, Spinner, fmtDate } from "./ui";
+import { Button, Card, Checkbox, Field, Spinner, Stat, fmtDate } from "./ui";
 
 // "Get the app" on the website (0095): a fixed setting the team controls (not AI). Built once here,
 // so Console 2 has it too.
@@ -30,7 +30,7 @@ export function AppDownloadSettingsCard() {
         The link is the customer app to download: the test app until launch, then the production app. Phone taps and QR scans are counted in
         Reports &gt; Usage. Changes reach the website within five minutes.
       </p>
-      {s.isLoading ? <Spinner /> : s.data ? <AppDownloadForm key={`${s.data.updated_at}`} v={s.data} /> : <p className="text-sm text-danger">{describeAppDownloadError(s.error)}</p>}
+      {s.isLoading ? <Spinner /> : s.data ? <AppDownloadForm key={`${s.data.updated_at}`} v={s.data} /> : <p className="text-sm text-danger-ink">{describeAppDownloadError(s.error)}</p>}
     </Card>
   );
 }
@@ -49,7 +49,7 @@ function AppDownloadForm({ v }: { v: AppDownloadSettings }) {
       <Field label="Download link (https)" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://test.rationmart.in/download/ration.apk" inputMode="url" error={linkError} />
       <div className="flex flex-wrap items-center gap-3">
         <Button loading={save.isPending} disabled={!changed || !!linkError} onClick={() => save.mutate()}>Save</Button>
-        {save.error ? <span className="text-sm text-danger">{describeAppDownloadError(save.error)}</span> : null}
+        {save.error ? <span className="text-sm text-danger-ink">{describeAppDownloadError(save.error)}</span> : null}
         <span className="text-xs text-muted">{v.is_on ? "On now" : "Off now: nothing shows on the website"}{v.updated_by_name ? ` · last changed by ${v.updated_by_name}, ${fmtDate(v.updated_at)}` : ""}</span>
       </div>
       <SettingChanges setting="app_download" className="" />
@@ -68,14 +68,12 @@ export function AppDownloadsCard({ from, to }: { from: string; to: string }) {
   const taps = d ? d.taps ?? d.clicks : 0;
   const scans = d?.scans ?? 0;
   return (
-    <Card>
-      <p className="text-xs text-muted">App downloads from the website</p>
-      <p className="text-2xl font-bold">{d ? d.total ?? taps + scans : "—"}</p>
-      <p className="text-xs text-muted">
-        {d
-          ? `${taps} phone tap${taps === 1 ? "" : "s"} · ${scans} QR scan${scans === 1 ? "" : "s"} · taps: ${d.from_popup} when the popup opened by itself, ${d.from_top_bar} after the top bar's button`
-          : q.error ? "Could not load" : "Phone taps and QR scans"}
-      </p>
-    </Card>
+    <Stat
+      label="App downloads from the website"
+      value={d ? d.total ?? taps + scans : "—"}
+      sub={d
+        ? `${taps} phone tap${taps === 1 ? "" : "s"} · ${scans} QR scan${scans === 1 ? "" : "s"} · taps: ${d.from_popup} when the popup opened by itself, ${d.from_top_bar} after the top bar's button`
+        : q.error ? "Could not load" : "Phone taps and QR scans"}
+    />
   );
 }

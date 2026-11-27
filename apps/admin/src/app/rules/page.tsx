@@ -4,6 +4,7 @@ import type { RationStaple, SearchWord } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { admin, describeError, qk, usp } from "@/lib/api";
@@ -55,7 +56,7 @@ function Words() {
         <Checkbox label="Show as name" checked={form.show_as_name} onChange={(e) => setForm({ ...form, show_as_name: e.target.checked })} />
         <Button type="submit" loading={save.isPending}>Add</Button>
       </form>
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
       <div className="mt-4 max-w-xs"><Field aria-label="Find a word" placeholder="Find a word" value={filter} onChange={(e) => setFilter(e.target.value)} /></div>
       {words.isLoading ? <Spinner /> : (
         <div className="mt-2 max-h-96 overflow-y-auto">
@@ -66,7 +67,7 @@ function Words() {
                 <td className="px-3 py-1.5 text-xs">{LANG[w.lang]}</td>
                 <td className="px-3 py-1.5">{w.means}</td>
                 <td className="px-3 py-1.5 text-xs">{w.show_as_name ? "Yes" : ""}</td>
-                <td className="px-3 py-1.5 text-right"><button className="text-xs text-danger" onClick={() => confirm(`Remove "${w.term}"?`) && remove.mutate(w.id)}>Remove</button></td>
+                <td className="px-3 py-1.5 text-right"><button className="text-xs text-danger-ink" onClick={() => confirm(`Remove "${w.term}"?`) && remove.mutate(w.id)}>Remove</button></td>
               </tr>
             ))}
           </Table>
@@ -108,8 +109,8 @@ function Staples() {
               <td className="px-3 py-1.5 text-xs">{options.find((o) => o.slug === s.category_slug)?.label ?? s.category_slug}</td>
               <td className="px-3 py-1.5 text-xs">{s.name_like ?? ""}</td>
               <td className="px-3 py-1.5">{s.per_person_month} {s.base}</td>
-              <td className="px-3 py-1.5"><button className="text-xs text-primary" onClick={() => toggle.mutate(s)}>{s.active ? "Pause" : "Use"}</button></td>
-              <td className="px-3 py-1.5 text-right"><button className="text-xs text-danger" onClick={() => confirm(`Remove ${s.label}?`) && remove.mutate(s.id)}>Remove</button></td>
+              <td className="px-3 py-1.5"><button className="text-xs text-primary-ink" onClick={() => toggle.mutate(s)}>{s.active ? "Pause" : "Use"}</button></td>
+              <td className="px-3 py-1.5 text-right"><button className="text-xs text-danger-ink" onClick={() => confirm(`Remove ${s.label}?`) && remove.mutate(s.id)}>Remove</button></td>
             </tr>
           ))}
         </Table>
@@ -128,7 +129,7 @@ function Staples() {
         <Field label="Order (lower first)" inputMode="numeric" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value.replace(/\D/g, "") })} />
         <div className="sm:col-span-3"><Button type="submit" loading={save.isPending}>Add staple</Button></div>
       </form>
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
     </Card>
   );
 }
@@ -153,7 +154,7 @@ function Freshness() {
             <tr key={r.category_slug}>
               <td className="px-3 py-1.5">{options.find((o) => o.slug === r.category_slug)?.label ?? r.category_slug}</td>
               <td className="px-3 py-1.5">{r.days} day{r.days === 1 ? "" : "s"}</td>
-              <td className="px-3 py-1.5 text-right"><button className="text-xs text-danger" onClick={() => set.mutate({ s: r.category_slug, d: null })}>Remove</button></td>
+              <td className="px-3 py-1.5 text-right"><button className="text-xs text-danger-ink" onClick={() => set.mutate({ s: r.category_slug, d: null })}>Remove</button></td>
             </tr>
           ))}
         </Table>
@@ -177,10 +178,7 @@ export default function RulesPage() {
   if (!adminUser) return <p className="text-muted">Only admins change these rules.</p>;
   return (
     <div className="max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Words, plan and freshness</h1>
-        <p className="text-sm text-muted">Fixed rules the team controls (not AI). Changes apply straight away in the app and website.</p>
-      </div>
+      <PageHead crumb="Admin" title="Words, plan and freshness" sub="Fixed rules the team controls (not AI). Changes apply straight away in the app and website." />
       <Words />
       <Staples />
       <Freshness />

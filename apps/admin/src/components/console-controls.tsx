@@ -10,7 +10,6 @@ import { Button, Card, Checkbox, Field, Spinner, fmtDate, rupees, toPaise } from
 import { controls, describeControlError, supportApi } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { SettingChanges } from "./setting-changes";
-import { WalletSwitchCard } from "./wallet-switch";
 
 // Console controls (0087). Fixed settings the team sets here (not AI) and the Console's alerts.
 
@@ -32,25 +31,25 @@ export function AlertsCard({ storeId }: { storeId: string | null }) {
   const stock = alerts.data.filter((a) => a.kind === "low_stock");
   const codes = alerts.data.filter((a) => a.kind === "login_codes");
   return (
-    <Card title={`Alerts (${alerts.data.length})`} actions={isAdmin(profile) ? <Link href="/inventory/levels" className="text-sm font-semibold text-primary">Low-stock levels</Link> : null}>
+    <Card title={`Alerts (${alerts.data.length})`} actions={isAdmin(profile) ? <Link href="/inventory/levels" className="text-sm font-semibold text-primary-ink">Low-stock levels</Link> : null}>
       <div className="space-y-3 text-sm">
         {codes.map((a) => <LoginCodeAlert key={a.id} a={a} onSeen={() => seen.mutate(a.id)} busy={seen.isPending} />)}
         <StoreOpsAlerts alerts={alerts.data} onSeen={(id) => seen.mutate(id)} busy={seen.isPending} />
         {stock.length ? (
           <div>
             <p className="mb-1 text-xs text-muted">Items at or below their low-stock level (worked out from expected sales over the next few days and the supplier&apos;s lead time). Each closes by itself once stock is back above it.</p>
-            <ul className="max-h-80 divide-y divide-divider overflow-y-auto rounded-lg border border-border">
+            <ul className="max-h-80 divide-y divide-line-soft overflow-y-auto rounded-lg border border-line">
               {stock.map((a) => (
                 <li key={a.id} className={`flex flex-wrap items-center gap-2 px-3 py-1.5 ${a.seen_at ? "opacity-60" : ""}`}>
                   <span className="min-w-0 flex-1 truncate"><b>{a.name}</b> <span className="text-muted">{a.unit_label}</span>{storeId ? null : <span className="text-muted"> · {a.store_code}</span>}</span>
-                  <span className={a.free !== null && a.free <= 0 ? "font-semibold text-danger" : ""}>{a.free ?? "—"} left · level {a.level ?? "—"}</span>
+                  <span className={a.free !== null && a.free <= 0 ? "font-semibold text-danger-ink" : ""}>{a.free ?? "—"} left · level {a.level ?? "—"}</span>
                   {a.seen_at ? <span className="text-xs text-muted">seen</span> : <Button size="sm" variant="ghost" loading={seen.isPending && seen.variables === a.id} onClick={() => seen.mutate(a.id)}>Seen</Button>}
                 </li>
               ))}
             </ul>
           </div>
         ) : null}
-        {seen.error ? <p className="text-xs text-danger">{describeControlError(seen.error)}</p> : null}
+        {seen.error ? <p className="text-xs text-danger-ink">{describeControlError(seen.error)}</p> : null}
       </div>
     </Card>
   );
@@ -68,7 +67,7 @@ function LoginCodeAlert({ a, onSeen, busy }: { a: ConsoleAlert; onSeen: () => vo
     <div className="flex flex-wrap items-center gap-2 rounded-lg bg-danger-tint p-2">
       <span className="min-w-0 flex-1">
         <b>{WHY[d.why ?? ""] ?? "Login codes need a look."}</b> {d.last_hour ?? 0} in the last hour, ceiling {d.ceiling ?? "—"}{d.usual ? `, usually about ${d.usual}` : ""} ({fmtDate(a.updated_at)}).{" "}
-        <Link href="/reports/login-codes" className="font-semibold text-primary">Login codes</Link>
+        <Link href="/reports/login-codes" className="font-semibold text-primary-ink">Login codes</Link>
       </span>
       <Button size="sm" variant="ghost" loading={busy} onClick={onSeen}>Seen</Button>
     </div>
@@ -86,7 +85,7 @@ function NumberRow({ label, value, onChange, hint, unit }: { label: string; valu
 }
 
 /** Settings > Payment options: what checkout offers (the build no longer decides). */
-function PaymentOptionsCard() {
+export function PaymentOptionsCard() {
   const qc = useQueryClient();
   const s = useQuery({ queryKey: ckey.payments, queryFn: controls.payments.settings });
   const save = useMutation({
@@ -106,22 +105,22 @@ function PaymentOptionsCard() {
             <Checkbox label="Netbanking" checked={v.netbanking_on} disabled={save.isPending || !v.online_on} onChange={(e) => save.mutate({ netbanking_on: e.target.checked })} />
           </div>
           <Checkbox label="Cash on delivery" checked={v.cod_on} disabled={save.isPending} onChange={(e) => save.mutate({ cod_on: e.target.checked })} />
-          <p className="text-xs text-muted">The RATION wallet is offered while Settings &gt; Wallet is On. <Link href="/reports/payments" className="font-semibold text-primary">Payment figures</Link></p>
+          <p className="text-xs text-muted">The RATION wallet is offered while Settings &gt; Wallet is On. <Link href="/reports/payments" className="font-semibold text-primary-ink">Payment figures</Link></p>
         </div>
       )}
-      {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
+      {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
       <SettingChanges setting="payment_options" />
     </Card>
   );
 }
 
 /** Settings > Low-stock levels: N days, the level without sales, alerts on. */
-function StockLevelSettingsCard() {
+export function StockLevelSettingsCard() {
   // Without a location the levels answer carries only the settings.
   const s = useQuery({ queryKey: ["stock-level-settings"], queryFn: async () => (await controls.stockLevels.list(null)).settings });
   return (
     <Card title="Low-stock levels">
-      <p className="mb-3 text-xs text-muted">Each item&apos;s low-stock level per dark store and godown: the sales expected over N days plus the supplier&apos;s lead time (from the demand forecast when it is on, otherwise the last 28 days&apos; sales). Loose items work from their basin, plus its leeway. Worked out every night; an admin can set an item&apos;s own level on <Link href="/inventory/levels" className="font-semibold text-primary">Low-stock levels</Link>. The store and admins see an alert when an item falls to its level.</p>
+      <p className="mb-3 text-xs text-muted">Each item&apos;s low-stock level per dark store and godown: the sales expected over N days plus the supplier&apos;s lead time (from the demand forecast when it is on, otherwise the last 28 days&apos; sales). Loose items work from their basin, plus its leeway. Worked out every night; an admin can set an item&apos;s own level on <Link href="/inventory/levels" className="font-semibold text-primary-ink">Low-stock levels</Link>. The store and admins see an alert when an item falls to its level.</p>
       {!s.data ? <Spinner /> : <StockLevelSettingsForm key={s.data.updated_at} initial={s.data} />}
       <SettingChanges setting="stock_levels" />
     </Card>
@@ -142,17 +141,17 @@ function StockLevelSettingsForm({ initial }: { initial: StockLevelSettings }) {
       <NumberRow label="Level for items with no sales yet" value={def} onChange={setDef} hint="units (the old fixed number was 5)" />
       <Checkbox label="Alert the store and admins" checked={initial.alerts_on} disabled={save.isPending} onChange={(e) => save.mutate({ alerts_on: e.target.checked })} />
       <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ cover_days: Number(cover), default_level: Number(def) })}>Save</Button>
-      {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
+      {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
     </div>
   );
 }
 
 /** Settings > Login codes: the hourly ceiling and when admins are alerted. */
-function LoginCodesCard() {
+export function LoginCodesCard() {
   const s = useQuery({ queryKey: ckey.loginCodes(1), queryFn: () => controls.loginCodes.get(1) });
   return (
     <Card title="Login codes">
-      <p className="mb-3 text-xs text-muted">Every login code is a paid SMS. The ceiling is for all customers together in an hour; each number also gets at most 3 codes in 10 minutes and 10 a day. <Link href="/reports/login-codes" className="font-semibold text-primary">Codes per hour</Link></p>
+      <p className="mb-3 text-xs text-muted">Every login code is a paid SMS. The ceiling is for all customers together in an hour; each number also gets at most 3 codes in 10 minutes and 10 a day. <Link href="/reports/login-codes" className="font-semibold text-primary-ink">Codes per hour</Link></p>
       {!s.data ? <Spinner /> : <LoginCodesForm key={s.data.settings.updated_at} initial={s.data.settings} />}
       <SettingChanges setting="login_codes" />
     </Card>
@@ -172,34 +171,34 @@ function LoginCodesForm({ initial }: { initial: LoginCodeSettings }) {
       <NumberRow label="Alert at this share of the ceiling" value={f.alert_share} onChange={(v) => setF({ ...f, alert_share: v })} hint="%, 10 to 100" />
       <NumberRow label="Or at this many times the usual rate" value={f.alert_times_usual} onChange={(v) => setF({ ...f, alert_times_usual: v })} hint="usual: the same hour's average over the last 14 days" />
       <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ per_hour: Number(f.per_hour), alert_share: Number(f.alert_share) / 100, alert_times_usual: Number(f.alert_times_usual) })}>Save</Button>
-      {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
+      {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
     </div>
   );
 }
 
 /** Settings > Wallet credit: the most one credit can be, and when a second yes is needed. */
-function WalletCreditCard() {
+export function WalletCreditCard() {
   const [max, setMax] = useState("");
   const [confirm, setConfirm] = useState("");
   const [saved, setSaved] = useState<WalletCreditSettings | null>(null);
   const save = useMutation({ mutationFn: () => controls.wallet.settings(toPaise(max), toPaise(confirm)), onSuccess: setSaved });
   return (
     <Card title="Wallet credit by admins">
-      <p className="mb-3 text-xs text-muted">Credit given by an admin on <Link href="/people/wallet" className="font-semibold text-primary">Wallet credit</Link> (goodwill, a correction): it always needs a reason and is recorded under the admin. None while Settings &gt; Wallet is Off. Starting values: at most ₹2,000 at a time, a second yes above ₹500.</p>
+      <p className="mb-3 text-xs text-muted">Credit given by an admin on <Link href="/people/wallet" className="font-semibold text-primary-ink">Wallet credit</Link> (goodwill, a correction): it always needs a reason and is recorded under the admin. None while Settings &gt; Wallet is Off. Starting values: at most ₹2,000 at a time, a second yes above ₹500.</p>
       <div className="space-y-2">
         <NumberRow label="At most, in one credit" value={max} onChange={setMax} unit="₹" />
         <NumberRow label="Ask to confirm above" value={confirm} onChange={setConfirm} unit="₹" />
         <Button size="sm" loading={save.isPending} disabled={!max || !confirm} onClick={() => save.mutate()}>Save</Button>
-        {saved ? <p className="text-xs text-success">Saved: at most ₹{rupees(saved.max_credit)}, confirm above ₹{rupees(saved.confirm_above)}.</p> : null}
+        {saved ? <p className="text-xs text-mint-ink">Saved: at most ₹{rupees(saved.max_credit)}, confirm above ₹{rupees(saved.confirm_above)}.</p> : null}
       </div>
-      {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
+      {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
       <SettingChanges setting="wallet_credit" />
     </Card>
   );
 }
 
 /** Settings > Missing-item refunds: when an agent's claim goes back to an admin. */
-function MissingItemsCard() {
+export function MissingItemsCard() {
   const qc = useQueryClient();
   const s = useQuery({ queryKey: ckey.supportSettings, queryFn: supportApi.settings });
   const limit = s.data ? `₹${rupees(s.data.approval_above)}` : "₹200";
@@ -223,22 +222,7 @@ function MissingItemsForm({ claims0, days0, onSaved }: { claims0: number; days0:
         <NumberRow label="... within these days" value={days} onChange={setDays} />
         <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>Save</Button>
       </div>
-      {save.error ? <p className="mt-2 text-sm text-danger">{describeControlError(save.error)}</p> : null}
-    </>
-  );
-}
-
-/** Settings: the Console controls' cards (admins). */
-export function ConsoleControlsCards() {
-  return (
-    <>
-      <PaymentOptionsCard />
-      <StockLevelSettingsCard />
-      <LoginCodesCard />
-      {/* Settings > Wallet (0114, wallet build): On / Off for customers, logged. */}
-      <WalletSwitchCard />
-      <WalletCreditCard />
-      <MissingItemsCard />
+      {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
     </>
   );
 }
