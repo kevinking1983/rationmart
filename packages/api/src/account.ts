@@ -90,7 +90,7 @@ export const describeDeletionError = (e: unknown): string => {
 export const DELETION_ERASED = [
   "Your name, phone number and e-mail",
   "Saved addresses, and the street address on past orders",
-  "Your cart, monthly plan, saved choices and shopping history",
+  "Your cart, family cart, monthly plan, saved choices and shopping history",
   "Reviews, notifications on your phones, and your words in help requests",
 ];
 export const DELETION_KEPT = [

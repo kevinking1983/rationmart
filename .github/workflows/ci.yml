@@ -318,6 +318,9 @@ jobs:
       # forothers build (0120): orders for family or someone else, sharing, asking for a location, the rider's view.
       - name: For others (0120; who an order is for, the share link needs a login and shows no prices or phones, location requests, the rider calls the orderer only for someone else)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/forothers.sql
+      # familycart build (0122)
+      - name: Family cart (0122; invites by link, the shared list with notes, only the payer orders, Ordered by, leaving and account deletion, nobody outside sees anything)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/familycart.sql
 
   e2e:
     name: End-to-end on the open-source stack

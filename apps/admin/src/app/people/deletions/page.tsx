@@ -18,6 +18,8 @@ const ERASED_LABEL: Record<string, string> = {
   stock_alerts: "stock alerts", ration_plans: "monthly plan", product_reviews: "reviews", push_tokens: "phones", area_waitlist: "area waitlist",
   waitlist: "waitlist", event_signups: "event sign-up", idempotency_keys: "checkout keys", analytics_events: "shopping history events",
   photo_requests: "photo orders", order_addresses: "order addresses", support_messages: "help messages", ai_texts: "AI request texts",
+  // familycart build (0122): leaving the family cart takes the person's lines and invite links with it.
+  household_members: "family cart",
 };
 
 const summaryText = (s: AccountDeletionRow["summary"]) => {

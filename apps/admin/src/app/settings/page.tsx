@@ -14,6 +14,7 @@ import { HomeRowsSettingsCard } from "@/components/home-rows";
 import { ConsoleControlsCards } from "@/components/console-controls";
 // forothers build (0120): orders for someone else.
 import { ForOthersSettingsCard } from "@/components/for-others";
+import { FamilyCartSettingsCard } from "@/components/family-cart";
 import { OpeningSoonCard, ReviewerLoginsCard } from "@/components/opening-soon";
 import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OrderWaitSettingsCard } from "@/components/order-wait";
@@ -109,6 +110,8 @@ export default function SettingsPage() {
       <CloudServerSettingsCard />
       {/* Order for someone else (0120, forothers build): the new-address distance and how long links work. */}
       <ForOthersSettingsCard />
+      {/* familycart build (0122): the family cart's limits. */}
+      <FamilyCartSettingsCard />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>

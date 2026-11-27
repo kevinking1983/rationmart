@@ -85,6 +85,8 @@ export const SETTING_LABEL: Record<string, string> = {
   combo_names: "Combo names",
   // forothers build (0120).
   for_others: "Order for someone else",
+  // familycart build (0122).
+  family_cart: "Family cart",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
