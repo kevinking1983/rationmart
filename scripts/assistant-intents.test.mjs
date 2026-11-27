@@ -378,3 +378,22 @@ test("older servers (no kind): add and search keep working as before", () => {
   const add = A.received(A.startConversation("en"), { intent: "add", search: null, lines: [DAL], unclear: [] }, null);
   assert.equal(add.conv.stage, "confirming");
 });
+
+test("Wallet switch Off (0114): the assistant never mentions the wallet: no balance, no wallet refunds, no paying from it", async () => {
+  const off = fakeData({ walletOn: async () => false });
+  const bal = await I.resolve("en", read("wallet_balance"), null, off.data);
+  assert.equal(bal.card.rows[0], answersFor("en").walletOff);
+  assert.ok(!bal.card.links.some((l) => l.to.page === "wallet"));
+  assert.ok(!off.calls.some(([n]) => n === "walletBalance"), "the balance is not even read");
+  const refunds = await I.resolve("en", read("refund_status"), null, off.data);
+  assert.deepEqual(refunds.card.rows.slice(1), ["Request TK-1001: waiting for approval."]);
+  assert.ok(!refunds.card.links.some((l) => l.to.page === "wallet"));
+  const pay = await I.resolve("en", read("checkout", [], { payment_method: "wallet" }), null, off.data);
+  assert.deepEqual(pay.card.choices.map((c) => c.change.pay), ["online", "cod"]);
+  assert.equal(pay.card.change.pay, null, "a wallet asked for is not offered");
+  const how = await I.resolve("en", read("help", [], { help_topic: "how_to_pay" }), null, off.data);
+  assert.ok(!/wallet/i.test(how.card.rows[0]));
+  // On (or a screen that does not say): as before.
+  const on = await I.resolve("en", read("checkout"), null, fakeData({ walletOn: async () => true }).data);
+  assert.deepEqual(on.card.choices.map((c) => c.change.pay), ["online", "cod", "ration_wallet"]);
+});
