@@ -312,6 +312,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/wallet-switch.sql
       - name: Photos offline (0117; thumb.wikimedia.org links moved to upload.wikimedia.org, a photo that cannot be copied comes off and the product is parked)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/photos-offline.sql
+      # photocall build (0121): handwritten list orders, always call, the AI's lines decided per line.
+      - name: Handwritten list orders (0121; always call before the bill, call outcomes, the AI's lines decided per line, fixed by the customer)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/photocall.sql
 
   e2e:
     name: End-to-end on the open-source stack

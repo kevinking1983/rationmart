@@ -218,24 +218,33 @@ export const matchReadLines = async (
 };
 
 /**
- * photo_reading: { store_id, image, photo_request_id? } -> the photo's lines with their products.
- * photo_request_id: the executive reading a customer's photo order (recorded against it).
+ * photo_reading: { store_id, image, photo_request_id?, photo_path? } -> the photo's lines with their products.
+ * photo_request_id: a customer's handwritten list (their draft, or the executive's photo order), recorded
+ * against it with the photo it read (photo_path); the request must be the asker's own or their store's.
  */
 export const photoReading = async ({ call, providers, skipped, body }: ShopCtx, vision: Vision | null): Promise<Outcome> => {
   const storeId = String(body.store_id ?? "");
   const image = readImage(body.image);
   if (!storeId || !image) throw new HttpError(400, "BAD_REQUEST");
+  const requestId = typeof body.photo_request_id === "string" && /^[0-9a-f-]{36}$/i.test(body.photo_request_id) ? body.photo_request_id : null;
+  // photocall build (0121): a reading recorded against a request becomes the store's suggested cart,
+  // so only its customer or its store may make one, at its own store, of one of its photos.
+  let photoPath: string | null = null;
+  if (requestId) {
+    const scope = await call<{ store_id: string; image_paths: string[] }>("ai_photo_request_scope", { p_request_id: requestId });
+    if (scope.store_id !== storeId) throw new HttpError(400, "BAD_REQUEST");
+    photoPath = typeof body.photo_path === "string" && scope.image_paths.includes(body.photo_path) ? body.photo_path : scope.image_paths[0] ?? null;
+  }
   const v = needVision(vision);
   const read = await v.read(image).catch(unavailable);
   const m = await matchReadLines(call, storeId, read.lines, { providers, skipped });
   const unread = m.lines.filter((l) => l.status === "unread").length;
-  const requestId = typeof body.photo_request_id === "string" && /^[0-9a-f-]{36}$/i.test(body.photo_request_id) ? body.photo_request_id : null;
   const output: PhotoReading = { width: read.width, height: read.height, lines: m.lines, unread, ...(m.ai_unavailable ? { ai_unavailable: true } : {}) };
   return {
     subjectType: requestId ? "photo_request" : "cart",
     subjectId: requestId ?? storeId,
     inputSummary: {
-      photo: true, photo_bytes: Math.round((image.data.length * 3) / 4), lines: m.lines.length, unread,
+      photo: true, photo_bytes: Math.round((image.data.length * 3) / 4), lines: m.lines.length, unread, ...(photoPath ? { photo_path: photoPath } : {}),
       matched: m.lines.filter((l) => l.status === "matched").length, ai_lines: m.lines.filter((l) => l.matched_by === "ai").length, reader: read.engine ?? "text reader",
     },
     output: output as unknown as Json,

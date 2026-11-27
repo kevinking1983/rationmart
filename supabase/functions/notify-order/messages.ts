@@ -56,3 +56,12 @@ export const areaOpenMessage = (kind: string, area: string | null): { title: str
     ? { title: "We deliver here now", body: `RationMart now delivers${where}, in 2 days. Open the app to start shopping.` }
     : { title: "We deliver here now", body: `RationMart now delivers${where} in minutes. Open the app to start shopping.` };
 };
+
+/**
+ * photocall build (0121): the store's message about a handwritten list (send_photo_request_message).
+ * The executive's own words, cut to fit a notification; the customer answers on the list in the app.
+ */
+export const photoMessage = (body: string): { title: string; body: string } => {
+  const text = body.replace(/\s+/g, " ").trim();
+  return { title: "A message about your list", body: text.length > 178 ? `${text.slice(0, 177)}…` : text || "Your store has a question about your list. Open the app to answer." };
+};

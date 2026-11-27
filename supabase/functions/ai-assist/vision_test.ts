@@ -49,6 +49,7 @@ const line = (text: string, confidence: number, y = 0.1): ReadLine => ({ box: [0
 const cand = (id: string, name: string, extra: Json = {}) => ({ product_id: id, name, brand: null, unit: "1 kg", price: 9000, available: true, image: null, ...extra });
 const PHOTO = { media_type: "image/png", data: "aGVsbG8=" };
 const STORE = "11111111-1111-1111-1111-111111111111";
+const REQUEST = "33333333-3333-3333-3333-333333333333";
 
 /** The database as the AI role sees it: the rules' matcher, the catalogue search and Lens. */
 const fakeDb = (lens: LensCandidate[] = []) => {
@@ -66,6 +67,10 @@ const fakeDb = (lens: LensCandidate[] = []) => {
       return Promise.resolve((args.p_terms as string[]).map((t) => ({ term: t, candidates: t === "toor dal" ? [cand("toor", "Toor Dal")] : t === "sugar" ? [cand("sugar", "Sugar")] : [] })) as T);
     }
     if (fn === "ai_lens_candidates") return Promise.resolve(lens as T);
+    // photocall build (0121): whose request it is.
+    if (fn === "ai_photo_request_scope") {
+      return args.p_request_id === REQUEST ? Promise.resolve({ store_id: STORE, image_paths: ["u/list-1.jpg", "u/list-2.jpg"] } as T) : Promise.reject(new Error("NOT_FOUND"));
+    }
     return Promise.reject(new Error(`permission denied for function ${fn}`));
   };
   return { call, calls };
@@ -141,6 +146,8 @@ Deno.test("photo reading: without the local model the rules' matches stay; the e
   assertEquals(o.lines.map((l) => l.status), ["matched", "no_match"]);
   assertEquals(o.ai_unavailable, true);
   assertEquals([out.subjectType, out.subjectId], ["photo_request", id]);
+  // No photo named: the request's first photo (photocall build, 0121).
+  assertEquals(out.inputSummary.photo_path, "u/list-1.jpg");
   // The text reader answered: recorded as RATION's computer, with its name as the model.
   assertEquals([out.provider?.name, out.provider?.model], ["local", "RapidOCR (PP-OCRv4)"]);
 });
@@ -243,4 +250,20 @@ Deno.test("a delivery slip with the vision service on: the local model (no photo
   const none = await adminAssistant({ call, providers: [before], skipped: [], body: { text: "", image: PHOTO, document: "delivery_slip" }, today: "2026-11-15",
     begin: () => Promise.resolve({ providers: [before], skipped: [] }) }).catch((e) => e);
   assert(none instanceof Error && before.seen.length === 0, "a provider that does not read photos is not asked without the text");
+});
+
+// photocall build (0121): a reading recorded against a request is the store's suggested cart.
+Deno.test("photo reading for a request: its photo recorded; someone else's request or another store refused before reading", async () => {
+  const db = fakeDb();
+  const vision = new FakeVision([line("Toor dal 1 kg", 0.95)]);
+  const out = await photoReading({ call: db.call, providers: [], skipped: [], body: { store_id: STORE, image: PHOTO, photo_request_id: REQUEST, photo_path: "u/list-2.jpg" } }, vision);
+  assertEquals(out.inputSummary.photo_path, "u/list-2.jpg");
+  // A path that is not one of the request's photos is not recorded as one.
+  const other = await photoReading({ call: db.call, providers: [], skipped: [], body: { store_id: STORE, image: PHOTO, photo_request_id: REQUEST, photo_path: "x/elsewhere.jpg" } }, vision);
+  assertEquals(other.inputSummary.photo_path, "u/list-1.jpg");
+  const before = vision.asked.length;
+  await assertRejects(() => photoReading({ call: db.call, providers: [], skipped: [], body: { store_id: STORE, image: PHOTO, photo_request_id: "44444444-4444-4444-4444-444444444444" } }, vision), Error, "NOT_FOUND");
+  const wrongStore = await assertRejects(() => photoReading({ call: db.call, providers: [], skipped: [], body: { store_id: "22222222-2222-2222-2222-222222222222", image: PHOTO, photo_request_id: REQUEST } }, vision), HttpError);
+  assertEquals(wrongStore.code, "BAD_REQUEST");
+  assertEquals(vision.asked.length, before);
 });

@@ -580,6 +580,8 @@ begin
     if public.order_photo_access(v_user::text || '/list.jpg', false) then raise exception 'other shops must not see the photo'; end if;
     perform set_config('request.jwt.claim.sub', v_staff::text, true);
     if not public.order_photo_access(v_user::text || '/list.jpg', false) then raise exception 'staff of the store should see the photo'; end if;
+    -- photocall build (0121): the store always calls; the bill goes only once the list is confirmed.
+    perform public.record_photo_call(v_req, 'confirmed', 'Usual brands', null);
     v_o := public.bill_photo_request(v_req, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)));
     perform set_config('request.jwt.claim.sub', '', true);
     -- 16500 + 2500 delivery (below 19900) + 500 handling + 2000 small order (below 9900? no) => compare with recompute
@@ -599,6 +601,7 @@ begin
     perform set_config('request.jwt.claim.sub', v_user::text, true);
     v_req := public.create_photo_request(v_shop, v_addr, array[v_user::text || '/b2b.jpg'], null);
     perform set_config('request.jwt.claim.sub', v_partner::text, true);
+    perform public.record_photo_call(v_req, 'confirmed', null, null);  -- photocall build (0121): always call
     v_o := public.bill_photo_request(v_req, null, 50000, 'bills/' || v_shop::text || '/bill-1.jpg');
     perform set_config('request.jwt.claim.sub', '', true);
     if (select subtotal from public.orders where id = v_o) <> 50000 or (select total from public.orders where id = v_o) <> 53000 then raise exception 'billed-by-total order wrong'; end if;

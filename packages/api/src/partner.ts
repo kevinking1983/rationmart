@@ -3,6 +3,7 @@ import type { Json, OrderStatus } from "@ration/shared";
 import type { Client } from "./client";
 import { invokeAdmin } from "./admin";
 import { PHOTO_BUCKET, type PhotoRequest } from "./b2b";
+import type { PhotoCallState } from "./photoCall";
 import { ORDER_COLUMNS, type Order } from "./orders";
 import { errorMessage } from "./errors";
 
@@ -138,7 +139,7 @@ export interface ShopItemInput {
   is_veg?: boolean | null;
 }
 
-export interface PhotoQueueItem extends PhotoRequest {
+export interface PhotoQueueItem extends PhotoRequest, PhotoCallState {
   user_id: string;
   address_id: string | null;
 }
@@ -364,9 +365,12 @@ export const createPartnerApi = (client: Client) => ({
   },
 
   photoQueue: async (storeId: string): Promise<PhotoQueueItem[]> => {
-    const { data, error } = await client.from("photo_requests").select("id, user_id, store_id, channel, address_id, image_paths, note, payment_method, slot_start, status, order_id, created_at").eq("store_id", storeId).eq("status", "pending").order("created_at");
+    // The call on each list (0121, photocall build): the queue groups them as call now, call back, confirmed.
+    const { data, error } = await client.from("photo_requests")
+      .select("id, user_id, store_id, channel, address_id, image_paths, note, payment_method, slot_start, status, order_id, created_at, call_status, call_attempts, next_call_at, agreed_note, called_at, sent_at")
+      .eq("store_id", storeId).eq("status", "pending").order("created_at");
     if (error) throw error;
-    return (data ?? []) as PhotoQueueItem[];
+    return (data ?? []) as unknown as PhotoQueueItem[];
   },
 
   /** Build the bill from items picked off the listing. */

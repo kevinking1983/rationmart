@@ -14,6 +14,8 @@ import { OpeningSoonCard, ReviewerLoginsCard } from "@/components/opening-soon";
 import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OrderWaitSettingsCard } from "@/components/order-wait";
 import { OwnerSettingsCard } from "@/components/owner-settings";
+// photocall build (0121): when to try again after no answer on a handwritten list.
+import { PhotoOrderSettingsCard } from "@/components/photo-order-settings";
 import { PricingSettingsCard } from "@/components/prices";
 import { SettingChanges } from "@/components/setting-changes";
 import { SmsMessagesCard } from "@/components/sms-messages";
@@ -88,6 +90,8 @@ export default function SettingsPage() {
       ))}
       <OrderWaitSettingsCard />
       <StoreOpsSettingsCard />
+      {/* photocall build (0121): handwritten lists, always call. */}
+      <PhotoOrderSettingsCard />
       <PricingSettingsCard />
       <CatalogSettingsCard />
       <ShelfLifeSettingsCard />

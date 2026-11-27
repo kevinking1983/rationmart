@@ -12,6 +12,8 @@ import { createControlsApi, describeControlsError } from "@ration/api";
 // reviewers build (0112): account deletions and reports on AI answers.
 import { createAccountApi, createAiReportsApi } from "@ration/api";
 import { createProductDetailsApi, describeDetailsError } from "@ration/api";
+// photocall build (0121): handwritten list orders (always call, the AI's lines decided per line).
+import { createPhotoCallApi, describePhotoCallError } from "@ration/api";
 
 import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
@@ -79,6 +81,14 @@ export const productDetails = createProductDetailsApi(supabase);
 /** Errors from the product details screens. */
 export const describeDetailError = (e: unknown): string => describeDetailsError(errorMessage(e)) ?? describeError(e);
 
+/** Handwritten list orders (0121, photocall build): the call, the executive's lines, Settings > Handwritten lists. */
+export const photoCalls = createPhotoCallApi(supabase);
+/** Errors on Photo orders: the call's wording first, then the work errors. */
+export const describePhotoError = (e: unknown): string => {
+  const m = describePhotoCallError(e);
+  return m === errorMessage(e) ? describeWorkError(e) : m;
+};
+
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,
   orders: (storeId: string | null, active: boolean) => ["admin-orders", storeId ?? "all", active] as const,
@@ -106,6 +116,7 @@ export const qk = {
   listing: (storeId: string) => ["location-listing", storeId] as const,
   photoQueue: (storeId: string) => ["photo-queue", storeId] as const,
   photoUrl: (path: string) => ["photo-url", path] as const,
+  photoRequest: (id: string) => ["photo-request", id] as const,
   /** Without arguments this is a prefix of every inbox list. */
   supportInbox: (statuses?: readonly TicketStatus[], assignee?: string | null, kind?: string | null) =>
     (statuses ? ["support-inbox", statuses.join(","), assignee ?? "all", kind ?? "all"] : ["support-inbox"]) as readonly string[],

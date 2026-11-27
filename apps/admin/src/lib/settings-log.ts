@@ -50,6 +50,8 @@ export const SETTING_LABEL: Record<string, string> = {
   login_codes: "Login codes",
   wallet_credit: "Wallet credit by admins",
   wallet: "Wallet (On / Off for customers)",
+  // photocall build (0121).
+  photo_orders: "Handwritten lists (try again after no answer)",
   support: "Support rules (missing-item refunds)",
   stock_levels: "Low-stock levels",
   cold_chain: "Cold chain",
