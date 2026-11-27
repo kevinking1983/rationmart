@@ -43,8 +43,8 @@ export const markValueText = (field: MarkField, value: string): string => {
   return value;
 };
 
-/** A source that is a web address opens as a link; other sources are plain words. */
-export const sourceUrl = (source: string): string | null => (/^https?:\/\/\S+$/i.test(source.trim()) ? source.trim() : null);
+/** The first web address in a source ("GST: notification 2/2017 ...: https://... (checked 26 Nov 2026)"), opened as a link; null for plain words. */
+export const sourceUrl = (source: string): string | null => /https?:\/\/[^\s()<>]+[^\s()<>.,;:]/i.exec(source)?.[0] ?? null;
 
 export interface ValueMark {
   id: number;
@@ -58,6 +58,8 @@ export interface ValueMark {
   confidence: "high" | "medium" | "low" | null;
   /** Where it came from ("images-v1 batch 3"). */
   batch: string | null;
+  /** The research's own words on its sources and doubts. */
+  notes?: string | null;
   status: "to_review" | "reviewed" | "edited" | "replaced";
   created_at: string;
   decided_by: string | null;

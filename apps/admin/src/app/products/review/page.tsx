@@ -124,7 +124,10 @@ export default function ToReviewPage() {
                           {markValueText(i.field, i.value)}
                           {editing === i.id ? <EditBrandValue item={i} onDone={() => { setEditing(null); setMessage({ text: "Saved: the mark is cleared under your name.", tone: "success" }); refresh(); }} /> : null}
                         </td>
-                        <td className="py-2">{url ? <a href={url} target="_blank" rel="noreferrer noopener" className="text-primary underline">Open the source</a> : <span className="text-xs text-muted">{i.source}</span>}</td>
+                        <td className="max-w-xs py-2">
+                          {url ? <a href={url} target="_blank" rel="noreferrer noopener" className="text-primary underline" title={i.source}>Open the source</a> : <span className="text-xs text-muted">{i.source}</span>}
+                          {i.notes ? <span className="block text-xs text-muted">{i.notes}</span> : null}
+                        </td>
                         <td className="py-2 text-xs">{i.confidence ? CONFIDENCE[i.confidence] ?? i.confidence : "—"}</td>
                         <td className="py-2 text-xs text-muted">{i.batch ?? "—"}</td>
                         <td className="whitespace-nowrap py-2 text-right">

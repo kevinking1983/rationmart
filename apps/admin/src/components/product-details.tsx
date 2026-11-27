@@ -52,10 +52,11 @@ export function MarkNote({ mark, className = "" }: { mark: ValueMark | undefined
       <span className="font-semibold text-gold-text" title="Found by AI research under the owner's permission of 26 Nov 2026; the prime review before launch checks it.">Researched, to review (AI)</span>
       <span>{markValueText(mark.field, mark.value)}{mark.target === "brand" ? " · on the brand" : ""}</span>
       {mark.confidence ? <span className="text-muted">{CONFIDENCE[mark.confidence] ?? mark.confidence}</span> : null}
-      {url ? <a href={url} target="_blank" rel="noreferrer noopener" className="text-primary underline">Source</a> : <span className="text-muted">Source: {mark.source}</span>}
+      {url ? <a href={url} target="_blank" rel="noreferrer noopener" className="text-primary underline" title={mark.source}>Source</a> : <span className="text-muted">Source: {mark.source}</span>}
       {mark.batch ? <span className="text-muted">{mark.batch}</span> : null}
       <Button type="button" size="sm" variant="secondary" loading={reviewed.isPending} onClick={() => reviewed.mutate()}>Reviewed</Button>
       {error ? <span className="text-danger">{error}</span> : null}
+      {mark.notes ? <span className="basis-full text-muted">Research notes: {mark.notes}</span> : null}
     </div>
   );
 }

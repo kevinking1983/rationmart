@@ -90,6 +90,8 @@ create table public.product_value_marks (
   source text not null check (length(source) between 1 and 1000),
   confidence text check (confidence is null or confidence in ('high', 'medium', 'low')),
   batch text check (batch is null or length(batch) <= 120),
+  -- The research's own words on its sources and doubts ("no care line found: check the pack").
+  notes text check (notes is null or length(notes) <= 1000),
   -- to_review: waiting; reviewed: a person said it is right; edited: a person changed the value;
   -- replaced: newer research (or a change without a login) took its place.
   status text not null default 'to_review' check (status in ('to_review', 'reviewed', 'edited', 'replaced')),
@@ -402,7 +404,7 @@ create or replace function core.details_mark_json(m public.product_value_marks)
 returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', m.id, 'target', case when m.brand_id is not null then 'brand' else 'product' end,
     'product_id', m.product_id, 'brand_id', m.brand_id, 'field', m.field, 'value', m.value, 'source', m.source,
-    'confidence', m.confidence, 'batch', m.batch, 'status', m.status, 'created_at', m.created_at,
+    'confidence', m.confidence, 'batch', m.batch, 'notes', m.notes, 'status', m.status, 'created_at', m.created_at,
     'decided_by', (select full_name from public.profiles where id = m.decided_by), 'decided_at', m.decided_at);
 $$;
 
@@ -563,7 +565,7 @@ $$;
 -- Writes one researched value and its mark. A value a person decided on (reviewed or edited) is
 -- kept; for a brand, so is a value a person entered (there is no mark behind it). The same value
 -- with an open mark changes nothing. Returns 'set', 'same' or 'kept'.
-create or replace function core.details_put(p_brand uuid, p_product uuid, p_field text, p_value text, p_source text, p_confidence text, p_batch text)
+create or replace function core.details_put(p_brand uuid, p_product uuid, p_field text, p_value text, p_source text, p_confidence text, p_batch text, p_notes text)
 returns text language plpgsql security definer set search_path = public as $$
 declare
   v_cur text;
@@ -595,16 +597,16 @@ begin
   if v_open.id is not null then
     update public.product_value_marks set status = 'replaced', decided_at = now() where id = v_open.id;
   end if;
-  insert into public.product_value_marks (product_id, brand_id, field, value, source, confidence, batch, created_by)
-  values (p_product, p_brand, p_field, p_value, p_source, p_confidence, p_batch, core.default_list_actor());
+  insert into public.product_value_marks (product_id, brand_id, field, value, source, confidence, batch, notes, created_by)
+  values (p_product, p_brand, p_field, p_value, left(p_source, 1000), p_confidence, p_batch, left(p_notes, 1000), core.default_list_actor());
   return 'set';
 end;
 $$;
 
 -- The research (supabase/catalog/images-v1/brand-details.json and loose-details.json), loaded by
 -- the catalogue import in the owner's name:
---   p_brands: {"<brand name>": {manufacturer, address, consumer_care, country_of_origin, kind, source, confidence}}
---   p_products: [{slug, tax_rate, price_per: {unit: kg|l|piece, paise}, shelf_life_days, source, confidence}]
+--   p_brands: {"<brand name>": {manufacturer, address, consumer_care, country_of_origin, kind, source, confidence, notes}}
+--   p_products: [{slug, tax_rate, price_per: {unit: kg|l|piece, paise}, shelf_life_days, source, confidence, notes}]
 --     (one per size; the size's price is the price per kg, litre or piece times its size; MRP = price)
 --   p_kinds: [{category_slug, days, source, confidence}] (shelf life by kind; a row the team set stays)
 -- Values without a source, or outside what the columns take, are refused (never guessed). Returns
@@ -620,6 +622,7 @@ declare
   v_k jsonb;
   v_src text;
   v_conf text;
+  v_notes text;
   v_val text;
   v_size record;
   v_per numeric;
@@ -640,6 +643,7 @@ begin
     end if;
     v_src := nullif(trim(v_b->>'source'), '');
     v_conf := case when v_b->>'confidence' in ('high', 'medium', 'low') then v_b->>'confidence' end;
+    v_notes := nullif(trim(v_b->>'notes'), '');
     for v_f in select * from (values ('manufacturer', 'manufacturer', 200), ('address', 'manufacturer_address', 500), ('consumer_care', 'customer_care', 300),
                                      ('country_of_origin', 'country_of_origin', 80), ('kind', 'maker_kind', 20)) t(k, col, len) loop
       v_val := nullif(trim(v_b->>v_f.k), '');
@@ -647,7 +651,7 @@ begin
       if v_src is null or length(v_val) > v_f.len or (v_f.col = 'maker_kind' and v_val not in ('manufacturer', 'packer', 'importer', 'marketer')) then
         v_bump := 'refused';
       else
-        v_bump := core.details_put(v_brand, null, v_f.col, v_val, v_src, v_conf, p_batch);
+        v_bump := core.details_put(v_brand, null, v_f.col, v_val, v_src, v_conf, p_batch, v_notes);
       end if;
       v_out := jsonb_set(v_out, array[v_bump], to_jsonb((v_out->>v_bump)::int + 1));
     end loop;
@@ -662,10 +666,11 @@ begin
     end if;
     v_src := nullif(trim(v_p->>'source'), '');
     v_conf := case when v_p->>'confidence' in ('high', 'medium', 'low') then v_p->>'confidence' end;
+    v_notes := nullif(trim(v_p->>'notes'), '');
     -- GST: the rates since 22 Sep 2025.
     if v_p ? 'tax_rate' and jsonb_typeof(v_p->'tax_rate') = 'number' then
       if v_src is null or (v_p->>'tax_rate')::numeric not in (0, 5, 18, 40) then v_bump := 'refused';
-      else v_bump := core.details_put(null, v_prod.id, 'tax_rate', ((v_p->>'tax_rate')::numeric)::numeric(5,2)::text, v_src, v_conf, p_batch);
+      else v_bump := core.details_put(null, v_prod.id, 'tax_rate', ((v_p->>'tax_rate')::numeric)::numeric(5,2)::text, v_src, v_conf, p_batch, v_notes);
       end if;
       v_out := jsonb_set(v_out, array[v_bump], to_jsonb((v_out->>v_bump)::int + 1));
     end if;
@@ -680,7 +685,7 @@ begin
         when v_p->'price_per'->>'unit' = 'piece' and v_size.unit = 'piece' then round(v_per * v_size.amount)::bigint::text
       end;
       if v_src is null or v_val is null or v_val::bigint <= 0 then v_bump := 'refused';
-      else v_bump := core.details_put(null, v_prod.id, 'price', v_val, v_src, v_conf, p_batch);
+      else v_bump := core.details_put(null, v_prod.id, 'price', v_val, v_src, v_conf, p_batch, v_notes);
       end if;
       v_out := jsonb_set(v_out, array[v_bump], to_jsonb((v_out->>v_bump)::int + 1));
     end if;
@@ -688,7 +693,7 @@ begin
     if v_p ? 'shelf_life_days' and jsonb_typeof(v_p->'shelf_life_days') = 'number' then
       v_per := (v_p->>'shelf_life_days')::numeric;
       if v_src is null or v_per not between 1 and 3650 or v_per <> round(v_per) then v_bump := 'refused';
-      else v_bump := core.details_put(null, v_prod.id, 'shelf_life_days', (v_p->>'shelf_life_days')::int::text, v_src, v_conf, p_batch);
+      else v_bump := core.details_put(null, v_prod.id, 'shelf_life_days', (v_p->>'shelf_life_days')::int::text, v_src, v_conf, p_batch, v_notes);
       end if;
       v_out := jsonb_set(v_out, array[v_bump], to_jsonb((v_out->>v_bump)::int + 1));
     end if;
@@ -724,7 +729,7 @@ revoke execute on function core.shelf_life_text(integer) from public, anon, auth
 revoke execute on function core.legal_details(uuid[]) from public, anon, authenticated;
 revoke execute on function core.details_marks_edited() from public, anon, authenticated, service_role;
 revoke execute on function core.details_mark_json(public.product_value_marks) from public, anon, authenticated, service_role;
-revoke execute on function core.details_put(uuid, uuid, text, text, text, text, text) from public, anon, authenticated, service_role;
+revoke execute on function core.details_put(uuid, uuid, text, text, text, text, text, text) from public, anon, authenticated, service_role;
 
 revoke execute on function public.product_details(uuid, uuid) from public;
 grant execute on function public.product_details(uuid, uuid) to anon, authenticated, service_role;
