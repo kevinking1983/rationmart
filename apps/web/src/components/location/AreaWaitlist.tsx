@@ -26,7 +26,7 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
     mutationFn: browseApi.areaWaitlist.leave,
     onSuccess: () => { setConsent(false); void qc.invalidateQueries({ queryKey: ["area-waitlist", userId] }); },
   });
-  if (!userId) return <p className="mt-2 text-ink"><Link href="/login" className="font-semibold text-primary underline">Log in</Link> to be told when we deliver here.</p>;
+  if (!userId) return <p className="mt-2 text-ink"><Link href="/login" className="font-semibold text-primary-ink underline">Log in</Link> to be told when we deliver here.</p>;
   if (joined.data) {
     return (
       <div className="mt-2 space-y-1 text-ink" aria-live="polite">
@@ -42,7 +42,7 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
         <span>Message me once when RationMart delivers here. We keep this place with your account for up to 12 months, then delete it.</span>
       </label>
       <Button size="sm" variant="secondary" disabled={!consent} loading={join.isPending} onClick={() => join.mutate()}>Tell me when you deliver here</Button>
-      {join.isError ? <p className="text-danger" role="alert">{describeBrowseError(join.error)}</p> : null}
+      {join.isError ? <p className="text-danger-ink" role="alert">{describeBrowseError(join.error)}</p> : null}
     </div>
   );
 }

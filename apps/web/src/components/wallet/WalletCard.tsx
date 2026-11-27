@@ -24,23 +24,23 @@ export function WalletCard() {
   if (!on || !profile) return null;
   return (
     <>
-      <Card className="bg-primary-dark text-ivory">
-        <p className="text-xs uppercase tracking-wide text-accent">RationMart wallet</p>
-        <p className="text-3xl font-bold">{formatInr(profile.wallet_balance)}</p>
-        <p className="text-sm text-ivory/80">Use it at checkout. Refunds come here only when you choose it.</p>
-        <p className="mt-1 text-xs text-ivory/80">{WALLET_STORE_CREDIT}</p>
+      <Card tone="deep">
+        <p className="text-caption font-extrabold uppercase tracking-wide text-gold-on-green">RationMart wallet</p>
+        <p className="text-display font-black">{formatInr(profile.wallet_balance)}</p>
+        <p className="text-body text-on-primary-muted">Use it at checkout. Refunds come here only when you choose it.</p>
+        <p className="mt-1 text-caption text-on-primary-muted">{WALLET_STORE_CREDIT}</p>
       </Card>
       <RefundDefault />
       <Card>
-        <h2 className="font-semibold">Wallet activity</h2>
-        <ul className="mt-2 divide-y divide-divider">
+        <h2 className="text-card-title font-extrabold">Wallet activity</h2>
+        <ul className="mt-2 divide-y divide-line-soft">
           {(wallet.data ?? []).map((t) => (
-            <li key={t.id} className="flex items-center justify-between py-2 text-sm">
-              <span><span className="block font-medium">{KIND[t.kind] ?? t.kind}</span><span className="text-xs text-muted">{t.note ?? ""} · {formatDate(t.created_at)}</span></span>
-              <span className={`font-bold ${t.amount >= 0 ? "text-success" : ""}`}>{t.amount >= 0 ? "+" : "-"}{formatInr(Math.abs(t.amount))}</span>
+            <li key={t.id} className="flex items-center justify-between py-2 text-body">
+              <span><span className="block font-medium">{KIND[t.kind] ?? t.kind}</span><span className="text-caption text-muted">{t.note ?? ""} · {formatDate(t.created_at)}</span></span>
+              <span className={`font-bold ${t.amount >= 0 ? "text-mint-ink" : ""}`}>{t.amount >= 0 ? "+" : "-"}{formatInr(Math.abs(t.amount))}</span>
             </li>
           ))}
-          {wallet.data?.length === 0 ? <li className="py-4 text-center text-sm text-muted">No wallet activity yet.</li> : null}
+          {wallet.data?.length === 0 ? <li className="py-4 text-center text-body text-muted">No wallet activity yet.</li> : null}
         </ul>
       </Card>
     </>
@@ -60,20 +60,20 @@ function RefundDefault() {
   const walletDefault = (current.refund_to ?? "original") === "wallet";
   return (
     <Card>
-      <h2 className="font-semibold">Wallet settings</h2>
-      <label className="mt-2 flex cursor-pointer items-start gap-3 text-sm">
+      <h2 className="text-card-title font-extrabold">Wallet settings</h2>
+      <label className="mt-2 flex cursor-pointer items-start gap-3 text-body">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={walletDefault} disabled={!prefs.data || save.isPending}
           onChange={(e) => save.mutate({ ...current, refund_to: e.target.checked ? "wallet" : "original" })} />
         <span>
           <span className="block font-semibold">Use my wallet by default</span>
-          <span className="block text-xs text-muted">
+          <span className="block text-caption text-muted">
             Automatic refunds (an item missing at packing, a cancelled order, a failed delivery) go to your wallet at once. Unticked, they go back to how you paid
             (UPI, card or bank, in 5 to 7 working days). For a help request you are always asked.
           </span>
-          {current.refund_to_set_at ? <span className="block text-xs text-muted">Chosen on {formatDate(current.refund_to_set_at)}.</span> : null}
+          {current.refund_to_set_at ? <span className="block text-caption text-muted">Chosen on {formatDate(current.refund_to_set_at)}.</span> : null}
         </span>
       </label>
-      {save.isError ? <p className="mt-1 text-xs text-danger">{describeWalletError(save.error) ? WALLET_OFF_CUSTOMER : "Could not save your choice."}</p> : null}
+      {save.isError ? <p className="mt-1 text-caption text-danger-ink">{describeWalletError(save.error) ? WALLET_OFF_CUSTOMER : "Could not save your choice."}</p> : null}
     </Card>
   );
 }

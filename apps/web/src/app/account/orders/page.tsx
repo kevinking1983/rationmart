@@ -1,12 +1,13 @@
 "use client";
 
-import { STATUS_LABEL, describeOrderError, isActiveStatus } from "@ration/api";
+import { STATUS_LABEL, describeOrderError, firstName, forWhomOfKind, isActiveStatus } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { Empty, Spinner, formatDate } from "@/components/ui";
+import { PageHead } from "@/components/account/parts";
+import { Empty, Spinner, Tag, formatDate } from "@/components/ui";
 import { b2bApi, ordersApi, queryKeys } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
@@ -30,17 +31,17 @@ export default function OrdersPage() {
   });
   if (orders.isLoading || status === "loading") return <div className="py-20 text-center"><Spinner /></div>;
   return (
-    <div className="py-6">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Your orders</h1>
-        {orders.data?.length ? <Link href="/account/buy-again" className="rounded-xl border border-primary px-3 py-1.5 text-sm font-semibold text-primary hover:bg-primary-tint">Buy again</Link> : null}
+    <div className="mx-auto max-w-2xl py-6">
+      <div className="flex items-end justify-between gap-2">
+        <PageHead title="Your orders" back="/account" />
+        {orders.data?.length ? <Link href="/account/buy-again" className="mb-4 shrink-0 rounded-xl border-[1.5px] border-primary-ink px-3 py-1.5 text-label font-extrabold text-primary-ink hover:bg-mint">Buy again</Link> : null}
       </div>
       {pending.length ? (
         <ul className="mt-4 space-y-2">
           {pending.map((p) => (
-            <li key={p.id} className="flex items-center justify-between rounded-card border border-dashed border-primary bg-primary-tint p-4 text-sm">
+            <li key={p.id} className="flex items-center justify-between gap-3 rounded-box border border-dashed border-primary-ink bg-mint p-4 text-body">
               <span><b>Photo order</b> · we are building your bill ({formatDate(p.created_at)}). You will be asked to accept it here.</span>
-              <button type="button" className="text-danger underline" onClick={() => confirm("Withdraw this photo request? The shop has not made a bill from it yet, so nothing was ordered.") && cancelPhoto.mutate(p.id)}>Withdraw</button>
+              <button type="button" className="shrink-0 cursor-pointer font-bold text-danger-ink underline" onClick={() => confirm("Withdraw this photo request? The shop has not made a bill from it yet, so nothing was ordered.") && cancelPhoto.mutate(p.id)}>Withdraw</button>
             </li>
           ))}
         </ul>
@@ -49,13 +50,13 @@ export default function OrdersPage() {
         <ul className="mt-4 space-y-3">
           {orders.data.map((o) => (
             <li key={o.id}>
-              <Link href={`/account/orders/${o.id}`} className="block rounded-card border border-border bg-surface p-4 hover:border-primary">
+              <Link href={`/account/orders/${o.id}`} className="block rounded-box border border-line bg-card p-4 hover:bg-sunken">
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-2 font-semibold"><span className={`h-2 w-2 rounded-full ${o.status === "cancelled" ? "bg-danger" : isActiveStatus(o.status) ? "bg-accent" : "bg-success"}`} />{STATUS_LABEL[o.status]}</span>
-                  <span className="text-sm text-muted">{formatDate(o.created_at)}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-card-title font-extrabold"><Tag label={STATUS_LABEL[o.status]} tone={o.status === "cancelled" ? "danger" : isActiveStatus(o.status) ? "cream" : "mint"} />{forWhomOfKind(o.address_snapshot.kind) === "me" ? null : <span className="text-caption font-bold text-muted">For {o.address_snapshot.kind === "family" ? o.address_snapshot.for_name ?? o.address_snapshot.recipient_name : firstName(o.address_snapshot.recipient_name)}</span>}</span>
+                  <span className="text-body text-muted">{formatDate(o.created_at)}</span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-sm text-muted">{o.order_items.map((i) => `${i.name} × ${i.quantity}`).join(", ")}</p>
-                <div className="mt-2 flex items-center justify-between text-sm"><span className="text-muted">#{o.order_number}</span><span className="font-bold">{formatInr(o.total)}</span></div>
+                <p className="mt-1 line-clamp-2 text-body text-muted">{o.order_items.map((i) => `${i.name} × ${i.quantity}`).join(", ")}</p>
+                <div className="mt-2 flex items-center justify-between text-body"><span className="text-muted">#{o.order_number}</span><span className="font-extrabold">{formatInr(o.total)}</span></div>
               </Link>
             </li>
           ))}

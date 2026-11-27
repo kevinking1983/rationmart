@@ -4,6 +4,7 @@ import { DUES_PAID_VIA_LABEL, DUES_REASON_LABEL, DUES_STATUS_LABEL, describeDoor
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { PageHead } from "@/components/account/parts";
 import { Button, Card, Spinner, formatDate } from "@/components/ui";
 import { doorApi, duesKey, useMyDues } from "@/lib/door";
 import { openDuesCheckout, usePaymentOptions } from "@/lib/payments";
@@ -53,36 +54,36 @@ export default function DuesPage() {
   const d = dues.data;
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">
-      <h1 className="text-2xl font-bold">Dues</h1>
+      <PageHead title="Dues" back="/account" />
       <p className="text-muted">{d?.cod_blocked ? `Cash on delivery is off until ${formatInr(d.open_total)} is paid. It comes back as soon as you pay.` : "Nothing is due. Cash on delivery is on."}</p>
-      {message ? <p className="text-sm text-success">{message}</p> : null}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {message ? <p className="text-body text-mint-ink">{message}</p> : null}
+      {error ? <p className="text-body text-danger-ink">{error}</p> : null}
       {(d?.dues ?? []).map((x) => (
         <Card key={x.id}>
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Order #{x.order_number}</h2>
-            <span className={`text-sm font-semibold ${x.status === "open" ? "text-danger" : "text-success"}`}>{DUES_STATUS_LABEL[x.status]}</span>
+            <h2 className="text-card-title font-extrabold">Order #{x.order_number}</h2>
+            <span className={`text-body font-semibold ${x.status === "open" ? "text-danger-ink" : "text-mint-ink"}`}>{DUES_STATUS_LABEL[x.status]}</span>
           </div>
-          <p className="text-sm text-muted">{DUES_REASON_LABEL[x.reason]} · {formatDate(x.created_at)}</p>
-          <dl className="mt-2 space-y-1 text-sm">
+          <p className="text-body text-muted">{DUES_REASON_LABEL[x.reason]} · {formatDate(x.created_at)}</p>
+          <dl className="mt-2 space-y-1 text-body">
             {penaltyLines(x.breakdown).map((l) => <div key={l.label} className="flex justify-between"><dt>{l.label}</dt><dd>{formatInr(l.amount)}</dd></div>)}
             <div className="flex justify-between font-semibold"><dt>Penalty</dt><dd>{formatInr(x.amount)}</dd></div>
           </dl>
-          {x.from_refund > 0 ? <p className="mt-1 text-sm text-muted">{formatInr(x.from_refund)} kept from your refund.</p> : null}
+          {x.from_refund > 0 ? <p className="mt-1 text-body text-muted">{formatInr(x.from_refund)} kept from your refund.</p> : null}
           {x.status === "open" ? (
             <div className="mt-3 space-y-2">
-              <p className="text-sm font-semibold text-danger">Due: {formatInr(x.owed)}</p>
+              <p className="text-body font-semibold text-danger-ink">Due: {formatInr(x.owed)}</p>
               <div className="flex flex-wrap gap-2">
                 {options.online ? <Button variant="accent" loading={online.isPending && online.variables?.id === x.id} onClick={() => online.mutate(x)}>Pay online · {formatInr(x.owed)}</Button> : null}
                 {walletOn ? <Button variant="secondary" disabled={balance < x.owed} loading={wallet.isPending && wallet.variables?.id === x.id} onClick={() => wallet.mutate(x)}>Pay from wallet (balance {formatInr(balance)})</Button> : null}
               </div>
             </div>
           ) : x.owed > 0 ? (
-            <p className="mt-2 text-sm text-success">{x.status === "waived" ? "Waived by RationMart." : `Paid${x.paid_via ? `, ${DUES_PAID_VIA_LABEL[x.paid_via]}` : ""}.`}</p>
+            <p className="mt-2 text-body text-mint-ink">{x.status === "waived" ? "Waived by RationMart." : `Paid${x.paid_via ? `, ${DUES_PAID_VIA_LABEL[x.paid_via]}` : ""}.`}</p>
           ) : null}
         </Card>
       ))}
-      <p className="text-xs text-muted">Think a penalty is wrong? Open the order and use Get help with this order.</p>
+      <p className="text-caption text-muted">Think a penalty is wrong? Open the order and use Get help with this order.</p>
     </div>
   );
 }

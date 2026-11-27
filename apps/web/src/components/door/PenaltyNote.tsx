@@ -25,19 +25,19 @@ export function PenaltyNote({ orderId }: { orderId: string }) {
   if (!d) return null;
   return (
     <Card>
-      <h2 className="font-semibold">Not delivered: {DUES_REASON_LABEL[d.reason].toLowerCase()}</h2>
-      <p className="text-sm text-muted">The items went back to the store. A penalty covers what the trip cost:</p>
-      <dl className="mt-2 space-y-1 text-sm">
+      <h2 className="text-card-title font-extrabold">Not delivered: {DUES_REASON_LABEL[d.reason].toLowerCase()}</h2>
+      <p className="text-body text-muted">The items went back to the store. A penalty covers what the trip cost:</p>
+      <dl className="mt-2 space-y-1 text-body">
         {penaltyLines(d.breakdown).map((l) => <div key={l.label} className="flex justify-between"><dt>{l.label}</dt><dd>{formatInr(l.amount)}</dd></div>)}
         <div className="flex justify-between font-semibold"><dt>Penalty</dt><dd>{formatInr(d.amount)}</dd></div>
       </dl>
-      {d.from_refund > 0 ? <p className="mt-2 text-sm text-muted">{formatInr(d.from_refund)} was kept from your refund.</p> : null}
+      {d.from_refund > 0 ? <p className="mt-2 text-body text-muted">{formatInr(d.from_refund)} was kept from your refund.</p> : null}
       {d.status === "open" ? (
-        <p className="mt-2 text-sm text-danger">{formatInr(d.owed)} is due. Cash on delivery is off until it is paid. <Link href="/account/dues" className="font-semibold text-primary">Pay dues</Link></p>
+        <p className="mt-2 text-body text-danger-ink">{formatInr(d.owed)} is due. Cash on delivery is off until it is paid. <Link href="/account/dues" className="font-semibold text-primary-ink">Pay dues</Link></p>
       ) : d.owed > 0 ? (
-        <p className="mt-2 text-sm text-success">{d.status === "waived" ? "Waived by RationMart." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</p>
+        <p className="mt-2 text-body text-mint-ink">{d.status === "waived" ? "Waived by RationMart." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</p>
       ) : null}
-      <p className="mt-2 text-xs text-muted">Think this is wrong? Use Get help with this order.</p>
+      <p className="mt-2 text-caption text-muted">Think this is wrong? Use Get help with this order.</p>
     </Card>
   );
 }

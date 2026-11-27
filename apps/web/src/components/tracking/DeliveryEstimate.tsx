@@ -16,7 +16,7 @@ export function DeliveryEstimate({ orderId }: { orderId: string }) {
   const e = est.data;
   if (!e) return null;
   return (
-    <p className="text-xs text-muted">
+    <p className="text-caption text-muted">
       Arriving about <b>{formatTime(e.expected_at)}</b>, latest {formatTime(e.latest_at)} · an estimate from recent deliveries (AI)
     </p>
   );

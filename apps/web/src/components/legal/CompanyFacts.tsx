@@ -15,12 +15,12 @@ export function CompanyFacts({ company, missing = "hide", className = "" }: { co
           <div key={f.key} className="contents">
             <dt className="text-muted">{f.label}</dt>
             <dd className="break-words">
-              {f.value ? (f.key === "email" ? <a href={`mailto:${f.value}`} className="hover:text-primary">{f.value}</a> : f.value) : "To be added"}
+              {f.value ? (f.key === "email" ? <a href={`mailto:${f.value}`} className="hover:text-primary-ink">{f.value}</a> : f.value) : "To be added"}
             </dd>
           </div>
         ))}
       </dl>
-      {trademarkNoteOf(company) ? <p className="mt-2 text-xs text-muted">{trademarkNoteOf(company)}</p> : null}
+      {trademarkNoteOf(company) ? <p className="mt-2 text-caption text-muted">{trademarkNoteOf(company)}</p> : null}
     </div>
   );
 }

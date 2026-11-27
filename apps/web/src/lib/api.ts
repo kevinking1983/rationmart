@@ -1,5 +1,6 @@
 "use client";
 
+import { createDiscoverApi, createDishesApi, createFamilyCartApi, createForOthersApi } from "@ration/api";
 import { createAccountApi, createAddressesApi, createAiApi, createAiReportsApi, createB2bApi, createBillApi, createCatalogApi, createCompanyApi, createCouponsApi, createLaunchApi, createOrdersApi, createPreferencesApi, createPrivacyNoticeApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi, createUspApi } from "@ration/api";
 
 import { supabase } from "./supabase";
@@ -30,6 +31,16 @@ export const aiReportsApi = createAiReportsApi(supabase);
 /** The company and brand (Console > Company): the bill's brand mark. */
 export const companyApi = createCompanyApi(supabase);
 export const privacyNoticeApi = createPrivacyNoticeApi(supabase);
+
+// w-account build (wave 2): the redesign's data for checkout, Account and the family cart.
+/** Orders for family or someone else, sharing an order, asking for a location (0120, docs/for-others.md). */
+export const forOthersApi = createForOthersApi(supabase);
+/** The family cart (0122, docs/family-cart.md). */
+export const familyCartApi = createFamilyCartApi(supabase);
+/** Account's savings, monthly list, rating card, notification choices and product requests (0118). */
+export const discoverApi = createDiscoverApi(supabase);
+/** "Making sambar? You're 2 items away" in the cart (0119). */
+export const dishesApi = createDishesApi(supabase);
 
 export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,

@@ -32,11 +32,11 @@ export function RateDelivery({ orderId }: { orderId: string }) {
   const changed = stars !== null || tags !== null;
   return (
     <Card>
-      <h2 className="font-semibold">{saved && !changed ? "Your rating of the delivery" : "How was the delivery?"}</h2>
+      <h2 className="text-card-title font-extrabold">{saved && !changed ? "Your rating of the delivery" : "How was the delivery?"}</h2>
       <div className="mt-2 flex items-center gap-1" role="radiogroup" aria-label="Rate the delivery partner">
         {[1, 2, 3, 4, 5].map((n) => (
           <button key={n} type="button" role="radio" aria-checked={n === shownStars} aria-label={`${n} of 5`} disabled={!canRate}
-                  className={`text-3xl leading-none ${shownStars >= n ? "text-gold-text" : "text-border"}`} onClick={() => setStars(n)}>★</button>
+                  className={`text-display leading-none ${shownStars >= n ? "text-gold-ink" : "text-line"}`} onClick={() => setStars(n)}>★</button>
         ))}
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -44,7 +44,7 @@ export function RateDelivery({ orderId }: { orderId: string }) {
           const on = shownTags.includes(t.tag);
           return (
             <button key={t.tag} type="button" aria-pressed={on} disabled={!canRate}
-                    className={`rounded-full border px-3 py-1 text-sm ${on ? "border-primary bg-primary text-white" : "border-border"}`}
+                    className={`rounded-full border px-3 py-1 text-body ${on ? "border-primary-ink bg-primary text-on-primary" : "border-line"}`}
                     onClick={() => setTags(on ? shownTags.filter((x) => x !== t.tag) : [...shownTags, t.tag])}>{t.label}</button>
           );
         })}
@@ -52,8 +52,8 @@ export function RateDelivery({ orderId }: { orderId: string }) {
       {canRate && changed ? (
         <div className="mt-3"><Button size="sm" loading={save.isPending} disabled={shownStars < 1} onClick={() => save.mutate()}>{saved ? "Update rating" : "Send rating"}</Button></div>
       ) : null}
-      {saved && !changed ? <p className="mt-2 text-xs text-muted">Thank you.{canRate ? " You can change it for a few days." : ""}</p> : null}
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+      {saved && !changed ? <p className="mt-2 text-caption text-muted">Thank you.{canRate ? " You can change it for a few days." : ""}</p> : null}
+      {error ? <p className="mt-2 text-body text-danger-ink">{error}</p> : null}
     </Card>
   );
 }

@@ -12,6 +12,7 @@ export default async function TrackPage({ params }: Props) {
   return (
     <OpenInApp
       path={`/track/${encodeURIComponent(token)}`}
+      eyebrow="A delivery for you"
       title="Someone sent you a delivery"
       body="Open this in the RationMart app to follow the order: where it is, who's bringing it and when it arrives."
     />

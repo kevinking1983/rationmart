@@ -13,20 +13,20 @@ export const toUploads = (files: File[]) => files.map((f) => ({ body: f, content
 export function PhotoPicker({ id, files, onChange, label, required }: { id: string; files: File[]; onChange: (files: File[]) => void; label?: string; required?: boolean }) {
   return (
     <div>
-      <label className="block text-sm font-semibold" htmlFor={id}>
-        {label ?? "Photos"} {required ? <span className="font-normal text-danger">(required)</span> : <span className="font-normal text-muted">(optional, up to {MAX_PHOTOS})</span>}
+      <label className="block text-body font-semibold" htmlFor={id}>
+        {label ?? "Photos"} {required ? <span className="font-normal text-danger-ink">(required)</span> : <span className="font-normal text-muted">(optional, up to {MAX_PHOTOS})</span>}
       </label>
-      <input id={id} type="file" accept="image/*" multiple disabled={files.length >= MAX_PHOTOS} className="mt-2 block w-full text-sm disabled:opacity-50"
+      <input id={id} type="file" accept="image/*" multiple disabled={files.length >= MAX_PHOTOS} className="mt-2 block w-full text-body disabled:opacity-50"
         onChange={(e) => {
           onChange([...files, ...Array.from(e.target.files ?? [])].slice(0, MAX_PHOTOS));
           e.target.value = "";
         }} />
       {files.length ? (
-        <ul className="mt-2 flex flex-wrap gap-2 text-xs">
+        <ul className="mt-2 flex flex-wrap gap-2 text-caption">
           {files.map((f, i) => (
-            <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded-full bg-surface-muted px-2 py-1">
+            <li key={`${f.name}-${i}`} className="flex items-center gap-1 rounded-full bg-sunken px-2 py-1">
               <span className="max-w-40 truncate">{f.name}</span>
-              <button type="button" aria-label={`Remove ${f.name}`} className="text-muted hover:text-danger" onClick={() => onChange(files.filter((_, n) => n !== i))}>×</button>
+              <button type="button" aria-label={`Remove ${f.name}`} className="text-muted hover:text-danger-ink" onClick={() => onChange(files.filter((_, n) => n !== i))}>×</button>
             </li>
           ))}
         </ul>
@@ -38,11 +38,11 @@ export function PhotoPicker({ id, files, onChange, label, required }: { id: stri
 function Thumb({ path }: { path: string }) {
   // Signed links last an hour; refresh them a little before that.
   const url = useQuery({ queryKey: queryKeys.supportPhoto(path), queryFn: () => supportApi.photoUrl(path), staleTime: 50 * 60_000 });
-  if (!url.data) return <span className="block h-20 w-20 animate-pulse rounded-lg bg-surface-muted" />;
+  if (!url.data) return <span className="block h-20 w-20 animate-pulse rounded-lg bg-sunken" />;
   return (
     <a href={url.data} target="_blank" rel="noreferrer">
       {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link, not an optimisable asset */}
-      <img src={url.data} alt="Attached photo" className="h-20 w-20 rounded-lg border border-border object-cover" />
+      <img src={url.data} alt="Attached photo" className="h-20 w-20 rounded-lg border border-line object-cover" />
     </a>
   );
 }

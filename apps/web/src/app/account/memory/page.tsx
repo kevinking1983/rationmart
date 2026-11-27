@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
+import { PageHead } from "@/components/account/parts";
 import { Button, Card, Spinner } from "@/components/ui";
 import { preferencesApi, queryKeys } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
@@ -28,70 +29,67 @@ export default function MemoryPage() {
   const unalert = useMutation({ mutationFn: (a: { store_id: string; product_id: string }) => preferencesApi.stockAlert(a.store_id, a.product_id, false), onSuccess: refresh });
   const clear = useMutation({ mutationFn: preferencesApi.clearHistory, onSuccess: refresh });
   const forget = useMutation({ mutationFn: preferencesApi.forget, onSuccess: refresh });
-  if (status !== "signed_in") return <div className="py-10"><Card><p>Log in to see what RationMart remembers. <Link href="/login" className="text-primary underline">Log in</Link></p></Card></div>;
+  if (status !== "signed_in") return <div className="py-10"><Card><p>Log in to see what RationMart remembers. <Link href="/login" className="text-primary-ink underline">Log in</Link></p></Card></div>;
   const m = memory.data;
 
   return (
-    <div className="max-w-2xl space-y-4 py-8">
-      <div>
-        <h1 className="text-2xl font-bold">What RationMart remembers</h1>
-        <p className="text-sm text-muted">These are the only things RationMart keeps about how you shop. Change or delete them any time.</p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-4 py-6">
+      <PageHead title="What RationMart remembers" sub="These are the only things RationMart keeps about how you shop. Change or delete them any time." back="/account" />
       <Card>
         <SubstitutionChoice title="If an item in your order runs out" />
-        <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+        <div className="mt-4 flex flex-wrap items-center gap-3 text-body">
           <label htmlFor="limit" className="font-semibold">Price limit for a replacement</label>
-          <select id="limit" value={current.max_price_increase_pct} onChange={(e) => save.mutate({ ...current, max_price_increase_pct: Number(e.target.value) })} className="h-9 rounded-lg border border-border bg-surface px-2">
+          <select id="limit" value={current.max_price_increase_pct} onChange={(e) => save.mutate({ ...current, max_price_increase_pct: Number(e.target.value) })} className="h-9 rounded-lg border border-line bg-card px-2 text-ink">
             {[0, 5, 10, 15, 20, 30, 50].map((n) => <option key={n} value={n}>{n === 0 ? "Not more than the item" : `Up to ${n} % more`}</option>)}
           </select>
           <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-primary" checked={current.same_brand_only} onChange={(e) => save.mutate({ ...current, same_brand_only: e.target.checked })} />Same brand only</label>
         </div>
       </Card>
       <Card>
-        <h2 className="font-semibold">Items never to replace</h2>
+        <h2 className="text-card-title font-extrabold">Items never to replace</h2>
         {m?.never_substitute.length ? (
-          <ul className="mt-2 divide-y divide-border text-sm">
-            {m.never_substitute.map((p) => <li key={p.product_id} className="flex items-center justify-between py-2"><span>{p.name} <span className="text-muted">· {p.unit_label}</span></span><button className="text-xs text-danger" onClick={() => unpin.mutate(p.product_id)}>Remove</button></li>)}
+          <ul className="mt-2 divide-y divide-line-soft text-body">
+            {m.never_substitute.map((p) => <li key={p.product_id} className="flex items-center justify-between py-2"><span>{p.name} <span className="text-muted">· {p.unit_label}</span></span><button className="text-caption text-danger-ink" onClick={() => unpin.mutate(p.product_id)}>Remove</button></li>)}
           </ul>
-        ) : <p className="mt-1 text-sm text-muted">None. On a product page, tick &quot;Never replace this item&quot;.</p>}
+        ) : <p className="mt-1 text-body text-muted">None. On a product page, tick &quot;Never replace this item&quot;.</p>}
       </Card>
       <Card>
-        <h2 className="font-semibold">Suggest together</h2>
+        <h2 className="text-card-title font-extrabold">Suggest together</h2>
         {m?.pairings?.length ? (
-          <ul className="mt-2 divide-y divide-border text-sm">
+          <ul className="mt-2 divide-y divide-line-soft text-body">
             {m.pairings.map((p) => (
               <li key={`${p.product_id}-${p.suggest_id}`} className="flex items-center justify-between gap-2 py-2">
                 <span>Suggest {p.suggest_name} <span className="text-muted">· {p.suggest_unit_label}</span> when I add {p.name}</span>
-                <button className="text-xs text-danger" onClick={() => unpair.mutate(p)} aria-label={`Stop suggesting ${p.suggest_name} with ${p.name}`}>Remove</button>
+                <button className="text-caption text-danger-ink" onClick={() => unpair.mutate(p)} aria-label={`Stop suggesting ${p.suggest_name} with ${p.name}`}>Remove</button>
               </li>
             ))}
           </ul>
-        ) : <p className="mt-1 text-sm text-muted">None. When the shopping assistant offers an item with another, you can ask it to suggest it every time.</p>}
+        ) : <p className="mt-1 text-body text-muted">None. When the shopping assistant offers an item with another, you can ask it to suggest it every time.</p>}
       </Card>
       <Card>
-        <h2 className="font-semibold">Tell me when it is back</h2>
+        <h2 className="text-card-title font-extrabold">Tell me when it is back</h2>
         {m?.stock_alerts?.length ? (
-          <ul className="mt-2 divide-y divide-border text-sm">
+          <ul className="mt-2 divide-y divide-line-soft text-body">
             {m.stock_alerts.map((a) => (
               <li key={`${a.store_id}-${a.product_id}`} className="flex items-center justify-between gap-2 py-2">
                 <span>{a.name} <span className="text-muted">· {a.unit_label} · {a.store_name} · {a.back ? "back in stock" : "waiting"}</span></span>
-                <button className="text-xs text-danger" onClick={() => unalert.mutate(a)} aria-label={`Stop telling me about ${a.name}`}>Remove</button>
+                <button className="text-caption text-danger-ink" onClick={() => unalert.mutate(a)} aria-label={`Stop telling me about ${a.name}`}>Remove</button>
               </li>
             ))}
           </ul>
-        ) : <p className="mt-1 text-sm text-muted">None. Ask the shopping assistant to tell you when an item is back; you get one notification.</p>}
+        ) : <p className="mt-1 text-body text-muted">None. Ask the shopping assistant to tell you when an item is back; you get one notification.</p>}
       </Card>
       <Card>
-        <h2 className="font-semibold">Suggestions from your orders</h2>
-        <label className="mt-2 flex items-start gap-2 text-sm">
+        <h2 className="text-card-title font-extrabold">Suggestions from your orders</h2>
+        <label className="mt-2 flex items-start gap-2 text-body">
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={current.personal_suggestions !== false} onChange={(e) => save.mutate({ ...current, personal_suggestions: e.target.checked })} />
           <span>Suggest my usual items in the cart and in my monthly plan, from what I ordered before. Off: only general suggestions (items often bought together).</span>
         </label>
       </Card>
       <Card>
-        <h2 className="font-semibold">Your shopping history</h2>
+        <h2 className="text-card-title font-extrabold">Your shopping history</h2>
         {memory.isLoading ? <Spinner /> : m ? (
-          <div className="mt-1 space-y-2 text-sm">
+          <div className="mt-1 space-y-2 text-body">
             <p>{m.history.searches} searches, {m.history.views} product views and {m.history.cart_changes} cart changes, used only to improve what we stock and how RationMart works.</p>
             {m.history.recent_searches.length ? <p className="text-muted">Recent searches: {m.history.recent_searches.join(", ")}</p> : null}
             {/* discover build (0118): "Recently viewed" on Home. */}
@@ -101,7 +99,7 @@ export default function MemoryPage() {
         ) : null}
       </Card>
       <Button variant="ghost" loading={forget.isPending} onClick={() => confirm("Forget your preferences? They go back to the defaults, and items to suggest together and back-in-stock alerts are removed.") && forget.mutate()}>Forget all my preferences</Button>
-      <p className="text-xs text-muted">Your orders and payments are kept as the law requires. To delete your account, go to <Link href="/account/delete" className="text-primary underline">Delete my account</Link>.</p>
+      <p className="text-caption text-muted">Your orders and payments are kept as the law requires. To delete your account, go to <Link href="/account/delete" className="text-primary-ink underline">Delete my account</Link>.</p>
     </div>
   );
 }

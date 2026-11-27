@@ -11,6 +11,7 @@ import dynamic from "next/dynamic";
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { DoorCode } from "@/components/door/DoorCode";
 import { PenaltyNote } from "@/components/door/PenaltyNote";
+import { ShareOrder } from "@/components/forOthers/ShareOrder";
 import { OrderBill } from "@/components/orders/OrderBill";
 import { OrderWait } from "@/components/orders/OrderWait";
 import { OrderCold } from "@/components/orders/OrderCold";
@@ -123,32 +124,32 @@ function OrderDetail() {
   return (
     <div className="grid gap-6 py-6 lg:grid-cols-[1fr_360px]">
       <div className="space-y-4">
-        {placed ? <div className="rounded-xl bg-success-tint p-3 text-sm"><b className="text-success">Order placed.</b> We have sent it to the store.</div> : null}
-        {checking && o.status === "pending_payment" ? <div className="rounded-xl bg-accent-tint p-3 text-sm"><b>Checking your payment.</b> {PAYMENT_CHECKING_MESSAGE}</div> : null}
+        {placed ? <div className="rounded-box bg-mint p-4 text-body"><b className="text-mint-ink">Order placed.</b> We have sent it to the store.</div> : null}
+        {checking && o.status === "pending_payment" ? <div className="rounded-xl bg-cream p-3 text-body"><b>Checking your payment.</b> {PAYMENT_CHECKING_MESSAGE}</div> : null}
         {adjustments.data?.length ? (
-          <div className="space-y-1 rounded-xl bg-success-tint p-3 text-sm">
+          <div className="space-y-1 rounded-xl bg-mint p-3 text-body">
             {adjustments.data.map((a) => (
-              <p key={a.id}><b className="text-success">{a.note}</b> <span className="text-muted">{adjustmentWhere(a, o.payment_method)}</span></p>
+              <p key={a.id}><b className="text-mint-ink">{a.note}</b> <span className="text-muted">{adjustmentWhere(a, o.payment_method)}</span></p>
             ))}
           </div>
         ) : null}
-        <h1 className="text-2xl font-bold">Order #{o.order_number}</h1>
+        <h1 className="text-display font-black">Order #{o.order_number}</h1>
         {o.status === "awaiting_confirmation" ? (
-          <div className="rounded-xl bg-accent-tint p-3 text-sm">The shop is checking stock{o.respond_by ? ` (by ${formatTime(o.respond_by)})` : ""}. If anything changes, you will review it here before the order is final.</div>
+          <div className="rounded-xl bg-cream p-3 text-body">The shop is checking stock{o.respond_by ? ` (by ${formatTime(o.respond_by)})` : ""}. If anything changes, you will review it here before the order is final.</div>
         ) : null}
         {o.status === "awaiting_customer" ? (
-          <Card className="border-accent">
-            <h2 className="font-semibold">{o.photo_request_id ? "Your bill is ready" : "The shop suggested changes"}</h2>
-            <p className="mt-1 text-sm text-muted">Check the items and total below{o.respond_by ? `, and accept by ${formatTime(o.respond_by)}` : ""}. Declining cancels the order.</p>
+          <Card tone="cream">
+            <h2 className="text-card-title font-extrabold">{o.photo_request_id ? "Your bill is ready" : "The shop suggested changes"}</h2>
+            <p className="mt-1 text-body text-muted">Check the items and total below{o.respond_by ? `, and accept by ${formatTime(o.respond_by)}` : ""}. Declining cancels the order.</p>
             {billPhoto.data ? (
               <a href={billPhoto.data} target="_blank" rel="noreferrer">
                 {/* eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link, not an optimisable asset */}
-                <img src={billPhoto.data} alt="The shop's bill" className="mt-3 max-h-80 rounded-lg border border-border" />
+                <img src={billPhoto.data} alt="The shop's bill" className="mt-3 max-h-80 rounded-lg border border-line" />
               </a>
             ) : null}
-            <div className="mt-3 flex flex-wrap gap-2 text-sm">
+            <div className="mt-3 flex flex-wrap gap-2 text-body">
               {(["cod", "upi"] as const).filter((m) => (onlineOk || m === "cod") && !(m === "cod" && codOff)).map((m) => (
-                <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 ${(payBy ?? (o.payment_method === "cod" && !codOff ? "cod" : "upi")) === m ? "border-primary bg-primary-tint" : "border-border"}`}>
+                <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 ${(payBy ?? (o.payment_method === "cod" && !codOff ? "cod" : "upi")) === m ? "border-primary-ink bg-mint" : "border-line"}`}>
                   <input type="radio" name="payBy" checked={(payBy ?? (o.payment_method === "cod" && !codOff ? "cod" : "upi")) === m} onChange={() => setPayBy(m)} className="accent-primary" />
                   {m === "cod" ? "Pay on delivery (cash or UPI)" : "Pay online now"}
                 </label>
@@ -161,16 +162,16 @@ function OrderDetail() {
           </Card>
         ) : null}
         {o.status === "pending_payment" && o.payment_method !== "cod" ? (
-          <Card className="border-accent">
-            <h2 className="font-semibold">Payment due</h2>
-            <p className="mt-1 text-sm text-muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RationMart wallet)` : ""}{o.respond_by ? ` by ${formatTime(o.respond_by)}` : ""} to keep it.</p>
-            {payNote ? <p className="mt-2 text-sm text-danger">{payNote}</p> : null}
+          <Card tone="cream">
+            <h2 className="text-card-title font-extrabold">Payment due</h2>
+            <p className="mt-1 text-body text-muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RationMart wallet)` : ""}{o.respond_by ? ` by ${formatTime(o.respond_by)}` : ""} to keep it.</p>
+            {payNote ? <p className="mt-2 text-body text-danger-ink">{payNote}</p> : null}
             <Button className="mt-3" variant="accent" loading={pay.isPending} onClick={() => pay.mutate()}>{payNote ? "Try again" : "Pay now"} · {formatInr(amountDue(o))}</Button>
           </Card>
         ) : null}
         <Card>
-          <h2 className="text-xl font-bold">{STATUS_LABEL[o.status]}</h2>
-          <p className="text-sm text-muted">
+          <h2 className="text-title font-black">{STATUS_LABEL[o.status]}</h2>
+          <p className="text-body text-muted">
             {isActiveStatus(o.status) && o.slot_start && o.slot_end ? `Delivery slot: ${formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end })}` : isActiveStatus(o.status) && o.promised_at ? `Arriving by ${formatTime(o.promised_at)}` : o.delivered_at ? `Delivered at ${formatTime(o.delivered_at)}` : o.cancel_reason ?? ""}
           </p>
           {isActiveStatus(o.status) && o.channel === "ten_min" ? <DeliveryEstimate orderId={o.id} /> : null}
@@ -178,17 +179,17 @@ function OrderDetail() {
             <ol className="mt-4 grid grid-cols-4 gap-2">
               {STATUS_STEPS.map((s, i) => {
                 const done = stepIndex(o.status) >= i;
-                return <li key={s} className="flex flex-col items-center gap-1 text-center text-xs"><span className={`grid h-6 w-6 place-items-center rounded-full border-2 ${done ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}>{done ? "✓" : ""}</span><span className={done ? "" : "text-muted"}>{STATUS_LABEL[s]}</span></li>;
+                return <li key={s} className="flex flex-col items-center gap-1 text-center text-caption"><span className={`grid h-6 w-6 place-items-center rounded-full border-2 ${done ? "border-primary bg-primary text-on-primary" : "border-line bg-card"}`}>{done ? "✓" : ""}</span><span className={done ? "" : "text-muted"}>{STATUS_LABEL[s]}</span></li>;
               })}
             </ol>
           ) : null}
-          {isActiveStatus(o.status) ? <p className="mt-4 text-xs text-muted">Placed orders cannot be cancelled. If something is wrong, use Get help with this order.</p> : null}
+          {isActiveStatus(o.status) ? <p className="mt-4 text-caption text-muted">Placed orders cannot be cancelled. If something is wrong, use Get help with this order.</p> : null}
           {o.status === "delivered" && o.delivered_at && Date.parse(o.delivered_at) > now - 14 * 86_400_000 ? (
-            <div className="mt-4 flex flex-wrap items-center gap-1 text-sm" role="group" aria-label="Rate this order">
+            <div className="mt-4 flex flex-wrap items-center gap-1 text-body" role="group" aria-label="Rate this order">
               <span className="mr-1 text-muted">{rating.data ? "Your rating" : "Rate this order"}</span>
               {[1, 2, 3, 4, 5].map((n) => (
                 <button key={n} type="button" disabled={rate.isPending} aria-label={`${n} star${n > 1 ? "s" : ""}`} aria-pressed={(rating.data ?? 0) >= n}
-                  className={`text-2xl leading-none ${(rating.data ?? 0) >= n ? "text-gold-text" : "text-border"}`} onClick={() => rate.mutate(n)}>★</button>
+                  className={`text-display leading-none ${(rating.data ?? 0) >= n ? "text-gold-ink" : "text-line"}`} onClick={() => rate.mutate(n)}>★</button>
               ))}
             </div>
           ) : null}
@@ -201,20 +202,24 @@ function OrderDetail() {
         {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? (
           <LiveMap orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
         ) : null}
+        {isActiveStatus(o.status) && !o.status.startsWith("awaiting") && o.status !== "pending_payment" ? <ShareOrder order={o} /> : null}
         <Card>
-          <h2 className="font-semibold">Delivering to</h2>
-          <p className="mt-1 text-sm"><b className="capitalize">{o.address_snapshot.label}</b> · <span className="text-muted">{[o.address_snapshot.line1, o.address_snapshot.line2, o.address_snapshot.landmark, o.address_snapshot.city, o.address_snapshot.pincode].filter(Boolean).join(", ")}</span></p>
-          {o.customer_note ? <p className="mt-1 text-xs text-muted">Note: {o.customer_note}</p> : null}
+          <h2 className="text-card-title font-extrabold">Delivering to</h2>
+          {o.address_snapshot.kind === "family" || o.address_snapshot.kind === "someone_else" ? (
+            <p className="mt-1 text-body"><b>{o.address_snapshot.kind === "family" ? o.address_snapshot.for_name ?? o.address_snapshot.recipient_name : o.address_snapshot.recipient_name}</b>{o.address_snapshot.recipient_name ? <span className="text-muted"> · handed to {o.address_snapshot.recipient_name}</span> : null}</p>
+          ) : null}
+          <p className="mt-1 text-body">{o.address_snapshot.kind === "family" || o.address_snapshot.kind === "someone_else" ? null : <><b className="capitalize">{o.address_snapshot.label}</b> · </>}<span className="text-muted">{[o.address_snapshot.line1, o.address_snapshot.line2, o.address_snapshot.landmark, o.address_snapshot.city, o.address_snapshot.pincode].filter(Boolean).join(", ")}</span></p>
+          {o.customer_note ? <p className="mt-1 text-caption text-muted">Note: {o.customer_note}</p> : null}
         </Card>
         <Card>
-          <h2 className="font-semibold">{o.order_items.length} {o.order_items.length === 1 ? "item" : "items"}</h2>
-          <ul className="mt-2 divide-y divide-divider">
+          <h2 className="text-card-title font-extrabold">{o.order_items.length} {o.order_items.length === 1 ? "item" : "items"}</h2>
+          <ul className="mt-2 divide-y divide-line-soft">
             {o.order_items.map((i) => (
               <li key={i.id} className={`flex items-center gap-3 py-2 ${i.change === "removed" ? "opacity-60" : ""}`}>
                 <ProductImage uri={i.image_url} alt={i.name} size={44} />
-                <span className="flex-1 text-sm">
+                <span className="flex-1 text-body">
                   <span className={`block font-medium ${i.change === "removed" ? "line-through" : ""}`}>{i.name}</span>
-                  <span className="text-xs text-muted">
+                  <span className="text-caption text-muted">
                     {i.unit_label} × {i.change === "reduced" ? `${i.original_quantity} → ${i.quantity}` : i.change === "removed" ? `${i.original_quantity} (not available)` : i.quantity}
                     {i.change === "substitute" ? ` · substitute for ${o.order_items.find((x) => x.id === i.substitute_for)?.name ?? "an item"}` : ""}
                   </span>
@@ -222,7 +227,7 @@ function OrderDetail() {
                     <RateItem key={`${i.product_id}:${ratingOf.get(i.product_id)?.rating ?? 0}`} productId={i.product_id} orderId={o.id} mine={ratingOf.get(i.product_id)} name={i.name} />
                   ) : null}
                 </span>
-                <span className="text-sm font-semibold">{formatInr(i.line_total)}</span>
+                <span className="text-body font-semibold">{formatInr(i.line_total)}</span>
               </li>
             ))}
           </ul>
@@ -233,14 +238,14 @@ function OrderDetail() {
         <Button full onClick={reorder}>Reorder these items</Button>
         {o.status !== "pending_payment" ? (
           <Card>
-            <h2 className="font-semibold">Need help?</h2>
+            <h2 className="text-card-title font-extrabold">Need help?</h2>
             {openTickets.map((t) => (
-              <Link key={t.id} href={`/help/${t.id}`} className="mt-2 block rounded-xl bg-accent-tint px-3 py-2 text-sm hover:brightness-95">
+              <Link key={t.id} href={`/help/${t.id}`} className="mt-2 block rounded-xl bg-cream px-3 py-2 text-body hover:brightness-95">
                 <b>Help request #{t.ticket_number} in progress</b>
-                <span className="block text-xs text-muted">{TICKET_STATUS_CUSTOMER[t.status]}</span>
+                <span className="block text-caption text-muted">{TICKET_STATUS_CUSTOMER[t.status]}</span>
               </Link>
             ))}
-            <Link href={`/help/new?order=${o.id}`} className="mt-3 flex h-11 w-full items-center justify-center rounded-xl border border-primary font-semibold text-primary hover:bg-primary-tint">Get help with this order</Link>
+            <Link href={`/help/new?order=${o.id}`} className="mt-3 flex h-11 w-full items-center justify-center rounded-xl border border-primary-ink font-semibold text-primary-ink hover:bg-mint">Get help with this order</Link>
           </Card>
         ) : null}
       </aside>

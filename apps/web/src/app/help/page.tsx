@@ -26,24 +26,24 @@ export default function HelpPage() {
   return (
     <div className="py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Your help requests</h1>
-        <Link href="/help/new" className="rounded-xl bg-primary px-4 py-2 font-semibold text-white">New help request</Link>
+        <h1 className="text-display font-black">Your help requests</h1>
+        <Link href="/help/new" className="rounded-xl bg-primary px-4 py-2 font-extrabold text-on-primary hover:bg-primary-dark">New help request</Link>
       </div>
-      <p className="mt-1 text-sm text-muted">For a problem with an order, you can also open the order and choose &ldquo;Get help with this order&rdquo;.</p>
+      <p className="mt-1 text-body text-muted">For a problem with an order, you can also open the order and choose &ldquo;Get help with this order&rdquo;.</p>
       {tickets.data?.length ? (
         <ul className="mt-4 space-y-3">
           {tickets.data.map((t) => (
             <li key={t.id}>
-              <Link href={`/help/${t.id}`} className="block rounded-card border border-border bg-surface p-4 hover:border-primary">
+              <Link href={`/help/${t.id}`} className="block rounded-card border border-line bg-card p-4 hover:border-primary-ink">
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-2 font-semibold">
-                    <span className={`h-2 w-2 rounded-full ${t.status === "waiting_customer" ? "bg-accent" : isOpenTicket(t) ? "bg-primary-light" : "bg-border"}`} />
+                    <span className={`h-2 w-2 rounded-full ${t.status === "waiting_customer" ? "bg-gold" : isOpenTicket(t) ? "bg-primary-light" : "bg-border"}`} />
                     {TICKET_STATUS_CUSTOMER[t.status]}
                   </span>
-                  <span className="text-sm text-muted">Updated {formatDate(t.updated_at)}, {formatTime(t.updated_at)}</span>
+                  <span className="text-body text-muted">Updated {formatDate(t.updated_at)}, {formatTime(t.updated_at)}</span>
                 </div>
-                <p className="mt-1 text-sm">{label(t.category)}</p>
-                <p className="mt-1 text-xs text-muted">#{t.ticket_number}</p>
+                <p className="mt-1 text-body">{label(t.category)}</p>
+                <p className="mt-1 text-caption text-muted">#{t.ticket_number}</p>
               </Link>
             </li>
           ))}
