@@ -1,6 +1,6 @@
 "use client";
 
-import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, storeIdOf, type AiReportFeature, type BrowseOptions } from "@ration/api";
+import { assistantLanguage, buildCategoryTree, describeAiError, isVisionUnavailable, storeIdOf, type AiReportFeature } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -8,12 +8,16 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
 import { AiResults, MicNotice, readPhoto } from "@/components/ai/AiResults";
-import { BrowseControls } from "@/components/catalog/BrowseControls";
-import { ProductGrid } from "@/components/catalog/ProductCard";
+import { ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
-import { Empty, Spinner } from "@/components/ui";
+import { RequestIt, RequestSheet } from "@/components/home/ending";
+import { FilterBar, type FilterValue } from "@/components/product/FilterSheet";
+import { applySearchFilters, searchGroups, sortLabel } from "@/components/product/filters";
+import { AiBadge, Pill, Spinner } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
 import { aiApi, catalogApi, queryKeys } from "@/lib/api";
+import { useCategories } from "@/lib/categories";
+import { useUserId } from "@/lib/discover";
 import { canListen, listen } from "@/lib/speech";
 import { useLocation } from "@/stores/location";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
@@ -28,7 +32,7 @@ const looksLikeRequest = (q: string) => q.split(/\s+/).length >= 3 || /\d/.test(
  * AI search, voice search and product photos, each only when its AI feature is open to the customer.
  * The normal search below never depends on them: when the AI is off or fails, it is all there is.
  */
-function AiTools({ storeId, q }: { storeId: string; q: string }) {
+function AiTools({ storeId, q, lens }: { storeId: string; q: string; lens: boolean }) {
   const router = useRouter();
   const smartOn = useAiFeature("smart_search");
   const photoOn = useAiFeature("photo_search");
@@ -125,32 +129,44 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
   // A new search clears an AI answer for an older one.
   const shown = ai && (ai.query === q || !ai.searches) ? ai : null;
   if (!smartOn && !photoOn && !lensOn && !(voiceOn && mic)) return null;
+  const photoInput = <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ""; }} />;
   return (
     <div className="space-y-3">
+      {/* Find by photo (the home's Lens tile opens search?lens=1): the camera first, big. */}
+      {lens && (photoOn || lensOn) && !shown ? (
+        <section className="rounded-tile border border-line bg-card p-3.5">
+          <p className="flex items-center gap-2"><span className="text-small font-extrabold tracking-[0.06em] text-mint-ink">FIND BY PHOTO</span><AiBadge /></p>
+          <label className="mt-2.5 grid h-44 cursor-pointer place-items-center rounded-box border-2 border-dashed border-gold bg-primary-dark text-center text-label font-bold text-on-primary">
+            {busy ? <span className="inline-flex items-center gap-2"><Spinner className="!border-on-primary !border-t-transparent" /> Looking…</span> : <span>Point the camera at a pack<span className="block text-caption font-normal text-on-primary-muted">or choose a photo</span></span>}
+            {photoInput}
+          </label>
+          <p className="mt-2 text-small text-muted">The photo is read by AI to find the closest products here, and not kept.</p>
+        </section>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {smartOn && q.length >= 2 && !shown ? (
           <button type="button" onClick={() => void ask()} disabled={busy}
-            className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm ${looksLikeRequest(q) ? "border-accent bg-accent-tint" : "border-border bg-surface"}`}
+            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-label font-semibold ${looksLikeRequest(q) ? "border-gold bg-cream text-ink" : "border-line bg-card text-ink hover:bg-sunken"}`}
             aria-label={`Ask RationMart AI: ${q}`}>
-            <span className="rounded bg-accent px-1 text-[10px] font-bold text-ink">AI</span>
-            Ask RationMart AI: “{q}”
+            <AiBadge />
+            Ask: “{q}”
             {busy ? <Spinner className="h-4 w-4" /> : null}
           </button>
         ) : null}
         {voiceOn && mic ? (
-          <button type="button" onClick={dictate} className="min-h-11 rounded-xl border border-primary px-3 text-sm font-semibold text-primary" aria-pressed={listening}>
-            {listening ? "Listening…" : "Search by voice"}
+          <button type="button" onClick={dictate} className="min-h-11 cursor-pointer rounded-xl border-[1.5px] border-primary-ink px-3 text-label font-bold text-primary-ink hover:bg-mint" aria-pressed={listening}>
+            {listening ? "Listening… tap to stop" : "Search by voice"}
           </button>
         ) : null}
-        {photoOn || lensOn ? (
-          <label className="flex min-h-11 cursor-pointer items-center rounded-xl border border-primary px-3 text-sm font-semibold text-primary">
+        {(photoOn || lensOn) && !lens ? (
+          <label className="flex min-h-11 cursor-pointer items-center rounded-xl border-[1.5px] border-primary-ink px-3 text-label font-bold text-primary-ink hover:bg-mint">
             {lensOn ? "Lens: search with a photo" : "Find a product from a photo"}
-            <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={(e) => { void photo(e.target.files?.[0]); e.target.value = ""; }} />
+            {photoInput}
           </label>
         ) : null}
       </div>
       {micNotice ? <MicNotice onOk={() => { useVoice.getState().setMicNoticeSeen(); setMicNotice(false); dictate(); }} onCancel={() => setMicNotice(false)} /> : null}
-      {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? <p className="text-caption text-danger-ink" role="alert">{error}</p> : null}
       {shown ? (
         <AiResults storeId={storeId} note={shown.note} ids={shown.ids} searches={shown.searches}
           onSearch={(t) => { drop(null); router.push(`/search?q=${encodeURIComponent(t)}`); }}
@@ -161,14 +177,37 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
   );
 }
 
+/** Words to try when the box is empty: the shop's own shelves (no guessing about the customer). */
+function Suggested() {
+  const categories = useCategories();
+  const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
+  const words = tree.flatMap((d) => d.children.slice(0, 2).map((c) => c.name)).slice(0, 10);
+  if (words.length < 3) return null;
+  return (
+    <section aria-labelledby="suggested-searches" className="mt-5">
+      <h2 id="suggested-searches" className="text-label font-bold text-muted">Popular in the shop</h2>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {words.map((t) => <li key={t}><Pill href={`/search?q=${encodeURIComponent(t)}`}>{t}</Pill></li>)}
+      </ul>
+    </section>
+  );
+}
+
 function Results({ storeId }: { storeId: string }) {
-  const q = (useSearchParams().get("q") ?? "").trim();
+  const params = useSearchParams();
+  const q = (params.get("q") ?? "").trim();
+  const lens = params.get("lens") === "1";
   const results = useQuery({ queryKey: queryKeys.search(storeId, q), queryFn: () => catalogApi.search(storeId, q, 100), enabled: q.length >= 2 });
   const section = useLocation((s) => s.section);
-  const [options, setOptions] = useState<BrowseOptions>({});
-  const shown = useMemo(() => sortAndFilter(results.data ?? [], options), [results.data, options]);
-  const brands = useMemo(() => brandsOf(results.data ?? []), [results.data]);
+  const [filters, setFilters] = useState<{ q: string; v: FilterValue }>({ q: "", v: {} });
+  // A new search starts with no filters.
+  const value = useMemo<FilterValue>(() => (filters.q === q ? filters.v : {}), [filters, q]);
+  const list = useMemo(() => results.data ?? [], [results.data]);
+  const groups = useMemo(() => searchGroups(list), [list]);
+  const shown = useMemo(() => applySearchFilters(list, value), [list, value]);
+  const names = useLocalNames(shown.map((p) => p.id));
   const recent = useRecentSearches();
+  const [asking, setAsking] = useState(false);
   // The search (with how many results were in stock) goes to the demand report; one that found
   // something goes to the recent searches (this browser only).
   useEffect(() => {
@@ -177,34 +216,69 @@ function Results({ storeId }: { storeId: string }) {
     if (results.data.length) useRecentSearches.getState().add(q);
   }, [results.data, q, section, storeId]);
   return (
-    <div className="space-y-4 py-6">
+    <div className="space-y-4 py-5">
       {/* The AI tools search a store: not before a location is set (the default list, 0098). */}
-      {storeIdOf(storeId) ? <AiTools storeId={storeId} q={q} /> : null}
+      {storeIdOf(storeId) ? <AiTools storeId={storeId} q={q} lens={lens} /> : lens ? (
+        <p className="rounded-tile bg-mint p-3.5 text-body">Find by photo looks through your nearest store&apos;s shelves. Set your delivery location first, then point the camera at a pack.</p>
+      ) : null}
       {q.length < 2 ? (
         <>
           {recent.list.length ? (
             <section aria-labelledby="recent-searches">
               <div className="flex items-center gap-3">
-                <h2 id="recent-searches" className="text-sm font-semibold text-muted">Recent searches</h2>
-                <button type="button" className="text-sm font-semibold text-primary" onClick={recent.clear}>Clear</button>
+                <h2 id="recent-searches" className="text-label font-bold text-muted">Recent searches</h2>
+                <button type="button" className="cursor-pointer text-label font-bold text-primary-ink" onClick={recent.clear}>Clear</button>
               </div>
               <ul className="mt-2 flex flex-wrap gap-2">
-                {recent.list.map((t) => <li key={t}><Link href={`/search?q=${encodeURIComponent(t)}`} className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 text-sm hover:bg-surface-muted">{t}</Link></li>)}
+                {recent.list.map((t) => <li key={t}><Pill href={`/search?q=${encodeURIComponent(t)}`}>{t}</Pill></li>)}
               </ul>
             </section>
           ) : null}
-          <Empty title="Search for products" body="Try milk, atta, chips or your favourite brand." />
+          <Suggested />
+          {lens ? null : <p className="pt-4 text-center text-body text-muted">Search for milk, atta, chips or your favourite brand, or ask in a sentence.</p>}
         </>
       ) : results.isLoading ? (
         <div className="py-20 text-center"><Spinner /></div>
-      ) : (
+      ) : list.length ? (
         <div>
-          <h1 className="mb-4 text-xl font-bold">Results for “{q}”</h1>
-          {results.data?.length ? <BrowseControls value={options} onChange={setOptions} brands={brands} hasVeg={results.data.some((p) => p.is_veg !== null)} /> : null}
-          {results.data?.length ? (shown.length ? <ProductGrid products={shown} /> : <Empty title="Nothing matches these filters" body="Clear a filter to see more." />) : <Empty title={`No results for “${q}”`} body="Try a different spelling or browse categories." action="Browse categories" href="/categories" />}
+          <h1 className="mb-3 text-section font-extrabold">Showing results for “{q}”<span className="ml-2 text-caption font-normal text-muted">{shown.length} {shown.length === 1 ? "item" : "items"}</span></h1>
+          <FilterBar groups={groups} value={value} onChange={(v) => setFilters({ q, v })} count={(v) => applySearchFilters(list, v).length} sortLabel={sortLabel(groups, value)} />
+          {shown.length ? (
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+              {shown.map((p) => <ProductCard key={p.id} product={p} localName={names[p.id]} />)}
+            </div>
+          ) : (
+            <div className="py-10 text-center">
+              <p className="text-section font-extrabold">Nothing matches these filters</p>
+              <button type="button" className="mt-2 cursor-pointer text-label font-bold text-primary-ink underline" onClick={() => setFilters({ q, v: {} })}>Clear all filters</button>
+            </div>
+          )}
+          <RequestIt initial={q} />
+        </div>
+      ) : (
+        <div className="py-8 text-center">
+          <h1 className="text-section font-extrabold">No results for “{q}”</h1>
+          <p className="mx-auto mt-1 max-w-sm text-body text-muted">Try a different spelling, or tell us what you were looking for and we&apos;ll let you know when it&apos;s in.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <RequestButton q={q} open={asking} setOpen={setAsking} />
+            <Link href="/categories" className="inline-flex h-11 items-center rounded-xl border-[1.5px] border-primary-ink px-4 text-label font-extrabold text-primary-ink hover:bg-mint">Browse categories</Link>
+          </div>
+          <Suggested />
         </div>
       )}
     </div>
+  );
+}
+
+/** "Request it" on no results (visitors log in first). */
+function RequestButton({ q, open, setOpen }: { q: string; open: boolean; setOpen: (v: boolean) => void }) {
+  const userId = useUserId();
+  if (!userId) return <Link href={`/login?next=${encodeURIComponent(`/search?q=${q}`)}`} className="inline-flex h-11 items-center rounded-xl bg-gold px-4 text-label font-extrabold text-on-gold">Request it</Link>;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-gold px-4 text-label font-extrabold text-on-gold hover:brightness-95">Request it</button>
+      <RequestSheet key={q} open={open} onClose={() => setOpen(false)} initial={q} />
+    </>
   );
 }
 

@@ -7,7 +7,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { StoreGate } from "@/components/catalog/StoreGate";
-import { Button, Card, Spinner, TextField } from "@/components/ui";
+import { BackToTop } from "@/components/home/ending";
+import { Eyebrow, Thumb } from "@/components/home/parts";
+import { Button, Spinner, TextField } from "@/components/ui";
 import { catalogApi, uspApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
@@ -69,7 +71,7 @@ function Plan({ storeId }: { storeId: string }) {
 
   const save = useMutation({
     mutationFn: () => uspApi.plan.save(section, Math.round(Number(budget) * 100), Number(people) || 1, (lines ?? []).map((l) => ({ product_id: l.product.id, quantity: l.quantity }))),
-    onSuccess: () => { setMessage("Plan saved. Open it any month and add it to your cart."); void qc.invalidateQueries({ queryKey: ["ration-plan", section] }); },
+    onSuccess: () => { setMessage("Saved. Open it any month and add it to your cart."); void qc.invalidateQueries({ queryKey: ["ration-plan", section] }); },
     onError: (e) => setMessage(e instanceof Error ? e.message : "Could not save the plan."),
   });
 
@@ -85,45 +87,61 @@ function Plan({ storeId }: { storeId: string }) {
   const setQty = (i: number, q: number) => setLines((lines ?? []).flatMap((l, j) => (j !== i ? [l] : q <= 0 ? [] : [{ ...l, quantity: Math.min(q, MAX_PER_LINE) }])));
 
   if (saved.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
+  const budgetPaise = Number(budget) * 100;
   return (
-    <div className="max-w-2xl space-y-4 py-6">
-      <h1 className="text-2xl font-bold">Monthly ration plan</h1>
-      <p className="text-sm text-muted">Tell us your monthly budget and how many people eat at home. We suggest a month of staples (rice, atta, dal, oil, sugar, salt, tea, detergent) from the brands you usually buy, or the best value, plus your other monthly items, within your budget. You choose what stays.</p>
-      <Card className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <TextField label="Monthly budget (₹)" inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^\d]/g, ""))} placeholder="4000" />
-        <TextField label="People at home" inputMode="numeric" value={people} onChange={(e) => setPeople(e.target.value.replace(/[^\d]/g, "").slice(0, 2))} />
-        <Button loading={suggest.isPending} onClick={() => suggest.mutate()}>{lines ? "Suggest again" : "Suggest my month"}</Button>
-      </Card>
-      {message ? <p className="text-sm text-primary" role="status">{message}</p> : null}
+    <div className="mx-auto max-w-2xl space-y-3.5 py-6">
+      <div>
+        <h1 className="text-display font-black leading-tight">Your monthly list</h1>
+        <p className="mt-1 text-caption text-muted">Your month&apos;s essentials, ready when you are. Tell us your budget and how many eat at home; we suggest a month of staples (rice, atta, dal, oil, sugar, salt, tea, detergent) from the brands you usually buy, or the best value, within your budget. You choose what stays.</p>
+      </div>
+      <section className="rounded-[20px] bg-mint p-4">
+        <Eyebrow tone="primary">Budget and people</Eyebrow>
+        <div className="mt-2 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <TextField label="Monthly budget (₹)" inputMode="numeric" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^\d]/g, ""))} placeholder="4000" />
+          <TextField label="People at home" inputMode="numeric" value={people} onChange={(e) => setPeople(e.target.value.replace(/[^\d]/g, "").slice(0, 2))} />
+          <Button loading={suggest.isPending} onClick={() => suggest.mutate()}>{lines ? "Suggest again" : "Suggest my month"}</Button>
+        </div>
+      </section>
+      {message ? <p className="text-caption font-semibold text-primary-ink" role="status">{message}</p> : null}
       {lines ? (
-        <Card className="space-y-3">
-          {lines.length === 0 ? <p className="text-sm text-muted">Nothing fits yet. Try a higher budget.</p> : (
-            <ul className="divide-y divide-border">
+        <section className="rounded-[20px] border border-line bg-card p-4" aria-label="The list">
+          <Eyebrow>{saved.data && !edited ? "Saved list" : "Suggested list"}</Eyebrow>
+          {lines.length === 0 ? <p className="mt-2 text-body text-muted">Nothing fits yet. Try a higher budget.</p> : (
+            <ul className="mt-1 divide-y divide-line-soft">
               {lines.map((l, i) => (
-                <li key={l.product.id} className="flex items-center gap-3 py-2">
+                <li key={l.product.id} className="flex items-center gap-3 py-2.5">
+                  <Thumb src={l.product.images[0]} alt="" className="h-11 w-11 rounded-btn" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{l.product.name} <span className="text-xs text-muted">· {l.product.unit_label}</span></p>
-                    {l.reason ? <p className="text-xs text-muted">{l.reason}</p> : null}
-                    {l.product.available <= 0 ? <p className="text-xs text-danger">Out of stock right now</p> : null}
+                    <p className="text-body font-semibold">{l.product.name} <span className="text-caption font-normal text-muted">· {l.product.unit_label}</span></p>
+                    {l.reason ? <p className="text-small text-muted">{l.reason}</p> : null}
+                    {l.product.available <= 0 ? <p className="text-small text-danger-ink">Out of stock right now</p> : null}
                   </div>
-                  <span className="inline-flex items-center gap-1">
-                    <Button size="sm" variant="secondary" aria-label={`One less ${l.product.name}`} onClick={() => setQty(i, l.quantity - 1)}>−</Button>
-                    <span className="w-6 text-center text-sm" aria-live="polite">{l.quantity}</span>
-                    <Button size="sm" variant="secondary" aria-label={`One more ${l.product.name}`} onClick={() => setQty(i, l.quantity + 1)}>+</Button>
+                  <span className="inline-flex items-center gap-1 rounded-btn bg-primary text-on-primary">
+                    <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={`One less ${l.product.name}`} onClick={() => setQty(i, l.quantity - 1)}>−</button>
+                    <span className="w-5 text-center text-caption font-extrabold" aria-live="polite">{l.quantity}</span>
+                    <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={`One more ${l.product.name}`} onClick={() => setQty(i, l.quantity + 1)}>+</button>
                   </span>
-                  <span className="w-20 text-right text-sm font-semibold">{formatInr(l.product.price * l.quantity)}</span>
+                  <span className="w-20 text-right text-body font-extrabold">{formatInr(l.product.price * l.quantity)}</span>
                 </li>
               ))}
             </ul>
           )}
-          {leftOut.length ? <p className="text-xs text-muted">Left out: {leftOut.map((x) => `${x.label} (${x.why.toLowerCase()})`).join(", ")}</p> : null}
-          <p className="flex justify-between font-semibold"><span>Month&apos;s total</span><span>{formatInr(total)}{budget ? <span className="text-sm font-normal text-muted"> of {formatInr(Number(budget) * 100)}</span> : null}</span></p>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={!lines.length} onClick={addAll}>Add all to cart</Button>
-            <Button variant="secondary" disabled={!lines.length || !budget} loading={save.isPending} onClick={() => save.mutate()}>Save this plan</Button>
+          {leftOut.length ? <p className="mt-2 text-small text-muted">Left out: {leftOut.map((x) => `${x.label} (${x.why.toLowerCase()})`).join(", ")}</p> : null}
+          <div className="mt-3 border-t border-line-soft pt-3">
+            <p className="flex justify-between text-body font-extrabold"><span>Month&apos;s total</span><span>{formatInr(total)}{budget ? <span className="text-caption font-normal text-muted"> of {formatInr(budgetPaise)}</span> : null}</span></p>
+            {budgetPaise > 0 && lines.length ? (
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-sunken" aria-hidden>
+                <div className={`h-full rounded-full ${total <= budgetPaise ? "bg-primary" : "bg-gold"}`} style={{ width: `${Math.min(100, Math.round((total / budgetPaise) * 100))}%` }} />
+              </div>
+            ) : null}
           </div>
-        </Card>
+          <div className="mt-3.5 flex flex-wrap gap-2">
+            <Button disabled={!lines.length} onClick={addAll}>Add all to cart</Button>
+            <Button variant="secondary" disabled={!lines.length || !budget} loading={save.isPending} onClick={() => save.mutate()}>Save this list</Button>
+          </div>
+        </section>
       ) : null}
+      <BackToTop />
     </div>
   );
 }
