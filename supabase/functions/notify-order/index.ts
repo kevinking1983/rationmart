@@ -11,7 +11,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { areaOpenMessage, newOrderMessage, orderMessage, orderUpdatesOn, productAddedMessage } from "./messages.ts";
+import { areaOpenMessage, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage } from "./messages.ts";
 import { waitingMessages, type WaitingStage } from "./waiting.ts";
 import { riderAlert } from "./riderAlert.ts";
 import { sendSms, type SmsKind } from "../_shared/sms.ts";
@@ -82,6 +82,12 @@ interface ProductAddedPayload {
   record: { user_id: string; product_id: string; name: string; store_id: string | null };
 }
 
+/** The store's message about a handwritten list (send_photo_request_message, migration 0121, photocall build). */
+interface PhotoMessagePayload {
+  type: "PHOTO_MESSAGE";
+  record: { id: string; user_id: string; body: string };
+}
+
 /** A finished refund (triggers refunds_sms and wallet_refund_sms, migration 0111): "refund done" by SMS. */
 interface SmsPayload {
   type: "SMS";
@@ -148,7 +154,11 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload;
+    if (raw.type === "PHOTO_MESSAGE") {
+      const m = photoMessage(String(raw.record.body ?? ""));
+      return json({ ok: true, sent: await sendTo(adminClient(), raw.record.user_id, m.title, m.body, { photo_request_id: raw.record.id, role: "customer" }) });
+    }
     if (raw.type === "SMS") {
       const r = raw;
       return json({ ok: true, sms: await smsTo(adminClient(), r.user_id, r.kind, smsValues(r.kind, "", r.values)) });

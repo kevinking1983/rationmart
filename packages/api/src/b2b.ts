@@ -39,7 +39,8 @@ export interface PhotoRequest {
   note: string | null;
   payment_method: PaymentMethod;
   slot_start: string | null;
-  status: "pending" | "billed" | "accepted" | "declined" | "cancelled" | "expired";
+  /** draft: the customer has not sent it yet; fixed: the customer fixed it and ordered it themselves (0121). */
+  status: "draft" | "pending" | "billed" | "accepted" | "declined" | "cancelled" | "expired" | "fixed";
   order_id: string | null;
   created_at: string;
 }

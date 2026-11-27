@@ -22,7 +22,7 @@ export default function OpsPhotoOrdersPage() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold">Photo orders</h1>
-          <p className="text-sm text-muted">Customers send a photo of their handwritten list. Build the bill from the location&apos;s stock; the customer then accepts or declines it.</p>
+          <p className="text-sm text-muted">Customers send a photo of their handwritten list. Read it (the AI&apos;s first read helps), always call the customer to confirm it, then send the bill from the location&apos;s stock; the customer accepts it in the app.</p>
         </div>
         <div className="w-full sm:w-72">
           <Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>

@@ -268,6 +268,34 @@ export interface PhotoReading {
   ai_unavailable?: boolean;
 }
 
+/** A line of the list as the customer sees it, for Fix with AI chat (photocall build, 0121). */
+export interface PhotoFixLine {
+  n: number;
+  written: string;
+  /** The product guessed (its name), or null. */
+  product: string | null;
+  quantity: number | null;
+}
+
+/** What Fix with AI chat changed: only the lines the customer asked about, with RATION's products. */
+export interface PhotoFix {
+  changes: {
+    /** The line changed; null for a new line. */
+    n: number | null;
+    action: "replace" | "packs" | "remove" | "add";
+    before: string | null;
+    as_written: string;
+    quantity: number | null;
+    unit: string | null;
+    packs: number;
+    search_terms: string[];
+    candidates: ListCandidate[];
+  }[];
+  /** The changes in one line, from what RATION found ("Agar.. → Ajwain 100 g; Atta 5 kg → Atta 10 kg"). */
+  summary: string;
+  unclear: string[];
+}
+
 /** Lens: the closest-looking products at the location (ids, best first), the exact pack first. */
 export interface LensSearchResult {
   product_ids: string[];
@@ -507,8 +535,15 @@ export const createAiApi = (client: Client) => ({
    * photoRequestId, an executive reading a customer's photo order. Falls back (isVisionUnavailable)
    * when the reader is off.
    */
-  photoReading: (storeId: string, image: AiImage, photoRequestId?: string) =>
-    assist<PhotoReading>(client, { feature: "photo_reading", store_id: storeId, image, ...(photoRequestId ? { photo_request_id: photoRequestId } : {}) }),
+  photoReading: (storeId: string, image: AiImage, photoRequestId?: string, photoPath?: string) =>
+    assist<PhotoReading>(client, { feature: "photo_reading", store_id: storeId, image, ...(photoRequestId ? { photo_request_id: photoRequestId } : {}), ...(photoPath ? { photo_path: photoPath } : {}) }),
+  /**
+   * Fix with AI chat (photocall build, 0121): the customer's words change the lines read from their
+   * list; RATION's search finds the products. Show the summary marked AI with Report; add to the cart
+   * only when the customer taps "Yes, add to cart", then decide(). No phone or address in `lines`.
+   */
+  photoFix: (storeId: string, text: string, lines: PhotoFixLine[], photoRequestId?: string) =>
+    assist<PhotoFix>(client, { feature: "photo_reading", action: "fix", store_id: storeId, text, lines, ...(photoRequestId ? { photo_request_id: photoRequestId } : {}) }),
   /** Lens: the closest-looking products at the location for a product photo. The photo is not kept. */
   lensSearch: (storeId: string, image: AiImage) => assist<LensSearchResult>(client, { feature: "lens_search", store_id: storeId, image }),
   /** Inventory > Market prices: today's government rates for the store's price area, as price suggestions an admin decides. */

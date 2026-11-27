@@ -18,7 +18,9 @@
  *   { feature: "voice_order", store_id, text, lang?, section? }     the shopping assistant: intent + slots (intents.ts, shopping.ts)
  *   { feature: "smart_search", store_id, query, lang? }
  *   { feature: "photo_search", store_id, image, lang? }
- *   { feature: "photo_reading", store_id, image, photo_request_id? }   a list photo read line by line on RATION's computer (vision.ts)
+ *   { feature: "photo_reading", store_id, image, photo_request_id?, photo_path? }   a list photo read line by line on RATION's computer (vision.ts)
+ *   { feature: "photo_reading", action: "fix", store_id, text, lines, photo_request_id? }   Fix with AI chat: the customer's words
+ *     change the lines read; RATION's search finds the products; nothing reaches the cart until the customer says yes (photo_fix.ts)
  *   { feature: "lens_search", store_id, image }                     Lens: the closest-looking products at the location (vision.ts)
  *   { feature: "support_triage" | "support_summary" | "support_translate", ... }    support AI for agents (support.ts)
  *   { feature: "support_reply_draft", ticket_id, situation }        a reply draft for a situation the agent picks (support.ts)
@@ -66,6 +68,7 @@ import {
 } from "./prompts.ts";
 import { findCandidates, type ListLine, type MatchedLine } from "./lists.ts";
 import { marketPrices } from "./market_prices.ts";
+import { photoFix } from "./photo_fix.ts";
 import { listToOrder, type Outcome, photoSearch, readImage, smartSearch, voiceOrder } from "./shopping.ts";
 import { type ModelInput, supportSituationReply, supportSummary, supportTranslate, supportTriage } from "./support.ts";
 import { hasIndicScript, type Json, redact } from "./util.ts";
@@ -240,7 +243,11 @@ const FEATURES: Record<Feature, (ctx: Ctx) => Promise<Outcome & { modelInput?: M
   packer_assistant: shop(packerAssistant),
   rider_assistant: shop(riderAssistant),
   // On RATION's computer (vision.ts): list photos read line by line, and Lens product search.
-  photo_reading: ({ db, providers, skipped, body }: Ctx) => photoReading({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body }, vision),
+  // action "fix": Fix with AI chat on the list read (photocall build, 0121), behind the same switch.
+  photo_reading: ({ db, providers, skipped, body }: Ctx) =>
+    body.action === "fix"
+      ? photoFix({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body })
+      : photoReading({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body }, vision),
   lens_search: ({ db, providers, skipped, body }: Ctx) => lensSearch({ call: (fn, args) => rpc(db, fn, args), providers, skipped, body }, vision),
   // Government rates fetched here, server-side (market_prices.ts): admins only, through the AI role's read function.
   market_prices: ({ db, body }: Ctx) => marketPrices({ call: (fn, args) => rpc(db, fn, args), body, fetcher: fetch, apiKey: Deno.env.get("DATA_GOV_IN_API_KEY") ?? null }),
