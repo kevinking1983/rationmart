@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 
 import { Button, Card, Select, Spinner, Table } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
+import { describeBannedGoodsError } from "@/lib/banned-goods";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { useAuth } from "@/stores/auth";
 
@@ -228,7 +229,7 @@ export default function ProductImportPage() {
           {result.errors.length ? (
             <div className="mt-3">
               <Table head={["Line", "Reason"]}>
-                {result.errors.map((e, i) => <tr key={i}><td className="px-3 py-1.5">{e.row}</td><td className="px-3 py-1.5 text-danger">{e.message}</td></tr>)}
+                {result.errors.map((e, i) => <tr key={i}><td className="px-3 py-1.5">{e.row}</td><td className="px-3 py-1.5 text-danger">{describeBannedGoodsError(e.message) ?? e.message}</td></tr>)}
               </Table>
             </div>
           ) : null}

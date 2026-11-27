@@ -69,6 +69,7 @@ export const SETTING_LABEL: Record<string, string> = {
   app_versions: "App versions",
   ai_features: "AI features",
   app_download: "App download on the website",
+  banned_goods: "Banned goods (the word lists)",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -93,6 +94,7 @@ const FIELD_LABEL: Record<string, string> = {
   link: "Link",
   missing_claims: "Missing-item claims allowed",
   missing_claims_days: "In days",
+  word: "Word",
 };
 
 /** Columns kept in paise: shown in rupees. */
@@ -130,7 +132,7 @@ export const describeChange = (c: SettingChange): string[] => {
   const after = c.after ?? {};
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
   // The row's name (a category, an app, a feature) leads, unchanged, when the setting has many rows.
-  const rowKey = keys.find((k) => k === "category_slug" || k === "app" || k === "key");
+  const rowKey = keys.find((k) => k === "category_slug" || k === "app" || k === "key" || k === "word");
   const row = rowKey ? `${fieldLabel(rowKey)} ${String(after[rowKey] ?? before[rowKey])}` : null;
   if (!c.before) return [`${row ?? "Added"}: added`, ...keys.filter((k) => k !== rowKey).map((k) => `${fieldLabel(k)}: ${fieldValue(k, after[k])}`)];
   if (!c.after) return [`${row ?? "Removed"}: removed`];

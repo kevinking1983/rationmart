@@ -10,6 +10,7 @@ import { createPricesApi, describePricesError } from "@ration/api";
 import { createBrowseApi } from "@ration/api";
 import { createControlsApi, describeControlsError } from "@ration/api";
 
+import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
 
 export const admin = createAdminApi(supabase);
@@ -142,6 +143,9 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
 
 export const describeError = (e: unknown): string => {
   const m = errorMessage(e);
+  // Banned goods (0110): refused names and medicines without the OTC mark.
+  const banned = describeBannedGoodsError(m);
+  if (banned) return banned;
   const map: Record<string, string> = {
     FORBIDDEN: "You do not have permission to do that.",
     INVALID_TRANSITION: "That status change is not allowed.",
@@ -217,6 +221,8 @@ export const describeWorkError = (e: unknown): string => {
     PRICE_ABOVE_MRP: "The selling price must be above zero and not more than the MRP.",
     LIST_EMPTY: "The default list is empty. Fill it in Inventory › Default lists first.",
   };
+  const banned = describeBannedGoodsError(m);
+  if (banned) return banned;
   const code = m.split(":")[0];
   const reserved = /^STOCK_BELOW_RESERVED:(\d+)$/.exec(m);
   if (reserved) return `Stock cannot go below ${reserved[1]}, the quantity held for open orders.`;

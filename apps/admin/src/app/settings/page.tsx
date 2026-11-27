@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AppDownloadSettingsCard } from "@/components/app-download";
+import { BannedGoodsSettingsCard } from "@/components/banned-goods";
 import { CatalogSettingsCard } from "@/components/browse";
 import { ConsoleControlsCards } from "@/components/console-controls";
 import { OptionRow, type OptionScope } from "@/components/option-row";
@@ -79,6 +80,8 @@ export default function SettingsPage() {
       <CatalogSettingsCard />
       <ConsoleControlsCards />
       <AppDownloadSettingsCard />
+      {/* Banned goods (0110, the "banned" build). */}
+      <BannedGoodsSettingsCard />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>

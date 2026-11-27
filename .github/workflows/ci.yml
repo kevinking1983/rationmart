@@ -279,6 +279,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/explore.sql
       - name: Shopping lists read misspellings and everyday Indian words by fixed rules (0104; Gralic, mlik, waer, jeera, haldi)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/listspell.sql
+      - name: Banned goods can never be listed (0110; the word lists, whole words, refused wherever a product is added or renamed, medicines only with the OTC mark, the allowed mark, the check into the banned goods batch)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/banned.sql
 
   e2e:
     name: End-to-end on the open-source stack
