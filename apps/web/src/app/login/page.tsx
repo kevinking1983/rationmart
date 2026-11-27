@@ -1,6 +1,6 @@
 "use client";
 
-import { EventSignUpError, humanCheckOn, loginCodeError, otpOptions } from "@ration/api";
+import { EventSignUpError, humanCheckOn, loginCodeError, otpOptions, verifyLoginCode } from "@ration/api";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
@@ -72,7 +72,8 @@ function LoginForm() {
     if (!sent || code.length !== 6) return;
     setLoading(true);
     setError(null);
-    const { error: e } = await supabase.auth.verifyOtp({ phone: sent, token: code, type: "sms" });
+    // A reviewer login (Console > Settings, production only) is tried when the code is not an SMS code.
+    const { error: e } = await verifyLoginCode(supabase, sent, code, "customer");
     setLoading(false);
     if (e) {
       setError("That code did not match. Try again.");

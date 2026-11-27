@@ -1,8 +1,10 @@
+import { launchingSoonLine } from "@ration/api";
 import { Stack, useLocalSearchParams } from "expo-router";
 
 import { Screen, Typography } from "@/components/ui";
 import { spacing } from "@/constants/theme";
 import { useCompany } from "@/lib/api/company";
+import { useLocation } from "@/stores/location";
 
 const pages = (legalName: string): Record<string, { title: string; body: string[] }> => ({
   terms: {
@@ -42,9 +44,12 @@ export default function LegalScreen() {
   const { page } = useLocalSearchParams<{ page?: string }>();
   const all = pages(useCompany().legalName);
   const content = all[page ?? "terms"] ?? all.terms;
+  // opensoon build (0116): "launching soon" with the planned areas while opening soon is on.
+  const soon = useLocation((s) => s.openingSoon);
   return (
     <Screen scroll edges={["bottom"]}>
       <Stack.Screen options={{ title: content.title }} />
+      {soon?.on ? <Typography variant="label" weight="semibold" style={{ marginBottom: spacing.md }}>{launchingSoonLine(soon)}</Typography> : null}
       <Typography variant="caption" tone="muted" style={{ marginBottom: spacing.md }}>Last updated 16 October 2026.</Typography>
       {content.body.map((p, i) => (
         <Typography key={i} style={{ marginBottom: spacing.md }}>{p}</Typography>

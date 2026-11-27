@@ -14,7 +14,8 @@
  * and by payments-worker if the gateway does not answer. A RATION wallet part (0089) comes back to
  * the wallet at once (refund_wallet).
  */
-import { cashfreeConfigFromEnv, cashfreeConfigured, terminateCashfreeOrder } from "../_shared/cashfree.ts";
+import { cashfreeConfigFor, cashfreeConfigured, cashfreeTestConfigFromEnv, terminateCashfreeOrder } from "../_shared/cashfree.ts";
+import { orderTestMode } from "../_shared/checkout.ts";
 import { gatewayConfigs } from "../_shared/gateway.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { type Db, processDueRefunds, settleCashfreeOrder } from "../_shared/payments.ts";
@@ -43,8 +44,10 @@ Deno.serve(async (req) => {
       .eq("order_id", order_id)
       .eq("provider", "cashfree")
       .not("provider_order_id", "is", null);
-    if (open?.length && order.status === "pending_payment" && cashfreeConfigured(Deno.env)) {
-      const cfg = cashfreeConfigFromEnv(Deno.env);
+    // The demo store's orders (0116) were opened in Cashfree's test mode.
+    const testMode = open?.length ? await orderTestMode(db, order_id) : false;
+    if (open?.length && order.status === "pending_payment" && (testMode ? !!cashfreeTestConfigFromEnv(Deno.env) : cashfreeConfigured(Deno.env))) {
+      const cfg = cashfreeConfigFor(Deno.env, testMode);
       for (const p of open) {
         const cf = p.provider_order_id as string;
         const state = await settleCashfreeOrder(db as unknown as Db, cfg, order_id, cf);

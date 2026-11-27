@@ -10,10 +10,12 @@ import { useLocation } from "@/stores/location";
 
 export function DeliveryHeader() {
   const { location, store, status, section } = useLocation();
+  // Opening soon (0116): no store serves yet.
+  const openingSoon = useLocation((s) => !!s.openingSoon?.on);
   const sectionStatus = useSectionStatus(section);
   const eta = section === "two_day" ? "2 days, in your slot" : section === "b2b" ? (store?.name ?? "—") : store ? promiseLabel(store) : "—";
   // B2B names the chosen wholesale shop; with none chosen yet the home screen lists them.
-  const eyebrow = section === "b2b" && location ? (store ? "Wholesale from" : "B2B · choose a shop") : status === "ready" ? "Delivery in" : status === "unserviceable" ? "Not serviceable" : "Set your location";
+  const eyebrow = section === "b2b" && location ? (store ? "Wholesale from" : "B2B · choose a shop") : status === "ready" ? "Delivery in" : status === "unserviceable" ? (openingSoon ? "Opening soon" : "Not serviceable") : "Set your location";
 
   const account = (
     <Pressable onPress={() => router.navigate("/(tabs)/account")} hitSlop={8} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Account">

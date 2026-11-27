@@ -30,6 +30,8 @@ export interface Db {
 export interface GatewayConfigs {
   razorpay: RazorpayConfig | null;
   cashfree: CashfreeConfig | null;
+  /** Cashfree's test mode: the demo store's orders (0116). */
+  cashfreeTest?: CashfreeConfig | null;
 }
 
 type Fetch = typeof fetch;
@@ -51,13 +53,21 @@ interface DueRefund {
   attempts: number;
 }
 
+/**
+ * The Cashfree keys for an order: the demo store's orders (0116) were paid in test mode, every
+ * other with the main keys. Null when those keys are not set.
+ */
+export const cashfreeFor = async (db: Db, cfg: GatewayConfigs, orderId: string): Promise<CashfreeConfig | null> =>
+  (await call(db, "payment_test_mode", { p_order_id: orderId })) === true ? cfg.cashfreeTest ?? null : cfg.cashfree;
+
 type Attempt = { p_provider_refund_id: string | null; p_provider_status: string | null; p_error: string | null };
 
-const sendRefund = async (r: DueRefund, cfg: GatewayConfigs, f: Fetch): Promise<Attempt> => {
+const sendRefund = async (db: Db, r: DueRefund, cfg: GatewayConfigs, f: Fetch): Promise<Attempt> => {
   if (r.provider === "cashfree") {
-    if (!cfg.cashfree) throw new Error("CASHFREE_NOT_CONFIGURED");
+    const cashfree = await cashfreeFor(db, cfg, r.order_id);
+    if (!cashfree) throw new Error("CASHFREE_NOT_CONFIGURED");
     if (!r.provider_order_id) throw new Error("CASHFREE_ORDER_MISSING");
-    const refund = await createCashfreeRefund(cfg.cashfree, r.provider_order_id, r.amount, r.refund_id, `RATION refund ${r.refund_id.slice(0, 8)}`, f);
+    const refund = await createCashfreeRefund(cashfree, r.provider_order_id, r.amount, r.refund_id, `RATION refund ${r.refund_id.slice(0, 8)}`, f);
     if (refund.refund_status === "CANCELLED" || refund.refund_status === "REJECTED") return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: null, p_error: "Refund cancelled at Cashfree" };
     return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: refund.refund_status === "SUCCESS" ? "processed" : "pending", p_error: null };
   }
@@ -73,7 +83,7 @@ export const processDueRefunds = async (db: Db, cfg: GatewayConfigs, limit = 10,
   for (const r of due ?? []) {
     let result: Attempt;
     try {
-      result = await sendRefund(r, cfg, f);
+      result = await sendRefund(db, r, cfg, f);
     } catch (e) {
       result = { p_provider_refund_id: null, p_provider_status: null, p_error: e instanceof Error ? e.message : String(e) };
     }
@@ -124,14 +134,15 @@ export const reconcileUnpaidOrders = async (db: Db, cfg: GatewayConfigs, f: Fetc
     try {
       const young = Date.now() - Date.parse(o.created_at) < PENDING_GRACE_MS;
       if (o.provider_order_id && o.provider === "cashfree") {
-        if (!cfg.cashfree) continue; // cannot ask Cashfree: the database's own 24-hour expiry still applies
-        const state = await settleCashfreeOrder(db, cfg.cashfree, o.order_id, o.provider_order_id, f);
+        const cashfree = await cashfreeFor(db, cfg, o.order_id);
+        if (!cashfree) continue; // cannot ask Cashfree: the database's own 24-hour expiry still applies
+        const state = await settleCashfreeOrder(db, cashfree, o.order_id, o.provider_order_id, f);
         if (state === "paid") {
           placed++;
           continue;
         }
         if (state === "pending" && young) continue;
-        await terminateCashfreeOrder(cfg.cashfree, o.provider_order_id, f);
+        await terminateCashfreeOrder(cashfree, o.provider_order_id, f);
       } else if (o.provider_order_id) {
         if (!cfg.razorpay) continue;
         const payments = await fetchRazorpayOrderPayments(cfg.razorpay, o.provider_order_id);

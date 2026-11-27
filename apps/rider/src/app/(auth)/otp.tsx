@@ -1,4 +1,4 @@
-import { loginCodeError, otpOptions } from "@ration/api";
+import { loginCodeError, otpOptions, verifyLoginCode } from "@ration/api";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -35,7 +35,8 @@ export default function OtpScreen() {
     setError(null);
     setNotice(null);
     try {
-      const { error: verifyError } = await supabase.auth.verifyOtp({ phone, token, type: "sms" });
+      // A reviewer login (Console > Settings, production only) is tried when the code is not an SMS code.
+      const { error: verifyError } = await verifyLoginCode(supabase, phone, token, "delivery");
       if (verifyError) {
         setError("That code did not match. Try again.");
         setCode("");

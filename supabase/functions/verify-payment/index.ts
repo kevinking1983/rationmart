@@ -9,7 +9,8 @@
  * Razorpay: Body { order_id, razorpay_order_id, razorpay_payment_id, razorpay_signature }: verifies
  * the checkout signature and records the payment.
  */
-import { cashfreeConfigFromEnv } from "../_shared/cashfree.ts";
+import { cashfreeConfigFor } from "../_shared/cashfree.ts";
+import { orderTestMode } from "../_shared/checkout.ts";
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { type Db, settleCashfreeOrder } from "../_shared/payments.ts";
 import { razorpayConfigFromEnv, verifyPaymentSignature } from "../_shared/razorpay.ts";
@@ -39,7 +40,8 @@ Deno.serve(async (req) => {
         .order("created_at", { ascending: false });
       const cfOrders = [...new Set((payments ?? []).map((p) => p.provider_order_id as string))];
       if (!cfOrders.length) throw new HttpError(400, "ORDER_MISMATCH");
-      const cfg = cashfreeConfigFromEnv(Deno.env);
+      // The demo store's orders (0116) were paid in Cashfree's test mode.
+      const cfg = cashfreeConfigFor(Deno.env, await orderTestMode(db, order_id));
       let payment: "paid" | "pending" | "failed" | "none" = "none";
       for (const cf of cfOrders) {
         const state = await settleCashfreeOrder(db as unknown as Db, cfg, order_id, cf);

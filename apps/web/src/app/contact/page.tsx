@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { companyLineOf, formatSupportPhone } from "@ration/shared";
 
+import { LaunchingSoon } from "@/components/legal/LaunchingSoon";
 import { getCompany } from "@/lib/company";
 
 export const metadata: Metadata = { title: "Contact and support" };
@@ -12,6 +13,8 @@ export default async function Page() {
   return (
     <article className="max-w-3xl space-y-4 py-10 leading-7">
       <h1 className="text-3xl font-bold">Contact and support</h1>
+      {/* opensoon build: "launching soon" while opening soon is on. */}
+      <LaunchingSoon />
       <p className="text-sm text-muted">Last updated 16 October 2026. Draft for review by the RATION legal advisor before launch.</p>
       <p>
         Need help with an order? Open the order from your account and choose &ldquo;Get help with this order&rdquo;; our support team replies in{" "}

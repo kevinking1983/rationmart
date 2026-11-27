@@ -13,6 +13,7 @@ import { SearchBar } from "@/components/catalog/SearchBar";
 import { SectionHeader } from "@/components/catalog/SectionHeader";
 import { ShelfRail } from "@/components/catalog/ShelfRail";
 import { DeliveryHeader } from "@/components/home/DeliveryHeader";
+import { OpeningSoonNotice } from "@/components/location/OpeningSoon";
 import { B2bGate } from "@/components/sections/B2bGate";
 import { RetailerPicker } from "@/components/sections/RetailerPicker";
 import { InviteOnlyNotice, SectionClosed, SectionSwitcher, StoreClosedNotice } from "@/components/sections/Sections";
@@ -45,7 +46,9 @@ const FEATURED_SHELVES = [
 
 export default function HomeScreen() {
   useLightStatusBar();
-  const { status, store, location, refreshStore, section, chooseRetailer, error } = useLocation();
+  const { status, store, location, refreshStore, section, chooseRetailer, error, openingSoon } = useLocation();
+  // Opening soon (0116): no store yet; the catalogue stays on the default list with a location too.
+  const soon = !!openingSoon?.on && !store && section !== "b2b";
   const sectionStatus = useSectionStatus(section);
   // B2B shows nothing before login and a GSTIN (0099).
   const b2bAccess = useB2bAccess();
@@ -120,7 +123,7 @@ export default function HomeScreen() {
             <Typography tone="muted" center>{error ?? "Check your internet connection and try again."}</Typography>
             <Button title="Try again" onPress={() => void refreshStore()} />
           </View>
-        ) : status === "unserviceable" ? (
+        ) : status === "unserviceable" && !soon ? (
           <View style={styles.notice}>
             <Typography variant="heading">We are not here yet</Typography>
             <Typography tone="muted" center>{section === "two_day" ? "RATION 2-day delivery does not reach this location yet." : "RATION 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</Typography>
@@ -147,6 +150,7 @@ export default function HomeScreen() {
                 </Pressable>
               </View>
             ) : null}
+            {soon && location ? <OpeningSoonNotice at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
             {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
             <StoreClosedNotice />
             <BannerCarousel banners={banners.data ?? []} />

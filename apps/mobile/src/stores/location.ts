@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { catalogSource } from "@ration/api";
+import { catalogSource, fetchOpeningSoon, type OpeningSoon } from "@ration/api";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -9,6 +9,7 @@ import type { Section } from "@/lib/api/sections";
 import { findServingAll, type ServingStore } from "@/lib/api/stores";
 import { useCart } from "@/stores/cart";
 import { LocationError, getDevicePosition, maps, type ResolvedAddress } from "@/lib/maps";
+import { supabase } from "@/lib/supabase";
 
 export interface DeliveryLocation extends ResolvedAddress {
   /** Set when the location is one of the user's saved addresses. */
@@ -29,6 +30,12 @@ interface LocationState {
   error: string | null;
   /** Why "Use my current location" failed: "blocked" means only the phone's Settings can allow it. */
   errorCode: LocationError["code"] | "failed" | null;
+  /**
+   * "Opening soon" (Console > Settings, 0116): no store serves yet, so the catalogue stays on the
+   * default list even with a location, and a location or checkout says so. Read at launch and with the stores.
+   */
+  openingSoon: OpeningSoon | null;
+  loadOpeningSoon: () => Promise<void>;
   setLocation: (location: DeliveryLocation) => Promise<void>;
   selectSavedAddress: (address: Address) => Promise<void>;
   detectLocation: () => Promise<boolean>;
@@ -54,6 +61,11 @@ export const useLocation = create<LocationState>()(
       status: "idle",
       error: null,
       errorCode: null,
+      openingSoon: null,
+
+      loadOpeningSoon: async () => {
+        set({ openingSoon: await fetchOpeningSoon(supabase) });
+      },
 
       setLocation: async (location) => {
         set({ location, status: "resolving", error: null, errorCode: null });
@@ -96,7 +108,7 @@ export const useLocation = create<LocationState>()(
         const loc = get().location;
         if (!loc) return;
         try {
-          const [served, retailers] = await Promise.all([findServingAll(loc.lat, loc.lng), b2bApi.retailers(loc.lat, loc.lng)]);
+          const [served, retailers] = await Promise.all([findServingAll(loc.lat, loc.lng), b2bApi.retailers(loc.lat, loc.lng), get().loadOpeningSoon()]);
           // Keep the chosen B2B shop while it still delivers here, with its latest details.
           const shop = retailers.find((r) => r.id === get().stores?.b2b?.id);
           const stores = { ...served, ...(shop ? { b2b: retailerAsStore(shop) } : {}) };
@@ -122,7 +134,9 @@ export const useLocation = create<LocationState>()(
     {
       name: "ration.location",
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ location: s.location, section: s.section, stores: s.stores, store: s.store, status: s.status === "ready" || s.status === "unserviceable" ? s.status : "idle" }),
+      partialize: (s) => ({ location: s.location, section: s.section, stores: s.stores, store: s.store, status: s.status === "ready" || s.status === "unserviceable" ? s.status : "idle", openingSoon: s.openingSoon }),
+      // Opening soon (0116) is read at every launch, located or not (checkout says it either way).
+      onRehydrateStorage: () => (state) => void state?.loadOpeningSoon(),
     },
   ),
 );
@@ -131,9 +145,10 @@ export const useLocation = create<LocationState>()(
  * What the catalogue screens show (0098): the serving store, or before a location is set the
  * section's active default list (10-minute and 2-day; never B2B). Null: nothing to show yet.
  */
-export const useCatalogSource = (): string | null => useLocation((s) => catalogSource(s.section, s.store, !!s.location));
+// While "opening soon" is on (0116) the default list stays, even with a location.
+export const useCatalogSource = (): string | null => useLocation((s) => catalogSource(s.section, s.store, !!s.location && !s.openingSoon?.on));
 /** The same, outside React. */
 export const catalogSourceNow = (): string | null => {
   const s = useLocation.getState();
-  return catalogSource(s.section, s.store, !!s.location);
+  return catalogSource(s.section, s.store, !!s.location && !s.openingSoon?.on);
 };

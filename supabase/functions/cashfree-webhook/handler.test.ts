@@ -166,3 +166,55 @@ Deno.test("dues (0073): a payment for dues is recorded against the dues, never a
   assertEquals(calls[1].fn, "confirm_dues_payment");
   assertEquals(calls.some((c) => c.fn === "confirm_payment"), false);
 });
+
+// The demo store (0116): events signed with Cashfree's test keys count only for its orders.
+const TEST_SECRET = "cf_sandbox_secret";
+const signedWith = async (secret: string, raw: string) => {
+  const timestamp = "1762835400000";
+  return { raw, timestamp, signature: await cashfreeWebhookSignature(secret, timestamp, raw), idempotencyKey: null };
+};
+
+Deno.test("test-mode events: recorded for a demo store order, ignored for a real one, never for dues", async () => {
+  const demo = fakeStore();
+  demo.store.isTestOrder = (id) => Promise.resolve(id === ORDER);
+  const ok = await handleCashfreeWebhook(demo.store, SECRET, await signedWith(TEST_SECRET, paymentSuccess()), TEST_SECRET);
+  assertEquals(ok.status, 200);
+  assertEquals(demo.calls.map((c) => c.fn), ["confirm_payment"]);
+  assertEquals([...demo.events][0].startsWith("test:"), true, "remembered apart from live events");
+
+  const real = fakeStore();
+  real.store.isTestOrder = () => Promise.resolve(false);
+  assertEquals((await handleCashfreeWebhook(real.store, SECRET, await signedWith(TEST_SECRET, paymentSuccess()), TEST_SECRET)).status, 200);
+  assertEquals(real.calls.length, 0, "a test-signed payment never pays a real order");
+
+  const noCheck = fakeStore();
+  assertEquals((await handleCashfreeWebhook(noCheck.store, SECRET, await signedWith(TEST_SECRET, paymentSuccess()), TEST_SECRET)).status, 200);
+  assertEquals(noCheck.calls.length, 0, "without the check nothing counts");
+
+  const dues = fakeStore();
+  dues.store.isTestOrder = () => Promise.resolve(true);
+  const duesEvent = JSON.stringify({
+    type: "PAYMENT_SUCCESS_WEBHOOK",
+    data: { order: { order_id: "DUES1_abc", order_tags: { ration_dues_id: ORDER } }, payment: { cf_payment_id: 1, payment_status: "SUCCESS", payment_amount: 10 } },
+  });
+  await handleCashfreeWebhook(dues.store, SECRET, await signedWith(TEST_SECRET, duesEvent), TEST_SECRET);
+  assertEquals(dues.calls.length, 0);
+
+  // Without a test secret, a test-signed event is just a bad signature.
+  assertEquals((await handleCashfreeWebhook(fakeStore().store, SECRET, await signedWith(TEST_SECRET, paymentSuccess()))).status, 400);
+});
+
+Deno.test("test-mode refunds count only for a demo store order's refund", async () => {
+  const refundEvent = JSON.stringify({
+    type: "REFUND_STATUS_WEBHOOK",
+    data: { refund: { cf_refund_id: 77, refund_id: ORDER, order_id: "RT100001_abc", refund_status: "SUCCESS", refund_amount: 10 } },
+  });
+  const real = fakeStore();
+  real.store.isTestRefund = () => Promise.resolve(false);
+  await handleCashfreeWebhook(real.store, SECRET, await signedWith(TEST_SECRET, refundEvent), TEST_SECRET);
+  assertEquals(real.calls.length, 0);
+  const demo = fakeStore();
+  demo.store.isTestRefund = (id, cf) => Promise.resolve(id === ORDER && cf === "77");
+  await handleCashfreeWebhook(demo.store, SECRET, await signedWith(TEST_SECRET, refundEvent), TEST_SECRET);
+  assertEquals(demo.calls.map((c) => c.fn), ["record_refund_event"]);
+});

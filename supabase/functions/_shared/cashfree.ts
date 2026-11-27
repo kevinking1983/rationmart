@@ -27,11 +27,7 @@ type Fetch = typeof fetch;
 
 export const cashfreeConfigured = (env: Env): boolean => !!(env.get("CASHFREE_APP_ID") && env.get("CASHFREE_SECRET_KEY"));
 
-export const cashfreeConfigFromEnv = (env: Env): CashfreeConfig => {
-  const appId = env.get("CASHFREE_APP_ID");
-  const secretKey = env.get("CASHFREE_SECRET_KEY");
-  if (!appId || !secretKey) throw new Error("CASHFREE_NOT_CONFIGURED:Set CASHFREE_APP_ID and CASHFREE_SECRET_KEY");
-  const mode = env.get("CASHFREE_ENV") === "production" ? "production" : "sandbox";
+const configWith = (env: Env, appId: string, secretKey: string, mode: "sandbox" | "production", baseUrl: string | undefined): CashfreeConfig => {
   const site = (env.get("SITE_URL") ?? "").replace(/\/$/, "");
   const functions = (env.get("CASHFREE_NOTIFY_URL") ?? "").trim();
   return {
@@ -39,11 +35,40 @@ export const cashfreeConfigFromEnv = (env: Env): CashfreeConfig => {
     secretKey,
     env: mode,
     // Override with CASHFREE_BASE_URL to point at a local mock (testing only).
-    baseUrl: (env.get("CASHFREE_BASE_URL") ?? BASES[mode]).replace(/\/$/, ""),
+    baseUrl: (baseUrl ?? BASES[mode]).replace(/\/$/, ""),
     returnUrl: site ? `${site}/payment/return?cf_order={order_id}` : null,
     hostedUrl: site ? `${site}/pay/cashfree` : null,
     notifyUrl: /^https:\/\//.test(functions) ? functions : null,
   };
+};
+
+export const cashfreeConfigFromEnv = (env: Env): CashfreeConfig => {
+  const appId = env.get("CASHFREE_APP_ID");
+  const secretKey = env.get("CASHFREE_SECRET_KEY");
+  if (!appId || !secretKey) throw new Error("CASHFREE_NOT_CONFIGURED:Set CASHFREE_APP_ID and CASHFREE_SECRET_KEY");
+  return configWith(env, appId, secretKey, env.get("CASHFREE_ENV") === "production" ? "production" : "sandbox", env.get("CASHFREE_BASE_URL"));
+};
+
+/**
+ * Cashfree's test mode, for the demo store's orders (0116: "Demo for reviewers"): no real money.
+ * CASHFREE_TEST_APP_ID and CASHFREE_TEST_SECRET_KEY (Cashfree's test keys) when set; otherwise the
+ * main keys while they are test keys themselves (CASHFREE_ENV is not "production"). Never the live
+ * keys: without test keys a live system offers the demo store no online payment.
+ */
+export const cashfreeTestConfigFromEnv = (env: Env): CashfreeConfig | null => {
+  const appId = env.get("CASHFREE_TEST_APP_ID");
+  const secretKey = env.get("CASHFREE_TEST_SECRET_KEY");
+  if (appId && secretKey) return configWith(env, appId, secretKey, "sandbox", env.get("CASHFREE_TEST_BASE_URL") ?? env.get("CASHFREE_BASE_URL"));
+  if (cashfreeConfigured(env) && env.get("CASHFREE_ENV") !== "production") return cashfreeConfigFromEnv(env);
+  return null;
+};
+
+/** The keys for an order: test mode for the demo store's, the main keys for every other. */
+export const cashfreeConfigFor = (env: Env, testMode: boolean): CashfreeConfig => {
+  if (!testMode) return cashfreeConfigFromEnv(env);
+  const cfg = cashfreeTestConfigFromEnv(env);
+  if (!cfg) throw new Error("CASHFREE_NOT_CONFIGURED:Set CASHFREE_TEST_APP_ID and CASHFREE_TEST_SECRET_KEY for the demo store");
+  return cfg;
 };
 
 export const toRupees = (paise: number): number => Math.round(paise) / 100;

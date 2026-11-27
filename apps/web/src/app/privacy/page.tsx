@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 
+import { LaunchingSoon } from "@/components/legal/LaunchingSoon";
+
 export const metadata: Metadata = { title: "Privacy policy" };
 
 export default function Page() {
   return (
     <article className="max-w-3xl space-y-4 py-10 leading-7">
       <h1 className="text-3xl font-bold">Privacy policy</h1>
+      {/* opensoon build: "launching soon" while opening soon is on. */}
+      <LaunchingSoon />
       <p className="text-sm text-muted">Last updated 16 October 2026. Draft for review by the RATION legal advisor before launch.</p>
       <p>We collect your phone number to log you in, your addresses and location to deliver, and your order history to serve you better.</p>
       <p>To improve what we stock and how the app works, we record when you open the app or website, what you search for, the products you view, what you add to or remove from your cart, and whether checkout went through. We use this only for RATION&apos;s own service and keep it for up to 13 months.</p>

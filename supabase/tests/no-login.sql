@@ -12,6 +12,8 @@ declare
     'ai_feature_modes_for_me', 'app_download_link', 'assistant_related', 'available', 'available_slots', 'b2b_access', 'basket_suggestions',
     'browse_products', 'can_see_person', 'can_see_store', 'can_work_store', 'company_details', 'current_role', 'customer_banners', 'default_list_browse',
     'default_list_categories', 'default_list_prices', 'default_list_search', 'default_list_similar', 'event_sign_up_state', 'is_location_staff',
+    -- opensoon build (0116): opening soon for the policy pages and the apps, and who a store serves (a reviewer login or not).
+    'find_serving_location', 'is_reviewer', 'opening_soon',
     'is_store_member', 'local_names',
     'log_events', 'match_shopping_list', 'order_photo_access', 'ordering_open', 'ordering_settings_get',
     'product_details', 'product_freshness', 'product_reviews_public', 'rider_serves_store', 'section_status', 'store_busy_states', 'store_categories', 'store_open_states'];

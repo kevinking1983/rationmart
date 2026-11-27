@@ -69,12 +69,14 @@ test("profiles: production's own project, ports, folders, build folder and apps"
     ["919812345678", "105277"],
   ]);
   assert.deepEqual(production.testOtp({ settings: {} }), []);
+  // Reviewer logins (0116) work on production (each still switched on in the Console).
+  assert.deepEqual(production.functionsEnv({}), { REVIEWER_LOGINS: "on" });
   assert.equal(production.files.busy, path.join(dir, ".workdir", "busy.json"));
 });
 
 test("profiles: the production example documents every setting production reads", () => {
   const example = parseEnv(fs.readFileSync(production.example, "utf8"));
-  for (const key of ["TS_AUTHKEY", "TS_HOSTNAME", "TAILSCALE_IMAGE", "TUNNEL", "BACKUP_COPY_DIR", "EXPO_ACCESS_TOKEN", "OLA_MAPS_API_KEY", "MSG91_AUTH_KEY", "FIXED_LOGIN_CODES", "RAZORPAY_KEY_ID"])
+  for (const key of ["TS_AUTHKEY", "TS_HOSTNAME", "TAILSCALE_IMAGE", "TUNNEL", "BACKUP_COPY_DIR", "EXPO_ACCESS_TOKEN", "OLA_MAPS_API_KEY", "MSG91_AUTH_KEY", "FIXED_LOGIN_CODES", "RAZORPAY_KEY_ID", "CASHFREE_TEST_APP_ID", "CASHFREE_TEST_SECRET_KEY"])
     assert.ok(key in example, `${key} is in production.example.env`);
   // No secrets in the committed example.
   for (const [key, value] of Object.entries(example)) assert.equal(value, "", `${key} is empty in the example`);

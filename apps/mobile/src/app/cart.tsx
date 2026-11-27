@@ -28,7 +28,8 @@ import { askLogin } from "@/lib/login";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
-import { OrderError, cartIssuesBlock, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
+import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
+import { OrderError, cartIssuesBlock, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RATION wallet is a switch on top (0089). */
@@ -44,6 +45,9 @@ export default function CartScreen() {
   const lines = useCartLines();
   const { couponCode, tip, setCoupon, setTip, clear, priceAt } = useCart();
   const { location, store, status, section } = useLocation();
+  // Opening soon (0116): no store serves yet; checking out says so, with the waitlist.
+  const openingSoon = useOpeningSoonOn() && !store && section !== "b2b";
+  const soonCity = useLocation((s) => s.openingSoon?.city ?? "Hyderabad");
   const sectionStatus = useSectionStatus(section);
   // Opening the cart with items goes to the demand report (checkouts that never became an order).
   const viewed = useRef(false);
@@ -225,7 +229,9 @@ export default function CartScreen() {
   const soldOut = cartIssuesBlock(lines);
   const closed = closedNotice(store);
   // Why the order cannot be placed yet, shown next to the button (a saved address is asked for on tap).
-  const blockReason = !location
+  const blockReason = openingSoon
+    ? openingSoonTitle({ city: soonCity })
+    : !location
     ? "Set your delivery location to place your order. Your cart moves to your nearest store."
     : !serviceable
     ? "We do not deliver to this location right now. Change the delivery address."
@@ -479,6 +485,7 @@ export default function CartScreen() {
         </View>
 
         {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
+        {openingSoon && lines.length > 0 ? <OpeningSoonNotice at={location ? { lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode } : null} /> : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>

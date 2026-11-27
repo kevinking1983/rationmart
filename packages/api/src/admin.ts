@@ -51,6 +51,8 @@ export interface StoreRow {
   gstin: string | null;
   /** The store's own FSSAI licence number (14 digits), shown on loose items; empty: the company's. */
   fssai_number?: string | null;
+  /** Demo for reviewers (0116): only the reviewer logins reach it; online payments in Cashfree's test mode. */
+  is_demo?: boolean;
 }
 
 export interface SectionRow {
@@ -451,7 +453,7 @@ export const createAdminApi = (client: Client) => ({
 
   stores: {
     list: async (): Promise<StoreRow[]> => {
-      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, closed_by, closed_reason, closed_note, closed_at, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, promise_from_minutes, kind, slot_lead_days, slot_days, delivery_mode, order_mode, confirm_minutes, contact_phone, gstin, fssai_number").order("kind").order("name");
+      const { data, error } = await client.from("stores").select("id, name, code, address, lat, lng, service_radius_m, auto_assign_riders, assign_radius_m, is_open, closed_by, closed_reason, closed_note, closed_at, opens_at, closes_at, min_order_amount, delivery_fee, free_delivery_above, promised_minutes, promise_from_minutes, kind, slot_lead_days, slot_days, delivery_mode, order_mode, confirm_minutes, contact_phone, gstin, fssai_number, is_demo").order("kind").order("name");
       if (error) throw error;
       return (data ?? []) as unknown as StoreRow[];
     },

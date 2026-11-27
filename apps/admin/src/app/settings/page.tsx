@@ -8,6 +8,7 @@ import { useState } from "react";
 import { AppDownloadSettingsCard } from "@/components/app-download";
 import { CatalogSettingsCard } from "@/components/browse";
 import { ConsoleControlsCards } from "@/components/console-controls";
+import { OpeningSoonCard, ReviewerLoginsCard } from "@/components/opening-soon";
 import { OptionRow, type OptionScope } from "@/components/option-row";
 import { OrderWaitSettingsCard } from "@/components/order-wait";
 import { OwnerSettingsCard } from "@/components/owner-settings";
@@ -79,6 +80,9 @@ export default function SettingsPage() {
       <CatalogSettingsCard />
       <ConsoleControlsCards />
       <AppDownloadSettingsCard />
+      {/* opensoon build: applying before any store opens. */}
+      <OpeningSoonCard />
+      <ReviewerLoginsCard />
       {owner.data ? <OwnerSettingsCard /> : null}
       <ExtensionSettingsCards />
     </div>
