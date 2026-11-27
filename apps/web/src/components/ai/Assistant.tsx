@@ -26,6 +26,7 @@ import { useEffect, useRef, useState } from "react";
 import { AiLabel } from "@/components/ai";
 import { AiResults, MicNotice, readPhoto } from "@/components/ai/AiResults";
 import { AssistantCard } from "@/components/ai/AssistantCard";
+import { ReportAi } from "@/components/ai/ReportAi";
 import { Button, Card } from "@/components/ui";
 import { addressesApi, aiApi, catalogApi, couponsApi, ordersApi, preferencesApi, profileApi, queryKeys, supportApi, uspApi } from "@/lib/api";
 import { canListen, hasVoiceFor, listen, speak, stopSpeaking } from "@/lib/speech";
@@ -502,12 +503,21 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
 
       <section aria-label="Conversation" className="space-y-2">
         {conv.turns.length === 0 ? <p className="text-muted" dir={dir} lang={lang}>{p.greet}</p> : null}
-        {conv.turns.slice(-8).map((t, i) => (
-          <div key={i} className={`max-w-[92%] rounded-2xl px-3 py-2 ${t.from === "customer" ? "ml-auto bg-primary-tint" : "border border-border bg-surface"}`}>
-            <p className="text-xs text-muted">{t.from === "customer" ? "You" : "RATION"}</p>
-            <p dir={dir} lang={lang} aria-live={t.from === "ration" ? "polite" : undefined}>{t.text}</p>
-          </div>
-        ))}
+        {conv.turns.slice(-8).map((t, i, shownTurns) => {
+          // Every answer can be reported (0112); the latest one carries the AI suggestion behind it.
+          const at = conv.turns.length - shownTurns.length + i;
+          const latest = at === conv.turns.length - 1 || conv.turns.slice(at + 1).every((x) => x.from === "customer");
+          return (
+            <div key={at} className={`max-w-[92%] rounded-2xl px-3 py-2 ${t.from === "customer" ? "ml-auto bg-primary-tint" : "border border-border bg-surface"}`}>
+              <p className="text-xs text-muted">{t.from === "customer" ? "You" : "RATION"}</p>
+              <p dir={dir} lang={lang} aria-live={t.from === "ration" ? "polite" : undefined}>{t.text}</p>
+              {t.from === "ration" ? (
+                <ReportAi className="mt-1" feature="voice_order" answer={t.text} asked={Assistant.askedBefore(conv, at)}
+                  recommendationId={latest ? Assistant.latestRecommendationId(conv) : null} />
+              ) : null}
+            </div>
+          );
+        })}
       </section>
       {thinking ? <p className="text-sm text-muted" role="status">Finding your items…</p> : null}
       {notice ? <p className="text-sm text-gold-text" role="status">{notice}</p> : null}
@@ -620,6 +630,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
             if (photoResult.id && !photoResult.used) void aiApi.decide(photoResult.id, "rejected").catch(() => {});
             setPhotoResult(null);
           }}
+          report={{ feature: "photo_search", asked: "(a photo, not kept)", recommendationId: photoResult.id }}
         />
       ) : null}
 

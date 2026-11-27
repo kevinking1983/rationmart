@@ -1,9 +1,10 @@
 "use client";
 
-import type { AiImage } from "@ration/api";
+import type { AiImage, AiReportFeature } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 
 import { AiLabel } from "@/components/ai";
+import { ReportAi } from "@/components/ai/ReportAi";
 import { ProductGrid } from "@/components/catalog/ProductCard";
 import { Button, Card, Spinner } from "@/components/ui";
 import { catalogApi } from "@/lib/api";
@@ -24,8 +25,10 @@ export const readPhoto = (file: File) =>
  * (price and stock), in the AI's order, labelled AI. Adding one (the normal Add button) counts as
  * using the suggestion; "Not what I wanted" rejects it; a search word searches it normally (edit).
  */
-export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onReject }: {
+export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onReject, report }: {
   storeId: string;
+  /** Report on this answer (0112): which AI feature answered, what was asked, the suggestion. */
+  report?: { feature: AiReportFeature; asked: string | null; recommendationId: string | null };
   note: string;
   ids: string[];
   searches?: string[];
@@ -59,7 +62,13 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
       {products.isLoading ? <Spinner /> : null}
       {!products.isLoading && !(products.data ?? []).length ? <p className="text-sm text-muted">Nothing like that at this store right now.</p> : null}
       {(products.data ?? []).length ? <ProductGrid products={products.data!} onAdd={onAdded} /> : null}
-      <Button variant="ghost" size="sm" onClick={onReject}>Not what I wanted</Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="ghost" size="sm" onClick={onReject}>Not what I wanted</Button>
+        {report ? (
+          <ReportAi feature={report.feature} asked={report.asked} recommendationId={report.recommendationId}
+            answer={() => [note, ...(searches?.length ? [`Searched for: ${searches.join(", ")}`] : []), ...(products.data ?? []).map((p) => `${p.name} · ${p.unit_label}`)].join("\n")} />
+        ) : null}
+      </div>
     </Card>
   );
 }

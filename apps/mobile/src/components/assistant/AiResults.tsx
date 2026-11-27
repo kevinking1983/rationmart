@@ -1,3 +1,4 @@
+import type { AiReportFeature } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
@@ -5,6 +6,8 @@ import { ProductRow } from "@/components/catalog/ProductRow";
 import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { catalogApi } from "@/lib/api/catalog";
+
+import { ReportAi } from "./ReportAi";
 
 /** The AI chip every AI suggestion carries. */
 export function AiChip() {
@@ -16,8 +19,10 @@ export function AiChip() {
  * (price and stock), in the AI's order. Adding one uses the normal Add button; that counts as
  * using the suggestion. "Not what I wanted" rejects it. Tapping a search word searches it normally (edit).
  */
-export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onReject }: {
+export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onReject, report }: {
   storeId: string;
+  /** Report on this answer (0112): which AI feature answered, what was asked, the suggestion. */
+  report?: { feature: AiReportFeature; asked: string | null; recommendationId: string | null };
   note: string;
   ids: string[];
   searches?: string[];
@@ -54,6 +59,10 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
       {!products.isLoading && !(products.data ?? []).length ? <Typography variant="caption" tone="muted">Nothing like that at this store right now.</Typography> : null}
       {(products.data ?? []).map((p) => <ProductRow key={p.id} product={p} onAdd={onAdded} />)}
       <Button title="Not what I wanted" variant="ghost" size="sm" onPress={onReject} accessibilityHint="Reject the AI's suggestions" />
+      {report ? (
+        <ReportAi feature={report.feature} asked={report.asked} recommendationId={report.recommendationId}
+          answer={() => [note, ...(searches?.length ? [`Searched for: ${searches.join(", ")}`] : []), ...(products.data ?? []).map((p) => `${p.name} · ${p.unit_label}`)].join("\n")} />
+      ) : null}
     </View>
   );
 }

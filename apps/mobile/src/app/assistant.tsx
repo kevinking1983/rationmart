@@ -24,6 +24,7 @@ import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, ScrollView, 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AiChip, AiResults } from "@/components/assistant/AiResults";
+import { ReportAi } from "@/components/assistant/ReportAi";
 import { AssistantCard } from "@/components/assistant/AssistantCard";
 import { LanguagePicker } from "@/components/assistant/LanguagePicker";
 import { MIC_NOTICE, MicNotice } from "@/components/assistant/MicNotice";
@@ -559,12 +560,21 @@ export default function AssistantScreen() {
         ) : null}
 
         {conv.turns.length === 0 ? <Typography tone="muted" style={language.rtl ? styles.rtl : undefined}>{p.greet}</Typography> : null}
-        {conv.turns.slice(-8).map((t, i) => (
-          <View key={i} style={[styles.bubble, t.from === "customer" ? styles.mine : styles.theirs]}>
-            <Typography variant="caption" tone="muted">{t.from === "customer" ? "You" : "RATION"}</Typography>
-            <Typography style={language.rtl ? styles.rtl : undefined} accessibilityLiveRegion={t.from === "ration" ? "polite" : "none"}>{t.text}</Typography>
-          </View>
-        ))}
+        {conv.turns.slice(-8).map((t, i, shownTurns) => {
+          // Every answer can be reported (0112); the latest one carries the AI suggestion behind it.
+          const at = conv.turns.length - shownTurns.length + i;
+          const latest = conv.turns.slice(at + 1).every((x) => x.from === "customer");
+          return (
+            <View key={at} style={[styles.bubble, t.from === "customer" ? styles.mine : styles.theirs]}>
+              <Typography variant="caption" tone="muted">{t.from === "customer" ? "You" : "RATION"}</Typography>
+              <Typography style={language.rtl ? styles.rtl : undefined} accessibilityLiveRegion={t.from === "ration" ? "polite" : "none"}>{t.text}</Typography>
+              {t.from === "ration" ? (
+                <ReportAi feature="voice_order" answer={t.text} asked={Assistant.askedBefore(conv, at)}
+                  recommendationId={latest ? Assistant.latestRecommendationId(conv) : null} />
+              ) : null}
+            </View>
+          );
+        })}
         {thinking ? <ActivityIndicator color={colors.primary} accessibilityLabel="Finding your items" /> : null}
         {notice ? <Typography variant="caption" tone="accent" accessibilityLiveRegion="polite">{notice}</Typography> : null}
         {error ? (
@@ -687,6 +697,7 @@ export default function AssistantScreen() {
               if (photoResult.id && !photoResult.used) void aiApi.decide(photoResult.id, "rejected").catch(() => {});
               setPhotoResult(null);
             }}
+            report={{ feature: "photo_search", asked: "(a photo, not kept)", recommendationId: photoResult.id }}
           />
         ) : null}
       </ScrollView>

@@ -57,6 +57,7 @@ export default function AccountScreen() {
         <Button title="Battery settings (orders with the phone locked)" variant="ghost" fullWidth onPress={openBatterySettings} />
         <Button title="Privacy notice for delivery partners" variant="ghost" fullWidth onPress={() => router.push({ pathname: "/legal", params: { page: "privacy" } })} />
         <Button title="Terms of use" variant="ghost" fullWidth onPress={() => router.push({ pathname: "/legal", params: { page: "terms" } })} />
+        <Button title="Delete my account" variant="ghost" fullWidth onPress={() => router.push("/delete-account")} />
       </View>
       <Typography variant="caption" tone="muted" style={{ marginTop: spacing.lg }}>RATION pays you in person from your tab (My tab): per delivery and per km, plus tips.</Typography>
       <Button

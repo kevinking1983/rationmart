@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
-import { ai, describeError } from "@/lib/api";
+import { ai, aiReports, describeError } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { indiaDay } from "@ration/shared";
 
@@ -223,6 +223,7 @@ export default function AiFeaturesPage() {
   const stats = useQuery({ queryKey: ["ai-stats"], queryFn: () => ai.stats(30), enabled: adminUser });
   const recent = useQuery({ queryKey: ["ai-recent", filter], queryFn: () => ai.recent(filter || undefined, 50), enabled: adminUser });
   const status = useQuery({ queryKey: ["ai-status"], queryFn: ai.status, enabled: adminUser, staleTime: 60_000 });
+  const reportsNew = useQuery({ queryKey: ["ai-reports", "new"], queryFn: () => aiReports.list("new", 300), enabled: adminUser });
   if (!adminUser) return <p className="text-muted">Only admins manage AI features.</p>;
   return (
     <div className="space-y-4">
@@ -233,6 +234,7 @@ export default function AiFeaturesPage() {
           The AI service has its own database role that can only read what it needs and record its suggestions. Every feature starts off. Use Admins only to test it first.
         </p>
         <p className="text-sm"><Link href="/ai/scorecard" className="text-primary hover:underline">AI scorecard</Link>: how each assistant serves people (tasks, accepted, time, rejections with a note).</p>
+        <p className="text-sm"><Link href="/ai/reports" className="text-primary hover:underline">AI reports</Link>: answers customers reported{reportsNew.data ? ` (${reportsNew.data.counts.new} new)` : ""}.</p>
         <SettingChanges setting="ai_features" className="mt-2" />
       </div>
       <ProviderStatus status={status.data} />

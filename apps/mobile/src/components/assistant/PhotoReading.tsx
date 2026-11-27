@@ -13,6 +13,8 @@ import { catalogApi } from "@/lib/api/catalog";
 import { uspApi } from "@/lib/api/usp";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
 
+import { ReportAi } from "./ReportAi";
+
 type Line = PhotoReadingLine & { typed?: boolean };
 type Choice = { productId: string | null; packs: number };
 
@@ -99,6 +101,8 @@ export function PhotoReadingReview({ storeId, uri, recommendationId, reading, on
       <MarkedPhoto uri={uri} width={reading.width} height={reading.height} lines={lines} />
       <Typography variant="caption" tone="muted">Green: matched · yellow: read, no match here · red: couldn&apos;t read, please type it. The photo is not kept.</Typography>
       {reading.ai_unavailable ? <Typography variant="caption" tone="accent">Some lines could not be matched right now. Search for those.</Typography> : null}
+      <ReportAi feature="photo_reading" asked="(a photo of a list, not kept)" recommendationId={recommendationId}
+        answer={() => reading.lines.map((l) => `${l.n}. ${l.text || "(not read)"} → ${l.candidates[0]?.name ?? "no match"}`).join("\n")} />
       {!lines.length ? <Typography tone="muted">No writing was found on this photo. Take it again in good light, or type your list.</Typography> : null}
       {lines.map((l, i) => {
         const sure = confidenceLabel(l.confidence);

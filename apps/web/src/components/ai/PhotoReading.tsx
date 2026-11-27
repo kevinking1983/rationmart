@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AiLabel } from "@/components/ai";
+import { ReportAi } from "@/components/ai/ReportAi";
 import { Button, Card } from "@/components/ui";
 import { aiApi, catalogApi, uspApi } from "@/lib/api";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
@@ -104,6 +105,8 @@ export function PhotoReadingReview({ storeId, src, recommendationId, reading, on
     <Card className="space-y-4">
       <AiLabel>Read by AI on RATION&apos;s computer. Each line is marked on your photo with the item we matched and how sure we are. Check each one; nothing is added until you press Add to cart.</AiLabel>
       {reading.ai_unavailable ? <p className="text-xs text-gold-text">Some lines could not be matched right now. Search for those.</p> : null}
+      <ReportAi feature="photo_reading" asked="(a photo of a list, not kept)" recommendationId={recommendationId}
+        answer={() => reading.lines.map((l) => `${l.n}. ${l.text || "(not read)"} → ${l.candidates[0]?.name ?? "no match"}`).join("\n")} />
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-2">
           <MarkedPhoto src={src} lines={lines} onPick={jump} />

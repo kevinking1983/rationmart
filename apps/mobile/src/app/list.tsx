@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PhotoReadingReview } from "@/components/assistant/PhotoReading";
+import { ReportAi } from "@/components/assistant/ReportAi";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { aiApi, useAiFeature } from "@/lib/api/ai";
@@ -232,6 +233,10 @@ export default function ListToCartScreen() {
             {error ? <Typography tone="danger" accessibilityLiveRegion="polite">{error}</Typography> : null}
             <Button title={`Add ${chosen} item${chosen === 1 ? "" : "s"} to cart`} disabled={!chosen} loading={addToCart.isPending} onPress={() => { setError(null); addToCart.mutate(); }} />
             <Button title="Discard" variant="ghost" onPress={discard} />
+            {result.output.lines.some((l) => l.ai) ? (
+              <ReportAi feature="list_to_cart" asked={photo ? "(a photo of a list, not kept)" : text.trim()} recommendationId={result.id}
+                answer={() => result.output.lines.filter((l) => l.ai).map((l) => `${l.as_written} → ${l.candidates[0]?.name ?? "no match"}`).join("\n")} />
+            ) : null}
             {result.output.ai_unavailable ? <Typography variant="caption" tone="accent">Some lines could not be matched right now. Search for those.</Typography> : null}
             {photo ? <Button title="Not right? Send the photo to the store instead" variant="ghost" onPress={() => sendToStore(result.id)} /> : null}
           </>

@@ -1,6 +1,6 @@
 "use client";
 
-import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, storeIdOf, type BrowseOptions } from "@ration/api";
+import { assistantLanguage, brandsOf, describeAiError, isVisionUnavailable, sortAndFilter, storeIdOf, type AiReportFeature, type BrowseOptions } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -20,7 +20,7 @@ import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
 import { useRecentSearches } from "@/stores/recentSearches";
 
 /** An AI search or product-photo answer, shown above the normal results. */
-type AiAnswer = { id: string | null; note: string; ids: string[]; searches?: string[]; used: boolean; query: string };
+type AiAnswer = { id: string | null; note: string; ids: string[]; searches?: string[]; used: boolean; query: string; feature: AiReportFeature };
 /** A request in words ("breakfast things under 100") rather than an item name. */
 const looksLikeRequest = (q: string) => q.split(/\s+/).length >= 3 || /\d/.test(q);
 
@@ -62,7 +62,7 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
   const ask = () =>
     run(async () => {
       const r = await aiApi.smartSearch(storeId, q, lang);
-      return { id: r.recommendation_id, note: r.output.note, ids: r.output.product_ids, searches: r.output.searches, used: false, query: q };
+      return { id: r.recommendation_id, note: r.output.note, ids: r.output.product_ids, searches: r.output.searches, used: false, query: q, feature: "smart_search" };
     });
   const photo = async (file: File | undefined) => {
     if (!file) return;
@@ -74,13 +74,13 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
             const r = await aiApi.lensSearch(storeId, image);
             const read = r.output.read_text.length ? ` Read on the pack: ${r.output.read_text.join(" ")}.` : "";
             const note = r.output.not_indexed ? "Lens is still learning the catalogue's photos. Try again later, or type a search." : `The closest-looking products here, the best match first.${read}`;
-            return { id: r.recommendation_id, note, ids: r.output.product_ids, used: false, query: q };
+            return { id: r.recommendation_id, note, ids: r.output.product_ids, used: false, query: q, feature: "lens_search" };
           } catch (e) {
             if (!(photoOn && isVisionUnavailable(e))) throw e;
           }
         }
         const r = await aiApi.photoSearch(storeId, image, lang);
-        return { id: r.recommendation_id, note: r.output.what, ids: r.output.product_ids, used: false, query: q };
+        return { id: r.recommendation_id, note: r.output.what, ids: r.output.product_ids, used: false, query: q, feature: "photo_search" };
       });
     } catch (e) {
       setError(describeAiError(e));
@@ -154,7 +154,8 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
       {shown ? (
         <AiResults storeId={storeId} note={shown.note} ids={shown.ids} searches={shown.searches}
           onSearch={(t) => { drop(null); router.push(`/search?q=${encodeURIComponent(t)}`); }}
-          onAdded={used} onReject={() => drop("rejected")} />
+          onAdded={used} onReject={() => drop("rejected")}
+          report={{ feature: shown.feature, asked: shown.feature === "smart_search" ? shown.query : "(a photo, not kept)", recommendationId: shown.id }} />
       ) : null}
     </div>
   );

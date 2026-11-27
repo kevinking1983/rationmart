@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 
@@ -15,6 +16,7 @@ import { NAME_LANG_LABEL, useNameLang, type NameLang } from "@/stores/language";
 import { formatInr } from "@ration/shared";
 import { assistantLanguage, LANGUAGE_CHOICE_SHOWN, LOCAL_ITEM_NAMES_SHOWN } from "@ration/api";
 
+import { accountApi } from "@/lib/api/account";
 import { useAiFeature } from "@/lib/api/ai";
 import { useMyDues } from "@/lib/api/door";
 import { registerForPush, usePushAllowed } from "@/lib/push";
@@ -78,6 +80,14 @@ export default function AccountScreen() {
   }, [pushAllowed, userId]);
   const signOut = useAuth((s) => s.signOut);
   const code = profile?.referral_code ?? "";
+  // A deletion asked for (here, on the website or by support) waits the grace days: "Keep my account" stops it (0112).
+  const qc = useQueryClient();
+  const deletion = useQuery({ queryKey: ["account-deletion", userId], queryFn: accountApi.mine, enabled: signedIn && !!userId });
+  const keepAccount = () =>
+    void accountApi.cancel().then(
+      () => void qc.invalidateQueries({ queryKey: ["account-deletion", userId] }),
+      () => Alert.alert("Could not keep it", "Check your internet connection and try again."),
+    );
 
   const share = async () => {
     if (!code) return;
@@ -145,6 +155,16 @@ export default function AccountScreen() {
           <Ionicons name="create-outline" size={20} color={colors.textMuted} />
         </Pressable>
 
+        {deletion.data?.waiting ? (
+          <View style={styles.deleting}>
+            <Typography variant="label" weight="semibold">{deletion.data.erase_after ? `Your account will be deleted on ${new Date(deletion.data.erase_after).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}.` : "You asked us to delete your account."}</Typography>
+            <Typography variant="caption" tone="muted">Changed your mind? Keep it and nothing is deleted.</Typography>
+            <Pressable onPress={keepAccount} style={styles.keep} accessibilityRole="button" accessibilityLabel="Keep my account">
+              <Typography variant="label" weight="bold" tone="onPrimary">Keep my account</Typography>
+            </Pressable>
+          </View>
+        ) : null}
+
         <View style={styles.wallet}>
           <View style={{ flex: 1 }}>
             <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>RATION WALLET</Typography>
@@ -197,6 +217,9 @@ export default function AccountScreen() {
             danger
             onPress={() => Alert.alert("Log out?", "Your cart and delivery location are cleared from this phone. You will need an OTP to log back in.", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() }])}
           />
+          {deletion.data?.can_delete && !deletion.data.waiting ? (
+            <Row icon="trash-outline" title="Delete my account" subtitle="Your orders and bills are kept as the law requires" danger onPress={() => router.push("/account/delete")} />
+          ) : null}
         </View>
         <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>RATION v{APP_VERSION ?? ""}</Typography>
       </ScrollView>
@@ -215,4 +238,6 @@ const styles = StyleSheet.create({
   referral: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.accentTint, borderRadius: radius.lg, padding: spacing.md },
   group: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md },
   row: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
+  deleting: { gap: spacing.xs, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.dangerTint },
+  keep: { alignSelf: "flex-start", marginTop: spacing.xs, backgroundColor: colors.primary, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 40, justifyContent: "center" },
 });

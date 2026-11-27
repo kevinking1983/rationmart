@@ -66,3 +66,5 @@ export * from "./riderApp";
 export * from "./controls";
 /** "Get the app" on the website (0095): the setting, what visitors read, downloads counted, the visitor's device. */
 export * from "./appDownload";
+/** Deleting an account and reporting an AI answer (0112, what the app reviewers need). */
+export * from "./account";

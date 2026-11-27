@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { AiLabel, useAiFeature } from "@/components/ai";
+import { ReportAi } from "@/components/ai/ReportAi";
 import { PhotoReadingReview } from "@/components/ai/PhotoReading";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { Button, Card } from "@/components/ui";
@@ -157,6 +158,10 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
             ? <AiLabel>Lines marked AI were read by AI; the rest were matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</AiLabel>
             : <p className="text-xs text-muted">Matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</p>}
           {result.output.ai_unavailable ? <p className="text-xs text-gold-text">Some lines could not be matched right now. Search for those.</p> : null}
+          {result.output.lines.some((l) => l.ai) ? (
+            <ReportAi feature="list_to_cart" asked={file ? "(a photo of a list, not kept)" : text.trim()} recommendationId={result.id}
+              answer={() => result.output.lines.filter((l) => l.ai).map((l) => `${l.as_written} → ${l.candidates[0]?.name ?? "no match"}`).join("\n")} />
+          ) : null}
           <ul className="divide-y divide-border">
             {result.output.lines.map((l, i) => (
               <li key={i} className="space-y-2 py-3">
