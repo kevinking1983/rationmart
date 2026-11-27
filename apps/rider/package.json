@@ -61,6 +61,17 @@
       "reactNativeDirectoryCheck": {
         "listUnknownPackages": false
       }
+    },
+    "install": {
+      "exclude": [
+        "expo",
+        "expo-image",
+        "expo-location",
+        "expo-notifications",
+        "expo-router",
+        "expo-splash-screen",
+        "expo-updates"
+      ]
     }
   }
 }
