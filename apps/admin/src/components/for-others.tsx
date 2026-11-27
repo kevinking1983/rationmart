@@ -28,7 +28,7 @@ export function ForOthersSettingsCard() {
         order (or ask someone for their location) through WhatsApp or any app; the receiver opens the link in the RationMart app. Riders see
         &ldquo;For someone else&rdquo; with the receiver&rsquo;s and the orderer&rsquo;s numbers only until the order is delivered.
       </p>
-      {q.isLoading ? <Spinner /> : q.data ? <ForOthersForm key={q.data.updated_at} v={q.data} /> : <p className="text-sm text-danger">{describeForOthersError(q.error)}</p>}
+      {q.isLoading ? <Spinner /> : q.data ? <ForOthersForm key={q.data.updated_at} v={q.data} /> : <p className="text-sm text-danger-ink">{describeForOthersError(q.error)}</p>}
     </Card>
   );
 }
@@ -55,7 +55,7 @@ function ForOthersForm({ v }: { v: ForOthersSettings }) {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button loading={save.isPending} disabled={!changed || !ok} onClick={() => save.mutate()}>Save</Button>
-        {save.error ? <span className="text-sm text-danger">{describeForOthersError(save.error)}</span> : null}
+        {save.error ? <span className="text-sm text-danger-ink">{describeForOthersError(save.error)}</span> : null}
         {v.updated_by_name ? <span className="text-xs text-muted">Last changed by {v.updated_by_name}, {fmtDate(v.updated_at)}</span> : null}
       </div>
       <SettingChanges setting="for_others" className="" />

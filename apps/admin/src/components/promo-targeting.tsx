@@ -56,7 +56,7 @@ export function PromoTargeting({ value, onChange, newLabel }: { value: PromoReac
   // The PIN codes as typed (a trailing comma stays while typing the next one).
   const [pins, setPins] = useState(value.pincodes.join(", "));
   return (
-    <div className="space-y-3 rounded-lg border border-border p-3 md:col-span-3">
+    <div className="space-y-3 rounded-lg border border-line p-3 md:col-span-3">
       <p className="text-xs text-muted">It switches on and off by itself on these dates (blank: from now, no end). Leave the rest empty to reach everyone; each choice narrows it.</p>
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Starts" type="datetime-local" value={toLocal(value.starts_at)} onChange={(e) => set({ starts_at: fromLocal(e.target.value) })} />

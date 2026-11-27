@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 
 import { AiSuggestion, useAiFeature } from "@/components/ai";
-import { Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
+import { AiBadge, Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
 import { ai, describePriceError, prices } from "@/lib/api";
 import { downloadCsv, parseCsv } from "@/lib/csv";
 import { indiaDay } from "@ration/shared";
@@ -72,20 +72,20 @@ function SuggestionRow({ g, onDone }: { g: PriceSuggestionGroup; onDone: (text: 
   const followingNote = (t: PriceTarget) => (t.section ? ` · ${t.following_stores ?? 0} stores follow it and take this price with it; customised stores get it to review`
     : t.follows_list ? " · follows the default list: its own price makes it customised" : "");
   return (
-    <li className="space-y-1 rounded-lg border border-border bg-surface p-2">
+    <li className="space-y-1 rounded-lg border border-line bg-card p-2">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="rounded bg-accent px-1.5 py-0.5 text-xs font-bold text-ink" title="AI suggestion">AI</span>
+        <AiBadge />
         <span className="font-medium">{g.unit_label}</span>
         <span className="text-muted">{rs(g.price_now)} →</span>
         <span className="font-semibold">{rs(g.suggested_price)}</span>
-        <span className={Number(g.change_pct) < 0 ? "text-success" : "text-danger"}>{g.change_pct === null ? "" : `${g.change_pct > 0 ? "+" : ""}${g.change_pct}%`}</span>
+        <span className={Number(g.change_pct) < 0 ? "text-mint-ink" : "text-danger-ink"}>{g.change_pct === null ? "" : `${g.change_pct > 0 ? "+" : ""}${g.change_pct}%`}</span>
         <span className="text-xs text-muted">MRP {rs(g.mrp)} · {g.area_name ?? g.price_area}</span>
-        {g.surge ? <span className="text-xs text-gold-text">surge</span> : null}
-        {g.clearing ? <span className="text-xs text-gold-text">clearing stock near expiry</span> : null}
+        {g.surge ? <span className="text-xs text-gold-ink">surge</span> : null}
+        {g.clearing ? <span className="text-xs text-gold-ink">clearing stock near expiry</span> : null}
       </div>
       <p className="text-xs">
         <span className="font-semibold">{FEATURE_LABEL[g.feature] ?? g.feature}:</span>{" "}
-        {g.source_url ? <a href={g.source_url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{g.source}</a> : g.source}, {dateLabel(g.source_date)}
+        {g.source_url ? <a href={g.source_url} target="_blank" rel="noreferrer" className="text-primary-ink hover:underline">{g.source}</a> : g.source}, {dateLabel(g.source_date)}
         {g.market_price !== null && g.market_price !== g.suggested_price ? ` · the source said ${rs(g.market_price)}` : ""}
       </p>
       {reasons.length ? <ul className="list-disc pl-5 text-xs">{reasons.map((r, i) => <li key={i}>{r.text}</li>)}</ul> : null}
@@ -95,22 +95,22 @@ function SuggestionRow({ g, onDone }: { g: PriceSuggestionGroup; onDone: (text: 
           {expected.margin_a_week_now !== null && expected.margin_a_week_now !== undefined ? `; margin ${rs(expected.margin_a_week_now)} to ${rs(expected.margin_a_week_after)} a week` : ""}.
         </p>
       ) : null}
-      {g.guard_notes.length ? <p className="text-xs text-gold-text">Your limits: {g.guard_notes.join("; ")}.</p> : null}
+      {g.guard_notes.length ? <p className="text-xs text-gold-ink">Your limits: {g.guard_notes.join("; ")}.</p> : null}
       <ul className="text-xs">
         {g.targets.map((t) => (
           <li key={t.id}>{t.code} · {t.name}{followingNote(t)}{t.wait_until ? ` · can change from ${new Date(t.wait_until).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}` : ""}</li>
         ))}
       </ul>
-      {error ? <p className="text-xs text-danger">{error}</p> : null}
+      {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
       {rejecting ? (
         <div className="flex flex-wrap items-center gap-2">
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why not? (optional)" className="h-8 flex-1 rounded border border-border px-2 text-sm" />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why not? (optional)" className="h-8 flex-1 rounded border border-line px-2 text-sm" />
           <Button size="sm" variant="danger" loading={run.isPending} onClick={() => run.mutate("reject")}>Reject{many ? " for all" : ""}</Button>
           <Button size="sm" variant="ghost" onClick={() => setRejecting(false)}>Back</Button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          {editing ? <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" aria-label={`Your price for ${g.name} ${g.unit_label}`} className="h-8 w-24 rounded border border-border px-2 text-sm" /> : null}
+          {editing ? <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" aria-label={`Your price for ${g.name} ${g.unit_label}`} className="h-8 w-24 rounded border border-line px-2 text-sm" /> : null}
           <Button size="sm" loading={run.isPending} onClick={() => { setError(null); run.mutate("accept"); }}>
             {editing ? `Accept as edited${many ? " for all" : ""}` : many ? "Accept for all" : "Accept"}
           </Button>
@@ -144,7 +144,7 @@ export function PriceSuggestionList({ storeId, recommendationId, empty = "No pri
     return [...out.values()];
   }, [list.data]);
   if (list.isLoading) return <Spinner />;
-  if (list.error) return <p className="text-sm text-danger">{describePriceError(list.error)}</p>;
+  if (list.error) return <p className="text-sm text-danger-ink">{describePriceError(list.error)}</p>;
   const done = (text: string, tone: "success" | "danger") => {
     setMessage({ text, tone });
     void qc.invalidateQueries({ queryKey: PRICES_KEY });
@@ -152,7 +152,7 @@ export function PriceSuggestionList({ storeId, recommendationId, empty = "No pri
   };
   return (
     <div className="space-y-3">
-      {message ? <p className={`text-sm ${message.tone === "success" ? "text-success" : "text-danger"}`}>{message.text}</p> : null}
+      {message ? <p className={`text-sm ${message.tone === "success" ? "text-mint-ink" : "text-danger-ink"}`}>{message.text}</p> : null}
       {!products.length ? <p className="text-sm text-muted">{empty}</p> : null}
       {products.map((p) => (
         <div key={p.title + p.rows[0].key} className="space-y-1">
@@ -204,15 +204,15 @@ export function InlineSuggestion({ s, storeId, onDone }: { s: PriceSuggestionHer
   if (done) return <p className="mt-1 text-xs text-muted">{done}</p>;
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1 text-xs" aria-label="AI price suggestion">
-      <span className="rounded bg-accent px-1 font-bold text-ink">AI</span>
+      <AiBadge />
       <span title={[...s.reasons.map((r) => r.text), ...s.guard_notes].join(" ")}>
         {rs(s.suggested_price)}{s.for_this_store ? "" : ` (${s.price_area})`} · {s.source}, {dateLabel(s.source_date)}
       </span>
-      {editing ? <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" className="h-7 w-20 rounded border border-border px-1" aria-label="Your price" /> : null}
-      <button type="button" className="font-semibold text-primary underline" disabled={run.isPending} onClick={() => { setError(null); run.mutate("accept"); }}>{editing ? "Accept as edited" : "Accept"}</button>
-      <button type="button" className="text-primary underline" onClick={() => { setEditing(!editing); setPrice(rupees(s.suggested_price)); }}>{editing ? "Cancel" : "Edit"}</button>
+      {editing ? <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" className="h-7 w-20 rounded border border-line px-1" aria-label="Your price" /> : null}
+      <button type="button" className="font-semibold text-primary-ink underline" disabled={run.isPending} onClick={() => { setError(null); run.mutate("accept"); }}>{editing ? "Accept as edited" : "Accept"}</button>
+      <button type="button" className="text-primary-ink underline" onClick={() => { setEditing(!editing); setPrice(rupees(s.suggested_price)); }}>{editing ? "Cancel" : "Edit"}</button>
       {s.for_this_store ? <button type="button" className="text-muted underline" disabled={run.isPending} onClick={() => run.mutate("reject")}>Reject</button> : null}
-      {error ? <span className="text-danger">{error}</span> : null}
+      {error ? <span className="text-danger-ink">{error}</span> : null}
     </div>
   );
 }
@@ -292,7 +292,7 @@ export function PriceReviewFile() {
         {on ? "" : " Import needs AI features > Price review from the web switched on."}
       </p>
       {message ? (
-        <div className={`rounded-card border p-2 text-sm ${message.tone === "success" ? "border-success bg-success-tint" : "border-danger bg-danger-tint"}`}>
+        <div className={`rounded-card border p-2 text-sm ${message.tone === "success" ? "border-mint-ink bg-mint" : "border-danger bg-danger-tint"}`}>
           <p>{message.text}</p>
           {message.errors?.length ? <ul className="mt-1 max-h-32 list-disc overflow-y-auto pl-5 text-xs">{message.errors.slice(0, 50).map((e) => <li key={e}>{e}</li>)}</ul> : null}
         </div>
@@ -316,12 +316,12 @@ function MarketPrices({ storeId }: { storeId: string }) {
     <div className="space-y-2">
       <Button size="sm" variant="secondary" disabled={!on} loading={fetchIt.isPending} onClick={() => fetchIt.mutate()}>Market prices</Button>
       {!on ? <span className="ml-2 text-xs text-muted">Switch on AI features &gt; Government market prices to fetch today&apos;s rates.</span> : null}
-      {fetchIt.error ? <p className="text-sm text-danger">{describeAiError(fetchIt.error)}</p> : null}
+      {fetchIt.error ? <p className="text-sm text-danger-ink">{describeAiError(fetchIt.error)}</p> : null}
       {result ? (
         <AiSuggestion title={`Government rates for ${result.area_name}`}>
           <ul className="text-xs">
             {result.sources.map((s) => (
-              <li key={s.name}><a href={s.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{s.name}</a>: {s.ok ? `${s.quotes} rates${s.date ? ` for ${dateLabel(s.date)}` : ""}` : s.error ?? "not reached"}</li>
+              <li key={s.name}><a href={s.url} target="_blank" rel="noreferrer" className="text-primary-ink hover:underline">{s.name}</a>: {s.ok ? `${s.quotes} rates${s.date ? ` for ${dateLabel(s.date)}` : ""}` : s.error ?? "not reached"}</li>
             ))}
           </ul>
           {result.matched.length ? (
@@ -360,7 +360,7 @@ function StoreArea({ storeId }: { storeId: string }) {
         {a.set_by_admin ? `Chosen by ${a.set_by ?? "an admin"}; the map location says ${a.from_map}.` : "From the store's map location."} Suggestions use this area&apos;s rates.
       </span>
       {a.set_by_admin ? <Button size="sm" variant="ghost" onClick={() => set.mutate(null)}>Use the map location</Button> : null}
-      {set.error ? <span className="text-xs text-danger">{describePriceError(set.error)}</span> : null}
+      {set.error ? <span className="text-xs text-danger-ink">{describePriceError(set.error)}</span> : null}
     </div>
   );
 }
@@ -376,7 +376,7 @@ export function PricePanel({ store }: { store: { id: string; name: string; code:
         <MarketPrices storeId={store.id} />
         <div className="flex gap-1 text-sm">
           {(["store", "all"] as const).map((s) => (
-            <button key={s} type="button" onClick={() => setScope(s)} className={`rounded-full border px-3 py-1 ${scope === s ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}>
+            <button key={s} type="button" onClick={() => setScope(s)} className={`rounded-full border px-3 py-1 ${scope === s ? "border-primary-ink bg-primary text-on-primary" : "border-line bg-card"}`}>
               {s === "store" ? `${store.code} only` : "All stores and the default lists"}
             </button>
           ))}
@@ -460,7 +460,7 @@ export function PricingSettingsCard() {
           </div>
           <Button size="sm" variant="secondary" loading={addArea.isPending} onClick={() => addArea.mutate()}>Add or change a price area</Button>
         </div>
-        {error ? <p className="text-sm text-danger">{error}</p> : saved ? <p className="text-sm text-success">{saved}</p> : null}
+        {error ? <p className="text-sm text-danger-ink">{error}</p> : saved ? <p className="text-sm text-mint-ink">{saved}</p> : null}
       </div>
       <SettingChanges setting="pricing" />
       <SettingChanges setting="staffing" />

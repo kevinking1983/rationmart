@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Card, Select, Spinner, Table } from "@/components/ui";
 import { aiScorecard, scorecardText as t } from "@/lib/ai-scorecard";
 import { describeError } from "@/lib/api";
@@ -21,22 +22,20 @@ export default function AiScorecardPage() {
   const total = rows?.reduce((n, r) => n + r.suggestions, 0) ?? 0;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">AI scorecard</h1>
-          <p className="max-w-3xl text-sm text-muted">
+      <PageHead crumbs={["Admin"]} title="AI scorecard" sub={<>
+          <p>
             How each AI assistant serves the people who use it: how many suggestions it made, how many people decided, how many they used as they were,
             and how long the AI and the person took. The AI only suggests; these numbers show how useful its suggestions are. Settings for each one are
-            on <Link href="/ai" className="text-primary hover:underline">AI features</Link>.
+            on <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link>.
           </p>
-        </div>
-        <div className="ml-auto w-40">
+      </>} actions={<>
+        <div className="w-40">
           <Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}>
             {PERIODS.map((d) => <option key={d} value={d}>Last {d} days</option>)}
           </Select>
         </div>
-      </div>
-      {card.error ? <p className="text-sm text-danger">{describeError(card.error)}</p> : null}
+      </>} />
+      {card.error ? <p className="text-sm text-danger-ink">{describeError(card.error)}</p> : null}
       {card.isLoading ? <Spinner /> : !rows?.length ? (
         <Card><p className="text-sm text-muted">No AI suggestions in the last {days} days. Assistants start counting once they are on (AI features).</p></Card>
       ) : (
@@ -52,7 +51,7 @@ export default function AiScorecardPage() {
                 <td className="px-3 py-2">{t.pct(r.accepted_unchanged)}</td>
                 <td className="px-3 py-2">{t.seconds(r.ai_ms_median)}</td>
                 <td className="px-3 py-2">{t.minutes(r.decide_min_median)}</td>
-                <td className={`px-3 py-2 ${r.complaints_per_100 >= 5 ? "font-semibold text-danger" : ""}`}>{r.complaints_per_100.toFixed(1)}</td>
+                <td className={`px-3 py-2 ${r.complaints_per_100 >= 5 ? "font-semibold text-danger-ink" : ""}`}>{r.complaints_per_100.toFixed(1)}</td>
               </tr>
             ))}
           </Table>

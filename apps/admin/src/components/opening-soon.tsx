@@ -42,7 +42,7 @@ export function OpeningSoonCard() {
         location or checking out says &ldquo;We&rsquo;re opening soon in the city. Join the list and we&rsquo;ll tell you&rdquo;, with the area
         waitlist. The policy pages say &ldquo;launching soon&rdquo; with the planned areas. Switch it off on the day the first store opens.
       </p>
-      {q.isLoading ? <Spinner /> : q.data ? <OpeningSoonForm key={q.data.updated_at} v={q.data} /> : <p className="text-sm text-danger">{describeOpeningSoonError(q.error)}</p>}
+      {q.isLoading ? <Spinner /> : q.data ? <OpeningSoonForm key={q.data.updated_at} v={q.data} /> : <p className="text-sm text-danger-ink">{describeOpeningSoonError(q.error)}</p>}
     </Card>
   );
 }
@@ -61,11 +61,11 @@ function OpeningSoonForm({ v }: { v: OpeningSoonSettings }) {
       <Field label="City" value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} error={city.trim() ? null : "Name the city."} />
       <label className="block text-sm">
         <span className="mb-1 block font-medium">Planned areas (one per line), for the policy pages</span>
-        <textarea className="min-h-24 w-full rounded-lg border border-border bg-surface p-2 text-sm" value={areas} onChange={(e) => setAreas(e.target.value)} placeholder={"Kondapur\nGachibowli\nMadhapur"} />
+        <textarea className="min-h-24 w-full rounded-lg border border-line bg-card p-2 text-sm" value={areas} onChange={(e) => setAreas(e.target.value)} placeholder={"Kondapur\nGachibowli\nMadhapur"} />
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <Button loading={save.isPending} disabled={!changed || !city.trim()} onClick={() => save.mutate()}>Save</Button>
-        {save.error ? <span className="text-sm text-danger">{describeOpeningSoonError(save.error)}</span> : null}
+        {save.error ? <span className="text-sm text-danger-ink">{describeOpeningSoonError(save.error)}</span> : null}
         <span className="text-xs text-muted">
           {v.is_on ? `On now: ${v.stores_hidden} store${v.stores_hidden === 1 ? "" : "s"} hidden from customers` : "Off now: stores serve their areas as usual"}
           {v.updated_by_name ? ` · last changed by ${v.updated_by_name}, ${fmtDate(v.updated_at)}` : ""}
@@ -95,11 +95,11 @@ export function ReviewerLoginsCard() {
         store&rsquo;s delivery partner and finds a test order waiting (delivery code 1234). To log in: type the number, tap &ldquo;I already have a
         code&rdquo;, type the code.
       </p>
-      {q.isLoading ? <Spinner /> : !r ? <p className="text-sm text-danger">{describeOpeningSoonError(q.error)}</p> : (
+      {q.isLoading ? <Spinner /> : !r ? <p className="text-sm text-danger-ink">{describeOpeningSoonError(q.error)}</p> : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <Checkbox label="Reviewer logins on" checked={r.is_on} disabled={toggle.isPending} onChange={(e) => toggle.mutate(e.target.checked)} />
-            {toggle.error ? <span className="text-sm text-danger">{describeOpeningSoonError(toggle.error)}</span> : null}
+            {toggle.error ? <span className="text-sm text-danger-ink">{describeOpeningSoonError(toggle.error)}</span> : null}
             <span className="text-xs text-muted">{r.is_on ? "On: the numbers below log in with their codes" : "Off: no reviewer login works"}</span>
           </div>
           <DemoStores stores={r.demo_stores} />
@@ -131,11 +131,11 @@ function DemoStores({ stores }: { stores: { id: string; name: string; code: stri
   const [units, setUnits] = useState("50");
   const stock = useMutation({ mutationFn: (id: string) => api.demoStock(id, Number(units)), onSuccess: () => void qc.invalidateQueries({ queryKey: reviewersKey }) });
   if (!stores.length) {
-    return <p className="text-sm text-warning">No store is marked Demo for reviewers yet. In <Link href="/stores" className="font-semibold underline">Stores</Link>, add a dark store at the office (open all day: the same time for opening and closing) and tick Demo for reviewers.</p>;
+    return <p className="text-sm text-gold-ink">No store is marked Demo for reviewers yet. In <Link href="/stores" className="font-semibold underline">Stores</Link>, add a dark store at the office (open all day: the same time for opening and closing) and tick Demo for reviewers.</p>;
   }
   const unitsOk = /^\d{1,3}$/.test(units) && Number(units) >= 1 && Number(units) <= 500;
   return (
-    <div className="space-y-2 rounded-lg border border-border p-3">
+    <div className="space-y-2 rounded-lg border border-line p-3">
       {stores.map((s) => (
         <div key={s.id} className="flex flex-wrap items-center gap-3 text-sm">
           <span><b>{s.name}</b> ({s.code}, {s.kind === "dark_store" ? "10-minute" : "2-day"}): {s.in_stock} of {s.items} listed items in stock</span>
@@ -146,8 +146,8 @@ function DemoStores({ stores }: { stores: { id: string; name: string; code: stri
         <Field label="Demo units per item" value={units} onChange={(e) => setUnits(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className="w-40" />
         <p className="text-xs text-muted">Each listed item gets at least this many units, recorded as stock adjustments named DEMO under you (not real goods).</p>
       </div>
-      {stock.error ? <p className="text-sm text-danger">{describeOpeningSoonError(stock.error)}</p> : null}
-      {stock.data !== undefined ? <p className="text-sm text-success">{stock.data} item{stock.data === 1 ? "" : "s"} stocked.</p> : null}
+      {stock.error ? <p className="text-sm text-danger-ink">{describeOpeningSoonError(stock.error)}</p> : null}
+      {stock.data !== undefined ? <p className="text-sm text-mint-ink">{stock.data} item{stock.data === 1 ? "" : "s"} stocked.</p> : null}
     </div>
   );
 }
@@ -163,7 +163,7 @@ function ReviewerRow({ l }: { l: ReviewerLogin }) {
   const error = save.error ?? remove.error;
   return (
     <tr>
-      <td className="px-3 py-2"><span className="font-medium">{phone10(l.phone)}</span>{l.enabled ? null : <span className="block text-xs text-danger">Switched off</span>}{l.locked_until ? <span className="block text-xs text-danger">Locked until {fmtDate(l.locked_until)}</span> : null}</td>
+      <td className="px-3 py-2"><span className="font-medium">{phone10(l.phone)}</span>{l.enabled ? null : <span className="block text-xs text-danger-ink">Switched off</span>}{l.locked_until ? <span className="block text-xs text-danger-ink">Locked until {fmtDate(l.locked_until)}</span> : null}</td>
       <td className="px-3 py-2">{REVIEWER_APP_LABEL[l.app]}</td>
       <td className="px-3 py-2">
         <Field value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder="Who it is for" />
@@ -177,7 +177,7 @@ function ReviewerRow({ l }: { l: ReviewerLogin }) {
           <Button size="sm" variant="secondary" loading={save.isPending} onClick={() => save.mutate(!l.enabled)}>{l.enabled ? "Switch off" : "Switch on"}</Button>
           <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => { if (window.confirm(`Remove the reviewer login ${phone10(l.phone)}? Its account stays, without the demo store.`)) remove.mutate(); }}>Remove</Button>
         </div>
-        {error ? <span className="mt-1 block text-xs text-danger">{describeOpeningSoonError(error)}</span> : null}
+        {error ? <span className="mt-1 block text-xs text-danger-ink">{describeOpeningSoonError(error)}</span> : null}
       </td>
     </tr>
   );
@@ -206,7 +206,7 @@ function AddReviewer() {
       <Field label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder="Google Play reviewer" />
       <div className="md:col-span-4 flex flex-wrap items-center gap-3">
         <Button type="submit" loading={add.isPending} disabled={!phoneOk || !codeOk}>Add reviewer login</Button>
-        {add.error ? <span className="text-sm text-danger">{describeOpeningSoonError(add.error)}</span> : null}
+        {add.error ? <span className="text-sm text-danger-ink">{describeOpeningSoonError(add.error)}</span> : null}
         <span className="text-xs text-muted">Write the code down now: it is kept only in a form nobody can read back. You can set a new one any time.</span>
       </div>
     </form>

@@ -7,6 +7,7 @@ import { PRODUCT_REQUEST_STATUS_LABEL, errorMessage, type ComboName, type HomeRo
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { EmptyState, PageHead } from "@/components/page-head";
 import { ProductPicker } from "@/components/product-picker";
 import { Badge, Button, Card, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeError, discover } from "@/lib/api";
@@ -87,7 +88,7 @@ export function HomeRowsSettingsCard() {
     onError: fail,
   });
 
-  if (!s.data) return <Card title="Home rows">{s.error ? <p className="text-sm text-danger">{describe(s.error)}</p> : <Spinner />}</Card>;
+  if (!s.data) return <Card title="Home rows">{s.error ? <p className="text-sm text-danger-ink">{describe(s.error)}</p> : <Spinner />}</Card>;
   const d = s.data;
   const v: Record<string, string> = f ?? Object.fromEntries(NUMBERS.map((n) => [n.key, String(d[n.key])]));
   return (
@@ -114,7 +115,7 @@ export function HomeRowsSettingsCard() {
             Last built {d.refreshed_at ? fmtDate(d.refreshed_at) : "never"} · {d.counts.pairs} bought-together pairs, {d.counts.combos} combos, {d.counts.trending} trending
           </span>
         </div>
-        {message ? <p className={`text-sm ${message.ok ? "text-success" : "text-danger"}`}>{message.text}</p> : null}
+        {message ? <p className={`text-sm ${message.ok ? "text-mint-ink" : "text-danger-ink"}`}>{message.text}</p> : null}
         <ComboNames names={d.combo_names} onSaved={(n) => qc.setQueryData(SETTINGS_KEY, n)} />
       </div>
       <SettingChanges setting="home_rows" />
@@ -138,23 +139,23 @@ function ComboNames({ names, onSaved }: { names: ComboName[]; onSaved: (d: HomeR
   });
   const remove = useMutation({ mutationFn: discover.admin.removeComboName, onSuccess: (d) => { setError(null); onSaved(d); }, onError: (e) => setError(describe(e)) });
   return (
-    <div className="space-y-2 border-t border-divider pt-4">
+    <div className="space-y-2 border-t border-line-soft pt-4">
       <p className="text-sm font-semibold">Combo names</p>
       <p className="text-xs text-muted">A combo takes the first name (lowest order) whose categories hold every one of its items, counting the categories under them; otherwise it is called &ldquo;Often bought together&rdquo;. Categories by their short name, as on the Categories page (for example dairy-bread-eggs).</p>
-      <ul className="divide-y divide-divider text-sm">
+      <ul className="divide-y divide-line-soft text-sm">
         {names.map((n) => (
           <li key={n.id} className="flex flex-wrap items-center gap-3 py-2">
             <span className="w-8 text-xs text-muted">{n.sort_order}</span>
             <span className="font-medium">{n.name}</span>
             {n.active ? null : <Badge value="cancelled" label="Off" />}
             <span className="min-w-0 flex-1 truncate text-xs text-muted">{n.category_slugs.join(", ")}</span>
-            <button className="text-xs text-primary" onClick={() => setEdit({ id: n.id, name: n.name, slugs: n.category_slugs.join(", "), sort: String(n.sort_order), active: n.active })}>Change</button>
-            <button className="text-xs text-danger" onClick={() => confirm(`Remove the combo name "${n.name}"?`) && remove.mutate(n.id)}>Remove</button>
+            <button className="text-xs text-primary-ink" onClick={() => setEdit({ id: n.id, name: n.name, slugs: n.category_slugs.join(", "), sort: String(n.sort_order), active: n.active })}>Change</button>
+            <button className="text-xs text-danger-ink" onClick={() => confirm(`Remove the combo name "${n.name}"?`) && remove.mutate(n.id)}>Remove</button>
           </li>
         ))}
       </ul>
       {edit ? (
-        <div className="grid gap-3 rounded-lg border border-border p-3 md:grid-cols-[1fr_2fr_80px]">
+        <div className="grid gap-3 rounded-lg border border-line p-3 md:grid-cols-[1fr_2fr_80px]">
           <Field label="Name" value={edit.name} maxLength={40} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
           <Field label="Categories (comma between)" value={edit.slugs} onChange={(e) => setEdit({ ...edit, slugs: e.target.value })} />
           <Field label="Order" value={edit.sort} inputMode="numeric" onChange={(e) => setEdit({ ...edit, sort: e.target.value })} />
@@ -167,7 +168,7 @@ function ComboNames({ names, onSaved }: { names: ComboName[]; onSaved: (d: HomeR
       ) : (
         <Button size="sm" variant="secondary" onClick={() => setEdit(blank)}>Add a combo name</Button>
       )}
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
     </div>
   );
 }
@@ -195,10 +196,7 @@ export function ProductRequestsView() {
   const d = view.data;
   return (
     <div className="max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Product requests</h1>
-        <p className="text-sm text-muted">What customers asked us to stock (Account &gt; Request a product, app and website). The same words are one group. When you add the product to the catalogue, mark the group added with it: each customer who asked gets one notification, &ldquo;It&apos;s in&rdquo;.</p>
-      </div>
+      <PageHead crumbs={["Catalogue"]} title="Product requests" sub="What customers asked us to stock (Account > Request a product, app and website). The same words are one group. When you add the product to the catalogue, mark the group added with it: each customer who asked gets one notification, &ldquo;It&apos;s in&rdquo;." />
       <div className="flex gap-2">
         {(["open", "added", "declined"] as const).map((s) => (
           <Button key={s} size="sm" variant={s === status ? "primary" : "secondary"} onClick={() => { setStatus(s); setMessage(null); }}>
@@ -206,24 +204,24 @@ export function ProductRequestsView() {
           </Button>
         ))}
       </div>
-      {message ? <p className={`text-sm ${message.ok ? "text-success" : "text-danger"}`}>{message.text}</p> : null}
+      {message ? <p className={`text-sm ${message.ok ? "text-mint-ink" : "text-danger-ink"}`}>{message.text}</p> : null}
       {adding ? (
-        <Card title={`Added: which product is "${adding.words}"?`} actions={<button className="text-xs text-primary" onClick={() => setAdding(null)}>Cancel</button>}>
+        <Card title={`Added: which product is "${adding.words}"?`} actions={<button className="text-xs text-primary-ink" onClick={() => setAdding(null)}>Cancel</button>}>
           <ProductPicker label="The product in the catalogue" onPick={(p) => confirm(`Mark "${adding.words}" added as ${p.name} (${p.unit_label}) and tell ${adding.customers} ${adding.customers === 1 ? "customer" : "customers"}?`) && mark.mutate({ key: adding.key, to: "added", product: p })} />
         </Card>
       ) : null}
-      {view.isLoading ? <Spinner /> : view.error ? <p className="text-sm text-danger">{describe(view.error)}</p> : d ? (
+      {view.isLoading ? <Spinner /> : view.error ? <p className="text-sm text-danger-ink">{describe(view.error)}</p> : d ? (
         <>
           {status === "open" && d.words.length ? (
             <Card title="Words asked most">
               <div className="flex flex-wrap gap-2 text-sm">
-                {d.words.map((w) => <span key={w.word} className="rounded-full bg-surface-muted px-2.5 py-1">{w.word} <b>{w.requests}</b></span>)}
+                {d.words.map((w) => <span key={w.word} className="rounded-full bg-mint px-2.5 py-1 text-primary-ink">{w.word} <b>{w.requests}</b></span>)}
               </div>
             </Card>
           ) : null}
           <Card>
             {d.groups.length ? (
-              <ul className="divide-y divide-divider text-sm">
+              <ul className="divide-y divide-line-soft text-sm">
                 {d.groups.map((g) => (
                   <li key={g.key} className="flex flex-wrap items-center gap-3 py-2">
                     <span className="min-w-0 flex-1">
@@ -245,7 +243,8 @@ export function ProductRequestsView() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="text-sm text-muted">{status === "open" ? "No open requests." : `Nothing ${PRODUCT_REQUEST_STATUS_LABEL[status].toLowerCase()} yet.`}</p>}
+            ) : status === "open" ? <EmptyState title="No open requests" hint={<>When a customer asks for a product we do not stock, it shows here, grouped by their words.</>} />
+              : <EmptyState title={`Nothing ${PRODUCT_REQUEST_STATUS_LABEL[status].toLowerCase()} yet`} hint={<>Requests you mark {PRODUCT_REQUEST_STATUS_LABEL[status].toLowerCase()} from the open list show here.</>} />}
           </Card>
         </>
       ) : null}

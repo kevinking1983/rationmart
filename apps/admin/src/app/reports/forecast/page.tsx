@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, analytics, describeError, qk } from "@/lib/api";
@@ -15,9 +16,9 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const pct = (x: number | null | undefined) => (x === null || x === undefined ? "—" : `${Math.round(x * 100)}%`);
 const signedPct = (x: number | null | undefined) => (x === null || x === undefined ? "—" : `${x > 0 ? "+" : ""}${Math.round(x * 100)}%`);
 const param = (key: string) => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get(key) ?? "");
-// Series colours: ordered (Kingdom Green, solid) and forecast (gold text, dashed); checked for colour-blind separation.
-const ORDERED = "#20543b";
-const FORECAST = "#8a6420";
+// Series colours from the palette: ordered (primary green, solid) and forecast (gold ink, dashed); checked for colour-blind separation.
+const ORDERED = "var(--primary)";
+const FORECAST = "var(--gold-ink)";
 
 type Item = NonNullable<ForecastReport["item"]>;
 
@@ -52,24 +53,24 @@ function ForecastChart({ item }: { item: Item }) {
       <div className="flex flex-wrap gap-4 text-xs text-muted">
         <span className="flex items-center gap-1"><svg width="22" height="6" aria-hidden><line x1="0" y1="3" x2="22" y2="3" stroke={ORDERED} strokeWidth="2" /></svg>Ordered</span>
         <span className="flex items-center gap-1"><svg width="22" height="6" aria-hidden><line x1="0" y1="3" x2="22" y2="3" stroke={FORECAST} strokeWidth="2" strokeDasharray="5 3" /></svg>Forecast (AI)</span>
-        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-surface-muted" />Out of stock (not counted as demand)</span>
+        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-sunken" />Out of stock (not counted as demand)</span>
       </div>
       <div className="overflow-x-auto">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px]" role="img" aria-label={`${item.name}: units ordered a day against the forecast`} onMouseLeave={() => setHover(null)}>
-          {points.map((p, i) => (p.out ? <rect key={`o${i}`} x={x(i) - step / 2} y={T} width={step} height={H - T - B} fill="var(--color-surface-muted)" /> : null))}
+          {points.map((p, i) => (p.out ? <rect key={`o${i}`} x={x(i) - step / 2} y={T} width={step} height={H - T - B} fill="var(--sunken)" /> : null))}
           {ticks.map((t) => (
             <g key={t}>
-              <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--color-divider)" strokeWidth="1" />
-              <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="var(--color-muted)">{t}</text>
+              <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--line-soft)" strokeWidth="1" />
+              <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="10" fill="var(--muted)">{t}</text>
             </g>
           ))}
-          {firstFuture > 0 ? <line x1={x(firstFuture) - step / 2} x2={x(firstFuture) - step / 2} y1={T} y2={H - B} stroke="var(--color-border)" strokeDasharray="2 3" /> : null}
+          {firstFuture > 0 ? <line x1={x(firstFuture) - step / 2} x2={x(firstFuture) - step / 2} y1={T} y2={H - B} stroke="var(--line)" strokeDasharray="2 3" /> : null}
           {[0, firstFuture > 0 ? firstFuture : -1, points.length - 1].filter((i) => i >= 0).map((i) => (
-            <text key={`t${i}`} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"} fontSize="10" fill="var(--color-muted)">{points[i].day.slice(5)}</text>
+            <text key={`t${i}`} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"} fontSize="10" fill="var(--muted)">{points[i].day.slice(5)}</text>
           ))}
           <path d={path((p) => p.ordered)} fill="none" stroke={ORDERED} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           <path d={path((p) => p.forecast)} fill="none" stroke={FORECAST} strokeWidth="2" strokeDasharray="5 3" strokeLinejoin="round" strokeLinecap="round" />
-          {hover !== null ? <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--color-muted)" strokeWidth="1" /> : null}
+          {hover !== null ? <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--muted)" strokeWidth="1" /> : null}
           {points.map((_, i) => <rect key={`h${i}`} x={x(i) - step / 2} y={T} width={step} height={H - T - B} fill="transparent" onMouseEnter={() => setHover(i)} />)}
         </svg>
       </div>
@@ -106,21 +107,17 @@ export default function ForecastPage() {
   const d = r && !isOff(r) ? r : null;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Forecast</h1>
-          <p className="max-w-3xl text-sm text-muted">Units customers are expected to order a day for the next 14 days, from order history, with how far off the same method was over the last two weeks. Days an item was out of stock do not count as days without demand.</p>
-        </div>
+      <PageHead crumbs={["Reports"]} title="Forecast" sub="Units customers are expected to order a day for the next 14 days, from order history, with how far off the same method was over the last two weeks. Days an item was out of stock do not count as days without demand." actions={<>
         <ExtensionStatsFilter report="forecast" />
-        <div className="ml-auto flex items-end gap-3">
+        <div className="flex items-end gap-3">
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => { setPicked(e.target.value); setItem(""); }}>{locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.code})</option>)}</Select></div>
           <Button variant="ghost" loading={refresh.isPending} onClick={() => refresh.mutate()}>Refresh now</Button>
         </div>
-      </div>
-      {rep.error ? <p className="text-sm text-danger">{describeError(rep.error)}</p> : null}
-      {refresh.error ? <p className="text-sm text-danger">{describeError(refresh.error)}</p> : null}
+      </>} />
+      {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
+      {refresh.error ? <p className="text-sm text-danger-ink">{describeError(refresh.error)}</p> : null}
       {rep.isLoading ? <Spinner /> : r && isOff(r) ? (
-        <Card><p className="text-sm">The demand forecast is switched off. Turn it on (Admins only to test) in <Link href="/ai" className="text-primary hover:underline">AI features</Link>; reorder suggestions use the 28-day average meanwhile.</p></Card>
+        <Card><p className="text-sm">The demand forecast is switched off. Turn it on (Admins only to test) in <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link>; reorder suggestions use the 28-day average meanwhile.</p></Card>
       ) : d ? (
         <>
           <AiSuggestion title="Demand forecast (AI)">
@@ -155,12 +152,12 @@ export default function ForecastPage() {
             {d.items.length ? (
               <Table head={["Item", "Next 7 days", "Next 14 days", "A day", "Error", "Bias", "Days out", "Looked for while out"]}>
                 {d.items.map((i) => (
-                  <tr key={i.product_id} className={i.product_id === item ? "bg-accent-tint" : ""}>
-                    <td className="px-3 py-2"><button type="button" className="text-left text-primary hover:underline" onClick={() => setItem(i.product_id)}>{i.name}</button> <span className="block text-xs text-muted">{i.item_code} · {i.unit_label}</span></td>
+                  <tr key={i.product_id} className={i.product_id === item ? "bg-cream" : ""}>
+                    <td className="px-3 py-2"><button type="button" className="text-left text-primary-ink hover:underline" onClick={() => setItem(i.product_id)}>{i.name}</button> <span className="block text-xs text-muted">{i.item_code} · {i.unit_label}</span></td>
                     <td className="px-3 py-2">{Number(i.next_7).toFixed(1)}</td>
                     <td className="px-3 py-2">{Number(i.next_14).toFixed(1)}</td>
                     <td className="px-3 py-2">{i.per_day}</td>
-                    <td className={`px-3 py-2 ${(i.wape ?? 0) > 0.5 ? "text-danger" : ""}`}>{pct(i.wape)}</td>
+                    <td className={`px-3 py-2 ${(i.wape ?? 0) > 0.5 ? "text-danger-ink" : ""}`}>{pct(i.wape)}</td>
                     <td className="px-3 py-2">{signedPct(i.bias)}</td>
                     <td className="px-3 py-2">{i.censored_days || "—"}{i.adjusted_days ? <span className="block text-xs text-muted">{i.adjusted_days} partly</span> : null}</td>
                     <td className="px-3 py-2">{i.wanted_while_out || "—"}</td>

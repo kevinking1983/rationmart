@@ -93,7 +93,7 @@ export function SmsMessagesCard() {
         is not sent. Changing a text needs a new DLT approval, so its template ID is cleared. RATION&rsquo;s numbers are letters and
         digits only (RT26482910365571), as DLT needs.
       </p>
-      {q.isLoading ? <Spinner /> : q.data ? <SmsForms v={q.data} /> : <p className="text-sm text-danger">{describe(q.error)}</p>}
+      {q.isLoading ? <Spinner /> : q.data ? <SmsForms v={q.data} /> : <p className="text-sm text-danger-ink">{describe(q.error)}</p>}
       <SettingChanges setting="sms_messages" />
     </Card>
   );
@@ -120,7 +120,7 @@ function SenderForm({ sender }: { sender: string | null }) {
         <Field label="Sender ID (DLT header)" value={value} onChange={(e) => setValue(e.target.value.toUpperCase())} maxLength={6} placeholder="e.g. RTNMRT" error={error} />
       </div>
       <Button loading={save.isPending} disabled={!!error || t === (sender ?? "")} onClick={() => save.mutate()}>Save</Button>
-      {save.error ? <span className="text-sm text-danger">{describe(save.error)}</span> : null}
+      {save.error ? <span className="text-sm text-danger-ink">{describe(save.error)}</span> : null}
       {!sender ? <span className="text-xs text-muted">No sender ID yet: no SMS is sent.</span> : null}
     </div>
   );
@@ -146,10 +146,10 @@ function MessageForm({ m }: { m: SmsMessage }) {
     }
   };
   return (
-    <div className="space-y-2 border-t border-border pt-4">
+    <div className="space-y-2 border-t border-line pt-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold">{m.name}</h3>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${m.dlt_template_id ? "bg-success-tint text-success" : "bg-surface-muted text-muted"}`}>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${m.dlt_template_id ? "bg-mint text-mint-ink" : "bg-sunken text-muted"}`}>
           {m.dlt_template_id ? "Sent" : "Not sent: no template ID yet"}
         </span>
       </div>
@@ -163,9 +163,9 @@ function MessageForm({ m }: { m: SmsMessage }) {
             if (e.target.value.trim() !== m.body && templateId === (m.dlt_template_id ?? "")) setTemplateId("");
           }}
           rows={3}
-          className={`w-full rounded-lg border bg-surface px-3 py-2 font-mono text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary ${textError ? "border-danger" : "border-border"}`}
+          className={`w-full rounded-lg border bg-card px-3 py-2 font-mono text-sm outline-none focus:border-primary-ink focus:ring-1 focus:ring-primary-ink ${textError ? "border-danger" : "border-line"}`}
         />
-        {textError ? <span className="text-xs text-danger">{textError}</span> : null}
+        {textError ? <span className="text-xs text-danger-ink">{textError}</span> : null}
       </label>
       <p className="text-xs text-muted">
         Variables, in order: {m.variables.map((x, i) => `${i + 1}. ${x}`).join("; ")}.
@@ -177,7 +177,7 @@ function MessageForm({ m }: { m: SmsMessage }) {
         </div>
         <Button loading={save.isPending} disabled={!changed || !!textError || !!idError} onClick={() => save.mutate()}>Save</Button>
         <Button variant="ghost" onClick={copy}>{copied ? "Copied" : "Copy text"}</Button>
-        {save.error ? <span className="text-sm text-danger">{describe(save.error)}</span> : null}
+        {save.error ? <span className="text-sm text-danger-ink">{describe(save.error)}</span> : null}
       </div>
       {m.updated_by_name ? <p className="text-xs text-muted">Last changed by {m.updated_by_name}, {fmtDate(m.updated_at)}</p> : null}
     </div>

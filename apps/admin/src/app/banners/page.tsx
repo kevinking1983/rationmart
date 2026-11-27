@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useState } from "react";
 
 import { PromoTargeting, promoDates, promoReachText, type PromoReach } from "@/components/promo-targeting";
+import { EmptyState, PageHead, Tag } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 
@@ -31,7 +32,8 @@ export default function BannersPage() {
   const remove = useMutation({ mutationFn: (id: string) => admin.banners.remove(id), onSuccess: refresh });
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">Banners</h1><Button onClick={() => setF({ title: "", image_url: "", target_type: "category", target_id: "", sort_order: (banners.data?.length ?? 0) + 1, is_active: true })}>+ New banner</Button></div>
+      <PageHead crumbs={["Marketing"]} title="Banners" sub="The pictures at the top of Home in the app and on the website, in their sort order."
+        actions={<Button onClick={() => setF({ title: "", image_url: "", target_type: "category", target_id: "", sort_order: (banners.data?.length ?? 0) + 1, is_active: true })}>+ New banner</Button>} />
       {f ? (
         <Card title={f.id ? "Edit banner" : "New banner"}>
           <form className="grid gap-3 md:grid-cols-2" onSubmit={(e) => { e.preventDefault(); if (!f.image_url) return setError("Upload an image first"); save.mutate(); }}>
@@ -42,20 +44,20 @@ export default function BannersPage() {
             <div className="md:col-span-2"><PromoTargeting key={f.id ?? "new"} value={reach} onChange={(r) => setF({ ...f, ...r })} newLabel="Customers with no order yet" /></div>
             <div className="flex items-center gap-4 md:col-span-2">
               <Checkbox label="Active" checked={f.is_active ?? true} onChange={(e) => setF({ ...f, is_active: e.target.checked })} />
-              <label className="cursor-pointer text-sm text-primary">{uploading ? "Uploading…" : f.image_url ? "Replace image" : "Upload image (2.4:1)"}<input type="file" accept="image/*" className="hidden" onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; setUploading(true); try { setF({ ...f, image_url: await admin.uploadImage("banners", file, `banner-${Date.now()}.${file.name.split(".").pop()}`) }); } catch (err) { setError(describeError(err)); } finally { setUploading(false); } }} /></label>
+              <label className="cursor-pointer text-sm text-primary-ink">{uploading ? "Uploading…" : f.image_url ? "Replace image" : "Upload image (2.4:1)"}<input type="file" accept="image/*" className="hidden" onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; setUploading(true); try { setF({ ...f, image_url: await admin.uploadImage("banners", file, `banner-${Date.now()}.${file.name.split(".").pop()}`) }); } catch (err) { setError(describeError(err)); } finally { setUploading(false); } }} /></label>
               {f.image_url ? <Image src={f.image_url} alt="" width={160} height={66} className="h-16 w-40 rounded object-cover" unoptimized /> : null}
             </div>
-            {error ? <p className="text-sm text-danger md:col-span-2">{error}</p> : null}
+            {error ? <p className="text-sm text-danger-ink md:col-span-2">{error}</p> : null}
             <div className="flex gap-2 md:col-span-2"><Button type="submit" loading={save.isPending}>Save</Button><Button type="button" variant="ghost" onClick={() => setF(null)}>Cancel</Button></div>
           </form>
         </Card>
       ) : null}
-      {banners.isLoading ? <Spinner /> : (
+      {banners.isLoading ? <Spinner /> : !banners.data?.length ? <EmptyState title="No banners yet" hint={<>Add one with + New banner; Home shows no banner row until then.</>} /> : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(banners.data ?? []).map((b) => (
-            <div key={b.id} className="rounded-card border border-border bg-surface p-3">
+            <div key={b.id} className="rounded-card border border-line bg-card p-3">
               <Image src={b.image_url} alt={b.title ?? ""} width={400} height={166} className="aspect-[2.4] w-full rounded-lg object-cover" unoptimized />
-              <div className="mt-2 flex items-center justify-between text-sm"><span>{b.title || "Untitled"} · #{b.sort_order} {b.is_active ? "" : "(hidden)"}<span className="block text-xs text-muted">{promoDates(b.starts_at, b.ends_at)} · {promoReachText(b, storeName, "new customers")}</span></span><span className="flex gap-1"><Button size="sm" variant="secondary" onClick={() => setF(b)}>Edit</Button><Button size="sm" variant="ghost" onClick={() => confirm("Delete banner?") && remove.mutate(b.id)}>Delete</Button></span></div>
+              <div className="mt-2 flex items-center justify-between text-sm"><span><span className="font-bold">{b.title || "Untitled"}</span> · #{b.sort_order} {b.is_active ? null : <Tag tone="grey">Hidden</Tag>}<span className="block text-xs text-muted">{promoDates(b.starts_at, b.ends_at)} · {promoReachText(b, storeName, "new customers")}</span></span><span className="flex gap-1"><Button size="sm" variant="secondary" onClick={() => setF(b)}>Edit</Button><Button size="sm" variant="ghost" onClick={() => confirm("Delete banner?") && remove.mutate(b.id)}>Delete</Button></span></div>
             </div>
           ))}
         </div>

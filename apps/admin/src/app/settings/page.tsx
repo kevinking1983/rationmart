@@ -3,7 +3,7 @@
 import type { AdminSettings } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { AppDownloadSettingsCard } from "@/components/app-download";
 import { BannedGoodsSettingsCard } from "@/components/banned-goods";
@@ -11,7 +11,7 @@ import { CatalogSettingsCard } from "@/components/browse";
 import { CloudServerSettingsCard } from "@/components/cloud-server";
 // discover build (0118): the home rows (on or off, minimums, combo names).
 import { HomeRowsSettingsCard } from "@/components/home-rows";
-import { ConsoleControlsCards } from "@/components/console-controls";
+import { LoginCodesCard, MissingItemsCard, PaymentOptionsCard, StockLevelSettingsCard, WalletCreditCard } from "@/components/console-controls";
 // forothers build (0120): orders for someone else.
 import { ForOthersSettingsCard } from "@/components/for-others";
 import { FamilyCartSettingsCard } from "@/components/family-cart";
@@ -27,8 +27,11 @@ import { SmsMessagesCard } from "@/components/sms-messages";
 // details build (0109): the shelf life by kind.
 import { ShelfLifeSettingsCard } from "@/components/shelf-life";
 import { StoreOpsSettingsCard } from "@/components/store-ops";
+import { LinkButton, PageHead } from "@/components/page-head";
 import { Card, Spinner } from "@/components/ui";
-import { ExtensionSettingsCards } from "@/extension";
+import { WalletSwitchCard } from "@/components/wallet-switch";
+import { ExtensionSettingsCards, useExtension } from "@/extension";
+import { notThereYet, serverStatus, serverStatusKey } from "@/lib/cloud-server";
 import { describeError, ownerSettings, qk, tools } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -47,6 +50,8 @@ const GROUPS: { title: string; hint: string; options: Option[] }[] = [
   },
 ];
 
+type Section = { id: string; title: string; hint: string; cards: { id: string; anchor?: string; title: string; el: ReactNode; hidden?: boolean }[] };
+
 export default function SettingsPage() {
   const qc = useQueryClient();
   const admin = isAdmin(useAuth((s) => s.profile));
@@ -62,62 +67,155 @@ export default function SettingsPage() {
     },
     onError: (e) => setError(describeError(e)),
   });
+  // The cloud server card hides itself until the server answers (not deployed yet); so does its line
+  // in the contents. The same query as the card, so it is asked once.
+  const server = useQuery({ queryKey: serverStatusKey, queryFn: serverStatus, enabled: admin, retry: (n, e) => !notThereYet(e) && n < 2 });
+  const cloud = !(server.error && notThereYet(server.error));
+  const console2 = useExtension().on;
 
   if (!admin) return <p className="text-muted">Only admins can change these settings.</p>;
   const s = settings.data;
   if (!s) return <Spinner />;
 
+  // console-b build (wave 2): the same cards, saved as before, grouped into sections with a small
+  // table of contents at the top. Each card sits in its own anchor (/settings#login-codes) so other
+  // pages can link straight to it.
+  const sections: Section[] = [
+    {
+      id: "company",
+      title: "Company and launch",
+      hint: "Who we are, opening the first store, the app stores' reviewers and the server.",
+      cards: [
+        {
+          id: "company", title: "Company", el: (
+            // Settings > Company (brandlegal build): the details every page and bill shows live on the Company page.
+            <Card title="Company">
+              <p className="text-sm text-muted">
+                Registered office, CIN, GSTIN, FSSAI licence (or &ldquo;applied for&rdquo;), support phone and email, the grievance officer and the trademark sign: the website&apos;s footer, About and Contact, both apps and the legal pages show them.{" "}
+                <Link href="/company" className="font-semibold text-primary-ink">Open Company</Link>
+              </p>
+            </Card>
+          ),
+        },
+        // opensoon build: applying before any store opens.
+        { id: "opening-soon", title: "Opening soon", el: <OpeningSoonCard /> },
+        { id: "reviewer-logins", title: "Reviewer logins and the demo store", el: <ReviewerLoginsCard /> },
+        // Production on the cloud server (0115, cloud build): the laptop AI rule and the backup copies. The card has its own anchor.
+        { id: "", anchor: "cloud-server", title: "Cloud server", el: <CloudServerSettingsCard />, hidden: !cloud },
+        { id: "owner", title: "Owner settings", el: <OwnerSettingsCard />, hidden: !owner.data },
+      ],
+    },
+    {
+      id: "orders",
+      title: "Orders and delivery",
+      hint: "What happens to an order between the customer and the door.",
+      cards: [
+        { id: "orders-nobody-accepts", title: "Orders nobody accepts", el: <OrderWaitSettingsCard /> },
+        // photocall build (0121): handwritten lists, always call.
+        { id: "handwritten-lists", title: "Handwritten lists", el: <PhotoOrderSettingsCard /> },
+        // Order for someone else (0120, forothers build): the new-address distance and how long links work.
+        { id: "for-someone-else", title: "Order for someone else", el: <ForOthersSettingsCard /> },
+        // familycart build (0122): the family cart's limits.
+        { id: "family-cart", title: "Family cart", el: <FamilyCartSettingsCard /> },
+        { id: "missing-item-refunds", title: "Missing-item refunds", el: <MissingItemsCard /> },
+      ],
+    },
+    {
+      id: "stock",
+      title: "Stock and freshness",
+      hint: "Keeping shelves full and food fresh, and what we never sell.",
+      cards: [
+        ...GROUPS.map((g) => ({
+          id: "freshness-promise", title: g.title, el: (
+            <Card title={g.title}>
+              <p className="mb-4 text-xs text-muted">{g.hint}</p>
+              <div className="space-y-4">
+                {g.options.map((o, i) => (
+                  <OptionRow key={o.key} n={i + 1} label={o.label} scope={o.scope} hint={o.hint} checked={!!s[o.key]} disabled={save.isPending} onChange={(v) => save.mutate({ [o.key]: v })} />
+                ))}
+              </div>
+              <SettingChanges setting="console_options" />
+            </Card>
+          ),
+        })),
+        // details build (0109): the shelf life by kind.
+        { id: "shelf-life", title: "Shelf life by kind", el: <ShelfLifeSettingsCard /> },
+        { id: "cold-chain", title: "Cold chain", el: <StoreOpsSettingsCard /> },
+        { id: "low-stock-levels", title: "Low-stock levels", el: <StockLevelSettingsCard /> },
+        // Banned goods (0110, the "banned" build). The card has its own anchor.
+        { id: "", anchor: "banned-goods", title: "Banned goods", el: <BannedGoodsSettingsCard /> },
+      ],
+    },
+    {
+      id: "money",
+      title: "Prices and money",
+      hint: "Price limits, how customers pay, and the wallet.",
+      cards: [
+        { id: "prices", title: "Price guard limits, staffing and price areas", el: <PricingSettingsCard /> },
+        { id: "payment-options", title: "Payment options", el: <PaymentOptionsCard /> },
+        // Settings > Wallet (0114, wallet build): On / Off for customers, logged.
+        { id: "wallet", title: "Wallet", el: <WalletSwitchCard /> },
+        { id: "wallet-credit", title: "Wallet credit by admins", el: <WalletCreditCard /> },
+      ],
+    },
+    {
+      id: "customers",
+      title: "Customers, the apps and the website",
+      hint: "What customers see and the messages they get.",
+      cards: [
+        // discover build (0118): the home rows (on or off, minimums, combo names).
+        { id: "home-rows", title: "Home rows", el: <HomeRowsSettingsCard /> },
+        { id: "ratings", title: "Ratings and the area waitlist", el: <CatalogSettingsCard /> },
+        { id: "app-download", title: "App download on the website", el: <AppDownloadSettingsCard /> },
+        { id: "login-codes", title: "Login codes", el: <LoginCodesCard /> },
+        { id: "sms-messages", title: "SMS messages", el: <SmsMessagesCard /> },
+      ],
+    },
+  ];
+  const shown = sections.map((x) => ({ ...x, cards: x.cards.filter((c) => !c.hidden) }));
+
   return (
-    <div className="max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-sm text-muted">Brackets say which sections an option is for: 10 min, 2 day, B2B, or 10 min and 2 day (B2C).</p>
-        <p className="text-sm text-muted">Every change is logged under the admin who made it: &ldquo;Last changes&rdquo; under each card, and all of them on <Link href="/settings/log" className="font-semibold text-primary">Settings changes</Link>.</p>
-      </div>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
-      {/* Settings > Company (brandlegal build): the details every page and bill shows live on the Company page. */}
-      <Card title="Company">
-        <p className="text-sm text-muted">
-          Registered office, CIN, GSTIN, FSSAI licence (or &ldquo;applied for&rdquo;), support phone and email, the grievance officer and the trademark sign: the website&apos;s footer, About and Contact, both apps and the legal pages show them.{" "}
-          <Link href="/company" className="font-semibold text-primary">Open Company</Link>
-        </p>
-      </Card>
-      {GROUPS.map((g) => (
-        <Card key={g.title} title={g.title}>
-          <p className="mb-4 text-xs text-muted">{g.hint}</p>
-          <div className="space-y-4">
-            {g.options.map((o, i) => (
-              <OptionRow key={o.key} n={i + 1} label={o.label} scope={o.scope} hint={o.hint} checked={!!s[o.key]} disabled={save.isPending} onChange={(v) => save.mutate({ [o.key]: v })} />
-            ))}
+    <div className="max-w-3xl space-y-6">
+      <PageHead crumbs={["Admin"]} title="Settings" sub={<>
+        <p>Brackets say which sections an option is for: 10 min, 2 day, B2B, or 10 min and 2 day (B2C).</p>
+        <p>Every change is logged under the admin who made it: &ldquo;Last changes&rdquo; under each card, and all of them on <Link href="/settings/log" className="font-semibold text-primary-ink">Settings changes</Link>.</p>
+      </>} actions={<LinkButton href="/settings/log" variant="secondary">Settings changes</LinkButton>} />
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+      <nav aria-label="On this page" className="rounded-box border border-line bg-card p-4">
+        <p className="text-small font-extrabold tracking-wide text-mint-ink">ON THIS PAGE</p>
+        <ol className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          {shown.map((x, i) => (
+            <li key={x.id}>
+              <a href={`#${x.id}`} className="text-sm font-extrabold text-ink hover:text-primary-ink hover:underline">{i + 1}. {x.title}</a>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                {x.cards.map((c, k) => (
+                  <span key={c.title}>{k ? " · " : ""}<a href={`#${c.anchor ?? c.id}`} className="hover:text-primary-ink hover:underline">{c.title}</a></span>
+                ))}
+              </p>
+            </li>
+          ))}
+          {console2 ? <li><a href="#console-2" className="text-sm font-extrabold text-ink hover:text-primary-ink hover:underline">{shown.length + 1}. Console 2</a><p className="mt-0.5 text-xs text-muted">Where the ticks start on its forms</p></li> : null}
+        </ol>
+      </nav>
+      {shown.map((x, i) => (
+        <section key={x.id} id={x.id} aria-labelledby={`${x.id}-title`} className="scroll-mt-4 space-y-4">
+          <div className="border-b border-line pb-2">
+            <h2 id={`${x.id}-title`} className="text-section font-extrabold text-ink">{i + 1}. {x.title}</h2>
+            <p className="text-xs text-muted">{x.hint}</p>
           </div>
-          <SettingChanges setting="console_options" />
-        </Card>
+          {x.cards.map((c) => c.id ? <div key={c.title} id={c.id} className="scroll-mt-4">{c.el}</div> : <div key={c.title} className="scroll-mt-4 [&>div]:scroll-mt-4">{c.el}</div>)}
+        </section>
       ))}
-      <OrderWaitSettingsCard />
-      <StoreOpsSettingsCard />
-      {/* photocall build (0121): handwritten lists, always call. */}
-      <PhotoOrderSettingsCard />
-      <PricingSettingsCard />
-      <CatalogSettingsCard />
-      {/* discover build (0118). */}
-      <HomeRowsSettingsCard />
-      <ShelfLifeSettingsCard />
-      <ConsoleControlsCards />
-      <AppDownloadSettingsCard />
-      <SmsMessagesCard />
-      {/* opensoon build: applying before any store opens. */}
-      <OpeningSoonCard />
-      <ReviewerLoginsCard />
-      {/* Banned goods (0110, the "banned" build). */}
-      <BannedGoodsSettingsCard />
-      {/* Production on the cloud server (0115, cloud build): the laptop AI rule and the backup copies. */}
-      <CloudServerSettingsCard />
-      {/* Order for someone else (0120, forothers build): the new-address distance and how long links work. */}
-      <ForOthersSettingsCard />
-      {/* familycart build (0122): the family cart's limits. */}
-      <FamilyCartSettingsCard />
-      {owner.data ? <OwnerSettingsCard /> : null}
-      <ExtensionSettingsCards />
+      {/* Console 2's own cards (the owner extension): nothing in Console 1. */}
+      {console2 ? (
+        <section id="console-2" aria-labelledby="console-2-title" className="scroll-mt-4 space-y-4">
+          <div className="border-b border-line pb-2">
+            <h2 id="console-2-title" className="text-section font-extrabold text-ink">{shown.length + 1}. Console 2</h2>
+            <p className="text-xs text-muted">The owner&apos;s tools: where the ticks start on its forms.</p>
+          </div>
+          <ExtensionSettingsCards />
+        </section>
+      ) : null}
     </div>
   );
 }

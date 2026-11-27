@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeBuyingError, purchasing } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -19,16 +20,12 @@ export default function SupplierScorecardPage() {
   const c = card.data;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Supplier scorecard</h1>
-          <p className="text-sm text-muted">The cheapest supplier can cost more when deliveries are late, short or rejected. Figures come from purchase orders and receipts.</p>
-        </div>
-        <div className="ml-auto w-44"><Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">1 year</option></Select></div>
-      </div>
-      {card.error ? <p className="text-sm text-danger">{describeBuyingError(card.error)}</p> : null}
+      <PageHead crumbs={["Buying"]} title="Supplier scorecard" sub="The cheapest supplier can cost more when deliveries are late, short or rejected. Figures come from purchase orders and receipts."
+        actions={<div className="w-44"><Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">1 year</option></Select></div>} />
+      {card.error ? <p className="text-sm text-danger-ink">{describeBuyingError(card.error)}</p> : null}
       {!c ? <Spinner /> : (
         <>
+          {!c.suppliers.length ? <EmptyState title="No suppliers yet" hint={<>Add them on Suppliers; their scores fill in from purchase orders and receipts.</>} /> : null}
           <Table head={["Supplier", "Orders", "Deliveries", "On time", "Avg. days late", "Fill rate", "Rejected", "Open claims", "Credited", "Price changes"]}>
             {c.suppliers.map((s) => (
               <tr key={s.id} className={s.is_active ? "" : "text-muted"}>
@@ -49,7 +46,7 @@ export default function SupplierScorecardPage() {
             {c.price_changes.length ? (
               <ul className="space-y-1 text-sm">{c.price_changes.map((p, i) => (
                 <li key={i} className="flex flex-wrap gap-2"><span className="font-mono text-xs text-muted">{p.item_code}</span><b>{p.product}</b><span className="text-muted">{p.supplier}</span>
-                  <span className={p.to > p.from ? "text-danger" : "text-success"}>{formatInr(p.from)} → {formatInr(p.to)} ({p.to > p.from ? "+" : ""}{Math.round(((p.to - p.from) * 100) / p.from)} %)</span>
+                  <span className={p.to > p.from ? "text-danger-ink" : "text-mint-ink"}>{formatInr(p.from)} → {formatInr(p.to)} ({p.to > p.from ? "+" : ""}{Math.round(((p.to - p.from) * 100) / p.from)} %)</span>
                   <span className="ml-auto text-xs text-muted">{fmtDate(p.at)}</span></li>
               ))}</ul>
             ) : <p className="text-sm text-muted">No big price moves in this period.</p>}

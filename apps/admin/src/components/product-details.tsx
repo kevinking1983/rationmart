@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { describeDetailError, productDetails } from "@/lib/api";
 
-import { Button, Field, Select, fmtDate } from "./ui";
+import { AiBadge, Button, Field, Select, fmtDate } from "./ui";
 
 // Product details the law requires (0109), on the Console's product page: what the customer's page
 // shows and what is still missing, the brand's own details (every product of the brand shows them),
@@ -48,14 +48,14 @@ export function MarkNote({ mark, className = "" }: { mark: ValueMark | undefined
     return <p className={`text-xs text-muted ${className}`}>{what}{mark.decided_by ? ` by ${mark.decided_by}` : ""}{mark.decided_at ? `, ${fmtDate(mark.decided_at)}` : ""}</p>;
   }
   return (
-    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-accent bg-accent-tint px-2 py-1 text-xs ${className}`}>
-      <span className="font-semibold text-gold-text" title="Found by AI research under the owner's permission of 26 Nov 2026; the prime review before launch checks it.">Researched, to review (AI)</span>
+    <div className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-gold bg-cream px-2 py-1 text-xs ${className}`}>
+      <span className="inline-flex items-center gap-1 font-semibold text-gold-ink" title="Found by AI research under the owner's permission of 26 Nov 2026; the prime review before launch checks it."><AiBadge />Researched, to review</span>
       <span>{markValueText(mark.field, mark.value)}{mark.target === "brand" ? " · on the brand" : ""}</span>
       {mark.confidence ? <span className="text-muted">{CONFIDENCE[mark.confidence] ?? mark.confidence}</span> : null}
-      {url ? <a href={url} target="_blank" rel="noreferrer noopener" className="text-primary underline" title={mark.source}>Source</a> : <span className="text-muted">Source: {mark.source}</span>}
+      {url ? <a href={url} target="_blank" rel="noreferrer noopener" className="text-primary-ink underline" title={mark.source}>Source</a> : <span className="text-muted">Source: {mark.source}</span>}
       {mark.batch ? <span className="text-muted">{mark.batch}</span> : null}
       <Button type="button" size="sm" variant="secondary" loading={reviewed.isPending} onClick={() => reviewed.mutate()}>Reviewed</Button>
-      {error ? <span className="text-danger">{error}</span> : null}
+      {error ? <span className="text-danger-ink">{error}</span> : null}
       {mark.notes ? <span className="basis-full text-muted">Research notes: {mark.notes}</span> : null}
     </div>
   );
@@ -105,7 +105,7 @@ function BrandEditor({ brand, marks }: { brand: BrandDetails; marks: ValueMark[]
         <Field label="Country of origin" value={f.country_of_origin ?? ""} onChange={(e) => set("country_of_origin", e.target.value || null)} maxLength={80} />
         <MarkNote mark={brandMark("country_of_origin")} className="mt-1" />
       </div>
-      {error ? <p className="text-sm text-danger md:col-span-2">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink md:col-span-2">{error}</p> : null}
       <div className="md:col-span-2"><Button type="submit" variant="secondary" loading={save.isPending}>{saved ? "Saved" : `Save ${brand.name}'s details`}</Button></div>
     </form>
   );
@@ -128,19 +128,19 @@ export function LegalDetailsPanel({ productId }: { productId: string }) {
        ["Country of origin", d.country_of_origin ? d.country_of_origin + fromBrand("country_of_origin") : null], ["Net quantity", d.net_quantity],
        ["Best before", d.best_before], ["Consumer care", d.customer_care ? d.customer_care + fromBrand("customer_care") : null]];
   return (
-    <section className="mt-4 space-y-3 border-t border-divider pt-4">
+    <section className="mt-4 space-y-3 border-t border-line-soft pt-4">
       <div>
         <h3 className="font-semibold">Details the law requires</h3>
         <p className="text-xs text-muted">{d.kind === "loose" ? "A loose or unbranded item: the product page says \"Packed by RationMart\" with the store's address and RationMart's customer care." : "A packed item: the product page shows what the pack says, with MRP (inclusive of all taxes) and the price per kg or litre."}</p>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {rows.map(([k, v]) => (
-          <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd>{v ?? <span className="text-danger">missing</span>}</dd></div>
+          <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd>{v ?? <span className="text-danger-ink">missing</span>}</dd></div>
         ))}
       </dl>
       {d.missing.length ? (
-        <p className="text-sm text-danger">Missing: {d.missing.join(", ")}. Until they are filled in, &ldquo;Park products with details missing&rdquo; (Default lists) keeps it off the active lists.</p>
-      ) : <p className="text-sm text-success">Every required detail is there.</p>}
+        <p className="text-sm text-danger-ink">Missing: {d.missing.join(", ")}. Until they are filled in, &ldquo;Park products with details missing&rdquo; (Default lists) keeps it off the active lists.</p>
+      ) : <p className="text-sm text-mint-ink">Every required detail is there.</p>}
       {l.parked.length ? (
         <p className="text-xs text-muted">On the backup list: {l.parked.map((x) => `${DEFAULT_LIST_SECTION_LABEL[x.section]}, ${x.label}`).join("; ")}.</p>
       ) : null}

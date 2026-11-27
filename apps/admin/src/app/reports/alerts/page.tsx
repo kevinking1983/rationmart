@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
+import { PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Spinner, fmtDate } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { analytics, describeError } from "@/lib/api";
@@ -34,21 +35,21 @@ function AlertRow({ a }: { a: AnalyticsAlert }) {
   const seen = useMutation({ mutationFn: () => analytics.reviewAlert(a.key, note), onSuccess: () => void qc.invalidateQueries({ queryKey: ["alerts"] }) });
   const s = a.subject;
   return (
-    <li className="space-y-1 border-b border-divider py-3 last:border-0">
+    <li className="space-y-1 border-b border-line-soft py-3 last:border-0">
       <div className="flex flex-wrap items-center gap-2">
         <Badge value={a.severity === "high" ? "cancelled" : "open"} label={a.severity === "high" ? "High" : "Medium"} />
         <span className="font-semibold">{a.title}</span>
-        <Link href={a.href} className="ml-auto text-sm text-primary hover:underline">Open</Link>
+        <Link href={a.href} className="ml-auto text-sm text-primary-ink hover:underline">Open</Link>
       </div>
       <p className="text-sm">{a.detail}</p>
       {a.kind === "refund_abuse" ? <p className="text-xs text-muted">Customer: {s.name || "No name"} · {s.phone ?? "no phone"} (shown to admins only; never sent to an AI model)</p> : null}
       {a.review ? (
-        <p className="text-xs text-success">Seen by {a.review.by ?? "an admin"} on {fmtDate(a.review.at)}{a.review.note ? `: ${a.review.note}` : ""}</p>
+        <p className="text-xs text-mint-ink">Seen by {a.review.by ?? "an admin"} on {fmtDate(a.review.at)}{a.review.note ? `: ${a.review.note}` : ""}</p>
       ) : (
         <div className="flex flex-wrap items-end gap-2">
           <Field aria-label="Note" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} className="h-8 w-64" />
           <Button size="sm" variant="ghost" loading={seen.isPending} onClick={() => seen.mutate()}>Mark as seen</Button>
-          {seen.error ? <span className="text-xs text-danger">{describeError(seen.error)}</span> : null}
+          {seen.error ? <span className="text-xs text-danger-ink">{describeError(seen.error)}</span> : null}
         </div>
       )}
     </li>
@@ -71,7 +72,7 @@ function SettingsCard({ settings }: { settings: AlertSettings }) {
       </div>
       <div className="mt-3 flex items-center gap-3">
         <Button size="sm" disabled={!Object.keys(draft).length} loading={save.isPending} onClick={() => save.mutate()}>Save thresholds</Button>
-        {save.error ? <span className="text-sm text-danger">{describeError(save.error)}</span> : null}
+        {save.error ? <span className="text-sm text-danger-ink">{describeError(save.error)}</span> : null}
       </div>
       <SettingChanges setting="alerts" />
     </Card>
@@ -91,19 +92,16 @@ export default function AlertsPage() {
   const d = r && !isOff(r) ? r : null;
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Alerts</h1>
-        <p className="max-w-3xl text-sm text-muted">Unusual patterns: customers with many refund or missing-item claims, stock lost at a location, failed deliveries by rider or area, sudden demand for an item. Checked each time this page opens.</p>
-      </div>
-      {rep.error ? <p className="text-sm text-danger">{describeError(rep.error)}</p> : null}
+      <PageHead crumbs={["Reports"]} title="Alerts" sub="Unusual patterns: customers with many refund or missing-item claims, stock lost at a location, failed deliveries by rider or area, sudden demand for an item. Checked each time this page opens." />
+      {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
       {rep.isLoading ? <Spinner /> : r && isOff(r) ? (
-        <Card><p className="text-sm">Alerts are switched off. Turn them on (Admins only) in <Link href="/ai" className="text-primary hover:underline">AI features</Link>.</p></Card>
+        <Card><p className="text-sm">Alerts are switched off. Turn them on (Admins only) in <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link>.</p></Card>
       ) : d ? (
         <>
           <AiSuggestion title="Alerts (AI): information only">
             <p>An alert is a pattern worth a look, not a finding. Nothing is blocked, refunded or changed by it: check the orders, tickets and stock yourself and act through the usual pages. As of {d.as_of}.</p>
           </AiSuggestion>
-          {!d.alerts.length ? <Card><p className="text-lg font-semibold text-success">Nothing unusual.</p></Card> : null}
+          {!d.alerts.length ? <Card><p className="text-lg font-semibold text-mint-ink">Nothing unusual.</p></Card> : null}
           {KINDS.map((k) => {
             const list = d.alerts.filter((a) => a.kind === k);
             return list.length ? (

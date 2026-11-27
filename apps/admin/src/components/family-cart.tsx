@@ -27,7 +27,7 @@ export function FamilyCartSettingsCard() {
         Everyone at home adds to one list; the person who started it checks and pays. They invite the others with a link they share on WhatsApp or any
         app. Members see each other&rsquo;s first names only.
       </p>
-      {q.isLoading ? <Spinner /> : q.data ? <FamilyCartForm key={q.data.updated_at} v={q.data} /> : <p className="text-sm text-danger">{describeFamilyCartError(q.error)}</p>}
+      {q.isLoading ? <Spinner /> : q.data ? <FamilyCartForm key={q.data.updated_at} v={q.data} /> : <p className="text-sm text-danger-ink">{describeFamilyCartError(q.error)}</p>}
     </Card>
   );
 }
@@ -55,7 +55,7 @@ function FamilyCartForm({ v }: { v: FamilyCartSettings }) {
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <Button loading={save.isPending} disabled={!ok || !changed} onClick={() => save.mutate()}>Save</Button>
-        {save.error ? <span className="text-sm text-danger">{describeFamilyCartError(save.error)}</span> : null}
+        {save.error ? <span className="text-sm text-danger-ink">{describeFamilyCartError(save.error)}</span> : null}
         <span className="text-xs text-muted">
           {v.households} family cart{v.households === 1 ? "" : "s"}, {v.members} people
           {v.updated_by_name ? ` · last changed by ${v.updated_by_name}, ${fmtDate(v.updated_at)}` : ""}

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
@@ -28,26 +29,21 @@ export default function StockChecksPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Stock checks</h1>
-          <p className="text-sm text-muted">Count these first. The order comes from a fixed score: “can&apos;t find” reports, recent corrections, how fast an item moves, days since its last count, and stock about to expire.</p>
-        </div>
-        <div className="ml-auto w-64"><Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>
+      <PageHead crumbs={["Stock"]} title="Stock checks" sub="Count these first. The order comes from a fixed score: “can&apos;t find” reports, recent corrections, how fast an item moves, days since its last count, and stock about to expire."
+        actions={<div className="w-64"><Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>
           {locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({KIND_LABEL[l.kind]})</option>)}
-        </Select></div>
-      </div>
-      {error ? <p className="text-sm text-danger">{error}</p> : null}
+        </Select></div>} />
+      {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
 
       <Card title={`"Can't find" reports (${reports.data?.length ?? 0})`}>
         {reports.isLoading ? <Spinner /> : reports.data?.length ? (
-          <ul className="divide-y divide-divider text-sm">
+          <ul className="divide-y divide-line-soft text-sm">
             {reports.data.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
                 <span className="font-mono text-xs text-muted">{r.products?.item_code}</span>
                 <span className="font-medium">{r.products?.name} <span className="text-muted">· {r.products?.unit_label}</span></span>
                 {r.note ? <span className="text-muted">“{r.note}”</span> : null}
-                {r.order_id ? <Link href={`/orders/${r.order_id}`} className="text-primary">order</Link> : null}
+                {r.order_id ? <Link href={`/orders/${r.order_id}`} className="text-primary-ink">order</Link> : null}
                 <span className="ml-auto text-xs text-muted">{fmtDate(r.created_at)}</span>
                 <Button size="sm" variant="secondary" loading={resolve.isPending && resolve.variables === r.product_id} onClick={() => resolve.mutate(r.product_id)}>Checked</Button>
               </li>
@@ -65,7 +61,7 @@ export default function StockChecksPage() {
                 <td className="px-3 py-2">{p.name} <span className="block text-xs text-muted">{p.item_code} · {p.unit_label}</span></td>
                 <td className="px-3 py-2 font-mono text-xs">{p.bin ?? "—"}</td>
                 <td className="px-3 py-2">{p.quantity}</td>
-                <td className={`px-3 py-2 ${p.cant_find ? "font-bold text-danger" : "text-muted"}`}>{p.cant_find}</td>
+                <td className={`px-3 py-2 ${p.cant_find ? "font-bold text-danger-ink" : "text-muted"}`}>{p.cant_find}</td>
                 <td className="px-3 py-2">{p.corrections}</td>
                 <td className="px-3 py-2">{p.moves_7d}</td>
                 <td className="px-3 py-2 text-muted">{p.days_since_count === null ? "Never" : `${p.days_since_count} day(s) ago`}</td>

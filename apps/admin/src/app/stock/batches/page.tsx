@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -51,7 +52,7 @@ function Trace({ batch, onClose }: { batch: StockBatchRow; onClose: () => void }
               <Table head={["Order", "Customer", "Phone", "Units", "Delivered"]}>
                 {t.orders.map((o) => (
                   <tr key={o.order_id}>
-                    <td className="px-3 py-2"><Link href={`/orders/${o.order_id}`} className="font-semibold text-primary">#{o.order_number}</Link></td>
+                    <td className="px-3 py-2"><Link href={`/orders/${o.order_id}`} className="font-semibold text-primary-ink">#{o.order_number}</Link></td>
                     <td className="px-3 py-2">{o.customer ?? "—"}</td>
                     <td className="px-3 py-2">{o.phone ?? "—"}</td>
                     <td className="px-3 py-2">{o.quantity}</td>
@@ -68,9 +69,9 @@ function Trace({ batch, onClose }: { batch: StockBatchRow; onClose: () => void }
             </ul>
           </details>
           {b.status !== "written_off" ? (
-            <div className="space-y-2 border-t border-divider pt-3">
+            <div className="space-y-2 border-t border-line-soft pt-3">
               <Field label={b.status === "active" ? "Reason (required to block)" : "Note"} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={b.status === "active" ? "e.g. Supplier recall of this lot" : ""} />
-              {error ? <p className="text-danger">{error}</p> : null}
+              {error ? <p className="text-danger-ink">{error}</p> : null}
               <div className="flex flex-wrap gap-2">
                 {b.status === "active" ? <Button variant="danger" loading={act.isPending} onClick={() => confirm(`Take all ${b.quantity_left} units of this batch out of sale?`) && act.mutate("block")}>Block batch</Button> : null}
                 {b.status === "blocked" ? <Button loading={act.isPending} onClick={() => act.mutate("unblock")}>Unblock (back in sale)</Button> : null}
@@ -108,10 +109,7 @@ export default function BatchesPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Batches and expiry</h1>
-        <p className="text-sm text-muted">Stock goes out first-to-expire first. Record a batch / lot and expiry when goods are received (Stock register). Trace a batch to the orders that received it, and block it for a recall.</p>
-      </div>
+      <PageHead crumbs={["Stock"]} title="Batches and expiry" sub="Stock goes out first-to-expire first. Record a batch / lot and expiry when goods are received (Stock register). Trace a batch to the orders that received it, and block it for a recall." />
       <Card>
         <div className="grid gap-3 md:grid-cols-4">
           <Select label="Location" value={storeId} onChange={(e) => { setPicked(e.target.value); setOpen(null); }}>
@@ -138,7 +136,7 @@ export default function BatchesPage() {
                 <td className="px-3 py-2">{b.products?.name} <span className="block text-xs text-muted">{b.products?.item_code} · {b.products?.unit_label}</span></td>
                 <td className="px-3 py-2 font-mono text-xs">{b.batch_code ?? <span className="text-muted">{b.source?.influx_id ? "—" : "no batch"}</span>}</td>
                 <td className="px-3 py-2 font-mono text-xs">{b.source?.influx_id ?? "—"}</td>
-                <td className="px-3 py-2">{b.expiry_date ?? "—"}{d !== null ? <span className={`block text-xs ${d < 0 ? "text-danger" : d <= 3 ? "text-gold-text" : "text-muted"}`}>{d < 0 ? `expired ${-d} day(s) ago` : d === 0 ? "expires today" : `${d} day(s) left`}</span> : null}</td>
+                <td className="px-3 py-2">{b.expiry_date ?? "—"}{d !== null ? <span className={`block text-xs ${d < 0 ? "text-danger-ink" : d <= 3 ? "text-gold-ink" : "text-muted"}`}>{d < 0 ? `expired ${-d} day(s) ago` : d === 0 ? "expires today" : `${d} day(s) left`}</span> : null}</td>
                 <td className="px-3 py-2">{b.quantity_left}{b.held ? <span className="block text-xs text-muted">{b.held} held</span> : null}</td>
                 <td className="px-3 py-2"><Badge value={b.status === "active" ? "open" : b.status === "blocked" ? "rejected" : "closed"} label={b.status === "active" ? "In sale" : b.status === "blocked" ? "Blocked" : "Written off"} /></td>
                 <td className="px-3 py-2 text-muted">{fmtDate(b.received_at)}</td>

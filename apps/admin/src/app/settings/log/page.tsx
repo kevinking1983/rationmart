@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Button, Field, Select, Spinner, Table } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
@@ -42,12 +43,8 @@ export default function SettingsLogPage() {
     ]);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Settings changes</h1>
-          <p className="text-sm text-muted">Every change to a setting: which, who, the values before and after, and when (India time). &ldquo;System&rdquo; means no one logged in made it, such as an update to the Console.</p>
-        </div>
-        <div className="ml-auto flex flex-wrap items-end gap-3">
+      <PageHead crumbs={["Admin"]} title="Settings changes" sub="Every change to a setting: which, who, the values before and after, and when (India time). &ldquo;System&rdquo; means no one logged in made it, such as an update to the Console." actions={<>
+        <div className="flex flex-wrap items-end gap-3">
           <div className="w-64">
             <Select label="Setting" value={setting} onChange={(e) => setSetting(e.target.value)}>
               <option value="">All settings</option>
@@ -58,8 +55,8 @@ export default function SettingsLogPage() {
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} error={badDates ? "After From" : null} /></div>
           <Button variant="secondary" disabled={!rows.length} onClick={download}>Download CSV</Button>
         </div>
-      </div>
-      {log.error ? <p className="text-sm text-danger">{describeError(log.error)}</p> : null}
+      </>} />
+      {log.error ? <p className="text-sm text-danger-ink">{describeError(log.error)}</p> : null}
       {log.isLoading ? <Spinner /> : !rows.length ? <p className="text-sm text-muted">No settings changes{from || to ? " in these days" : " yet"}.</p> : (
         <Table head={["Time", "Setting", "Who", "What changed"]}>
           {rows.map((c) => (

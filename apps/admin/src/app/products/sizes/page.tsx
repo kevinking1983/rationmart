@@ -7,6 +7,7 @@ import { useMemo, useRef, useState } from "react";
 
 import { ProductPicker } from "@/components/product-picker";
 import { SettingChanges } from "@/components/setting-changes";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
 import { describeSizeError, qk, sizes } from "@/lib/api";
 
@@ -54,7 +55,7 @@ function GroupCard({ g, kinds, branded, onError }: { g: SizeGroup; kinds: LooseK
         <Badge value={statusTone(g.status)} label={SIZE_STATUS_LABEL[g.status]} />
         <Badge value={loose ? "open" : "closed"} label={loose ? "Loose: one basin" : "Branded: own stock per size"} />
         {g.brand ? <span className="text-sm text-muted">{g.brand}</span> : null}
-        {g.status !== "split" && name === null ? <button type="button" className="text-xs text-primary underline" onClick={() => setName(g.name)}>Rename</button> : null}
+        {g.status !== "split" && name === null ? <button type="button" className="text-xs text-primary-ink underline" onClick={() => setName(g.name)}>Rename</button> : null}
         {g.status === "proposed" ? (
           <span className="ml-auto flex gap-2">
             <Button size="sm" loading={decide.isPending && decide.variables === "ok"} onClick={() => decide.mutate("ok")}>OK</Button>
@@ -71,8 +72,8 @@ function GroupCard({ g, kinds, branded, onError }: { g: SizeGroup; kinds: LooseK
             {source === null ? (
               <span>
                 <span className="text-muted">Source: </span>
-                {g.source_url ? <a href={g.source_url} target="_blank" rel="noreferrer" className="text-primary underline">{g.source_url.replace(/^https?:\/\//, "").slice(0, 60)}</a> : <span className="text-muted">none yet</span>}
-                <button type="button" className="ml-2 text-xs text-primary underline" onClick={() => setSource(g.source_url ?? "")}>Edit</button>
+                {g.source_url ? <a href={g.source_url} target="_blank" rel="noreferrer" className="text-primary-ink underline">{g.source_url.replace(/^https?:\/\//, "").slice(0, 60)}</a> : <span className="text-muted">none yet</span>}
+                <button type="button" className="ml-2 text-xs text-primary-ink underline" onClick={() => setSource(g.source_url ?? "")}>Edit</button>
               </span>
             ) : (
               <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); update.mutate({ source_url: source.trim() || null }); }}>
@@ -92,10 +93,10 @@ function GroupCard({ g, kinds, branded, onError }: { g: SizeGroup; kinds: LooseK
           </div>
 
           <table className="mt-3 w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-muted">
+            <thead className="text-left text-[11px] font-bold text-muted">
               <tr><th className="py-1">Size</th><th>Item ID</th><th>Price</th><th>MRP</th><th></th></tr>
             </thead>
-            <tbody className="divide-y divide-divider">
+            <tbody className="divide-y divide-line-soft">
               {g.sizes.map((s) => (
                 <tr key={s.id} className={s.is_active ? "" : "text-muted"}>
                   <td className="py-1.5">{s.unit_label}{s.id === g.default_product_id ? <span className="ml-1 text-xs text-muted">(on the card)</span> : null}{s.is_active ? "" : " · off sale (add the size again to bring it back)"}</td>
@@ -103,9 +104,9 @@ function GroupCard({ g, kinds, branded, onError }: { g: SizeGroup; kinds: LooseK
                   <td>₹{rupees(s.price)}</td>
                   <td>₹{rupees(s.mrp)}</td>
                   <td className="text-right">
-                    {loose && s.is_active ? <button type="button" className="text-xs text-danger underline" onClick={() => confirm(`Take ${s.unit_label} off sale? Its item stays for old orders.`) && remove.mutate(s.id)}>Remove</button> : null}
+                    {loose && s.is_active ? <button type="button" className="text-xs text-danger-ink underline" onClick={() => confirm(`Take ${s.unit_label} off sale? Its item stays for old orders.`) && remove.mutate(s.id)}>Remove</button> : null}
                     {!loose ? (
-                      <select aria-label={`Move ${s.unit_label}`} className="h-8 rounded border border-border bg-surface px-1 text-xs" value="" onChange={(e) => move.mutate({ id: s.id, to: e.target.value === "own" ? null : e.target.value })}>
+                      <select aria-label={`Move ${s.unit_label}`} className="h-8 rounded border border-line bg-card px-1 text-xs" value="" onChange={(e) => move.mutate({ id: s.id, to: e.target.value === "own" ? null : e.target.value })}>
                         <option value="">Move…</option>
                         <option value="own">Its own product</option>
                         {branded.filter((o) => o.id !== g.id).map((o) => <option key={o.id} value={o.id}>{o.name}{o.brand ? ` (${o.brand})` : ""}</option>)}
@@ -128,7 +129,7 @@ function GroupCard({ g, kinds, branded, onError }: { g: SizeGroup; kinds: LooseK
               </form>
               <p className="mt-3 text-xs text-muted">
                 Basin ({g.base_unit === "g" ? "kg" : g.base_unit === "ml" ? "litres" : g.base_unit === "bunch" ? "bunches" : "pieces"}), leeway {formatBase(g.leeway ?? 0, g.base_unit)}{g.leeway === null ? " (not set yet)" : ""}
-                {" · "}<Link href="/products/leeway" className="text-primary underline">Loose stock leeway</Link>
+                {" · "}<Link href="/products/leeway" className="text-primary-ink underline">Loose stock leeway</Link>
               </p>
               {g.basin?.length ? (
                 <ul className="mt-1 grid gap-x-6 text-xs text-muted sm:grid-cols-2">
@@ -169,7 +170,7 @@ function MakeLoose({ kinds, onError }: { kinds: LooseKind[]; onError: (m: string
       </div>
       {picked.length ? (
         <ul className="mt-2 flex flex-wrap gap-2 text-sm">
-          {picked.map((p) => <li key={p.id} className="rounded-full bg-surface-muted px-3 py-1">{p.name} · {p.unit_label} <button type="button" aria-label={`Remove ${p.name}`} onClick={() => setPicked((x) => x.filter((y) => y.id !== p.id))}>✕</button></li>)}
+          {picked.map((p) => <li key={p.id} className="rounded-full bg-sunken px-3 py-1">{p.name} · {p.unit_label} <button type="button" aria-label={`Remove ${p.name}`} onClick={() => setPicked((x) => x.filter((y) => y.id !== p.id))}>✕</button></li>)}
         </ul>
       ) : null}
       <Button className="mt-3" disabled={!picked.length} loading={make.isPending} onClick={() => make.mutate()}>Make loose group</Button>
@@ -224,27 +225,23 @@ export default function SizesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">Sizes</h1>
-        <span className="ml-auto flex flex-wrap gap-2">
-          <Button variant="secondary" loading={propose.isPending} onClick={() => confirm("Find groups among products without one? Loose items become live at once (their stock moves into a basin at every store, with stock lines); branded ones wait for your OK.") && propose.mutate()}>Find groups</Button>
-          <Button variant="secondary" loading={fill.isPending} onClick={() => confirm("Add the starting sizes by kind to every loose group, and fill each leeway not set yet? Sizes and leeways already there stay.") && fill.mutate()}>Fill starting sizes and leeway</Button>
-        </span>
-      </div>
-      <p className="max-w-3xl text-sm text-muted">
+      <PageHead crumbs={["Catalogue"]} title="Sizes" actions={<>
+        <Button variant="secondary" loading={propose.isPending} onClick={() => confirm("Find groups among products without one? Loose items become live at once (their stock moves into a basin at every store, with stock lines); branded ones wait for your OK.") && propose.mutate()}>Find groups</Button>
+        <Button variant="secondary" loading={fill.isPending} onClick={() => confirm("Add the starting sizes by kind to every loose group, and fill each leeway not set yet? Sizes and leeways already there stay.") && fill.mutate()}>Fill starting sizes and leeway</Button>
+      </>} sub={<p>
         One product with its sizes. Customers see one card with the default size and &ldquo;from ₹&rdquo; the lowest price, and choose the size when they add it.
-        Loose items sell every size from one basin count per store (in grams, millilitres, pieces or bunches), keeping the <Link href="/products/leeway" className="text-primary underline">leeway</Link> back.
+        Loose items sell every size from one basin count per store (in grams, millilitres, pieces or bunches), keeping the <Link href="/products/leeway" className="font-semibold text-primary-ink underline">leeway</Link> back.
         Branded pack sizes keep their own stock; a branded group reaches customers only after you press OK. Check each against the brand&apos;s page and keep the link as its source.
-      </p>
-      {finding ? <p aria-live="polite" className="flex items-center gap-2 rounded-lg bg-surface-muted px-3 py-2 text-sm"><Spinner />{finding}</p> : null}
-      {note ? <p className="rounded-lg bg-success-tint px-3 py-2 text-sm text-success">{note}</p> : null}
-      {error ? <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger">{error}</p> : null}
+      </p>} />
+      {finding ? <p aria-live="polite" className="flex items-center gap-2 rounded-lg bg-sunken px-3 py-2 text-sm"><Spinner />{finding}</p> : null}
+      {note ? <p className="rounded-lg bg-mint px-3 py-2 text-sm text-mint-ink">{note}</p> : null}
+      {error ? <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger-ink">{error}</p> : null}
 
       <div className="flex flex-wrap items-end gap-2">
         {FILTERS.map(([f, label]) => (
-          <button key={f} type="button" onClick={() => setFilter(f)} className={`rounded-full px-3 py-1 text-sm ${filter === f ? "bg-primary text-white" : "bg-surface-muted text-muted"}`}>{label} ({count(f)})</button>
+          <button key={f} type="button" onClick={() => setFilter(f)} className={`rounded-full px-3 py-1 text-sm ${filter === f ? "bg-primary text-on-primary" : "bg-sunken text-muted"}`}>{label} ({count(f)})</button>
         ))}
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, brand or item ID" aria-label="Search groups" className="ml-auto h-9 rounded-lg border border-border bg-surface px-3 text-sm" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, brand or item ID" aria-label="Search groups" className="ml-auto h-9 rounded-lg border border-line bg-card px-3 text-sm" />
         <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); saveFew.mutate(); }}>
           <Field label="“Few left” at" value={few ?? String(starting.data?.few_left_at ?? "")} onChange={(e) => setFew(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className="w-24" />
           {few !== null ? <Button type="submit" size="sm" loading={saveFew.isPending}>Save</Button> : null}
@@ -254,7 +251,7 @@ export default function SizesPage() {
 
       {groups.isLoading ? <Spinner /> : shown.length ? (
         <div className="space-y-3">{shown.map((g) => <GroupCard key={g.id} g={g} kinds={kinds} branded={branded} onError={setError} />)}</div>
-      ) : <p className="text-sm text-muted">{all.length ? "No groups here." : "No groups yet. Find groups to start from the catalogue."}</p>}
+      ) : all.length ? <EmptyState title="No groups here" hint={<>Choose another filter above.</>} /> : <EmptyState title="No groups yet" hint={<>Press Find groups to start from the catalogue.</>} />}
 
       <MakeLoose kinds={kinds} onError={setError} />
     </div>

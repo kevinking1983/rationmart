@@ -61,7 +61,7 @@ export function BannedGoodsSettingsCard() {
           active default lists into &ldquo;Batch N &middot; banned goods&rdquo; on the backup lists) and listed below; one that no longer matches goes back as it was.
           A fixed rule the team controls, not AI.
         </p>
-        {q.isLoading ? <Spinner /> : q.data ? <BannedGoodsBody v={q.data} /> : <p className="text-sm text-danger">{describeError(q.error)}</p>}
+        {q.isLoading ? <Spinner /> : q.data ? <BannedGoodsBody v={q.data} /> : <p className="text-sm text-danger-ink">{describeError(q.error)}</p>}
         <SettingChanges setting="banned_goods" />
       </Card>
     </div>
@@ -83,12 +83,12 @@ function BannedGoodsBody({ v }: { v: BannedGoods }) {
       <div className="grid gap-4 md:grid-cols-3">
         {LISTS.map((l) => <WordList key={`${l.kind}-${v[l.kind].join(",")}`} kind={l.kind} title={l.title} hint={l.hint} words={v[l.kind]} onChecked={setNote} />)}
       </div>
-      {note ? <p className="text-sm text-success">{note}</p> : null}
+      {note ? <p className="text-sm text-mint-ink">{note}</p> : null}
       <HiddenList rows={v.hidden} />
       <MarkList rows={v.marks} />
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="secondary" size="sm" loading={check.isPending} onClick={() => check.mutate()}>Check every product now</Button>
-        {check.error ? <span className="text-sm text-danger">{describeError(check.error)}</span> : null}
+        {check.error ? <span className="text-sm text-danger-ink">{describeError(check.error)}</span> : null}
         <span className="text-xs text-muted">Runs by itself after every list change; this button is for peace of mind.</span>
       </div>
       <details className="text-xs">
@@ -124,10 +124,10 @@ function WordList({ kind, title, hint, words, onChecked }: { kind: BannedListKin
     <div className="space-y-1.5">
       <p className="text-sm font-semibold">{title} ({words.length})</p>
       <p className="text-xs text-muted">{hint}</p>
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} aria-label={title} className="w-full rounded-lg border border-border bg-surface p-2 text-sm" placeholder="Words separated by commas" />
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} aria-label={title} className="w-full rounded-lg border border-line bg-card p-2 text-sm" placeholder="Words separated by commas" />
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" loading={save.isPending} disabled={!changed} onClick={() => save.mutate()}>Save</Button>
-        {save.error ? <span className="text-xs text-danger">{describeError(save.error)}</span> : null}
+        {save.error ? <span className="text-xs text-danger-ink">{describeError(save.error)}</span> : null}
       </div>
     </div>
   );
@@ -152,7 +152,7 @@ function ReasonAction({ label, confirm, needReason, run }: { label: string; conf
       <Field aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={needReason ? "The reason (required)" : "The reason (optional)"} maxLength={300} className="w-56" />
       <Button size="sm" loading={go.isPending} disabled={needReason && !reason.trim()} onClick={() => go.mutate()}>{confirm}</Button>
       <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-      {go.error ? <span className="block w-full text-right text-xs text-danger">{describeError(go.error)}</span> : null}
+      {go.error ? <span className="block w-full text-right text-xs text-danger-ink">{describeError(go.error)}</span> : null}
     </span>
   );
 }

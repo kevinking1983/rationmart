@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Definitions } from "@/components/definitions";
-import { Card, Field, Select, Spinner, Table } from "@/components/ui";
+import { PageHead } from "@/components/page-head";
+import { Card, Field, Select, Spinner, Stat, Table } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reports } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
@@ -35,28 +36,24 @@ export default function MarginPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Profit by location</h1>
-          <p className="text-sm text-muted">Delivered orders only. Margin needs the unit cost entered when goods are received.</p>
-        </div>
+      <PageHead crumbs={["Reports"]} title="Profit by location" sub="Delivered orders only. Margin needs the unit cost entered when goods are received." actions={<>
         <ExtensionStatsFilter report="margin" />
-        <div className="ml-auto flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3">
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>
         </div>
-      </div>
-      {rep.error ? <p className="text-sm text-danger">{describeError(rep.error)}</p> : null}
+      </>} />
+      {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
       {!r ? <Spinner /> : (
         <>
           <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Card><p className="text-xs text-muted">Delivered orders</p><p className="text-2xl font-bold">{totals.orders}</p></Card>
-            <Card><p className="text-xs text-muted">Item sales</p><p className="text-2xl font-bold">{formatInr(totals.sales)}</p></Card>
-            <Card><p className="text-xs text-muted">Gross margin</p><p className="text-2xl font-bold">{formatInr(totals.margin)}</p></Card>
-            <Card><p className="text-xs text-muted">Refunds and credits</p><p className="text-2xl font-bold">{formatInr(totals.refunds)}</p></Card>
-            <Card><p className="text-xs text-muted">Written off</p><p className="text-2xl font-bold">{formatInr(totals.writeoffs)}</p></Card>
-            <Card><p className="text-xs text-muted">Served, no income (failed deliveries)</p><p className="text-2xl font-bold">{formatInr(totals.failed)}</p></Card>
+            <Stat label="Delivered orders" value={totals.orders} />
+            <Stat label="Item sales" value={formatInr(totals.sales)} />
+            <Stat label="Gross margin" value={formatInr(totals.margin)} />
+            <Stat label="Refunds and credits" value={formatInr(totals.refunds)} />
+            <Stat label="Written off" value={formatInr(totals.writeoffs)} />
+            <Stat label="Served, no income (failed deliveries)" value={formatInr(totals.failed)} />
           </div>
           <Table head={["Location", "Orders", "Avg. order", "Item sales", "Cost", "Margin", "Margin %", "Cost known for", "Fees", "Discounts", "Refunds", "Written off", "Served, no income"]}>
             {r.stores.map((s) => (
@@ -68,7 +65,7 @@ export default function MarginPage() {
                 <td className="px-3 py-2">{formatInr(s.cogs)}</td>
                 <td className="px-3 py-2 font-semibold">{formatInr(s.gross_margin)}</td>
                 <td className="px-3 py-2">{s.margin_pct ?? "—"}{s.margin_pct !== null ? " %" : ""}</td>
-                <td className={`px-3 py-2 ${(s.cost_coverage_pct ?? 0) < 80 ? "text-gold-text" : ""}`}>{s.cost_coverage_pct ?? 0} %</td>
+                <td className={`px-3 py-2 ${(s.cost_coverage_pct ?? 0) < 80 ? "text-gold-ink" : ""}`}>{s.cost_coverage_pct ?? 0} %</td>
                 <td className="px-3 py-2">{formatInr(s.fees)}</td>
                 <td className="px-3 py-2">{formatInr(s.discounts)}</td>
                 <td className="px-3 py-2">{formatInr(s.refunds)}</td>
@@ -82,8 +79,8 @@ export default function MarginPage() {
             {([["Most margin", r.top_items], ["Least margin", r.bottom_items]] as const).map(([title, rows]) => (
               <Card key={title} title={title}>
                 {rows.length ? (
-                  <ul className="divide-y divide-divider text-sm">
-                    {rows.map((i) => <li key={i.product_id} className="flex gap-3 py-1.5"><span className="font-mono text-xs text-muted">{i.item_code}</span><span className="flex-1">{i.name} <span className="text-muted">· {i.units} sold</span></span><span className={i.margin < 0 ? "text-danger" : ""}>{formatInr(i.margin)}{i.margin_pct !== null ? ` (${i.margin_pct} %)` : ""}</span></li>)}
+                  <ul className="divide-y divide-line-soft text-sm">
+                    {rows.map((i) => <li key={i.product_id} className="flex gap-3 py-1.5"><span className="font-mono text-xs text-muted">{i.item_code}</span><span className="flex-1">{i.name} <span className="text-muted">· {i.units} sold</span></span><span className={i.margin < 0 ? "text-danger-ink" : ""}>{formatInr(i.margin)}{i.margin_pct !== null ? ` (${i.margin_pct} %)` : ""}</span></li>)}
                   </ul>
                 ) : <p className="text-sm text-muted">No items with a known cost.</p>}
               </Card>

@@ -6,7 +6,8 @@ import { useState } from "react";
 
 import { AppDownloadsCard } from "@/components/app-download";
 import { Definitions } from "@/components/definitions";
-import { Card, Select, Field, Spinner, Table } from "@/components/ui";
+import { PageHead } from "@/components/page-head";
+import { Card, Select, Field, Spinner, Stat, Table } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reports } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
@@ -41,7 +42,7 @@ function Funnel({ r }: { r: UsageReport }) {
               {s.of_previous_pct !== null ? <span className="text-muted"> · {pct(s.of_previous_pct)} of the step before</span> : null}
             </span>
           </div>
-          <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-primary-tint" role="img" aria-label={`${pct(s.of_opened_pct)} of visits`}>
+          <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-mint" role="img" aria-label={`${pct(s.of_opened_pct)} of visits`}>
             <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, s.of_opened_pct ?? 0))}%` }} />
           </div>
           {s.dropped ? <p className="mt-1 text-xs text-muted">{s.dropped} visit{s.dropped === 1 ? "" : "s"} stopped here ({pct(share(s.dropped, s.visits))})</p> : null}
@@ -61,7 +62,7 @@ function Cohorts({ r }: { r: UsageReport }) {
           <td className="px-3 py-2">{c.customers}</td>
           <td className="px-3 py-2">{c.came_back} <span className="text-xs text-muted">{pct(share(c.came_back, c.customers))}</span></td>
           {c.again.map((n, i) => (
-            <td key={i} className={`whitespace-nowrap px-3 py-2 ${n ? "bg-primary-tint" : ""}`}>
+            <td key={i} className={`whitespace-nowrap px-3 py-2 ${n ? "bg-mint" : ""}`}>
               {n === null ? <span className="text-muted">—</span> : <>{n} <span className="text-xs text-muted">{pct(share(n, c.customers))}</span></>}
             </td>
           ))}
@@ -100,13 +101,9 @@ export default function UsagePage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Usage and returning customers</h1>
-          <p className="text-sm text-muted">Where visits to the app and the website drop off on the way to an order, and how many new customers order again. Counted by visit and by person; no phone numbers or addresses.</p>
-        </div>
+      <PageHead crumbs={["Reports"]} title="Usage and returning customers" sub="Where visits to the app and the website drop off on the way to an order, and how many new customers order again. Counted by visit and by person; no phone numbers or addresses." actions={<>
         <ExtensionStatsFilter report="usage" />
-        <div className="ml-auto flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3">
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>
@@ -117,16 +114,16 @@ export default function UsagePage() {
             </Select>
           </div>
         </div>
-      </div>
-      {from > to ? <p className="text-sm text-danger">The start date is after the end date.</p> : null}
-      {rep.error ? <p className="text-sm text-danger">{describeError(rep.error)}</p> : null}
+      </>} />
+      {from > to ? <p className="text-sm text-danger-ink">The start date is after the end date.</p> : null}
+      {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
       {!r ? (from <= to ? <Spinner /> : null) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <Card><p className="text-xs text-muted">Visits</p><p className="text-2xl font-bold">{opened}</p><p className="text-xs text-muted">{r.funnel[0]?.people ?? 0} people</p></Card>
-            <Card><p className="text-xs text-muted">Visits that ordered</p><p className="text-2xl font-bold">{pct(share(ordered, opened))}</p><p className="text-xs text-muted">{ordered} of {opened}</p></Card>
-            <Card><p className="text-xs text-muted">Carts left before checkout</p><p className="text-2xl font-bold">{r.checkouts.carts_left}</p><p className="text-xs text-muted">visits with a cart that never pressed Place order</p></Card>
-            <Card><p className="text-xs text-muted">Checkouts that failed</p><p className="text-2xl font-bold">{r.checkouts.failed_visits}</p><p className="text-xs text-muted">{r.checkouts.payment_failed} failed payments · {r.checkouts.ordered_after_failing} ordered after trying again</p></Card>
+            <Stat label="Visits" value={opened} sub={<>{r.funnel[0]?.people ?? 0} people</>} />
+            <Stat label="Visits that ordered" value={pct(share(ordered, opened))} sub={<>{ordered} of {opened}</>} />
+            <Stat label="Carts left before checkout" value={r.checkouts.carts_left} sub={<>visits with a cart that never pressed Place order</>} />
+            <Stat label="Checkouts that failed" value={r.checkouts.failed_visits} sub={<>{r.checkouts.payment_failed} failed payments · {r.checkouts.ordered_after_failing} ordered after trying again</>} />
             {/* "Get the app" on the website (0095): all channels and locations (a visit downloads before it orders). */}
             <AppDownloadsCard from={from} to={to} />
           </div>
@@ -138,7 +135,7 @@ export default function UsagePage() {
             </Card>
             <Card title="Why checkouts failed">
               {r.checkouts.codes.length ? (
-                <ul className="divide-y divide-divider text-sm">
+                <ul className="divide-y divide-line-soft text-sm">
                   {r.checkouts.codes.map((c) => <li key={c.code} className="flex justify-between gap-2 py-1.5"><span>{ERROR_LABEL[c.code] ?? c.code}</span><span>{c.times}</span></li>)}
                 </ul>
               ) : <p className="text-sm text-muted">None in these dates.</p>}
@@ -183,9 +180,9 @@ export default function UsagePage() {
 
           <Card title="Returning customers by week">
             <div className="mb-3 grid gap-3 sm:grid-cols-3">
-              <div><p className="text-xs text-muted">Orders in these dates</p><p className="text-xl font-bold">{r.returning.orders}</p><p className="text-xs text-muted">{r.returning.first_orders} first orders · {r.returning.repeat_orders} repeat orders</p></div>
-              <div><p className="text-xs text-muted">Customers who ordered</p><p className="text-xl font-bold">{r.returning.customers}</p></div>
-              <div><p className="text-xs text-muted">Of them, came back after their first week</p><p className="text-xl font-bold">{r.returning.returning_customers}</p><p className="text-xs text-muted">{pct(share(r.returning.returning_customers, r.returning.customers))}</p></div>
+              <Stat tone="mint" label="Orders in these dates" value={r.returning.orders} sub={`${r.returning.first_orders} first orders · ${r.returning.repeat_orders} repeat orders`} />
+              <Stat tone="mint" label="Customers who ordered" value={r.returning.customers} />
+              <Stat tone="mint" label="Of them, came back after their first week" value={r.returning.returning_customers} sub={pct(share(r.returning.returning_customers, r.returning.customers))} />
             </div>
             <Cohorts r={r} />
             <p className="mt-2 text-xs text-muted">Each row: the customers whose first order was in that week (Monday to Sunday, India time), and how many of them ordered again in each week after. A dash: that week has not begun. With a channel chosen, App and Website count only orders placed in the app or on the website since this was recorded.</p>

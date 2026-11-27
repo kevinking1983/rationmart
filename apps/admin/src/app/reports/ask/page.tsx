@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AiSuggestion, useAiFeature } from "@/components/ai";
+import { PageHead } from "@/components/page-head";
 import { Button, Card } from "@/components/ui";
 import { ai } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -39,7 +40,7 @@ function FigureValue({ value }: { value: string }) {
   return (
     <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? "Show less" : value} className="text-left">
       <span className={open ? "font-normal" : "font-semibold"}>{open ? value : short}</span>
-      <span className="ml-1 whitespace-nowrap text-xs text-primary underline">{open ? "less" : "more"}</span>
+      <span className="ml-1 whitespace-nowrap text-xs text-primary-ink underline">{open ? "less" : "more"}</span>
     </button>
   );
 }
@@ -66,28 +67,27 @@ export default function AskDataPage() {
   if (!adminUser) return <p className="text-muted">Only admins can ask the reports.</p>;
   return (
     <div className="max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Ask your data (AI)</h1>
-        <p className="text-sm text-muted">
+      <PageHead crumbs={["Reports"]} title="Ask your data (AI)" sub={<>
+        <p>
           The AI reads the fixed reports and answers in plain words, listing the figures it used. It cannot change anything. Check important figures in the report itself.
-          To open pages, get summaries, drafts and suggestions, use the <Link href="/assistant" className="text-primary hover:underline">Assistant</Link>.
+          To open pages, get summaries, drafts and suggestions, use the <Link href="/assistant" className="text-primary-ink hover:underline">Assistant</Link>.
         </p>
-      </div>
+      </>} />
       {!aiOn ? (
         <Card>
-          <p className="text-sm">This AI feature is off. Turn it on in <Link href="/ai" className="text-primary hover:underline">AI features</Link> (admins only while testing).</p>
+          <p className="text-sm">This AI feature is off. Turn it on in <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link> (admins only while testing).</p>
         </Card>
       ) : (
         <Card>
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (question.trim()) { setError(null); ask.mutate(question.trim()); } }}>
             <label className="block text-sm font-medium" htmlFor="ask">Your question</label>
-            <textarea id="ask" value={question} onChange={(e) => setQuestion(e.target.value)} rows={2} maxLength={1000} className="w-full rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary" />
+            <textarea id="ask" value={question} onChange={(e) => setQuestion(e.target.value)} rows={2} maxLength={1000} className="w-full rounded-lg border border-line bg-card p-2 text-sm outline-none focus:border-primary-ink" />
             <div className="flex flex-wrap gap-2">
-              {EXAMPLES.map((x) => <button key={x} type="button" className="rounded-full border border-border px-3 py-1 text-xs hover:border-primary" onClick={() => setQuestion(x)}>{x}</button>)}
+              {EXAMPLES.map((x) => <button key={x} type="button" className="rounded-full border border-line px-3 py-1 text-xs hover:border-primary-ink" onClick={() => setQuestion(x)}>{x}</button>)}
             </div>
             <Button type="submit" loading={ask.isPending}>Ask</Button>
           </form>
-          {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+          {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
         </Card>
       )}
       {answer ? (
@@ -103,8 +103,8 @@ export default function AskDataPage() {
           <p className="whitespace-pre-wrap text-base">{answer.output.answer}</p>
           {answer.output.figures.length ? (
             <table className="w-full text-left">
-              <thead className="text-xs text-muted"><tr><th className="py-1">Figure</th><th>Value</th><th>From</th></tr></thead>
-              <tbody className="divide-y divide-divider">
+              <thead className="text-[11px] font-bold text-muted"><tr><th className="py-1">Figure</th><th>Value</th><th>From</th></tr></thead>
+              <tbody className="divide-y divide-line-soft">
                 {answer.output.figures.map((f, i) => (
                   <tr key={i}><td className="py-1">{f.label}</td><td><FigureValue value={String(f.value ?? "")} /></td><td>{REPORT_LINK[f.report]?.[1] ?? f.report}</td></tr>
                 ))}
@@ -112,11 +112,11 @@ export default function AskDataPage() {
             </table>
           ) : null}
           {answer.output.checked === false ? (
-            <p className="rounded-lg bg-danger-tint p-2 text-danger">Not matched to the reports: {(answer.output.unchecked_figures ?? []).join("; ")}. Check these in the report before using them.</p>
-          ) : answer.output.checked ? <p className="text-xs text-success">Every figure was found in the reports.</p> : null}
-          {answer.output.caveats ? <p className="text-gold-text">{answer.output.caveats}</p> : null}
+            <p className="rounded-lg bg-danger-tint p-2 text-danger-ink">Not matched to the reports: {(answer.output.unchecked_figures ?? []).join("; ")}. Check these in the report before using them.</p>
+          ) : answer.output.checked ? <p className="text-xs text-mint-ink">Every figure was found in the reports.</p> : null}
+          {answer.output.caveats ? <p className="text-gold-ink">{answer.output.caveats}</p> : null}
           <p className="flex flex-wrap gap-3 text-xs">
-            {answer.output.reports_used.map((r) => REPORT_LINK[r] ? <Link key={r} href={REPORT_LINK[r][0]} className="text-primary hover:underline">Open {REPORT_LINK[r][1]}</Link> : null)}
+            {answer.output.reports_used.map((r) => REPORT_LINK[r] ? <Link key={r} href={REPORT_LINK[r][0]} className="text-primary-ink hover:underline">Open {REPORT_LINK[r][1]}</Link> : null)}
           </p>
         </AiSuggestion>
       ) : null}

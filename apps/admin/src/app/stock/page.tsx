@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { CountForm, RecordForm, StockHistory, useRefreshStock, wholeNumber } from "@/components/stock";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, Table } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
@@ -37,7 +38,7 @@ function TransferForm({ storeId, product, locations }: { storeId: string; produc
           </Select>
           <Field label={`Quantity (${product.unit_label})`} value={quantity} onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ""))} inputMode="numeric" required />
           <Field label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-          {error ? <p className="text-sm text-danger">{error}</p> : done ? <p className="text-sm text-success">{done}</p> : null}
+          {error ? <p className="text-sm text-danger-ink">{error}</p> : done ? <p className="text-sm text-mint-ink">{done}</p> : null}
           <div><Button type="submit" loading={save.isPending}>Transfer</Button></div>
         </form>
       )}
@@ -54,8 +55,8 @@ function BinField({ storeId, productId, bin }: { storeId: string; productId: str
   return (
     <span className="flex items-center gap-1">
       Rack
-      <input value={value} onChange={(e) => setValue(e.target.value.toUpperCase())} onBlur={() => value !== bin && save.mutate()} maxLength={20} placeholder="e.g. A3-2" className="h-7 w-20 rounded border border-border px-1 font-mono text-xs" aria-label="Rack position" />
-      {error ? <span className="text-xs text-danger">{error}</span> : null}
+      <input value={value} onChange={(e) => setValue(e.target.value.toUpperCase())} onBlur={() => value !== bin && save.mutate()} maxLength={20} placeholder="e.g. A3-2" className="h-7 w-20 rounded border border-line px-1 font-mono text-xs" aria-label="Rack position" />
+      {error ? <span className="text-xs text-danger-ink">{error}</span> : null}
     </span>
   );
 }
@@ -94,10 +95,7 @@ export default function StockRegisterPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Stock register</h1>
-        <p className="text-sm text-muted">Every change to stock at a dark store or godown is recorded here: goods received, sent out, transferred, sold and counted.</p>
-      </div>
+      <PageHead crumbs={["Stock"]} title="Stock register" sub="Every change to stock at a dark store or godown is recorded here: goods received, sent out, transferred, sold and counted." />
 
       <Card>
         <div className="grid gap-3 md:grid-cols-2">
@@ -107,16 +105,16 @@ export default function StockRegisterPage() {
           <div className="relative">
             <Field label="Product" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={product ? "Search for another product" : "Name, item ID or scan a barcode"} onKeyDown={(e) => { if (e.key === "Enter" && matches.length === 1) { setProductId(matches[0].id); setSearch(""); } }} />
             {matches.length ? (
-              <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
+              <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-card shadow-lg">
                 {matches.map((p) => (
-                  <li key={p.id}><button type="button" onClick={() => { setProductId(p.id); setSearch(""); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-primary-tint"><span className="mr-2 font-mono text-xs text-muted">{p.item_code}</span>{p.name} <span className="text-muted">· {p.unit_label}{p.is_active ? "" : " · inactive"}</span></button></li>
+                  <li key={p.id}><button type="button" onClick={() => { setProductId(p.id); setSearch(""); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-mint"><span className="mr-2 font-mono text-xs text-muted">{p.item_code}</span>{p.name} <span className="text-muted">· {p.unit_label}{p.is_active ? "" : " · inactive"}</span></button></li>
                 ))}
               </ul>
             ) : search.trim() ? <p className="mt-1 text-xs text-muted">No products match.</p> : null}
           </div>
         </div>
         {product ? (
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-surface-muted px-4 py-3 text-sm">
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-sunken px-4 py-3 text-sm">
             <span><span className="font-semibold">{product.name}</span> <span className="text-muted">· {product.unit_label}</span></span>
             {inventory.isLoading ? <Spinner /> : (
               <>

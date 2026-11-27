@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Select, Spinner, Table } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { describeBannedGoodsError } from "@/lib/banned-goods";
@@ -159,13 +160,8 @@ export default function ProductImportPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Import products</h1>
-          <p className="text-sm text-muted">Create or update many products at once from a CSV file (Excel: File &gt; Save As &gt; CSV UTF-8).</p>
-        </div>
-        <Link href="/products" className="text-sm font-semibold text-primary">Back to products</Link>
-      </div>
+      <PageHead crumbs={[{ label: "Products", href: "/products" }]} title="Import products" sub="Create or update many products at once from a CSV file (Excel: File > Save As > CSV UTF-8)."
+        actions={<Link href="/products" className="text-sm font-bold text-primary-ink hover:underline">Back to products</Link>} />
 
       <Card title="1. Prepare your file">
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
@@ -200,7 +196,7 @@ export default function ProductImportPage() {
             <p><b>{fileName}:</b> {parsed.rows.length} row(s) ready{parsed.problems.length ? `, ${parsed.problems.length} problem(s) to fix (those rows are skipped)` : ""}.</p>
             {parsed.problems.length ? (
               <Table head={["Line", "Problem"]}>
-                {parsed.problems.slice(0, 100).map((p, i) => <tr key={i}><td className="px-3 py-1.5">{p.row}</td><td className="px-3 py-1.5 text-danger">{p.message}</td></tr>)}
+                {parsed.problems.slice(0, 100).map((p, i) => <tr key={i}><td className="px-3 py-1.5">{p.row}</td><td className="px-3 py-1.5 text-danger-ink">{p.message}</td></tr>)}
               </Table>
             ) : null}
             {parsed.rows.length ? (
@@ -221,7 +217,7 @@ export default function ProductImportPage() {
             {progress ? <p className="text-muted">{progress.done < progress.total ? `Importing… ${progress.done} of ${progress.total}` : "Finished."}</p> : null}
           </div>
         ) : null}
-        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+        {error ? <p className="mt-3 text-sm text-danger-ink">{error}</p> : null}
       </Card>
 
       {result ? (
@@ -230,7 +226,7 @@ export default function ProductImportPage() {
           {result.errors.length ? (
             <div className="mt-3">
               <Table head={["Line", "Reason"]}>
-                {result.errors.map((e, i) => <tr key={i}><td className="px-3 py-1.5">{e.row}</td><td className="px-3 py-1.5 text-danger">{describeBannedGoodsError(e.message) ?? e.message}</td></tr>)}
+                {result.errors.map((e, i) => <tr key={i}><td className="px-3 py-1.5">{e.row}</td><td className="px-3 py-1.5 text-danger-ink">{describeBannedGoodsError(e.message) ?? e.message}</td></tr>)}
               </Table>
             </div>
           ) : null}

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { admin, describeDetailError, productDetails, qk } from "@/lib/api";
 
 import { SettingChanges } from "./setting-changes";
-import { Button, Card, Field, Select, fmtDate } from "./ui";
+import { AiBadge, Button, Card, Field, Select, fmtDate } from "./ui";
 
 const KEY = ["shelf-life-rules"] as const;
 const CONFIDENCE: Record<string, string> = { high: "sure", medium: "fairly sure", low: "not sure" };
@@ -36,8 +36,8 @@ function Row({ r, onError }: { r: { category_slug: string; category: string | nu
       <td className="py-2 text-xs">
         {r.source ? (
           <>
-            {r.reviewed_at ? null : <span className="font-semibold text-gold-text" title="Found by AI research under the owner's permission of 26 Nov 2026; the prime review before launch checks it.">Researched, to review (AI) · </span>}
-            {url ? <a href={url} target="_blank" rel="noreferrer noopener" className="text-primary underline">Source</a> : <span className="text-muted">{r.source}</span>}
+            {r.reviewed_at ? null : <span className="inline-flex items-center gap-1 font-semibold text-gold-ink" title="Found by AI research under the owner's permission of 26 Nov 2026; the prime review before launch checks it."><AiBadge />Researched, to review · </span>}
+            {url ? <a href={url} target="_blank" rel="noreferrer noopener" className="text-primary-ink underline">Source</a> : <span className="text-muted">{r.source}</span>}
             {r.confidence ? <span className="text-muted"> · {CONFIDENCE[r.confidence] ?? r.confidence}</span> : null}
           </>
         ) : <span className="text-muted">Set by the team</span>}
@@ -79,12 +79,12 @@ export function ShelfLifeSettingsCard() {
         before (&ldquo;6 months from packing&rdquo;) when the product has no best before of its own. A product with no best before at all counts as &ldquo;details missing&rdquo; and is kept off the active lists.
         {toReview ? ` ${toReview} researched row${toReview === 1 ? " waits" : "s wait"} for review.` : ""}
       </p>
-      {error ? <p className="mb-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p className="mb-2 text-sm text-danger-ink">{error}</p> : null}
       {rules.isLoading ? <p className="text-sm text-muted">Loading…</p> : !(rules.data ?? []).length ? <p className="text-sm text-muted">No shelf life set for any kind yet.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-xs text-muted"><tr><th className="py-1 pr-2">Kind</th><th>Days</th><th>Where it comes from</th><th /></tr></thead>
-            <tbody className="divide-y divide-divider">{(rules.data ?? []).map((r) => <Row key={`${r.category_slug}:${r.days}`} r={r} onError={setError} />)}</tbody>
+            <thead className="text-[11px] font-bold text-muted"><tr><th className="py-1 pr-2">Kind</th><th>Days</th><th>Where it comes from</th><th /></tr></thead>
+            <tbody className="divide-y divide-line-soft">{(rules.data ?? []).map((r) => <Row key={`${r.category_slug}:${r.days}`} r={r} onError={setError} />)}</tbody>
           </table>
         </div>
       )}

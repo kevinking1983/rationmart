@@ -26,9 +26,9 @@ export function ProductPicker({ label = "Add an item", onPick, exclude = [] }: {
       <Field label={label} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, item ID or scan a barcode"
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (matches.length === 1) pick(matches[0]); } }} />
       {matches.length ? (
-        <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
+        <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-card shadow-lg">
           {matches.map((p) => (
-            <li key={p.id}><button type="button" onClick={() => pick(p)} className="block w-full px-3 py-2 text-left text-sm hover:bg-primary-tint"><span className="mr-2 font-mono text-xs text-muted">{p.item_code}</span>{p.name} <span className="text-muted">· {p.unit_label}</span></button></li>
+            <li key={p.id}><button type="button" onClick={() => pick(p)} className="block w-full px-3 py-2 text-left text-sm hover:bg-mint"><span className="mr-2 font-mono text-xs text-muted">{p.item_code}</span>{p.name} <span className="text-muted">· {p.unit_label}</span></button></li>
           ))}
         </ul>
       ) : null}

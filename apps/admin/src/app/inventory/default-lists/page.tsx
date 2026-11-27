@@ -4,6 +4,7 @@ import { DEFAULT_LIST_SECTION_LABEL, DEFAULT_LIST_SLOT_LABEL, describeDefaultLis
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, defaultLists, describeError, qk } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
@@ -138,7 +139,7 @@ function FillList({ section, slot, following, batches, onDone }: { section: Defa
           ? "No photo, no active list: products without a photo go to the backup list instead. Restoring a batch makes this list a copy of that batch; the batch stays on the backup list."
           : "A copy saved here is a new batch: your safety copy, to restore from on the active list."}
       </p>
-      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
     </Card>
   );
 }
@@ -155,12 +156,12 @@ function AddToList({ onAdd, have, pending }: { onAdd: (ids: string[]) => void; h
     <div className="relative max-w-md">
       <Field label="Add a product" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={products.isLoading ? "Loading the catalogue…" : "Search the RATION catalogue by name"} />
       {matches.length ? (
-        <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
+        <ul className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-line bg-card shadow-lg">
           {matches.map((p) => (
             <li key={p.id}>
-              <button type="button" disabled={pending} onClick={() => { onAdd([p.id]); setSearch(""); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-primary-tint">
+              <button type="button" disabled={pending} onClick={() => { onAdd([p.id]); setSearch(""); }} className="block w-full px-3 py-2 text-left text-sm hover:bg-mint">
                 {p.name} <span className="text-muted">· {p.unit_label} · MRP ₹{rupees(p.mrp)}</span>
-                {hasPhoto(p.images) ? null : <span className="block text-xs text-danger">No photo: it goes to the backup list until it has one</span>}
+                {hasPhoto(p.images) ? null : <span className="block text-xs text-danger-ink">No photo: it goes to the backup list until it has one</span>}
               </button>
             </li>
           ))}
@@ -179,20 +180,20 @@ function Batches({ batches, filter, onFilter, moving, onMoveBack }: { batches: D
       {!shown.length ? <p className="text-sm text-muted">The backup list is empty.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-xs text-muted">
+            <thead className="text-[11px] font-bold text-muted">
               <tr><th className="py-1 pr-2">Batch</th><th>Made</th><th>Products</th><th>Without a photo</th><th>Details missing</th><th /></tr>
             </thead>
-            <tbody className="divide-y divide-divider">
+            <tbody className="divide-y divide-line-soft">
               {shown.map((b) => {
                 // From a "details missing" batch (0109) only complete products move back.
                 const withPhoto = b.products - b.no_photo - (isDetailsMissingBatch(b.label) ? b.details_missing ?? 0 : 0);
                 return (
-                  <tr key={b.number} className={filter === String(b.number) ? "bg-primary-tint" : ""}>
+                  <tr key={b.number} className={filter === String(b.number) ? "bg-mint" : ""}>
                     <td className="py-1 pr-2"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => onFilter(filter === String(b.number) ? "" : String(b.number))}>{b.label}</button></td>
                     <td className="text-xs text-muted">{fmtDate(b.created_at)}{b.created_by ? ` by ${b.created_by}` : ""}</td>
                     <td>{b.products}</td>
-                    <td>{b.no_photo ? <span className="text-danger">{b.no_photo}</span> : <span className="text-muted">0</span>}</td>
-                    <td>{b.details_missing ? <span className="text-danger">{b.details_missing}</span> : <span className="text-muted">0</span>}</td>
+                    <td>{b.no_photo ? <span className="text-danger-ink">{b.no_photo}</span> : <span className="text-muted">0</span>}</td>
+                    <td>{b.details_missing ? <span className="text-danger-ink">{b.details_missing}</span> : <span className="text-muted">0</span>}</td>
                     <td className="py-1 text-right">
                       <Button size="sm" variant="secondary" loading={moving === b.number} disabled={withPhoto <= 0} title={withPhoto > 0 ? undefined : "No product in this batch can move back yet: it needs a photo (and, in a details missing batch, its missing details)."} onClick={() => onMoveBack(b)}>
                         Move back to active{withPhoto > 0 && withPhoto < b.products ? ` (${withPhoto})` : ""}
@@ -399,17 +400,14 @@ export default function DefaultListsPage() {
   };
   return (
     <div className="space-y-4">
+      <PageHead crumbs={["Inventory"]} title="Default lists" sub={<p>
+        Every dark store and godown <strong>follows</strong> its section&apos;s <strong>active</strong> list: what you change on it here reaches those stores at once
+        (products they get with no stock wait, not offered, until their first stock comes in). A store becomes <strong>Customised</strong> when an admin offers, stops or prices an item
+        there differently; it then reviews list changes on its Inventory page, or follows the list again. B2B shops never follow: a new shop starts from its list (the whole
+        RATION catalogue while that list is empty) and its owner keeps its own listing. The <strong>backup</strong> list holds numbered <strong>batches</strong>: products parked off
+        the active list and copies you saved; they move back by product or by batch. <strong>No photo, no active list</strong>: a product without a photo waits on the backup list until it has one. <strong>Details missing</strong>: a product with a photo but without a detail the law requires waits in a &ldquo;details missing&rdquo; batch until they are complete.
+      </p>} />
       <div className="flex flex-wrap items-end gap-4">
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold">Default lists</h1>
-          <p className="text-sm text-muted">
-            Every dark store and godown <strong>follows</strong> its section&apos;s <strong>active</strong> list: what you change on it here reaches those stores at once
-            (products they get with no stock wait, not offered, until their first stock comes in). A store becomes <strong>Customised</strong> when an admin offers, stops or prices an item
-            there differently; it then reviews list changes on its Inventory page, or follows the list again. B2B shops never follow: a new shop starts from its list (the whole
-            RATION catalogue while that list is empty) and its owner keeps its own listing. The <strong>backup</strong> list holds numbered <strong>batches</strong>: products parked off
-            the active list and copies you saved; they move back by product or by batch. <strong>No photo, no active list</strong>: a product without a photo waits on the backup list until it has one. <strong>Details missing</strong>: a product with a photo but without a detail the law requires waits in a &ldquo;details missing&rdquo; batch until they are complete.
-          </p>
-        </div>
         <div>
           <Button variant="secondary" loading={parkAll.isPending} disabled={!noPhotoTotal} title={noPhotoTotal ? undefined : "Every product on the active lists has a photo."} onClick={askParkAll}>
             Park products without a photo{noPhotoTotal ? ` (${noPhotoTotal})` : ""}
@@ -429,19 +427,19 @@ export default function DefaultListsPage() {
 
       <div className="grid gap-2 sm:grid-cols-3">
         {SECTIONS.map((sec) => (
-          <div key={sec} className="rounded-card border border-border bg-surface p-3">
+          <div key={sec} className="rounded-card border border-line bg-card p-3">
             <p className="text-sm font-semibold">{DEFAULT_LIST_SECTION_LABEL[sec]}</p>
             {SLOTS.map((sl) => {
               const s = summary(sec, sl);
               const on = picked === listKey(sec, sl);
               return (
                 <button key={sl} type="button" onClick={() => { setPicked(listKey(sec, sl)); setSelected(new Set()); setPage(0); setMessage(null); setBatchFilter(""); }}
-                  className={`mt-1 block w-full rounded-lg px-2 py-1 text-left text-sm ${on ? "bg-primary-tint font-semibold" : "hover:bg-primary-tint"}`}>
+                  className={`mt-1 block w-full rounded-lg px-2 py-1 text-left text-sm ${on ? "bg-mint font-semibold" : "hover:bg-mint"}`}>
                   {DEFAULT_LIST_SLOT_LABEL[sl]}: {s?.products ?? 0} products{s && s.products !== s.offered ? ` (${s.offered} offered)` : ""}
                   {sl === "active" && s?.following !== null && s?.following !== undefined ? <span className="block text-xs text-muted">{s.following} store{s.following === 1 ? "" : "s"} following{s.customised ? `, ${s.customised} customised` : ""}</span> : null}
                   {sl === "active" && !s?.products ? <span className="block text-xs text-muted">{sec === "retailer" ? "Empty: new shops get the whole catalogue" : "Empty: following stores get nothing from it"}</span> : null}
-                  {sl === "active" && s?.no_photo ? <span className="block text-xs text-danger">{s.no_photo} without a photo (park them)</span> : null}
-                  {sl === "active" && s?.details_missing ? <span className="block text-xs text-danger">{s.details_missing} with details missing (park them)</span> : null}
+                  {sl === "active" && s?.no_photo ? <span className="block text-xs text-danger-ink">{s.no_photo} without a photo (park them)</span> : null}
+                  {sl === "active" && s?.details_missing ? <span className="block text-xs text-danger-ink">{s.details_missing} with details missing (park them)</span> : null}
                   {sl === "backup" && s?.batches ? <span className="block text-xs text-muted">{plural(s.batches, "batch", "batches")}</span> : null}
                 </button>
               );
@@ -457,7 +455,7 @@ export default function DefaultListsPage() {
       <FillList key={picked} section={section} slot={slot} following={reaches} batches={batches.data ?? []} onDone={(text) => { setMessage({ text, tone: "success" }); setSelected(new Set()); refresh(); }} />
 
       {message ? (
-        <div className={`flex items-start gap-2 rounded-card border p-3 text-sm ${message.tone === "success" ? "border-success bg-success-tint" : "border-danger bg-danger-tint"}`}>
+        <div className={`flex items-start gap-2 rounded-card border p-3 text-sm ${message.tone === "success" ? "border-mint-ink bg-mint" : "border-danger bg-danger-tint"}`}>
           <p className="flex-1">{message.text}</p>
           <button type="button" className="text-xs underline" onClick={() => setMessage(null)}>Dismiss</button>
         </div>
@@ -493,7 +491,7 @@ export default function DefaultListsPage() {
         </div>
 
         {selectedIds.length ? (
-          <div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg bg-primary-tint p-2">
+          <div className="mt-3 flex flex-wrap items-end gap-2 rounded-lg bg-mint p-2">
             <span className="text-sm font-semibold">{selectedIds.length} selected</span>
             <Button size="sm" variant="secondary" loading={change.isPending && change.variables?.action === "offer"} onClick={() => change.mutate({ ids: selectedIds, action: "offer" })}>Offer</Button>
             <Button size="sm" variant="secondary" loading={change.isPending && change.variables?.action === "stop"} onClick={() => change.mutate({ ids: selectedIds, action: "stop" })}>Stop offering</Button>
@@ -518,19 +516,19 @@ export default function DefaultListsPage() {
           <>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs text-muted">
+                <thead className="text-[11px] font-bold text-muted">
                   <tr>
                     <th className="py-1 pr-2"><input type="checkbox" className="h-4 w-4 accent-primary" aria-label="Select every product on this page" checked={pageAllSelected} onChange={(e) => { const next = new Set(selected); for (const r of pageRows) { if (e.target.checked) next.add(r.product_id); else next.delete(r.product_id); } setSelected(next); }} /></th>
                     <th>Product</th>{slot === "backup" ? <th>Batch</th> : null}<th>Category</th><th>Sub category</th><th>MRP</th><th>RATION price</th><th>List price</th><th>Offered</th>{slot === "backup" ? <th /> : null}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-divider">
+                <tbody className="divide-y divide-line-soft">
                   {pageRows.map((r) => (
                     <tr key={r.product_id} className={r.product.is_active ? "" : "opacity-60"}>
                       <td className="py-1 pr-2"><input type="checkbox" className="h-4 w-4 accent-primary" aria-label={`Select ${r.product.name}`} checked={selected.has(r.product_id)} onChange={(e) => { const next = new Set(selected); if (e.target.checked) next.add(r.product_id); else next.delete(r.product_id); setSelected(next); }} /></td>
                       <td>
-                        {r.product.name} <span className="text-muted">· {r.product.unit_label}</span>{r.product.is_active ? null : <span className="ml-1 text-xs text-danger">inactive in catalogue (skipped)</span>}
-                        {hasPhoto(r.product.images) ? null : <span className="ml-1 text-xs text-danger" title={NO_PHOTO_WHY}>no photo</span>}
+                        {r.product.name} <span className="text-muted">· {r.product.unit_label}</span>{r.product.is_active ? null : <span className="ml-1 text-xs text-danger-ink">inactive in catalogue (skipped)</span>}
+                        {hasPhoto(r.product.images) ? null : <span className="ml-1 text-xs text-danger-ink" title={NO_PHOTO_WHY}>no photo</span>}
                       </td>
                       {slot === "backup" ? <td className="text-xs text-muted">{r.batch ?? "—"}</td> : null}
                       <td className="text-xs text-muted">{pathOf(r.product.category_id)[1]?.name ?? pathOf(r.product.category_id)[0]?.name ?? "—"}</td>

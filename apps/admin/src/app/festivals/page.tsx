@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { MatchPreview, ShelfSelect, UnitSelect, useShelfOptions } from "@/components/dish-match";
+import { PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeDishError, dishesAdmin } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -97,7 +98,7 @@ function Editor({ festival, onDone }: { festival: AdminFestival | null; onDone: 
               <div key={n} className="grid gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-center">
                 <Field aria-label="Day" type="date" value={d.day} onChange={(e) => setDate(n, { day: e.target.value })} />
                 <Field aria-label="Note" placeholder="Note (optional)" value={d.note} onChange={(e) => setDate(n, { note: e.target.value })} />
-                <button type="button" className="text-xs text-danger" onClick={() => setF({ ...f, dates: f.dates.filter((_, k) => k !== n) })}>Remove</button>
+                <button type="button" className="text-xs text-danger-ink" onClick={() => setF({ ...f, dates: f.dates.filter((_, k) => k !== n) })}>Remove</button>
               </div>
             ))}
           </div>
@@ -109,7 +110,7 @@ function Editor({ festival, onDone }: { festival: AdminFestival | null; onDone: 
           <p className="mb-2 text-xs text-muted">Scaled to the people the customer chooses. Product words and shelf as for dishes. &quot;Not every home&quot; items are listed but not ticked.</p>
           <div className="space-y-3">
             {f.items.map((i, n) => (
-              <div key={n} className="rounded-lg border border-divider p-2">
+              <div key={n} className="rounded-lg border border-line-soft p-2">
                 <div className="grid gap-2 sm:grid-cols-[1.2fr_1.6fr_1.4fr_1.2fr_6rem_7rem]">
                   <Field aria-label="Name customers read" placeholder="Jaggery" value={i.label} onChange={(e) => setItem(n, { label: e.target.value })} />
                   <Field aria-label="Product words" placeholder="jaggery" value={i.words} onChange={(e) => setItem(n, { words: e.target.value })} />
@@ -120,7 +121,7 @@ function Editor({ festival, onDone }: { festival: AdminFestival | null; onDone: 
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-3">
                   <Checkbox label="Not every home" checked={i.optional} onChange={(e) => setItem(n, { optional: e.target.checked })} />
-                  <button type="button" className="text-xs text-danger" onClick={() => setF({ ...f, items: f.items.filter((_, k) => k !== n) })}>Remove</button>
+                  <button type="button" className="text-xs text-danger-ink" onClick={() => setF({ ...f, items: f.items.filter((_, k) => k !== n) })}>Remove</button>
                   <MatchPreview draft={i} />
                 </div>
               </div>
@@ -138,7 +139,7 @@ function Editor({ festival, onDone }: { festival: AdminFestival | null; onDone: 
             ))}
           </div>
         </div>
-        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
         <div className="flex gap-2">
           <Button type="submit" loading={save.isPending}>Save festival</Button>
           <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>
@@ -170,15 +171,12 @@ export default function FestivalsPage() {
   if (!adminUser) return <p className="text-muted">Only admins change the festivals.</p>;
   return (
     <div className="max-w-6xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Festivals</h1>
-        <p className="text-sm text-muted">
+      <PageHead crumbs={["Catalogue"]} title="Festivals" sub={<p>
           The festival planner in the app and website, and the home &quot;season&quot; row a few weeks before each festival (the days are under Dishes &gt; Rules).
           Customers see the festive list for their family, its recipes and what they bought last time (their own orders only). Not AI.
-        </p>
-      </div>
+        </p>} />
       {editing ? <Editor key={editing === "new" ? "new" : editing.id} festival={editing === "new" ? null : editing} onDone={() => setEditing(null)} /> : null}
-      {q.isLoading ? <Spinner /> : q.error ? <p className="text-danger">{describeDishError(q.error)}</p> : (
+      {q.isLoading ? <Spinner /> : q.error ? <p className="text-danger-ink">{describeDishError(q.error)}</p> : (
         <Card title="Festivals" actions={<Button size="sm" onClick={() => setEditing("new")}>New festival</Button>}>
           <Table head={["Festival", "Region", "Next day", "Days set", "Items", "Checked", "", ""]}>
             {(q.data ?? []).map((f) => {
@@ -187,16 +185,16 @@ export default function FestivalsPage() {
                 <tr key={f.id} className={f.active ? "" : "text-muted"}>
                   <td className="px-3 py-1.5"><span className="font-medium">{f.name}</span><span className="block text-xs text-muted">{f.short_line}</span></td>
                   <td className="px-3 py-1.5 text-xs">{f.region}</td>
-                  <td className="px-3 py-1.5 text-xs">{next ? dayText(next) : <span className="text-danger">No coming day set</span>}</td>
+                  <td className="px-3 py-1.5 text-xs">{next ? dayText(next) : <span className="text-danger-ink">No coming day set</span>}</td>
                   <td className="px-3 py-1.5 text-xs">{f.dates.map((d) => d.day.slice(0, 4)).join(", ")}</td>
                   <td className="px-3 py-1.5 text-xs">{f.items.length}</td>
                   <td className="px-3 py-1.5 text-xs">
                     {f.reviewed_at ? <>{fmtDate(f.reviewed_at)}{f.reviewed_by_name ? ` · ${f.reviewed_by_name}` : ""}</> : (
-                      <><span className="font-semibold text-warning">To review</span> <button className="text-primary" onClick={() => reviewed.mutate(f)}>Reviewed</button></>
+                      <><span className="font-semibold text-gold-ink">To review</span> <button className="text-primary-ink" onClick={() => reviewed.mutate(f)}>Reviewed</button></>
                     )}
                   </td>
-                  <td className="px-3 py-1.5"><button className="text-xs text-primary" onClick={() => setEditing(f)}>Edit</button></td>
-                  <td className="px-3 py-1.5 text-right"><button className="text-xs text-primary" onClick={() => toggle.mutate(f)}>{f.active ? "Switch off" : "Switch on"}</button></td>
+                  <td className="px-3 py-1.5"><button className="text-xs text-primary-ink" onClick={() => setEditing(f)}>Edit</button></td>
+                  <td className="px-3 py-1.5 text-right"><button className="text-xs text-primary-ink" onClick={() => toggle.mutate(f)}>{f.active ? "Switch off" : "Switch on"}</button></td>
                 </tr>
               );
             })}

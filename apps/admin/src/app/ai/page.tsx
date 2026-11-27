@@ -2,10 +2,10 @@
 
 import { AI_PROVIDER_LABEL, type AiFeature, type AiFeatureRow, type AiFeatureStats, type AiMode, type AiProvider, type AiProvidersStatus } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useState } from "react";
 
-import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { LinkButton, PageHead, Tag } from "@/components/page-head";
+import { AiBadge, Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { ai, aiReports, describeError } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -49,7 +49,7 @@ const IN_DATABASE = new Set<AiFeature>(["demand_forecast", "delivery_time_estima
 function ProviderStatus({ status }: { status: AiProvidersStatus | undefined }) {
   if (!status) return null;
   const row = (ok: boolean, label: string, detail: string) => (
-    <li className="flex items-start gap-2"><span className={ok ? "text-success" : "text-muted"}>{ok ? "●" : "○"}</span><span><b>{label}</b> · {detail}</span></li>
+    <li className="flex items-start gap-2"><span className={ok ? "text-mint-ink" : "text-muted"}>{ok ? "●" : "○"}</span><span><b>{label}</b> · {detail}</span></li>
   );
   return (
     <Card title="Providers on the server">
@@ -80,12 +80,12 @@ function RouteEditor({ route, onChange, disabled }: { route: AiProvider[]; onCha
       <p className="text-sm font-medium">Tries, in this order</p>
       <ol className="space-y-1">
         {route.map((p, i) => (
-          <li key={p} className="flex items-center gap-2 rounded-lg border border-border px-2 py-1 text-sm">
+          <li key={p} className="flex items-center gap-2 rounded-lg border border-line px-2 py-1 text-sm">
             <span className="w-4 text-muted">{i + 1}.</span>
             <span className="flex-1">{AI_PROVIDER_LABEL[p]}</span>
-            <button type="button" disabled={disabled || i === 0} onClick={() => move(i, -1)} className="px-1 text-primary disabled:text-muted" aria-label={`Move ${AI_PROVIDER_LABEL[p]} up`}>↑</button>
-            <button type="button" disabled={disabled || i === route.length - 1} onClick={() => move(i, 1)} className="px-1 text-primary disabled:text-muted" aria-label={`Move ${AI_PROVIDER_LABEL[p]} down`}>↓</button>
-            <button type="button" disabled={disabled || route.length === 1} onClick={() => onChange(route.filter((x) => x !== p))} className="px-1 text-xs text-danger disabled:text-muted">Remove</button>
+            <button type="button" disabled={disabled || i === 0} onClick={() => move(i, -1)} className="px-1 text-primary-ink disabled:text-muted" aria-label={`Move ${AI_PROVIDER_LABEL[p]} up`}>↑</button>
+            <button type="button" disabled={disabled || i === route.length - 1} onClick={() => move(i, 1)} className="px-1 text-primary-ink disabled:text-muted" aria-label={`Move ${AI_PROVIDER_LABEL[p]} down`}>↓</button>
+            <button type="button" disabled={disabled || route.length === 1} onClick={() => onChange(route.filter((x) => x !== p))} className="px-1 text-xs text-danger-ink disabled:text-muted">Remove</button>
           </li>
         ))}
         <li className="text-sm text-muted">then: people do it by hand</li>
@@ -209,7 +209,7 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
           <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ owner, monthly_budget_usd: Number(budget) || 0, notes, local_model: localModel.trim(), gemini_model: geminiModel.trim(), daily_allowance: allowance ? Math.min(5000, Math.max(1, Number(allowance))) : null })}>Save</Button>
           <Button size="sm" variant="ghost" onClick={() => save.mutate({ last_reviewed: indiaDay() })}>Mark reviewed today</Button>
         </div>
-        {error ? <p className="text-danger">{error}</p> : null}
+        {error ? <p className="text-danger-ink">{error}</p> : null}
       </div>
     </Card>
   );
@@ -227,19 +227,18 @@ export default function AiFeaturesPage() {
   if (!adminUser) return <p className="text-muted">Only admins manage AI features.</p>;
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">AI features</h1>
-        <p className="max-w-3xl text-sm text-muted">
-          Company rule: AI recommends and serves; people decide. Every AI output is a suggestion shown with an AI label, and a person accepts, edits or rejects it.
-          The AI service has its own database role that can only read what it needs and record its suggestions. Every feature starts off. Use Admins only to test it first.
-        </p>
-        <p className="text-sm"><Link href="/ai/scorecard" className="text-primary hover:underline">AI scorecard</Link>: how each assistant serves people (tasks, accepted, time, rejections with a note).</p>
-        <p className="text-sm"><Link href="/ai/reports" className="text-primary hover:underline">AI reports</Link>: answers customers reported{reportsNew.data ? ` (${reportsNew.data.counts.new} new)` : ""}.</p>
-        <SettingChanges setting="ai_features" className="mt-2" />
-      </div>
+      <PageHead crumbs={["Admin"]} title="AI features" sub={<p>
+        Company rule: AI recommends and serves; people decide. Every AI output is a suggestion shown with an <AiBadge /> label, and a person accepts, edits or rejects it.
+        The AI service has its own database role that can only read what it needs and record its suggestions. Every feature starts off. Use Admins only to test it first.
+      </p>} actions={<>
+        <LinkButton href="/ai/scorecard" variant="secondary">AI scorecard</LinkButton>
+        <LinkButton href="/ai/reports" variant="secondary">AI reports{reportsNew.data?.counts.new ? <span className="ml-1.5"><Tag tone="danger">{reportsNew.data.counts.new} new</Tag></span> : null}</LinkButton>
+      </>} />
+      <p className="text-xs text-muted">AI scorecard: how each assistant serves people (tasks, accepted, time, rejections with a note). AI reports: answers customers reported.</p>
+      <SettingChanges setting="ai_features" />
       <ProviderStatus status={status.data} />
       {status.error ? <p className="text-sm text-muted">The AI service did not answer the status check; it may not be deployed yet.</p> : null}
-      {features.error ? <p className="text-sm text-danger">{describeError(features.error)}</p> : null}
+      {features.error ? <p className="text-sm text-danger-ink">{describeError(features.error)}</p> : null}
       {features.isLoading ? <Spinner /> : (
         <div className="grid gap-4 xl:grid-cols-2">
           {(features.data ?? []).map((f) => <FeatureCard key={f.key} f={f} stats={stats.data?.find((s) => s.feature === f.key)} status={status.data} />)}
@@ -258,7 +257,7 @@ export default function AiFeaturesPage() {
                 <td className="px-3 py-2 text-xs">{fmtDate(r.created_at)}</td>
                 <td className="px-3 py-2">{features.data?.find((f) => f.key === r.feature)?.name ?? r.feature}</td>
                 <td className="px-3 py-2 text-xs">{r.subject_type ?? ""}</td>
-                <td className="px-3 py-2"><Badge value={STATUS_TONE[r.status] ?? r.status} label={r.status} />{r.error ? <span className="ml-1 text-xs text-danger" title={r.error}>{r.error.slice(0, 60)}</span> : null}</td>
+                <td className="px-3 py-2"><Badge value={STATUS_TONE[r.status] ?? r.status} label={r.status} />{r.error ? <span className="ml-1 text-xs text-danger-ink" title={r.error}>{r.error.slice(0, 60)}</span> : null}</td>
                 <td className="px-3 py-2 text-xs" title={r.attempts.map((a) => `${a.provider}: ${a.error}`).join("\n")}>
                   {r.provider ? AI_PROVIDER_LABEL[r.provider] : ""}{r.model ? ` · ${r.model}` : ""}{r.attempts.length ? ` (after ${r.attempts.length} other${r.attempts.length > 1 ? "s" : ""})` : ""}
                   {r.text_deleted_at ? <span className="block text-muted">text deleted after 30 days</span> : null}
