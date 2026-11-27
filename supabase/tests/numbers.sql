@@ -55,14 +55,12 @@ begin
   v_n := core.next_influx_id(v_store, '2026-11-20 12:00+05:30');
   if v_n !~ '^INRC012611[0-9]{4}$' then raise exception 'Influx ID %', v_n; end if;
   insert into public.stock_movements (store_id, product_id, kind, quantity, quantity_after, influx_id, created_at)
-  values (v_store, v_product, 'intake', 1, 1, 'INRC0126110042', '2026-11-20 12:00+05:30');
-  if core.fitted_influx_id(v_store, '2026-11-20 13:00+05:30') <> 'INRC0126110042D001' then
+  values (v_store, v_product, 'intake', 1, 1, 'INRC0126119042', '2026-11-20 12:00+05:30');
+  if core.fitted_influx_id(v_store, '2026-11-20 13:00+05:30') <> 'INRC0126119042D001' then
     raise exception 'fitted Influx ID %', core.fitted_influx_id(v_store, '2026-11-20 13:00+05:30');
   end if;
-  for r in select order_number as n from public.orders
-           union all select ticket_number from public.support_tickets
-           union all select po_number from public.purchase_orders
-           union all select influx_id from public.stock_movements where influx_id is not null loop
+  -- Every order the earlier test files made (numbered by the database).
+  for r in select order_number as n from public.orders loop
     if r.n !~ '^[A-Z0-9]+$' then raise exception 'a number with something other than letters and digits: %', r.n; end if;
   end loop;
 

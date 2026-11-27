@@ -123,6 +123,17 @@ edit it by hand. Purchase orders: `PO261100001` (PO, YYMM, number). Stock arriva
 `INRC0126110012` (IN, location code, YYMM, number). Searches and the assistants still find a number
 typed with spaces or hyphens ("RT26 4829 1036 5571").
 
+**SMS messages for DLT (Console > Settings > SMS messages, migration 0111).** Every SMS RATION sends
+(login code, order placed, out for delivery, delivered, refund done) is listed there with its exact
+text in DLT's format: Service Implicit, the brand RationMart in every text, at most 2 variables written
+`{#var#}`, none last, plain text. Once: register each text on the DLT portal exactly as shown ("Copy
+text"), with the sender ID (header); when DLT approves, paste each template ID and the sender ID there.
+The system sends exactly that text with the values filled in, through MSG91's text SMS API with the
+template ID (`MSG91_AUTH_KEY` in the settings file); a message with an empty template ID is not sent.
+Changing a text clears its template ID (it needs a new approval). Then send one SMS of each kind to
+test: log in (login code), place a cash order and take it to delivered (placed, out for delivery,
+delivered), refund it to the wallet from a ticket (refund done).
+
 ## 6. Sections, invites and the waitlist
 
 Business Console, **Sections**:

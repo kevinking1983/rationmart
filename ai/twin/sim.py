@@ -438,7 +438,7 @@ class Twin:
         self.counters["order"] += 1
         on = self.counters["order"]
         oid = _id("order", on)
-        number = f"TW{day.year % 100:02d}-{on:07d}"
+        number = f"TW{day.year % 100:02d}{on:012d}"  # letters and digits only (0111)
         voice = r.random() < W.VOICE_SHARE
         if voice:
             self._recommend("voice_order", "cart", oid, cid, {"items": len(lines)}, t0 - pd.Timedelta(seconds=40), None, actor=cid)
@@ -652,7 +652,7 @@ class Twin:
                 for x in lines:
                     self.on_order[s, x["p"]] += x["q"]
                     x["cost"] = int(self.last_cost[x["p"]])
-                self.pending_po.append({"id": po_id, "number": f"TWPO{day.year % 100:02d}-{self.counters['po']:06d}", "store": s, "sup": sup, "lines": lines,
+                self.pending_po.append({"id": po_id, "number": f"TWPO{day.year % 100:02d}{self.counters['po']:06d}", "store": s, "sup": sup, "lines": lines,
                                         "expected": d + 1 + lead, "arrive": d + 1 + lead + late, "created": decided})
 
     # ----------------------------------------------------------------------------------------
