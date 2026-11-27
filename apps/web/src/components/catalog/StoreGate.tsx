@@ -38,7 +38,7 @@ export function StoreGate({ children, explore = false }: { children: (storeId: s
     return (
       <div className="py-16 text-center">
         <h2 className="text-xl font-bold">We are not here yet</h2>
-        <p className="mx-auto mt-2 max-w-md text-muted">{section === "two_day" ? "RATION 2-day delivery does not reach this location yet." : "RATION 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</p>
+        <p className="mx-auto mt-2 max-w-md text-muted">{section === "two_day" ? "RationMart 2-day delivery does not reach this location yet." : "RationMart 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</p>
         <Button className="mt-4" onClick={open}>Change location</Button>
       </div>
     );
@@ -56,7 +56,7 @@ export function StoreGate({ children, explore = false }: { children: (storeId: s
     return (
       <div className="py-16 text-center">
         <h2 className="text-xl font-bold">Where should we deliver?</h2>
-        <p className="mx-auto mt-2 max-w-md text-muted">Set your location to see what is in stock at your nearest RATION store.</p>
+        <p className="mx-auto mt-2 max-w-md text-muted">Set your location to see what is in stock at your nearest RationMart store.</p>
         <Button className="mt-4" variant="accent" onClick={open}>Set delivery location</Button>
       </div>
     );

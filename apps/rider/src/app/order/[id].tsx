@@ -31,7 +31,7 @@ const STEP_LABEL: Record<string, string> = { picked_up: "Picked up from store", 
 type CollectedVia = "cash" | "upi";
 const VIA_CHOICES: { via: CollectedVia; title: string; hint: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { via: "cash", title: "Cash", hint: "Customer paid you in cash", icon: "cash-outline" },
-  { via: "upi", title: "UPI", hint: "Customer paid to RATION's QR", icon: "qr-code-outline" },
+  { via: "upi", title: "UPI", hint: "Customer paid to RationMart's QR", icon: "qr-code-outline" },
 ];
 
 export default function RiderOrderScreen() {
@@ -228,7 +228,7 @@ export default function RiderOrderScreen() {
         {open ? (
           <View style={[styles.collect, { backgroundColor: collect > 0 ? colors.accentTint : colors.successTint }]}>
             <Typography variant="title" style={{ color: collect > 0 ? colors.goldText : colors.success }}>{collect > 0 ? `Collect ${formatInr(collect)}` : "Prepaid"}</Typography>
-            <Typography variant="caption" tone="muted">{collect > 0 ? "Cash, or UPI to RATION's QR" : "Nothing to collect"}</Typography>
+            <Typography variant="caption" tone="muted">{collect > 0 ? "Cash, or UPI to RationMart's QR" : "Nothing to collect"}</Typography>
           </View>
         ) : null}
 

@@ -18,7 +18,7 @@ export const DEFAULT_PREFERENCES: CustomerPreferences = { substitution_mode: "ca
 
 export const REFUND_TO_LABEL: Record<"original" | "wallet", string> = {
   original: "Back to how I paid",
-  wallet: "To my RATION wallet (instant)",
+  wallet: "To my RationMart wallet (instant)",
 };
 
 export const SUBSTITUTION_LABEL: Record<SubstitutionMode, string> = {

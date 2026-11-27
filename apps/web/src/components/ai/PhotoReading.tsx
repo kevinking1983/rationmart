@@ -103,7 +103,7 @@ export function PhotoReadingReview({ storeId, src, recommendationId, reading, on
 
   return (
     <Card className="space-y-4">
-      <AiLabel>Read by AI on RATION&apos;s computer. Each line is marked on your photo with the item we matched and how sure we are. Check each one; nothing is added until you press Add to cart.</AiLabel>
+      <AiLabel>Read by AI on RationMart&apos;s computer. Each line is marked on your photo with the item we matched and how sure we are. Check each one; nothing is added until you press Add to cart.</AiLabel>
       {reading.ai_unavailable ? <p className="text-xs text-gold-text">Some lines could not be matched right now. Search for those.</p> : null}
       <ReportAi feature="photo_reading" asked="(a photo of a list, not kept)" recommendationId={recommendationId}
         answer={() => reading.lines.map((l) => `${l.n}. ${l.text || "(not read)"} → ${l.candidates[0]?.name ?? "no match"}`).join("\n")} />

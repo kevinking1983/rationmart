@@ -13,7 +13,7 @@ export type StoreState = "open" | "closed_hours" | "closed_admin" | "closed_shop
 export const STORE_STATE_LABEL: Record<StoreState, string> = {
   open: "Open",
   closed_hours: "Closed by hours",
-  closed_admin: "Closed by RATION",
+  closed_admin: "Closed by RationMart",
   closed_shop: "Closed by the shop",
 };
 

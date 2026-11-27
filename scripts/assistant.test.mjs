@@ -108,11 +108,15 @@ test("after adding: offer a related item, then ask to suggest it every time", ()
   assert.equal(step.say, "Added to your cart. Suggest Onion every time you add Tomato?");
   step = A.heard(step.conv, "yes");
   assert.deepEqual(step.action, { kind: "save_pairing" });
-  assert.equal(A.pairingSaved(step.conv).say, "Saved. You can remove it in What RATION remembers.");
+  assert.equal(A.pairingSaved(step.conv).say, "Saved. You can remove it in What RationMart remembers.");
 });
 
 test("the wake phrase in several scripts; the rest of the sentence is kept", () => {
   assert.deepEqual(A.wakePhrase("Hey RATION, add milk"), { heard: true, rest: "add milk" });
+  // The brand RationMart (brandlegal build): written as one word, two words or with a hyphen.
+  assert.deepEqual(A.wakePhrase("Hey RationMart, add milk"), { heard: true, rest: "add milk" });
+  assert.deepEqual(A.wakePhrase("hey ration mart 2 kg sugar"), { heard: true, rest: "2 kg sugar" });
+  assert.deepEqual(A.wakePhrase("ok Ration-Mart"), { heard: true, rest: "" });
   assert.deepEqual(A.wakePhrase("हे राशन एक किलो चीनी"), { heard: true, rest: "एक किलो चीनी" });
   assert.equal(A.wakePhrase("హే రేషన్").heard, true);
   assert.equal(A.wakePhrase("my ration card").heard, false);

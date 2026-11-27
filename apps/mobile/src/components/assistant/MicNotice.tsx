@@ -4,7 +4,7 @@ import { Button, Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 
 /** Shown once, before the microphone is first used (DPDP: say how speech becomes text). */
-export const MIC_NOTICE = "Your phone's speech service turns your voice into text (on the phone itself where it can); RATION gets only the words.";
+export const MIC_NOTICE = "Your phone's speech service turns your voice into text (on the phone itself where it can); RationMart gets only the words.";
 
 export function MicNotice({ onOk, onCancel }: { onOk: () => void; onCancel: () => void }) {
   return (

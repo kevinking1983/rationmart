@@ -364,7 +364,7 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
       if (!first.candidates.length) return card(info(intent, [a.notSold(name)], [{ label: "Search", to: { page: "search", q: name } }], rec));
       if (intent === "notify_me" && wanted && !inStock.some((c) => c.product_id === wanted.product_id)) {
         const change: AssistChange = { type: "stock_alert", store_id: storeId, product_id: wanted.product_id, name: label(wanted) };
-        return card({ kind: "confirm", intent, recommendationId: rec, rows: [a.notifyAsk(label(wanted), data.store?.name ?? "RATION")], links: [{ label: "What RATION remembers", to: { page: "memory" } }], change, choices: [], edited: false });
+        return card({ kind: "confirm", intent, recommendationId: rec, rows: [a.notifyAsk(label(wanted), data.store?.name ?? "RationMart")], links: [{ label: "What RationMart remembers", to: { page: "memory" } }], change, choices: [], edited: false });
       }
       if (intent === "availability" && asked?.available) {
         return card({ kind: "products", intent, recommendationId: rec, storeId, rows: [a.inStock(label(asked)), a.price(label(asked), priceText(a, cardProduct(asked)))], links: [], products: [cardProduct(asked)], notify: null });
@@ -376,7 +376,7 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
       const out = wanted ?? asked;
       const options = inStock.filter((c) => c.product_id !== out?.product_id).slice(0, 4).map(cardProduct);
       const rows = out && !out.available ? [options.length ? a.insteadOf(label(out)) : a.outOfStock(label(out))] : [options.length ? a.insteadOf(name) : a.noneLike(name)];
-      if (!options.length && out) rows.push(a.notifyAsk(label(out), data.store?.name ?? "RATION"));
+      if (!options.length && out) rows.push(a.notifyAsk(label(out), data.store?.name ?? "RationMart"));
       return card({ kind: "products", intent, recommendationId: rec, storeId, rows, links: [], products: options, notify: out && !out.available ? cardProduct(out) : null });
     }
 
@@ -412,7 +412,7 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
       const chosen = lines.map(bestOf).filter((c): c is OrderCandidate => !!c && c.available);
       if (chosen.length >= 2) {
         const change: AssistChange = { type: "pairing", product_id: chosen[0].product_id, suggest_id: chosen[1].product_id, name: label(chosen[0]), suggest_name: label(chosen[1]) };
-        return card({ kind: "confirm", intent, recommendationId: rec, rows: [phrasesFor(lang).pair(label(chosen[1]), label(chosen[0]))], links: [{ label: "What RATION remembers", to: { page: "memory" } }], change, choices: [], edited: false });
+        return card({ kind: "confirm", intent, recommendationId: rec, rows: [phrasesFor(lang).pair(label(chosen[1]), label(chosen[0]))], links: [{ label: "What RationMart remembers", to: { page: "memory" } }], change, choices: [], edited: false });
       }
       if (!chosen.length) return card(info(intent, [a.notSold(first ? itemName(first, lang) : "")], [], rec));
       const related = await data.related([chosen[0].product_id]).catch(() => []);
@@ -573,7 +573,7 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
       const mode = (s?.substitution ?? prefs.substitution_mode) as SubstitutionMode;
       const change = (m: SubstitutionMode): AssistChange => ({ type: "substitution", mode: m, prefs: { ...prefs, substitution_mode: m } });
       const modes: SubstitutionMode[] = ["call_me", "replace_similar", "remove"];
-      return card({ kind: "confirm", intent, recommendationId: rec, rows: [a.subAsk(a.substitution[mode])], links: [{ label: "What RATION remembers", to: { page: "memory" } }], change: change(mode), choices: modes.map((m) => ({ label: a.substitution[m], change: change(m) })), edited: false });
+      return card({ kind: "confirm", intent, recommendationId: rec, rows: [a.subAsk(a.substitution[mode])], links: [{ label: "What RationMart remembers", to: { page: "memory" } }], change: change(mode), choices: modes.map((m) => ({ label: a.substitution[m], change: change(m) })), edited: false });
     }
 
     // ---------------------------------------------------------------- help, language
@@ -709,7 +709,7 @@ export const notifyCard = (lang: AssistantLang, c: AssistCard & { kind: "product
   if (!c.notify) return null;
   const a = answersFor(lang);
   return {
-    kind: "confirm", intent: "notify_me", recommendationId: c.recommendationId, rows: [a.notifyAsk(c.notify.name, storeName)], links: [{ label: "What RATION remembers", to: { page: "memory" } }],
+    kind: "confirm", intent: "notify_me", recommendationId: c.recommendationId, rows: [a.notifyAsk(c.notify.name, storeName)], links: [{ label: "What RationMart remembers", to: { page: "memory" } }],
     change: { type: "stock_alert", store_id: c.storeId, product_id: c.notify.product_id, name: c.notify.name }, choices: [], edited: false,
   };
 };

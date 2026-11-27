@@ -6,7 +6,7 @@ import QRCode from "qrcode";
 import { APPS, appBuild, appFile, type AppBuild } from "@/lib/apps";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Get the RATION apps", description: "Download the RATION apps for Android." };
+export const metadata: Metadata = { title: "Get the RationMart apps", description: "Download the RationMart apps for Android." };
 
 const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(0)} MB`;
@@ -26,9 +26,9 @@ export default async function DownloadPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 py-8">
       <div>
-        <h1 className="text-3xl font-bold">Get the RATION apps</h1>
+        <h1 className="text-3xl font-bold">Get the RationMart apps</h1>
         <p className="mt-2 text-muted">
-          RATION is invite-only for now. Install the app, then log in with the phone number we invited. On an iPhone or a computer, use this website instead.
+          RationMart is invite-only for now. Install the app, then log in with the phone number we invited. On an iPhone or a computer, use this website instead.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

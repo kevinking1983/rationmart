@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Typography } from "@/components/ui";
 import { colors, radius, spacing } from "@/constants/theme";
 import { billApi } from "@/lib/api/bill";
+import { useCompany } from "@/lib/api/company";
 
 const toneOf = (row: BillRow) => (row.tone === "success" ? "success" : row.tone === "danger" ? "danger" : row.tone === "muted" ? "muted" : "default");
 
@@ -34,9 +35,11 @@ function Section({ title, rows }: { title?: string; rows: BillRow[] }) {
 /** The order's bill (0077): every number from the server, the same as the website and the Console. */
 export function OrderBill({ orderId }: { orderId: string }) {
   const bill = useQuery({ queryKey: ["order", orderId, "bill"], queryFn: () => billApi.get(orderId) });
+  // The brand's trademark sign on the bill (RationMart™ or ®, Console > Company).
+  const company = useCompany();
   if (bill.isLoading) return <View style={styles.card}><ActivityIndicator color={colors.primary} accessibilityLabel="Loading the bill" /></View>;
   if (!bill.data) return <View style={styles.card}><Typography variant="label" tone="muted">{describeBillError(bill.error)}</Typography></View>;
-  const v = billView(bill.data);
+  const v = billView(bill.data, { company });
   return (
     <View style={styles.card}>
       <View>

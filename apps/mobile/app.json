@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "RATION",
+    "name": "RationMart",
     "slug": "ration",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -11,7 +11,7 @@
       "bundleIdentifier": "com.zrainbowpride.ration",
       "supportsTablet": false,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "RATION uses your location to find the nearest store and deliver to your doorstep."
+        "NSLocationWhenInUseUsageDescription": "RationMart uses your location to find the nearest store and deliver to your doorstep."
       }
     },
     "android": {

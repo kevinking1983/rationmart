@@ -65,7 +65,7 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
     <Card className="space-y-3" >
       <p className="flex items-center gap-2 text-xs text-muted" data-testid="assistant-card" data-intent={card.intent} data-kind={card.kind}>
         <span className="rounded bg-accent px-1 text-[10px] font-bold text-ink">AI</span>
-        <span>AI understood your request. The details below are from RATION.</span>
+        <span>AI understood your request. The details below are from RationMart.</span>
       </p>
       <div className="space-y-1" dir={dir} lang={lang}>
         {card.rows.map((r, i) => <p key={i} className={i === 0 ? "font-semibold" : "text-sm"}>{r}</p>)}
@@ -134,11 +134,11 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
             ))}
           </ul>
           <label className="block text-sm">
-            <span className="text-xs text-muted">Message to RATION support</span>
+            <span className="text-xs text-muted">Message to RationMart support</span>
             <textarea value={card.draft.body} dir={dir} lang={lang} rows={3} maxLength={2000} onChange={(e) => onEdit(Intents.editDraft(card, { body: e.target.value }, lang))}
               className="mt-1 w-full rounded-xl border border-border bg-surface p-2 text-sm outline-none focus:border-primary" />
           </label>
-          <p className="text-xs text-muted">Refunds follow RATION&apos;s rules; support checks the order first. You can add photos on the request after sending.</p>
+          <p className="text-xs text-muted">Refunds follow RationMart&apos;s rules; support checks the order first. You can add photos on the request after sending.</p>
           <div className="flex flex-wrap gap-2">
             <Button loading={busy} onClick={onAccept} title="Accept: sends this help request">Send</Button>
             <Button variant="ghost" onClick={onReject} title="Nothing is sent">Reject</Button>

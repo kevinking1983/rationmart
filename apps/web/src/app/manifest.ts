@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 /** The installable website: "Add to home screen" opens it full screen like an app. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "RATION · Groceries in minutes",
-    short_name: "RATION",
+    name: "RationMart · Groceries in minutes",
+    short_name: "RationMart",
     description: "Fresh groceries and daily essentials delivered to your door in minutes.",
     id: "/",
     start_url: "/?source=home-screen",

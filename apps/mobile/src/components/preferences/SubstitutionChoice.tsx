@@ -39,7 +39,7 @@ export function SubstitutionChoice({ title = "If an item runs out" }: { title?: 
       ))}
       <Typography variant="label" weight="semibold" style={{ marginTop: spacing.sm }}>Money back on paid orders (missing items, cancellations)</Typography>
       {(["original", "wallet"] as const).map((r) => (
-        <OptionCard key={r} icon={r === "wallet" ? "wallet-outline" : "card-outline"} title={REFUND_TO_LABEL[r]} subtitle={r === "wallet" ? "All of it, at once. Use it on your next order" : "Back to the UPI, card or bank you paid with (what came from your RATION wallet goes back there)"} selected={(current.refund_to ?? "original") === r} onPress={() => save.mutate({ ...current, refund_to: r })} />
+        <OptionCard key={r} icon={r === "wallet" ? "wallet-outline" : "card-outline"} title={REFUND_TO_LABEL[r]} subtitle={r === "wallet" ? "All of it, at once. Use it on your next order" : "Back to the UPI, card or bank you paid with (what came from your RationMart wallet goes back there)"} selected={(current.refund_to ?? "original") === r} onPress={() => save.mutate({ ...current, refund_to: r })} />
       ))}
       {save.isError ? <Typography variant="caption" tone="danger">Could not save your choice. Check your connection.</Typography> : null}
     </View>

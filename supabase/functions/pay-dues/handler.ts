@@ -89,7 +89,7 @@ export const startDuesPayment = async (deps: DuesDeps, duesId: string, userId: s
     amountPaise: info.owed,
     customerId: userId,
     phone: await deps.phone(),
-    note: `RATION dues for order ${info.order_number}`,
+    note: `RationMart dues for order ${info.order_number}`,
     tags: { ration_dues_id: info.dues_id, order_number: info.order_number },
   });
   await deps.attach(info.dues_id, cf.order_id, info.owed);

@@ -15,12 +15,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await seoCategory(slug);
   if (!c) return { title: "Category" };
   const url = `${env.siteUrl}/category/${encodeURIComponent(slug)}`;
-  const description = c.description ?? `${c.name}: fresh stock from your nearest RATION store, delivered in minutes.`;
+  const description = c.description ?? `${c.name}: fresh stock from your nearest RationMart store, delivered in minutes.`;
   return {
     title: c.name,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "website", url, siteName: "RATION", title: c.name, description, images: c.image_url ? [{ url: c.image_url, alt: c.name }] : undefined },
+    openGraph: { type: "website", url, siteName: "RationMart", title: c.name, description, images: c.image_url ? [{ url: c.image_url, alt: c.name }] : undefined },
   };
 }
 

@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${p.name} (${p.unit_label})`,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "website", url, siteName: "RATION", title: `${p.name} · ${formatInr(p.price)}`, description, images: p.images.slice(0, 1).map((src) => ({ url: src, alt: p.name })) },
+    openGraph: { type: "website", url, siteName: "RationMart", title: `${p.name} · ${formatInr(p.price)}`, description, images: p.images.slice(0, 1).map((src) => ({ url: src, alt: p.name })) },
     twitter: { card: p.images.length ? "summary_large_image" : "summary", title: `${p.name} · ${formatInr(p.price)}`, description },
     other: { "product:price:amount": (p.price / 100).toFixed(2), "product:price:currency": "INR", "product:availability": p.in_stock ? "in stock" : "out of stock" },
   };

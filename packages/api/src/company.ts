@@ -1,4 +1,4 @@
-import { companyFromDetails, type Company } from "@ration/shared";
+import { companyFromDetails, PRIVACY_NOTICE_VERSION, type Company, type TrademarkStatus } from "@ration/shared";
 
 import type { Client } from "./client";
 
@@ -63,7 +63,7 @@ export interface PaymentAccount {
 
 /** Everything the Company page shows (admin_company; the Books' copy has no log). */
 export interface CompanyInfo {
-  entity: { id: string; code: string; legal_name: string; entity_type: string; registered_address: string | null; state_code: string | null; email: string | null; phone: string | null; website: string | null };
+  entity: { id: string; code: string; legal_name: string; entity_type: string; registered_address: string | null; state_code: string | null; email: string | null; phone: string | null; website: string | null; fssai_applied?: boolean };
   brand: {
     id: string;
     code: string;
@@ -75,6 +75,8 @@ export interface CompanyInfo {
     grievance_officer_name: string | null;
     grievance_officer_email: string | null;
     grievance_officer_phone: string | null;
+    /** RationMart™ while applied for, ® once registered (0113). */
+    trademark?: TrademarkStatus;
   };
   registrations: CompanyRegistration[];
   stores: CompanyStore[];
@@ -103,8 +105,8 @@ export const createCompanyAdminApi = (client: Client) => ({
     if (error) throw error;
     return data as CompanyInfo;
   },
-  /** Saves the given fields; an empty string clears one. */
-  save: async (fields: Partial<Record<CompanyField, string>>): Promise<CompanyInfo> => {
+  /** Saves the given fields; an empty string clears one. trademark and fssai_applied: the brand's mark and "FSSAI applied for" (0113). */
+  save: async (fields: Partial<Record<CompanyField, string>> & { trademark?: TrademarkStatus; fssai_applied?: boolean }): Promise<CompanyInfo> => {
     const { data, error } = await rpc(client)("admin_company_save", { p: fields });
     if (error) throw error;
     return data as CompanyInfo;
@@ -152,6 +154,40 @@ export const describeCompanyError = (code: string): string | null =>
     BAD_STATE_CODE: "The state code is the GST state's two digits (36 is Telangana).",
     BAD_MERCHANT_ID: "Enter the merchant ID only (letters, digits, - _ .), never a key or secret.",
     LEGAL_NAME_REQUIRED: "The legal name is needed.",
+    BAD_TRADEMARK: "Choose not applied, applied for or registered.",
     ALREADY_RECORDED: "That registration is already recorded from that date.",
     STORE_NOT_FOUND: "That location is no longer there.",
   })[code] ?? null;
+
+/** One person's agreement to the privacy notice (0113). */
+export interface PrivacyNoticeAck {
+  version: string;
+  agreed_at: string;
+  via: "web" | "app" | "delivery_app";
+}
+
+/**
+ * The privacy notice at first login (DPDP Act): whether the person agreed to the current version,
+ * and "I agree" (the time is saved on the server, once per version).
+ */
+export const createPrivacyNoticeApi = (client: Client) => ({
+  mine: async (): Promise<PrivacyNoticeAck | null> => {
+    const { data, error } = await rpc(client)("my_privacy_notice");
+    if (error) throw error;
+    return (data as PrivacyNoticeAck | null) ?? null;
+  },
+  agree: async (via: PrivacyNoticeAck["via"], version: string = PRIVACY_NOTICE_VERSION): Promise<PrivacyNoticeAck> => {
+    const { data, error } = await rpc(client)("privacy_notice_agree", { p_version: version, p_via: via });
+    if (error) throw error;
+    return data as PrivacyNoticeAck;
+  },
+  /** Admins and support: when a customer agreed to which notice. */
+  forPerson: async (userId: string): Promise<PrivacyNoticeAck[]> => {
+    const { data, error } = await rpc(client)("admin_privacy_notice_acks", { p_user_id: userId });
+    if (error) throw error;
+    return (data as PrivacyNoticeAck[] | null) ?? [];
+  },
+});
+
+/** Whether a saved agreement covers the current notice (a new version asks again). */
+export const privacyNoticeAgreed = (ack: PrivacyNoticeAck | null, version: string = PRIVACY_NOTICE_VERSION): boolean => !!ack && ack.version >= version;

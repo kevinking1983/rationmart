@@ -1,4 +1,4 @@
-import type { Company } from "@ration/shared";
+import { companyLineOf, grievanceTextOf, type Company } from "@ration/shared";
 
 /**
  * The delivery app's terms and the privacy notice for RATION's delivery partners (employees).
@@ -11,12 +11,12 @@ export interface LegalPage {
   sections: { heading?: string; body: string[] }[];
 }
 
-export const LEGAL_DRAFT_NOTE = "Draft for review: RATION is checking this text with its lawyer before launch.";
+export const LEGAL_DRAFT_NOTE = "Draft for review: RationMart is checking this text with its lawyer before launch.";
 
-const grievance = (c: Company): string =>
-  c.grievanceOfficer
-    ? `Grievance officer: ${c.grievanceOfficer.name}${c.grievanceOfficer.email ? `, ${c.grievanceOfficer.email}` : ""}${c.grievanceOfficer.phone ? `, ${c.grievanceOfficer.phone}` : ""}.`
-    : `Grievance officer: to be added. Until then, write to ${c.supportEmail}.`;
+const grievance = (c: Company): string => {
+  const g = grievanceTextOf(c);
+  return g ? `Grievance officer: ${g}.` : `Grievance officer: to be added. Until then, write to ${c.supportEmail}.`;
+};
 
 export const legalPages = (c: Company): Record<"privacy" | "terms", LegalPage> => ({
   privacy: {
@@ -25,7 +25,7 @@ export const legalPages = (c: Company): Record<"privacy" | "terms", LegalPage> =
     sections: [
       {
         body: [
-          `${c.legalName} ("${c.brand}", "we") employs you as a delivery partner and runs the ${c.brand} Delivery app. This notice explains what we collect about you, why, who sees it, how long we keep it and your rights under the Digital Personal Data Protection Act, 2023.`,
+          `${companyLineOf(c)}. ${c.legalName} ("${c.brand}", "we") employs you as a delivery partner and runs the ${c.brand} Delivery app. This notice explains what we collect about you, why, who sees it, how long we keep it and your rights under the Digital Personal Data Protection Act, 2023.`,
         ],
       },
       {
@@ -44,20 +44,20 @@ export const legalPages = (c: Company): Record<"privacy" | "terms", LegalPage> =
       {
         heading: "Why",
         body: [
-          "To give you orders near you and alert you to them; to show customers and the store where their order is; to check that Arrived and Delivered happen at the customer's address; to protect you, customers and RATION from fake positions; to send help when you press Emergency; to work out and pay what you earn; to settle complaints and failed deliveries; and to meet the law (employment, tax and accounts). Most of this is needed for your employment, which the law allows without separate consent; background location is also asked for with your consent before you go online.",
+          "To give you orders near you and alert you to them; to show customers and the store where their order is; to check that Arrived and Delivered happen at the customer's address; to protect you, customers and RationMart from fake positions; to send help when you press Emergency; to work out and pay what you earn; to settle complaints and failed deliveries; and to meet the law (employment, tax and accounts). Most of this is needed for your employment, which the law allows without separate consent; background location is also asked for with your consent before you go online.",
         ],
       },
       {
         heading: "Location in the background",
         body: [
-          `When you are online, ${c.brand} Delivery collects your location even when the app is closed or not in use, so that orders near you reach you, customers can follow their delivery and RATION can check arrivals at the door. A notification shows while it runs. It stops when you go offline or log out.`,
+          `When you are online, ${c.brand} Delivery collects your location even when the app is closed or not in use, so that orders near you reach you, customers can follow their delivery and RationMart can check arrivals at the door. A notification shows while it runs. It stops when you go offline or log out.`,
           "You can refuse background location in your phone's settings. The app then shares your location only while it is open on screen, and you may get fewer orders.",
         ],
       },
       {
         heading: "Who sees it",
         body: [
-          "A customer sees your first name, photo and live position only while you carry their order. The store's staff, RATION's support team and admins see your work records. Your pay records are seen by RATION's admins and accountants.",
+          "A customer sees your first name, photo and live position only while you carry their order. The store's staff, RationMart's support team and admins see your work records. Your pay records are seen by RationMart's admins and accountants.",
           "Companies that run services for us (hosting, maps, notifications, SMS) handle data only on our instructions. We do not sell your data.",
         ],
       },
@@ -66,7 +66,7 @@ export const legalPages = (c: Company): Record<"privacy" | "terms", LegalPage> =
         body: [
           "Your live position: only the latest one, replaced as you move. Positions recorded with door steps and emergency alerts: kept with the order.",
           "Orders, door records and pay records: 8 years, as Indian tax and accounts law requires.",
-          "Ratings: while you work with RATION and 1 year after.",
+          "Ratings: while you work with RationMart and 1 year after.",
         ],
       },
       {
@@ -95,7 +95,7 @@ export const legalPages = (c: Company): Record<"privacy" | "terms", LegalPage> =
       {
         heading: "Using the app",
         body: [
-          "Use the app only for RATION deliveries, and keep your login to yourself.",
+          "Use the app only for RationMart deliveries, and keep your login to yourself.",
           "Go online only when you are ready to take orders. You cannot go offline or log out while you hold orders: deliver them, or decline the ones not picked up yet.",
           "Accept an order given to you within the time shown, or it goes to the next partner.",
           "Do not use the phone while riding. Use spoken commands or stop safely first.",
@@ -104,8 +104,8 @@ export const legalPages = (c: Company): Record<"privacy" | "terms", LegalPage> =
       {
         heading: "At the door",
         body: [
-          "Tap Arrived and Delivered only at the customer's address (within the distance RATION sets). Ask for the delivery code when the app asks for it.",
-          "Never use a fake-location app. Door steps taken on a faked position are checked by RATION, and faking your position is misconduct.",
+          "Tap Arrived and Delivered only at the customer's address (within the distance RationMart sets). Ask for the delivery code when the app asks for it.",
+          "Never use a fake-location app. Door steps taken on a faked position are checked by RationMart, and faking your position is misconduct.",
           "Call the customer from the app so the call is recorded, and wait the time shown before Customer not answering.",
         ],
       },
@@ -115,7 +115,7 @@ export const legalPages = (c: Company): Record<"privacy" | "terms", LegalPage> =
       },
       {
         heading: "Safety",
-        body: ["In an emergency, hold the Emergency button: it calls the emergency number and alerts RATION with your position."],
+        body: ["In an emergency, hold the Emergency button: it calls the emergency number and alerts RationMart with your position."],
       },
       {
         heading: "Law",

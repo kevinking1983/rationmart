@@ -178,7 +178,7 @@ export const PAYMENT_FAILED_MESSAGE = "Payment did not go through. Try another U
 export class PaymentFailedError extends Error {
   /** walletBack: paise of the RATION wallet that went back to it when the order closed (0089). */
   constructor(public walletBack = 0) {
-    super(walletBack > 0 ? `${PAYMENT_FAILED_MESSAGE} The ${formatInr(walletBack)} from your RATION wallet is back in your wallet.` : PAYMENT_FAILED_MESSAGE);
+    super(walletBack > 0 ? `${PAYMENT_FAILED_MESSAGE} The ${formatInr(walletBack)} from your RationMart wallet is back in your wallet.` : PAYMENT_FAILED_MESSAGE);
   }
 }
 export const PAYMENT_CHECKING_MESSAGE =
@@ -215,7 +215,7 @@ export interface OrderAdjustment {
 
 /** Where a short pick's money went, in one line: "To your RATION wallet.", or both parts when it split (0093). */
 export const adjustmentWhere = (a: Pick<OrderAdjustment, "amount" | "destination" | "to_wallet">, method: PaymentMethod | null | undefined): string =>
-  a.destination === "wallet" ? "To your RATION wallet."
+  a.destination === "wallet" ? "To your RationMart wallet."
     : a.to_wallet && a.to_wallet > 0 ? `${refundSplitText(a.amount - a.to_wallet, method, a.to_wallet)}.`
       : "To your original payment.";
 
@@ -360,7 +360,7 @@ export const describeOrderError = (e: unknown): string => {
         return `Prices have changed since you added these items${total === null ? "" : `: the new total is ${formatInr(total)}`}. Check your cart and place the order again.`;
       }
       case "INVITE_ONLY":
-        return "RATION is invite-only right now. Join the waitlist and we will let you know when you can order.";
+        return "RationMart is invite-only right now. Join the waitlist and we will let you know when you can order.";
       case "SECTION_CLOSED":
         return "This section is not taking orders right now. Join the waitlist and we will let you know when it opens.";
       case "SLOT_REQUIRED":
@@ -412,7 +412,7 @@ export const describeOrderError = (e: unknown): string => {
       case "COD_UNAVAILABLE":
         return "Cash on delivery is not available right now. Please pay online.";
       case "INSUFFICIENT_WALLET":
-        return "Your RATION wallet does not have enough balance.";
+        return "Your RationMart wallet does not have enough balance.";
       case "PAYMENT_PENDING":
         return "Your payment is still being confirmed. Do not pay again: check the order in a few minutes.";
       case "PHONE_REQUIRED":

@@ -132,7 +132,7 @@ export const rememberSearch = (list: string[], q: string, max = RECENT_SEARCHES_
 // ---------------------------------------------------------------------------------------------
 export const productUrl = (siteUrl: string, slug: string): string => `${siteUrl.replace(/\/$/, "")}/product/${encodeURIComponent(slug)}`;
 
-export const shareText = (p: Pick<Product, "name" | "unit_label" | "price">, priceText: string): string => `${p.name} (${p.unit_label}) for ${priceText} on RATION`;
+export const shareText = (p: Pick<Product, "name" | "unit_label" | "price">, priceText: string): string => `${p.name} (${p.unit_label}) for ${priceText} on RationMart`;
 
 // ---------------------------------------------------------------------------------------------
 // A customer's own ratings
@@ -152,7 +152,7 @@ export interface MyRating {
 export const describeStockAlertError = (code: string): string | null =>
   ({
     IN_STOCK: "It is back in stock: add it to your cart.",
-    ALERT_LIMIT: "You are waiting for 30 items already. Remove some under What RATION remembers first.",
+    ALERT_LIMIT: "You are waiting for 30 items already. Remove some under What RationMart remembers first.",
     UNAUTHENTICATED: "Log in to be told when it is back.",
   })[code] ?? null;
 

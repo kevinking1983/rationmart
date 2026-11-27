@@ -136,7 +136,7 @@ export default function PhotoOrderScreen() {
         <View style={styles.gate}>
           <Ionicons name={b2b ? "storefront-outline" : "location-outline"} size={48} color={colors.primaryLight} />
           <Typography tone="muted" center>
-            {b2b ? "Choose a wholesale shop on the home screen first, then send it your list." : "We need a delivery location that RATION serves before you can send your list."}
+            {b2b ? "Choose a wholesale shop on the home screen first, then send it your list." : "We need a delivery location that RationMart serves before you can send your list."}
           </Typography>
           <Button title={b2b ? "Choose a shop" : "Change location"} onPress={() => (b2b ? router.dismissTo("/(tabs)") : router.push("/location"))} />
         </View>

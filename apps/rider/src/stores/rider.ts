@@ -5,9 +5,9 @@ import { LocationUnavailable, currentPosition, startPublishing, stopPublishing, 
 import { tapError } from "@/lib/taps";
 
 const LOCATION_MESSAGE: Record<LocationProblem, string> = {
-  consent: "Read how RATION uses your location, then go online.",
+  consent: "Read how RationMart uses your location, then go online.",
   denied: "Allow location access to go online. Customers and the store see where you are while you deliver.",
-  blocked: "Location access is turned off for RATION Delivery. Open Settings, allow location, then go online again.",
+  blocked: "Location access is turned off for RationMart Delivery. Open Settings, allow location, then go online again.",
   off: "Your phone's location is switched off. Turn it on to go online.",
   no_fix: "Could not find your position. Move near a window or outdoors and try again.",
 };

@@ -78,7 +78,7 @@ function Storefront({ storeId }: { storeId: string }) {
         <section className="rounded-card bg-primary-dark p-6 text-ivory sm:p-10">
           <p className="text-xs font-semibold uppercase tracking-widest text-accent">Delivery in minutes</p>
           <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">Fresh groceries, right to your door.</h1>
-          <p className="mt-2 max-w-xl text-ivory/80">Fruits, vegetables, dairy, snacks, beauty and household essentials from your nearest RATION store.</p>
+          <p className="mt-2 max-w-xl text-ivory/80">Fruits, vegetables, dairy, snacks, beauty and household essentials from your nearest RationMart store.</p>
         </section>
       )}
 

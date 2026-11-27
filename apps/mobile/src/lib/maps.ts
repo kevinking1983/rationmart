@@ -273,7 +273,7 @@ export const getDevicePosition = async (): Promise<GeoPoint> => {
   if (permission === "later") throw new LocationError("later", "No problem. Search for your address above instead.");
   if (permission !== "granted") {
     throw permission === "blocked"
-      ? new LocationError("blocked", "Location access is turned off for RATION. Open Settings to allow it, or search for your address above.")
+      ? new LocationError("blocked", "Location access is turned off for RationMart. Open Settings to allow it, or search for your address above.")
       : new LocationError("denied", "Allow location access to find your address, or search for it above.");
   }
   if (!(await Location.hasServicesEnabledAsync().catch(() => true))) {

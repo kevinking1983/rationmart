@@ -126,7 +126,7 @@ test("history, wallet, refunds and offers come from the customer's own data, amo
   const h = await I.resolve("en", read("order_history"), null, data);
   assert.equal(h.card.rows[0], "Your last 3 order(s):");
   assert.match(h.card.rows[1], /^RT26517300100232 · .* · ₹540 · on the way$/);
-  assert.equal((await I.resolve("te", read("wallet_balance"), null, data)).card.rows[0], "మీ RATION వాలెట్‌లో ₹125.50 ఉంది.");
+  assert.equal((await I.resolve("te", read("wallet_balance"), null, data)).card.rows[0], "మీ RationMart వాలెట్‌లో ₹125.50 ఉంది.");
   const refunds = await I.resolve("en", read("refund_status"), null, data);
   assert.deepEqual(refunds.card.rows.slice(1), ["₹28 was refunded to your wallet on 31 Oct.", "Request TK-1001: waiting for approval."]);
   const offers = await I.resolve("en", read("offers"), null, data);

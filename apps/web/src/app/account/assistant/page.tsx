@@ -26,7 +26,7 @@ export default function AssistantSettingsPage() {
       useVoice.getState().setMicNoticeSeen();
       setWake(true);
     } catch {
-      alert("Allow the microphone for this site in your browser to use Hey RATION.");
+      alert("Allow the microphone for this site in your browser to use Hey RationMart.");
     }
   };
   return (
@@ -44,8 +44,8 @@ export default function AssistantSettingsPage() {
         <p className="text-sm text-muted">Everything is also shown on screen. If your browser has no voice for it, answers are shown only.</p>
       </Card>
       <Card className="space-y-2">
-        <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="h-4 w-4 accent-primary" checked={wake} onChange={(e) => void switchWake(e.target.checked)} />“Hey RATION”</label>
-        <p className="text-sm text-muted">Off unless you switch it on. When on, RATION listens for “Hey RATION” only while a RATION page is open and showing in your browser, and stops when you switch to another tab or window. It uses the microphone and more battery while it waits. Nothing is sent to RATION until you say “Hey RATION”; your browser&apos;s speech service turns speech into text.</p>
+        <label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="h-4 w-4 accent-primary" checked={wake} onChange={(e) => void switchWake(e.target.checked)} />“Hey RationMart”</label>
+        <p className="text-sm text-muted">Off unless you switch it on. When on, RationMart listens for “Hey RationMart” only while a RationMart page is open and showing in your browser, and stops when you switch to another tab or window. It uses the microphone and more battery while it waits. Nothing is sent to RationMart until you say “Hey RationMart”; your browser&apos;s speech service turns speech into text.</p>
       </Card>
       <p className="text-sm"><Link href="/assistant/help" className="text-primary underline">How the assistant works and your privacy</Link></p>
     </div>

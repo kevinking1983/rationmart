@@ -49,7 +49,7 @@ export const startCheckout = async (
       customerId: user.id,
       phone: await phoneFor(db, user),
       methods: paymentMethodsFor(method),
-      note: `RATION order ${order.order_number}`,
+      note: `RationMart order ${order.order_number}`,
       tags: { ration_order_id: order.id, order_number: order.order_number },
     });
     await attach(db, order.id, cf.order_id, "cashfree");
@@ -72,7 +72,7 @@ export const startCheckout = async (
     razorpay_order_id: rzp.id,
     amount: rzp.amount,
     currency: rzp.currency,
-    name: "RATION",
+    name: "RationMart",
     description: `Order ${order.order_number}`,
     prefill: { contact: user.phone ?? undefined },
     theme: { color: "#20543B" },

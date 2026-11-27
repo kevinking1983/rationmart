@@ -333,7 +333,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     setFailedText(null);
     try {
       const r = await aiApi.voiceOrder(storeId, text, { lang, section });
-      if (r.output.ai_unavailable) setNotice("The AI could not answer, so RATION matched your words itself. Check each item.");
+      if (r.output.ai_unavailable) setNotice("The AI could not answer, so RationMart matched your words itself. Check each item.");
       await respond(Assistant.received(convRef.current, r.output, r.recommendation_id));
     } catch (e) {
       setError(describeAiError(e));
@@ -483,7 +483,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
         {LANGUAGE_CHOICE_SHOWN ? <AssistantLanguageSelect /> : null}
       </div>
       <AiLabel>
-        AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices, stock, orders and amounts come from RATION. Nothing changes (cart, order, help request, settings) until you say yes or press Accept.
+        AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices, stock, orders and amounts come from RationMart. Nothing changes (cart, order, help request, settings) until you say yes or press Accept.
       </AiLabel>
 
       {backHere.length ? (
@@ -509,7 +509,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
           const latest = at === conv.turns.length - 1 || conv.turns.slice(at + 1).every((x) => x.from === "customer");
           return (
             <div key={at} className={`max-w-[92%] rounded-2xl px-3 py-2 ${t.from === "customer" ? "ml-auto bg-primary-tint" : "border border-border bg-surface"}`}>
-              <p className="text-xs text-muted">{t.from === "customer" ? "You" : "RATION"}</p>
+              <p className="text-xs text-muted">{t.from === "customer" ? "You" : "RationMart"}</p>
               <p dir={dir} lang={lang} aria-live={t.from === "ration" ? "polite" : undefined}>{t.text}</p>
               {t.from === "ration" ? (
                 <ReportAi className="mt-1" feature="voice_order" answer={t.text} asked={Assistant.askedBefore(conv, at)}
@@ -611,7 +611,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
           onAdd={(id) => void addFromCard(id)}
           onNotify={() => {
             const c = convRef.current.card;
-            const next = c && c.kind === "products" ? Intents.notifyCard(lang, c, store?.name ?? "RATION") : null;
+            const next = c && c.kind === "products" ? Intents.notifyCard(lang, c, store?.name ?? "RationMart") : null;
             if (next) void respond(Assistant.resolved(convRef.current, { kind: "card", card: next, say: next.rows.join(" ") }));
           }}
         />
@@ -643,7 +643,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
               type="button"
               onClick={() => (listening ? stopListening() : startListening())}
               className={`grid h-20 w-20 shrink-0 place-items-center rounded-full text-white shadow-md ${listening ? "bg-danger" : "bg-primary hover:bg-primary-dark"}`}
-              aria-label={listening ? "Stop listening" : `Talk to RATION in ${language.name}`}
+              aria-label={listening ? "Stop listening" : `Talk to RationMart in ${language.name}`}
               aria-pressed={listening}
             >
               <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden>

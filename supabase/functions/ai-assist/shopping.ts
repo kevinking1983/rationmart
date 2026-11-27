@@ -92,9 +92,9 @@ export const matchItems = async (call: Call, storeId: string, items: ParsedItem[
 // Voice ordering (spoken or typed)
 // ---------------------------------------------------------------------------------------------
 
-/** Strips a leading wake phrase ("Hey RATION, add milk") in any script. */
+/** Strips a leading wake phrase ("Hey RationMart, add milk", also "Ration Mart" or the older "Hey RATION") in any script. */
 export const stripWake = (text: string) =>
-  text.replace(/^\s*(hey|hi|ok|okay|hello|हे|ए|హే|ఏయ్|ஹே|ಹೇ|ഹേ|হেই|હે|ਹੇ|ହେ|ہے)?[\s,]*(ration|राशन|रेशन|రేషన్|ரேஷன்|ರೇಷನ್|റേഷൻ|রেশন|રેશન|ਰਾਸ਼ਨ|ରାସନ|ରାଶନ|راشن)[\s,.!:]*/iu, "");
+  text.replace(/^\s*(hey|hi|ok|okay|hello|हे|ए|హే|ఏయ్|ஹே|ಹೇ|ഹേ|হেই|હે|ਹੇ|ହେ|ہے)?[\s,]*(ration(?:[\s-]?mart)?|राशन|रेशन|రేషన్|ரேஷன்|ರೇಷನ್|റേഷൻ|রেশন|રેશન|ਰਾਸ਼ਨ|ରାସନ|ରାଶନ|راشن)[\s,.!:]*/iu, "");
 
 /**
  * The shopping assistant: what the customer said or typed becomes an intent and its slots (the AI),

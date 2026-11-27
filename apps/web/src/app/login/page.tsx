@@ -109,7 +109,7 @@ function LoginForm() {
             {checkOn ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setCaptchaToken} resetKey={checkRun} className="min-h-[65px]" /> : null}
             <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={needCheck}>Join</Button>
             <button type="button" className="w-full text-center text-sm font-semibold text-primary" onClick={() => { setEvent(false); setError(null); }}>Log in with your phone number instead</button>
-            <p className="text-center text-xs text-muted">By continuing you agree to the RATION Terms of Service and Privacy Policy.</p>
+            <p className="text-center text-xs text-muted">By continuing you agree to the RationMart Terms of Service and Privacy Policy.</p>
           </form>
         </div>
       </div>
@@ -128,7 +128,7 @@ function LoginForm() {
             <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={needCheck}>Continue</Button>
             <button type="button" className="w-full text-center text-sm font-semibold text-primary" onClick={haveCode}>I already have a code</button>
             <button type="button" className="w-full text-center text-sm font-semibold text-primary" onClick={() => { setEvent(true); setError(null); }}>Have an event code?</button>
-            <p className="text-center text-xs text-muted">By continuing you agree to the RATION Terms of Service and Privacy Policy.</p>
+            <p className="text-center text-xs text-muted">By continuing you agree to the RationMart Terms of Service and Privacy Policy.</p>
           </form>
         ) : (
           <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); void verify(); }}>

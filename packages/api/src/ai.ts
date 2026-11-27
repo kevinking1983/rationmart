@@ -33,7 +33,7 @@ export type AiDecision = "accepted" | "edited" | "rejected";
 /** Who answers: the small model on RATION's own computer, Google Gemini, or Anthropic Claude. */
 export type AiProvider = "local" | "gemini" | "anthropic";
 export const AI_PROVIDER_LABEL: Record<AiProvider | "rules", string> = {
-  local: "RATION's computer (local model)",
+  local: "RationMart's computer (local model)",
   gemini: "Google Gemini",
   anthropic: "Anthropic Claude",
   rules: "Fixed rules (no AI)",

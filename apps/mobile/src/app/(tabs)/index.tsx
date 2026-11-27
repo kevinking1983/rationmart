@@ -123,7 +123,7 @@ export default function HomeScreen() {
         ) : status === "unserviceable" ? (
           <View style={styles.notice}>
             <Typography variant="heading">We are not here yet</Typography>
-            <Typography tone="muted" center>{section === "two_day" ? "RATION 2-day delivery does not reach this location yet." : "RATION 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</Typography>
+            <Typography tone="muted" center>{section === "two_day" ? "RationMart 2-day delivery does not reach this location yet." : "RationMart 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</Typography>
             <Button title="Change location" onPress={() => router.push("/location")} />
           </View>
         ) : !storeId || categories.isLoading ? (
@@ -179,10 +179,10 @@ export default function HomeScreen() {
             </Pressable>
             {voiceOrder ? (
               <Pressable
-                onPress={() => openWithLogin("/assistant", "Log in to talk to RATION.")}
+                onPress={() => openWithLogin("/assistant", "Log in to talk to RationMart.")}
                 style={({ pressed }) => [styles.photo, styles.aiCard, pressed && { opacity: 0.8 }]}
                 accessibilityRole="button"
-                accessibilityLabel="Order by talking to RATION, using AI. You confirm every item."
+                accessibilityLabel="Order by talking to RationMart, using AI. You confirm every item."
               >
                 <Ionicons name="mic-outline" size={28} color={colors.goldText} />
                 <View style={{ flex: 1 }}>

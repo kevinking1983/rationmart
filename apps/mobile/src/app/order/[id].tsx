@@ -248,7 +248,7 @@ export default function OrderScreen() {
           {o.status === "pending_payment" && o.payment_method !== "cod" ? (
             <View style={[styles.card, styles.highlight]}>
               <Typography variant="heading">Payment due</Typography>
-              <Typography variant="label" tone="muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RATION wallet)` : ""}{o.respond_by ? ` by ${time(o.respond_by)}` : ""} to keep it.</Typography>
+              <Typography variant="label" tone="muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RationMart wallet)` : ""}{o.respond_by ? ` by ${time(o.respond_by)}` : ""} to keep it.</Typography>
               <Button title={`Pay now · ${formatInr(amountDue(o))}`} variant="accent" fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: spacing.sm }} />
             </View>
           ) : null}

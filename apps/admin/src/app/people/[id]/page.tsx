@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { Badge, Button, Card, Spinner, Table, fmtDate } from "@/components/ui";
-import { CHANNEL_LABEL, ROLE_LABEL, describeError } from "@/lib/api";
+import { CHANNEL_LABEL, ROLE_LABEL, describeError, privacyNotices } from "@/lib/api";
 import { customerPage, searchOrders } from "@/lib/console-a";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus } from "@ration/shared";
@@ -21,6 +21,8 @@ export default function CustomerPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const person = useQuery({ queryKey: ["customer-page", id], queryFn: () => customerPage(id), enabled: adminUser });
   const [page, setPage] = useState(0);
+  // The privacy notice's agreed time (proof of consent, DPDP Act; brandlegal build).
+  const consent = useQuery({ queryKey: ["privacy-notice-acks", id], queryFn: () => privacyNotices.forPerson(id), enabled: adminUser });
   const orders = useQuery({ queryKey: ["customer-orders", id, page], queryFn: () => searchOrders({ customer_id: id }, PAGE, page * PAGE), enabled: adminUser, placeholderData: keepPreviousData });
 
   if (!adminUser) return <p className="text-muted">Only admins open a person&apos;s page.</p>;
@@ -45,6 +47,8 @@ export default function CustomerPage() {
             <dt className="text-muted">Wallet</dt><dd className="font-semibold">{formatInr(p.wallet_balance)}</dd>
             {p.referral_code ? <><dt className="text-muted">Referral code</dt><dd>{p.referral_code}</dd></> : null}
             {p.referred_by ? <><dt className="text-muted">Referred by</dt><dd>{p.referred_by}</dd></> : null}
+            <dt className="text-muted">Privacy notice</dt>
+            <dd>{consent.data?.[0] ? `Agreed ${new Date(consent.data[0].agreed_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} (version ${consent.data[0].version}, ${consent.data[0].via === "web" ? "website" : "app"})` : consent.isLoading ? "…" : "Not agreed yet"}</dd>
           </dl>
         </Card>
         <Card title="Orders">

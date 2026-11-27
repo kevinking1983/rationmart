@@ -367,11 +367,12 @@ export const askedBefore = (conv: Conversation, turnIndex: number): string | nul
 };
 
 // ---------------------------------------------------------------------------------------------
-// "Hey RATION"
+// "Hey RationMart" (the brand since 26 Nov 2026). Speech services write it "RationMart", "Ration Mart"
+// or just "Ration", so all three wake the assistant; the "mart" is not left in what follows.
 // ---------------------------------------------------------------------------------------------
-const WAKE = /(?:^|\s)(?:hey|hi|ok|okay|hello|हे|ए|హే|ఏయ్|ஹே|ಹೇ|ഹേ|হেই|હે|ਹੇ|ହେ|ہے)[\s,]*(?:ration|raashan|rashan|राशन|रेशन|రేషన్|ரேஷன்|ರೇಷನ್|റേഷൻ|রেশন|રેશન|ਰਾਸ਼ਨ|ରାସନ|ରାଶନ|راشن)(?=$|[\s,.!:])/iu;
+const WAKE = /(?:^|\s)(?:hey|hi|ok|okay|hello|हे|ए|హే|ఏయ్|ஹே|ಹೇ|ഹേ|হেই|હે|ਹੇ|ହେ|ہے)[\s,]*(?:ration(?:[\s-]?mart)?|raashan|rashan|राशन|रेशन|రేషన్|ரேஷன்|ರೇಷನ್|റേഷൻ|রেশন|રેશન|ਰਾਸ਼ਨ|ରାସନ|ରାଶନ|راشن)(?=$|[\s,.!:])/iu;
 
-/** Whether the wake phrase was heard, and anything said after it ("Hey RATION, add milk" -> "add milk"). */
+/** Whether the wake phrase was heard, and anything said after it ("Hey RationMart, add milk" -> "add milk"). */
 export const wakePhrase = (text: string): { heard: boolean; rest: string } => {
   const m = WAKE.exec(text);
   if (!m) return { heard: false, rest: "" };

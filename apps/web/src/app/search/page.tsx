@@ -131,9 +131,9 @@ function AiTools({ storeId, q }: { storeId: string; q: string }) {
         {smartOn && q.length >= 2 && !shown ? (
           <button type="button" onClick={() => void ask()} disabled={busy}
             className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm ${looksLikeRequest(q) ? "border-accent bg-accent-tint" : "border-border bg-surface"}`}
-            aria-label={`Ask RATION AI: ${q}`}>
+            aria-label={`Ask RationMart AI: ${q}`}>
             <span className="rounded bg-accent px-1 text-[10px] font-bold text-ink">AI</span>
-            Ask RATION AI: “{q}”
+            Ask RationMart AI: “{q}”
             {busy ? <Spinner className="h-4 w-4" /> : null}
           </button>
         ) : null}

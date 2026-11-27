@@ -78,7 +78,7 @@ export const createLaunchApi = (client: Client) => ({
   addPhone: async (phone: string): Promise<void> => {
     const { error } = await client.auth.updateUser({ phone });
     if (!error) return;
-    if (codeOf(error) === "phone_exists") throw new PhoneError("This number already has a RATION account. Log out, then log in with that number.");
+    if (codeOf(error) === "phone_exists") throw new PhoneError("This number already has a RationMart account. Log out, then log in with that number.");
     if (statusOf(error) === 429 || codeOf(error) === "over_sms_send_rate_limit") throw new PhoneError("Please wait a minute before asking for another code.");
     throw new PhoneError(errorMessage(error) || "Could not send a code. Try again in a moment.");
   },

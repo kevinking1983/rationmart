@@ -49,7 +49,7 @@ export default function HelpPage() {
           ))}
         </ul>
       ) : (
-        <Empty title="No help requests" body="If something goes wrong with an order, tell us here and the RATION support team will sort it out." />
+        <Empty title="No help requests" body="If something goes wrong with an order, tell us here and the RationMart support team will sort it out." />
       )}
     </div>
   );

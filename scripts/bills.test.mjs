@@ -114,7 +114,7 @@ test("how it was paid, refunds and credits, net paid", () => {
     "Refund: Bill Dal was out of stock | -₹120 | To your UPI · on its way, usually 5 to 7 working days",
     // Confirmed at 1:30 am India time on the 21st: the day is India's, not UTC's.
     "Refund: Bill Soap was replaced with a cheaper item | -₹9 | To your UPI · done on 21 Nov 2026",
-    "Refund: help request #BILL-T1 | -₹30 | To your RATION wallet",
+    "Refund: help request #BILL-T1 | -₹30 | To your RationMart wallet",
     "Refund coupon RF12345678: help request #BILL-T1 | -₹10 | Use it on a later order (not taken off net paid)",
   ]);
   assert.equal(v.after[3].tone, "muted");
@@ -127,7 +127,7 @@ test("how it was paid, refunds and credits, net paid", () => {
   const split = B.billView({ ...bill, payments: [
     { provider: "wallet", method: "ration_wallet", amount: 5000, state: "paid", collected_via: null, at: "x" },
     { provider: "razorpay", method: "upi", amount: 10000, state: "paid", collected_via: null, at: "x" }] });
-  assert.deepEqual(split.payments.map(txt), ["Paid by RATION wallet | ₹50", "Paid by UPI | ₹100"]);
+  assert.deepEqual(split.payments.map(txt), ["Paid by RationMart wallet | ₹50", "Paid by UPI | ₹100"]);
   // A failed delivery's charge kept from the refund is shown, not counted again.
   const kept = B.billView({ ...bill, after: [{ kind: "charge", label: "Failed delivery charge, kept from the refund", amount: 4500, to: null, method: null, state: "done", counts: false, sign: 1, at: "x" }] });
   assert.equal(txt(kept.after[0]), "Failed delivery charge, kept from the refund | +₹45 | Already taken from the refund");
@@ -163,9 +163,11 @@ test("GST by rate, CGST + SGST, IGST, rate not set", () => {
 test("header and seller: no empty GSTIN line, the buyer business, a shop as seller", () => {
   const v = B.billView(bill);
   assert.deepEqual(v.header, ["Order #RT26482910100009", "Placed 15 Nov 2026, 7:05 PM", "Delivered 15 Nov 2026, 7:20 PM", "From Bills Store", "To 7 Bill Lane, Arrah, 802301"]);
-  assert.deepEqual(v.seller, ["Z Rainbow Pride Private Limited", "FSSAI licence 12345678901234"]);
+  assert.deepEqual(v.seller, ["Z Rainbow Pride Private Limited", "Brand: RationMart™", "FSSAI licence 12345678901234"]);
   const b2b = B.billView({ ...bill, buyer: { business_name: "Bill Traders", gstin: "29AAACB1234C1Z5" },
     seller: { kind: "shop", legal_name: "Smoke Wholesale", gstin: "36AAACS1234C1Z5", fssai: null, address: "Shop 4, Market Road" } });
   assert.equal(b2b.header.at(-1), "Bill to Bill Traders · GSTIN 29AAACB1234C1Z5");
-  assert.deepEqual(b2b.seller, ["Sold by Smoke Wholesale", "GSTIN 36AAACS1234C1Z5", "Shop 4, Market Road", "Sold through RATION"]);
+  assert.deepEqual(b2b.seller, ["Sold by Smoke Wholesale", "GSTIN 36AAACS1234C1Z5", "Shop 4, Market Road", "Sold through RationMart™"]);
+  // Once the trademark is registered (Console > Company), the bill says ®.
+  assert.ok(B.billView(bill, { company: { brand: "RationMart", trademark: "registered" } }).seller.includes("Brand: RationMart®"));
 });

@@ -93,7 +93,7 @@ export const listen = (opts: {
       // On the phone itself where it can; some phones lack a language offline (then see the error handler).
       requiresOnDeviceRecognition: onDevice,
       addsPunctuation: false,
-      contextualStrings: ["RATION", "Hey RATION", "kg", "packet", "dozen"],
+      contextualStrings: ["RationMart", "Hey RationMart", "kg", "packet", "dozen"],
     });
   subs.push(
     r.addListener("result", (e) => {

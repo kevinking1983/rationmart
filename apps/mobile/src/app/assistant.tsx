@@ -220,7 +220,7 @@ export default function AssistantScreen() {
       return;
     }
     if (!canListen()) {
-      setError("Talking needs the newest RATION app. Type below instead.");
+      setError("Talking needs the newest RationMart app. Type below instead.");
       return;
     }
     const mic = await askMicrophone(MIC_NOTICE);
@@ -260,7 +260,7 @@ export default function AssistantScreen() {
         setError(
           e === "no-speech" ? "I did not hear anything. Tap the microphone and speak, or type below."
           : e === "language-not-supported" ? `This phone cannot listen in ${language.name} yet. Type below instead.`
-          : e === "not-allowed" ? "The microphone is off for RATION. Tap the microphone to allow it, or type below."
+          : e === "not-allowed" ? "The microphone is off for RationMart. Tap the microphone to allow it, or type below."
           : e === "network" ? "Listening needs the internet on this phone for this language. Type below instead."
           : "Listening stopped. Tap the microphone to try again, or type below.",
         );
@@ -363,7 +363,7 @@ export default function AssistantScreen() {
     setFailedText(null);
     try {
       const r = await aiApi.voiceOrder(store.id, text, { lang, section });
-      if (r.output.ai_unavailable) setNotice("The AI could not answer, so RATION matched your words itself. Check each item.");
+      if (r.output.ai_unavailable) setNotice("The AI could not answer, so RationMart matched your words itself. Check each item.");
       await respond(Assistant.received(convRef.current, r.output, r.recommendation_id));
     } catch (e) {
       setError(describeAiError(e));
@@ -542,7 +542,7 @@ export default function AssistantScreen() {
         <View style={styles.aiNote}>
           <AiChip />
           <Typography variant="caption" style={{ flex: 1 }}>
-            AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices, stock, orders and amounts come from RATION. Nothing changes (cart, order, help request, settings) until you say yes or tap Accept.
+            AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices, stock, orders and amounts come from RationMart. Nothing changes (cart, order, help request, settings) until you say yes or tap Accept.
           </Typography>
         </View>
 
@@ -566,7 +566,7 @@ export default function AssistantScreen() {
           const latest = conv.turns.slice(at + 1).every((x) => x.from === "customer");
           return (
             <View key={at} style={[styles.bubble, t.from === "customer" ? styles.mine : styles.theirs]}>
-              <Typography variant="caption" tone="muted">{t.from === "customer" ? "You" : "RATION"}</Typography>
+              <Typography variant="caption" tone="muted">{t.from === "customer" ? "You" : "RationMart"}</Typography>
               <Typography style={language.rtl ? styles.rtl : undefined} accessibilityLiveRegion={t.from === "ration" ? "polite" : "none"}>{t.text}</Typography>
               {t.from === "ration" ? (
                 <ReportAi feature="voice_order" answer={t.text} asked={Assistant.askedBefore(conv, at)}
@@ -678,7 +678,7 @@ export default function AssistantScreen() {
             onAdd={(id) => void addFromCard(id)}
             onNotify={() => {
               const c = convRef.current.card;
-              const next = c && c.kind === "products" ? Intents.notifyCard(lang, c, store?.name ?? "RATION") : null;
+              const next = c && c.kind === "products" ? Intents.notifyCard(lang, c, store?.name ?? "RationMart") : null;
               if (next) void respond(Assistant.resolved(convRef.current, { kind: "card", card: next, say: next.rows.join(" ") }));
             }}
           />
@@ -723,7 +723,7 @@ export default function AssistantScreen() {
             onPress={() => (listening ? stopListening() : void startListening())}
             style={({ pressed }) => [styles.mic, listening && styles.micOn, pressed && { opacity: 0.85 }]}
             accessibilityRole="button"
-            accessibilityLabel={listening ? "Stop listening" : "Talk to RATION"}
+            accessibilityLabel={listening ? "Stop listening" : "Talk to RationMart"}
             accessibilityHint={listening ? "Stops the microphone" : `Listens in ${language.name}`}
             accessibilityState={{ busy: listening }}
           >

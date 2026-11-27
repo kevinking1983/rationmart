@@ -36,7 +36,7 @@ export function PenaltyNote({ orderId }: { orderId: string }) {
           <Button title="Pay dues" variant="accent" onPress={() => router.push("/account/dues")} />
         </>
       ) : d.owed > 0 ? (
-        <Typography variant="caption" tone="success">{d.status === "waived" ? "Waived by RATION." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</Typography>
+        <Typography variant="caption" tone="success">{d.status === "waived" ? "Waived by RationMart." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</Typography>
       ) : null}
       <Typography variant="caption" tone="muted">Think this is wrong? Use Get help below.</Typography>
     </View>

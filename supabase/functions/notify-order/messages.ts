@@ -22,7 +22,7 @@ export const MESSAGES: Record<string, OrderMessage> = {
   cancelled: { title: "Order cancelled", body: "Order #{n} was cancelled. Any payment is being refunded." },
   refunded: {
     title: "Order refunded",
-    body: "Order #{n} has been refunded. Money to your RATION wallet is there now; to UPI or a card it usually takes 5 to 7 working days. Open the order to see where it went.",
+    body: "Order #{n} has been refunded. Money to your RationMart wallet is there now; to UPI or a card it usually takes 5 to 7 working days. Open the order to see where it went.",
   },
 };
 
@@ -53,6 +53,6 @@ export const newOrderMessage = (o: InsertedOrder): OrderMessage | null =>
 export const areaOpenMessage = (kind: string, area: string | null): { title: string; body: string } => {
   const where = area?.trim() ? ` to ${area.trim()}` : " where you asked";
   return kind === "godown"
-    ? { title: "We deliver here now", body: `RATION now delivers${where}, in 2 days. Open the app to start shopping.` }
-    : { title: "We deliver here now", body: `RATION now delivers${where} in minutes. Open the app to start shopping.` };
+    ? { title: "We deliver here now", body: `RationMart now delivers${where}, in 2 days. Open the app to start shopping.` }
+    : { title: "We deliver here now", body: `RationMart now delivers${where} in minutes. Open the app to start shopping.` };
 };

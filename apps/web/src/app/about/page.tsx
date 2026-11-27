@@ -1,29 +1,22 @@
 import type { Metadata } from "next";
 
-import { companyLineOf } from "@ration/shared";
+import { brandMark, COMPANY } from "@ration/shared";
 
+import { CompanyFacts } from "@/components/legal/CompanyFacts";
 import { getCompany } from "@/lib/company";
 
-export const metadata: Metadata = { title: "About RATION" };
+export const metadata: Metadata = { title: `About ${COMPANY.brand}` };
 
 export default async function Page() {
   const company = await getCompany();
   return (
     <article className="max-w-3xl space-y-4 py-10 leading-7">
-      <h1 className="text-3xl font-bold">About RATION</h1>
-      <p className="text-sm text-muted">Last updated 16 October 2026. Draft for review by the RATION legal advisor before launch.</p>
-      <p>RATION is a quick-commerce grocery company delivering fresh produce, dairy, snacks and household essentials from neighbourhood dark stores in minutes.</p>
-      <p>We work directly with local suppliers and keep stock close to customers so your order reaches you fast and fresh.</p>
+      <h1 className="text-3xl font-bold">About {brandMark(company)}</h1>
+      <p>{company.brand} delivers fresh produce, dairy, snacks and household essentials from neighbourhood stores: in about 10 minutes, or in 2 days for a larger range on the day you choose.</p>
+      <p>We keep stock close to our customers so your order reaches you fast and fresh, and we show the MRP and our price on every item.</p>
       <section className="rounded-card border border-border bg-surface p-4 text-sm">
-        <h2 className="font-semibold">Company details</h2>
-        <p className="mt-1">{companyLineOf(company)}</p>
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-muted">
-          <dt>Registered office</dt><dd>{company.registeredAddress ?? "To be added before launch"}</dd>
-          <dt>CIN</dt><dd>{company.cin ?? "To be added before launch"}</dd>
-          <dt>GSTIN</dt><dd>{company.gstin ?? "To be added before launch"}</dd>
-          {company.fssai ? <><dt>FSSAI licence</dt><dd>{company.fssai}</dd></> : null}
-          <dt>Email</dt><dd>{company.supportEmail}</dd>
-        </dl>
+        <h2 className="mb-2 font-semibold">Company details</h2>
+        <CompanyFacts company={company} missing="say" />
       </section>
     </article>
   );

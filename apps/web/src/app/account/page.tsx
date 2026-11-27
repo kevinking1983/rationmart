@@ -170,7 +170,7 @@ export default function AccountPage() {
           <Link href="/account/buy-again" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Buy again</Link>
           <Link href="/account/plan" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Monthly ration plan</Link>
           <Link href="/help" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Your help requests</Link>
-          <Link href="/account/memory" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">What RATION remembers</Link>
+          <Link href="/account/memory" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">What RationMart remembers</Link>
           {assistantOn ? <Link href="/account/assistant" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Shopping assistant</Link> : null}
           <Link href="/contact" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Help and support</Link>
           {deletion.data?.can_delete && !deletion.data.waiting ? <Link href="/account/delete" className="rounded-xl px-4 py-2 font-semibold text-danger hover:bg-danger-tint">Delete my account</Link> : null}
@@ -186,7 +186,7 @@ export default function AccountPage() {
           </Card>
         ) : null}
         <Card className="bg-primary-dark text-ivory">
-          <p className="text-xs uppercase tracking-wide text-accent">RATION wallet</p>
+          <p className="text-xs uppercase tracking-wide text-accent">RationMart wallet</p>
           <p className="text-3xl font-bold">{formatInr(profile.wallet_balance)}</p>
           <p className="text-sm text-ivory/80">Refunds and rewards land here instantly. Use it at checkout.</p>
         </Card>

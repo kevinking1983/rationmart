@@ -82,9 +82,9 @@ export const SITUATION_TEMPLATES: Record<SituationKey, Record<"en" | "hi" | "te"
     te: "Kshaminchandi, mee order {order} lo oka item raaledu. Memu order mariyu packing record check chestunnamu. Confirm ayyaka refund chestamu; amount team confirm chestundi.",
   },
   late_delivery: {
-    en: "Sorry your order {order} reached you late. We are checking the delivery time against the time we promised, and if it qualifies we will add a credit to your RATION wallet; the team will confirm the amount.",
-    hi: "Maaf kijiye, aapka order {order} der se pahuncha. Hum delivery ka time promise kiye gaye time se check kar rahe hain, aur agar banta hai to aapke RATION wallet mein credit denge; amount team confirm karegi.",
-    te: "Kshaminchandi, mee order {order} late ga vachindi. Delivery time ni memu promise chesina time tho check chestunnamu, varthiste mee RATION wallet ki credit istamu; amount team confirm chestundi.",
+    en: "Sorry your order {order} reached you late. We are checking the delivery time against the time we promised, and if it qualifies we will add a credit to your RationMart wallet; the team will confirm the amount.",
+    hi: "Maaf kijiye, aapka order {order} der se pahuncha. Hum delivery ka time promise kiye gaye time se check kar rahe hain, aur agar banta hai to aapke RationMart wallet mein credit denge; amount team confirm karegi.",
+    te: "Kshaminchandi, mee order {order} late ga vachindi. Delivery time ni memu promise chesina time tho check chestunnamu, varthiste mee RationMart wallet ki credit istamu; amount team confirm chestundi.",
   },
   damaged_item: {
     en: "Sorry an item in your order {order} reached you damaged. Could you please share a photo of it here? Once we have checked it, we will refund the damaged quantity.",

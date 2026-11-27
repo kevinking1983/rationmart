@@ -140,7 +140,7 @@ export default function ProductScreen() {
             ) : null}
             <SimilarItems storeId={source} productId={p.id} />
             <View style={styles.section}>
-              <Typography variant="heading">Why RATION</Typography>
+              <Typography variant="heading">Why RationMart</Typography>
               <Typography tone="muted">Fresh stock from your nearest store, delivered in minutes. Easy returns on damaged or incorrect items.</Typography>
             </View>
           </View>

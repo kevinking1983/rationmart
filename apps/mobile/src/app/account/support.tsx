@@ -9,12 +9,12 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { useCompany } from "@/lib/api/company";
 import { playbookLabel, usePlaybooks, useSupportTickets } from "@/lib/api/support";
 import { openWithLogin } from "@/lib/login";
-import { formatSupportPhone } from "@ration/shared";
+import { companyLineOf, formatSupportPhone, grievanceTextOf } from "@ration/shared";
 import { useAuth } from "@/stores/auth";
 
 const FAQ = [
   { q: "Where is my order?", a: "Open the order from the Orders tab to see its live status. Most orders arrive within the promised time." },
-  { q: "An item is missing or damaged", a: "Open the order and tap Get help within 24 hours of delivery. Choose the items, add a photo, and pick where the refund should go: your RATION wallet (instant) or the original payment method." },
+  { q: "An item is missing or damaged", a: "Open the order and tap Get help within 24 hours of delivery. Choose the items, add a photo, and pick where the refund should go: your RationMart wallet (instant) or the original payment method." },
   { q: "How do refunds work?", a: "Online payments are refunded to the original method in 5 to 7 working days. Wallet payments are refunded instantly." },
   { q: "Can I cancel an order?", a: "No. Once an order is placed it cannot be cancelled. If something is wrong with it, open the order and tap Get help: missing, damaged, wrong or late items are put right by our support team." },
 ];
@@ -89,6 +89,15 @@ export default function SupportScreen() {
           <Typography variant="caption" tone="muted">{f.a}</Typography>
         </View>
       ))}
+
+      {/* The grievance officer and the brand line (Consumer Protection (E-Commerce) Rules; brandlegal build). */}
+      <View style={styles.faq}>
+        <Typography variant="label" weight="semibold">Grievance officer</Typography>
+        <Typography variant="caption" tone="muted" selectable>{grievanceTextOf(company) ?? `To be added. Until then, write to ${SUPPORT_EMAIL}.`} We acknowledge a complaint within 48 hours and resolve it within one month.</Typography>
+      </View>
+      <Pressable onPress={() => router.push("/account/about")} accessibilityRole="link" style={styles.phone}>
+        <Typography variant="caption" tone="muted">{companyLineOf(company)}. <Typography variant="caption" weight="semibold" style={{ color: colors.primary }}>Company details</Typography></Typography>
+      </Pressable>
     </Screen>
   );
 }

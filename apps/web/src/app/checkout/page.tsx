@@ -271,7 +271,7 @@ export default function CheckoutPage() {
               <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${walletOff ? "border-border" : "border-primary bg-primary-tint"}`}>
                 <input type="checkbox" checked={!walletOff} onChange={(e) => setWalletOff(!e.target.checked)} className="accent-primary" />
                 <span>
-                  <span className="block text-sm font-semibold">Use RATION wallet</span>
+                  <span className="block text-sm font-semibold">Use RationMart wallet</span>
                   <span className="block text-xs text-muted">
                     {walletOff ? `Balance ${formatInr(wallet)}`
                       : split.covers ? `${formatInr(split.wallet)} from your balance of ${formatInr(wallet)}: pays the whole order`
@@ -349,7 +349,7 @@ export default function CheckoutPage() {
             <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || !!issues || (twoDay && !slot) || b2bBlocked || !!closedNotice(store) || method === null || (!split.covers && pay === "cod" && codOff)} onClick={() => { setError(null); place.mutate(); }}>
               {b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"} · {formatInr(split.covers ? payable : split.rest)}
             </Button>
-            {split.wallet > 0 ? <p className="mt-2 text-center text-xs text-muted">{split.covers ? `Paid from your RATION wallet` : `+ ${formatInr(split.wallet)} from your RATION wallet`}</p> : null}
+            {split.wallet > 0 ? <p className="mt-2 text-center text-xs text-muted">{split.covers ? `Paid from your RationMart wallet` : `+ ${formatInr(split.wallet)} from your RationMart wallet`}</p> : null}
             </>
           )}
           {issues ? <p className="mt-2 text-center text-xs text-danger" role="status">{issues}</p> : null}

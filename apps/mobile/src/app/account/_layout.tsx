@@ -19,6 +19,7 @@ export default function AccountLayout() {
       {/* Open to visitors: how to reach us, and the terms. */}
       <Stack.Screen name="support" />
       <Stack.Screen name="legal" />
+      <Stack.Screen name="about" />
       {/* The account itself needs a login; logging out closes these. */}
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="profile" />

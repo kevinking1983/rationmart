@@ -53,7 +53,7 @@ export function OrderWait({ orderId, status }: { orderId: string; status: string
             variant="secondary"
             loading={cancel.isPending}
             onPress={() =>
-              Alert.alert("Cancel this order?", "You get a full refund: back to how you paid, or all to your RATION wallet if you chose wallet refunds.", [
+              Alert.alert("Cancel this order?", "You get a full refund: back to how you paid, or all to your RationMart wallet if you chose wallet refunds.", [
                 { text: "Keep waiting", style: "cancel" },
                 { text: "Cancel order", style: "destructive", onPress: () => cancel.mutate() },
               ])
