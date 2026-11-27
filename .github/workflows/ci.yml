@@ -279,6 +279,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/explore.sql
       - name: Shopping lists read misspellings and everyday Indian words by fixed rules (0104; Gralic, mlik, waer, jeera, haldi)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/listspell.sql
+      - name: The automatic tests' products have photos, and Stock in stocks a new dark store and godown from their lists (testset)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/testset.sql
 
   e2e:
     name: End-to-end on the open-source stack
