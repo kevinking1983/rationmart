@@ -1,36 +1,63 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { buildCategoryTree, categoryIcon, findCategory, type CategoryNode } from "@ration/api";
-import { useQuery } from "@tanstack/react-query";
+import { buildCategoryTree, findCategory, type CategoryNode } from "@ration/api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { CartBar } from "@/components/cart/CartBar";
+import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { BannerCarousel } from "@/components/catalog/BannerCarousel";
-import { CategoryTile } from "@/components/catalog/CategoryTile";
+import { ProductCard } from "@/components/catalog/ProductCard";
 import { SearchBar } from "@/components/catalog/SearchBar";
-import { SectionHeader } from "@/components/catalog/SectionHeader";
 import { ShelfRail } from "@/components/catalog/ShelfRail";
+import { BusinessCard, CookFamilyTiles, SavingsCard, SeasonCard, SignInCard } from "@/components/home/Cards";
+import { CategoryStrip } from "@/components/home/CategoryStrip";
+import { Combos } from "@/components/home/Combos";
+import {
+  HOME_KEY,
+  useBecause,
+  useBrands,
+  useBuyAgainRow,
+  useCombos,
+  useDeals,
+  useDishesClose,
+  useFresh,
+  useHomeContext,
+  useRecent,
+  useSavings,
+  useSummary,
+  useTopUp,
+  useTrending,
+  useUpcomingFestival,
+} from "@/components/home/data";
 import { DeliveryHeader } from "@/components/home/DeliveryHeader";
+import { DishesClose } from "@/components/home/DishesClose";
+import { BackToTop, BrandSlip, Promises, RequestProduct } from "@/components/home/HomeEnd";
+import { OrderYourWay } from "@/components/home/OrderYourWay";
+import { SectionTabs } from "@/components/home/SectionTabs";
+import { BrandsRow, FreshRow, RecentRow, TrendingRow } from "@/components/home/ShopRows";
+import { RowSkeleton } from "@/components/home/Skeleton";
+import { TodayForYou } from "@/components/home/TodayForYou";
 import { OpeningSoonNotice } from "@/components/location/OpeningSoon";
 import { B2bGate } from "@/components/sections/B2bGate";
 import { RetailerPicker } from "@/components/sections/RetailerPicker";
-import { InviteOnlyNotice, SectionClosed, SectionSwitcher, StoreClosedNotice } from "@/components/sections/Sections";
-import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
-import { catalogApi } from "@/lib/api/catalog";
-import { useAiFeature } from "@/lib/api/ai";
+import { InviteOnlyNotice, SectionClosed, StoreClosedNotice } from "@/components/sections/Sections";
+import { Button, Grid, Typography } from "@/components/ui";
 import { useB2bAccess } from "@/lib/api/b2b";
-import { useSectionStatus } from "@/lib/api/sections";
+import { catalogApi } from "@/lib/api/catalog";
+import { discoverApi } from "@/lib/api/discover";
+import { useSectionStatus, useSections } from "@/lib/api/sections";
+import { useCategories } from "@/lib/categories";
 import { queryKeys } from "@/lib/query";
 import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
-import { useCatalogSource, useLocation } from "@/stores/location";
-import { useCategories } from "@/lib/categories";
-import { useLightStatusBar } from "@/lib/statusBar";
-import { openWithLogin } from "@/lib/login";
+import { makeStyles, useLightStatusBar, useTheme } from "@/lib/theme";
+import { useLocation } from "@/stores/location";
 
-/** Everyday shelves featured on the home screen, in this order (same list as the website). */
+/**
+ * Everyday shelves for the end of Home when the personal and discovery rows are still thin (a new
+ * customer, a visitor, a quiet store), so Home is never empty. Same list as the website.
+ */
 const FEATURED_SHELVES = [
   "dairy-bread-eggs-milk",
   "atta-rice-dal-dal",
@@ -44,23 +71,54 @@ const FEATURED_SHELVES = [
   "cleaners-repellents-liquid-detergents",
 ];
 
+/** Fewer full rows than this and the everyday shelves fill the end of Home. */
+const ENOUGH_ROWS = 3;
+
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: c.primary },
+    // Green behind the scroll: pulling down shows the header's green, the page ends on the green slip.
+    scroll: { backgroundColor: c.primary },
+    content: { flexGrow: 1 },
+    header: { backgroundColor: c.primary, paddingBottom: 2, borderBottomLeftRadius: 20, borderBottomRightRadius: 20, zIndex: 1 },
+    page: { flex: 1, backgroundColor: c.page, marginTop: -20, paddingTop: 20 },
+    notice: { marginTop: 48, alignItems: "center", gap: 12, padding: 16 },
+    shop: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 12 },
+    shopText: { flex: 1, fontSize: t.fs(13), color: c.muted },
+    shopName: { fontWeight: "700", color: c.ink },
+    change: { fontSize: t.fs(13), fontWeight: "700", color: c.primaryInk },
+  }),
+);
+
+/** The trending row's area: the first part of a looked-up place ("Madhapur, Hyderabad"); a saved address's name is not an area. */
+const areaOf = (loc: { label: string; addressLabel?: string } | null): string | null =>
+  loc && !loc.addressLabel ? (loc.label.split(",")[0]?.trim() || null) : null;
+
+/**
+ * Home, top to bottom as the approved mockup (HomeFinal): the green header (where and how fast,
+ * hello, the three sections, Search or ask, the category tabs), the notices, Order your way, Today
+ * for you, Buy again, the dishes you're close to, combos, because you bought, deals, fresh,
+ * trending, the season, brands you buy, Business, Cook tonight and Family cart, recently viewed,
+ * savings, then the end (back to top, request a product, the promises and the ration slip).
+ * Every row hides under its minimum; Easy mode keeps the header, Order your way, Today for you,
+ * Buy again, Deals and the end.
+ */
 export default function HomeScreen() {
   useLightStatusBar();
-  const { status, store, location, refreshStore, section, chooseRetailer, error, openingSoon } = useLocation();
+  const s = useStyles();
+  const { colors: c, easyMode } = useTheme();
+  const qc = useQueryClient();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const { status, store, location, refreshStore, section, setSection, chooseRetailer, error, openingSoon } = useLocation();
   // Opening soon (0116): no store yet; the catalogue stays on the default list with a location too.
   const soon = !!openingSoon?.on && !store && section !== "b2b";
   const sectionStatus = useSectionStatus(section);
+  const b2bOpen = !!useSections().data?.find((x) => x.channel === "b2b" && x.is_enabled);
   // B2B shows nothing before login and a GSTIN (0099).
   const b2bAccess = useB2bAccess();
   const b2bClosed = section === "b2b" && b2bAccess !== "ok";
-  const listToCart = useAiFeature("list_to_cart");
-  // "Snap" (a photo) only while "Reading list photos" is on (photo reading off for now, 25 Nov 2026).
-  const listPhotos = useAiFeature("photo_reading");
-  const voiceOrder = useAiFeature("voice_order");
-  const { width } = useWindowDimensions();
-  // The store, or before a location is set the section's default list (0098): the shop opens
-  // straight away, with no location asked; the customer sets one at checkout.
-  const storeId = useCatalogSource() ?? "";
+  const { signedIn, storeId } = useHomeContext();
+  const bottomSpace = useCartBarSpace({ inTabs: true });
 
   // The saved address loads from storage just after launch: refresh its store once it has.
   useEffect(() => {
@@ -82,157 +140,211 @@ export default function HomeScreen() {
     () =>
       FEATURED_SHELVES.map((slug) => findCategory(tree, slug))
         .filter((n): n is CategoryNode => !!n)
-        .map((shelf) => ({ shelf, parent: (categories.data ?? []).find((c) => c.id === shelf.parent_id) })),
+        .map((shelf) => ({ shelf, parent: (categories.data ?? []).find((x) => x.id === shelf.parent_id) })),
     [tree, categories.data],
   );
+  const freshDept = useMemo(() => tree.find((d) => /fruit|vegetable/i.test(d.slug)) ?? null, [tree]);
+
+  const topUp = useTopUp();
+  const summary = useSummary();
+  const festival = useUpcomingFestival();
+  const buyAgain = useBuyAgainRow();
+  const dishes = useDishesClose();
+  const combos = useCombos();
+  const because = useBecause();
+  const deals = useDeals();
+  const fresh = useFresh();
+  const trending = useTrending();
+  const brands = useBrands();
+  const recent = useRecent();
+  const savings = useSavings("month");
+
+  // How many real rows Home has; too few and the everyday shelves fill the end.
+  const fullRows = [
+    (buyAgain.data?.length ?? 0) >= 3,
+    (dishes.data?.length ?? 0) >= 1,
+    (combos.data?.length ?? 0) >= 2,
+    (because.data?.items.length ?? 0) >= 3,
+    (deals.data?.length ?? 0) >= 3,
+    !easyMode && (fresh.data?.length ?? 0) >= 4,
+    !easyMode && (trending.data?.length ?? 0) >= 3,
+  ].filter(Boolean).length;
+  const rowsSettled = [buyAgain, dishes, combos, because, deals, fresh, trending].every((q) => !q.isLoading);
+  const showShelves = rowsSettled && fullRows < ENOUGH_ROWS;
 
   // Only the pull gesture shows the spinner (background refetches stay silent).
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
-    await Promise.allSettled([refreshStore(), categories.refetch(), banners.refetch()]);
+    await Promise.allSettled([refreshStore(), categories.refetch(), banners.refetch(), qc.invalidateQueries({ queryKey: [HOME_KEY] })]);
     setRefreshing(false);
   };
+  const clearRecent = async () => {
+    await discoverApi.clearViews().catch(() => 0);
+    void qc.invalidateQueries({ queryKey: [HOME_KEY, "recent"] });
+  };
 
-  const tileWidth = Math.floor((width - spacing.lg * 2) / 4);
+  const showCatalog =
+    !(sectionStatus && !sectionStatus.is_enabled) &&
+    !b2bClosed &&
+    !(section === "b2b" && !store) &&
+    status !== "error" &&
+    !(status === "unserviceable" && !soon) &&
+    !!storeId &&
+    !categories.isLoading &&
+    !categories.isError;
+
+  const body = sectionStatus && !sectionStatus.is_enabled ? (
+    <SectionClosed status={sectionStatus} />
+  ) : b2bClosed ? (
+    <B2bGate />
+  ) : section === "b2b" && location && !store ? (
+    // B2B: pick a wholesale shop first (it then serves as the section's store).
+    sectionStatus ? <RetailerPicker /> : <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} />
+  ) : section === "b2b" && !location ? (
+    <View style={s.notice}>
+      <Ionicons name="location-outline" size={44} color={c.primaryInk} />
+      <Typography variant="heading" center>Where should we deliver?</Typography>
+      <Typography tone="muted" center>Set your delivery location to see what is available near you.</Typography>
+      <Button title="Set delivery location" onPress={() => router.push("/location")} />
+    </View>
+  ) : status === "error" ? (
+    <View style={s.notice} accessibilityLiveRegion="polite">
+      <Ionicons name="cloud-offline-outline" size={44} color={c.muted} />
+      <Typography variant="heading" center>Could not load your store</Typography>
+      <Typography tone="muted" center>{error ?? "Check your internet connection and try again."}</Typography>
+      <Button title="Try again" onPress={() => void refreshStore()} />
+    </View>
+  ) : status === "unserviceable" && !soon ? (
+    <View style={s.notice}>
+      <Typography variant="heading" center>We are not here yet</Typography>
+      <Typography tone="muted" center>{section === "two_day" ? "RationMart 2-day delivery does not reach this location yet." : "RationMart 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</Typography>
+      <Button title="Change location" onPress={() => router.push("/location")} />
+    </View>
+  ) : !storeId || categories.isLoading ? (
+    <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel="Loading" />
+  ) : categories.isError ? (
+    <View style={s.notice}>
+      <Typography variant="heading" center>Could not load the shelves</Typography>
+      <Typography tone="muted" center>Check your internet connection and try again.</Typography>
+      {SHOW_TEST_DETAILS ? <Typography variant="caption" tone="muted" center>Test build: {errorDetail(categories.error)}</Typography> : null}
+      <Button title="Try again" onPress={() => void categories.refetch()} />
+    </View>
+  ) : (
+    <>
+      {/* The notices first: they change what the customer can do today. */}
+      {section === "b2b" && store ? (
+        <View style={s.shop}>
+          <Text style={s.shopText} numberOfLines={1}>Shopping at <Text style={s.shopName}>{store.name}</Text></Text>
+          <Pressable onPress={() => chooseRetailer(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Change shop">
+            <Text style={s.change}>Change shop</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {soon && location ? <OpeningSoonNotice at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
+      {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
+      <StoreClosedNotice />
+
+      <OrderYourWay />
+      <BannerCarousel banners={banners.data ?? []} />
+
+      {signedIn && topUp.isLoading ? (
+        <RowSkeleton kind="tiles" />
+      ) : (
+        <TodayForYou topUp={topUp.data ?? []} plan={summary.data?.plan ?? null} festival={festival.data ?? null} />
+      )}
+      {signedIn ? null : <SignInCard />}
+
+      {buyAgain.isLoading ? (
+        <RowSkeleton />
+      ) : (
+        <Grid
+          items={buyAgain.data}
+          max={6}
+          head={{ title: "Buy again", subtitle: "Your regulars, one tap away", onAction: () => router.push("/buy-again") }}
+          keyOf={(p) => p.id}
+          renderItem={(p) => <ProductCard product={p} fill tag={{ label: "Your regular", tone: "mint" }} />}
+        />
+      )}
+
+      {easyMode ? null : (
+        <>
+          <DishesClose dishes={dishes.data ?? []} />
+          <Combos combos={combos.data ?? []} />
+          {because.data ? (
+            <Grid
+              items={because.data.items}
+              max={6}
+              head={{ title: `Because you bought ${because.data.product.name}`, subtitle: "Others who buy it also pick these" }}
+              keyOf={(p) => p.id}
+              renderItem={(p) => <ProductCard product={p} fill />}
+            />
+          ) : null}
+        </>
+      )}
+
+      {deals.isLoading ? (
+        <RowSkeleton />
+      ) : (
+        <Grid
+          items={deals.data}
+          max={6}
+          head={{ title: "Deals today", subtitle: "Real discounts on MRP" }}
+          keyOf={(p) => p.id}
+          renderItem={(p) => (
+            <ProductCard
+              product={p}
+              fill
+              // "Lowest in 30 days" only when the price history proves it (0118's flag).
+              tag={p.lowest_in_30_days ? { label: "Lowest in 30 days", tone: "gold" } : p.off_pct > 0 ? { label: `${p.off_pct}% OFF`, tone: "primary" } : null}
+            />
+          )}
+        />
+      )}
+
+      {easyMode ? null : (
+        <>
+          <FreshRow items={fresh.data ?? []} onShopFresh={freshDept ? () => router.push({ pathname: "/category/[slug]", params: { slug: freshDept.slug } }) : undefined} />
+          <TrendingRow items={trending.data ?? []} area={areaOf(location)} />
+          {festival.data ? <SeasonCard festival={festival.data} /> : null}
+          <BrandsRow brands={brands.data ?? []} />
+          {b2bOpen && section !== "b2b" ? <BusinessCard onSwitch={() => setSection("b2b")} /> : null}
+          <CookFamilyTiles />
+          <RecentRow items={recent.data ?? []} onClear={() => void clearRecent()} />
+          <SavingsCard paise={savings.data?.total ?? 0} />
+        </>
+      )}
+
+      {/* A new customer's or a visitor's Home is never empty: the everyday shelves fill the end. */}
+      {showShelves
+        ? featured.slice(0, easyMode ? 3 : 6).map(({ shelf, parent }) => <ShelfRail key={shelf.id} storeId={storeId} shelf={shelf} parent={parent} />)
+        : null}
+
+      <BackToTop onPress={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
+      <RequestProduct />
+      <Promises />
+      <BrandSlip bottom={Math.max(48, bottomSpace + 32)} />
+    </>
+  );
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
-      <DeliveryHeader />
-      <SectionSwitcher />
-      {b2bClosed ? null : <SearchBar />}
-      <View style={styles.body}>
-        {sectionStatus && !sectionStatus.is_enabled ? (
-          <SectionClosed status={sectionStatus} />
-        ) : b2bClosed ? (
-          <B2bGate />
-        ) : section === "b2b" && location && !store ? (
-          // B2B: pick a wholesale shop first (it then serves as the section's store).
-          sectionStatus ? <RetailerPicker /> : <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} />
-        ) : section === "b2b" && !location ? (
-          <View style={styles.notice}>
-            <Ionicons name="location-outline" size={44} color={colors.primary} />
-            <Typography variant="heading" center>Where should we deliver?</Typography>
-            <Typography tone="muted" center>Set your delivery location to see what is available near you.</Typography>
-            <Button title="Set delivery location" variant="accent" onPress={() => router.push("/location")} />
-          </View>
-        ) : status === "error" ? (
-          <View style={styles.notice} accessibilityLiveRegion="polite">
-            <Ionicons name="cloud-offline-outline" size={44} color={colors.textMuted} />
-            <Typography variant="heading" center>Could not load your store</Typography>
-            <Typography tone="muted" center>{error ?? "Check your internet connection and try again."}</Typography>
-            <Button title="Try again" onPress={() => void refreshStore()} />
-          </View>
-        ) : status === "unserviceable" && !soon ? (
-          <View style={styles.notice}>
-            <Typography variant="heading">We are not here yet</Typography>
-            <Typography tone="muted" center>{section === "two_day" ? "RationMart 2-day delivery does not reach this location yet." : "RationMart 10-minute delivery does not reach this location yet."} Pick another address, or try the other section.</Typography>
-            <Button title="Change location" onPress={() => router.push("/location")} />
-          </View>
-        ) : !storeId || categories.isLoading ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} accessibilityLabel="Loading" />
-        ) : categories.isError ? (
-          <View style={styles.notice}>
-            <Typography variant="heading" center>Could not load the shelves</Typography>
-            <Typography tone="muted" center>Check your internet connection and try again.</Typography>
-            {SHOW_TEST_DETAILS ? <Typography variant="caption" tone="muted" center>Test build: {errorDetail(categories.error)}</Typography> : null}
-            <Button title="Try again" onPress={() => void categories.refetch()} />
-          </View>
-        ) : (
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}>
-            {section === "b2b" && store ? (
-              <View style={styles.shop}>
-                <Typography variant="label" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
-                  Shopping at <Typography variant="label" weight="bold">{store.name}</Typography>
-                </Typography>
-                <Pressable onPress={() => chooseRetailer(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Change shop">
-                  <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Change shop</Typography>
-                </Pressable>
-              </View>
-            ) : null}
-            {soon && location ? <OpeningSoonNotice at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
-            {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
-            <StoreClosedNotice />
-            <BannerCarousel banners={banners.data ?? []} />
-
-            <Pressable
-              onPress={() => openWithLogin("/photo-order", "Log in to order with a photo of your list.")}
-              style={({ pressed }) => [styles.photo, pressed && { opacity: 0.8 }]}
-              accessibilityRole="button"
-              accessibilityLabel="Order with a photo of your handwritten list"
-            >
-              <Ionicons name="document-text-outline" size={28} color={colors.primary} />
-              <View style={{ flex: 1 }}>
-                <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Have a handwritten list? Order with a photo</Typography>
-                <Typography variant="caption" tone="muted">Snap your list; we build the bill and you approve it before anything is final.</Typography>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.primary} />
-            </Pressable>
-            <Pressable
-              onPress={() => openWithLogin("/list", "Log in to fill your cart from a list.")}
-              style={({ pressed }) => [styles.photo, styles.aiCard, pressed && { opacity: 0.8 }]}
-              accessibilityRole="button"
-              accessibilityLabel={listToCart ? `Type ${listPhotos ? "or snap " : ""}your list and we fill the cart, using AI. You check every item.` : "Paste your shopping list and we fill the cart. You check every item."}
-            >
-              <Ionicons name={listToCart ? "sparkles-outline" : "list-outline"} size={28} color={colors.goldText} />
-              <View style={{ flex: 1 }}>
-                <Typography variant="label" weight="semibold">{listToCart ? (listPhotos ? "Type or snap your list, we fill the cart (AI)" : "Type your list, we fill the cart (AI)") : "Paste your shopping list, we fill the cart"}</Typography>
-                <Typography variant="caption" tone="muted">You check every item first.</Typography>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.goldText} />
-            </Pressable>
-            {voiceOrder ? (
-              <Pressable
-                onPress={() => openWithLogin("/assistant", "Log in to talk to RationMart.")}
-                style={({ pressed }) => [styles.photo, styles.aiCard, pressed && { opacity: 0.8 }]}
-                accessibilityRole="button"
-                accessibilityLabel="Order by talking to RationMart, using AI. You confirm every item."
-              >
-                <Ionicons name="mic-outline" size={28} color={colors.goldText} />
-                <View style={{ flex: 1 }}>
-                  <Typography variant="label" weight="semibold">Talk or type what you need (AI)</Typography>
-                  <Typography variant="caption" tone="muted">“1 kg tomatoes and 2 milk”. You confirm every item first.</Typography>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.goldText} />
-              </Pressable>
-            ) : null}
-
-            <SectionHeader title="Shop by category" onSeeAll={() => router.navigate("/(tabs)/categories")} />
-            {tree.length === 0 ? <Typography tone="muted" center style={styles.dept}>Nothing on the shelves yet. Please check again soon.</Typography> : null}
-            {tree.map((dept) => (
-              <View key={dept.id}>
-                <Typography variant="label" weight="bold" style={styles.dept}>{dept.name}</Typography>
-                <View style={styles.grid}>
-                  {dept.children.map((c) => (
-                    <CategoryTile key={c.id} category={c} width={tileWidth} icon={categoryIcon(tree, c.slug)} />
-                  ))}
-                </View>
-              </View>
-            ))}
-
-            {featured.map(({ shelf, parent }) => (
-              <ShelfRail key={shelf.id} storeId={storeId} shelf={shelf} parent={parent} />
-            ))}
-          </ScrollView>
-        )}
-      </View>
+    <SafeAreaView style={s.safe} edges={["top"]}>
+      <ScrollView
+        ref={scroll}
+        style={s.scroll}
+        contentContainerStyle={s.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={c.onPrimary} colors={[c.primary]} />}
+      >
+        <View style={s.header}>
+          <DeliveryHeader />
+          <SectionTabs />
+          {b2bClosed ? <View style={{ height: 12 }} /> : <SearchBar style={{ marginTop: 12, marginBottom: 0 }} />}
+          {showCatalog ? <CategoryStrip departments={tree} /> : <View style={{ height: 12 }} />}
+        </View>
+        <View style={[s.page, !showCatalog && { paddingBottom: bottomSpace }]}>{body}</View>
+      </ScrollView>
       <CartBar inTabs />
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.primaryDark },
-  body: { flex: 1, backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, overflow: "hidden" },
-  scroll: { paddingBottom: 120 },
-  grid: { flexDirection: "row", flexWrap: "wrap", paddingHorizontal: spacing.lg },
-  dept: { paddingHorizontal: spacing.lg, marginTop: spacing.md },
-  notice: { marginTop: spacing.xxxl, alignItems: "center", gap: spacing.md, padding: spacing.lg },
-  shop: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  aiCard: { borderColor: colors.accent, backgroundColor: colors.accentTint },
-  photo: {
-    flexDirection: "row", alignItems: "center", gap: spacing.md,
-    marginHorizontal: spacing.lg, marginTop: spacing.md, padding: spacing.md,
-    borderRadius: radius.lg, borderWidth: 1, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.primaryTint,
-  },
-});
