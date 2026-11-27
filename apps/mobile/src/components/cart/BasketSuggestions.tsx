@@ -1,53 +1,58 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { StyleSheet, View } from "react-native";
 
-import { AddButton } from "@/components/catalog/AddButton";
-import { ProductImage } from "@/components/catalog/ProductImage";
-import { Typography } from "@/components/ui";
-import { makeStyles } from "@/lib/theme";
+import { Typography, enough } from "@/components/ui";
 import { catalogApi } from "@/lib/api/catalog";
 import { uspApi } from "@/lib/api/usp";
-import { formatInr } from "@ration/shared";
+import { makeStyles, useTheme } from "@/lib/theme";
+
+import { MiniProduct } from "./MiniProduct";
+
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    box: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, padding: 14, marginTop: 12 },
+    grid: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4, marginTop: 10 },
+  }),
+);
 
 /**
- * Complete your basket: the customer's usual items that are due and items often bought with what is
- * in the cart. Fixed rules, each shown with its reason; nothing is added unless the customer taps Add.
+ * "Don't forget" (the Cart mockup): the customer's usual items that are due and items often bought
+ * with what is in the cart (basket_suggestions, fixed rules), as a grid of small boxes, 3 across.
+ * Nothing is added unless the customer taps ADD. Fewer than a full row: hidden.
  */
 export function BasketSuggestions({ storeId, cartIds }: { storeId: string; cartIds: string[] }) {
-  const styles = useStyles();
+  const s = useStyles();
+  const { easyMode } = useTheme();
+  const cols = easyMode ? 2 : 3;
   const key = [...cartIds].sort().join(",");
   const list = useQuery({
     queryKey: ["basket-suggestions", storeId, key],
     queryFn: async () => {
       const suggestions = await uspApi.basket(storeId, cartIds, 6);
-      const products = await catalogApi.byIds(storeId, suggestions.map((s) => s.product_id));
-      return suggestions.map((s) => ({ ...s, product: products.find((p) => p.id === s.product_id) })).filter((s) => s.product && s.product.available > 0);
+      const products = await catalogApi.byIds(storeId, suggestions.map((x) => x.product_id));
+      return suggestions
+        .map((x) => products.find((p) => p.id === x.product_id))
+        .filter((p): p is NonNullable<typeof p> => !!p && p.available > 0 && p.orderable !== false);
     },
     staleTime: 60_000,
+    // Adding one changes the cart (and the question): keep the boxes on screen while it is asked again.
+    placeholderData: keepPreviousData,
   });
-  // Never empty: nothing to suggest, no box.
-  if (!list.data?.length) return null;
+  const items = list.data ?? [];
+  if (!enough(items, cols)) return null;
+  // Whole rows only, so the grid never ends with a hole.
+  const shown = items.slice(0, items.length - (items.length % cols));
   return (
-    <View style={styles.card} accessibilityLabel="Complete your basket">
-      <Typography variant="cardTitle" accessibilityRole="header">Complete your basket</Typography>
-      {list.data.map((s) => (
-        <View key={s.product_id} style={styles.row}>
-          <ProductImage uri={s.product!.images[0]} size={44} />
-          <View style={{ flex: 1 }}>
-            <Typography variant="label" numberOfLines={1}>{s.product!.name} <Typography variant="caption" tone="muted">· {s.product!.unit_label}</Typography></Typography>
-            <Typography variant="caption" tone="muted" numberOfLines={2}>{s.reason}</Typography>
+    <View style={s.box} accessibilityLabel="Don't forget">
+      <Typography variant="heading" weight="heavy" accessibilityRole="header">Don&apos;t forget</Typography>
+      <Typography variant="caption" tone="muted">Your usual items and things often bought with these</Typography>
+      <View style={s.grid}>
+        {shown.map((p) => (
+          <View key={p.id} style={{ width: `${100 / cols}%`, padding: 4 }}>
+            <MiniProduct product={p} />
           </View>
-          <Typography variant="label" weight="heavy">{formatInr(s.product!.price)}</Typography>
-          <AddButton product={s.product!} compact />
-        </View>
-      ))}
+        ))}
+      </View>
     </View>
   );
 }
-
-const useStyles = makeStyles((c, t) =>
-  StyleSheet.create({
-    card: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, padding: 14, gap: 8, marginTop: 12 },
-    row: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48 },
-  }),
-);

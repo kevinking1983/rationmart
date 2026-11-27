@@ -5,8 +5,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
 import { supabase } from "@/lib/supabase";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 const riderApp = createRiderAppApi(supabase);
 
@@ -15,6 +15,8 @@ const riderApp = createRiderAppApi(supabase);
  * The rider sees only their average, never a single rating.
  */
 export function RateDelivery({ orderId }: { orderId: string }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const qc = useQueryClient();
   const current = useQuery({ queryKey: ["delivery-rating", orderId], queryFn: () => riderApp.customer.rating(orderId) });
   const [stars, setStars] = useState<number | null>(null);
@@ -33,11 +35,11 @@ export function RateDelivery({ orderId }: { orderId: string }) {
   const changed = stars !== null || tags !== null;
   return (
     <View style={styles.card}>
-      <Typography variant="heading">{saved && !changed ? "Your rating of the delivery" : "How was the delivery?"}</Typography>
+      <Typography variant="heading" weight="heavy">{saved && !changed ? "Your rating of the delivery" : "How was the delivery?"}</Typography>
       <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Rate the delivery partner">
         {[1, 2, 3, 4, 5].map((v) => (
           <Pressable key={v} disabled={!canRate} onPress={() => setStars(v)} hitSlop={8} accessibilityRole="radio" accessibilityLabel={`${v} of 5`} accessibilityState={{ checked: v === shownStars }}>
-            <Ionicons name={v <= shownStars ? "star" : "star-outline"} size={30} color={v <= shownStars ? colors.rating : colors.textMuted} />
+            <Ionicons name={v <= shownStars ? "star" : "star-outline"} size={30} color={v <= shownStars ? c.gold : c.muted} />
           </Pressable>
         ))}
       </View>
@@ -47,7 +49,7 @@ export function RateDelivery({ orderId }: { orderId: string }) {
           return (
             <Pressable key={t.tag} disabled={!canRate} onPress={() => setTags(on ? shownTags.filter((x) => x !== t.tag) : [...shownTags, t.tag])}
                        style={[styles.tag, on && styles.tagOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
-              <Typography variant="label" style={{ color: on ? colors.textOnPrimary : colors.text }}>{t.label}</Typography>
+              <Typography variant="label" tone={on ? "onPrimary" : "default"}>{t.label}</Typography>
             </Pressable>
           );
         })}
@@ -59,9 +61,11 @@ export function RateDelivery({ orderId }: { orderId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.sm, marginTop: spacing.md },
-  row: { flexDirection: "row", gap: spacing.sm, alignItems: "center" },
-  tag: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, minHeight: 36, justifyContent: "center", borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border },
-  tagOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, padding: 14, gap: 8 },
+    row: { flexDirection: "row", gap: 8, alignItems: "center" },
+    tag: { paddingHorizontal: 12, paddingVertical: 4, minHeight: t.fs(36), justifyContent: "center", borderRadius: t.radius.pill, borderWidth: 1, borderColor: c.line, backgroundColor: c.card },
+    tagOn: { backgroundColor: c.primary, borderColor: c.primary },
+  }),
+);

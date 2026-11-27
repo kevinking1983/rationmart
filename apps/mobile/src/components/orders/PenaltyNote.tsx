@@ -3,13 +3,14 @@ import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
 import { DUES_PAID_VIA_LABEL, DUES_REASON_LABEL, penaltyLines, type Dues } from "@/lib/api/door";
 import { supabase } from "@/lib/supabase";
+import { makeStyles } from "@/lib/theme";
 import { formatInr } from "@ration/shared";
 
 /** A cancelled order the customer could not be reached for or refused at the door: the penalty and what is due. */
 export function PenaltyNote({ orderId }: { orderId: string }) {
+  const styles = useStyles();
   const dues = useQuery({
     queryKey: ["order-dues", orderId],
     queryFn: async () => {
@@ -23,7 +24,7 @@ export function PenaltyNote({ orderId }: { orderId: string }) {
   if (!d) return null;
   return (
     <View style={styles.card}>
-      <Typography variant="heading">Not delivered: {DUES_REASON_LABEL[d.reason].toLowerCase()}</Typography>
+      <Typography variant="heading" weight="heavy">Not delivered: {DUES_REASON_LABEL[d.reason].toLowerCase()}</Typography>
       <Typography variant="caption" tone="muted">The items went back to the store. A penalty covers what the trip cost:</Typography>
       {penaltyLines(d.breakdown).map((l) => (
         <View key={l.label} style={styles.line}><Typography variant="label">{l.label}</Typography><Typography variant="label">{formatInr(l.amount)}</Typography></View>
@@ -36,14 +37,16 @@ export function PenaltyNote({ orderId }: { orderId: string }) {
           <Button title="Pay dues" variant="accent" onPress={() => router.push("/account/dues")} />
         </>
       ) : d.owed > 0 ? (
-        <Typography variant="caption" tone="success">{d.status === "waived" ? "Waived by RationMart." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</Typography>
+        <Typography variant="caption" tone="mint">{d.status === "waived" ? "Waived by RationMart." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</Typography>
       ) : null}
       <Typography variant="caption" tone="muted">Think this is wrong? Use Get help below.</Typography>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.xs },
-  line: { flexDirection: "row", justifyContent: "space-between" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, padding: 14, gap: 4 },
+    line: { flexDirection: "row", justifyContent: "space-between" },
+  }),
+);

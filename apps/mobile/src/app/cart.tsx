@@ -1,46 +1,66 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BasketSuggestions } from "@/components/cart/BasketSuggestions";
+import { composeNote, payLabel, sameSpot } from "@/components/cart/checkoutRules";
+import { DishNudge } from "@/components/cart/DishNudge";
+import { FreeDelivery } from "@/components/cart/FreeDelivery";
+import { Instructions } from "@/components/cart/Instructions";
+import { Offers } from "@/components/cart/Offers";
+import { Tip } from "@/components/cart/Tip";
 import { BillSummary } from "@/components/checkout/BillSummary";
 import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
 import { CartLineRow } from "@/components/checkout/CartLineRow";
 import { OptionCard } from "@/components/checkout/OptionCard";
+import { NewAddressAsk } from "@/components/forOthers/NewAddressAsk";
+import { useWho } from "@/components/forOthers/who";
+import { WhoRow } from "@/components/forOthers/WhoRow";
+import { WhoSheet, useOneTimeActive } from "@/components/forOthers/WhoSheet";
+import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
+import { BuyAgainRail } from "@/components/orders/BuyAgainRail";
 import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
-import { Button, Screen, TextField, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { InviteOnlyNotice } from "@/components/sections/Sections";
+import { Button, Screen, Sheet, Typography } from "@/components/ui";
+import { analytics } from "@/lib/analytics";
+import { addressesApi } from "@/lib/api/addresses";
 import { gstinValid, useBusinessProfile } from "@/lib/api/b2b";
 import { catalogApi } from "@/lib/api/catalog";
 import { couponsApi } from "@/lib/api/coupons";
-import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
-import { InviteOnlyNotice } from "@/components/sections/Sections";
 import { codBlockedText, useMyDues } from "@/lib/api/door";
 import { coerceOrderError, ordersApi, type PlaceOrderResult } from "@/lib/api/orders";
-import { analytics } from "@/lib/analytics";
-import { goBack } from "@/lib/nav";
+import { sectionsApi, useSectionStatus } from "@/lib/api/sections";
 import { useWalletOn } from "@/lib/api/wallet";
+import { askLogin } from "@/lib/login";
+import { goBack } from "@/lib/nav";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { queryKeys } from "@/lib/query";
-import { askLogin } from "@/lib/login";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
-import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
 import { OrderError, cartIssuesBlock, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
-/** UPI first; cards and netbanking under "More ways to pay". The RATION wallet is a switch on top (0089). */
+/** UPI first; cards and netbanking under "More ways to pay". The RationMart wallet is a switch on top (0089). */
 type PayChoice = "upi" | "card" | "netbanking" | "cod";
 const ONLINE: PayChoice[] = ["upi", "card", "netbanking"];
-const TIPS = [0, 1000, 2000, 3000];
 
 const newIdempotencyKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
+/**
+ * Cart and checkout (the Cart mockup, top to bottom): who it is for, free delivery, the lines with
+ * replacement choices for sold-out ones, a dish one or two items away, "Don't forget", offers and
+ * coupons, delivery instructions, what to do if something runs out, the tip, the bill, cancelling
+ * in plain words; the sticky footer with where it goes, how to pay, the total and Place order.
+ * B2B carts keep their rules: no coupon, tip or RationMart fees, and the business profile.
+ */
 export default function CartScreen() {
+  const s = useStyles();
+  const { colors: c, easyMode } = useTheme();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
   const lines = useCartLines();
@@ -48,7 +68,7 @@ export default function CartScreen() {
   const { location, store, status, section } = useLocation();
   // Opening soon (0116): no store serves yet; checking out says so, with the waitlist.
   const openingSoon = useOpeningSoonOn() && !store && section !== "b2b";
-  const soonCity = useLocation((s) => s.openingSoon?.city ?? "Hyderabad");
+  const soonCity = useLocation((st) => st.openingSoon?.city ?? "Hyderabad");
   const sectionStatus = useSectionStatus(section);
   // Opening the cart with items goes to the demand report (checkouts that never became an order).
   const viewed = useRef(false);
@@ -60,10 +80,26 @@ export default function CartScreen() {
       payload: { lines: lines.slice(0, 40).map((l) => ({ product_id: l.productId, quantity: l.quantity, available: l.available })) },
     });
   }, [lines, section, store?.id]);
-  const profile = useAuth((s) => s.profile);
-  const userId = useAuth((s) => s.session?.user.id ?? "");
+  const profile = useAuth((st) => st.profile);
+  const userId = useAuth((st) => st.session?.user.id ?? "");
   // A visitor fills the cart and sees the bill; login is asked at "Place order" and comes back here.
   const guest = !userId;
+
+  // Who it is for (0120): a one-time receiver's address is made at Place order, a fresh one each try.
+  const oneTime = useOneTimeActive();
+  // Back from the map picker opened in "Who is this order for?": the sheet again, with the point picked.
+  useFocusEffect(
+    useCallback(() => {
+      const w = useWho.getState();
+      if (!w.picking) return;
+      const loc = useLocation.getState().location;
+      if (loc && !sameSpot(loc, w.picking.from)) {
+        w.setDraft({ point: { lat: loc.lat, lng: loc.lng, house: "", area: loc.line1, landmark: null, city: loc.city, state: loc.state, pincode: loc.pincode, requestId: null }, house: "" });
+      }
+      // The point is the receiver's: never ask "Is this order for someone else?" about it.
+      w.set({ picking: null, open: true, askedAt: loc ? { lat: loc.lat, lng: loc.lng } : w.askedAt });
+    }, []),
+  );
 
   // The assistant may have opened the cart with the method the customer said; they still choose and pay.
   // Online payment only when the server has a gateway's keys (payment-options), never from the build.
@@ -73,23 +109,21 @@ export default function CartScreen() {
     const asked = useCart.getState().prefillPay;
     return asked === "online" ? "upi" : asked === "ration_wallet" ? null : asked;
   });
-  // The RATION wallet pays what it can (on unless the customer turns it off); the rest by the method chosen below.
+  // The RationMart wallet pays what it can (on unless the customer turns it off); the rest by the method chosen.
   const [walletOff, setWalletOff] = useState(false);
   const [moreWays, setMoreWays] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
   useEffect(() => {
     if (useCart.getState().prefillPay) useCart.getState().setPrefillPay(null);
   }, []);
-  const [couponInput, setCouponInput] = useState(couponCode ?? "");
-  const [note, setNote] = useState("");
   const [slot, setSlot] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [couponError, setCouponError] = useState<string | null>(null);
   const idempotencyKey = useRef(newIdempotencyKey());
 
   // The coupons offered here (store, area and customer targeting, 0087); a private code the customer
   // typed is looked up on its own (it is never listed).
   const coupons = useQuery({ queryKey: [...queryKeys.coupons, store?.id ?? ""], queryFn: () => couponsApi.list(store?.id ?? null) });
-  const listed = useMemo(() => coupons.data?.find((c) => c.code.toUpperCase() === (couponCode ?? "").toUpperCase()) ?? null, [coupons.data, couponCode]);
+  const listed = useMemo(() => coupons.data?.find((x) => x.code.toUpperCase() === (couponCode ?? "").toUpperCase()) ?? null, [coupons.data, couponCode]);
   const typed = useQuery({
     queryKey: ["coupon-code", couponCode, store?.id ?? ""],
     queryFn: () => couponsApi.lookup(couponCode ?? "", store?.id ?? null),
@@ -97,7 +131,7 @@ export default function CartScreen() {
   });
   const coupon = listed ?? typed.data ?? null;
 
-  // B2B: the shop's prices plus its delivery fee; no coupon, tip or RATION fees.
+  // B2B: the shop's prices plus its delivery fee; no coupon, tip or RationMart fees.
   const b2b = section === "b2b";
   const bill = useMemo(() => {
     const fees = store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 };
@@ -139,56 +173,80 @@ export default function CartScreen() {
   const dues = useMyDues();
   const codOff = !!dues.data?.cod_blocked;
   const pay: PayChoice | null = chosenPay === "cod" && codOff && onlineOk ? firstOnline : chosenPay;
-  // Wallet first (not for B2B orders, which are paid after the shop confirms them).
-  // Only while the Wallet switch is On (0114).
+  // Wallet first (not for B2B orders, which are paid after the shop confirms them). Only while the Wallet switch is On (0114).
   const walletOn = useWalletOn();
   const walletUsable = !b2b && !guest && walletOn && walletBalance > 0;
   const split = walletSplit(payable, walletBalance, walletUsable && !walletOff);
   const method: PaymentMethod | null = split.covers ? "ration_wallet" : pay;
-  const online = !split.covers && pay !== null && ONLINE.includes(pay);
   const addressId = location?.addressId ?? null;
+  const deliverReady = !!addressId || !!oneTime;
   const serviceable = status === "ready" && !!store;
   const belowMinimum = store ? bill.subtotal < store.min_order_amount : false;
 
   const place = useMutation({
-    mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
-      if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
+    mutationFn: async (): Promise<{ orderId: string; paid: boolean; oneTime: boolean }> => {
+      if (!store || !deliverReady) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       if (!method) throw new Error("Choose how to pay.");
       // Place order pressed: the Usage report's "started checkout" step.
       analytics.track({ event: "checkout_started", section, store_id: store.id, quantity: lines.length });
-      const result: PlaceOrderResult = await ordersApi.place(
-        {
-          store_id: store.id,
-          address_id: addressId,
-          items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })),
-          payment_method: method,
-          coupon_code: b2b ? null : bill.coupon_code,
-          tip: b2b ? 0 : tip,
-          note: note.trim() || null,
-          expected_total: payable,
-          slot_start: twoDay ? slot : null,
-          section,
-          use_wallet: split.wallet > 0 && !split.covers,
-        },
-        idempotencyKey.current,
-      );
-      if (result.checkout) {
-        // Paid: done. Failed or cancelled: the server closed the order (nothing was taken) and the
-        // cart stays for another try. Not sure yet: never place it again from here; the order page
-        // shows its payment state (and "Pay now" if it really is unpaid).
-        const outcome = await settlePayment(ordersApi, result.order_id, await openCheckout(result.checkout));
-        // The order closed: a wallet part went back to the wallet with it.
-        if (outcome === "failed") throw new PaymentFailedError(result.wallet_paid ?? 0);
-        return { orderId: result.order_id, paid: outcome === "paid" };
+      // Someone else, not saved for next time: a one-time address, made now (it leaves the address
+      // book once the order is saved with it; a failed try removes it, and the next try makes another).
+      let address = addressId;
+      let made: string | null = null;
+      if (!address && oneTime) {
+        const p = oneTime.point;
+        const a = await addressesApi.create(userId, {
+          label: "other", recipient_name: oneTime.name, recipient_phone: oneTime.phone, line1: p.house || p.area, line2: p.house ? p.area || null : null,
+          landmark: p.landmark, city: p.city, state: p.state, pincode: p.pincode, lat: p.lat, lng: p.lng, is_default: false,
+          kind: "someone_else", saved: false, location_request_id: p.requestId,
+        });
+        address = a.id;
+        made = a.id;
       }
-      return { orderId: result.order_id, paid: true };
+      try {
+        const w = useWho.getState();
+        const result: PlaceOrderResult = await ordersApi.place(
+          {
+            store_id: store.id,
+            address_id: address!,
+            items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })),
+            payment_method: method,
+            coupon_code: b2b ? null : bill.coupon_code,
+            tip: b2b ? 0 : tip,
+            note: composeNote(w.tiles, w.note),
+            expected_total: payable,
+            slot_start: twoDay ? slot : null,
+            section,
+            use_wallet: split.wallet > 0 && !split.covers,
+          },
+          idempotencyKey.current,
+        );
+        if (result.checkout) {
+          // Paid: done. Failed or cancelled: the server closed the order (nothing was taken) and the
+          // cart stays for another try. Not sure yet: never place it again from here; the order page
+          // shows its payment state (and "Pay now" if it really is unpaid).
+          const outcome = await settlePayment(ordersApi, result.order_id, await openCheckout(result.checkout));
+          // The order closed: a wallet part went back to the wallet with it.
+          if (outcome === "failed") throw new PaymentFailedError(result.wallet_paid ?? 0);
+          return { orderId: result.order_id, paid: outcome === "paid", oneTime: !!made };
+        }
+        return { orderId: result.order_id, paid: true, oneTime: !!made };
+      } catch (e) {
+        // Usually already gone with its order; otherwise it would sit unseen (never listed).
+        if (made) void addressesApi.remove(made).catch(() => undefined);
+        throw e;
+      }
     },
-    onSuccess: ({ orderId, paid }) => {
+    onSuccess: ({ orderId, paid, oneTime: wasOneTime }) => {
       // The Usage report's last step; sent now, as the page changes next.
       analytics.track({ event: "order_placed", section, store_id: store?.id ?? null, payload: { order_id: orderId } });
       void analytics.flush();
       clear();
+      // A one-time delivery for someone else: the app goes back to where the customer was.
+      const before = useWho.getState().before;
+      useWho.getState().reset();
+      if (wasOneTime && before) void useLocation.getState().setLocation(before);
       void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
       void useAuth.getState().refreshProfile();
       router.replace({ pathname: "/order/[id]", params: { id: orderId, placed: "1" } });
@@ -216,17 +274,14 @@ export default function CartScreen() {
     },
   });
 
-  const applyCoupon = () => {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) return setCoupon(null);
-    const inList = coupons.data?.find((c) => c.code.toUpperCase() === code);
-    void (inList ? Promise.resolve(inList) : couponsApi.lookup(code, store?.id ?? null).catch(() => null)).then((match) => {
-      if (!match) return setCouponError("That coupon code is not valid here.");
-      setCouponError(null);
-      setCoupon(match.code);
-    });
+  /** A code from the offers sheet: listed here, or looked up (private codes). Null once applied. */
+  const applyCoupon = async (code: string): Promise<string | null> => {
+    const inList = coupons.data?.find((x) => x.code.toUpperCase() === code);
+    const match = inList ?? (await couponsApi.lookup(code, store?.id ?? null).catch(() => null));
+    if (!match) return "That coupon code is not valid here.";
+    setCoupon(match.code);
+    return null;
   };
-
 
   // Items the store is out of or does not sell stay in the cart, marked, until removed.
   const soldOut = cartIssuesBlock(lines);
@@ -257,7 +312,7 @@ export default function CartScreen() {
               : b2bBlocked
                 ? (bill.coupon_error ?? "This order cannot be sent yet.")
                 : null;
-  const canPlace = !blockReason && lines.length > 0 && !!addressId && !place.isPending && method !== null;
+  const canPlace = !blockReason && lines.length > 0 && deliverReady && !place.isPending && method !== null;
 
   const confirmPlace = () => {
     if (guest) {
@@ -269,7 +324,7 @@ export default function CartScreen() {
       router.push("/location");
       return;
     }
-    if (!addressId) {
+    if (!deliverReady) {
       Alert.alert("Save your address", "We need a saved address with your house or flat number to deliver.", [
         { text: "Cancel", style: "cancel" },
         { text: "Add address", onPress: () => router.push("/location/form") },
@@ -280,276 +335,245 @@ export default function CartScreen() {
     place.mutate();
   };
 
+  const shareCart = () => {
+    const list = lines.filter((l) => l.available > 0).map((l) => `• ${l.quantity} × ${l.name} ${l.unit_label}`).join("\n");
+    void Share.share({ message: `My RationMart cart (${lines.length} ${lines.length === 1 ? "item" : "items"}):\n${list}\nTotal ${formatInr(bill.total)}` }).catch(() => undefined);
+  };
+
   if (lines.length === 0) {
     return (
-      <Screen edges={["top", "bottom"]}>
+      <Screen edges={["top", "bottom"]} padded={false}>
         <Header />
-        <View style={styles.empty}>
-          <Ionicons name="cart-outline" size={56} color={colors.primaryLight} />
-          <Typography variant="heading">Your cart is empty</Typography>
-          <Typography tone="muted" center>Add fresh groceries and we will bring them to your door in minutes.</Typography>
-          <Button title="Start shopping" onPress={() => goBack()} />
-        </View>
+        <ScrollView contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}>
+          <View style={s.empty}>
+            <Ionicons name="cart-outline" size={56} color={c.mintInk} />
+            <Typography variant="heading">Your cart is empty</Typography>
+            <Typography tone="muted" center>Add fresh groceries and we will bring them to your door in minutes.</Typography>
+            <Button title="Start shopping" onPress={() => goBack()} />
+          </View>
+          {guest || b2b ? null : <BuyAgainRail />}
+        </ScrollView>
       </Screen>
     );
   }
 
+  const promise = !store ? "" : twoDay ? "2-day delivery in your slot" : b2b ? deliveryPromise(section, store) : `Arrives in about ${promiseLabel(store)}`;
+  const payWords = b2b ? (pay === "cod" ? "On delivery" : pay ? "Online, after it's confirmed" : "Choose") : payLabel(pay, { covers: split.covers, part: split.wallet });
+  const deliveringTo = location ? `Delivering to ${location.label.replace(/^For /, "")}` : "Where should we deliver?";
+  const addressLine = !location ? "Set your delivery location" : deliverReady ? location.line1 : "Add your house or flat number";
+  const changeAddress = () => (!location ? router.push("/location") : !deliverReady && !guest ? router.push("/location/form") : router.push("/location"));
+
   return (
     <Screen edges={["top"]} padded={false} keyboard>
-      <Header />
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 170 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        {store ? (
-          <View style={styles.eta}>
-            <Ionicons name="time-outline" size={18} color={colors.primary} />
-            <Typography variant="label" weight="semibold">{twoDay ? "2-day delivery in your slot" : b2b ? deliveryPromise(section, store) : `Delivery in ${promiseLabel(store)}`}</Typography>
-            <Typography variant="caption" tone="muted">· {lines.length} {lines.length === 1 ? "item" : "items"}</Typography>
-          </View>
-        ) : null}
-
-        <View style={styles.card}>
-          {lines.map((l, i) => (
-            <View key={l.productId}>
-              <CartLineRow line={l} />
-              {i < lines.length - 1 ? <View style={styles.sep} /> : null}
-            </View>
-          ))}
-        </View>
-        {store ? <BasketSuggestions storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
+      <Header onShare={shareCart} />
+      <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 190 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {!guest && !b2b ? <WhoRow /> : null}
+        {!guest && !b2b ? <NewAddressAsk /> : null}
+        {store ? <FreeDelivery subtotal={bill.subtotal} fees={b2b ? null : store} promise={promise} items={lines.length} /> : null}
 
         {belowMinimum && store ? (
-          <View style={styles.notice}>
-            <Typography variant="caption" tone="accent">
+          <View style={s.notice}>
+            <Typography variant="caption" tone="gold">
               {b2b ? `${store.name}'s minimum order is ${formatInr(store.min_order_amount)}. Add ${formatInr(store.min_order_amount - bill.subtotal)} more to order.` : `Add ${formatInr(store.min_order_amount - bill.subtotal)} more to avoid the small order fee.`}
             </Typography>
           </View>
         ) : null}
 
+        <View style={s.box}>
+          {lines.map((l, i) => (
+            <View key={l.productId} style={i < lines.length - 1 ? s.sep : undefined}>
+              <CartLineRow line={l} />
+            </View>
+          ))}
+        </View>
+
+        {/* Easy mode keeps what the customer came for: no discovery rows. */}
+        {store && !guest && !b2b && !easyMode ? <DishNudge storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
+        {store && !easyMode ? <BasketSuggestions storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
+
         {b2b ? (
-          <View style={styles.section}>
+          <View style={{ marginTop: 12 }}>
             {guest ? (
-              <Typography tone="muted">Business orders need your business name and GSTIN: you add them after logging in.</Typography>
+              <View style={s.box}><Typography tone="muted">Business orders need your business name and GSTIN: you add them after logging in.</Typography></View>
             ) : (
-              <BusinessProfileCard
-                footer={shopOrderPromise(store)}
-              />
+              <BusinessProfileCard footer={shopOrderPromise(store)} />
             )}
           </View>
         ) : (
-          <>
-            <Typography variant="heading" style={styles.section}>Coupon</Typography>
-            <View style={styles.couponRow}>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  accessibilityLabel="Coupon code"
-                  placeholder="Enter coupon code"
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  value={couponInput}
-                  onChangeText={(v) => {
-                    setCouponInput(v);
-                    setCouponError(null);
-                  }}
-                  onSubmitEditing={applyCoupon}
-                  returnKeyType="done"
-                  error={couponError ?? bill.coupon_error}
-                />
-              </View>
-              <Button title={couponCode ? "Remove" : "Apply"} variant="secondary" onPress={couponCode ? () => { setCoupon(null); setCouponInput(""); } : applyCoupon} style={{ alignSelf: "flex-start" }} />
-            </View>
-            {coupons.data?.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                {coupons.data.map((c) => (
-                  <Pressable
-                    key={c.id}
-                    onPress={() => { setCouponInput(c.code); setCoupon(c.code); setCouponError(null); }}
-                    style={[styles.chip, couponCode === c.code && styles.chipActive]}
-                    accessibilityRole="radio"
-                    accessibilityLabel={`Coupon ${c.code}, ${c.title}`}
-                    accessibilityState={{ selected: couponCode === c.code }}
-                  >
-                    <Typography variant="caption" weight="bold" style={{ color: couponCode === c.code ? colors.textOnPrimary : colors.primary }}>{c.code}</Typography>
-                    <Typography variant="caption" style={{ color: couponCode === c.code ? colors.textOnPrimary : colors.textMuted }}>{c.title}</Typography>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            ) : null}
-
-            <Typography variant="heading" style={styles.section}>Tip your delivery partner</Typography>
-            <View style={styles.chips}>
-              {TIPS.map((t) => (
-                <Pressable
-                  key={t}
-                  onPress={() => setTip(t)}
-                  style={[styles.chip, tip === t && styles.chipActive]}
-                  accessibilityRole="radio"
-                  accessibilityLabel={t === 0 ? "No tip" : `Tip ${formatInr(t)}`}
-                  accessibilityState={{ selected: tip === t }}
-                >
-                  <Typography variant="label" style={{ color: tip === t ? colors.textOnPrimary : colors.text }}>{t === 0 ? "No tip" : formatInr(t)}</Typography>
-                </Pressable>
-              ))}
-            </View>
-          </>
-        )}
-
-        <Typography variant="heading" style={styles.section}>Deliver to</Typography>
-        <OptionCard
-          icon="location-outline"
-          title={location ? location.label : "Choose address"}
-          subtitle={addressId ? location?.line1 : guest ? "You add your house or flat number after logging in" : "Save an address with your house or flat number"}
-          selected={!!addressId}
-          onPress={() => router.push("/location")}
-          right={<Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Change</Typography>}
-        />
-        {!addressId && !guest ? (
-          <Button title="Add house / flat details" variant="ghost" fullWidth onPress={() => router.push("/location/form")} style={{ marginTop: spacing.xs }} />
-        ) : null}
-
-        {b2b ? null : <View style={styles.section}><SubstitutionChoice /></View>}
-
-        <Typography variant="heading" style={styles.section}>Payment</Typography>
-        {codOff && dues.data ? (
-          <Pressable onPress={() => router.push("/account/dues")} accessibilityRole="link" style={styles.codOff}>
-            <Typography variant="label" tone="danger">{codBlockedText(dues.data)}</Typography>
-            <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Pay dues</Typography>
-          </Pressable>
-        ) : null}
-        {b2b && optionsLoading ? (
-          <Typography variant="caption" tone="muted">Checking ways to pay…</Typography>
-        ) : b2b ? (
-          <View style={styles.options}>
-            {codOff ? null : <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
-            {onlineOk ? <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
-          </View>
-        ) : (
-          <View style={styles.options}>
-            {walletUsable ? (
-              <OptionCard
-                icon="wallet-outline"
-                title="Use RationMart wallet"
-                subtitle={
-                  walletOff ? `Balance ${formatInr(walletBalance)}`
-                  : split.covers ? `${formatInr(split.wallet)} from your balance of ${formatInr(walletBalance)}: pays the whole order`
-                  : `${formatInr(split.wallet)} from your wallet · pay the other ${formatInr(split.rest)} below`
-                }
-                selected={!walletOff}
-                onPress={() => setWalletOff((v) => !v)}
-                right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel="Use RationMart wallet" trackColor={{ true: colors.primary }} />}
-              />
-            ) : null}
-            {split.covers ? null : optionsLoading ? (
-              <Typography variant="caption" tone="muted">Checking ways to pay…</Typography>
-            ) : (
-              <>
-                {split.wallet > 0 ? <Typography variant="caption" tone="muted">Pay the other {formatInr(split.rest)} with</Typography> : null}
-                {methodOn("upi") ? <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
-                {codOff || !methodOn("cod") ? null : <OptionCard icon="cash-outline" title="Cash on delivery" subtitle={split.wallet > 0 ? `Pay the delivery partner ${formatInr(split.rest)} when your order arrives` : "Pay the delivery partner when your order arrives"} selected={pay === "cod"} onPress={() => setPay("cod")} />}
-                {methodOn("card") || methodOn("netbanking") ? (
-                  moreWays || pay === "card" || pay === "netbanking" ? (
-                    <>
-                      <Typography variant="caption" tone="muted">More ways to pay</Typography>
-                      {methodOn("card") ? <OptionCard icon="card-outline" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" selected={pay === "card"} onPress={() => setPay("card")} /> : null}
-                      {methodOn("netbanking") ? <OptionCard icon="business-outline" title="Netbanking" subtitle="All major banks" selected={pay === "netbanking"} onPress={() => setPay("netbanking")} /> : null}
-                    </>
-                  ) : (
-                    <Button title="More ways to pay" variant="ghost" onPress={() => setMoreWays(true)} />
-                  )
-                ) : null}
-              </>
-            )}
-          </View>
+          <Offers
+            coupons={coupons.data ?? []}
+            applied={couponCode}
+            saving={bill.discount}
+            subtotal={bill.subtotal}
+            error={bill.coupon_error}
+            onApply={applyCoupon}
+            onRemove={() => setCoupon(null)}
+          />
         )}
 
         {twoDay ? (
-          <>
-            <Typography variant="heading" style={styles.section}>Delivery slot</Typography>
+          <View style={s.panel}>
+            <Typography variant="heading" weight="heavy" accessibilityRole="header">Delivery slot</Typography>
             {slots.data && slots.data.length === 0 ? <Typography tone="muted">No slots are open right now. Please check again later.</Typography> : null}
-            <View style={styles.options}>
-              {slots.data?.map((s) => (
-                <OptionCard
-                  key={s.slot_start}
-                  icon="calendar-outline"
-                  title={formatSlot(s)}
-                  subtitle={slotLabel(s)}
-                  selected={slot === s.slot_start}
-                  disabled={s.remaining < 1}
-                  onPress={() => setSlot(s.slot_start)}
-                />
-              ))}
-            </View>
-          </>
+            {slots.data?.map((x) => (
+              <OptionCard key={x.slot_start} icon="calendar-outline" title={formatSlot(x)} subtitle={slotLabel(x)} selected={slot === x.slot_start} disabled={x.remaining < 1} onPress={() => setSlot(x.slot_start)} />
+            ))}
+          </View>
         ) : null}
 
-        <Typography variant="heading" style={styles.section}>Delivery instructions</Typography>
-        <TextField accessibilityLabel="Delivery instructions" placeholder="e.g. Leave at the door, call on arrival" value={note} onChangeText={setNote} maxLength={200} />
+        <Instructions />
+        {b2b || guest ? null : <View style={{ marginTop: 12 }}><SubstitutionChoice compact title="If something runs out while packing" /></View>}
+        {b2b ? null : <Tip tip={tip} onChange={setTip} />}
 
-        <View style={styles.section}>
-          <BillSummary bill={bill} />
+        <View style={{ marginTop: 12 }}>
+          <BillSummary bill={bill} waivedDelivery={!b2b && store && store.delivery_fee > 0 && bill.subtotal >= store.free_delivery_above && store.free_delivery_above > 0 ? store.delivery_fee : undefined} />
         </View>
 
-        {sectionStatus && !sectionStatus.has_access ? <InviteOnlyNotice status={sectionStatus} /> : null}
-        {openingSoon && lines.length > 0 ? <OpeningSoonNotice at={location ? { lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode } : null} /> : null}
+        {b2b ? null : (
+          <View style={s.panel}>
+            <Typography variant="label" weight="heavy">Cancelling and refunds</Typography>
+            <Typography variant="caption" tone="muted">
+              Your order goes to the store to be packed as soon as you place it, so it usually can&apos;t be cancelled. Something missing or not fresh? Use Get help on the order. Money back goes to how you paid{walletOn ? ", or to your wallet if you chose that" : ""}.
+            </Typography>
+          </View>
+        )}
+
+        {sectionStatus && !sectionStatus.has_access ? <View style={{ marginTop: 12 }}><InviteOnlyNotice status={sectionStatus} /></View> : null}
+        {openingSoon && lines.length > 0 ? <View style={{ marginTop: 12 }}><OpeningSoonNotice at={location ? { lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode } : null} /></View> : null}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
+      <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
         {/* Errors and the reason the button is disabled sit right above it, where the customer is looking. */}
-        {error || (blockReason && lines.length > 0) ? (
-          <Typography variant="caption" tone="danger" style={styles.footerNote} accessibilityLiveRegion="polite">{error ?? blockReason}</Typography>
+        {error || blockReason ? (
+          <Typography variant="caption" tone="danger" style={s.footerNote} accessibilityLiveRegion="polite">{error ?? blockReason}</Typography>
         ) : null}
-        <View style={styles.footerRow}>
-        <View>
-          <Typography variant="caption" tone="muted">{split.covers ? "From your wallet" : "To pay"}</Typography>
-          <Typography variant="heading">{formatInr(split.covers ? payable : split.rest)}</Typography>
-          {split.wallet > 0 && !split.covers ? <Typography variant="caption" tone="muted">+ {formatInr(split.wallet)} from wallet</Typography> : null}
-        </View>
-        <Button
-          title={guest ? "Log in to place order" : b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"}
-          variant="accent"
-          size="lg"
-          loading={place.isPending}
-          disabled={!guest && !canPlace && !!addressId}
-          onPress={confirmPlace}
-          style={{ flex: 1, marginLeft: spacing.lg }}
-        />
+        <Pressable onPress={changeAddress} style={s.addr} accessibilityRole="button" accessibilityLabel={`${deliveringTo}. ${addressLine}. Change`}>
+          <Ionicons name={oneTime || /^For /.test(location?.label ?? "") ? "person-outline" : "home-outline"} size={20} color={c.primaryInk} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="label" weight="heavy" numberOfLines={1}>{deliveringTo}</Typography>
+            <Typography variant="caption" tone="muted" numberOfLines={1}>{addressLine}</Typography>
+          </View>
+          <Typography variant="label" weight="heavy" tone="primary">Change</Typography>
+        </Pressable>
+        <View style={s.payRow}>
+          <Pressable onPress={() => setPayOpen(true)} style={s.payUsing} accessibilityRole="button" accessibilityLabel={`Pay using ${payWords}. Change`} hitSlop={6}>
+            <Typography variant="micro" weight="heavy" tone="muted">PAY USING ▴</Typography>
+            <Typography variant="body" weight="heavy" numberOfLines={1}>{payWords}</Typography>
+          </Pressable>
+          <Pressable
+            onPress={confirmPlace}
+            disabled={place.isPending || (!guest && !canPlace && deliverReady)}
+            style={({ pressed }) => [s.place, (!guest && !canPlace && deliverReady) && s.placeOff, pressed && { opacity: 0.9 }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${guest ? "Log in to place order" : b2b ? "Send order to the shop" : "Place order"}, ${formatInr(split.covers ? payable : split.rest)}`}
+            accessibilityState={{ disabled: !guest && !canPlace && deliverReady, busy: place.isPending }}
+          >
+            <View>
+              <Typography variant="body" weight="heavy" tone="onPrimary">{formatInr(split.covers ? payable : split.rest)}</Typography>
+              <Typography variant="micro" tone="onPrimaryMuted">{split.covers ? "FROM WALLET" : split.wallet > 0 ? `+ ${formatInr(split.wallet)} WALLET` : "TOTAL"}</Typography>
+            </View>
+            <Typography variant="body" weight="heavy" tone="onPrimary">{place.isPending ? "Placing…" : guest ? "Log in to order ›" : b2b ? "Send to the shop ›" : "Place order ›"}</Typography>
+          </Pressable>
         </View>
       </View>
+
+      <Sheet visible={payOpen} onClose={() => setPayOpen(false)} title="Pay using" footer={<Button title="Done" fullWidth onPress={() => setPayOpen(false)} />}>
+        <View style={s.options}>
+          {codOff && dues.data ? (
+            <Pressable onPress={() => { setPayOpen(false); router.push("/account/dues"); }} accessibilityRole="link" style={s.codOff}>
+              <Typography variant="label" tone="danger">{codBlockedText(dues.data)}</Typography>
+              <Typography variant="label" weight="heavy" tone="primary">Pay dues</Typography>
+            </Pressable>
+          ) : null}
+          {b2b && optionsLoading ? (
+            <Typography variant="caption" tone="muted">Checking ways to pay…</Typography>
+          ) : b2b ? (
+            <>
+              {codOff ? null : <OptionCard icon="cash-outline" title="Pay on delivery" subtitle="Cash or UPI when the order arrives" selected={pay === "cod"} onPress={() => setPay("cod")} />}
+              {onlineOk ? <OptionCard icon="phone-portrait-outline" title="Pay online after the shop confirms" subtitle="We will ask you to pay once your order is confirmed" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
+            </>
+          ) : (
+            <>
+              {walletUsable ? (
+                <OptionCard
+                  icon="wallet-outline"
+                  title="Use RationMart wallet"
+                  subtitle={
+                    walletOff ? `Balance ${formatInr(walletBalance)}`
+                    : split.covers ? `${formatInr(split.wallet)} from your balance of ${formatInr(walletBalance)}: pays the whole order`
+                    : `${formatInr(split.wallet)} from your wallet · pay the other ${formatInr(split.rest)} below`
+                  }
+                  selected={!walletOff}
+                  onPress={() => setWalletOff((v) => !v)}
+                  right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel="Use RationMart wallet" trackColor={{ true: c.primary, false: c.line }} thumbColor={c.onPrimary} />}
+                />
+              ) : null}
+              {split.covers ? null : optionsLoading ? (
+                <Typography variant="caption" tone="muted">Checking ways to pay…</Typography>
+              ) : (
+                <>
+                  {split.wallet > 0 ? <Typography variant="caption" tone="muted">Pay the other {formatInr(split.rest)} with</Typography> : null}
+                  {methodOn("upi") ? <OptionCard icon="phone-portrait-outline" title="UPI" subtitle="Google Pay, PhonePe, Paytm, BHIM or any UPI app" selected={pay === "upi"} onPress={() => setPay("upi")} /> : null}
+                  {codOff || !methodOn("cod") ? null : <OptionCard icon="cash-outline" title="Cash on delivery" subtitle={split.wallet > 0 ? `Pay the delivery partner ${formatInr(split.rest)} when your order arrives` : "Pay the delivery partner when your order arrives"} selected={pay === "cod"} onPress={() => setPay("cod")} />}
+                  {methodOn("card") || methodOn("netbanking") ? (
+                    moreWays || pay === "card" || pay === "netbanking" ? (
+                      <>
+                        <Typography variant="caption" tone="muted">More ways to pay</Typography>
+                        {methodOn("card") ? <OptionCard icon="card-outline" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" selected={pay === "card"} onPress={() => setPay("card")} /> : null}
+                        {methodOn("netbanking") ? <OptionCard icon="business-outline" title="Netbanking" subtitle="All major banks" selected={pay === "netbanking"} onPress={() => setPay("netbanking")} /> : null}
+                      </>
+                    ) : (
+                      <Button title="More ways to pay" variant="ghost" onPress={() => setMoreWays(true)} />
+                    )
+                  ) : null}
+                </>
+              )}
+            </>
+          )}
+        </View>
+      </Sheet>
+      <WhoSheet />
     </Screen>
   );
 }
 
-function Header() {
+function Header({ onShare }: { onShare?: () => void }) {
+  const s = useStyles();
+  const { colors: c } = useTheme();
   return (
-    <View style={styles.header}>
-      <Pressable onPress={() => goBack()} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel="Close checkout">
-        <Ionicons name="close" size={26} color={colors.text} />
+    <View style={s.header}>
+      <Pressable onPress={() => goBack()} hitSlop={8} style={s.round} accessibilityRole="button" accessibilityLabel="Back">
+        <Ionicons name="chevron-back" size={20} color={c.ink} />
       </Pressable>
-      <Typography variant="heading" accessibilityRole="header">Checkout</Typography>
-      <View style={styles.close} />
+      <Typography variant="heading" weight="heavy" accessibilityRole="header" style={{ flex: 1 }}>Checkout</Typography>
+      {onShare ? (
+        <Pressable onPress={onShare} hitSlop={6} style={s.share} accessibilityRole="button" accessibilityLabel="Share cart">
+          <Typography variant="label" weight="bold">Share cart</Typography>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  scroll: { paddingHorizontal: spacing.lg },
-  codOff: { backgroundColor: colors.dangerTint, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs, marginBottom: spacing.sm },
-  eta: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginBottom: spacing.md },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md },
-  sep: { height: 1, backgroundColor: colors.divider },
-  notice: { marginTop: spacing.sm, padding: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.accentTint },
-  section: { marginTop: spacing.xl, marginBottom: spacing.sm },
-  couponRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  chips: { flexDirection: "row", gap: spacing.sm, paddingVertical: spacing.sm },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignItems: "center" },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  options: { gap: spacing.sm },
-  footer: {
-    position: "absolute", left: 0, right: 0, bottom: 0,
-    paddingHorizontal: spacing.lg, paddingTop: spacing.sm,
-    backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border,
-  },
-  footerRow: { flexDirection: "row", alignItems: "center", paddingTop: spacing.xs },
-  footerNote: { paddingBottom: spacing.xs },
-  close: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  empty: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.xl },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    header: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.line },
+    round: { width: t.fs(38), height: t.fs(38), minWidth: 44, minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" },
+    share: { borderWidth: 1, borderColor: c.line, borderRadius: t.radius.pill, paddingHorizontal: 12, minHeight: t.touch - 6, justifyContent: "center" },
+    scroll: { paddingHorizontal: 12 },
+    box: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, paddingHorizontal: 14, paddingVertical: 4, marginTop: 12 },
+    panel: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, padding: 14, gap: 8, marginTop: 12 },
+    sep: { borderBottomWidth: 1, borderBottomColor: c.lineSoft },
+    notice: { marginTop: 12, padding: 10, borderRadius: 12, backgroundColor: c.cream },
+    codOff: { backgroundColor: c.dangerTint, borderRadius: 12, padding: 12, gap: 4 },
+    options: { gap: 8 },
+    footer: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.line },
+    footerNote: { paddingHorizontal: 14, paddingTop: 8 },
+    addr: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.lineSoft, minHeight: t.touch },
+    payRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 10 },
+    payUsing: { width: t.fs(110), minHeight: t.touch, justifyContent: "center" },
+    place: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: c.primary, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, minHeight: t.fs(52) },
+    placeOff: { opacity: 0.5 },
+    empty: { alignItems: "center", justifyContent: "center", gap: 12, padding: 24, marginTop: 48 },
+  }),
+);

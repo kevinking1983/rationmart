@@ -1,0 +1,73 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+
+import { TextField, Typography } from "@/components/ui";
+import { useWho } from "@/components/forOthers/who";
+import { selectionFeedback } from "@/lib/haptics";
+import { makeStyles, useTheme } from "@/lib/theme";
+
+import { INSTRUCTIONS, type Instruction } from "./checkoutRules";
+
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    box: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, padding: 14, marginTop: 12, gap: 10 },
+    row: { gap: 8, paddingRight: 4 },
+    tile: { width: t.fs(104), minHeight: t.fs(84), borderWidth: 1.5, borderColor: c.line, borderRadius: t.radius.card, padding: 10, gap: 8, backgroundColor: c.card },
+    on: { borderColor: c.primaryInk, backgroundColor: c.mint },
+    box18: { width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: c.muted, alignItems: "center", justifyContent: "center" },
+    boxOn: { backgroundColor: c.primary, borderColor: c.primary },
+  }),
+);
+
+/**
+ * "Delivery instructions" (the Cart mockup): tiles to tick and a note, sent with the order as its
+ * note, which the delivery partner sees. (The mockup's voice note is left out: the app has no
+ * recorded notes yet.)
+ */
+export function Instructions() {
+  const s = useStyles();
+  const { colors: c } = useTheme();
+  const tiles = useWho((w) => w.tiles);
+  const note = useWho((w) => w.note);
+  const set = useWho((w) => w.set);
+  const [writing, setWriting] = useState(false);
+  const toggle = (i: Instruction) => {
+    selectionFeedback();
+    set({ tiles: tiles.includes(i) ? tiles.filter((x) => x !== i) : [...tiles, i] });
+  };
+  const showNote = writing || !!note;
+  return (
+    <View style={s.box}>
+      <View>
+        <Typography variant="heading" weight="heavy" accessibilityRole="header">Delivery instructions</Typography>
+        <Typography variant="caption" tone="muted">Your delivery partner sees these.</Typography>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
+        {INSTRUCTIONS.map((i) => {
+          const on = tiles.includes(i);
+          return (
+            <Pressable key={i} onPress={() => toggle(i)} style={[s.tile, on && s.on]} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={i}>
+              <View style={[s.box18, on && s.boxOn]}>{on ? <Ionicons name="checkmark" size={13} color={c.onPrimary} /> : null}</View>
+              <Typography variant="caption" weight="semibold">{i}</Typography>
+            </Pressable>
+          );
+        })}
+        <Pressable onPress={() => setWriting(true)} style={[s.tile, showNote && s.on]} accessibilityRole="button" accessibilityLabel="Add a note for the delivery partner">
+          <Ionicons name="create-outline" size={20} color={c.primaryInk} />
+          <Typography variant="caption" weight="semibold" tone="primary">Add a note</Typography>
+        </Pressable>
+      </ScrollView>
+      {showNote ? (
+        <TextField
+          accessibilityLabel="Note for the delivery partner"
+          placeholder="For example: ring the bell twice, gate code 1234"
+          value={note}
+          onChangeText={(v) => set({ note: v })}
+          maxLength={200}
+          autoFocus={writing && !note}
+        />
+      ) : null}
+    </View>
+  );
+}
