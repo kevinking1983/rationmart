@@ -43,7 +43,7 @@ export function PhoneChecks({ online }: { online: boolean }) {
       {alerts === false ? (
         <View style={[styles.box, { backgroundColor: colors.dangerTint }]} accessibilityLiveRegion="polite">
           <Typography variant="label" weight="semibold" tone="danger">Notifications are off</Typography>
-          <Typography variant="caption" tone="danger">You will miss new orders with the app closed. Turn on notifications for RATION Delivery, with sound.</Typography>
+          <Typography variant="caption" tone="danger">You will miss new orders with the app closed. Turn on notifications for RationMart Delivery, with sound.</Typography>
           <Button title="Turn on notifications" size="sm" variant="secondary" onPress={() => void turnOnAlerts(userId).then(check)} />
         </View>
       ) : null}
@@ -51,7 +51,7 @@ export function PhoneChecks({ online }: { online: boolean }) {
         <View style={[styles.box, { backgroundColor: colors.dangerTint }]} accessibilityLiveRegion="polite">
           <Typography variant="label" weight="semibold" tone="danger">Turn off fake-location apps</Typography>
           <Typography variant="caption" tone="danger">
-            Your phone says your position is being faked (a mock-location app, or developer options). Turn it off. Arrived, Delivered and other door steps on a faked position are checked by RATION.
+            Your phone says your position is being faked (a mock-location app, or developer options). Turn it off. Arrived, Delivered and other door steps on a faked position are checked by RationMart.
           </Typography>
         </View>
       ) : null}
@@ -59,7 +59,7 @@ export function PhoneChecks({ online }: { online: boolean }) {
         <View style={[styles.box, { backgroundColor: colors.accentTint }]}>
           <Typography variant="label" weight="semibold">Get orders with the phone locked</Typography>
           <Typography variant="caption" tone="muted">
-            Android may stop RATION Delivery to save battery. In the list that opens, find RATION Delivery and choose Unrestricted (or Don&apos;t optimise).
+            Android may stop RationMart Delivery to save battery. In the list that opens, find RationMart Delivery and choose Unrestricted (or Don&apos;t optimise).
           </Typography>
           <View style={styles.row}>
             <Button title="Open battery settings" size="sm" variant="secondary" onPress={openBatterySettings} style={{ flex: 1 }} />

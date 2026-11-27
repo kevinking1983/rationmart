@@ -32,7 +32,7 @@ export interface PermissionAccess {
 export const PERMISSION_COPY: Record<PermissionKind, { icon: "mic" | "notifications"; title: string; why: string; privacy?: string; name: string; where: string }> = {
   microphone: {
     icon: "mic",
-    title: "Speak to RATION Delivery",
+    title: "Speak to RationMart Delivery",
     why: "Say \"picked up\" or \"delivered\" and the step is ready for you to confirm, without typing.",
     privacy: "The microphone listens only while you talk.",
     name: "Microphone",

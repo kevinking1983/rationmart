@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 
+import { CompanyDetails } from "@/components/CompanyDetails";
 import { openBatterySettings } from "@/components/PhoneChecks";
 import { RiderHelp } from "@/components/RiderHelp";
 import { Button, Screen, Typography } from "@/components/ui";
@@ -58,7 +59,7 @@ export default function AccountScreen() {
         <Button title="Privacy notice for delivery partners" variant="ghost" fullWidth onPress={() => router.push({ pathname: "/legal", params: { page: "privacy" } })} />
         <Button title="Terms of use" variant="ghost" fullWidth onPress={() => router.push({ pathname: "/legal", params: { page: "terms" } })} />
       </View>
-      <Typography variant="caption" tone="muted" style={{ marginTop: spacing.lg }}>RATION pays you in person from your tab (My tab): per delivery and per km, plus tips.</Typography>
+      <Typography variant="caption" tone="muted" style={{ marginTop: spacing.lg }}>RationMart pays you in person from your tab (My tab): per delivery and per km, plus tips.</Typography>
       <Button
         title="Log out"
         variant="secondary"
@@ -77,6 +78,8 @@ export default function AccountScreen() {
           )
         }
       />
+      {/* The company details on every app (brandlegal build). */}
+      <CompanyDetails />
     </Screen>
   );
 }

@@ -9,14 +9,15 @@ import { useAuth } from "@/stores/auth";
 import { selectCount, selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { deliveryPromise } from "@ration/api";
-import { formatInr } from "@ration/shared";
+import { brandMark, formatInr } from "@ration/shared";
 
 import { useAiFeature } from "@/components/ai";
 import { GetTheAppButton } from "@/components/layout/GetTheApp";
 import { useLocationModal } from "@/components/location/LocationModal";
 import { SectionSwitcher } from "@/components/sections/sections";
 
-export function Header() {
+/** mark: the brand as the header shows it, RationMart™ (Console > Company sets ™ or ®; the layout reads it). */
+export function Header({ mark = brandMark() }: { mark?: string }) {
   const router = useRouter();
   // Login from any page comes back to it (explore without logging in).
   const pathname = usePathname();
@@ -33,9 +34,9 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 bg-primary-dark text-ivory shadow-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2" aria-label="RATION home">
+        <Link href="/" className="flex items-center gap-2" aria-label="RationMart home">
           <Image src="/logo-mark.png" alt="" width={40} height={40} priority className="h-10 w-10" />
-          <span className="hidden text-xl font-extrabold tracking-wide sm:inline">RATION</span>
+          <span className="hidden text-xl font-extrabold tracking-wide sm:inline">{mark}</span>
         </Link>
 
         {/* Before a location is set (10-minute and 2-day) there is no location bar: the shop shows the
@@ -65,7 +66,7 @@ export function Header() {
             className="h-11 w-full rounded-xl border-0 bg-surface px-4 text-[15px] text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
           />
           {assistantOn ? (
-            <Link href="/assistant?listen=1" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-ink" aria-label="Talk to RATION (shopping assistant)" title="Talk to RATION">
+            <Link href="/assistant?listen=1" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-ink" aria-label="Talk to RationMart (shopping assistant)" title="Talk to RationMart">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" /></svg>
             </Link>
           ) : null}

@@ -13,8 +13,8 @@ const permissionPlugins = [
   [
     "expo-speech-recognition",
     {
-      microphonePermission: "RATION Delivery uses the microphone when you tap it to say a command (\"picked up\", \"mark delivered\"). It listens only while the app is open and you have tapped the microphone.",
-      speechRecognitionPermission: "RATION Delivery turns what you say into text, on your phone where it can, to show the step for you to confirm.",
+      microphonePermission: "RationMart Delivery uses the microphone when you tap it to say a command (\"picked up\", \"mark delivered\"). It listens only while the app is open and you have tapped the microphone.",
+      speechRecognitionPermission: "RationMart Delivery turns what you say into text, on your phone where it can, to show the step for you to confirm.",
       // Google's speech service, so Android phones without it as the default can still listen.
       androidSpeechServicePackages: ["com.google.android.googlequicksearchbox", "com.google.android.as"],
     },

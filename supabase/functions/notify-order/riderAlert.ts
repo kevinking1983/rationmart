@@ -15,7 +15,7 @@ export const riderAlert = (
 ): RiderAlert | null => {
   if (!record.rider_id) return null;
   if (record.rider_id !== old.rider_id) {
-    return { title: "New order for you", body: `Order #${record.order_number} is yours. Open RATION Delivery and accept it now.`, channelId: "new_orders" };
+    return { title: "New order for you", body: `Order #${record.order_number} is yours. Open RationMart Delivery and accept it now.`, channelId: "new_orders" };
   }
   if (record.status === "ready" && old.status !== "ready") {
     return { title: "Order ready for pickup", body: `Order #${record.order_number} is packed and waiting at the store.`, channelId: "orders" };

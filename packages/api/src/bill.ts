@@ -2,7 +2,7 @@
 // app, the website and the Console's order view all show it. The server (order_bill) works out
 // every number in paise; this file only turns them into rows, the same on every screen. Display
 // only: no download or PDF, and no formal tax invoice (the CA makes those at filing time).
-import { formatInr, type PaymentMethod } from "@ration/shared";
+import { brandMark, COMPANY, formatInr, type Company, type PaymentMethod } from "@ration/shared";
 
 import type { Client } from "./client";
 import { errorMessage } from "./errors";
@@ -177,10 +177,10 @@ export const BILL_METHOD_LABEL: Record<PaymentMethod, string> = {
   netbanking: "Netbanking",
   wallet: "Wallet app",
   cod: "Cash on delivery",
-  ration_wallet: "RATION wallet",
+  ration_wallet: "RationMart wallet",
 };
 
-const PROVIDER_LABEL: Record<string, string> = { cashfree: "Cashfree", razorpay: "Razorpay", wallet: "RATION wallet", cod: "Paid at the door", manual: "Recorded by RATION" };
+const PROVIDER_LABEL: Record<string, string> = { cashfree: "Cashfree", razorpay: "Razorpay", wallet: "RationMart wallet", cod: "Paid at the door", manual: "Recorded by RationMart" };
 
 /** Rupees with a minus or plus sign. */
 const signed = (paise: number, sign: -1 | 1) => `${sign < 0 ? "-" : "+"}${formatInr(paise)}`;
@@ -271,7 +271,7 @@ const afterRow = (a: BillAfterLine): BillRow => {
   }
   const where =
     a.to === "original" ? `To your ${a.method ? BILL_METHOD_LABEL[a.method] : "payment"}`
-    : a.to === "wallet" ? (a.sign < 0 ? "To your RATION wallet" : "From your RATION wallet")
+    : a.to === "wallet" ? (a.sign < 0 ? "To your RationMart wallet" : "From your RationMart wallet")
     : a.to === "coupon" ? "Use it on a later order (not taken off net paid)"
     : a.kind === "owed" ? "Still to pay: Account > Dues"
     : a.kind === "waived" ? "Not charged"
@@ -294,7 +294,7 @@ const paymentRow = (p: BillPayment, staff: boolean): BillRow => {
 /**
  * Every row of the bill, in order. staff: the Console (the gateway's name on each payment).
  */
-export const billView = (b: OrderBill, opts: { staff?: boolean } = {}): BillView => {
+export const billView = (b: OrderBill, opts: { staff?: boolean; company?: Pick<Company, "brand" | "trademark"> } = {}): BillView => {
   const header = [`Order #${b.order_number}`, `Placed ${b.placed_at_ist}`];
   if (b.delivered_at_ist) header.push(`Delivered ${b.delivered_at_ist}`);
   header.push(`From ${b.store.name}`);
@@ -313,11 +313,14 @@ export const billView = (b: OrderBill, opts: { staff?: boolean } = {}): BillView
   gst.push({ label: "Total GST", value: formatInr(b.gst.total_tax), tone: "strong" });
 
   const s = b.seller;
-  const seller = [s.kind === "shop" ? `Sold by ${s.legal_name ?? b.store.name}` : s.legal_name ?? "RATION"];
+  // The brand with its trademark sign (RationMart™, ® once registered: Console > Company), under the seller.
+  const mark = brandMark(opts.company ?? COMPANY);
+  const seller = [s.kind === "shop" ? `Sold by ${s.legal_name ?? b.store.name}` : s.legal_name ?? COMPANY.legalName];
+  if (s.kind !== "shop") seller.push(`Brand: ${mark}`);
   if (s.gstin) seller.push(`GSTIN ${s.gstin}`);
   if (s.fssai) seller.push(`FSSAI licence ${s.fssai}`);
   if (s.address) seller.push(s.address);
-  if (s.kind === "shop") seller.push("Sold through RATION");
+  if (s.kind === "shop") seller.push(`Sold through ${mark}`);
 
   const notes: string[] = [];
   if (b.changed_after_placing) notes.push("Changed after a help request: this bill shows the order as it stands now.");

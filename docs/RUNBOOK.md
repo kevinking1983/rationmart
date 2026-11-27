@@ -22,6 +22,21 @@ accounts (gateway, merchant ID, test or live, from when: identifiers only, never
 registration of the same kind ends the old one the day before; every change is logged. The SQL below
 does the same by hand, for the database owner.
 
+Since 0113 (brandlegal build) the Company page also has **Brand and licences**: the trademark sign
+(applied for: RationMart™; registered: RationMart®, only once the certificate is issued) and "the
+company's FSSAI licence is applied for" (the pages say "Applied for (number to follow)" until the
+number is added under Registrations). The brand is RationMart on rationmart.in with
+support@rationmart.in and grievance@rationmart.in; the owner fills in the registered office, CIN,
+GSTIN, support phone and the grievance officer's name and phone. Every page's footer, About and
+Contact, both apps (Account > About RationMart in the customer app, the Account tab in the delivery
+app) and the legal pages show what is filled in.
+
+The legal pages (Terms, Privacy, Refunds and cancellation, Shipping and delivery) are drafts for the
+lawyer in `packages/shared/src/legal.ts`, one text for the website and the app, with the one-screen
+privacy notice at first login (`privacyNotice`). When the lawyer changes the notice's wording, give
+it a new `PRIVACY_NOTICE_VERSION`: everyone is asked to agree again, and each agreement's time is in
+`public.privacy_notice_acks` (Console: `admin_privacy_notice_acks(<user id>)`).
+
 ```sql
 -- Registered office and GST state (29 = Karnataka; use your state's code)
 update core.legal_entities
@@ -41,7 +56,7 @@ select id, 'fssai', '<14-digit licence number>', '<YYYY-MM-DD>', '<expiry YYYY-M
 update core.brands
    set support_phone = '91XXXXXXXXXX',
        grievance_officer_name = '<name>',
-       grievance_officer_email = 'grievance@zrainbowpride.com',
+       grievance_officer_email = 'grievance@rationmart.in',
        grievance_officer_phone = '91XXXXXXXXXX'
  where code = 'RATION';
 

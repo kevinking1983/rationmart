@@ -27,7 +27,7 @@ export function DeliveryHeader() {
     return (
       <View style={styles.wrap}>
         <View style={styles.address} accessible accessibilityRole="header">
-          <Typography variant="caption" tone="onDark" style={styles.eyebrow}>RATION</Typography>
+          <Typography variant="caption" tone="onDark" style={styles.eyebrow}>RationMart</Typography>
           <Typography variant="title" tone="onDark" numberOfLines={1}>
             {sectionStatus?.tagline ?? (section === "two_day" ? "Bigger shops, delivered in your slot" : "Groceries in 10 minutes")}
           </Typography>

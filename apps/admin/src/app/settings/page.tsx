@@ -62,6 +62,13 @@ export default function SettingsPage() {
         <p className="text-sm text-muted">Every change is logged under the admin who made it: &ldquo;Last changes&rdquo; under each card, and all of them on <Link href="/settings/log" className="font-semibold text-primary">Settings changes</Link>.</p>
       </div>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
+      {/* Settings > Company (brandlegal build): the details every page and bill shows live on the Company page. */}
+      <Card title="Company">
+        <p className="text-sm text-muted">
+          Registered office, CIN, GSTIN, FSSAI licence (or &ldquo;applied for&rdquo;), support phone and email, the grievance officer and the trademark sign: the website&apos;s footer, About and Contact, both apps and the legal pages show them.{" "}
+          <Link href="/company" className="font-semibold text-primary">Open Company</Link>
+        </p>
+      </Card>
       {GROUPS.map((g) => (
         <Card key={g.title} title={g.title}>
           <p className="mb-4 text-xs text-muted">{g.hint}</p>

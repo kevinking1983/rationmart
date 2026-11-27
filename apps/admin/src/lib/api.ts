@@ -1,6 +1,6 @@
 "use client";
 
-import { createAdminApi, createBillApi, createCompanyAdminApi, createDoorApi, createStoreControlApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
+import { createAdminApi, createBillApi, createCompanyAdminApi, createPrivacyNoticeApi, createDoorApi, createStoreControlApi, createAiApi, createOwnerSettingsApi, createDefaultListsApi, createUspApi, createAdminToolsApi, createPartnerApi, createPurchasingApi, createReportsApi, createSubstitutionsApi, describePurchasingError, createProfileApi, createSupportApi, createSupportDeskApi, describePartnerError, describeSupportError, errorMessage, type StoreRow, type TicketStatus } from "@ration/api";
 import type { PaymentMethod } from "@ration/shared";
 import { createOpsApi } from "@ration/api";
 import { createAnalyticsApi } from "@ration/api";
@@ -18,6 +18,8 @@ export const profileApi = createProfileApi(supabase);
 export const storeControl = createStoreControlApi(supabase);
 /** Admins: the Company page (registrations with their dates, stores' FSSAI, payment accounts). */
 export const company = createCompanyAdminApi(supabase);
+/** The privacy notice at first login (0113): when a person agreed to which version. */
+export const privacyNotices = createPrivacyNoticeApi(supabase);
 /** Order work at one location: the Partner area (retailers) and the Ops pages (RATION staff). */
 export const partner = createPartnerApi(supabase);
 /** The Support desk (support agents and admins), and the playbooks and settings it reads. */

@@ -28,14 +28,14 @@ export default function MemoryPage() {
   const unalert = useMutation({ mutationFn: (a: { store_id: string; product_id: string }) => preferencesApi.stockAlert(a.store_id, a.product_id, false), onSuccess: refresh });
   const clear = useMutation({ mutationFn: preferencesApi.clearHistory, onSuccess: refresh });
   const forget = useMutation({ mutationFn: preferencesApi.forget, onSuccess: refresh });
-  if (status !== "signed_in") return <div className="py-10"><Card><p>Log in to see what RATION remembers. <Link href="/login" className="text-primary underline">Log in</Link></p></Card></div>;
+  if (status !== "signed_in") return <div className="py-10"><Card><p>Log in to see what RationMart remembers. <Link href="/login" className="text-primary underline">Log in</Link></p></Card></div>;
   const m = memory.data;
 
   return (
     <div className="max-w-2xl space-y-4 py-8">
       <div>
-        <h1 className="text-2xl font-bold">What RATION remembers</h1>
-        <p className="text-sm text-muted">These are the only things RATION keeps about how you shop. Change or delete them any time.</p>
+        <h1 className="text-2xl font-bold">What RationMart remembers</h1>
+        <p className="text-sm text-muted">These are the only things RationMart keeps about how you shop. Change or delete them any time.</p>
       </div>
       <Card>
         <SubstitutionChoice title="If an item in your order runs out" />
@@ -92,7 +92,7 @@ export default function MemoryPage() {
         <h2 className="font-semibold">Your shopping history</h2>
         {memory.isLoading ? <Spinner /> : m ? (
           <div className="mt-1 space-y-2 text-sm">
-            <p>{m.history.searches} searches, {m.history.views} product views and {m.history.cart_changes} cart changes, used only to improve what we stock and how RATION works.</p>
+            <p>{m.history.searches} searches, {m.history.views} product views and {m.history.cart_changes} cart changes, used only to improve what we stock and how RationMart works.</p>
             {m.history.recent_searches.length ? <p className="text-muted">Recent searches: {m.history.recent_searches.join(", ")}</p> : null}
             <Button variant="secondary" loading={clear.isPending} onClick={() => confirm("Clear your shopping history? Searches, views and cart changes are deleted; orders are kept.") && clear.mutate()}>Clear my shopping history</Button>
           </div>

@@ -148,7 +148,7 @@ export const startPublishing = async (onPosition?: (p: { lat: number; lng: numbe
         distanceInterval: 0,
         pausesUpdatesAutomatically: false,
         showsBackgroundLocationIndicator: true,
-        foregroundService: { notificationTitle: "RATION Delivery is online", notificationBody: "Sharing your location with customers and RATION while you are online.", notificationColor: "#20543B" },
+        foregroundService: { notificationTitle: "RationMart Delivery is online", notificationBody: "Sharing your location with customers and RationMart while you are online.", notificationColor: "#20543B" },
       });
     }
   }

@@ -25,13 +25,13 @@ export default function AssistantSettingsScreen() {
   const switchWake = async (on: boolean) => {
     if (!on) return setWake(false);
     if (!canListen()) {
-      Alert.alert("Not on this version", "Update the RATION app to use your voice.");
+      Alert.alert("Not on this version", "Update the RationMart app to use your voice.");
       return;
     }
     const mic = await askMicrophone(MIC_NOTICE);
     if (mic !== "granted") {
       // "Not now" asks nothing; blocked already offered "Open settings" on the permission screen.
-      if (mic === "denied") Alert.alert("Microphone not allowed", "Hey RATION needs the microphone. Switch it on again to allow it.");
+      if (mic === "denied") Alert.alert("Microphone not allowed", "Hey RationMart needs the microphone. Switch it on again to allow it.");
       return;
     }
     // The text below says how speech becomes text; switching on counts as seeing the first-use note.
@@ -60,11 +60,11 @@ export default function AssistantSettingsScreen() {
 
       <View style={styles.card}>
         <View style={styles.row}>
-          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>“Hey RATION”</Typography>
-          <Switch value={wake} onValueChange={(v) => void switchWake(v)} accessibilityLabel="Hey RATION" accessibilityHint="Listen for Hey RATION while the app is open" />
+          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>“Hey RationMart”</Typography>
+          <Switch value={wake} onValueChange={(v) => void switchWake(v)} accessibilityLabel="Hey RationMart" accessibilityHint="Listen for Hey RationMart while the app is open" />
         </View>
         <Typography variant="caption" tone="muted">
-          Off unless you switch it on. When on, RATION listens for “Hey RATION” only while the app is open on your screen, and stops as soon as you leave the app or lock the phone. It uses the microphone and more battery while it waits. Nothing you say is sent to RATION until you say “Hey RATION”.
+          Off unless you switch it on. When on, RationMart listens for “Hey RationMart” only while the app is open on your screen, and stops as soon as you leave the app or lock the phone. It uses the microphone and more battery while it waits. Nothing you say is sent to RationMart until you say “Hey RationMart”.
         </Typography>
         <Typography variant="caption" tone="muted">On some phones you may hear a short sound each time listening restarts.</Typography>
       </View>
@@ -72,7 +72,7 @@ export default function AssistantSettingsScreen() {
       <View style={styles.card}>
         <Typography variant="heading">Your privacy</Typography>
         <Typography variant="caption" tone="muted">
-          Your phone turns your speech into text, on the phone itself where it can, or with its own speech service (Google or Apple). RATION&apos;s AI then reads the words to find items; leave out phone numbers and addresses. Photos are read and not kept. The conversation stays on this phone. You decide what goes in your cart.
+          Your phone turns your speech into text, on the phone itself where it can, or with its own speech service (Google or Apple). RationMart&apos;s AI then reads the words to find items; leave out phone numbers and addresses. Photos are read and not kept. The conversation stays on this phone. You decide what goes in your cart.
         </Typography>
       </View>
       <LanguagePicker visible={picker} value={lang} followsPhone={followsPhone} onChoose={setLang} onClose={() => setPicker(false)} />

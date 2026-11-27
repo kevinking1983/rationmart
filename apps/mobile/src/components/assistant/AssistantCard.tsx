@@ -64,7 +64,7 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
     <View style={styles.card} testID="assistant-card">
       <View style={styles.row}>
         <AiChip />
-        <Typography variant="caption" tone="muted" style={{ flex: 1 }}>AI understood your request. The details below are from RATION.</Typography>
+        <Typography variant="caption" tone="muted" style={{ flex: 1 }}>AI understood your request. The details below are from RationMart.</Typography>
       </View>
       {card.rows.map((r, i) => (
         <Typography key={i} weight={i === 0 ? "semibold" : undefined} variant={i === 0 ? undefined : "caption"} style={text} accessibilityLiveRegion={i === 0 ? "polite" : "none"}>{r}</Typography>
@@ -128,9 +128,9 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
             multiline
             maxLength={2000}
             style={[styles.input, text]}
-            accessibilityLabel="Message to RATION support"
+            accessibilityLabel="Message to RationMart support"
           />
-          <Typography variant="caption" tone="muted">Refunds follow RATION&apos;s rules; support checks the order first. You can add photos on the request after sending.</Typography>
+          <Typography variant="caption" tone="muted">Refunds follow RationMart&apos;s rules; support checks the order first. You can add photos on the request after sending.</Typography>
           <Button title="Send" loading={busy} onPress={onAccept} accessibilityHint="Sends this help request" />
           <Button title="Reject" variant="ghost" onPress={onReject} accessibilityHint="Nothing is sent" />
         </View>

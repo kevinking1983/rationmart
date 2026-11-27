@@ -417,7 +417,7 @@ export default function CartScreen() {
             {walletUsable ? (
               <OptionCard
                 icon="wallet-outline"
-                title="Use RATION wallet"
+                title="Use RationMart wallet"
                 subtitle={
                   walletOff ? `Balance ${formatInr(walletBalance)}`
                   : split.covers ? `${formatInr(split.wallet)} from your balance of ${formatInr(walletBalance)}: pays the whole order`
@@ -425,7 +425,7 @@ export default function CartScreen() {
                 }
                 selected={!walletOff}
                 onPress={() => setWalletOff((v) => !v)}
-                right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel="Use RATION wallet" trackColor={{ true: colors.primary }} />}
+                right={<Switch value={!walletOff} onValueChange={(on) => setWalletOff(!on)} accessibilityLabel="Use RationMart wallet" trackColor={{ true: colors.primary }} />}
               />
             ) : null}
             {split.covers ? null : optionsLoading ? (

@@ -91,7 +91,7 @@ export function RiderCard({ info, loading }: { info: OrderRider | null; loading:
         <Typography variant="label" weight="semibold" numberOfLines={1}>{info.first_name} is your delivery partner</Typography>
         <Typography variant="caption" tone="muted" numberOfLines={2}>
           {info.picked_up ? "Has your order and is on the way" : info.store ? `Heading to ${info.store.name} to pick up your order` : "Heading to the store to pick up your order"}
-          {info.deliveries ? ` · ${info.deliveries} ${info.deliveries === 1 ? "delivery" : "deliveries"} with RATION` : ""}
+          {info.deliveries ? ` · ${info.deliveries} ${info.deliveries === 1 ? "delivery" : "deliveries"} with RationMart` : ""}
         </Typography>
       </View>
       {phone ? (

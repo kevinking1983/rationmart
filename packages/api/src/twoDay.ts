@@ -234,7 +234,7 @@ export const describeTwoDayError = (e: unknown): string | null => {
     BAD_REQUEST: "Something in the request was missing. Refresh the page and try again.",
     NO_WORK: "Choose 10-minute work, 2-day work, or both.",
     TEN_MIN_BIKE_ONLY: "Autos and vans do 2-day and B2B work only. Choose a bike for 10-minute work.",
-    NOT_A_RIDER: "This person is not a RATION rider.",
+    NOT_A_RIDER: "This person is not a RationMart rider.",
     NOT_TWO_DAY_RIDER: "This rider does not do 2-day work. Change their work under Riders first.",
     RIDER_BUSY: "This rider already works at that time.",
     PAST_DAY: "That day has passed.",

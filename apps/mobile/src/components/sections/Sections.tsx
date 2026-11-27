@@ -75,7 +75,7 @@ export function SectionClosed({ status }: { status: SectionStatus }) {
 export function InviteOnlyNotice({ status }: { status: SectionStatus }) {
   return (
     <View style={styles.invite}>
-      <Typography variant="label"><Typography variant="label" weight="bold">RATION is invite-only right now.</Typography> You can look around; ordering is open to invited phone numbers.</Typography>
+      <Typography variant="label"><Typography variant="label" weight="bold">RationMart is invite-only right now.</Typography> You can look around; ordering is open to invited phone numbers.</Typography>
       <WaitlistButton section={status.channel} joined={status.on_waitlist} />
     </View>
   );

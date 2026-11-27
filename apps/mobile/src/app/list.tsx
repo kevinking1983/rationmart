@@ -140,9 +140,9 @@ export default function ListToCartScreen() {
           <>
             <Typography tone="muted">
               {photoOn
-                ? "Type or paste your list, or add a photo of it. RATION's AI suggests a matching item for each line; you choose what goes in your cart."
+                ? "Type or paste your list, or add a photo of it. RationMart's AI suggests a matching item for each line; you choose what goes in your cart."
                 : useAi
-                ? "Type or paste your list, one item per line. RATION's AI suggests a matching item for each line; you choose what goes in your cart."
+                ? "Type or paste your list, one item per line. RationMart's AI suggests a matching item for each line; you choose what goes in your cart."
                 : "Type or paste your list, one item per line. We match each line; you choose what goes in your cart."}
             </Typography>
             <TextField label="Your list" value={text} onChangeText={setText} multiline numberOfLines={6} maxLength={3000} placeholder={"Toor dal 1 kg\nAtta 5 kg\nPaalu 2"} style={styles.textarea} />
@@ -155,7 +155,7 @@ export default function ListToCartScreen() {
             {photo ? (
               <View style={styles.row}>
                 <Ionicons name="image-outline" size={20} color={colors.primary} />
-                <Typography variant="caption" style={{ flex: 1 }}>{`Photo added. Read by AI${useReading ? " on RATION's computer" : ""} and not kept, unless you send it to the store.`}</Typography>
+                <Typography variant="caption" style={{ flex: 1 }}>{`Photo added. Read by AI${useReading ? " on RationMart's computer" : ""} and not kept, unless you send it to the store.`}</Typography>
                 <Pressable onPress={() => setPhoto(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Remove the photo">
                   <Typography variant="caption" style={{ color: colors.danger }}>Remove</Typography>
                 </Pressable>
@@ -175,10 +175,10 @@ export default function ListToCartScreen() {
             {result.output.lines.some((l) => l.ai) ? (
               <View style={styles.aiLabel}>
                 <Typography variant="caption" weight="bold" style={styles.aiChip}>AI</Typography>
-                <Typography variant="caption" tone="muted" style={{ flex: 1 }}>Lines marked AI were read by AI; the rest were matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</Typography>
+                <Typography variant="caption" tone="muted" style={{ flex: 1 }}>Lines marked AI were read by AI; the rest were matched by RationMart&apos;s search. Check each item; nothing is added until you press Add to cart.</Typography>
               </View>
             ) : (
-              <Typography variant="caption" tone="muted">Matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</Typography>
+              <Typography variant="caption" tone="muted">Matched by RationMart&apos;s search. Check each item; nothing is added until you press Add to cart.</Typography>
             )}
             {result.output.lines.map((l, i) => (
               <View key={i} style={styles.line}>

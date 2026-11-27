@@ -44,7 +44,7 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
       <Pressable onPress={() => setConsent(!consent)} style={styles.row} accessibilityRole="checkbox" accessibilityState={{ checked: consent }}>
         <Ionicons name={consent ? "checkbox" : "square-outline"} size={22} color={consent ? colors.primary : colors.textMuted} />
         <Typography variant="caption" style={{ flex: 1 }}>
-          Message me once when RATION delivers here. We keep this place with your account for up to 12 months, then delete it.
+          Message me once when RationMart delivers here. We keep this place with your account for up to 12 months, then delete it.
         </Typography>
       </Pressable>
       <Button title="Tell me when you deliver here" size="sm" variant="secondary" disabled={!consent} loading={join.isPending} onPress={() => join.mutate()} />

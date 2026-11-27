@@ -32,7 +32,7 @@ export interface PermissionAccess {
 export const PERMISSION_COPY: Record<PermissionKind, { icon: "mic" | "camera" | "images" | "location" | "notifications"; title: string; why: string; privacy?: string; name: string; where: string }> = {
   microphone: {
     icon: "mic",
-    title: "Talk to RATION",
+    title: "Talk to RationMart",
     why: "Say \"1 kg tomatoes and 2 milk\" and we fill your cart.",
     privacy: "The microphone listens only while you talk.",
     name: "Microphone",
@@ -41,7 +41,7 @@ export const PERMISSION_COPY: Record<PermissionKind, { icon: "mic" | "camera" | 
   camera: {
     icon: "camera",
     title: "Use your camera",
-    why: "Take a photo of your shopping list or a product and RATION finds it for you.",
+    why: "Take a photo of your shopping list or a product and RationMart finds it for you.",
     privacy: "Only the photos you take here are used.",
     name: "Camera",
     where: "tap Permissions, then Camera, and choose Allow",
@@ -49,8 +49,8 @@ export const PERMISSION_COPY: Record<PermissionKind, { icon: "mic" | "camera" | 
   photos: {
     icon: "images",
     title: "Choose from your photos",
-    why: "Pick a photo of your shopping list or a product and RATION finds it for you.",
-    privacy: "RATION sees only the photos you choose.",
+    why: "Pick a photo of your shopping list or a product and RationMart finds it for you.",
+    privacy: "RationMart sees only the photos you choose.",
     name: "Photos",
     where: "tap Permissions, then Photos and videos, and choose Allow",
   },

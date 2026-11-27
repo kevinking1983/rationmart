@@ -35,7 +35,7 @@ export function PenaltyNote({ orderId }: { orderId: string }) {
       {d.status === "open" ? (
         <p className="mt-2 text-sm text-danger">{formatInr(d.owed)} is due. Cash on delivery is off until it is paid. <Link href="/account/dues" className="font-semibold text-primary">Pay dues</Link></p>
       ) : d.owed > 0 ? (
-        <p className="mt-2 text-sm text-success">{d.status === "waived" ? "Waived by RATION." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</p>
+        <p className="mt-2 text-sm text-success">{d.status === "waived" ? "Waived by RationMart." : `Paid${d.paid_via ? `, ${DUES_PAID_VIA_LABEL[d.paid_via]}` : ""}.`}</p>
       ) : null}
       <p className="mt-2 text-xs text-muted">Think this is wrong? Use Get help with this order.</p>
     </Card>

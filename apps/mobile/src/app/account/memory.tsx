@@ -32,9 +32,9 @@ export default function MemoryScreen() {
 
   return (
     <Screen padded={false} edges={["bottom"]}>
-      <Stack.Screen options={{ title: "What RATION remembers" }} />
+      <Stack.Screen options={{ title: "What RationMart remembers" }} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Typography tone="muted">These are the only things RATION keeps about how you shop. Change or delete them any time.</Typography>
+        <Typography tone="muted">These are the only things RationMart keeps about how you shop. Change or delete them any time.</Typography>
 
         <View style={styles.card}>
           <SubstitutionChoice title="If an item in your order runs out" />

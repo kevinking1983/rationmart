@@ -143,9 +143,9 @@ export default function SearchScreen() {
     </View>
   ) : null;
   const aiBar = smartOn && storeId && debounced.length >= 2 && !ai ? (
-    <Pressable onPress={() => void askAi()} disabled={aiBusy} style={[styles.askAi, looksLikeRequest(debounced) && styles.askAiStrong]} accessibilityRole="button" accessibilityLabel={`Ask RATION AI: ${debounced}`} accessibilityHint="AI turns your words into searches of this store">
+    <Pressable onPress={() => void askAi()} disabled={aiBusy} style={[styles.askAi, looksLikeRequest(debounced) && styles.askAiStrong]} accessibilityRole="button" accessibilityLabel={`Ask RationMart AI: ${debounced}`} accessibilityHint="AI turns your words into searches of this store">
       <Ionicons name="sparkles-outline" size={18} color={colors.goldText} />
-      <Typography variant="label" style={{ flex: 1 }} numberOfLines={1}>Ask RATION AI: “{debounced}”</Typography>
+      <Typography variant="label" style={{ flex: 1 }} numberOfLines={1}>Ask RationMart AI: “{debounced}”</Typography>
       {aiBusy ? <ActivityIndicator color={colors.primary} /> : null}
     </Pressable>
   ) : null;

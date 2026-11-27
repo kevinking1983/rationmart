@@ -41,7 +41,7 @@ export default function DuesPage() {
   });
   const wallet = useMutation({
     mutationFn: (d: Dues) => doorApi.customer.payFromWallet(d.id),
-    onSuccess: () => setMessage("Paid from your RATION wallet."),
+    onSuccess: () => setMessage("Paid from your RationMart wallet."),
     onError: (e) => setError(describeDoorError(e)),
     onSettled: done,
   });
@@ -75,7 +75,7 @@ export default function DuesPage() {
               </div>
             </div>
           ) : x.owed > 0 ? (
-            <p className="mt-2 text-sm text-success">{x.status === "waived" ? "Waived by RATION." : `Paid${x.paid_via ? `, ${DUES_PAID_VIA_LABEL[x.paid_via]}` : ""}.`}</p>
+            <p className="mt-2 text-sm text-success">{x.status === "waived" ? "Waived by RationMart." : `Paid${x.paid_via ? `, ${DUES_PAID_VIA_LABEL[x.paid_via]}` : ""}.`}</p>
           ) : null}
         </Card>
       ))}

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "RATION Delivery",
+    "name": "RationMart Delivery",
     "slug": "ration-delivery",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -11,8 +11,8 @@
       "bundleIdentifier": "com.zrainbowpride.ration.delivery",
       "supportsTablet": false,
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "RATION Delivery uses your location to show customers where their order is.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "RATION Delivery shares your live location while you are online, even when the app is in the background, to give you nearby orders, show customers where their order is and check deliveries at the door.",
+        "NSLocationWhenInUseUsageDescription": "RationMart Delivery uses your location to show customers where their order is.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "RationMart Delivery shares your live location while you are online, even when the app is in the background, to give you nearby orders, show customers where their order is and check deliveries at the door.",
         "UIBackgroundModes": [
           "location"
         ]
@@ -51,7 +51,7 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "RATION Delivery shares your live location while you are online, also when the app is closed, to give you nearby orders, show customers where their order is and check deliveries at the door.",
+          "locationAlwaysAndWhenInUsePermission": "RationMart Delivery shares your live location while you are online, also when the app is closed, to give you nearby orders, show customers where their order is and check deliveries at the door.",
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true
         }

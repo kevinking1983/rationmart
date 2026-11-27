@@ -43,7 +43,7 @@ export function RetailerPicker() {
               {r.open_state === "closed_now" && r.reopens_at ? <p className="mt-1 text-xs font-semibold text-danger">{reopenLabel(r.reopens_at)}</p> : null}
               <p className="mt-2 text-xs text-muted">
                 Minimum order {formatInr(r.min_order_amount)} · delivery {r.delivery_fee ? formatInr(r.delivery_fee) : "free"}
-                {r.free_delivery_above && r.delivery_fee ? ` (free above ${formatInr(r.free_delivery_above)})` : ""} · {r.delivery_mode === "self" ? "delivered by the shop" : "delivered by RATION"}
+                {r.free_delivery_above && r.delivery_fee ? ` (free above ${formatInr(r.free_delivery_above)})` : ""} · {r.delivery_mode === "self" ? "delivered by the shop" : "delivered by RationMart"}
               </p>
               <Button className="mt-3" size="sm" onClick={() => choose(r)}>Shop here</Button>
             </li>

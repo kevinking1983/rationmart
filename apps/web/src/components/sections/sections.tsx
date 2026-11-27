@@ -87,7 +87,7 @@ export function SectionClosed({ status }: { status: SectionStatus }) {
 export function InviteOnlyNotice({ status, compact = false }: { status: SectionStatus; compact?: boolean }) {
   return (
     <div className={`rounded-xl bg-accent-tint ${compact ? "p-3 text-sm" : "p-4"}`}>
-      <p><b>RATION is invite-only right now.</b> You can look around; ordering is open to invited phone numbers.</p>
+      <p><b>RationMart is invite-only right now.</b> You can look around; ordering is open to invited phone numbers.</p>
       <div className="mt-2">
         <WaitlistButton section={status.channel} joined={status.on_waitlist} />
       </div>

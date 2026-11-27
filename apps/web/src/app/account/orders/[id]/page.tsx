@@ -163,7 +163,7 @@ function OrderDetail() {
         {o.status === "pending_payment" && o.payment_method !== "cod" ? (
           <Card className="border-accent">
             <h2 className="font-semibold">Payment due</h2>
-            <p className="mt-1 text-sm text-muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RATION wallet)` : ""}{o.respond_by ? ` by ${formatTime(o.respond_by)}` : ""} to keep it.</p>
+            <p className="mt-1 text-sm text-muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RationMart wallet)` : ""}{o.respond_by ? ` by ${formatTime(o.respond_by)}` : ""} to keep it.</p>
             {payNote ? <p className="mt-2 text-sm text-danger">{payNote}</p> : null}
             <Button className="mt-3" variant="accent" loading={pay.isPending} onClick={() => pay.mutate()}>{payNote ? "Try again" : "Pay now"} · {formatInr(amountDue(o))}</Button>
           </Card>

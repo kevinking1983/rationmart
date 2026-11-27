@@ -13,16 +13,16 @@ const permissionPlugins = [
   [
     "expo-image-picker",
     {
-      photosPermission: "RATION uses your photos so you can send a picture of your shopping list, a product you want, or a problem with an order.",
-      cameraPermission: "RATION uses the camera so you can photograph your shopping list, a product you want to find, or a problem with an order. Photos for the shopping assistant are read and not kept.",
+      photosPermission: "RationMart uses your photos so you can send a picture of your shopping list, a product you want, or a problem with an order.",
+      cameraPermission: "RationMart uses the camera so you can photograph your shopping list, a product you want to find, or a problem with an order. Photos for the shopping assistant are read and not kept.",
       microphonePermission: false,
     },
   ],
   [
     "expo-speech-recognition",
     {
-      microphonePermission: "RATION uses the microphone when you talk to the shopping assistant (tap the microphone, or say \"Hey RATION\" if you switched it on). It listens only while the app is open on your screen.",
-      speechRecognitionPermission: "RATION turns what you say to the shopping assistant into text, on your phone where it can, to find items for your cart. You confirm every item.",
+      microphonePermission: "RationMart uses the microphone when you talk to the shopping assistant (tap the microphone, or say \"Hey RationMart\" if you switched it on). It listens only while the app is open on your screen.",
+      speechRecognitionPermission: "RationMart turns what you say to the shopping assistant into text, on your phone where it can, to find items for your cart. You confirm every item.",
       // Google's speech service, so Android phones without it as the default can still listen.
       androidSpeechServicePackages: ["com.google.android.googlequicksearchbox", "com.google.android.as"],
     },

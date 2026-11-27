@@ -47,7 +47,7 @@ export default function LoginPage() {
     setLoading(false);
     // A token works once: the check runs again for the next request.
     if (checkOn) setCheckRun((n) => n + 1);
-    if (e) return setError(e.message.includes("Signups not allowed") ? "This number has no RATION account. Retailer staff: log in to the RATION app or website once, then ask RATION to add you to your shop." : loginCodeError(e));
+    if (e) return setError(e.message.includes("Signups not allowed") ? "This number has no RationMart account. Retailer staff: log in to the RationMart app or website once, then ask RationMart to add you to your shop." : loginCodeError(e));
     setSent(e164);
   };
 
@@ -71,8 +71,8 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-screen place-items-center bg-primary-dark p-4">
       <form onSubmit={(e) => { e.preventDefault(); void (sent ? verify() : send()); }} className="w-full max-w-sm space-y-4 rounded-card bg-ivory p-6">
-        <Image src="/logo.png" alt="RATION" width={96} height={96} priority className="mx-auto h-24 w-24" />
-        <div><p className="text-xs font-semibold uppercase tracking-widest text-gold-text">RATION Business Console</p><h1 className="text-xl font-bold">{sent ? "Enter the code" : "Staff, support and partner login"}</h1></div>
+        <Image src="/logo.png" alt="RationMart" width={96} height={96} priority className="mx-auto h-24 w-24" />
+        <div><p className="text-xs font-semibold uppercase tracking-widest text-gold-text">RationMart Business Console</p><h1 className="text-xl font-bold">{sent ? "Enter the code" : "Staff, support and partner login"}</h1></div>
         {!sent ? <Field label="Mobile number" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={error} autoFocus /> : <Field label="6-digit OTP" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} error={error} autoFocus />}
         {checkOn && !sent ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setCaptchaToken} resetKey={checkRun} className="min-h-[65px]" /> : null}
         <Button type="submit" variant="accent" className="w-full" loading={loading} disabled={!sent && checkOn && !captchaToken}>{sent ? "Verify" : "Send OTP"}</Button>

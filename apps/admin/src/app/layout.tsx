@@ -7,7 +7,7 @@ import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 
-export const metadata: Metadata = { title: { default: "RATION Admin", template: "%s · RATION Admin" }, robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { default: "RationMart Business Console", template: "%s · RationMart Business Console" }, robots: { index: false, follow: false } };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

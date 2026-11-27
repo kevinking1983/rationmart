@@ -11,7 +11,7 @@ export type RiderTabLineStatus = "pending" | "earned" | "void";
 export type RiderTabEntryKind = "payment" | "bonus" | "deduction";
 export type RiderPayMethod = "cash" | "upi" | "bank";
 
-export const VEHICLE_LABEL: Record<RiderVehicle, string> = { own: "Own bike", company: "RATION bike" };
+export const VEHICLE_LABEL: Record<RiderVehicle, string> = { own: "Own bike", company: "RationMart bike" };
 export const PAY_METHOD_LABEL: Record<RiderPayMethod, string> = { cash: "Cash", upi: "UPI", bank: "Bank transfer" };
 export const TAB_ENTRY_LABEL: Record<RiderTabEntryKind, string> = { payment: "Paid", bonus: "Bonus", deduction: "Deduction" };
 export const VOID_REASON_LABEL: Record<string, string> = {
@@ -168,7 +168,7 @@ export const createRiderTabsApi = (client: Client) => ({
 export const describeRiderTabError = (e: unknown): string | null => {
   const m = errorMessage(e);
   const map: Record<string, string> = {
-    NO_TAB: "This person is a shop's own delivery partner: they have no RATION tab.",
+    NO_TAB: "This person is a shop's own delivery partner: they have no RationMart tab.",
     NOTE_NEEDED: "Write a short note saying why.",
     BAD_RATES: "Rates must be 0 or more (up to ₹1,000), and the road factor between 1 and 3.",
     BAD_PERIOD: "Choose a period of up to 400 days, the start before the end.",

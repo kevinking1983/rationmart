@@ -34,7 +34,7 @@ const stamp = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "num
 
 const refundLine = (r: SupportRefund, method: PaymentMethod | null | undefined) =>
   r.destination === "wallet"
-    ? "to your RATION wallet"
+    ? "to your RationMart wallet"
     : r.destination === "original" && r.to_wallet
       // More than the online payment still held: the rest went back to the wallet it came from (0093).
       ? `${refundSplitText(r.amount - r.to_wallet, method, r.to_wallet)}${r.amount > r.to_wallet ? ` (the ${refundMethodText(method)} part in 5 to 7 working days)` : ""}`
@@ -51,7 +51,7 @@ function Bubble({ message }: { message: TicketMessage }) {
   const mine = message.author_kind === "customer";
   return (
     <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
-      {!mine ? <Typography variant="caption" weight="semibold" style={{ color: colors.primary }}>RATION support</Typography> : null}
+      {!mine ? <Typography variant="caption" weight="semibold" style={{ color: colors.primary }}>RationMart support</Typography> : null}
       <Typography tone={mine ? "onPrimary" : "default"}>{message.body}</Typography>
       {message.attachments.length ? (
         <View style={styles.attachments}>
@@ -219,7 +219,7 @@ export default function HelpRequestScreen() {
               ) : null}
               <Typography variant="caption" tone="muted">
                 Raised {stamp(t.created_at)}
-                {playbook?.remedy.kind === "refund" ? ` · Refunds to ${t.refund_preference === "original" ? "your original payment method" : t.refund_preference === "coupon" ? "a coupon" : "your RATION wallet"}` : ""}
+                {playbook?.remedy.kind === "refund" ? ` · Refunds to ${t.refund_preference === "original" ? "your original payment method" : t.refund_preference === "coupon" ? "a coupon" : "your RationMart wallet"}` : ""}
               </Typography>
               {refunds.length ? (
                 <View style={styles.refunds}>

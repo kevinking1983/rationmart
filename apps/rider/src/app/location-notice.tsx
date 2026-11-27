@@ -14,7 +14,7 @@ const POINTS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
   { icon: "navigate", text: "Your precise location is shared while you are online, also when the app is closed or not in use and the phone is locked." },
   { icon: "bicycle", text: "It is used to give you orders near you, show customers and the store where their order is, and check Arrived and Delivered at the customer's door." },
   { icon: "power", text: "It stops when you go offline or log out. A notification shows while it runs." },
-  { icon: "shield-checkmark", text: "Customers see your position only while you carry their order. RATION does not sell your data." },
+  { icon: "shield-checkmark", text: "Customers see your position only while you carry their order. RationMart does not sell your data." },
 ];
 
 /**
@@ -37,9 +37,9 @@ export default function LocationNoticeScreen() {
   return (
     <Screen scroll edges={["top", "bottom"]}>
       <View style={styles.icon}><Ionicons name="location" size={40} color={colors.primary} /></View>
-      <Typography variant="title" center accessibilityRole="header">RATION Delivery uses your location</Typography>
+      <Typography variant="title" center accessibilityRole="header">RationMart Delivery uses your location</Typography>
       <Typography center style={{ marginTop: spacing.sm }}>
-        RATION Delivery collects location data to give you nearby orders, share your live position with customers and check deliveries at the door, even when the app is closed or not in use.
+        RationMart Delivery collects location data to give you nearby orders, share your live position with customers and check deliveries at the door, even when the app is closed or not in use.
       </Typography>
       <View style={styles.card}>
         {POINTS.map((p) => (

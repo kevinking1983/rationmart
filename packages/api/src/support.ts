@@ -97,7 +97,7 @@ export const itemWindowClosed = (w: ComplaintWindow | undefined, now = Date.now(
   w && Date.parse(w.closes_at) < now ? (w.fresh ? `Fresh items can be reported within ${w.hours} hours of delivery.` : `Items can be reported within ${w.hours} hours of delivery.`) : null;
 
 export const REFUND_PREFERENCE_LABEL: Record<RefundPreference, string> = {
-  wallet: "RATION wallet",
+  wallet: "RationMart wallet",
   original: "Original payment method",
   coupon: "Coupon",
 };
@@ -667,7 +667,7 @@ export const describeSupportError = (e: unknown): string => {
     TICKET_ALREADY_OPEN: "You already have an open request about this. Open it from Help to add a message.",
     ORDER_REQUIRED: "Choose the order this is about.",
     ORDER_NOT_FOUND: "That order was not found for this customer.",
-    USER_NOT_FOUND: "No RATION account uses that phone number.",
+    USER_NOT_FOUND: "No RationMart account uses that phone number.",
     FORBIDDEN: "You do not have permission to do that.",
     APPROVAL_PENDING: "An approval is still pending on this ticket.",
     REFUND_EXCEEDS_ORDER: "That would refund more than the order total.",
@@ -679,7 +679,7 @@ export const describeSupportError = (e: unknown): string => {
     NOT_AN_AGENT: "Tickets can only be assigned to support agents or admins.",
     NOT_ASSIGNED: "Only the agent this ticket is assigned to (or an admin) can change stock from it.",
     TICKET_CLOSED: "This ticket is resolved. Reopen it to make changes.",
-    NOT_A_RATION_LOCATION: "Stock can only be changed at RATION dark stores and godowns.",
+    NOT_A_RATION_LOCATION: "Stock can only be changed at RationMart dark stores and godowns.",
     STOCK_BELOW_RESERVED: `Open orders hold ${m.split(":")[1] ?? "some"} of this product, more than the stock would be.`,
     INVALID_QUANTITY: "Stock cannot go below 0.",
     BAD_REQUEST: "Check the details: product, quantity and a note are needed.",

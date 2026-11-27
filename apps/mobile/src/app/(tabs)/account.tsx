@@ -12,10 +12,11 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { formatIndianMobile } from "@/lib/phone";
 import { useAuth } from "@/stores/auth";
 import { NAME_LANG_LABEL, useNameLang, type NameLang } from "@/stores/language";
-import { formatInr } from "@ration/shared";
+import { brandMark, companyLineOf, formatInr } from "@ration/shared";
 import { assistantLanguage, LANGUAGE_CHOICE_SHOWN, LOCAL_ITEM_NAMES_SHOWN } from "@ration/api";
 
 import { useAiFeature } from "@/lib/api/ai";
+import { useCompany } from "@/lib/api/company";
 import { useMyDues } from "@/lib/api/door";
 import { registerForPush, usePushAllowed } from "@/lib/push";
 import { useAssistantLang } from "@/stores/voice";
@@ -81,7 +82,7 @@ export default function AccountScreen() {
 
   const share = async () => {
     if (!code) return;
-    await Share.share({ message: `Get groceries in minutes with RATION. Use my code ${code} for ₹50 off your first order.` }).catch(() => undefined);
+    await Share.share({ message: `Get groceries in minutes with RationMart. Use my code ${code} for ₹50 off your first order.` }).catch(() => undefined);
   };
 
   const copy = async () => {
@@ -94,12 +95,22 @@ export default function AccountScreen() {
     }
   };
   const bottomSpace = useCartBarSpace({ inTabs: true });
+  // The brand line under the app version (brandlegal build): "RationMart, a brand of ...".
+  const company = useCompany();
+  const footer = (
+    <View style={{ marginTop: spacing.lg, gap: spacing.xs }}>
+      <Typography variant="caption" tone="muted" center>{brandMark(company)} v{APP_VERSION ?? ""}</Typography>
+      <Typography variant="caption" tone="muted" center>{companyLineOf(company)}</Typography>
+    </View>
+  );
 
   const legal = (
     <View style={styles.group}>
       <Row icon="document-text-outline" title="Terms of service" onPress={() => router.push({ pathname: "/account/legal", params: { page: "terms" } })} />
       <Row icon="shield-checkmark-outline" title="Privacy policy" onPress={() => router.push({ pathname: "/account/legal", params: { page: "privacy" } })} />
       <Row icon="refresh-outline" title="Refund and cancellation policy" onPress={() => router.push({ pathname: "/account/legal", params: { page: "refunds" } })} />
+      <Row icon="bicycle-outline" title="Shipping and delivery policy" onPress={() => router.push({ pathname: "/account/legal", params: { page: "shipping" } })} />
+      <Row icon="business-outline" title={`About ${company.brand}`} subtitle="Company details and how to reach us" onPress={() => router.push("/account/about")} />
     </View>
   );
 
@@ -111,7 +122,7 @@ export default function AccountScreen() {
           <LoginPrompt
             card
             icon="person-circle-outline"
-            title="Your RATION account"
+            title="Your RationMart account"
             body="Log in with your phone number to order, follow your deliveries, use your wallet and get help. Your cart comes with you."
           />
           <View style={styles.group}>
@@ -119,7 +130,7 @@ export default function AccountScreen() {
             <Row icon="call-outline" title="Contact us" subtitle="Call or chat with us" onPress={() => router.push("/account/support")} />
           </View>
           {legal}
-          <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>RATION v{APP_VERSION ?? ""}</Typography>
+          {footer}
         </ScrollView>
         <CartBar inTabs />
       </Screen>
@@ -147,7 +158,7 @@ export default function AccountScreen() {
 
         <View style={styles.wallet}>
           <View style={{ flex: 1 }}>
-            <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>RATION WALLET</Typography>
+            <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>RATIONMART WALLET</Typography>
             <Typography variant="title" tone="onDark">{formatInr(profile?.wallet_balance ?? 0)}</Typography>
             <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Refunds and rewards land here instantly</Typography>
           </View>
@@ -181,7 +192,7 @@ export default function AccountScreen() {
           <Row icon="calendar-outline" title="Monthly ration plan" subtitle="A month of staples within your budget" onPress={() => router.push("/account/plan")} />
           {LOCAL_ITEM_NAMES_SHOWN ? <Row icon="language-outline" title="Item names" subtitle={NAME_LANG_LABEL[nameLang]} onPress={chooseNameLang} /> : null}
           {assistantOn ? <Row icon="mic-outline" title="Shopping assistant" subtitle={LANGUAGE_CHOICE_SHOWN ? `Voice and language: ${assistantLanguage(assistantLang).native}` : "Voice and speaking aloud"} onPress={() => router.push("/account/assistant")} /> : null}
-          <Row icon="bookmark-outline" title="What RATION remembers" subtitle="Out-of-stock choices and shopping history" onPress={() => router.push("/account/memory")} />
+          <Row icon="bookmark-outline" title="What RationMart remembers" subtitle="Out-of-stock choices and shopping history" onPress={() => router.push("/account/memory")} />
           <Row icon="help-circle-outline" title="Help and support" subtitle="Chat with us about an order" onPress={() => router.push("/account/support")} />
           {pushAllowed === false ? (
             <Row icon="notifications-off-outline" title="Turn on notifications" subtitle="Know when your order is on its way and when support answers" onPress={() => void turnOnPush()} />
@@ -198,7 +209,7 @@ export default function AccountScreen() {
             onPress={() => Alert.alert("Log out?", "Your cart and delivery location are cleared from this phone. You will need an OTP to log back in.", [{ text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() }])}
           />
         </View>
-        <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>RATION v{APP_VERSION ?? ""}</Typography>
+        {footer}
       </ScrollView>
       <CartBar inTabs />
     </Screen>

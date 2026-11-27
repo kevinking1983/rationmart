@@ -9,6 +9,7 @@ import { UpdateNotice, UpdateRequired, useAppUpdate } from "@/components/AppUpda
 import { WakeListener } from "@/components/assistant/WakeListener";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
+import { PrivacyNoticeGate } from "@/components/PrivacyNotice";
 import { ScreenError } from "@/components/ScreenError";
 import { colors } from "@/constants/theme";
 import { useCartFollowsStore } from "@/lib/cartFollows";
@@ -115,6 +116,8 @@ export default function RootLayout() {
         {status === "signed_in" ? <WakeListener /> : null}
         {/* Why RATION asks for a permission, before Android's popup (lib/permissions.ts). */}
         <PermissionPrompt />
+        {/* The privacy notice at first login (DPDP Act): once per version, "I agree" saves the time. */}
+        {status === "signed_in" ? <PrivacyNoticeGate /> : null}
       </QueryClientProvider>
     </SafeAreaProvider>
   );

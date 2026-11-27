@@ -94,7 +94,7 @@ export function PhotoReadingReview({ storeId, uri, recommendationId, reading, on
     <>
       <View style={styles.aiLabel}>
         <Typography variant="caption" weight="bold" style={styles.aiChip}>AI</Typography>
-        <Typography variant="caption" tone="muted" style={{ flex: 1 }}>Read by AI on RATION&apos;s computer. Each line is marked on your photo with the item we matched and how sure we are. Check each one; nothing is added until you press Add to cart.</Typography>
+        <Typography variant="caption" tone="muted" style={{ flex: 1 }}>Read by AI on RationMart&apos;s computer. Each line is marked on your photo with the item we matched and how sure we are. Check each one; nothing is added until you press Add to cart.</Typography>
       </View>
       <MarkedPhoto uri={uri} width={reading.width} height={reading.height} lines={lines} />
       <Typography variant="caption" tone="muted">Green: matched · yellow: read, no match here · red: couldn&apos;t read, please type it. The photo is not kept.</Typography>

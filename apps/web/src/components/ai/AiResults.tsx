@@ -68,7 +68,7 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
 export function MicNotice({ onOk, onCancel }: { onOk: () => void; onCancel: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg bg-primary-tint p-2 text-sm" role="status">
-      <span className="flex-1">Your browser&apos;s speech service turns your voice into text; RATION gets only the words.</span>
+      <span className="flex-1">Your browser&apos;s speech service turns your voice into text; RationMart gets only the words.</span>
       <Button size="sm" onClick={onOk}>OK, talk</Button>
       <Button size="sm" variant="ghost" onClick={onCancel}>Type instead</Button>
     </div>

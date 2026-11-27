@@ -15,7 +15,7 @@ import { useAuth } from "@/stores/auth";
 import { formatInr } from "@ration/shared";
 
 const REFUNDED_TO: Record<RefundDestination, string> = {
-  wallet: "refunded to your RATION wallet",
+  wallet: "refunded to your RationMart wallet",
   original: "refunded to your original payment method",
   manual: "refunded by transfer",
   coupon: "refunded as a coupon (its code is in the messages; one use within 90 days, any store, no minimum order)",
@@ -82,7 +82,7 @@ function ReplyBox({ ticket, userId }: { ticket: Ticket; userId: string }) {
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
         <label className="block space-y-1">
           <span className="text-sm font-semibold">{ticket.status === "resolved" ? "Still need help? Reply to reopen this request" : "Reply"}</span>
-          <textarea name="body" rows={3} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message to RATION support"
+          <textarea name="body" rows={3} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message to RationMart support"
             className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary" />
         </label>
         <PhotoPicker id="reply-photos" files={files} onChange={setFiles} />
@@ -143,7 +143,7 @@ export default function HelpRequestPage() {
             ) : (
               <li key={m.id} className={`flex ${m.author_kind === "customer" ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[85%] rounded-card px-4 py-3 ${m.author_kind === "customer" ? "bg-primary text-white" : "border border-border bg-surface"}`}>
-                  <p className={`text-xs font-semibold ${m.author_kind === "customer" ? "text-ivory/80" : "text-primary"}`}>{m.author_kind === "customer" ? "You" : "RATION support"}</p>
+                  <p className={`text-xs font-semibold ${m.author_kind === "customer" ? "text-ivory/80" : "text-primary"}`}>{m.author_kind === "customer" ? "You" : "RationMart support"}</p>
                   <p className="mt-1 whitespace-pre-wrap text-sm">{m.body}</p>
                   <Attachments paths={m.attachments} className="mt-2" />
                   <p className={`mt-1 text-right text-[11px] ${m.author_kind === "customer" ? "text-ivory/70" : "text-muted"}`}>{when(m.created_at)}</p>
@@ -163,7 +163,7 @@ export default function HelpRequestPage() {
           <p className="text-xs uppercase tracking-wide text-muted">Status</p>
           <p className="text-lg font-bold">{TICKET_STATUS_CUSTOMER[ticket.status]}</p>
           <p className="mt-1 text-sm text-muted">
-            {ticket.status === "waiting_customer" ? "We need a reply from you to continue." : isOpenTicket(ticket) ? "The RATION support team will reply here." : ticket.resolved_at ? `Resolved ${when(ticket.resolved_at)}` : ""}
+            {ticket.status === "waiting_customer" ? "We need a reply from you to continue." : isOpenTicket(ticket) ? "The RationMart support team will reply here." : ticket.resolved_at ? `Resolved ${when(ticket.resolved_at)}` : ""}
           </p>
           {ticket.order_id ? (
             <p className="mt-3 text-sm">

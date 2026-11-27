@@ -16,7 +16,7 @@ import { formatInr } from "@ration/shared";
 
 const NO_ORDER = "none";
 
-const PAID_VIA: Record<string, string> = { cod: "on delivery", ration_wallet: "from your RATION wallet" };
+const PAID_VIA: Record<string, string> = { cod: "on delivery", ration_wallet: "from your RationMart wallet" };
 
 function NewRequest() {
   const router = useRouter();
@@ -107,7 +107,7 @@ function NewRequest() {
   return (
     <div className="max-w-2xl space-y-4 py-6">
       <h1 className="text-2xl font-bold">Get help</h1>
-      <p className="-mt-2 text-sm text-muted">Tell us what went wrong. A member of the RATION support team will reply here, usually within {settings.data?.first_response_minutes ?? 15} minutes.</p>
+      <p className="-mt-2 text-sm text-muted">Tell us what went wrong. A member of the RationMart support team will reply here, usually within {settings.data?.first_response_minutes ?? 15} minutes.</p>
 
       {orderParam && order ? (
         <Card className="flex items-center justify-between text-sm">
@@ -214,8 +214,8 @@ function NewRequest() {
               <h2 className="font-semibold">If we refund you</h2>
               <div className="mt-2 space-y-2 text-sm">
                 {([
-                  ["wallet", "RATION wallet", "Instant. Use it on your next order."],
-                  ...(online ? [["original", "Original payment method", `Takes ${settings.data?.refund_settlement_text ?? "5 to 7 working days to the original payment method"}.${order?.wallet_paid ? " Anything more than you paid that way goes back to your RATION wallet, where it came from." : ""}`]] : []),
+                  ["wallet", "RationMart wallet", "Instant. Use it on your next order."],
+                  ...(online ? [["original", "Original payment method", `Takes ${settings.data?.refund_settlement_text ?? "5 to 7 working days to the original payment method"}.${order?.wallet_paid ? " Anything more than you paid that way goes back to your RationMart wallet, where it came from." : ""}`]] : []),
                   ["coupon", "A coupon", "A code worth the refund for one order in the next 90 days, at any store, with no minimum order."],
                 ] as [RefundPreference, string, string][]).map(([v, title, sub]) => (
                   <label key={v} className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === v ? "border-primary bg-primary-tint" : "border-border"}`}>
@@ -233,7 +233,7 @@ function NewRequest() {
           ) : null}
 
           {submit.error ? <p className="text-sm text-danger">{describeSupportError(submit.error)}</p> : null}
-          <Button variant="accent" size="lg" full loading={submit.isPending} onClick={() => submit.mutate()}>Send to RATION support</Button>
+          <Button variant="accent" size="lg" full loading={submit.isPending} onClick={() => submit.mutate()}>Send to RationMart support</Button>
         </>
       ) : null}
       <p className="text-center text-xs text-muted"><Link href="/help" className="underline">Your help requests</Link></p>

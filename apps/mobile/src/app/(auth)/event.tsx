@@ -56,7 +56,7 @@ export default function EventCodeScreen() {
       />
       <Button title="Join" variant="accent" size="lg" fullWidth loading={loading} onPress={submit} style={{ marginTop: spacing.xl }} />
       <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>
-        By continuing you agree to the RATION Terms of Service and Privacy Policy.
+        By continuing you agree to the RationMart Terms of Service and Privacy Policy.
       </Typography>
     </Screen>
   );

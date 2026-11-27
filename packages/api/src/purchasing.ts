@@ -237,7 +237,7 @@ export const createPurchasingApi = (client: Client) => ({
 
 export const describePurchasingError = (code: string): string | null =>
   ({
-    NOT_A_RATION_LOCATION: "Purchase orders are for RATION dark stores and godowns.",
+    NOT_A_RATION_LOCATION: "Purchase orders are for RationMart dark stores and godowns.",
     INVALID_TRANSITION: "That is not possible in the order's current state.",
     BAD_REQUEST: "Check the lines: every quantity must be 1 or more.",
   })[code] ?? null;

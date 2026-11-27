@@ -255,7 +255,7 @@ function RiderCard({ info, loading }: { info: OrderRider | null; loading: boolea
         <p className="truncate text-sm font-semibold">{info.first_name} is your delivery partner</p>
         <p className="truncate text-xs text-muted">
           {info.picked_up ? "Has your order and is on the way" : info.store ? `Heading to ${info.store.name} to pick up your order` : "Heading to the store to pick up your order"}
-          {info.deliveries ? ` · ${info.deliveries} ${info.deliveries === 1 ? "delivery" : "deliveries"} with RATION` : ""}
+          {info.deliveries ? ` · ${info.deliveries} ${info.deliveries === 1 ? "delivery" : "deliveries"} with RationMart` : ""}
         </p>
       </div>
       {info.phone ? (

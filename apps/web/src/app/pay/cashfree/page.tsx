@@ -24,7 +24,7 @@ function PayWithCashfree() {
     const back = appLink(params.get("back"));
     const done = () => {
       if (back) window.location.replace(back);
-      else setMessage("You can go back to the RATION app now.");
+      else setMessage("You can go back to the RationMart app now.");
     };
     if (!session) return;
     const run = async () => {

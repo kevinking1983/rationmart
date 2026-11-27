@@ -127,13 +127,13 @@ Deno.serve(async (req) => {
     }
     if (raw.type === "BACK_IN_STOCK") {
       const r = raw.record;
-      const sent = await sendTo(adminClient(), r.user_id, "Back in stock", `${r.name} is back. Open RATION to add it to your cart.`, { product_id: r.product_id, store_id: r.store_id, role: "customer" });
+      const sent = await sendTo(adminClient(), r.user_id, "Back in stock", `${r.name} is back. Open RationMart to add it to your cart.`, { product_id: r.product_id, store_id: r.store_id, role: "customer" });
       return json({ ok: true, sent });
     }
     // A support agent replied to a customer's ticket (trigger support_messages_notify, migration 0017).
     if (raw.type === "SUPPORT") {
       const t = raw.record;
-      const sent = await sendTo(adminClient(), t.user_id, "Reply from RATION support", `There is a new reply on your help request #${t.ticket_number}.`, { ticket_id: t.ticket_id, role: "support" });
+      const sent = await sendTo(adminClient(), t.user_id, "Reply from RationMart support", `There is a new reply on your help request #${t.ticket_number}.`, { ticket_id: t.ticket_id, role: "support" });
       return json({ ok: true, sent });
     }
     const payload = raw;

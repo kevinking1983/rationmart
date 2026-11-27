@@ -40,11 +40,11 @@ export default function TabScreen() {
       {tab.isError ? <LoadError what="your tab" onRetry={() => void tab.refetch()} /> : !t ? (
         <Typography tone="muted">Loading…</Typography>
       ) : !t.has_tab ? (
-        <Typography tone="muted" style={{ marginTop: spacing.md }}>You deliver for a shop: the shop pays you directly, so there is no RATION tab.</Typography>
+        <Typography tone="muted" style={{ marginTop: spacing.md }}>You deliver for a shop: the shop pays you directly, so there is no RationMart tab.</Typography>
       ) : (
         <>
-          <View style={styles.card} accessible accessibilityLabel={`RATION owes you ${money(t.summary.balance)}. Pending: ${formatInr(t.summary.pending)}.`}>
-            <Typography variant="caption" tone="muted">RATION OWES YOU</Typography>
+          <View style={styles.card} accessible accessibilityLabel={`RationMart owes you ${money(t.summary.balance)}. Pending: ${formatInr(t.summary.pending)}.`}>
+            <Typography variant="caption" tone="muted">RATIONMART OWES YOU</Typography>
             <Typography variant="display">{money(t.summary.balance)}</Typography>
             <Typography variant="caption" tone="muted">
               Earned {formatInr(t.summary.earned)} ({t.summary.earned_count} deliveries, tips {formatInr(t.summary.tips)})
@@ -56,7 +56,7 @@ export default function TabScreen() {
           </View>
           <Typography variant="caption" tone="muted" style={{ marginTop: spacing.sm }}>
             {VEHICLE_LABEL[t.vehicle]}: {formatInr(t.rates.per_drop)} per drop + {formatInr(t.rates.per_km)} per km, at least {formatInr(t.rates.minimum)}, plus tips.
-            A delivery counts once delivered (or if the customer could not be reached). RATION pays you in person. Cash collected at the door is handed in at the store.
+            A delivery counts once delivered (or if the customer could not be reached). RationMart pays you in person. Cash collected at the door is handed in at the store.
           </Typography>
 
           <Typography variant="heading" style={{ marginTop: spacing.lg }}>Deliveries (last 30 days)</Typography>

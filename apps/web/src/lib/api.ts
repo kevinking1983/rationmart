@@ -1,6 +1,6 @@
 "use client";
 
-import { createAddressesApi, createAiApi, createBillApi, createLaunchApi, createUspApi, createB2bApi, createCatalogApi, createCouponsApi, createPreferencesApi, createOrdersApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi } from "@ration/api";
+import { createAddressesApi, createAiApi, createBillApi, createLaunchApi, createUspApi, createB2bApi, createCatalogApi, createCompanyApi, createCouponsApi, createPreferencesApi, createOrdersApi, createPrivacyNoticeApi, createProfileApi, createSectionsApi, createStoresApi, createSupportApi } from "@ration/api";
 
 import { supabase } from "./supabase";
 
@@ -22,6 +22,10 @@ export const aiApi = createAiApi(supabase);
 export const uspApi = createUspApi(supabase);
 /** The launch event: sign-up with the event code, and adding a phone number later. */
 export const launchApi = createLaunchApi(supabase);
+/** The privacy notice at first login (0113): whether the customer agreed, and "I agree". */
+/** The company and brand (Console > Company): the bill's brand mark. */
+export const companyApi = createCompanyApi(supabase);
+export const privacyNoticeApi = createPrivacyNoticeApi(supabase);
 
 export const queryKeys = {
   profile: (userId: string) => ["profile", userId] as const,

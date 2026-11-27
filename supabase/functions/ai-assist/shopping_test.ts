@@ -186,6 +186,9 @@ Deno.test("photo of a written list (any script) becomes the same order lines as 
 
 Deno.test("the wake phrase is taken off in any script", () => {
   assertEquals(stripWake("Hey RATION, add milk"), "add milk");
+  // The brand RationMart (brandlegal build): one word, two words or with a hyphen.
+  assertEquals(stripWake("Hey RationMart, add milk"), "add milk");
+  assertEquals(stripWake("hey ration mart 2 kg sugar"), "2 kg sugar");
   assertEquals(stripWake("हे राशन एक किलो चीनी"), "एक किलो चीनी");
   assertEquals(stripWake("add ration card"), "add ration card");
 });

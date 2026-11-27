@@ -39,7 +39,7 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
     <div className="mt-2 space-y-2 text-ink">
       <label className="flex items-start gap-2">
         <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>Message me once when RATION delivers here. We keep this place with your account for up to 12 months, then delete it.</span>
+        <span>Message me once when RationMart delivers here. We keep this place with your account for up to 12 months, then delete it.</span>
       </label>
       <Button size="sm" variant="secondary" disabled={!consent} loading={join.isPending} onClick={() => join.mutate()}>Tell me when you deliver here</Button>
       {join.isError ? <p className="text-danger" role="alert">{describeBrowseError(join.error)}</p> : null}

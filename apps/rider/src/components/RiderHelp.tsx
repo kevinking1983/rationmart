@@ -74,11 +74,11 @@ export function RiderHelp({ orderId }: { orderId?: string | null }) {
         onPress={() => setHint(true)}
         onLongPress={emergency}
         delayLongPress={800}
-        accessibilityLabel={`Emergency. Hold to call ${emergencyNumber} and alert RATION's admins with your location`}
+        accessibilityLabel={`Emergency. Hold to call ${emergencyNumber} and alert RationMart's admins with your location`}
       />
-      {hint ? <Typography variant="caption" tone="danger">Hold the button for a second to call {emergencyNumber}. RATION&apos;s admins are alerted with your location.</Typography> : null}
-      {sent === "sending" ? <Typography variant="caption" tone="muted">Alerting RATION…</Typography> : null}
-      {sent === "sent" ? <Typography variant="caption" tone="success">RATION&apos;s admins have your alert and location.</Typography> : null}
+      {hint ? <Typography variant="caption" tone="danger">Hold the button for a second to call {emergencyNumber}. RationMart&apos;s admins are alerted with your location.</Typography> : null}
+      {sent === "sending" ? <Typography variant="caption" tone="muted">Alerting RationMart…</Typography> : null}
+      {sent === "sent" ? <Typography variant="caption" tone="success">RationMart&apos;s admins have your alert and location.</Typography> : null}
       {sent === "failed" ? <Typography variant="caption" tone="danger">The alert did not go through (no internet?). Call support when you can.</Typography> : null}
     </View>
   );

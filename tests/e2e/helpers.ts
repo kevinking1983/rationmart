@@ -43,6 +43,10 @@ export const login = async (page: Page, phone = TEST_PHONE) => {
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page.getByRole("link", { name: /account|log in/i }).first()).toBeVisible();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  // The privacy notice at first login (0113): agreed once per person and version, so only the first
+  // login of a run shows it.
+  const agree = page.getByRole("dialog", { name: /uses your data/ }).getByRole("button", { name: "I agree" });
+  await agree.waitFor({ timeout: 5_000 }).then(() => agree.click()).catch(() => undefined);
 };
 
 /**

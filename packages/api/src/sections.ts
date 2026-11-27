@@ -66,5 +66,5 @@ export const confirmWithin = (minutes: number) =>
 /** What the customer is told at checkout about a B2B shop's way of taking orders. */
 export const shopOrderPromise = (store: { name: string; order_mode?: "auto" | "review"; confirm_minutes?: number } | null | undefined) =>
   store?.order_mode === "auto"
-    ? `${store.name} keeps its stock on RATION: your order is accepted at once.`
+    ? `${store.name} keeps its stock on RationMart: your order is accepted at once.`
     : `${store?.name ?? "The shop"} confirms stock${store?.confirm_minutes ? ` within ${confirmWithin(store.confirm_minutes)}` : ""}. If anything changes, you review it before the order is final, and you pay only after it is confirmed.`;

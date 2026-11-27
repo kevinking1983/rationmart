@@ -8,6 +8,7 @@
 import { REGISTRATION_LABEL, describeCompanyError, errorMessage, type CompanyField, type CompanyInfo, type RegistrationKind } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { brandMark, type TrademarkStatus } from "@ration/shared";
 
 import { company, describeError } from "@/lib/api";
 
@@ -92,6 +93,58 @@ function Details({ c, readOnly }: { c: CompanyInfo; readOnly: boolean }) {
       )}
       {error ? <p className="mt-2 text-sm text-danger" role="alert">{error}</p> : null}
       <p className="mt-3 text-xs text-muted">The website and apps show these on their legal, about and contact pages.</p>
+    </Card>
+  );
+}
+
+const TRADEMARK_LABEL: Record<TrademarkStatus, string> = {
+  none: "Not applied for (no sign)",
+  applied: "Applied for: shows RationMart™",
+  registered: "Registered: shows RationMart®",
+};
+
+/**
+ * The brand's mark and the FSSAI state (brandlegal build, 0113): ™ while the trademark application
+ * is pending, ® only once it is granted; "FSSAI: applied for" on the pages until the licence number
+ * is added under Registrations (the number then shows instead).
+ */
+function BrandState({ c, readOnly }: { c: CompanyInfo; readOnly: boolean }) {
+  const qc = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const save = useMutation({
+    mutationFn: (fields: { trademark?: TrademarkStatus; fssai_applied?: boolean }) => company.save(fields),
+    onSuccess: (next) => {
+      qc.setQueryData(COMPANY_KEY, next);
+      setError(null);
+    },
+    onError: (e) => setError(describe(e)),
+  });
+  const trademark = c.brand.trademark ?? "none";
+  const fssaiNumber = c.registrations.some((r) => r.kind === "fssai" && r.current);
+  return (
+    <Card title="Brand and licences">
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-1">
+          <Select label={`Trademark (${c.brand.name})`} value={trademark} disabled={readOnly || save.isPending} onChange={(e) => save.mutate({ trademark: e.target.value as TrademarkStatus })}>
+            {(Object.keys(TRADEMARK_LABEL) as TrademarkStatus[]).map((t) => <option key={t} value={t}>{TRADEMARK_LABEL[t]}</option>)}
+          </Select>
+          <p className="text-xs text-muted">The website, both apps and bills show {brandMark({ brand: c.brand.name, trademark })}. Choose Registered only once the registration certificate is issued.</p>
+        </div>
+        <div className="space-y-1 text-sm">
+          <label className="flex items-center gap-2 font-medium">
+            <input type="checkbox" className="h-4 w-4 accent-primary" checked={!!c.entity.fssai_applied} disabled={readOnly || save.isPending} onChange={(e) => save.mutate({ fssai_applied: e.target.checked })} />
+            The company&apos;s FSSAI licence is applied for
+          </label>
+          <p className="text-xs text-muted">
+            {fssaiNumber
+              ? "The licence number is under Registrations: the pages show the number."
+              : c.entity.fssai_applied
+                ? "The pages say \u201cFSSAI licence: Applied for (number to follow)\u201d. Add the number under Registrations when it is issued."
+                : "Without a number or this tick, the pages leave the FSSAI line out."}
+          </p>
+        </div>
+      </div>
+      {error ? <p className="mt-2 text-sm text-danger" role="alert">{error}</p> : null}
     </Card>
   );
 }
@@ -263,6 +316,7 @@ export function CompanyPanel({ load, readOnly = false, queryKey }: { load?: () =
   return (
     <div className="space-y-4">
       <Details c={c} readOnly={readOnly} />
+      <BrandState c={c} readOnly={readOnly} />
       <Registrations c={c} readOnly={readOnly} />
       <StoreFssai c={c} readOnly={readOnly} />
       <PaymentAccounts c={c} readOnly={readOnly} />

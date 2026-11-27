@@ -33,14 +33,14 @@ export function PermissionPrompt() {
           <View style={styles.icon}>
             <Ionicons name={copy.icon} size={32} color={colors.primary} />
           </View>
-          <Typography variant="heading" center accessibilityRole="header">{blocked ? `${copy.name} is off for RATION` : copy.title}</Typography>
+          <Typography variant="heading" center accessibilityRole="header">{blocked ? `${copy.name} is off for RationMart` : copy.title}</Typography>
           <Typography center>{req.why ?? copy.why}</Typography>
           {copy.privacy ? <Typography variant="label" tone="muted" center>{copy.privacy}</Typography> : null}
           {req.note ? <Typography variant="caption" tone="muted" center>{req.note}</Typography> : null}
           {blocked ? (
             <>
               <Typography variant="caption" tone="muted" center>
-                Your phone stopped asking. To allow it, open RATION&apos;s settings, {copy.where}.
+                Your phone stopped asking. To allow it, open RationMart&apos;s settings, {copy.where}.
               </Typography>
               <Button title="Open settings" variant="accent" size="lg" fullWidth onPress={settings} />
             </>

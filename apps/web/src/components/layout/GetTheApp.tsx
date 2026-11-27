@@ -114,9 +114,9 @@ export function GetTheAppPopup() {
         <div className="flex items-start gap-3">
           <Image src="/logo-mark.png" alt="" width={56} height={56} className="h-14 w-14 shrink-0" />
           <div className="min-w-0 flex-1">
-            <h2 id="get-the-app-title" className="text-xl font-extrabold">{device === "ios" ? "iPhone app coming soon" : "Get the RATION app"}</h2>
+            <h2 id="get-the-app-title" className="text-xl font-extrabold">{device === "ios" ? "iPhone app coming soon" : "Get the RationMart app"}</h2>
             <p className="mt-1 text-sm text-muted">
-              {device === "ios" ? "The RATION app is on Android for now. Everything works here on the website too." : "Groceries in minutes, your orders live on the map, and offers first in the app."}
+              {device === "ios" ? "The RationMart app is on Android for now. Everything works here on the website too." : "Groceries in minutes, your orders live on the map, and offers first in the app."}
             </p>
           </div>
           <button type="button" onClick={close} aria-label="Close" className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl leading-none text-muted hover:bg-surface-muted hover:text-ink">×</button>
@@ -147,7 +147,7 @@ function AndroidDownload({ link, from }: { link: string; from: OpenedFrom }) {
       <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm text-muted">
         <li>Tap <b className="text-ink">Download the app</b> and open the file when it finishes.</li>
         <li>Android warns about apps from outside the Play Store; that is expected. Tap <b className="text-ink">Settings</b>, allow installing from your browser, and go back.</li>
-        <li>Tap <b className="text-ink">Install</b>, then open RATION.</li>
+        <li>Tap <b className="text-ink">Install</b>, then open RationMart.</li>
       </ol>
     </>
   );
@@ -172,7 +172,7 @@ function QrDownload({ link }: { link: string }) {
     <figure className="mt-5 flex flex-col items-center gap-2">
       {qr?.link === link ? (
         // The SVG comes from the qrcode package, built from this website's own address.
-        <div className="h-[200px] w-[200px] rounded-lg bg-white p-2" role="img" aria-label="QR code to download the RATION app" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+        <div className="h-[200px] w-[200px] rounded-lg bg-white p-2" role="img" aria-label="QR code to download the RationMart app" dangerouslySetInnerHTML={{ __html: qr.svg }} />
       ) : <div className="h-[200px] w-[200px] animate-pulse rounded-lg bg-surface-muted" aria-hidden />}
       <figcaption className="text-center text-sm text-muted">Scan with your Android phone&apos;s camera to download the app. On an iPhone? The iPhone app is coming soon.</figcaption>
     </figure>

@@ -167,7 +167,7 @@ export default function NewHelpScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 120 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-        <Typography tone="muted">Tell us what went wrong. A member of the RATION support team reads every request and replies here.</Typography>
+        <Typography tone="muted">Tell us what went wrong. A member of the RationMart support team reads every request and replies here.</Typography>
 
         {fixedOrderId ? (
           o ? (
@@ -280,14 +280,14 @@ export default function NewHelpScreen() {
           <>
             <Typography variant="heading" style={styles.section}>If we refund you</Typography>
             <View style={styles.options}>
-              <OptionCard icon="wallet-outline" title="RATION wallet" subtitle="Instant. Use it on your next order." selected={refundPreference === "wallet"} onPress={() => setRefundTo("wallet")} />
+              <OptionCard icon="wallet-outline" title="RationMart wallet" subtitle="Instant. Use it on your next order." selected={refundPreference === "wallet"} onPress={() => setRefundTo("wallet")} />
               {online ? (
-                <OptionCard icon="card-outline" title="Original payment method" subtitle={`Back to the card, UPI or bank you paid with in 5 to 7 working days.${o.wallet_paid ? " Anything more than you paid that way goes back to your RATION wallet, where it came from." : ""}`} selected={refundPreference === "original"} onPress={() => setRefundTo("original")} />
+                <OptionCard icon="card-outline" title="Original payment method" subtitle={`Back to the card, UPI or bank you paid with in 5 to 7 working days.${o.wallet_paid ? " Anything more than you paid that way goes back to your RationMart wallet, where it came from." : ""}`} selected={refundPreference === "original"} onPress={() => setRefundTo("original")} />
               ) : null}
               <OptionCard icon="pricetag-outline" title="A coupon" subtitle="A code worth the refund for one order in the next 90 days, at any store, with no minimum order." selected={refundPreference === "coupon"} onPress={() => setRefundTo("coupon")} />
               {!online ? (
                 <Typography variant="caption" tone="muted">
-                  This order was paid {o.payment_method === "cod" ? "on delivery" : "with your RATION wallet"}, so a refund cannot go back to a card or bank. If you need a bank or UPI transfer instead, say so in your message and support can arrange it.
+                  This order was paid {o.payment_method === "cod" ? "on delivery" : "with your RationMart wallet"}, so a refund cannot go back to a card or bank. If you need a bank or UPI transfer instead, say so in your message and support can arrange it.
                 </Typography>
               ) : null}
             </View>

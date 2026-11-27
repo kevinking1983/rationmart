@@ -118,9 +118,9 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
       <h1 className="text-2xl font-bold">Shopping list to cart</h1>
       <p className="text-sm text-muted">
         {photoOn
-          ? <>Type or paste your list, or add a photo of it. RATION&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
+          ? <>Type or paste your list, or add a photo of it. RationMart&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
           : useAi
-          ? <>Type or paste your list, one item per line. RATION&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
+          ? <>Type or paste your list, one item per line. RationMart&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
           : <>Type or paste your list, one item per line. We match each line; you choose what goes in your cart.</>}
       </p>
       {photoReading && file ? (
@@ -139,7 +139,7 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
               <label className="block text-sm font-semibold" htmlFor="list-photo">Or a photo of your list</label>
               <input id="list-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="block w-full text-sm"
                 onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPhotoFailed(false); }} />
-              {file ? <p className="text-xs text-muted">The photo is read by AI{useReading ? " on RATION's computer" : ""} and not kept, unless you send it to the store.</p> : null}
+              {file ? <p className="text-xs text-muted">The photo is read by AI{useReading ? " on RationMart's computer" : ""} and not kept, unless you send it to the store.</p> : null}
             </>
           ) : (
             <p className="text-xs text-muted">Have a handwritten list? <Link className="text-primary underline" href="/photo-order">Order with a photo</Link> and the store builds the bill.</p>
@@ -154,8 +154,8 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
       ) : (
         <Card className="space-y-3">
           {result.output.lines.some((l) => l.ai)
-            ? <AiLabel>Lines marked AI were read by AI; the rest were matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</AiLabel>
-            : <p className="text-xs text-muted">Matched by RATION&apos;s search. Check each item; nothing is added until you press Add to cart.</p>}
+            ? <AiLabel>Lines marked AI were read by AI; the rest were matched by RationMart&apos;s search. Check each item; nothing is added until you press Add to cart.</AiLabel>
+            : <p className="text-xs text-muted">Matched by RationMart&apos;s search. Check each item; nothing is added until you press Add to cart.</p>}
           {result.output.ai_unavailable ? <p className="text-xs text-gold-text">Some lines could not be matched right now. Search for those.</p> : null}
           <ul className="divide-y divide-border">
             {result.output.lines.map((l, i) => (

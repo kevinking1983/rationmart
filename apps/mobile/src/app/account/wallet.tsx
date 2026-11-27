@@ -46,7 +46,7 @@ export default function WalletScreen() {
       <View style={styles.balance}>
         <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>AVAILABLE BALANCE</Typography>
         <Typography variant="display" tone="onDark">{formatInr(balance)}</Typography>
-        <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Use it at checkout by choosing RATION wallet.</Typography>
+        <Typography variant="caption" tone="onDark" style={{ opacity: 0.8 }}>Use it at checkout by choosing RationMart wallet.</Typography>
       </View>
       {tx.isLoading ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} accessibilityLabel="Loading" />

@@ -4,7 +4,7 @@ import { billView, describeBillError, type BillRow } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 
 import { Card, Spinner } from "@/components/ui";
-import { billApi } from "@/lib/api";
+import { billApi, companyApi } from "@/lib/api";
 
 const TONE: Record<NonNullable<BillRow["tone"]>, string> = { muted: "text-muted", success: "text-success", danger: "text-danger", strong: "font-semibold" };
 
@@ -33,9 +33,11 @@ function Section({ title, rows }: { title?: string; rows: BillRow[] }) {
 /** The order's bill (0077): every number from the server, the same as the app and the Console. */
 export function OrderBill({ orderId }: { orderId: string }) {
   const bill = useQuery({ queryKey: ["order", orderId, "bill"], queryFn: () => billApi.get(orderId) });
+  // The brand's trademark sign on the bill (RationMart™ or ®, Console > Company); the built-in one until it loads.
+  const company = useQuery({ queryKey: ["company"], queryFn: () => companyApi.get(), staleTime: 24 * 60 * 60 * 1000 });
   if (bill.isLoading) return <Card><Spinner /></Card>;
   if (!bill.data) return <Card><p className="text-sm text-muted">{describeBillError(bill.error)}</p></Card>;
-  const v = billView(bill.data);
+  const v = billView(bill.data, { company: company.data });
   return (
     <Card className="space-y-3">
       <div>

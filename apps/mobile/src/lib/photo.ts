@@ -6,8 +6,8 @@ export type PickedPhoto = { uri: string; media_type: "image/jpeg" | "image/png" 
 
 /** Why each feature asks for the camera or the photos (the line on the permission screen). */
 export const PHOTO_WHY = {
-  list: "Take or pick a photo of your shopping list and RATION reads it and fills your cart.",
-  product: "Take or pick a photo of a product and RATION finds it in the shop.",
+  list: "Take or pick a photo of your shopping list and RationMart reads it and fills your cart.",
+  product: "Take or pick a photo of a product and RationMart finds it in the shop.",
   photoOrder: "Send the store a photo of your shopping list and they pack it for you.",
   support: "Add photos to your help request so we can see what went wrong.",
 } as const;

@@ -18,10 +18,10 @@ export function SearchBar() {
       </Pressable>
       {voice ? (
         <Pressable
-          onPress={() => openWithLogin({ pathname: "/assistant", params: { listen: "1" } }, "Log in to talk to RATION.")}
+          onPress={() => openWithLogin({ pathname: "/assistant", params: { listen: "1" } }, "Log in to talk to RationMart.")}
           style={styles.mic}
           accessibilityRole="button"
-          accessibilityLabel="Talk to RATION"
+          accessibilityLabel="Talk to RationMart"
           accessibilityHint="Opens the shopping assistant and listens"
         >
           <Ionicons name="mic" size={24} color={colors.textOnPrimary} />

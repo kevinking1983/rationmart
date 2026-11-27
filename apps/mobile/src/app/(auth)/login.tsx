@@ -69,7 +69,7 @@ export default function PhoneScreen() {
         </Pressable>
       ) : null}
       <View style={styles.hero}>
-        <Image source={require("../../../assets/images/logo.png")} style={styles.logo} contentFit="contain" accessibilityLabel="RATION" />
+        <Image source={require("../../../assets/images/logo.png")} style={styles.logo} contentFit="contain" accessibilityLabel="RationMart" />
         <Typography variant="body" tone="onDark" style={styles.tagline}>
           Groceries and daily essentials, delivered in minutes.
         </Typography>
@@ -98,7 +98,7 @@ export default function PhoneScreen() {
         <Button title="I already have a code" variant="ghost" fullWidth onPress={haveCode} style={{ marginTop: spacing.sm }} />
         <Button title="Have an event code?" variant="ghost" fullWidth onPress={() => router.push("/(auth)/event")} />
         <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>
-          By continuing you agree to the RATION Terms of Service and Privacy Policy.
+          By continuing you agree to the RationMart Terms of Service and Privacy Policy.
         </Typography>
       </View>
     </Screen>
