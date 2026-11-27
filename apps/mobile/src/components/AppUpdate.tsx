@@ -200,6 +200,7 @@ const useStyles = makeStyles((c, t) =>
       padding: spacing.md,
       gap: spacing.xs,
       ...shadow.card,
+      shadowColor: c.shadow,
     },
     row: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
   }),

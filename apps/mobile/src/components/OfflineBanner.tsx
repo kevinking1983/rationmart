@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Typography } from "@/components/ui";
-import { radius, shadow, spacing } from "@/constants/theme";
+import { radius, spacing } from "@/constants/theme";
 import { checkOnline, useOnline } from "@/lib/online";
 import { makeStyles, useTheme } from "@/lib/theme";
 
@@ -36,7 +36,7 @@ export function OfflineBanner() {
   );
 }
 
-const useStyles = makeStyles((c, t) =>
+const useStyles = makeStyles((c) =>
   StyleSheet.create({
     wrap: { position: "absolute", left: spacing.md, right: spacing.md },
     banner: {
@@ -46,8 +46,13 @@ const useStyles = makeStyles((c, t) =>
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
       borderRadius: radius.lg,
-      backgroundColor: c.ink,
-      ...shadow.card,
+      // Deep green with white text in both looks (ink would turn light in dark).
+      backgroundColor: c.primaryDark,
+      shadowColor: c.shadow,
+      shadowOpacity: 0.2,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 4,
     },
     retry: { minWidth: 48, minHeight: 36, alignItems: "center", justifyContent: "center" },
   }),

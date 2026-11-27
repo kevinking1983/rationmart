@@ -4,9 +4,10 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 
 import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
 import { Button, Typography } from "@/components/ui";
-import { colors, spacing } from "@/constants/theme";
+import { spacing } from "@/constants/theme";
 import { B2B_LOGIN_TEXT, useB2bAccess } from "@/lib/api/b2b";
 import { askLogin } from "@/lib/login";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /**
  * B2B only after login and a GSTIN (decided 25 Nov 2026): a visitor is asked to log in, a login
@@ -14,13 +15,15 @@ import { askLogin } from "@/lib/login";
  * its shops (nothing to explore before that; the server shows nothing either, 0099).
  */
 export function B2bGate({ children }: { children?: ReactNode }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const access = useB2bAccess();
   if (access === "ok") return <>{children}</>;
-  if (access === "loading") return <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxxl }} accessibilityLabel="Loading" />;
+  if (access === "loading") return <ActivityIndicator color={c.primaryInk} style={{ marginTop: spacing.xxxl }} accessibilityLabel="Loading" />;
   if (access === "login") {
     return (
       <View style={styles.notice}>
-        <Ionicons name="briefcase-outline" size={44} color={colors.primary} />
+        <Ionicons name="briefcase-outline" size={44} color={c.primaryInk} />
         <Typography variant="heading" center>{B2B_LOGIN_TEXT}</Typography>
         <Button title="Log in" variant="accent" onPress={() => askLogin({ reason: B2B_LOGIN_TEXT })} />
       </View>
@@ -35,7 +38,9 @@ export function B2bGate({ children }: { children?: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
-  notice: { marginTop: spacing.xxxl, alignItems: "center", gap: spacing.md, padding: spacing.lg },
-  scroll: { padding: spacing.lg, paddingBottom: 120, gap: spacing.md },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    notice: { marginTop: spacing.xxxl, alignItems: "center", gap: spacing.md, padding: spacing.lg },
+    scroll: { padding: spacing.lg, paddingBottom: 120, gap: spacing.md },
+  }),
+);

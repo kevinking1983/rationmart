@@ -74,7 +74,7 @@ function AffectedItem({ item, quantity, closed, onChange }: { item: OrderItem; q
             accessibilityLabel={`One more ${item.name}`}
             accessibilityState={{ disabled: quantity >= item.quantity }}
           >
-            <Ionicons name="add" size={16} color={quantity >= item.quantity ? c.mintInk : c.onPrimary} />
+            <Ionicons name="add" size={16} color={quantity >= item.quantity ? c.onPrimaryMuted : c.onPrimary} />
           </Pressable>
         </View>
       )}

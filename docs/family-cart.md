@@ -31,6 +31,23 @@ Built in migration 0122 (data and API); the app and website screens come in wave
    "checks and pays" to someone (`set_household_payer`) before leaving, unless alone (then the
    family cart ends).
 
+## The app's screens (m-account build, wave 2)
+
+- **Account > For your family > Family cart** (`apps/mobile/src/app/family/index.tsx`): not in one
+  yet, it says how it works, "Start and invite family" (the share sheet with the link), and a box
+  to paste an invite link. In one: the people (first letters, "3 people · you approve"), the
+  banner ("Lakshmi is ordering these", "Ordered by Lakshmi"), the list with who added what and
+  their notes, priced at the shopper's store; "Add to the list" (search the store, quantity,
+  note); a line you may change opens to change it or take it off; the payer's "Move to my cart"
+  (toCart, then catalog.byIds at the shopper's store into the phone's cart, each size at most 50
+  and never more than the store has; sizes the store cannot sell now stay with the order and come
+  back after it, or with "Put them back on the list"); who is in, with the payer's Change (hand
+  over "checks and pays", or remove), Invite family, Stop the invite links, Leave or End.
+  Live: `familyCart.subscribe` and a fresh read on every change.
+- **Joining** (`app/family/join.tsx`): `https://<site>/family/join?code=...` opens the app
+  (`appPathFor`; Android app links from the next app build, `ration://family/join?code=` today);
+  without a login it asks to log in and comes back; then who invited you and Join.
+
 ## Live updates
 
 Supabase realtime, as the order and help screens use it. `household_pings` has one row per family
