@@ -55,10 +55,17 @@ test("profiles: production's own project, ports, folders, build folder and apps"
   assert.equal(production.eas.buildProfile, "production-apk");
   for (const app of ["mobile", "rider"]) {
     const eas = JSON.parse(fs.readFileSync(path.join(production.root, "apps", app, "eas.json"), "utf8"));
-    assert.deepEqual(Object.keys(eas.build).sort(), ["production", "production-apk"], app);
+    // The website's APK and the Play Store build (an app bundle on its own update channel), both
+    // counting their version codes up (the apps' "A new version is available" compares them).
+    assert.deepEqual(Object.keys(eas.build).sort(), ["play", "production-apk"], app);
     assert.equal(eas.build["production-apk"].environment, "production", app);
     assert.equal(eas.build["production-apk"].android.buildType, "apk", app);
-    assert.equal(eas.build.production.environment, "production", app);
+    assert.equal(eas.build["production-apk"].autoIncrement, true, app);
+    assert.equal(eas.build.play.environment, "production", app);
+    assert.equal(eas.build.play.android.buildType, "app-bundle", app);
+    assert.equal(eas.build.play.channel, "play", app);
+    assert.equal(eas.build.play.autoIncrement, true, app);
+    assert.deepEqual(Object.keys(eas.submit), ["play"], app);
   }
   assert.deepEqual(production.containers, { db: "supabase_db_ration-prod", storage: "supabase_storage_ration-prod" });
   assert.equal(production.files.secrets, path.join(dir, ".workdir", "secrets.json"));

@@ -5,7 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { UpdateNotice, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
+import { UpdateBanners, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
 import { WakeListener } from "@/components/assistant/WakeListener";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
@@ -110,7 +110,8 @@ export default function RootLayout() {
           <Stack.Screen name="payment" />
         </Stack>
         <OfflineBanner />
-        {update.need === "available" && update.status ? <UpdateNotice status={update.status} /> : null}
+        {/* "An update is ready" (restart now), "A new version is available" (the download page) and Console's notice; never in checkout. */}
+        <UpdateBanners status={update.status} consoleNotice={update.need === "available"} />
         {/* "Hey RATION": only when the customer switched it on, and only while the app is on screen. */}
         {status === "signed_in" ? <WakeListener /> : null}
         {/* Why RATION asks for a permission, before Android's popup (lib/permissions.ts). */}

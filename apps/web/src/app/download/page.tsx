@@ -3,21 +3,24 @@ import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
 
-import { APPS, appFile } from "@/lib/apps";
+import { APPS, appBuild, appFile, type AppBuild } from "@/lib/apps";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Get the RATION apps", description: "Download the RATION apps for Android." };
 
 const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(0)} MB`;
+/** "version 0.1.0 (build 12)": the build is what the installed apps compare to offer the new one. */
+const buildLabel = (b: AppBuild) => (b.version_name ? `version ${b.version_name} (build ${b.version_code})` : `build ${b.version_code}`);
 
 export default async function DownloadPage() {
   const apps = await Promise.all(
     APPS.map(async (a) => {
       const found = appFile(a.file);
+      const build = found ? appBuild(a.file) : null;
       const href = `/download/${a.file}`;
       const qr = found && siteUrl() ? await QRCode.toString(`${siteUrl()}${href}`, { type: "svg", margin: 1, width: 160 }) : null;
-      return { ...a, found, href, qr };
+      return { ...a, found, build, href, qr };
     }),
   );
   return (
@@ -40,7 +43,8 @@ export default async function DownloadPage() {
                   Download for Android
                 </a>
                 <p className="text-xs text-muted">
-                  {mb(a.found.size)} · updated {a.found.updated.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                  {mb(a.found.size)}
+                  {a.build ? ` · ${buildLabel(a.build)}` : ""} · updated {a.found.updated.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                 </p>
                 {a.qr ? (
                   <figure className="hidden flex-col items-center gap-1 sm:flex">

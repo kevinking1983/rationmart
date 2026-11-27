@@ -8,7 +8,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { APPS, CHANNELS, PlanError, TEST_BUILD_ENV, buildEnvFor, githubEnvText, updatePlan } from "./app-update.mjs";
+import { APPS, CHANNELS, PLAY_BUILD_ENV, PlanError, TEST_BUILD_ENV, buildEnvFor, githubEnvText, updatePlan } from "./app-update.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WORKFLOW = path.join(ROOT, ".github", "workflows", "app-update.yml");
@@ -26,6 +26,17 @@ test("the test apps: their channel, the EAS preview environment, main, and the t
   assert.equal(prod.ref, "production");
   assert.deepEqual(prod.env, {});
   assert.deepEqual(CHANNELS.production.env, {});
+  // The Play Store's apps: production's code and environment, their own channel and the play profile's settings.
+  const play = updatePlan({ app: "both", channel: "play", message: "x" });
+  assert.deepEqual([play.channel, play.environment, play.ref], ["play", "production", "production"]);
+  assert.deepEqual(play.env, { EXPO_PUBLIC_TEST_NUMBERS: "off" });
+  for (const dir of Object.values(APPS)) {
+    const profile = JSON.parse(fs.readFileSync(path.join(ROOT, dir, "eas.json"), "utf8")).build.play;
+    assert.equal(profile.channel, "play", dir);
+    assert.equal(profile.environment, CHANNELS.play.environment, dir);
+    assert.deepEqual(profile.env, PLAY_BUILD_ENV, `${dir}: an update carries what the build was built with`);
+  }
+  assert.throws(() => buildEnvFor("play", JSON.stringify(TEST_BUILD_ENV)), /The Play Store apps .* leave build_env empty/);
 });
 
 test("wrong inputs are refused with a plain message", () => {

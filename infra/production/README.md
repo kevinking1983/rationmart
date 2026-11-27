@@ -378,13 +378,16 @@ provider (and the Ola Maps key from `production.env` when Ola Maps is on). Nobod
 it refuses a value with anything but plain printable characters, and shows each setting it stored, a key
 only by its first 8 characters. Once per computer first: `npm install -g eas-cli`, then `eas login`.
 Then build (profile `production-apk`: a signed APK for the download page;
-`eas build --profile production` makes the Play Store build) in `apps\mobile` and again in
-`apps\rider`. GitHub > Actions > **Android apps** starts the same builds on Expo without uploading
+`eas build --profile play` makes the Play Store build, an `.aab`) in `apps\mobile` and again in
+`apps\rider`. Before uploading the Play Store build: `node scripts\system\apk.mjs 16kb <the .aab file>`
+(Google's 16 KB page rule; docs/RUNBOOK.md, Apps). GitHub > Actions > **Android apps** starts the same builds on Expo without uploading
 anything from this computer.
 
 Screen and text fixes reach installed apps over the air, with no new download: GitHub > Actions >
 **App update** > Run workflow, channel `production` (the code of the `production` branch, Expo's
-production environment). It is packed on GitHub's Linux computers because Expo's packing step crashes
+production environment), and again with channel `play` for the Play Store's apps. Once downloaded,
+the apps show "An update is ready" with Restart now. The one-time setup (the `EXPO_TOKEN` secret on
+GitHub, `gh auth login` on this PC) is in docs/RUNBOOK.md, Apps. It is packed on GitHub's Linux computers because Expo's packing step crashes
 on the Windows PC (Hermes's compiler, code 3221226505). Only apps built from the same `version` in
 `app.json` get it; changes to native parts need a new build. The test apps: `node test-system/run.mjs
 app-update` (the test system's guide). To run the apps in the Android emulator against production: `npm run prod -- app-env`,
@@ -392,8 +395,12 @@ then `npx expo run:android` in `apps\mobile` or `apps\rider`.
 
 Put a built app on the website's download page with
 `npm run prod -- publish-app customer <link or .apk file>` (and `delivery` for the delivery app).
-It saves them as `ration.apk` and `ration-delivery.apk` in `infra\production\apps\`; the download
-page offers those files once the production apps update is in.
+It saves them as `ration.apk` and `ration-delivery.apk` in `infra\production\apps\` (the download
+page offers those files once the production apps update is in), with the
+app's version code beside each (`ration.apk.json`): installed apps with an older build then show "A
+new version is available" with Update, which downloads the new APK and installs it over the old app
+(the login stays). It refuses a file that is not an APK or is the other app, notes a version code
+that is not higher than before, and runs the 16 KB page check.
 
 ### Please update
 

@@ -1,11 +1,16 @@
+import { CUSTOMER_QUIET_PATHS, buildDownloadUrl, fetchPublishedBuild, isNewerBuild, isQuietPath, updateBanner, versionCodeOf, type InstalledBuild, type PublishedBuild, type UpdateBanner } from "@ration/api";
+import { requireOptionalNativeModule } from "expo";
 import Constants from "expo-constants";
+import { usePathname } from "expo-router";
+import * as Updates from "expo-updates";
 import { useEffect, useState } from "react";
-import { AppState, Linking, StyleSheet, View } from "react-native";
+import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, Screen, Typography } from "@/components/ui";
 import { colors, radius, shadow, spacing } from "@/constants/theme";
 import { launchApi, updateNeed, type AppStatus } from "@/lib/api/launch";
+import { env } from "@/lib/env";
 
 /** This copy's version (app.json "version"). */
 export const APP_VERSION = Constants.expoConfig?.version ?? null;
@@ -60,18 +65,119 @@ export function UpdateRequired({ status }: { status: AppStatus }) {
   );
 }
 
-/** Below the latest version: a notice the person can close (it comes back on the next start). */
-export function UpdateNotice({ status }: { status: AppStatus }) {
+// ---------------------------------------------------------------------------
+// "Update" in the app (apps build): a downloaded code update and a newer build on the website
+// ---------------------------------------------------------------------------
+
+/**
+ * This build's Android package and version code. Read from expo-application's native part, which
+ * every build carries (expo-notifications needs it); an older or a development build without it
+ * simply offers no new build.
+ */
+const nativeApp = requireOptionalNativeModule<{ applicationId?: string | null; nativeBuildVersion?: string | null }>("ExpoApplication");
+const INSTALLED: InstalledBuild = { package: nativeApp?.applicationId ?? null, versionCode: versionCodeOf(nativeApp?.nativeBuildVersion) };
+
+/**
+ * Builds from the Play Store (build profile "play", its own update channel) are updated by the Play
+ * Store only: Google's rules forbid an app from updating itself any other way, so only the website's
+ * APK offers the website's new build.
+ */
+const FROM_WEBSITE = Platform.OS === "android" && Updates.channel !== "play" && !!env.siteUrl;
+
+/** How often coming back to the app checks again (opening the app always checks). */
+const RECHECK_MS = 30 * 60_000;
+
+/**
+ * True once a code update over the air has finished downloading. The app looks for one when it
+ * opens (expo-updates does that by itself) and again when it comes back to the foreground after a
+ * while, so an app left open for days still gets it.
+ */
+function useRestartReady(): boolean {
+  const { isUpdatePending } = Updates.useUpdates();
+  useEffect(() => {
+    if (!Updates.isEnabled) return;
+    let last = Date.now();
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active" || Date.now() - last < RECHECK_MS) return;
+      last = Date.now();
+      void (async () => {
+        try {
+          if ((await Updates.checkForUpdateAsync()).isAvailable) await Updates.fetchUpdateAsync();
+        } catch {
+          // No internet or no update service: the next open tries again.
+        }
+      })();
+    });
+    return () => sub.remove();
+  }, []);
+  return Updates.isEnabled && isUpdatePending;
+}
+
+/** The download page's build of this app when it is newer than this one, else null. */
+function useNewBuild(): PublishedBuild | null {
+  const [build, setBuild] = useState<PublishedBuild | null>(null);
+  useEffect(() => {
+    if (!FROM_WEBSITE) return;
+    let alive = true;
+    let last = 0;
+    const check = async () => {
+      last = Date.now();
+      const published = await fetchPublishedBuild(env.siteUrl, "customer");
+      if (alive) setBuild(isNewerBuild(published, INSTALLED) ? published : null);
+    };
+    void check();
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active" && Date.now() - last >= RECHECK_MS) void check();
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
+  return build;
+}
+
+const openUrl = (url: string | null) => {
+  if (url) void Linking.openURL(url).catch(() => undefined);
+};
+
+/**
+ * The update notices, one at a time and never during checkout or payment: "An update is ready"
+ * (a downloaded code update: Restart now), "A new version is available" (a newer APK on the
+ * download page: Update opens it), and Console's "A new version is ready". Each one closes with
+ * Not now and comes back at the next start.
+ */
+export function UpdateBanners({ status, consoleNotice }: { status: AppStatus | null; consoleNotice: boolean }) {
   const insets = useSafeAreaInsets();
-  const [closed, setClosed] = useState<string | null>(null);
-  if (closed === status.latest_version) return null;
+  const pathname = usePathname();
+  const restartReady = useRestartReady();
+  const newBuild = useNewBuild();
+  const [closed, setClosed] = useState<ReadonlySet<Exclude<UpdateBanner, null>>>(new Set());
+  const [restarting, setRestarting] = useState(false);
+  const banner = updateBanner({ restartReady, newBuild: !!newBuild, consoleNotice: consoleNotice && !!status, quiet: isQuietPath(pathname, CUSTOMER_QUIET_PATHS), closed });
+  if (!banner) return null;
+  const close = () => setClosed((c) => new Set([...c, banner]));
+  const restart = async () => {
+    setRestarting(true);
+    try {
+      await Updates.reloadAsync();
+    } catch {
+      setRestarting(false);
+    }
+  };
+  const content =
+    banner === "restart"
+      ? { title: "An update is ready", caption: "Restart the app to use it. It takes a moment.", action: "Restart now", onPress: () => void restart() }
+      : banner === "download" && newBuild
+        ? { title: "A new version is available", caption: "Download it and install it over this app. Your login and orders stay.", action: "Update", onPress: () => openUrl(buildDownloadUrl(env.siteUrl, newBuild)) }
+        : { title: "A new version is ready", caption: status?.message ?? null, action: status?.update_url ? "Update" : null, onPress: () => openUrl(status?.update_url ?? null) };
   return (
     <View style={[styles.notice, { top: insets.top + spacing.sm }]} accessibilityLiveRegion="polite">
-      <Typography variant="label" weight="semibold">A new version is ready</Typography>
-      {status.message ? <Typography variant="caption" tone="muted">{status.message}</Typography> : null}
+      <Typography variant="label" weight="semibold">{content.title}</Typography>
+      {content.caption ? <Typography variant="caption" tone="muted">{content.caption}</Typography> : null}
       <View style={styles.row}>
-        <Button title="Not now" variant="ghost" size="sm" onPress={() => setClosed(status.latest_version)} />
-        {status.update_url ? <Button title="Update" variant="primary" size="sm" onPress={() => openUpdate(status)} /> : null}
+        <Button title="Not now" variant="ghost" size="sm" onPress={close} disabled={restarting} />
+        {content.action ? <Button title={content.action} variant="primary" size="sm" onPress={content.onPress} loading={restarting} /> : null}
       </View>
     </View>
   );

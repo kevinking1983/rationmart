@@ -8,6 +8,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { ApkError, apkVersion, check16k, check16kText, fileSource } from "./apk.mjs";
 import { EXTENSION_DIST_DIR, EXTENSION_PROCESS, abandonExtension, extensionConsoleLog, extensionLabel, readRecord } from "./extension.mjs";
 import { shown, turnstileKeys } from "./profile.mjs";
 import { fail, freePort, green, has, hideSecrets, run, runStatus, say, startProcess, stopProcess } from "./procs.mjs";
@@ -461,9 +462,42 @@ Run an app in the Android emulator: cd ${mobile} (or ${rider}), then npx expo ru
 (${profile.readme}).`);
 };
 
+/** The file beside a published APK that says which build it is (the website reads it: lib/apps.ts). */
+export const buildInfoFile = (apk) => `${apk}.json`;
+
+/** True when the package is the delivery app's (com.zrainbowpride.ration.delivery, or a system's ".test" copy of it). */
+const isDeliveryPackage = (pkg) => /\.delivery(\.|$)/.test(pkg);
+
+/**
+ * What publish-app writes beside the APK: the package and version code the apps compare with their
+ * own (the "A new version is available" notice), and the APK's size, so a file copied over by hand
+ * without publish-app is never taken for the build described here.
+ */
+export const buildInfo = (apk, which, now = new Date()) => {
+  const src = fileSource(apk);
+  try {
+    const v = apkVersion(src);
+    if ((which === "delivery") !== isDeliveryPackage(v.package)) fail(`That APK is ${v.package}, which is the ${isDeliveryPackage(v.package) ? "delivery" : "customer"} app, not the ${which} app. Nothing was published.`);
+    return { info: { package: v.package, version_code: v.versionCode, version_name: v.versionName, size: src.size, published_at: now.toISOString() }, pageSize: check16k(src) };
+  } catch (e) {
+    if (e instanceof ApkError) fail(`${e.message} Nothing was published.`);
+    throw e;
+  }
+};
+
+/** The build info of the APK published now, or null. */
+export const readBuildInfo = (apk) => {
+  try {
+    return JSON.parse(fs.readFileSync(buildInfoFile(apk), "utf8"));
+  } catch {
+    return null;
+  }
+};
+
 /**
  * Puts a built Android app on the website's /download page: from the build's download link (EAS
- * prints it at the end of a build) or from a file already on this computer.
+ * prints it at the end of a build) or from a file already on this computer. Its version goes beside
+ * it (buildInfo), so the installed apps offer the new one, and it is checked for 16 KB pages.
  */
 export const publishApp = async (sys, which, source) => {
   const { profile } = sys;
@@ -492,6 +526,22 @@ export const publishApp = async (sys, which, source) => {
     fs.rmSync(temp, { force: true });
     fail("That is not an .apk file. Use the build's .apk download link, not the build page's address.");
   }
+  let read;
+  try {
+    read = buildInfo(temp, which);
+  } catch (e) {
+    fs.rmSync(temp, { force: true });
+    throw e;
+  }
+  const { info, pageSize } = read;
+  const before = readBuildInfo(target);
+  // The APK first, then what describes it: the website only trusts the description while the sizes match.
+  fs.rmSync(buildInfoFile(target), { force: true });
   fs.renameSync(temp, target);
-  console.log(`Published ${file} in ${shown(profile, profile.dirs.apps)} (${(fs.statSync(target).size / 1024 / 1024).toFixed(0)} MB). People download it at ${sys.urls().web}/download`);
+  fs.writeFileSync(buildInfoFile(target), `${JSON.stringify(info, null, 2)}\n`);
+  console.log(`Published ${file} in ${shown(profile, profile.dirs.apps)} (${(info.size / 1024 / 1024).toFixed(0)} MB): ${info.package}, version code ${info.version_code}${info.version_name ? ` (version ${info.version_name})` : ""}. People download it at ${sys.urls().web}/download`);
+  if (before?.version_code && before.version_code > info.version_code) console.log(`Note: the APK it replaced had a higher version code (${before.version_code}). Phones with that one are not offered this one, and Android will not install it over theirs.`);
+  else if (before?.version_code === info.version_code) console.log(`Note: the same version code as before (${info.version_code}): installed apps see no new version. Builds count up by themselves (eas.json autoIncrement).`);
+  else console.log("Installed apps with an older build now show \"A new version is available\" when they open.");
+  if (!pageSize.ok) console.log(`\n${check16kText(file, pageSize)}`);
 };
