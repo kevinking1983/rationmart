@@ -4,6 +4,7 @@ import type { AiFeature } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+import { AiBadge } from "@/components/ui";
 import { ai } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -13,11 +14,11 @@ import { isAdmin, useAuth } from "@/stores/auth";
  */
 export function AiSuggestion({ title = "AI suggestion", children, actions }: { title?: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section className="space-y-2 rounded-xl border border-dashed border-accent bg-accent-tint p-3 text-sm" aria-label={title}>
+    <section className="space-y-2 rounded-box border border-dashed border-line bg-cream p-3 text-sm" aria-label={title}>
       <p className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded bg-accent px-1.5 py-0.5 font-bold text-ink">AI</span>
+        <AiBadge />
         <span className="font-semibold text-ink">{title}</span>
-        <span className="text-gold-text">Check it before you use it. Nothing happens until you do.</span>
+        <span className="text-gold-ink">Check it before you use it. Nothing happens until you do.</span>
       </p>
       {children}
       {actions ? <div className="flex flex-wrap gap-2 pt-1">{actions}</div> : null}
