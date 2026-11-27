@@ -12,6 +12,8 @@ import { createControlsApi, describeControlsError } from "@ration/api";
 // reviewers build (0112): account deletions and reports on AI answers.
 import { createAccountApi, createAiReportsApi } from "@ration/api";
 import { createProductDetailsApi, describeDetailsError } from "@ration/api";
+// discover build (0118): home rows settings, product requests, the customer's rating of an order.
+import { createDiscoverApi } from "@ration/api";
 
 import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
@@ -78,6 +80,8 @@ export const describeControlError = (e: unknown): string => describeControlsErro
 export const productDetails = createProductDetailsApi(supabase);
 /** Errors from the product details screens. */
 export const describeDetailError = (e: unknown): string => describeDetailsError(errorMessage(e)) ?? describeError(e);
+// discover build (0118).
+export const discover = createDiscoverApi(supabase);
 
 export const qk = {
   dashboard: (storeId: string | null) => ["dashboard", storeId ?? "all"] as const,

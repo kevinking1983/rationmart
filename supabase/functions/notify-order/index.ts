@@ -11,7 +11,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { areaOpenMessage, newOrderMessage, orderMessage } from "./messages.ts";
+import { areaOpenMessage, newOrderMessage, orderMessage, orderUpdatesOn, productAddedMessage } from "./messages.ts";
 import { waitingMessages, type WaitingStage } from "./waiting.ts";
 import { riderAlert } from "./riderAlert.ts";
 import { sendSms, type SmsKind } from "../_shared/sms.ts";
@@ -75,6 +75,13 @@ interface AreaOpenPayload {
 }
 
 
+/** discover build (0118): requested products marked added in Console > Product requests ("It's in"). Sent once per request. */
+interface ProductAddedPayload {
+  type: "PRODUCT_ADDED";
+  table: "product_requests";
+  record: { user_id: string; product_id: string; name: string; store_id: string | null };
+}
+
 /** A finished refund (triggers refunds_sms and wallet_refund_sms, migration 0111): "refund done" by SMS. */
 interface SmsPayload {
   type: "SMS";
@@ -85,6 +92,16 @@ interface SmsPayload {
 }
 
 type Db = ReturnType<typeof adminClient>;
+
+/** discover build (0118): the customer's order-updates switch (on when unset or unreadable). */
+const wantsOrderUpdates = async (db: Db, userId: string): Promise<boolean> => {
+  try {
+    const { data } = await db.from("notification_prefs").select("order_updates").eq("user_id", userId).maybeSingle();
+    return orderUpdatesOn(data as { order_updates?: boolean | null } | null);
+  } catch {
+    return true;
+  }
+};
 
 /** One SMS to a customer (their login number). Logged without the number; never fails the push. */
 const smsTo = async (db: Db, userId: string, kind: SmsKind, values: string[] | null): Promise<string> => {
@@ -131,7 +148,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload;
     if (raw.type === "SMS") {
       const r = raw;
       return json({ ok: true, sms: await smsTo(adminClient(), r.user_id, r.kind, smsValues(r.kind, "", r.values)) });
@@ -161,6 +178,13 @@ Deno.serve(async (req) => {
     if (raw.type === "BACK_IN_STOCK") {
       const r = raw.record;
       const sent = await sendTo(adminClient(), r.user_id, "Back in stock", `${r.name} is back. Open RationMart to add it to your cart.`, { product_id: r.product_id, store_id: r.store_id, role: "customer" });
+      return json({ ok: true, sent });
+    }
+    // discover build (0118): a product the customer asked for is in.
+    if (raw.type === "PRODUCT_ADDED") {
+      const r = raw.record;
+      const m = productAddedMessage(r.name);
+      const sent = await sendTo(adminClient(), r.user_id, m.title, m.body, { product_id: r.product_id, ...(r.store_id ? { store_id: r.store_id } : {}), role: "customer" });
       return json({ ok: true, sent });
     }
     // A support agent replied to a customer's ticket (trigger support_messages_notify, migration 0017).
@@ -193,7 +217,8 @@ Deno.serve(async (req) => {
       // The customer: a bill built from their photo to accept, or an order placed at once (cash on
       // delivery or the RATION wallet, 0083) confirmed, as online orders are when their payment arrives.
       const m = newOrderMessage(record);
-      if (m) sent += await sendTo(db, record.user_id, m.title, m.body, { order_id: record.id, status: record.status });
+      // discover build (0118): order-status pushes only while order updates are on (SMS unchanged).
+      if (m && (await wantsOrderUpdates(db, record.user_id))) sent += await sendTo(db, record.user_id, m.title, m.body, { order_id: record.id, status: record.status });
       const smsKind = orderSmsKind("INSERT", record.status, null);
       const sms = smsKind ? await smsTo(db, record.user_id, smsKind, smsValues(smsKind, record.order_number)) : null;
       return json({ ok: true, sent, sms });
@@ -215,6 +240,8 @@ Deno.serve(async (req) => {
     const sms = smsKind ? await smsTo(db, record.user_id, smsKind, smsValues(smsKind, record.order_number)) : null;
     const message = orderMessage(record.status, record.order_number);
     if (!message) return json({ ok: true, skipped: true, sms });
+    // discover build (0118): the customer switched order updates off (Account > Notifications).
+    if (!(await wantsOrderUpdates(db, record.user_id))) return json({ ok: true, skipped: true, sms });
 
     const sent = await sendTo(db, record.user_id, message.title, message.body, { order_id: record.id, status: record.status });
     return json({ ok: true, sent, sms });

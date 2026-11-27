@@ -75,3 +75,6 @@ export * from "./account";
 export * from "./openingSoon";
 /** The Wallet switch (0114): Settings > Wallet, what customers see while it is Off, where refunds go. */
 export * from "./wallet";
+// discover build (0118): the data behind the home rows (bought together, combos, trending, deals,
+// fresh, brands, recently viewed, top up), product requests, savings, notification choices, the one-tap rating.
+export * from "./discover";

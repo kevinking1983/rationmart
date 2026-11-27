@@ -12,6 +12,8 @@ import { OrderDoorCard } from "@/components/door";
 import { OrderRetripCard } from "@/components/riders-app";
 import { OrderBillCard } from "@/components/order-bill";
 import { OrderNotesCard } from "@/components/order-notes";
+// discover build (0118): the customer's one-tap or star rating of the order and of the delivery.
+import { OrderFeedbackCard } from "@/components/home-rows";
 import { PackerAssistant } from "@/components/packer-assistant";
 import { SubstitutePanel, prefText } from "@/components/substitute";
 import { Badge, Button, Card, Spinner, fmtDate } from "@/components/ui";
@@ -184,6 +186,7 @@ export default function AdminOrderPage() {
           {o.customer_note ? <p className="mt-2 rounded bg-accent-tint p-2 text-xs">Note: {o.customer_note}</p> : null}
         </Card>
         {canAct || isSupport(profile) ? <OrderNotesCard orderId={id} /> : null}
+        {o.status === "delivered" && (canAct || isSupport(profile)) ? <OrderFeedbackCard orderId={id} /> : null}
         {canAct ? (
           <Card title="Actions">
             <div className="space-y-2">

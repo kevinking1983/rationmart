@@ -37,7 +37,15 @@ export interface CustomerMemory {
   pairings?: Pairing[];
   /** "Tell me when it is back": items the customer asked to be told about. */
   stock_alerts?: StockAlert[];
-  history: { searches: number; views: number; cart_changes: number; recent_searches: string[]; since: string | null };
+  history: {
+    searches: number;
+    views: number;
+    cart_changes: number;
+    recent_searches: string[];
+    since: string | null;
+    /** Products "Recently viewed" on Home remembers (the latest 50; discover build, 0118). */
+    recently_viewed?: number;
+  };
 }
 
 export interface Pairing {

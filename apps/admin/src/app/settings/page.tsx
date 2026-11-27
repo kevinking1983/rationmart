@@ -9,6 +9,8 @@ import { AppDownloadSettingsCard } from "@/components/app-download";
 import { BannedGoodsSettingsCard } from "@/components/banned-goods";
 import { CatalogSettingsCard } from "@/components/browse";
 import { CloudServerSettingsCard } from "@/components/cloud-server";
+// discover build (0118): the home rows (on or off, minimums, combo names).
+import { HomeRowsSettingsCard } from "@/components/home-rows";
 import { ConsoleControlsCards } from "@/components/console-controls";
 import { OpeningSoonCard, ReviewerLoginsCard } from "@/components/opening-soon";
 import { OptionRow, type OptionScope } from "@/components/option-row";
@@ -90,6 +92,8 @@ export default function SettingsPage() {
       <StoreOpsSettingsCard />
       <PricingSettingsCard />
       <CatalogSettingsCard />
+      {/* discover build (0118). */}
+      <HomeRowsSettingsCard />
       <ShelfLifeSettingsCard />
       <ConsoleControlsCards />
       <AppDownloadSettingsCard />

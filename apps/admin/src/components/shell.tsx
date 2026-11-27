@@ -41,6 +41,8 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/products/sizes", "Sizes"],
       ["/products/leeway", "Loose stock leeway"],
       ["/products/links", "Product links"],
+      // discover build (0118): what customers asked us to stock.
+      ["/products/requests", "Product requests"],
       ["/categories", "Categories"],
       ["/coupons", "Coupons"],
       ["/banners", "Banners"],

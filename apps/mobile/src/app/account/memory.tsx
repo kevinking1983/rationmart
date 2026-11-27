@@ -96,8 +96,10 @@ export default function MemoryScreen() {
             <>
               <Typography variant="label">{m.history.searches} searches, {m.history.views} product views and {m.history.cart_changes} cart changes, used only to improve what we stock and how the app works.</Typography>
               {m.history.recent_searches.length ? <Typography variant="caption" tone="muted">Recent searches: {m.history.recent_searches.join(", ")}</Typography> : null}
+              {/* discover build (0118): "Recently viewed" on Home. */}
+              {m.history.recently_viewed ? <Typography variant="caption" tone="muted">Recently viewed: {m.history.recently_viewed} {m.history.recently_viewed === 1 ? "product" : "products"}, shown on Home so you can find them again.</Typography> : null}
               <Button title="Clear my shopping history" variant="secondary" fullWidth loading={clear.isPending}
-                onPress={() => Alert.alert("Clear your shopping history?", "Your searches, views and cart changes are deleted. Orders are kept.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: () => clear.mutate() }])} />
+                onPress={() => Alert.alert("Clear your shopping history?", "Your searches, views (Recently viewed too) and cart changes are deleted. Orders are kept.", [{ text: "Cancel", style: "cancel" }, { text: "Clear", style: "destructive", onPress: () => clear.mutate() }])} />
             </>
           ) : null}
         </View>
