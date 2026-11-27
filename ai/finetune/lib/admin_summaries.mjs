@@ -244,7 +244,7 @@ export const writeSummary = (title, known, r) => {
   if (title === "Tickets to handle first") {
     const n = val("Open tickets");
     if (n === "0") return out("There are no open tickets.", used("Open tickets"));
-    const picks = [...(s[0] ?? "").matchAll(/(RTT\d+-\d+) \((.*?)\)(?=; RTT|\.$)/g)].map((x) => ({ t: x[1], why: x[2], p: val(x[1]) }));
+    const picks = [...(s[0] ?? "").matchAll(/(RTT\d+) \((.*?)\)(?=; RTT|\.$)/g)].map((x) => ({ t: x[1], why: x[2], p: val(x[1]) }));
     const [a, ...rest] = picks;
     return out(`Of ${n} open ${plural(n, "ticket", "tickets")}, handle ${a.t} first (${a.p}: ${a.why}).${rest.length ? ` Then ${list(rest.map((x) => `${x.t} (${x.p})`))}.` : ""}`, [...used("Open tickets"), ...picks.map((x) => fig(x.t))]);
   }

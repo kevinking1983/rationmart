@@ -10,6 +10,7 @@
  *   GET  /checkout?order_id=&redirect=   hosted "checkout" page with Pay / Fail buttons
  *   POST /checkout/complete              signs the result like Razorpay and fires the webhook
  *   POST /api/v5/otp                     MSG91 OTP endpoint: logs the OTP
+ *   GET  /api/sendhttp.php               MSG91 text SMS (send-sms and notify-order, 0111): logs the text
  *   POST /hooks/send-sms                 Supabase send-SMS hook target: logs the OTP
  *   GET  /otps                           last OTPs (for tests)
  *   GET  /payments  /orders  /health     inspection
@@ -169,6 +170,16 @@ const server = createServer(async (req, res) => {
     otps.push(entry);
     console.log(`OTP for ${entry.phone}: ${entry.otp}`);
     return send(res, 200, pathname === "/api/v5/otp" ? { type: "success", message: id("req") } : {});
+  }
+
+  // MSG91's text SMS (the DLT texts of Console > Settings > SMS messages, migration 0111).
+  if (pathname === "/api/sendhttp.php" && req.method === "GET") {
+    const q = new URL(req.url, "http://x").searchParams;
+    const entry = { phone: q.get("mobiles"), text: q.get("message"), template: q.get("DLT_TE_ID"), via: "msg91-text", at: new Date().toISOString() };
+    otps.push(entry);
+    console.log(`SMS to ${entry.phone} (template ${entry.template}): ${entry.text}`);
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    return res.end(id("req"));
   }
 
   send(res, 404, { error: "not found" });

@@ -13,12 +13,18 @@
  * ceiling an hour from Console > Settings > Login codes (0087; 300 to start). Every answer is
  * counted per hour for the Console's graph and alerts. A refusal goes back to Auth as a hook error,
  * which the app shows.
+ *
+ * What is sent (0111): exactly the "Login code" text of Console > Settings > SMS messages, in DLT's
+ * format, with the code in its {#var#}, under its DLT template ID and the sender ID set there
+ * (_shared/sms.ts). Until the owner has pasted the template ID and the sender ID, no code is sent and
+ * the app says codes cannot be sent right now.
  */
 import { Webhook } from "npm:standardwebhooks@1";
 
 import { json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { guardSms, hookError } from "./smsGuard.ts";
+import { sendSms } from "../_shared/sms.ts";
+import { guardSms, hookError, smsNotSent } from "./smsGuard.ts";
 
 interface SendSmsPayload {
   user: { phone: string };
@@ -28,9 +34,8 @@ interface SendSmsPayload {
 Deno.serve(async (req) => {
   const secret = Deno.env.get("SEND_SMS_HOOK_SECRET") ?? "";
   const authKey = Deno.env.get("MSG91_AUTH_KEY") ?? "";
-  const templateId = Deno.env.get("MSG91_OTP_TEMPLATE_ID") ?? "";
   const sendingOff = Deno.env.get("SMS_SENDING") === "off";
-  if (!secret || (!sendingOff && (!authKey || !templateId))) return json({ error: "SMS hook not configured" }, 500);
+  if (!secret || (!sendingOff && !authKey)) return json({ error: "SMS hook not configured" }, 500);
 
   const raw = await req.text();
   const headers = Object.fromEntries(req.headers);
@@ -47,9 +52,10 @@ Deno.serve(async (req) => {
     return json({});
   }
 
+  const db = adminClient();
   const verdict = await guardSms(payload.user.phone, {
     check: async (args) => {
-      const { data, error } = await adminClient().rpc("sms_send_check", args);
+      const { data, error } = await db.rpc("sms_send_check", args);
       if (error) throw new Error(error.message);
       return String(data);
     },
@@ -59,13 +65,11 @@ Deno.serve(async (req) => {
     return json(hookError(verdict));
   }
 
-  // MSG91 OTP API with a DLT-approved template that contains the ##OTP## variable.
-  const base = (Deno.env.get("MSG91_BASE_URL") ?? "https://control.msg91.com").replace(/\/$/, "");
-  const res = await fetch(`${base}/api/v5/otp`, {
-    method: "POST",
-    headers: { authkey: authKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ template_id: templateId, mobile: payload.user.phone.replace(/^\+/, ""), otp: payload.sms.otp, otp_expiry: 10 }),
-  });
-  if (!res.ok) return json({ error: "SMS_SEND_FAILED", detail: await res.text() }, 500);
+  // The "Login code" text exactly as approved by DLT, with the code filled in.
+  const sent = await sendSms(db, "login_otp", payload.user.phone, [payload.sms.otp]);
+  if (sent !== "sent") {
+    console.log(`send-sms: no code sent (${sent}) to a number ending ${payload.user.phone.slice(-4)}`);
+    return json(smsNotSent(), 500);
+  }
   return json({});
 });

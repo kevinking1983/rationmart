@@ -30,13 +30,13 @@ begin
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   perform public.staff_record_stock(v_store, v_milk, 'intake', 6, null, 'BILL-IN-1', 2500);
   select * into v_first from public.stock_movements where store_id = v_store and product_id = v_milk and kind = 'intake' order by created_at desc limit 1;
-  if v_first.influx_id !~ ('^IN-RC01-' || v_period || '-[0-9]{4}$') then raise exception 'intake Influx ID wrong: %', v_first.influx_id; end if;
+  if v_first.influx_id !~ ('^INRC01' || v_period || '[0-9]{4}$') then raise exception 'intake Influx ID wrong: %', v_first.influx_id; end if;
   if not exists (select 1 from public.stock_batches where source_movement_id = v_first.id and quantity_received = 6 and quantity_left = 6 and batch_code is null and expiry_date is null) then
     raise exception 'a delivery without a batch code should still get its own batch';
   end if;
   perform public.staff_record_stock(v_store, v_milk, 'intake', 4, null, 'BILL-IN-2', 2500, false, 'LOT-IN-2', current_date + 30);
   select * into v_second from public.stock_movements where store_id = v_store and product_id = v_milk and kind = 'intake' order by created_at desc limit 1;
-  if split_part(v_second.influx_id, '-', 4)::int <> split_part(v_first.influx_id, '-', 4)::int + 1 then
+  if right(v_second.influx_id, 4)::int <> right(v_first.influx_id, 4)::int + 1 then
     raise exception 'Influx IDs should count up per store and month: % then %', v_first.influx_id, v_second.influx_id;
   end if;
   if (select batch_code from public.stock_batches where source_movement_id = v_second.id) <> 'LOT-IN-2' then raise exception 'the delivery''s batch should carry its code'; end if;
@@ -47,7 +47,7 @@ begin
     raise exception 'an outtake must not get an Influx ID';
   end if;
   begin
-    insert into public.stock_movements (store_id, product_id, kind, quantity, quantity_after, influx_id) values (v_store, v_milk, 'damage', -1, 0, 'IN-FAKE-0000-0001');
+    insert into public.stock_movements (store_id, product_id, kind, quantity, quantity_after, influx_id) values (v_store, v_milk, 'damage', -1, 0, 'INFAKE00000001');
     if (select influx_id from public.stock_movements where store_id = v_store and product_id = v_milk order by created_at desc limit 1) is not null then
       raise exception 'a damage line kept an Influx ID';
     end if;
@@ -63,7 +63,7 @@ begin
    order by p.id limit 1;
   delete from public.inventory where store_id = v_dsx and product_id = v_other;
   perform public.staff_set_stock(v_dsx, v_other, 7);
-  if (select kind || '/' || coalesce(influx_id, '') from public.stock_movements where store_id = v_dsx and product_id = v_other) !~ ('^opening/IN-DSX1-' || v_period || '-[0-9]{4}$')
+  if (select kind || '/' || coalesce(influx_id, '') from public.stock_movements where store_id = v_dsx and product_id = v_other) !~ ('^opening/INDSX1' || v_period || '[0-9]{4}$')
      or not exists (select 1 from public.stock_batches b join public.stock_movements m on m.id = b.source_movement_id
                      where m.store_id = v_dsx and m.product_id = v_other and b.quantity_left = 7) then
     raise exception 'opening line without an Influx ID or batch';
@@ -75,7 +75,7 @@ begin
   perform public.admin_set_purchase_order_status(v_po, 'sent');
   v_res := public.admin_receive_purchase_order(v_po, jsonb_build_array(jsonb_build_object('line_id', (select id from public.purchase_order_lines where purchase_order_id = v_po), 'received', 5)), 'SUP-77');
   v_rec := public.admin_purchase_receipts(v_po);
-  if v_res->'influx'->0->>'influx_id' !~ '^IN-RC01-' or v_rec->0->'lines'->0->>'influx_id' is distinct from v_res->'influx'->0->>'influx_id'
+  if v_res->'influx'->0->>'influx_id' !~ '^INRC01' or v_rec->0->'lines'->0->>'influx_id' is distinct from v_res->'influx'->0->>'influx_id'
      or (v_rec->0->>'bill_reference') <> 'SUP-77' then
     raise exception 'receipt should name the delivery''s Influx ID: % / %', v_res, v_rec;
   end if;
@@ -107,17 +107,17 @@ begin
   alter table public.stock_movements enable trigger stock_movements_influx;
   v_n := core.backfill_influx_ids();
   if v_n <> 3 then raise exception 'backfill should number 3 lines, numbered %', v_n; end if;
-  if (select influx_id from public.stock_movements where id = v_a) <> 'IN-BF01-2609-0001'
-     or (select influx_id from public.stock_movements where id = v_b) <> 'IN-BF01-2609-0002'
-     or (select influx_id from public.stock_movements where id = v_c) <> 'IN-BF01-2610-0001' then
+  if (select influx_id from public.stock_movements where id = v_a) <> 'INBF0126090001'
+     or (select influx_id from public.stock_movements where id = v_b) <> 'INBF0126090002'
+     or (select influx_id from public.stock_movements where id = v_c) <> 'INBF0126100001' then
     raise exception 'backfill not in date order: %', (select jsonb_object_agg(kind || created_at, influx_id) from public.stock_movements where store_id = v_store);
   end if;
   alter table public.stock_movements add constraint stock_movements_influx_check check ((influx_id is not null) = (kind in ('intake', 'opening')));
   -- The counter carries on after the backfill
-  if core.next_influx_id(v_store, '2026-09-20 12:00+05:30') <> 'IN-BF01-2609-0003' then raise exception 'counter did not carry on'; end if;
+  if core.next_influx_id(v_store, '2026-09-20 12:00+05:30') <> 'INBF0126090003' then raise exception 'counter did not carry on'; end if;
   -- An ID already taken is skipped
   update core.influx_series set next_value = 1 where store_id = v_store and period = '2610';
-  if core.next_influx_id(v_store, '2026-10-20 12:00+05:30') <> 'IN-BF01-2610-0002' then raise exception 'a taken ID should be skipped'; end if;
+  if core.next_influx_id(v_store, '2026-10-20 12:00+05:30') <> 'INBF0126100002' then raise exception 'a taken ID should be skipped'; end if;
   delete from public.stores where id = v_store;  -- its lines were written by hand, without stock
   raise notice 'Influx backfill OK';
 end $$;
@@ -610,7 +610,7 @@ begin
     raise exception 'inward register kinds wrong: %', v_kinds;
   end if;
   if not exists (select 1 from public.stock_inward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk) r
-                  where r.kind = 'intake' and r.supplier = 'Influx Dairy' and r.bill = 'SUP-77' and r.po_number like 'PO%' and r.unit_cost = 2400 and r.influx_id like 'IN-RC01-%')
+                  where r.kind = 'intake' and r.supplier = 'Influx Dairy' and r.bill = 'SUP-77' and r.po_number like 'PO%' and r.unit_cost = 2400 and r.influx_id like 'INRC01%')
      or not exists (select 1 from public.stock_inward_register((now() at time zone 'Asia/Kolkata')::date, (now() at time zone 'Asia/Kolkata')::date, v_store, v_milk) r where r.kind = 'missing_return' and r.order_number = v_number and r.ticket_number = 'TEST-MI-01') then
     raise exception 'inward register details wrong';
   end if;
@@ -857,7 +857,7 @@ begin
   v_res := core.stock_line_insert_at(v_hlt, v_p, 'intake', 5, '2026-09-15 10:00+05:30', 'OLD-BILL', null, v_admin, 1500, null, 'LOT-OLD', current_date + 90);
   v_in := (v_res->>'movement_id')::uuid;
   select id into v_batch from public.stock_batches where source_movement_id = v_in;
-  if v_res->>'influx_id' !~ '^IN-HLT01-2609-[0-9]{4}$'
+  if v_res->>'influx_id' !~ '^INHLT012609[0-9]{4}$'
      or (select batch_code || '/' || quantity_received || '/' || quantity_left || '/' || received_at from public.stock_batches where id = v_batch)
         <> 'LOT-OLD/5/5/' || '2026-09-15 10:00+05:30'::timestamptz
      or (select quantity from public.inventory where store_id = v_hlt and product_id = v_p) <> 5 then
@@ -871,7 +871,7 @@ begin
        <> 'intake:5:5,intake:1:6,outtake:-2:4,damage:-1:3'
      or (select quantity from public.inventory where store_id = v_hlt and product_id = v_p) <> 3
      or (select quantity_left from public.stock_batches where id = v_batch) <> 2
-     or (select influx_id from public.stock_movements where store_id = v_hlt and product_id = v_p and reference = 'OLD-BILL-2') !~ '^IN-HLT01-2609-' then
+     or (select influx_id from public.stock_movements where store_id = v_hlt and product_id = v_p and reference = 'OLD-BILL-2') !~ '^INHLT012609' then
     raise exception 'past lines did not carry through: %', (select string_agg(kind || ':' || quantity || ':' || quantity_after, ',' order by created_at) from public.stock_movements where store_id = v_hlt and product_id = v_p);
   end if;
   -- Refused: a balance below 0 then or later, a time in the future, a line of 0, batches that do not add up

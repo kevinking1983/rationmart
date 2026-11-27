@@ -30,8 +30,8 @@ type Turn = { at: number; asked: string; photo: boolean; result?: AiResult<Admin
 const EXAMPLES: Record<string, string[]> = {
   admin: ["Show today's failed deliveries at RC01", "Sales this week by location", "What should we reorder at RC01?", "Daily brief",
           "Why did margin fall this week?", "Which tickets first?", "Price cuts for batches expiring in 3 days", "kal kitne orders aaye"],
-  store_staff: ["Orders today", "Riders this week", "Rider for RT100231", "Open photo orders"],
-  support: ["Which tickets first?", "Ticket themes this week", "Draft a reply for RTT26-0000012", "Open the inbox"],
+  store_staff: ["Orders today", "Riders this week", "Rider for RT26482910365571", "Open photo orders"],
+  support: ["Which tickets first?", "Ticket themes this week", "Draft a reply for RTT260000012", "Open the inbox"],
 };
 const DOCUMENTS: Record<AdminDocument, string> = { supplier_bill: "Supplier bill", delivery_slip: "Delivery slip", price_list: "Supplier price list" };
 const rs = (paise: number | null | undefined) => (paise === null || paise === undefined ? "—" : `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`);

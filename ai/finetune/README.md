@@ -408,7 +408,7 @@ the notebook's JSON-shape enforcer accepts every right answer, Hindi, Telugu and
 - Each feature's request is built as production builds it, and `lib/production.mjs` stops with an error
   if one of those lines changed in `shopping.ts`, `index.ts`, `ask_data.ts`, `providers.ts`, `admin.ts` or `eval.ts`:
   - the assistant: wake phrase removed with shopping.ts's own expression, personal details removed and
-    order numbers written as RATION writes them (`util.ts` redact: "rt 26 0100231" is RT26-0100231, so the
+    order numbers written as RATION writes them (`util.ts` redact: "rt 26 4829 1036 5571" is RT26482910365571, so the
     right answer's order number is the one the model sees), `<said>…</said>`, `ASSIST_SYSTEM(wholesale)`
     (the same prompt in every app language: English only); the old `ORDER_SCHEMA` format is gone everywhere;
   - AI search: `<request>…</request>`; lists: the unmatched lines inside `<list>…</list>`;
@@ -421,7 +421,7 @@ the notebook's JSON-shape enforcer accepts every right answer, Hindi, Telugu and
     characters, then `<question>…</question>` (a rider's name in it labelled the same way);
   - the admin assistant's reading: what was said, redacted as `admin.ts` does (an admin's location codes
     said with a space or in small letters written as codes, "rc 01" is RC01; order, ticket and purchase
-    order numbers written as RATION writes them, "rtt 26 12" is RTT26-0000012), in `<request>…</request>`,
+    order numbers written as RATION writes them, "rtt 26 12" is RTT260000012), in `<request>…</request>`,
     with `ADMIN_SYSTEM(today)` and each example's own day in India (dates said in words become YYYY-MM-DD
     from that day; eval.ts's cases carry one fixed day, as none of them says a date);
   - the admin assistant's summaries, themes and drafts are not framed by the kit at all: `lib/production.mjs`

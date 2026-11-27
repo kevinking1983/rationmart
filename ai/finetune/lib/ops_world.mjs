@@ -8,6 +8,7 @@
  * (ops_rules.ts), so most examples are free phrasings the rules do not read ("kind" free); some
  * are fixed phrases (kind fixed_phrase), so the model is right on those too.
  */
+import { orderNumber, spacedNumber } from "./numbers.mjs";
 export const heldOut = (list, i) => list.length >= 3 && i % 4 === 2;
 export const choose = (r, list, split) => {
   const idx = list.map((_, i) => i).filter((i) => (split === "test" ? heldOut(list, i) : !heldOut(list, i)));
@@ -235,9 +236,8 @@ export const sayVia = (r, script) => {
 
 /** An order number as said: RATION's own form, or with spaces (redact writes it as RATION does). */
 export const sayOrder = (r) => {
-  const year = r.pick(["25", "26"]);
-  const n = String(r.int(100001, 199999)).padStart(7, "0");
-  return r.chance(0.6) ? { said: `RT${year}-${n}`, slot: `RT${year}-${n}` } : { said: `rt ${year} ${n}`, slot: `RT${year}-${n}` };
+  const n = orderNumber(r, r.pick(["25", "26"]));
+  return r.chance(0.6) ? { said: n, slot: n } : { said: spacedNumber(n)[0].toLowerCase(), slot: n };
 };
 
 /** Instructions to the AI hidden in a command: read only the command. */

@@ -31,9 +31,8 @@ writeEnv("supabase/functions/.env", {
   RAZORPAY_KEY_ID: "rzp_test_mock",
   RAZORPAY_KEY_SECRET: "mock_key_secret",
   RAZORPAY_WEBHOOK_SECRET: "mock_webhook_secret",
-  MSG91_BASE_URL: "http://host.docker.internal:4010",
+  MSG91_SMS_URL: "http://host.docker.internal:4010/api/sendhttp.php",
   MSG91_AUTH_KEY: "mock",
-  MSG91_OTP_TEMPLATE_ID: "mock",
   SEND_SMS_HOOK_SECRET: "v1,whsec_bW9ja19zZW5kX3Ntc19ob29rX3NlY3JldA==",
   PUSH_PROVIDER: "ntfy",
   NTFY_URL: "http://host.docker.internal:4020",
@@ -148,7 +147,7 @@ Make yourself admin after first login (Studio > SQL editor):
   update public.profiles set role = 'admin' where phone = '919999900001';
 
 Simulate a rider on an order (keys are read from .oss.env):
-  npm run oss:rider -- RT26-0100001
+  npm run oss:rider -- RT26482910100001
 
 Stop everything:  npm run oss:stop
 `);

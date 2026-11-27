@@ -70,6 +70,9 @@ export const SETTING_LABEL: Record<string, string> = {
   ai_features: "AI features",
   app_download: "App download on the website",
   account_deletion: "Account deletions",
+  // SMS messages ready for DLT (numbers build, 0111).
+  sms_messages: "SMS messages",
+  sms_sender: "SMS sender ID",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");

@@ -156,8 +156,8 @@ is stopped again before anything is reachable: ask the developer.
 Production starts **empty** (no catalogue, stores or accounts): it is filled by the first push
 (push #0), which comes with a later update.
 
-**Logging in.** Real SMS needs `MSG91_AUTH_KEY` and `MSG91_OTP_TEMPLATE_ID` in `production.env` (see
-`docs/TODO.md`, MSG91). Until then, give fixed login codes to named people only, for example
+**Logging in.** Real SMS needs `MSG91_AUTH_KEY` in `production.env`, and in Console > Settings > SMS
+messages the sender ID and each message's DLT template ID (see `docs/TODO.md`, MSG91 and DLT). Until then, give fixed login codes to named people only, for example
 yourself: `FIXED_LOGIN_CODES=919876543210:483920` (number:code pairs, comma-separated) in
 `production.env`, then start again. Each code works only for its own number; choose codes nobody can
 guess and remove them once SMS works.

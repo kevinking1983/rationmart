@@ -80,7 +80,7 @@ against any placed order:
 
 ```bash
 npm run oss:rider               # delivers your latest active order (keys come from .oss.env)
-npm run oss:rider -- RT26-0100001   # or a specific order number
+npm run oss:rider -- RT26482910100001   # or a specific order number
 ```
 
 It assigns a test rider, advances the order to out for delivery, streams positions from the

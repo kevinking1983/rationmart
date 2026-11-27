@@ -120,8 +120,8 @@ export const placeCashOrder = async (page: Page, productName: string): Promise<{
   await page.waitForURL(/\/account\/orders\/[0-9a-f-]{36}/, { timeout: 60_000 });
   await expect(page.getByText("Order placed.")).toBeVisible();
   const id = new URL(page.url()).pathname.split("/").pop()!;
-  const heading = await page.getByRole("heading", { name: /Order #RT\d{2}-\d{12}/ }).textContent();
-  const number = heading?.match(/RT\d{2}-\d{12}/)?.[0];
+  const heading = await page.getByRole("heading", { name: /Order #RT\d{14}/ }).textContent();
+  const number = heading?.match(/RT\d{14}/)?.[0];
   expect(number, "order number on the order page").toBeTruthy();
   return { id, number: number! };
 };

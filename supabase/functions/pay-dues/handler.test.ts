@@ -8,7 +8,7 @@ const USER = "0f0e0d0c-2222-4000-8000-000000000002";
 
 /** Fake database and Cashfree: what was opened, attached and confirmed. */
 const fake = (info: Partial<DuesInfo> = {}, cf: { status?: CashfreeOrder["order_status"]; amount?: number; payments?: CashfreePayment[] } = {}) => {
-  const state: DuesInfo = { dues_id: DUES, order_number: "RT100123", owed: 5650, status: "open", attempts: [], ...info };
+  const state: DuesInfo = { dues_id: DUES, order_number: "RT26517300100123", owed: 5650, status: "open", attempts: [], ...info };
   const log = { created: [] as string[], attached: [] as { id: string; amount: number }[], confirmed: [] as { id: string; amount: number }[], terminated: [] as string[] };
   const deps: DuesDeps = {
     info: (d, u) => (d === DUES && u === USER ? Promise.resolve(structuredClone(state)) : Promise.reject(new Error("NOT_FOUND"))),
@@ -44,7 +44,7 @@ const fake = (info: Partial<DuesInfo> = {}, cf: { status?: CashfreeOrder["order_
 Deno.test("dues order ids never look like an order's and fit Cashfree", () => {
   const id = duesCfOrderId(DUES, 1_700_000_000_000);
   assertEquals(isDuesCfOrder(id), true);
-  assertEquals(isDuesCfOrder("RT100123_abc"), false);
+  assertEquals(isDuesCfOrder("RT26517300100123_abc"), false);
   assertEquals(id.length <= 45, true);
   assertEquals(/^[A-Za-z0-9_-]+$/.test(id), true);
 });

@@ -14,11 +14,12 @@
  * "admin"); eval.ts's 125 admin cases are in the test set and never trained on.
  *
  * Production's redaction (util.ts redact) keeps RATION's own numbers and writes them as RATION does,
- * however they were said ("rtt 26 12" is RTT26-0000012, "po 2611 12" is PO2611-00012, "rt 26 0100231"
- * is RT26-0100231), and writes the admin's location codes said with a space or in small letters as
- * codes ("rc 01" is RC01). So the model sees the number as the slot holds it, and the right answer
- * copies it. Order numbers are mostly per financial year (RT26-0100231), some from before (RT100231).
+ * however they were said ("rtt 26 12" is RTT260000012, "po 2611 12" is PO261100012, "rt 26 4829
+ * 1036 5571" is RT26482910365571: letters and digits only, migration 0111), and writes the admin's
+ * location codes said with a space or in small letters as codes ("rc 01" is RC01). So the model sees
+ * the number as the slot holds it, and the right answer copies it.
  */
+import { orderNumber as makeOrderNumber, poNumber as makePoNumber, sayNumber, ticketNumber as makeTicketNumber } from "../lib/numbers.mjs";
 import { ADMIN_EVAL_TODAY, adminIntents, EVAL_CASES, frame, prompts, redact } from "../lib/production.mjs";
 import { addDays, LOCATION_CODES, LOCATIONS, SUPPLIERS } from "../lib/admin_world.mjs";
 import { byEn } from "../lib/words.mjs";
@@ -97,15 +98,10 @@ const saySupplier = (r) => {
 };
 /** The financial year (April to March) of a day, as two digits (core.financial_year). */
 const fy = (today) => String(Number(today.slice(2, 4)) - (Number(today.slice(5, 7)) < 4 ? 1 : 0)).padStart(2, "0");
-/** Order numbers per financial year (core.next_document_number, from 0100001), some from before 2026 (RT100231). */
-const orderNumber = (r, today) => (r.chance(0.25) ? `RT1${String(r.int(0, 99999)).padStart(5, "0")}` : `RT${fy(today)}-01${String(r.int(0, 99999)).padStart(5, "0")}`);
-const ticketNumber = (r, today) => `RTT${fy(today)}-${String(r.int(1, 99999)).padStart(7, "0")}`;
-const poNumber = (r, today) => `PO${today.slice(2, 4)}${today.slice(5, 7)}-${String(r.int(1, 999)).padStart(5, "0")}`;
-/** A number as typed or said: as written, in small letters, or with spaces (and the serial's leading zeros dropped). */
-const sayNumber = (r, n) => {
-  const spaced = n.replace(/^([A-Z]+)(\d)/, "$1 $2").replace(/-/g, " ");
-  return r.weighted([[n, 6], [n.toLowerCase(), 2], [spaced, 1], [spaced.toLowerCase().replace(/ 0+(\d+)$/, " $1"), 1]]);
-};
+/** RATION's numbers, letters and digits only (migration 0111): orders, tickets and purchase orders. */
+const orderNumber = (r, today) => makeOrderNumber(r, fy(today));
+const ticketNumber = (r, today) => makeTicketNumber(r, fy(today));
+const poNumber = (r, today) => makePoNumber(r, `${today.slice(2, 4)}${today.slice(5, 7)}`);
 
 // ---------------------------------------------------------------------------------------------
 // Phrasings per intent and topic. Placeholders: {p} period, {at} location with its particle,

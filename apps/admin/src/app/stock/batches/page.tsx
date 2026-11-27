@@ -98,7 +98,10 @@ export default function BatchesPage() {
   const batches = useQuery({ queryKey: ["batches", storeId, view, days], queryFn: () => admin.batches.list(storeId, { view, days }), enabled: !!storeId });
   const rows = (batches.data ?? []).filter((b) => {
     const q = search.trim().toLowerCase();
-    return !q || `${b.products?.name ?? ""} ${b.products?.item_code ?? ""} ${b.batch_code ?? ""} ${b.source?.influx_id ?? ""}`.toLowerCase().includes(q);
+    // A stock arrival typed with spaces or hyphens ("IN-RC01-2611-0012") is found too: its ID is letters and digits only.
+    const plain = q.replace(/[\s-]/g, "");
+    return !q || `${b.products?.name ?? ""} ${b.products?.item_code ?? ""} ${b.batch_code ?? ""} ${b.source?.influx_id ?? ""}`.toLowerCase().includes(q)
+      || (!!plain && (b.source?.influx_id ?? "").toLowerCase().includes(plain));
   });
   if (!adminUser) return <p className="text-muted">Only admins manage batches and recalls.</p>;
   if (stores.isLoading) return <Spinner />;
@@ -122,7 +125,7 @@ export default function BatchesPage() {
               <option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days</option>
             </Select>
           ) : <div />}
-          <Field label="Search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Item, item ID, batch or IN-…" />
+          <Field label="Search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Item, item ID, batch or INRC01…" />
         </div>
       </Card>
       {open ? <Trace key={open.id} batch={open} onClose={() => setOpen(null)} /> : null}

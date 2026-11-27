@@ -38,3 +38,6 @@ export const hookError = (verdict: Exclude<SmsVerdict, "ok">) => {
   }[verdict];
   return { error: { http_code: verdict === "NOT_INDIAN_MOBILE" ? 400 : 429, message } };
 };
+
+/** No code could be sent (the SMS messages are not set up yet, or MSG91 failed): what the person sees. */
+export const smsNotSent = () => ({ error: { http_code: 500, message: "We could not send a login code right now. Please try again in a few minutes." } });

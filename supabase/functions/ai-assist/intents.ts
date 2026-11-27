@@ -55,7 +55,7 @@ export const cleanSlots = (raw: unknown): Slots => {
   const s = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const amount = typeof s.amount_rupees === "number" && s.amount_rupees > 0 && s.amount_rupees <= 1_000_000 ? Math.round(s.amount_rupees) : null;
   const code = text(s.coupon_code, 30)?.toUpperCase().replace(/[^A-Z0-9]/g, "") || null;
-  const orderNumber = text(s.order_number, 30)?.toUpperCase().replace(/[^A-Z0-9-]/g, "") || null;
+  const orderNumber = text(s.order_number, 30)?.toUpperCase().replace(/[^A-Z0-9]/g, "") || null;
   return {
     cart_action: oneOf(s.cart_action, ["set", "remove"] as const),
     order_ref: oneOf(s.order_ref, ["last", "number", "monthly_list"] as const) ?? (orderNumber ? "number" : null),
@@ -114,8 +114,8 @@ const RULES: [AssistIntent, RegExp, Partial<Slots>?][] = [
   ["small_talk", /^(hi|hello|hey|thanks|thank you|namaste|dhanyavaad|dhanyavad)\b/],
 ];
 
-/** An order number in what was said, as redact writes it (RT26-0100231, or RT100231 from before 2026). */
-export const ORDER_NUMBER = /\b(RT\d{2}-\d{12}|RT\d{2}-\d{7}|RT\d{6,7})\b/i;
+/** An order number in what was said, as redact writes it (RT26482910365571: letters and digits only). */
+export const ORDER_NUMBER = /\b(RT\d{14})\b/i;
 
 /**
  * The intent by fixed phrases, or add_items with the items read by the fixed rules (parseSpoken).

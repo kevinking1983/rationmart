@@ -4,12 +4,18 @@
  * Sends the customer a push for the new status (messages.ts) and alerts a newly assigned rider.
  * New orders come through the insert trigger (orders_notify_insert, 0083: every order placed at once).
  * Enable once per project: select public.set_notify_config('<functions url>', '<service role key>');
+ *
+ * SMS (0111): order placed, out for delivery and delivered also go by SMS, and a finished refund
+ * (type "SMS", from the database) sends "refund done": exactly the texts of Console > Settings > SMS
+ * messages, each only once it has its DLT template ID (_shared/sms.ts).
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
 import { areaOpenMessage, newOrderMessage, orderMessage } from "./messages.ts";
 import { waitingMessages, type WaitingStage } from "./waiting.ts";
 import { riderAlert } from "./riderAlert.ts";
+import { sendSms, type SmsKind } from "../_shared/sms.ts";
+import { orderSmsKind, smsValues } from "./sms.ts";
 
 interface OrderRow {
   id: string;
@@ -69,7 +75,30 @@ interface AreaOpenPayload {
 }
 
 
+/** A finished refund (triggers refunds_sms and wallet_refund_sms, migration 0111): "refund done" by SMS. */
+interface SmsPayload {
+  type: "SMS";
+  kind: SmsKind;
+  user_id: string;
+  order_id: string;
+  values: string[];
+}
+
 type Db = ReturnType<typeof adminClient>;
+
+/** One SMS to a customer (their login number). Logged without the number; never fails the push. */
+const smsTo = async (db: Db, userId: string, kind: SmsKind, values: string[] | null): Promise<string> => {
+  if (!values) return "bad values";
+  try {
+    const { data } = await db.from("profiles").select("phone").eq("id", userId).maybeSingle();
+    const result = await sendSms(db, kind, (data as { phone: string | null } | null)?.phone, values);
+    if (result !== "sent") console.log(`notify-order: ${kind} SMS not sent (${result})`);
+    return result;
+  } catch (e) {
+    console.log(`notify-order: ${kind} SMS not sent (${e instanceof Error ? e.message : String(e)})`);
+    return "failed";
+  }
+};
 
 /** Delivers one notification to every device of a user (Expo push, or ntfy on the test stack). Returns devices reached. */
 const sendTo = async (db: Db, userId: string, title: string, body: string, data: Record<string, string>, channelId = "orders"): Promise<number> => {
@@ -102,7 +131,11 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload;
+    if (raw.type === "SMS") {
+      const r = raw;
+      return json({ ok: true, sms: await smsTo(adminClient(), r.user_id, r.kind, smsValues(r.kind, "", r.values)) });
+    }
     if (raw.type === "WAITING") {
       const r = raw.record;
       const db = adminClient();
@@ -161,7 +194,9 @@ Deno.serve(async (req) => {
       // delivery or the RATION wallet, 0083) confirmed, as online orders are when their payment arrives.
       const m = newOrderMessage(record);
       if (m) sent += await sendTo(db, record.user_id, m.title, m.body, { order_id: record.id, status: record.status });
-      return json({ ok: true, sent });
+      const smsKind = orderSmsKind("INSERT", record.status, null);
+      const sms = smsKind ? await smsTo(db, record.user_id, smsKind, smsValues(smsKind, record.order_number)) : null;
+      return json({ ok: true, sent, sms });
     }
     if (payload.type !== "UPDATE" || !old_record) return json({ ok: true, skipped: true });
 
@@ -176,11 +211,13 @@ Deno.serve(async (req) => {
     if (record.status === "placed" && old_record.status === "pending_payment" && record.business_snapshot) {
       await alertShop("New B2B order", `Order #${record.order_number} is paid. Please pack it.`);
     }
+    const smsKind = orderSmsKind("UPDATE", record.status, old_record.status);
+    const sms = smsKind ? await smsTo(db, record.user_id, smsKind, smsValues(smsKind, record.order_number)) : null;
     const message = orderMessage(record.status, record.order_number);
-    if (!message) return json({ ok: true, skipped: true });
+    if (!message) return json({ ok: true, skipped: true, sms });
 
     const sent = await sendTo(db, record.user_id, message.title, message.body, { order_id: record.id, status: record.status });
-    return json({ ok: true, sent });
+    return json({ ok: true, sent, sms });
   } catch (e) {
     return errorResponse(e);
   }

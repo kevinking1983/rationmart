@@ -9,6 +9,7 @@
  * request and facts of a draft. No real data and no personal details: every name, number and text
  * here is made up (riders and suppliers included).
  */
+import { orderNumber, poNumber, ticketNumber } from "./numbers.mjs";
 import { admin, adminIntents, CATALOGUE, catalogueMatches, fail, frame, jsonbOrder, prompts, words } from "./production.mjs";
 import { controlData, demandData, marginData, stockData } from "./reports.mjs";
 
@@ -335,7 +336,7 @@ export const readFunctions = (r, today, opts = {}) => {
         product: { product_id: p.product_id, name: p.name, item_code: p.item_code, unit_label: p.unit_label }, candidates: [{ product_id: p.product_id, name: p.name, item_code: p.item_code, unit_label: p.unit_label }],
         from: p_from, to: p_to, store: { id: s.id, code: s.code, name: s.name },
         net: { opening, inward, outward, closing, held, matches: held === closing }, held_now: held, lines_total: total,
-        first_break: hasBreak ? { at, kind, quantity: kind === "sale" || kind === "damage" ? -r.int(1, 6) : r.int(1, 24), recorded_after: Math.max(0, addsUp + diff), lines_add_up_to: addsUp, reference: kind === "sale" ? `RT1${String(r.int(0, 99999)).padStart(5, "0")}` : kind === "intake" ? `PO${today.slice(2, 4)}${today.slice(5, 7)}-${String(r.int(1, 400)).padStart(5, "0")}` : null } : null,
+        first_break: hasBreak ? { at, kind, quantity: kind === "sale" || kind === "damage" ? -r.int(1, 6) : r.int(1, 24), recorded_after: Math.max(0, addsUp + diff), lines_add_up_to: addsUp, reference: kind === "sale" ? orderNumber(r) : kind === "intake" ? poNumber(r, `${today.slice(2, 4)}${today.slice(5, 7)}`, 400) : null } : null,
         by_kind: r.sample(kinds, r.int(2, 4)).sort().map((k) => ({ kind: k, lines: r.int(1, 40), quantity: k === "sale" || k === "damage" ? -r.int(1, 150) : r.int(1, 150) })),
         lines: [],
       });
@@ -447,7 +448,7 @@ export const readFunctions = (r, today, opts = {}) => {
         const cat = r.pick(Object.values(TICKET_THEMES)).category;
         const responded = r.chance(0.4);
         return {
-          ticket_id: uuid(r), ticket_number: `RTT${today.slice(2, 4)}-${String(r.int(1, 999)).padStart(7, "0")}`, category: cat, status: r.weighted([["open", 5], ["waiting_customer", 1], ["waiting_approval", 1], ["in_progress", 2]]),
+          ticket_id: uuid(r), ticket_number: ticketNumber(r, today.slice(2, 4), 999), category: cat, status: r.weighted([["open", 5], ["waiting_customer", 1], ["waiting_approval", 1], ["in_progress", 2]]),
           priority: r.weighted([["normal", 4], ["high", 1], ["urgent", 1]]), source: "app", created_at: `${addDays(today, -r.int(0, 3))}T0${r.int(1, 9)}:00:00+00:00`,
           age_minutes: r.int(5, 3000), responded, due_in_minutes: responded ? null : r.int(-120, 60), assigned: r.chance(0.5), customer_messages_waiting: r.int(0, 3),
           order_total: r.chance(0.8) ? r.int(100, 3000) * 100 : null,
@@ -505,7 +506,7 @@ export const readFunctions = (r, today, opts = {}) => {
 export const supplierRecord = (r, today) => {
   const open = Array.from({ length: r.int(0, 3) }, () => {
     const expected = addDays(today, r.int(-6, 5));
-    return { purchase_order_id: uuid(r), po_number: `PO${today.slice(2, 4)}${today.slice(5, 7)}-${String(r.int(1, 400)).padStart(5, "0")}`, status: r.pick(["sent", "partly_received", "draft"]), expected_at: expected, overdue: expected < today, lines: r.int(1, 14) };
+    return { purchase_order_id: uuid(r), po_number: poNumber(r, `${today.slice(2, 4)}${today.slice(5, 7)}`, 400), status: r.pick(["sent", "partly_received", "draft"]), expected_at: expected, overdue: expected < today, lines: r.int(1, 14) };
   });
   return { lead_time_days: r.int(1, 5), payment_terms_days: r.pick([0, 7, 15, 30]), min_order_value: r.int(0, 20) * 50000, is_active: true, open_orders: open, deliveries_90d: r.int(0, 30), late_90d: r.int(0, 8), claims_open: r.int(0, 3), claims_open_amount: r.int(0, 40) * 10000 };
 };

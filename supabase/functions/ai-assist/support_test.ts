@@ -44,7 +44,7 @@ const CATEGORIES = [
   { category: "stock_wrong", kind: "store", title: "Stock shown is wrong" },
 ];
 const triageCtx = (extra: Partial<TriageContext> = {}): TriageContext => ({
-  ticket_number: "RTT26-0000012",
+  ticket_number: "RTT260000012",
   kind: "customer",
   source: "phone",
   category: "other",
@@ -100,12 +100,12 @@ Deno.test("triage: production's request, the recommendation, and fixed rules whe
 });
 
 Deno.test("summary: every number must be in the conversation, or the next provider is asked", async () => {
-  assertEquals(strayNumbers("Refund of Rs 1,250 asked on RT100231; 2 eggs", JSON.stringify({ a: "Rs 1250", b: "RT100231", c: 2 })), []);
+  assertEquals(strayNumbers("Refund of Rs 1,250 asked on RT26517300100231; 2 eggs", JSON.stringify({ a: "Rs 1250", b: "RT26517300100231", c: 2 })), []);
   assertEquals(strayNumbers("A credit of Rs 40 was given", "no amounts here 4"), ["40"]);
-  const thread = { ticket_number: "RTT26-0000012", messages: [{ from: "customer", who: "Customer", internal: false, text: "2 eggs broken in RT100231" }] };
+  const thread = { ticket_number: "RTT260000012", messages: [{ from: "customer", who: "Customer", internal: false, text: "2 eggs broken in RT26517300100231" }] };
   const { call } = calls({ ai_ticket_thread: thread });
   const bad = { summary: "Customer got Rs 500 back for 2 eggs.", customer_wants: "A refund", done_so_far: [], open_points: ["Check the photo"], mood: "upset" };
-  const good = { ...bad, summary: "Customer reports 2 broken eggs on RT100231." };
+  const good = { ...bad, summary: "Customer reports 2 broken eggs on RT26517300100231." };
   const local = new FakeProvider("local", [bad]);
   const gemini = new FakeProvider("gemini", [good]);
   const out = await supportSummary({ call, providers: [local, gemini], skipped: [], body: { ticket_id: TICKET } });
@@ -116,10 +116,10 @@ Deno.test("summary: every number must be in the conversation, or the next provid
 });
 
 Deno.test("translation: masking an agent's text, and the check of a translation", () => {
-  const m = maskPersonal("Hi Ravi Kumar, your order RT26-0100001 is on its way. Call 98480 22338 or mail help@ration.in, PIN 500081.", ["Ravi Kumar"]);
-  assertEquals(m.masked, "Hi [[4]], your order RT26-0100001 is on its way. Call [[2]] or mail [[1]], PIN [[3]].");
-  assertEquals(m.restore("Namaste [[4]], aapka order RT26-0100001 aa raha hai. [[2]] / [[1]] / [[3]]"), "Namaste Ravi Kumar, aapka order RT26-0100001 aa raha hai. 98480 22338 / help@ration.in / 500081");
-  assertEquals(translationProblem("call [[1]] about RT100231", "[[1]] ko call karo"), "number left out: RT100231");
+  const m = maskPersonal("Hi Ravi Kumar, your order RT26482910100001 is on its way. Call 98480 22338 or mail help@ration.in, PIN 500081.", ["Ravi Kumar"]);
+  assertEquals(m.masked, "Hi [[4]], your order RT26482910100001 is on its way. Call [[2]] or mail [[1]], PIN [[3]].");
+  assertEquals(m.restore("Namaste [[4]], aapka order RT26482910100001 aa raha hai. [[2]] / [[1]] / [[3]]"), "Namaste Ravi Kumar, aapka order RT26482910100001 aa raha hai. 98480 22338 / help@ration.in / 500081");
+  assertEquals(translationProblem("call [[1]] about RT26517300100231", "[[1]] ko call karo"), "number left out: RT26517300100231");
   assertEquals(translationProblem("call [[1]]", "call karo"), "placeholders left out: [[1]]");
 });
 
@@ -135,7 +135,7 @@ Deno.test("translation: an agent's reply is not translated for the customer (Eng
 });
 
 Deno.test("translation: a customer's message into English, read through the AI role", async () => {
-  const { call } = calls({ ai_ticket_message: { ticket_id: TICKET, ticket_number: "RTT26-0000012", from: "customer", text: "Naa order lo paalu raaledu" } });
+  const { call } = calls({ ai_ticket_message: { ticket_id: TICKET, ticket_number: "RTT260000012", from: "customer", text: "Naa order lo paalu raaledu" } });
   const local = new FakeProvider("local", [{ translation: "The milk did not come in my order.", source_language: "te", notes: [] }]);
   const out = await supportTranslate({ call, providers: [local], skipped: [], body: { message_id: MESSAGE } });
   assertEquals(out.subjectId, TICKET);
@@ -154,14 +154,14 @@ Deno.test("translation: a customer's message into English, read through the AI r
 
 Deno.test("situation replies: the situation's guidance on top of the reply rules", async () => {
   for (const k of Object.keys(SUPPORT_SITUATIONS)) assert(SUPPORT_SITUATION_SYSTEM(k).startsWith(SUPPORT_SYSTEM));
-  const ctx = { ticket_number: "RTT26-0000012", messages: [{ from: "customer", text: "The eggs were broken" }] };
+  const ctx = { ticket_number: "RTT260000012", messages: [{ from: "customer", text: "The eggs were broken" }] };
   const { call } = calls({ ai_ticket_context: ctx });
   const draft = { reply: "Sorry about the eggs.", language: "en", suggested_remedy: "refund", remedy_reason: "Damaged item", check_before_sending: [] };
   const local = new FakeProvider("local", [draft]);
   const out = await supportSituationReply({ call, providers: [local], skipped: [], body: { ticket_id: TICKET, situation: "damaged_item" } });
   assertEquals(local.seen[0].system, SUPPORT_SITUATION_SYSTEM("damaged_item"));
   assertEquals((out.output as Json).situation, "damaged_item");
-  assertEquals(out.inputSummary, { ticket_number: "RTT26-0000012", messages: 1, situation: "damaged_item" });
+  assertEquals(out.inputSummary, { ticket_number: "RTT260000012", messages: 1, situation: "damaged_item" });
   await assertRejects(() => supportSituationReply({ call, providers: [local], skipped: [], body: { ticket_id: TICKET, situation: "refund_now" } }), HttpError);
   const failing = new FakeProvider("local", [new ProviderError("down")]);
   await assertRejects(() => supportSituationReply({ call, providers: [failing], skipped: [], body: { ticket_id: TICKET, situation: "late_delivery" } }));

@@ -11,6 +11,7 @@
  * English, Hindi and Telugu), written for this kit; a native speaker checks them in
  * samples_for_review.csv.
  */
+import { orderNumber, ticketNumber } from "../lib/numbers.mjs";
 import { EVAL_CASES, frame, prompts, supportTs } from "../lib/production.mjs";
 import { ITEMS } from "./support_reply_draft.mjs";
 
@@ -57,8 +58,8 @@ export default {
     const pool = FROM_CUSTOMER.filter((_, i) => (split === "test" ? true : i % 7 !== 3));
     const [texts, key] = r.pick(pool);
     const it = r.pick(ITEMS.filter((x) => x.hi.length && x.te.length));
-    const order = r.chance(0.5) ? `RT1${pad(r.int(0, 99999), 5)}` : `RT26-01${pad(r.int(0, 99999), 5)}`;
-    const ticket = `RTT26-${pad(r.int(1, 99999), 7)}`;
+    const order = orderNumber(r);
+    const ticket = ticketNumber(r);
     const n = r.pick([2, 3, 4, 5, 6]) + (texts[0].includes("minutes late") ? r.pick([20, 30, 40]) : 0);
     const itemIn = { en: it.en, hi: SPLIT(r.pick(it.hi)), te: SPLIT(r.pick(it.te)) };
     const fill = (s, l) => s.split("{i}").join(itemIn[l]).split("{o}").join(order).split("{t}").join(ticket).split("{n}").join(String(n));

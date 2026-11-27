@@ -138,7 +138,7 @@ export const supportTriage = async ({ call, providers, skipped, body }: SupportC
 
 export const summaryFrame = (thread: Json) => `<conversation>\n${JSON.stringify(thread)}\n</conversation>\n\nSummarise this ticket for the agent.`;
 
-/** Numbers in a text ("Rs 1,250", "2", "RT100231" gives 100231), commas between digits removed. */
+/** Numbers in a text ("Rs 1,250", "2", "RT26482910365571" gives 26482910365571), commas between digits removed. */
 export const numbersOf = (text: string): string[] => (text.replace(/([0-9]),(?=[0-9])/g, "$1").match(/[0-9]+(?:\.[0-9]+)?/g) ?? []);
 
 /** Numbers of a text that are not written anywhere in the source (the summary may only copy numbers). */

@@ -31,7 +31,7 @@ Deno.test("amounts, ids, phones and methods", () => {
   assertEquals(toRupees(24550), 245.5);
   assertEquals(toPaise(245.5), 24550);
   assertEquals(toPaise("0.29"), 29);
-  assertEquals(cashfreeOrderId("RT26-0000123", 0), "RT26-0000123_0");
+  assertEquals(cashfreeOrderId("RT26482910000123", 0), "RT26482910000123_0");
   assertEquals(/^[A-Za-z0-9_-]{3,45}$/.test(cashfreeOrderId("RT26/0000123")), true);
   assertEquals(customerPhone("+91 98765 43210"), "9876543210");
   assertEquals(customerPhone("919876543210"), "9876543210");

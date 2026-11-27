@@ -106,7 +106,7 @@ function OrderEditor({ po, onDone }: { po: PurchaseOrderRow | null; onDone: (id?
   );
 }
 
-/** Each delivery received on the order, with its Influx ID per item (IN-<store>-<YYMM>-<n>). */
+/** Each delivery received on the order, with its Influx ID per item (IN<store><YYMM><n>, e.g. INRC0126110012). */
 function Receipts({ poId }: { poId: string }) {
   const receipts = useQuery({ queryKey: ["po-receipts", poId], queryFn: () => purchasing.orders.receipts(poId) });
   if (!receipts.data?.length) return null;

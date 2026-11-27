@@ -18,6 +18,7 @@
  * product words and instructions to the AI inside an order. The earlier test cases are kept as they
  * were (frozen/assistant.jsonl); targeted ones follow them.
  */
+import { orderNumber as makeOrderNumber, sayNumber } from "../lib/numbers.mjs";
 import { EVAL_CASES, frame, intents as intentsTs, prompts } from "../lib/production.mjs";
 import { BRANDED, CUSTOMER_LEXICON, customerByEn, INDIAN_WORDS, MISHEARD_SPEECH, SPOKEN_INJECTIONS, SPOKEN_INJECTIONS_TEST } from "../lib/vocab.mjs";
 import { applyCase, bareItem, cap, caseStyle, evalGroup, expectTerms, GROUPS, LATIN, makeItem, numberWord, pickItems, scriptHas, WAKE_LEAD, WAKE_MID } from "../lib/words.mjs";
@@ -63,16 +64,13 @@ const SUFFIX = {
 // Values the customer says
 // ---------------------------------------------------------------------------------------------
 
-/** Order numbers per financial year (RT26-0100231, migration 0012), some from before 2026 (RT100231). */
-const orderNumber = (r) => (r.chance(0.25) ? `RT1${String(r.int(0, 99999)).padStart(5, "0")}` : `RT${r.pick(["25", "26"])}-01${String(r.int(0, 99999)).padStart(5, "0")}`);
+/** Order numbers (RT26482910365571: the financial year and 12 digits, letters and digits only). */
+const orderNumber = (r) => makeOrderNumber(r, r.pick(["25", "26"]));
 /**
- * An order number as said: as written, in small letters, or with spaces (the leading zero dropped).
+ * An order number as said: as written, in small letters, with spaces, or typed with a hyphen.
  * Production's redaction writes it as RATION does before the model sees it (util.ts redact).
  */
-const sayOrder = (r, o) => {
-  const spaced = o.replace(/^RT(\d)/, "RT $1").replace(/-/g, " ");
-  return r.weighted([[o, 6], [o.toLowerCase(), 2], [spaced, 1], [spaced.toLowerCase().replace(/ 0(\d{6})$/, " $1"), 1]]);
-};
+const sayOrder = (r, o) => sayNumber(r, o);
 const COUPON_WORDS = ["WELCOME", "SAVE", "FRESH", "RATION", "FIRST", "MONSOON", "DIWALI", "FEST", "BIGSAVE", "HELLO", "NEWUSER", "WEEKEND", "TREAT", "EXTRA"];
 const coupon = (r) => `${r.pick(COUPON_WORDS)}${r.pick([10, 15, 20, 25, 30, 40, 50, 75, 100, 150])}`;
 const sayCoupon = (r, c) => r.weighted([[c, 6], [c.toLowerCase(), 2], [c.replace(/(\d+)$/, " $1"), 2]]);

@@ -36,7 +36,7 @@ begin
   -- A purchase order from it, sent, then received: 5 good (at a higher price), 1 rejected
   v_po := public.admin_save_purchase_order(null, v_supplier, v_store, jsonb_build_array(jsonb_build_object('product_id', v_milk, 'quantity', 6)));
   if (select status from public.purchase_orders where id = v_po) <> 'draft' or (select unit_price from public.purchase_order_lines where purchase_order_id = v_po) <> 2000
-     or (select po_number from public.purchase_orders where id = v_po) !~ '^PO[0-9]{4}-[0-9]{5}$' then
+     or (select po_number from public.purchase_orders where id = v_po) !~ '^PO[0-9]{9}$' then
     raise exception 'draft purchase order wrong';
   end if;
   if (select on_order from public.admin_reorder_suggestions(v_store) s where s.product_id = v_milk) is distinct from null

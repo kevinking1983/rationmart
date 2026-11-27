@@ -5,6 +5,7 @@
  * two Ask-your-data features: the plan (which reports answer a question) and the answer from the
  * reports' summaries (digests.ts). No real figures: everything is generated.
  */
+import { orderNumber, poNumber, ticketNumber } from "./numbers.mjs";
 import { CATALOGUE, jsonbOrder, reportFor } from "./production.mjs";
 
 export const STORES = [
@@ -117,13 +118,13 @@ export const demandData = (r, stores, days, today, { quiet = false } = {}) => {
 };
 
 const CONTROL = [
-  ["late_orders", "Orders late or about to be late", (r) => `#RT1${String(r.int(0, 99999)).padStart(5, "0")} · ${r.pick(["packing", "ready", "out_for_delivery"])} · late by ${r.int(1, 30)} min`, "/orders/"],
+  ["late_orders", "Orders late or about to be late", (r) => `#${orderNumber(r)} · ${r.pick(["packing", "ready", "out_for_delivery"])} · late by ${r.int(1, 30)} min`, "/orders/"],
   ["no_riders", "Open 10-minute orders but no rider online", (r, s) => `${r.pick(s).name} · ${r.int(1, 6)} open order(s)`, "/orders"],
   ["wanted_out", "Out of stock and customers looked for it today", (r) => `${r.pick(FOOD).name} · ${r.pick(STORES).name} · ${r.int(1, 30)} view(s)`, "/reports/unmet-demand"],
   ["expiring", "Batches expiring within 2 days", (r) => `${r.pick(FOOD).name} · ${r.int(1, 40)} left · ${r.int(1, 28)} Nov`, "/stock/batches"],
   ["approvals", "Waiting for an admin's approval", () => "Refunds and order changes", "/support/approvals"],
-  ["tickets_overdue", "Support tickets past their first-response time", (r) => `RTT26-${String(r.int(1, 99999)).padStart(7, "0")}`, "/support/"],
-  ["po_overdue", "Purchase orders overdue", (r) => `PO-${r.int(100, 999)} · ${r.pick(["Sri Balaji Traders", "Deccan Wholesale", "Ganesh Agencies"])} · expected ${r.int(1, 28)} Oct`, "/buying/orders"],
+  ["tickets_overdue", "Support tickets past their first-response time", (r) => ticketNumber(r), "/support/"],
+  ["po_overdue", "Purchase orders overdue", (r) => `${poNumber(r, "2610")} · ${r.pick(["Sri Balaji Traders", "Deccan Wholesale", "Ganesh Agencies"])} · expected ${r.int(1, 28)} Oct`, "/buying/orders"],
 ];
 
 /** admin_control_room now. allClear: nothing needs a person. */

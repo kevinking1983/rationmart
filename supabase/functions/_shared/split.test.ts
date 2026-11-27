@@ -2,7 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 
 import { onlineAmount, sameAmount } from "./split.ts";
 
-const placed = { order_id: "o1", order_number: "RT100001", total: 50500 };
+const placed = { order_id: "o1", order_number: "RT26517300100001", total: 50500 };
 
 Deno.test("wallet + UPI: the gateway's order is for the rest after the wallet", () => {
   assertEquals(onlineAmount({ ...placed, status: "pending_payment", wallet_paid: 30000, to_pay: 20500 }, true), 20500);

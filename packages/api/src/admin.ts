@@ -125,7 +125,7 @@ export interface StockMovementRow {
   unit_cost: number | null;
   reference: string | null;
   note: string | null;
-  /** IN-<store>-<YYMM>-<n>: goods received and opening stock only. */
+  /** IN<store><YYMM><n> (INRC0126110012, letters and digits only): goods received and opening stock only. */
   influx_id: string | null;
   /** The support ticket the line came from. */
   ticket_id: string | null;

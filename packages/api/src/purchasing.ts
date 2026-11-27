@@ -138,7 +138,7 @@ export interface ReceiveResult {
   status: PurchaseOrderStatus;
   price_alerts: { product_id: string; from: number; to: number }[];
   claims: number;
-  /** Each received item's delivery ID (IN-<store>-<YYMM>-<n>). */
+  /** Each received item's delivery ID (IN<store><YYMM><n>, e.g. INRC0126110012). */
   influx: { product_id: string; influx_id: string }[];
 }
 

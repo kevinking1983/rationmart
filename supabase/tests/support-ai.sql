@@ -36,9 +36,9 @@ begin
   update public.profiles set full_name = 'Lakshmi Devi' where id = v_user;
   update public.profiles set full_name = 'Suresh Babu' where id = v_support;
   insert into public.support_tickets (ticket_number, user_id, order_id, category, kind, source, first_response_due)
-  values ('RTT26-9990001', v_user, v_order, 'other', 'customer', 'phone', now() + interval '1 hour') returning id into v_ticket;
+  values ('RTT269990001', v_user, v_order, 'other', 'customer', 'phone', now() + interval '1 hour') returning id into v_ticket;
   insert into public.support_messages (ticket_id, author_id, author_kind, body, created_at)
-  values (v_ticket, v_user, 'customer', 'Hi, Lakshmi here. The curd was missing from RT26-0100001. Call me on +91 98480 22338 or lakshmi@example.com', now() - interval '3 minutes')
+  values (v_ticket, v_user, 'customer', 'Hi, Lakshmi here. The curd was missing from RT26482910100001. Call me on +91 98480 22338 or lakshmi@example.com', now() - interval '3 minutes')
   returning id into v_msg;
   insert into public.support_messages (ticket_id, author_id, author_kind, body, created_at)
   values (v_ticket, v_support, 'agent', 'Sorry Lakshmi Devi, this is Suresh. Checking the packing record.', now() - interval '2 minutes');
@@ -82,7 +82,7 @@ begin
   if v->>'kind' <> 'customer' or jsonb_array_length(v->'categories') < 16 or jsonb_array_length(v->'messages') <> 1 or v->'history' is null then
     raise exception 'triage context wrong: %', v;
   end if;
-  if v::text ~* 'lakshmi|suresh|98480|example\.com' or v->'messages'->0->>'text' !~ 'Customer here' or v::text !~ 'RT26-0100001' then
+  if v::text ~* 'lakshmi|suresh|98480|example\.com' or v->'messages'->0->>'text' !~ 'Customer here' or v::text !~ 'RT26482910100001' then
     raise exception 'personal details in the triage context: %', v->'messages';
   end if;
   v := public.ai_ticket_thread(v_ticket);
@@ -118,7 +118,7 @@ begin
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   execute 'set local role ai_service';
   perform public.ai_begin('support_triage');
-  v_rec := public.ai_record_recommendation('support_triage', 'ticket', v_ticket::text, '{"ticket_number": "RTT26-9990001", "model_input": {"prompt": "SUPPORT_TRIAGE_SYSTEM", "params": [], "user": "x"}}',
+  v_rec := public.ai_record_recommendation('support_triage', 'ticket', v_ticket::text, '{"ticket_number": "RTT269990001", "model_input": {"prompt": "SUPPORT_TRIAGE_SYSTEM", "params": [], "user": "x"}}',
                                            '{"category": "missing_item", "urgency": "high"}', 'fake', 'test', 'pending', null, 1, 1, 1, 0, 'local', '[]');
   execute 'reset role';
   if (select input_summary from public.ai_recommendations where id = v_rec) ? 'model_input' then raise exception 'model input kept while off'; end if;
@@ -139,10 +139,10 @@ begin
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   execute 'set local role ai_service';
   v_rec := public.ai_record_recommendation('support_triage', 'ticket', v_ticket::text,
-             '{"ticket_number": "RTT26-9990001", "model_input": {"prompt": "SUPPORT_TRIAGE_SYSTEM", "params": [], "user": "<ticket>Lakshmi Devi wrote: curd missing, call 98480 22338</ticket>"}}',
+             '{"ticket_number": "RTT269990001", "model_input": {"prompt": "SUPPORT_TRIAGE_SYSTEM", "params": [], "user": "<ticket>Lakshmi Devi wrote: curd missing, call 98480 22338</ticket>"}}',
              '{"category": "missing_item", "queue": "customer", "urgency": "high", "language": "en", "reason": "Lakshmi says the curd is missing."}', 'fake', 'test', 'pending', null, 1, 1, 1, 0, 'local', '[]');
   v_rec2 := public.ai_record_recommendation('support_triage', 'ticket', v_ticket::text,
-             '{"ticket_number": "RTT26-9990001", "model_input": {"prompt": "SUPPORT_TRIAGE_SYSTEM", "params": [], "user": "<ticket>second</ticket>"}}',
+             '{"ticket_number": "RTT269990001", "model_input": {"prompt": "SUPPORT_TRIAGE_SYSTEM", "params": [], "user": "<ticket>second</ticket>"}}',
              '{"category": "payment", "queue": "customer", "urgency": "urgent", "language": "en", "reason": "x"}', 'fake', 'test', 'pending', null, 1, 1, 1, 0, 'local', '[]');
   -- The AI role cannot decide, nor accept.
   begin
@@ -220,8 +220,8 @@ begin
   if (select output is null from public.ai_recommendations where id = v_rec) then raise exception 'the used suggestion itself is kept'; end if;
 
   -- The scrubber walks every string.
-  v := public.ai_scrub_jsonb('{"a": ["Ravi Kumar 9848022338", {"b": "ravi@x.com RT100231"}], "n": 5}', array['Ravi Kumar'], array['Customer']);
-  if v <> '{"a": ["Customer [number]", {"b": "[email] RT100231"}], "n": 5}'::jsonb then raise exception 'scrub wrong: %', v; end if;
+  v := public.ai_scrub_jsonb('{"a": ["Ravi Kumar 9848022338", {"b": "ravi@x.com RT26517300100231"}], "n": 5}', array['Ravi Kumar'], array['Customer']);
+  if v <> '{"a": ["Customer [number]", {"b": "[email] RT26517300100231"}], "n": 5}'::jsonb then raise exception 'scrub wrong: %', v; end if;
   raise notice 'support AI: ok';
 end $$;
 rollback;

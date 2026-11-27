@@ -8,6 +8,7 @@
  * The conversations are in English and Hindi or Telugu in Latin letters (production sends Telugu
  * and Hindi script to Gemini or Claude); the summaries are always English.
  */
+import { orderNumber, ticketNumber } from "../lib/numbers.mjs";
 import { EVAL_CASES, frame, hasIndicScript, jsonbOrder, prompts, redact, supportTs } from "../lib/production.mjs";
 import { ITEMS, productFor, SAY, word } from "./support_reply_draft.mjs";
 
@@ -70,7 +71,7 @@ export default {
     const lang = r.weighted([["en", 50], ["hi", 25], ["te", 25]]);
     const it = r.pick(ITEMS);
     const prod = r.pick(productFor.get(it.en));
-    const order = `RT1${pad(r.int(0, 99999), 5)}`;
+    const order = orderNumber(r);
     const v = { item: prod.name, order };
     const opening = r.pick(SAY[category][lang]).split("{i}").join(word(r, it, lang)).split("{I}").join(word(r, it, lang)).split("{w}").join(word(r, r.pick(ITEMS), lang)).split("{m}").join(String(r.pick([35, 45, 60])));
     const msgs = [];
@@ -141,7 +142,7 @@ export default {
     else open.push("Confirm the customer is happy, then resolve");
 
     const thread = jsonbOrder({
-      ticket_number: `RTT26-${pad(r.int(1, 99999), 7)}`,
+      ticket_number: ticketNumber(r),
       kind: "customer",
       category,
       status,

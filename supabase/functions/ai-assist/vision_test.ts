@@ -219,10 +219,10 @@ Deno.test("document text: the reader's lines go to the model; a provider that do
 });
 
 Deno.test("a delivery slip with the vision service on: the local model (no photos) structures the text read", async () => {
-  const PO = { po_number: "PO2611-00012", status: "sent", purchase_order_id: "po-1", lines: [{ line_id: "l1", name: "Toor Dal", unit: "1 kg", ordered: 24, received_so_far: 0, expected_unit_price_paise: 9000 }] };
+  const PO = { po_number: "PO261100012", status: "sent", purchase_order_id: "po-1", lines: [{ line_id: "l1", name: "Toor Dal", unit: "1 kg", ordered: 24, received_so_far: 0, expected_unit_price_paise: 9000 }] };
   const local = new Fake("local", new Map<Json, unknown>([
     [ADMIN_SCHEMA, { intent: "read_document", topic: "delivery_slip", slots: { ...EMPTY_ADMIN_SLOTS }, unclear: [] }],
-    [SLIP_SCHEMA, { po_number: "PO2611-00012", slip_number: "DC-77", slip_date: null, notes: null, lines: [{ line_id: "l1", as_printed: "Toor dal 1kg x 24", quantity: 24, batch_code: null, expiry: null, notes: null }] }],
+    [SLIP_SCHEMA, { po_number: "PO261100012", slip_number: "DC-77", slip_date: null, notes: null, lines: [{ line_id: "l1", as_printed: "Toor dal 1kg x 24", quantity: 24, batch_code: null, expiry: null, notes: null }] }],
   ]), false);
   const calls: string[] = [];
   const call = <T>(fn: string): Promise<T> => {
@@ -232,7 +232,7 @@ Deno.test("a delivery slip with the vision service on: the local model (no photo
     return Promise.reject(new Error(`permission denied for function ${fn}`));
   };
   const out = await adminAssistant({ call, providers: [local], skipped: [], body: { text: "", image: PHOTO, document: "delivery_slip" }, today: "2026-11-15",
-    begin: () => Promise.resolve({ providers: [local], skipped: [] }), vision: new FakeVision([line("DELIVERY CHALLAN DC-77 PO2611-00012", 0.97), line("Toor dal 1kg x 24", 0.95)]) });
+    begin: () => Promise.resolve({ providers: [local], skipped: [] }), vision: new FakeVision([line("DELIVERY CHALLAN DC-77 PO261100012", 0.97), line("Toor dal 1kg x 24", 0.95)]) });
   const slip = local.seen.find((s) => s.text.includes("delivery slip"))!;
   assertStringIncludes(slip.text, "<text_read_from_photo>\nDELIVERY CHALLAN DC-77");
   assertEquals(slip.image, null, "the local model does not get the photo");

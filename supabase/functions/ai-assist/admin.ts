@@ -213,7 +213,7 @@ export const adminAssistant = async (ctx: AdminCtx): Promise<Outcome> => {
   const who = await call<Who>("ai_admin_context");
   if (!who.admin && who.role !== "store_staff" && who.role !== "support") throw new HttpError(403, "FORBIDDEN");
   // Personal details removed; RATION's order, ticket and purchase order numbers and the person's own
-  // location codes kept, as RATION writes them ("rtt 26 12" is RTT26-0000012, "rc 01" is RC01).
+  // location codes kept, as RATION writes them ("rtt 26 12" is RTT260000012, "rc 01" is RC01).
   const said = redact(typed, { locations: who.stores.map((s) => s.code) }).trim();
 
   // 1. What they want: the AI (or fixed phrases when no AI answers); a photo with no words is a document.
@@ -701,7 +701,7 @@ const DRAFT_KIND: Record<string, string> = {
 const draft = async (ctx: AdminCtx, read: AdminRead, said: string): Promise<Step> => {
   const { call } = ctx;
   if (read.topic === "support_reply") {
-    if (!read.slots.ticket_number) return { output: { ...blank(read), kind: "unknown", title: "Which ticket?", reply: "Which ticket? Say its number, for example RTT26-0000012." } };
+    if (!read.slots.ticket_number) return { output: { ...blank(read), kind: "unknown", title: "Which ticket?", reply: "Which ticket? Say its number, for example RTT260000012." } };
     const id = await call<string | null>("ai_admin_ticket_id", { p_ticket_number: read.slots.ticket_number });
     if (!id) return refuse(read, `No ticket ${read.slots.ticket_number}.`);
     const t = await call<Row & { ticket_number: string; messages: { text: string }[] }>("ai_ticket_context", { p_ticket_id: id });
@@ -886,7 +886,7 @@ const recommend = async (ctx: AdminCtx, who: Who, read: AdminRead, store: Store 
       break;
     }
     case "rider_for_order": {
-      if (!read.slots.order_number) return { output: { ...blank(read), kind: "unknown", title: "Which order?", reply: "Which order? Say its number, for example RT26-0100231." } };
+      if (!read.slots.order_number) return { output: { ...blank(read), kind: "unknown", title: "Which order?", reply: "Which order? Say its number, for example RT26482910365571." } };
       let options: Row;
       try {
         options = await call<Row>("ai_admin_rider_options", { p_order_number: read.slots.order_number });
