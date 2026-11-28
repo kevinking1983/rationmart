@@ -26,3 +26,17 @@ export function useUrlFilters(set: { from?: (v: string) => void; to?: (v: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
+
+/**
+ * hunt-console: what a page was opened with (`?tab=`, `?edit=`, `?store=&item=`), read once after
+ * the page has loaded. Not in a useState initializer: on a click from another Console page (a Next
+ * <Link>), the address only changes when the new page is put on screen, so a read while it renders
+ * still sees the page the person came from (the link opened the default tab instead).
+ */
+export function useUrlParams(read: (q: URLSearchParams) => void) {
+  useEffect(() => {
+    read(new URLSearchParams(window.location.search));
+    // Only on the first render: later changes are the person's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
