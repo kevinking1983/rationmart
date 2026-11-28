@@ -362,6 +362,9 @@ jobs:
       # hunt-server (0137): the bug hunt's server fixes (stock registers whole past 1,000 lines).
       - name: Server bug hunt (0137; stock registers past the 1,000-row limit)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/hunt-server.sql
+      # hunt-console build (0135): the Console bug hunt.
+      - name: Console bug hunt (0135; wallet credit limits read)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/hunt-console.sql
 
   e2e:
     name: End-to-end on the open-source stack

@@ -8,7 +8,7 @@ import { createSizesApi, describeSizesError } from "@ration/api";
 import { createShelfApi, describeShelfError } from "@ration/api";
 import { createPricesApi, describePricesError } from "@ration/api";
 import { createBrowseApi } from "@ration/api";
-import { createControlsApi, describeControlsError } from "@ration/api";
+import { createControlsApi, describeControlsError, type WalletCreditSettings } from "@ration/api";
 // reviewers build (0112): account deletions and reports on AI answers.
 import { createAccountApi, createAiReportsApi } from "@ration/api";
 import { createProductDetailsApi, describeDetailsError } from "@ration/api";
@@ -77,6 +77,16 @@ export const describeShelfGuideError = (e: unknown): string => describeShelfErro
 export const browse = createBrowseApi(supabase);
 /** Console controls (0087): low-stock levels and alerts, payment options and figures, wallet credit, login codes, missing-item rule. */
 export const controls = createControlsApi(supabase);
+/**
+ * hunt-console (0135): Settings > Wallet credit by admins reads its saved limits with a read of its
+ * own (admins only). Here rather than in @ration/api's controls so this build stays on the shared
+ * package as it is; it can move there at merge.
+ */
+export const walletCreditLimits = async (): Promise<WalletCreditSettings> => {
+  const { data, error } = await (supabase as unknown as { rpc: (fn: string) => PromiseLike<{ data: unknown; error: unknown }> }).rpc("admin_wallet_credit_settings");
+  if (error) throw error;
+  return data as WalletCreditSettings;
+};
 /** Errors from the Console controls. */
 export const describeControlError = (e: unknown): string => describeControlsError(errorMessage(e)) ?? describeError(e);
 

@@ -14,6 +14,7 @@ import { PAYMENT_LABEL, describeWorkError, partner, qk } from "@/lib/api";
 import { countdown, useAlertSound, useNow } from "@/lib/live";
 import { useMyShops } from "@/lib/shop";
 import { shops as shopOps } from "@/lib/store-ops";
+import { useUrlParams } from "@/lib/url-filters";
 import { formatInr, type OrderStatus } from "@ration/shared";
 
 type Tab = "new" | "waiting" | "active" | "done";
@@ -26,10 +27,7 @@ const TABS: { key: Tab; label: string; statuses: OrderStatus[] }[] = [
   { key: "done", label: "Done", statuses: ["delivered", "cancelled"] },
 ];
 /** partner build (p30): the tab in the address (?tab=waiting), so the dashboard's tiles open their own tab. */
-const tabFromAddress = (): Tab => {
-  const t = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
-  return TABS.some((x) => x.key === t) ? (t as Tab) : "new";
-};
+const tabFrom = (t: string | null): Tab => (TABS.some((x) => x.key === t) ? (t as Tab) : "new");
 const OPEN_STATUSES = TABS.filter((t) => t.key !== "done").flatMap((t) => t.statuses);
 const WITH_RIDER: OrderStatus[] = ["ready", "picked_up", "out_for_delivery"];
 
@@ -335,7 +333,10 @@ export default function PartnerOrdersPage() {
   const { shop } = useMyShops();
   const storeId = shop?.id ?? "";
   const now = useNow();
-  const [tab, setTabState] = useState<Tab>(tabFromAddress);
+  const [tab, setTabState] = useState<Tab>("new");
+  // hunt-console: read once the page is on screen; a dashboard tile is a link, and during its first
+  // render the address is still the dashboard's (it always opened New).
+  useUrlParams((q) => setTabState(tabFrom(q.get("tab"))));
   const setTab = (t: Tab) => {
     setTabState(t);
     // Kept in the address so a refresh (or a link from the dashboard) stays on the same tab.

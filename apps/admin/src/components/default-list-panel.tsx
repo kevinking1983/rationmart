@@ -98,6 +98,8 @@ export function DefaultListPanel({ storeId, storeName, adminUser, onDone }: { st
       danger: true,
     });
     if (typed?.trim().toUpperCase() === "REPLACE") apply.mutate("replace");
+    // hunt-console: another word typed was dropped without a word on screen.
+    else if (typed !== null) onDone("Nothing was replaced: type REPLACE to replace the inventory.", "danger");
   };
   return (
     <Card title={follows ? `Follow the ${word} default list again (${plural(d.products, "product")})` : `Use the ${word} default list (${plural(d.products, "product")})`}>
