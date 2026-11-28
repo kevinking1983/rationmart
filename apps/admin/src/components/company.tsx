@@ -263,8 +263,6 @@ function PaymentAccounts({ c, readOnly }: { c: CompanyInfo; readOnly: boolean })
   };
   const add = useMutation({ mutationFn: (f: NonNullable<typeof form>) => company.addPaymentAccount(f), onSuccess: done, onError: (e) => setError(describe(e)) });
   const end = useMutation({ mutationFn: (id: string) => company.endPaymentAccount(id, today()), onSuccess: done, onError: (e) => setError(describe(e)) });
-  // partner build (p30): the Console's dialog (it was the browser's confirm()); used on Console 2's Books too.
-  const ask = useDialog();
   return (
     <Card title="Payment accounts" actions={readOnly || form ? null : <Button size="sm" variant="secondary" onClick={() => setForm({ provider: "cashfree", merchantId: "", mode: "test", validFrom: today() })}>Add</Button>}>
       <p className="mb-3 text-sm text-muted">
