@@ -160,7 +160,7 @@ export default function ProductImportPage() {
 
   return (
     <div className="space-y-5">
-      <PageHead crumbs={[{ label: "Products", href: "/products" }]} title="Import products" sub="Create or update many products at once from a CSV file (Excel: File > Save As > CSV UTF-8)."
+      <PageHead crumbs={["Main", { label: "Products", href: "/products" }]} title="Import products" sub="Create or update many products at once from a CSV file (Excel: File > Save As > CSV UTF-8)."
         actions={<Link href="/products" className="text-sm font-bold text-primary-ink hover:underline">Back to products</Link>} />
 
       <Card title="1. Prepare your file">
