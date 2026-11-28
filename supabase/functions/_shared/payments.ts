@@ -20,7 +20,7 @@ import {
   terminateCashfreeOrder,
   toPaise,
 } from "./cashfree.ts";
-import { createRazorpayRefund, fetchRazorpayOrderPayments, mapRazorpayMethod, type RazorpayConfig } from "./razorpay.ts";
+import { createRazorpayRefund, fetchRazorpayOrderPayments, findRazorpayRefund, mapRazorpayMethod, type RazorpayConfig } from "./razorpay.ts";
 
 /** The part of the Supabase client this needs (the tests pass a fake). */
 export interface Db {
@@ -72,7 +72,9 @@ const sendRefund = async (db: Db, r: DueRefund, cfg: GatewayConfigs, f: Fetch): 
     return { p_provider_refund_id: String(refund.cf_refund_id), p_provider_status: refund.refund_status === "SUCCESS" ? "processed" : "pending", p_error: null };
   }
   if (!cfg.razorpay) throw new Error("RAZORPAY_NOT_CONFIGURED");
-  const refund = await createRazorpayRefund(cfg.razorpay, r.provider_payment_id, r.amount, { order_id: r.order_id, refund_id: r.refund_id }, r.refund_id);
+  // A try again: the last one may have refunded with its answer lost, and Razorpay would refund twice.
+  const made = r.attempts > 1 ? await findRazorpayRefund(cfg.razorpay, r.provider_payment_id, r.refund_id, f) : null;
+  const refund = made ?? (await createRazorpayRefund(cfg.razorpay, r.provider_payment_id, r.amount, { order_id: r.order_id, refund_id: r.refund_id }, r.refund_id, f));
   return { p_provider_refund_id: refund.id, p_provider_status: refund.status, p_error: null };
 };
 

@@ -87,3 +87,33 @@ Deno.test("a demo store order's refund goes to Cashfree's test mode (0116)", asy
   assertEquals(await processDueRefunds(db, { cashfree, razorpay: null }, 10, f), { sent: 0, failed: 1 });
   assertEquals(urls.length, 1);
 });
+
+// hunt-server: Razorpay takes no idempotency key for refunds. A first try whose answer was lost had
+// refunded already; trying again must find that refund, not make a second one.
+Deno.test("a Razorpay refund tried again finds the refund the lost try made, and never refunds twice", async () => {
+  const razorpay = { keyId: "rzp_test", keySecret: "s", webhookSecret: "" };
+  const refundId = "33333333-3333-4333-8333-333333333333";
+  const due = (attempts: number) => [{ refund_id: refundId, payment_id: "p3", provider: "razorpay", provider_order_id: "order_3", provider_payment_id: "pay_3", amount: 5000, order_id: "o3", attempts }];
+  const run = async (attempts: number, existing: unknown[]) => {
+    const { db, calls } = fakeDb({ claim_due_refunds: due(attempts), record_refund_attempt: "submitted" });
+    const asked: string[] = [];
+    const f = ((url: string, init?: RequestInit) => {
+      asked.push(`${init?.method ?? "GET"} ${url.replace(/^.*\/v1/, "")}`);
+      if (url.includes("/refunds?")) return Promise.resolve(Response.json({ entity: "collection", count: existing.length, items: existing }));
+      return Promise.resolve(Response.json({ id: "rfnd_new", status: "pending" }));
+    }) as typeof fetch;
+    await processDueRefunds(db, { cashfree: null, razorpay }, 10, f);
+    return { asked, recorded: calls.find((c) => c.fn === "record_refund_attempt")!.args };
+  };
+  // First try: straight to the refund.
+  const first = await run(1, []);
+  assertEquals(first.asked, ["POST /payments/pay_3/refund"]);
+  // Tried again, the lost try's refund is there: recorded, no second refund.
+  const again = await run(2, [{ id: "rfnd_other", status: "processed", receipt: "someone-else" }, { id: "rfnd_lost", status: "processed", receipt: refundId }]);
+  assertEquals(again.asked, ["GET /payments/pay_3/refunds?count=100"]);
+  assertEquals(again.recorded, { p_refund_id: refundId, p_provider_refund_id: "rfnd_lost", p_provider_status: "processed", p_error: null });
+  // Tried again and nothing was made: the refund is made now.
+  const none = await run(3, [{ id: "rfnd_other", status: "processed", receipt: null, notes: [] }]);
+  assertEquals(none.asked, ["GET /payments/pay_3/refunds?count=100", "POST /payments/pay_3/refund"]);
+  assertEquals(none.recorded.p_provider_refund_id, "rfnd_new");
+});

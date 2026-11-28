@@ -84,6 +84,10 @@ jobs:
       - name: The website's login-code request with the human check (login build)
         working-directory: supabase/functions
         run: deno test --allow-env login-code/
+      # hunt-server: the checkout key claimed first, so a second press never places a second order.
+      - name: The checkout key (hunt-server)
+        working-directory: supabase/functions
+        run: deno test --allow-env place-order/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -355,6 +359,9 @@ jobs:
       # login build (0132): the event code removed, reviewer logins checked end to end.
       - name: Login approvals (0132; the event code gone and not callable, reviewer login rules)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/login-approvals.sql
+      # hunt-server (0137): the bug hunt's server fixes (stock registers whole past 1,000 lines).
+      - name: Server bug hunt (0137; stock registers past the 1,000-row limit)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/hunt-server.sql
 
   e2e:
     name: End-to-end on the open-source stack
