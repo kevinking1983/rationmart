@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
-import { LinkButton, PageHead } from "@/components/page-head";
+import { LinkButton, NotForRole, PageHead, Tag } from "@/components/page-head";
 import { Badge, Button, Card, Spinner, Table, fmtDate } from "@/components/ui";
 import { CHANNEL_LABEL, ROLE_LABEL, describeError, privacyNotices } from "@/lib/api";
 import { customerPage, searchOrders } from "@/lib/console-a";
@@ -26,7 +26,7 @@ export default function CustomerPage() {
   const consent = useQuery({ queryKey: ["privacy-notice-acks", id], queryFn: () => privacyNotices.forPerson(id), enabled: adminUser });
   const orders = useQuery({ queryKey: ["customer-orders", id, page], queryFn: () => searchOrders({ customer_id: id }, PAGE, page * PAGE), enabled: adminUser, placeholderData: keepPreviousData });
 
-  if (!adminUser) return <p className="text-muted">Only admins open a person&apos;s page.</p>;
+  if (!adminUser) return <NotForRole crumbs={[{ label: "People", href: "/people" }]} title="A person's page" />;
   if (person.isLoading) return <Spinner />;
   if (person.error || !person.data) return <p className="text-sm text-danger-ink">{person.error ? describeError(person.error) : "Not found."}</p>;
   const { profile: p, stats, addresses, wallet, tickets } = person.data;
@@ -37,10 +37,11 @@ export default function CustomerPage() {
       <PageHead
         crumbs={[{ label: "People", href: "/people" }]}
         title={p.full_name ?? "No name"}
-        tags={<Badge value="open" label={ROLE_LABEL[p.role] ?? p.role} />}
+        tags={<Tag tone="mint">{ROLE_LABEL[p.role] ?? p.role}</Tag>}
         actions={<LinkButton href="/people" variant="secondary">All people</LinkButton>}
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* console3 build (p30): the three short cards top-aligned, each as tall as it needs. */}
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <Card title="Profile">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
             <dt className="text-muted">Phone</dt><dd>{p.phone ?? "—"}</dd>
@@ -78,13 +79,13 @@ export default function CustomerPage() {
         </Card>
       </div>
 
-      <Card title={`Orders (${total || stats.orders})`} actions={<Link href="/orders/history" className="text-xs font-semibold text-primary-ink">Search all orders</Link>}>
+      <Card title={`Orders (${total || stats.orders})`} actions={<Link href="/orders/history" className="text-xs font-bold text-primary-ink">Search all orders ›</Link>}>
         {orders.isLoading ? <Spinner /> : orders.error ? <p className="text-sm text-danger-ink">{describeError(orders.error)}</p> : (orders.data ?? []).length ? (
           <>
             <Table head={["Order", "Placed", "Location", "Status", "Items", "Total"]}>
               {(orders.data ?? []).map((o) => (
                 <tr key={o.id}>
-                  <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-semibold text-primary-ink">#{o.order_number}</Link><span className="block text-xs text-muted">{CHANNEL_LABEL[o.channel] ?? o.channel}</span></td>
+                  <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-bold text-primary-ink">#{o.order_number}</Link><span className="block text-xs text-muted">{CHANNEL_LABEL[o.channel] ?? o.channel}</span></td>
                   <td className="px-3 py-2 text-muted">{fmtDate(o.created_at)}</td>
                   <td className="px-3 py-2">{o.store_name}</td>
                   <td className="px-3 py-2"><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus] ?? o.status} />{o.failed ? <span className="ml-1"><Badge value="rejected" label="Failed delivery" /></span> : null}</td>
@@ -104,13 +105,13 @@ export default function CustomerPage() {
         ) : <p className="text-sm text-muted">No orders yet.</p>}
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title={`Tickets (${tickets.length})`}>
           {tickets.length ? (
             <ul className="divide-y divide-line-soft text-sm">
               {tickets.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center gap-2 py-2">
-                  <Link href={`/support/${t.id}`} className="font-semibold text-primary-ink">{t.ticket_number}</Link>
+                  <Link href={`/support/${t.id}`} className="font-bold text-primary-ink">{t.ticket_number}</Link>
                   <Badge value={t.status} label={TICKET_STATUS_LABEL[t.status as TicketStatus] ?? t.status} />
                   {t.priority !== "normal" ? <Badge value={t.priority} /> : null}
                   <span className="capitalize text-muted">{words(t.category)}</span>

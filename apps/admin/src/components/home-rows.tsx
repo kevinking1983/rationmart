@@ -14,6 +14,7 @@ import { describeError, discover } from "@/lib/api";
 
 import { OptionRow } from "./option-row";
 import { SettingChanges } from "./setting-changes";
+import { useDialog } from "@/components/dialog";
 
 const SETTINGS_KEY = ["home-row-settings"] as const;
 
@@ -126,6 +127,7 @@ export function HomeRowsSettingsCard() {
 
 /** Combo names: the first (lowest order) whose categories hold every item of a combo names it. */
 function ComboNames({ names, onSaved }: { names: ComboName[]; onSaved: (d: HomeRowSettings) => void }) {
+  const ask = useDialog();
   const blank = { id: null as number | null, name: "", slugs: "", sort: "100", active: true };
   const [edit, setEdit] = useState<typeof blank | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -150,7 +152,7 @@ function ComboNames({ names, onSaved }: { names: ComboName[]; onSaved: (d: HomeR
             {n.active ? null : <Badge value="cancelled" label="Off" />}
             <span className="min-w-0 flex-1 truncate text-xs text-muted">{n.category_slugs.join(", ")}</span>
             <button className="text-xs text-primary-ink" onClick={() => setEdit({ id: n.id, name: n.name, slugs: n.category_slugs.join(", "), sort: String(n.sort_order), active: n.active })}>Change</button>
-            <button className="text-xs text-danger-ink" onClick={() => confirm(`Remove the combo name "${n.name}"?`) && remove.mutate(n.id)}>Remove</button>
+            <button className="text-xs text-danger-ink" onClick={() => void ask.confirm({ title: `Remove the combo name "${n.name}"?`, confirmLabel: "Remove", danger: true }).then((yes) => yes && remove.mutate(n.id))}>Remove</button>
           </li>
         ))}
       </ul>

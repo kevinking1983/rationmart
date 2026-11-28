@@ -4,8 +4,8 @@ import { BUSY_STATE_LABEL, CLOSE_REASONS, STORE_STATE_LABEL, busyReasonLabel, lo
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { EmptyState, PageHead } from "@/components/page-head";
-import { Button, Field, Select, Spinner, Table } from "@/components/ui";
+import { EmptyState, NotForRole, PageHead, Toolbar } from "@/components/page-head";
+import { Button, Card, Field, Select, Spinner, Table } from "@/components/ui";
 import { admin, describeError, qk, storeControl } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { useUrlFilters } from "@/lib/url-filters";
@@ -35,7 +35,7 @@ export default function StoreLogPage() {
     queryFn: () => storeControl.busyLog({ storeId: storeId || null, from, to }),
     enabled: adminUser && !!from && !!to,
   });
-  if (!adminUser) return <p className="text-muted">Only admins see the store open/close log.</p>;
+  if (!adminUser) return <NotForRole crumbs={[{ label: "Stores", href: "/stores" }]} title="Store open/close log" />;
   const rows = log.data ?? [];
   const download = () =>
     downloadCsv(`store-open-close-log-${from}-to-${to}.csv`, [
@@ -44,9 +44,9 @@ export default function StoreLogPage() {
     ]);
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <PageHead crumbs={[{ label: "Stores", href: "/stores" }]} title="Store open/close log" sub="Every change: Close now and Open now by admins, a shop closing or opening itself, hours changes, and the opening hours opening and closing each store." />
-        <div className="ml-auto flex flex-wrap items-end gap-3">
+      <PageHead crumbs={[{ label: "Stores", href: "/stores" }]} title="Store open/close log" sub="Every change: Close now and Open now by admins, a shop closing or opening itself, hours changes, and the opening hours opening and closing each store." />
+      {/* console3 build (p30): the filters card, each log in a card. */}
+      <Toolbar card>
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           <div className="w-56">
@@ -56,22 +56,21 @@ export default function StoreLogPage() {
             </Select>
           </div>
           <Button variant="secondary" disabled={!rows.length} onClick={download}>Download CSV</Button>
-        </div>
-      </div>
+      </Toolbar>
       {log.error ? <p className="text-sm text-danger-ink">{describeError(log.error)}</p> : null}
       {log.isLoading ? <Spinner /> : !rows.length ? <EmptyState title="No changes in these days" hint="Every open, close and pause shows here with who did it. Try more days." /> : (
-        <Table head={["Time", "Store", "From", "To", "Who", "Reason"]}>
+        <Card><Table head={["Time", "Store", "From", "To", "Who", "Reason"]}>
           {rows.map((r) => (
             <tr key={r.id}>
               <td className="whitespace-nowrap px-3 py-2">{when(r.at)}</td>
-              <td className="px-3 py-2"><span className="font-medium">{r.store_name}</span><span className="block text-xs text-muted">{r.store_code}</span></td>
+              <td className="px-3 py-2"><span className="font-bold">{r.store_name}</span><span className="block text-xs text-muted">{r.store_code}</span></td>
               <td className="px-3 py-2">{STORE_STATE_LABEL[r.from_state]}</td>
               <td className={`px-3 py-2 ${r.to_state === "open" ? "text-mint-ink" : "text-danger-ink"}`}>{STORE_STATE_LABEL[r.to_state]}</td>
               <td className="px-3 py-2">{logActorLabel(r)}</td>
               <td className="px-3 py-2 text-muted">{reasonOf(r) || "—"}</td>
             </tr>
           ))}
-        </Table>
+        </Table></Card>
       )}
       {rows.length >= 5000 ? <p className="text-xs text-muted">Showing the latest 5,000 changes. Pick fewer days or one store to see the rest.</p> : null}
       <BusySection now={busyNow.data ?? []} rows={busy.data ?? []} loading={busy.isLoading} error={busy.error ?? busyNow.error} storeId={storeId} from={from} to={to} />
@@ -98,16 +97,16 @@ function BusySection({ now, rows, loading, error, storeId, from, to }: {
     <section className="space-y-3 border-t border-line pt-6">
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <h2 className="text-xl font-bold">Busy log</h2>
+          <h2 className="text-xl font-black">Busy log</h2>
           <p className="text-sm text-muted">10-minute orders when riders are busy: the promise stretches, or new orders pause and reopen by themselves. A fixed rule set in Delivery rules, not AI.</p>
         </div>
         <Button className="ml-auto" variant="secondary" disabled={!rows.length} onClick={download}>Download CSV</Button>
       </div>
       {shownNow.length ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shownNow.map((n) => (
-            <div key={n.store_id} className="rounded-card border border-line bg-card px-3 py-2 text-sm">
-              <span className="font-medium">{n.store_name}</span>{" "}
+            <div key={n.store_id} className="rounded-box border border-line bg-card px-3 py-2 text-sm">
+              <span className="font-bold">{n.store_name}</span>{" "}
               <span className={busyTone(n.state)}>{BUSY_STATE_LABEL[n.state]}</span>
               <span className="block text-xs text-muted">
                 {n.reason === "rule_off" ? "Rule off" : `${n.open_orders ?? 0} open · ${n.riders ?? 0} rider${n.riders === 1 ? "" : "s"} online`} · promise {promiseRange(n.promise_from, n.promise_to, "min")}
@@ -118,18 +117,18 @@ function BusySection({ now, rows, loading, error, storeId, from, to }: {
         </div>
       ) : null}
       {error ? <p className="text-sm text-danger-ink">{describeError(error)}</p> : null}
-      {loading ? <Spinner /> : !rows.length ? <p className="text-sm text-muted">No busy changes in these days.</p> : (
-        <Table head={["Time", "Store", "From", "To", "Why"]}>
+      {loading ? <Spinner /> : !rows.length ? <EmptyState compact title="No busy changes in these days." /> : (
+        <Card><Table head={["Time", "Store", "From", "To", "Why"]}>
           {rows.map((r) => (
             <tr key={r.id}>
               <td className="whitespace-nowrap px-3 py-2">{when(r.at)}</td>
-              <td className="px-3 py-2"><span className="font-medium">{r.store_name}</span><span className="block text-xs text-muted">{r.store_code}</span></td>
+              <td className="px-3 py-2"><span className="font-bold">{r.store_name}</span><span className="block text-xs text-muted">{r.store_code}</span></td>
               <td className="px-3 py-2">{BUSY_STATE_LABEL[r.from_state]}</td>
               <td className={`px-3 py-2 ${busyTone(r.to_state)}`}>{BUSY_STATE_LABEL[r.to_state]}</td>
               <td className="px-3 py-2 text-muted">{busyReasonLabel(r)}</td>
             </tr>
           ))}
-        </Table>
+        </Table></Card>
       )}
     </section>
   );

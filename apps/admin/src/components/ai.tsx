@@ -12,13 +12,15 @@ import { isAdmin, useAuth } from "@/stores/auth";
  * Company rule (CLAUDE.md): AI recommends and serves; people decide. Every AI suggestion in the
  * console is shown in this frame, labelled as AI, with the person's choices next to it.
  */
-export function AiSuggestion({ title = "AI suggestion", children, actions }: { title?: string; children: ReactNode; actions?: ReactNode }) {
+// console3 build (p30): `note` replaces the "check it" line where the frame only informs (Forecast,
+// Alerts: "Information only: nothing happens from it."), as the approved mockups word it.
+export function AiSuggestion({ title = "AI suggestion", children, actions, note = "Check it before you use it. Nothing happens until you do." }: { title?: string; children: ReactNode; actions?: ReactNode; note?: string }) {
   return (
     <section className="space-y-2 rounded-box border border-dashed border-line bg-cream p-3 text-sm" aria-label={title}>
       <p className="flex flex-wrap items-center gap-2 text-xs">
         <AiBadge />
         <span className="font-semibold text-ink">{title}</span>
-        <span className="text-gold-ink">Check it before you use it. Nothing happens until you do.</span>
+        <span className="text-gold-ink">{note}</span>
       </p>
       {children}
       {actions ? <div className="flex flex-wrap gap-2 pt-1">{actions}</div> : null}

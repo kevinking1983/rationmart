@@ -10,6 +10,7 @@ import { isAdmin, useAuth } from "@/stores/auth";
 
 import { SettingChanges } from "./setting-changes";
 import { Button, Card, Spinner, fmtDate } from "./ui";
+import { useDialog } from "@/components/dialog";
 
 // The Wallet switch (0114, decided 26 Nov 2026): a fixed setting the team controls (not AI). Built once
 // here, so Console 2 has it too.
@@ -55,10 +56,14 @@ function WalletSwitchForm({ v }: { v: WalletSettings }) {
       void qc.invalidateQueries({ queryKey: ["setting-changes"] });
     },
   });
-  const flip = () => {
+  // console3 build (p30): asks in the Console's own dialog (was the browser's confirm).
+  const ask = useDialog();
+  const flip = async () => {
     const next = !v.is_on;
-    if (!window.confirm(next ? "Switch the wallet On for every customer?" : "Switch the wallet Off? Customers stop seeing it at once and every refund goes back to how they paid.")) return;
-    save.mutate(next);
+    const yes = next
+      ? await ask.confirm({ title: "Switch the wallet On for every customer?", confirmLabel: "Switch On" })
+      : await ask.confirm({ title: "Switch the wallet Off?", body: "Customers stop seeing it at once and every refund goes back to how they paid.", confirmLabel: "Switch Off", danger: true });
+    if (yes) save.mutate(next);
   };
   return (
     <div className="space-y-2 text-sm">
@@ -70,7 +75,7 @@ function WalletSwitchForm({ v }: { v: WalletSettings }) {
         {v.customers_with_balance} customer{v.customers_with_balance === 1 ? "" : "s"} hold {formatInr(v.balances)} in the wallet;
         {" "}{v.wallet_by_default} chose &ldquo;use my wallet by default&rdquo;{v.is_on ? "" : " (kept, used only while On)"}.
       </p>
-      <Button variant={v.is_on ? "secondary" : "primary"} loading={save.isPending} onClick={flip}>{v.is_on ? "Switch Off" : "Switch On"}</Button>
+      <Button variant={v.is_on ? "secondary" : "primary"} loading={save.isPending} onClick={() => void flip()}>{v.is_on ? "Switch Off" : "Switch On"}</Button>
       {save.error ? <p className="text-sm text-danger">{describeWalletError(save.error) ?? describeError(save.error)}</p> : null}
     </div>
   );

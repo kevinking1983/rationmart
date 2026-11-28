@@ -20,11 +20,18 @@ export function SettingChanges({ setting, className = "mt-4" }: { setting: strin
   const [open, setOpen] = useState(false);
   const q = useQuery({ queryKey: settingChangesKey(setting), queryFn: () => settingChanges({ setting, limit: 5 }), enabled: admin && open });
   if (!admin) return null;
+  // console3 build (p30): the mockups' footer of every settings card: a line above, "Last changes" as a
+  // small toggle and "All changes to this setting" beside it (it used to show only once opened).
   return (
-    <details className={`text-xs ${className}`} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary className="cursor-pointer text-muted hover:text-ink">Last changes</summary>
-      {q.isLoading ? <p className="mt-1 text-muted">Loading…</p> : q.error ? <p className="mt-1 text-danger">Could not load the changes.</p> : (
-        <div className="mt-1 space-y-1.5">
+    <div className={`border-t border-line-soft pt-3 text-xs ${className}`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="cursor-pointer rounded-md bg-sunken px-2 py-1 font-bold text-primary-ink hover:bg-mint">
+          Last changes <span aria-hidden>{open ? "▴" : "▾"}</span>
+        </button>
+        <Link href={`/settings/log?setting=${encodeURIComponent(setting)}`} className="font-bold text-primary-ink hover:underline">All changes to this setting ›</Link>
+      </div>
+      {!open ? null : q.isLoading ? <p className="mt-2 text-muted">Loading…</p> : q.error ? <p className="mt-2 text-danger-ink">Could not load the changes.</p> : (
+        <div className="mt-2">
           {q.data?.length ? (
             <ul className="space-y-1.5">
               {q.data.map((c) => (
@@ -35,9 +42,8 @@ export function SettingChanges({ setting, className = "mt-4" }: { setting: strin
               ))}
             </ul>
           ) : <p className="text-muted">No changes logged yet.</p>}
-          <Link href={`/settings/log?setting=${encodeURIComponent(setting)}`} className="font-semibold text-primary hover:underline">All changes to this setting</Link>
         </div>
       )}
-    </details>
+    </div>
   );
 }

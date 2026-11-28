@@ -3,8 +3,8 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { PageHead } from "@/components/page-head";
-import { Button, Field, Select, Spinner, Table } from "@/components/ui";
+import { EmptyState, NotForRole, PageHead, Toolbar } from "@/components/page-head";
+import { Button, Card, Field, Select, Spinner, Table } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { downloadCsv } from "@/lib/csv";
 import { useUrlFilters } from "@/lib/url-filters";
@@ -34,7 +34,7 @@ export default function SettingsLogPage() {
     getNextPageParam: (last) => (last.length < PAGE ? undefined : last[last.length - 1].id),
     enabled: adminUser && !badDates,
   });
-  if (!adminUser) return <p className="text-muted">Only admins see the settings changes.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Admin"]} title="Settings changes" />;
   const rows: SettingChange[] = log.data?.pages.flat() ?? [];
   const download = () =>
     downloadCsv(`settings-changes${setting ? `-${setting}` : ""}${from ? `-from-${from}` : ""}${to ? `-to-${to}` : ""}.csv`, [
@@ -43,8 +43,9 @@ export default function SettingsLogPage() {
     ]);
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Admin"]} title="Settings changes" sub="Every change to a setting: which, who, the values before and after, and when (India time). &ldquo;System&rdquo; means no one logged in made it, such as an update to the Console." actions={<>
-        <div className="flex flex-wrap items-end gap-3">
+      <PageHead crumbs={["Admin"]} title="Settings changes" sub="Every change to a setting: which, who, the values before and after, and when (India time). &ldquo;System&rdquo; means no one logged in made it, such as an update to the Console." />
+      {/* console3 build (p30): the filters card, then the log in a card. */}
+      <Toolbar card>
           <div className="w-64">
             <Select label="Setting" value={setting} onChange={(e) => setSetting(e.target.value)}>
               <option value="">All settings</option>
@@ -54,20 +55,19 @@ export default function SettingsLogPage() {
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} error={badDates ? "After From" : null} /></div>
           <Button variant="secondary" disabled={!rows.length} onClick={download}>Download CSV</Button>
-        </div>
-      </>} />
+      </Toolbar>
       {log.error ? <p className="text-sm text-danger-ink">{describeError(log.error)}</p> : null}
-      {log.isLoading ? <Spinner /> : !rows.length ? <p className="text-sm text-muted">No settings changes{from || to ? " in these days" : " yet"}.</p> : (
-        <Table head={["Time", "Setting", "Who", "What changed"]}>
+      {log.isLoading ? <Spinner /> : !rows.length ? <EmptyState title={`No settings changes${from || to ? " in these days" : " yet"}.`} /> : (
+        <Card><Table head={["Time", "Setting", "Who", "What changed"]}>
           {rows.map((c) => (
             <tr key={c.id} className="align-top">
               <td className="whitespace-nowrap px-3 py-2">{when(c.at)}</td>
-              <td className="px-3 py-2 font-medium">{settingLabel(c.setting)}</td>
+              <td className="px-3 py-2 font-bold">{settingLabel(c.setting)}</td>
               <td className="px-3 py-2">{changedBy(c)}{c.admin_name && c.admin_phone ? <span className="block text-xs text-muted">{c.admin_phone}</span> : null}</td>
               <td className="px-3 py-2">{describeChange(c).map((line, i) => <span key={i} className="block">{line}</span>)}</td>
             </tr>
           ))}
-        </Table>
+        </Table></Card>
       )}
       {log.hasNextPage ? <Button variant="secondary" loading={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>Show older changes</Button> : null}
     </div>

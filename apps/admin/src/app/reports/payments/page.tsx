@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHead } from "@/components/page-head";
+import { NotForRole, PageHead, StatGrid, Toolbar } from "@/components/page-head";
 import { Card, Field, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, controls, describeControlError, qk } from "@/lib/api";
@@ -34,25 +34,24 @@ export default function PaymentsReportPage() {
     queryFn: () => (source ? source.load("payments", { from, to, storeId: storeId || null }) : controls.payments.figures(from, to, storeId || null)),
     enabled: adminUser && !!from && !!to,
   });
-  if (!adminUser) return <p className="text-muted">Only admins see this report.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Reports"]} title="Payments" />;
   const r = rep.data;
   const maxDay = Math.max(1, ...(r?.days ?? []).map((d) => d.attempts));
   return (
     <div className="space-y-4">
       <PageHead crumbs={["Reports"]} title="Payments" sub={<>
-          <p>How online payments went (success rate, by method, why they failed) and how customers paid for the orders they placed. What checkout offers is in <Link href="/settings#payment-options" className="font-semibold text-primary-ink">Settings &gt; Payment options</Link>.</p>
-      </>} actions={<>
-        <ExtensionStatsFilter report="payments" />
-        <div className="flex flex-wrap items-end gap-3">
+          <p>How online payments went (success rate, by method, why they failed) and how customers paid for the orders they placed. What checkout offers is in <Link href="/settings#payment-options" className="font-bold text-primary-ink">Settings › Payment options</Link>.</p>
+      </>} />
+      {/* console3 build (p30): the filters card; Console 2's Real figures filter on its right. */}
+      <Toolbar card right={<ExtensionStatsFilter report="payments" />}>
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>
-        </div>
-      </>} />
+      </Toolbar>
       {rep.error ? <p className="text-sm text-danger-ink">{describeControlError(rep.error)}</p> : null}
       {rep.isLoading ? <Spinner /> : r ? (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+          <StatGrid cols={6}>
             {([
               ["Success rate", pct(r.online.success_rate)],
               ["Online attempts", String(r.online.attempts)],
@@ -61,8 +60,8 @@ export default function PaymentsReportPage() {
               ["Abandoned", String(r.online.abandoned)],
               ["Paid online", formatInr(r.online.amount)],
             ] as [string, string][]).map(([l, v]) => <Stat key={l} label={l} value={v} />)}
-          </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          </StatGrid>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <Card title="How customers paid (orders placed)">
               {r.mix.length ? (
                 <Table head={["Method", "Orders", "Share", "Value"]}>
@@ -79,18 +78,18 @@ export default function PaymentsReportPage() {
               ) : <p className="text-sm text-muted">No online payments in these days.</p>}
             </Card>
           </div>
-          <Card title="Online attempts per day">
+          {r.days.length ? <Card title="Online attempts per day">
             <div className="flex h-32 items-end gap-1" role="img" aria-label="Online payment attempts per day, paid part darker">
               {r.days.map((d) => (
                 <div key={d.day} className="flex flex-1 flex-col justify-end" title={`${d.day}: ${d.attempts} attempts, ${d.succeeded} paid, ${d.failed} failed`}>
-                  <div className="bg-danger-tint" style={{ height: `${((d.attempts - d.succeeded) / maxDay) * 100}%` }} />
+                  <div className="rounded-t-sm bg-danger-tint" style={{ height: `${((d.attempts - d.succeeded) / maxDay) * 100}%` }} />
                   <div className="bg-primary" style={{ height: `${(d.succeeded / maxDay) * 100}%` }} />
                 </div>
               ))}
             </div>
             <p className="mt-1 text-xs text-muted">Dark: paid. Light: failed, abandoned or still open. {r.days[0]?.day} to {r.days[r.days.length - 1]?.day}.</p>
-          </Card>
-          <div className="grid gap-4 lg:grid-cols-2">
+          </Card> : null}
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <Card title="Why payments failed">
               {r.reasons.length ? (
                 <ul className="divide-y divide-line-soft text-sm">{r.reasons.map((x) => <li key={x.reason} className="flex gap-2 py-1.5"><span className="flex-1">{x.reason}</span><b>{x.times}</b></li>)}</ul>
@@ -101,7 +100,7 @@ export default function PaymentsReportPage() {
                 <ul className="divide-y divide-line-soft text-sm">
                   {r.recent_failures.map((f) => (
                     <li key={`${f.order_id}${f.at}`} className="py-1.5">
-                      <Link href={`/orders/${f.order_id}`} className="font-semibold text-primary-ink">#{f.order_number}</Link> · {METHOD[f.method] ?? f.method} · {formatInr(f.amount)} · <span className="text-muted">{fmtDate(f.at)}</span>
+                      <Link href={`/orders/${f.order_id}`} className="font-bold text-primary-ink">#{f.order_number}</Link> · {METHOD[f.method] ?? f.method} · {formatInr(f.amount)} · <span className="text-muted">{fmtDate(f.at)}</span>
                       <span className="block text-xs text-muted">{f.reason}</span>
                     </li>
                   ))}

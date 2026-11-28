@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
-import { PageHead } from "@/components/page-head";
-import { Button, Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { NotForRole, PageHead, Toolbar } from "@/components/page-head";
+import { AiBadge, Button, Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, analytics, describeError, qk } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -52,7 +52,7 @@ function ForecastChart({ item }: { item: Item }) {
     <div className="space-y-2">
       <div className="flex flex-wrap gap-4 text-xs text-muted">
         <span className="flex items-center gap-1"><svg width="22" height="6" aria-hidden><line x1="0" y1="3" x2="22" y2="3" stroke={ORDERED} strokeWidth="2" /></svg>Ordered</span>
-        <span className="flex items-center gap-1"><svg width="22" height="6" aria-hidden><line x1="0" y1="3" x2="22" y2="3" stroke={FORECAST} strokeWidth="2" strokeDasharray="5 3" /></svg>Forecast (AI)</span>
+        <span className="flex items-center gap-1"><svg width="22" height="6" aria-hidden><line x1="0" y1="3" x2="22" y2="3" stroke={FORECAST} strokeWidth="2" strokeDasharray="5 3" /></svg>Forecast <AiBadge /></span>
         <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-sunken" />Out of stock (not counted as demand)</span>
       </div>
       <div className="overflow-x-auto">
@@ -102,32 +102,31 @@ export default function ForecastPage() {
     enabled: adminUser && !!storeId,
   });
   const refresh = useMutation({ mutationFn: analytics.refresh, onSuccess: () => void qc.invalidateQueries({ queryKey: ["forecast"] }) });
-  if (!adminUser) return <p className="text-muted">Only admins see the forecast.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Reports"]} title="Forecast (AI)" />;
   const r = rep.data;
   const d = r && !isOff(r) ? r : null;
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Reports"]} title="Forecast" sub="Units customers are expected to order a day for the next 14 days, from order history, with how far off the same method was over the last two weeks. Days an item was out of stock do not count as days without demand." actions={<>
-        <ExtensionStatsFilter report="forecast" />
-        <div className="flex items-end gap-3">
+      <PageHead crumbs={["Reports"]} title={<>Forecast <AiBadge /></>} sub="Units customers are expected to order a day for the next 14 days, from order history, with how far off the same method was over the last two weeks. Days an item was out of stock do not count as days without demand." />
+      {/* console3 build (p30): the filters card; Console 2's Real figures filter on its right. */}
+      <Toolbar card right={<ExtensionStatsFilter report="forecast" />}>
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => { setPicked(e.target.value); setItem(""); }}>{locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.code})</option>)}</Select></div>
-          <Button variant="ghost" loading={refresh.isPending} onClick={() => refresh.mutate()}>Refresh now</Button>
-        </div>
-      </>} />
+          <Button variant="secondary" loading={refresh.isPending} onClick={() => refresh.mutate()}>Refresh now</Button>
+      </Toolbar>
       {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
       {refresh.error ? <p className="text-sm text-danger-ink">{describeError(refresh.error)}</p> : null}
       {rep.isLoading ? <Spinner /> : r && isOff(r) ? (
-        <Card><p className="text-sm">The demand forecast is switched off. Turn it on (Admins only to test) in <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link>; reorder suggestions use the 28-day average meanwhile.</p></Card>
+        <Card><p className="text-sm">The demand forecast is switched off. Turn it on (Admins only to test) in <Link href="/ai" className="font-bold text-primary-ink hover:underline">AI features</Link>; reorder suggestions use the 28-day average meanwhile.</p></Card>
       ) : d ? (
         <>
-          <AiSuggestion title="Demand forecast (AI)">
+          <AiSuggestion title="Demand forecast (AI)" note="Information only: nothing happens from it.">
             <p>
               Method: day-of-week effects and exponential smoothing over the last 56 days (as of {d.as_of}{d.made_at ? `, worked out ${fmtDate(d.made_at)}` : ""}{d.live ? ", now" : ", nightly"}).
               Error is the weighted average miss over the last 14 days; bias above 0 means it forecast too much. It changes nothing: Reorder suggestions use it, and you decide every order.
             </p>
           </AiSuggestion>
           {d.item ? (
-            <Card title={`${d.item.name} ${d.item.unit_label}`} actions={<Button size="sm" variant="ghost" onClick={() => setItem("")}>All items</Button>}>
+            <Card tone="outline" title={`${d.item.name} ${d.item.unit_label}`} actions={<Button size="sm" variant="secondary" onClick={() => setItem("")}>All items</Button>}>
               <div className="space-y-3 text-sm">
                 <div className="flex flex-wrap gap-6">
                   <span>Next 7 days: <b>{d.item.forecast.slice(0, 7).reduce((n, f) => n + Number(f.units), 0).toFixed(1)}</b></span>
@@ -136,7 +135,7 @@ export default function ForecastPage() {
                   {d.item.dow_index ? <span>By weekday: {d.item.dow_index.map((v, i) => `${DAYS[i]} ${Number(v).toFixed(2)}`).join(" · ")}</span> : null}
                 </div>
                 {d.item.history.length ? <ForecastChart item={d.item} /> : <p className="text-muted">No history for this item here.</p>}
-                <Button size="sm" variant="ghost" onClick={() => setTable(!table)}>{table ? "Hide the figures" : "Show the figures as a table"}</Button>
+                <Button size="sm" variant="secondary" onClick={() => setTable(!table)}>{table ? "Hide the figures" : "Show the figures as a table"}</Button>
                 {table ? (
                   <Table head={["Day", "Ordered", "Counted as", "Out of stock", "Looked for while out", "Forecast"]}>
                     {[...d.item.history.map((h) => [h.day, h.units, h.adjusted ?? "not counted", h.out_fraction ? `${Math.round(h.out_fraction * 100)}%` : "", h.wanted_while_out || "", h.forecast ?? ""]),
@@ -153,7 +152,7 @@ export default function ForecastPage() {
               <Table head={["Item", "Next 7 days", "Next 14 days", "A day", "Error", "Bias", "Days out", "Looked for while out"]}>
                 {d.items.map((i) => (
                   <tr key={i.product_id} className={i.product_id === item ? "bg-cream" : ""}>
-                    <td className="px-3 py-2"><button type="button" className="text-left text-primary-ink hover:underline" onClick={() => setItem(i.product_id)}>{i.name}</button> <span className="block text-xs text-muted">{i.item_code} · {i.unit_label}</span></td>
+                    <td className="px-3 py-2"><button type="button" className="text-left font-bold text-primary-ink underline" onClick={() => setItem(i.product_id)}>{i.name}</button> <span className="block text-xs text-muted">{i.item_code} · {i.unit_label}</span></td>
                     <td className="px-3 py-2">{Number(i.next_7).toFixed(1)}</td>
                     <td className="px-3 py-2">{Number(i.next_14).toFixed(1)}</td>
                     <td className="px-3 py-2">{i.per_day}</td>
