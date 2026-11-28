@@ -110,7 +110,7 @@ export function BackupLinesTab() {
         {total ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted">{plural(total, "product")} held back{ready ? <> · <strong className="text-primary-ink">{ready} ready to go back</strong></> : null}</span>
-            <Button size="sm" variant="secondary" disabled={!!download} onClick={() => startDownload({ kind: "all" }, "all lines")}>Download all lines</Button>
+            <Button size="sm" disabled={!!download} onClick={() => startDownload({ kind: "all" }, "all lines")}>Download all lines</Button>
           </div>
         ) : null}
       </div>
