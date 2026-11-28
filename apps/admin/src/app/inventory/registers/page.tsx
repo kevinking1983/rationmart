@@ -84,6 +84,12 @@ const lineCsv = (view: "inward" | "outward", rows: StockRegisterLine[]) => [
   ...rows.map((l) => [l.created_at, l.store_code, l.item_code, l.product_name, l.unit_label, STOCK_KIND_LABEL[l.kind] ?? l.kind, Math.abs(l.quantity), l.stock_after, l.influx_id, l.taken_from?.join(" ") ?? "",
     l.batch_codes?.join(" ") ?? "", l.order_number, l.ticket_number, l.supplier, l.po_number, l.bill, l.unit_cost !== null ? rupees(l.unit_cost) : "", l.reference, l.note, l.recorded_by, l.raised_by, l.entered_by, l.approved_by]),
 ];
+/** A register that ran past the database's time limit (statement timeout): too many lines for one request. */
+const tooMuchAtOnce = (e: unknown): boolean => {
+  const x = (e ?? {}) as { code?: unknown; message?: unknown };
+  return x.code === "57014" || /statement timeout|canceling statement|timed out/i.test(typeof x.message === "string" ? x.message : String(e));
+};
+
 const netCsv = (rows: StockNetLine[]) => [
   ["location", "item_code", "item", "unit", "opening", "in", "out", "closing", "stock_held", "matches"],
   ...rows.map((n) => [n.store_code, n.item_code, n.product_name, n.unit_label, n.opening, n.inward, n.outward, n.closing, n.held, n.matches ? "yes" : "NO"]),
@@ -109,6 +115,8 @@ export default function RegistersPage() {
     queryFn: async (): Promise<StockRegisterLine[] | StockNetLine[]> =>
       view === "net" ? (source ? source.load("net", args) : reports.net(args)) : view === "inward" ? (source ? source.load("inward", args) : reports.inward(args)) : source ? source.load("outward", args) : reports.outward(args),
     enabled: adminUser && !!from && !!to && from <= to,
+    // Asking again for the same too-big register only makes the wait twice as long.
+    retry: (count, e) => count < 1 && !tooMuchAtOnce(e),
   });
   if (!adminUser) return <p className="text-muted">Only admins see the stock registers.</p>;
   const storeCode = (stores.data ?? []).find((s) => s.id === storeId)?.code ?? "all";
@@ -143,7 +151,7 @@ export default function RegistersPage() {
         {(Object.keys(VIEWS) as RegisterView[]).map((v) => <Button key={v} size="sm" variant={view === v ? "primary" : "ghost"} onClick={() => setView(v)}>{VIEWS[v].title}</Button>)}
       </div>
       {from > to ? <p className="text-sm text-danger-ink">The start date is after the end date.</p> : null}
-      {lines.error ? <p className="text-sm text-danger-ink">{describeError(lines.error)}</p> : null}
+      {lines.error ? <p className="text-sm text-danger-ink">{tooMuchAtOnce(lines.error) ? "This is too much at once: pick one location or a shorter period." : describeError(lines.error)}</p> : null}
       {mismatches ? <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger-ink">{mismatches} item(s) do not add up: the register does not explain all the stock held. Count them, then check the lines.</p> : null}
       {lines.isLoading ? <Spinner /> : !lines.data ? null : view === "net" ? <NetTable rows={lines.data as StockNetLine[]} /> : <LinesTable view={view} rows={lines.data as StockRegisterLine[]} />}
       {lines.data && lines.data.length > (view === "net" ? 2000 : 1000) ? <p className="text-xs text-muted">Showing the first {view === "net" ? 2000 : 1000}. The CSV has every line; or narrow the dates, location or item.</p> : null}
