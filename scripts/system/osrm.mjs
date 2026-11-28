@@ -235,6 +235,8 @@ export const roadMapCommand = async (sys, flags, deps = {}) => {
     case "start": {
       const why = startRoadMap(sys, deps);
       if (why === "off") console.log(`The road map is off: set ROAD_MAP=on in ${path.basename(sys.profile.settings)}.`);
+      // The 2-day planner (an Edge Function) gets the road map's address when the system starts.
+      if (why === null) console.log(`Running. If ROAD_MAP was off when the system last started, restart it (${sys.profile.cli} stop, then ${sys.profile.cli} start) so the 2-day planner uses the road map.`);
       return why;
     }
     case "stop":
