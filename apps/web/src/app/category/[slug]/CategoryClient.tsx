@@ -13,7 +13,7 @@ import { StoreGate } from "@/components/catalog/StoreGate";
 import { BackToTop, RequestIt } from "@/components/home/ending";
 import { FilterBar, type FilterValue } from "@/components/product/FilterSheet";
 import { categoryGroups, sortLabel, toBrowseOptions } from "@/components/product/filters";
-import { Empty, Spinner } from "@/components/ui";
+import { balancedGrid, Empty, Spinner } from "@/components/ui";
 import { catalogApi, queryKeys } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 
@@ -76,7 +76,7 @@ function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; 
   return (
     <div className="mt-4 flex gap-3 sm:gap-6">
       <aside className="w-20 shrink-0 sm:w-52" aria-label={`${category.name} sections`}>
-        <ul className="sticky top-20 max-h-[calc(100vh-6rem)] space-y-1 overflow-y-auto pb-6">
+        <ul className="sticky top-56 max-h-[calc(100vh-15rem)] space-y-1 overflow-y-auto pb-6 xl:top-40 xl:max-h-[calc(100vh-11rem)]">
           {shelves.map((s) => {
             const on = s.slug === active;
             return (
@@ -100,7 +100,7 @@ function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; 
       <div className="min-w-0 flex-1">
         <h2 className="mb-2 text-section font-extrabold">{selected ? selected.name : `All ${category.name}`}{first ? <span className="ml-2 text-caption font-normal text-muted">{first.total} item{first.total === 1 ? "" : "s"}</span> : null}</h2>
         <FilterBar groups={groups} value={filters} onChange={setFilters} sortLabel={sortLabel(groups, filters)} />
-        {products.isLoading ? <div className="py-20 text-center"><Spinner /></div> : list.length ? <ProductGrid products={list} /> : options.veg != null || options.brand ? <Empty title="Nothing matches these filters" body="Remove a filter above to see more." /> : <Empty title="Nothing stocked here yet" body="Try another section, or check back soon." />}
+        {products.isLoading ? <div className="py-20 text-center"><Spinner /></div> : list.length ? <ProductGrid products={list} side /> : options.veg != null || options.brand ? <Empty title="Nothing matches these filters" body="Remove a filter above to see more." /> : <Empty title="Nothing stocked here yet" body="Try another section, or check back soon." />}
         <div ref={end} aria-hidden />
         {isFetchingNextPage ? <div className="py-6 text-center"><Spinner /></div> : hasNextPage ? <div className="py-4 text-center"><button type="button" className="cursor-pointer rounded-xl border-[1.5px] border-primary-ink px-4 py-2 text-label font-bold text-primary-ink hover:bg-mint" onClick={() => void fetchNextPage()}>Show more</button></div> : null}
       </div>
@@ -124,8 +124,23 @@ function CategoryListing({ storeId, slug }: { storeId: string; slug: string }) {
       <div className="py-6">
         <Breadcrumbs path={path} />
         <h1 className="mt-2 text-display font-black">{node.name}</h1>
-        <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-8">
+        {/* A phone: photo tiles three across. A tablet or laptop: each shelf with its photo, name and
+            sections, in even columns across the frame (as All categories). */}
+        <div className="mt-5 grid grid-cols-3 gap-3 sm:hidden">
           {node.children.map((c) => <CategoryTile key={c.id} node={c} icon={categoryIcon(tree, c.slug)} />)}
+        </div>
+        <div className={`mt-[var(--section-gap)] hidden gap-x-6 gap-y-8 sm:grid ${balancedGrid(node.children.length)}`}>
+          {node.children.map((c) => (
+            <div key={c.id} className="flex gap-4">
+              <div className="w-24 shrink-0"><CategoryTile node={c} icon={categoryIcon(tree, c.slug)} label="" /></div>
+              <div className="min-w-0">
+                <Link href={`/category/${c.slug}`} className="text-body font-bold hover:text-primary-ink">{c.name}</Link>
+                <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-caption text-muted">
+                  {c.children.map((s) => <li key={s.id}><Link href={`/category/${c.slug}?sub=${s.slug}`} className="hover:text-primary-ink">{s.name}</Link></li>)}
+                </ul>
+              </div>
+            </div>
+          ))}
         </div>
         <BackToTop />
         <RequestIt />

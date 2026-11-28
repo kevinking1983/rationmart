@@ -218,6 +218,17 @@ const tileLines = (n: number, lines: number): LineRule[] => [
   { bp: "md", cols: Math.min(Math.max(n, 1), 3), lines },
 ];
 
+/**
+ * For things that must all show (links to shelves, not a row of picks, which trims instead): up to
+ * `max` columns, but only as many as the lines need, so the lines come out as even as they can (4
+ * items in up to 3 columns: two lines either way, so 2 + 2 rather than 3 + 1).
+ */
+export const balancedCols = (n: number, max: number): number => (n <= 0 ? 1 : Math.ceil(n / Math.ceil(n / max)));
+const SM_COLS = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3"];
+const LG_COLS = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3"];
+/** Two columns on a tablet and three on a laptop, balanced for n items (see balancedCols). */
+export const balancedGrid = (n: number): string => `${SM_COLS[balancedCols(n, 2)]} ${LG_COLS[balancedCols(n, 3)]}`;
+
 /** How a Rail sits on a tablet or laptop; a phone always scrolls it sideways (the approved phone look). */
 export type RailWide = "products" | "tiles" | "small" | "scroll";
 

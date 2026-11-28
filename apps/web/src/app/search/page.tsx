@@ -244,7 +244,7 @@ function Results({ storeId }: { storeId: string }) {
           <h1 className="mb-3 text-section font-extrabold sm:text-title lg:text-[1.5rem]">Showing results for “{q}”<span className="ml-2 text-caption font-normal text-muted lg:text-body">{shown.length} {shown.length === 1 ? "item" : "items"}</span></h1>
           {/* A laptop: the filters as a panel on the left of the results (the mockup); a phone and a tablet: the Filters sheet. */}
           <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6">
-          <FilterPanel groups={groups} value={value} onChange={(v) => setFilters({ q, v })} className="hidden lg:sticky lg:top-40 lg:block" />
+          <FilterPanel groups={groups} value={value} onChange={(v) => setFilters({ q, v })} className="hidden lg:sticky lg:top-56 lg:block xl:top-40" />
           <div className="min-w-0">
           <FilterBar panel groups={groups} value={value} onChange={(v) => setFilters({ q, v })} count={(v) => applySearchFilters(list, v).length} sortLabel={sortLabel(groups, value)} />
           {shown.length ? (

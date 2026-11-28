@@ -187,9 +187,13 @@ function ForYou({ storeId }: { storeId: string }) {
   const profile = useAuth((s) => s.profile);
   const first = profile?.full_name?.trim().split(/\s+/)[0];
   return (
-    <div className="mx-auto max-w-2xl py-6">
-      <h1 className="text-display font-black leading-tight">{first ? `Picked for you, ${first}` : "Picked for you"}</h1>
-      <p className="text-caption text-muted">A few things that might make today easier.</p>
+    <div className="py-6">
+      <h1 className="text-display font-black leading-tight lg:text-[2rem]">{first ? `Picked for you, ${first}` : "Picked for you"}</h1>
+      <p className="text-caption text-muted lg:text-body">A few things that might make today easier.</p>
+      {/* web build: two columns on a laptop: what is picked for the customer on the left, the
+          planners and other ways to shop on the right. One column on a phone and a tablet. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="min-w-0">
       {signedIn ? (
         <>
           <KitchenCard storeId={storeId} />
@@ -197,6 +201,8 @@ function ForYou({ storeId }: { storeId: string }) {
           <SavingsBlock />
         </>
       ) : <SignInCard />}
+      </div>
+      <div className="min-w-0">
       <FestivalCard storeId={storeId} />
       <EntryRow href="/photo-order" title="Snap or paste your list" line="A handwritten list, or one copied from WhatsApp." action="Try it"
         icon={icon("M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z")} />
@@ -206,6 +212,8 @@ function ForYou({ storeId }: { storeId: string }) {
         icon={icon("M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20a6 6 0 0 1 12 0M12 20a6 6 0 0 1 10 0")} />
       <EntryRow href="/checkout" title="Order for your parents" line="Send it to family at their home: choose who it's for at checkout." action="Start"
         icon={icon("M3 11 12 4l9 7v9h-6v-6H9v6H3z")} />
+      </div>
+      </div>
       <BackToTop />
       <RequestIt />
     </div>

@@ -233,7 +233,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
         </nav>
       ) : null}
       <div className="grid gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
-        <figure className="md:sticky md:top-28 md:self-start">
+        <figure className="md:sticky md:top-56 md:self-start xl:top-40">
           <Gallery images={sel.images.length ? sel.images : p.images} name={p.name} isVeg={p.is_veg} outOfStock={isOutOfStock(sel)}
             tag={off > 0 && !loose ? { label: `${off}% OFF`, tone: "primary" } : null}
             actions={<ShareButton name={p.name} unit={sel.unit_label} price={sel.price} slug={p.slug} />} />

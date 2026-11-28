@@ -443,7 +443,7 @@ export default function CheckoutPage() {
           ) : null}
         </div>
 
-        <aside className="space-y-3 lg:sticky lg:top-40 lg:self-start">
+        <aside className="space-y-3 lg:sticky lg:top-56 lg:self-start xl:top-40">
           {/* A laptop: where it goes, at the top of the side panel (the phone's footer has it). */}
           <Card className="hidden lg:block">{deliveringToRow}</Card>
           <Card>
