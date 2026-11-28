@@ -3,7 +3,7 @@
 import { orderDeliveryEstimate } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 
-import { formatTime } from "@/components/ui";
+import { AiBadge, formatTime } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -16,8 +16,10 @@ export function DeliveryEstimate({ orderId }: { orderId: string }) {
   const e = est.data;
   if (!e) return null;
   return (
-    <p className="text-xs text-muted">
-      Arriving about <b>{formatTime(e.expected_at)}</b>, latest {formatTime(e.latest_at)} · an estimate from recent deliveries (AI)
+    <p className="flex flex-wrap items-center gap-1.5 text-caption text-muted">
+      <span>Arriving about <b className="text-ink">{formatTime(e.expected_at)}</b>, latest {formatTime(e.latest_at)} · an estimate from recent deliveries</span>
+      {/* A served AI estimate (the promised time stays the promise): marked AI, as every AI output is. */}
+      <AiBadge />
     </p>
   );
 }

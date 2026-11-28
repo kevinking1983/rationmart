@@ -12,6 +12,7 @@ export default async function WherePage({ params }: Props) {
   return (
     <OpenInApp
       path={`/where/${encodeURIComponent(token)}`}
+      eyebrow="Where should it go?"
       title="Someone wants to send you something"
       body="Open this in the RationMart app to show where it should go. You choose whether to share your phone number too."
     />

@@ -139,12 +139,13 @@
   --radius-sheet: 22px;
 }
 
-/* Pages not converted yet, in dark (theme build): green, red and ivory used as text or page colour
-   move to their dark-mode values. Remove once no page uses these names. */
+/* Pages not converted yet, in dark (theme build): green and red used as text or a border move to
+   their dark-mode values. Remove once no page uses these names. w-account build: bg-ivory (no page
+   uses it any more) and text-primary-dark (only the Pill on a white background uses it, where the
+   deep green must stay deep in dark too) are gone; the rest is still used by pages outside w-account. */
 @layer utilities {
   :root[data-theme="dark"] .text-primary,
-  :root[data-theme="dark"] .hover\:text-primary:hover,
-  :root[data-theme="dark"] .text-primary-dark {
+  :root[data-theme="dark"] .hover\:text-primary:hover {
     color: var(--primary-ink);
   }
   :root[data-theme="dark"] .text-danger {
@@ -152,9 +153,6 @@
   }
   :root[data-theme="dark"] .border-primary {
     border-color: var(--primary-ink);
-  }
-  :root[data-theme="dark"] .bg-ivory {
-    background-color: var(--page);
   }
 }
 

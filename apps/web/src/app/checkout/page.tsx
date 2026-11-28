@@ -1,43 +1,55 @@
 "use client";
 
-import { OrderError, cartIssuesBlock, cartLineIssueText, gstinValid, codBlockedText, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, describeOrderError, formatSlot, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit, type PlaceOrderResult } from "@ration/api";
+import { OrderError, cartIssuesBlock, closedNotice, codBlockedText, deliveryPromise, describeForOthersError, describeOrderError, firstName, formatSlot, forWhomOfKind, gstinValid, PAYMENT_FAILED_MESSAGE, PaymentFailedError, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, storeIdOf, walletSplit, type Address, type ForWhom, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Icon } from "@/components/account/icons";
 import { StoreClosedNotice } from "@/components/catalog/StoreGate";
-import { useLocationModal } from "@/components/location/LocationModal";
-import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
-import { ProductImage } from "@/components/catalog/ProductCard";
 import { BillRows } from "@/components/checkout/BillRows";
 import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
-import { Button, Card, TextField } from "@/components/ui";
-import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
+import { CartLines, CloseDish, Coupons, DeliveryInstructions, DontForget, FreeDeliveryBar, orderNote, RefundsNote, TipCard, type Instruction } from "@/components/checkout/CartPieces";
+import { EMPTY_RECEIVER, NewAddressQuestion, receiverAddress, WhoForRow, WhoForSheet, type Receiver } from "@/components/checkout/WhoFor";
+import { useLocationModal } from "@/components/location/LocationModal";
+import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
 import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
+import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
+import { Button, Card } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
-import { catalogApi, couponsApi, ordersApi, queryKeys, sectionsApi } from "@/lib/api";
+import { addressesApi, catalogApi, couponsApi, forOthersApi, ordersApi, queryKeys, sectionsApi, storesApi } from "@/lib/api";
 import { useBusinessProfile } from "@/lib/b2b";
 import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
+import { shareMessage, shareNote, type ShareResult } from "@/lib/share";
 import { useWalletOn } from "@/lib/wallet";
+import { useAppearance } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
-import { useCart, useCartLines } from "@/stores/cart";
-import { useCatalogSource, useLocation } from "@/stores/location";
-import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
+import { selectCount, useCart, useCartLines } from "@/stores/cart";
+import { useCatalogSource, useLocation, type DeliveryLocation } from "@/stores/location";
+import { computeB2bBill, computeBill, formatInr, MAX_TIP, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RATION wallet is a switch on top (0089). */
 type PayChoice = "upi" | "card" | "netbanking" | "cod";
 const ONLINE: PayChoice[] = ["upi", "card", "netbanking"];
-const TIPS = [0, 1000, 2000, 3000];
+const PAY_LABEL: Record<PayChoice | "ration_wallet", string> = { upi: "UPI", card: "Card", netbanking: "Netbanking", cod: "Cash on delivery", ration_wallet: "RationMart wallet" };
 const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
+/**
+ * Cart and checkout (mockup screens 5 and 6; w-account build): who it is for, free delivery, the
+ * lines with replacements for what ran out, "Don't forget", offers, delivery instructions, the tip,
+ * how to pay, the bill with "You save", and a sticky footer with the address, the way to pay and Place
+ * order. B2B carts keep their own rules (no coupon, tip or fees; the business details).
+ */
 export default function CheckoutPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const lines = useCartLines();
-  const { couponCode, tip, setCoupon, setTip, clear, increment, decrement, remove, priceAt } = useCart();
-  const { location, store, status, section } = useLocation();
+  const count = useCart(selectCount);
+  const { couponCode, tip, setCoupon, setTip, clear, priceAt } = useCart();
+  const atStore = useCart((s) => !!storeIdOf(s.storeId));
+  const { location, store, status, section, selectSavedAddress, setLocation } = useLocation();
   // Opening soon (0116): no store serves yet; checking out says so, with the waitlist.
   const openingSoon = useOpeningSoonOn();
   const sectionStatus = useSectionStatus(section);
@@ -51,7 +63,7 @@ export default function CheckoutPage() {
       payload: { lines: lines.slice(0, 40).map((l) => ({ product_id: l.productId, quantity: l.quantity, available: l.available })) },
     });
   }, [lines, section, store?.id]);
-  const openLocation = useLocationModal((s) => s.open);
+  const { open: openLocation, openFor } = useLocationModal();
   const authStatus = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id ?? "");
@@ -69,15 +81,76 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (useCart.getState().prefillPay) useCart.getState().setPrefillPay(null);
   }, []);
-  const [couponInput, setCouponInput] = useState(couponCode ?? "");
-  const [note, setNote] = useState("");
+  const [ticked, setTicked] = useState<Instruction[]>([]);
+  const [typedNote, setTypedNote] = useState("");
   const [slot, setSlot] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [shared, setShared] = useState<ShareResult | null>(null);
   const key = useRef(newKey());
+  // Easy mode: fewer buttons; the discovery rows (the dish card, Don't forget) and Share cart go.
+  const { easyMode } = useAppearance();
 
   useEffect(() => {
     if (authStatus === "signed_out") router.replace("/login?next=/checkout");
   }, [authStatus, router]);
+
+  // --- Who is this order for (0120) ---------------------------------------------------------
+  const b2b = section === "b2b";
+  const addresses = useQuery({ queryKey: queryKeys.addresses(userId), queryFn: addressesApi.list, enabled: !!userId });
+  const addressId = location?.addressId ?? null;
+  const current: Address | undefined = addresses.data?.find((a) => a.id === addressId);
+  const [sheet, setSheet] = useState(false);
+  const [receiver, setReceiver] = useState<Receiver>(EMPTY_RECEIVER);
+  // Someone else, not saved: their address is made fresh at each try at placing the order.
+  const [pending, setPending] = useState(false);
+  const forWhom: ForWhom = pending ? "someone_else" : forWhomOfKind(current?.kind);
+  const [choice, setChoice] = useState<ForWhom>(forWhom);
+  const who = pending ? firstName(receiver.name) : current?.kind === "family" ? current.for_name ?? current.recipient_name : current?.kind === "someone_else" ? firstName(current.recipient_name) : null;
+  // The customer's own delivery point before ordering for someone else comes back after the order.
+  const ownBefore = useRef<DeliveryLocation | null>(null);
+  const keepOwn = () => {
+    if (!ownBefore.current && location && forWhom === "me" && !pending) ownBefore.current = location;
+  };
+  const [deliverError, setDeliverError] = useState<string | null>(null);
+  const deliver = useMutation({
+    mutationFn: async () => {
+      const p = receiver.point!;
+      const served = await storesApi.findServingAll(p.lat, p.lng);
+      if (!served[section]) throw new Error("We don't deliver there yet. Try another point, or ask them for their location.");
+      keepOwn();
+      if (receiver.save) {
+        const a = await addressesApi.create(userId, receiverAddress({ ...receiver, save: true }));
+        await qc.invalidateQueries({ queryKey: queryKeys.addresses(userId) });
+        await selectSavedAddress(a);
+        setPending(false);
+      } else {
+        const first = firstName(receiver.name) ?? "Someone else";
+        await setLocation({ lat: p.lat, lng: p.lng, label: first, line1: [receiver.house.trim(), p.line1 || p.label].filter(Boolean).join(", "), city: p.city, state: p.state, pincode: p.pincode });
+        setPending(true);
+      }
+      if (receiver.note.trim()) setTypedNote(receiver.note.trim());
+    },
+    onSuccess: () => { setDeliverError(null); setSheet(false); },
+    onError: (e) => setDeliverError(e instanceof Error && !("code" in e) ? e.message : describeForOthersError(e)),
+  });
+  const pickAddress = async (a: Address) => {
+    if (a.kind !== "mine") keepOwn();
+    else ownBefore.current = null;
+    setPending(false);
+    await selectSavedAddress(a);
+    setSheet(false);
+  };
+  // "Is this order for someone else?": a point that isn't one of the customer's saved addresses,
+  // far from all of them (a fixed rule in Settings, never asked without a saved address of their own).
+  const [askedNew, setAskedNew] = useState<string | null>(null);
+  const pointKey = location ? `${location.lat.toFixed(5)},${location.lng.toFixed(5)}` : "";
+  const isNew = useQuery({
+    queryKey: ["address-is-new", pointKey],
+    queryFn: () => forOthersApi.addressIsNew(location!.lat, location!.lng),
+    enabled: !!userId && !!location && !addressId && !pending && !b2b,
+    staleTime: 5 * 60_000,
+  });
+  const showNewQuestion = !!isNew.data && !addressId && !pending && !b2b && askedNew !== pointKey;
 
   // The coupons offered here (store, area and customer targeting, 0087); a private code the customer
   // typed is looked up on its own (it is never listed).
@@ -90,7 +163,6 @@ export default function CheckoutPage() {
   });
   const coupon = listed ?? typed.data ?? null;
   // B2B: the shop's prices plus its delivery fee; no coupon, tip or RATION fees.
-  const b2b = section === "b2b";
   const bill = useMemo(() => {
     const fees = store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 };
     return b2b ? computeB2bBill(lines, fees) : computeBill(lines, fees, coupon, tip);
@@ -111,6 +183,7 @@ export default function CheckoutPage() {
   }, [prices.data, priceAt, source, productIds]);
   // Items the store is out of or does not sell stay in the cart, marked, until removed.
   const issues = cartIssuesBlock(lines);
+  const note = orderNote(ticked, typedNote);
   // The total the server quoted after a PRICE_CHANGED refusal, valid until the customer edits the order.
   const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}`;
   const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
@@ -118,14 +191,12 @@ export default function CheckoutPage() {
   // 2-day orders are delivered in a slot chosen here.
   const twoDay = section === "two_day";
   const slots = useQuery({ queryKey: queryKeys.slots(store?.id ?? ""), queryFn: () => sectionsApi.slots(store!.id), enabled: twoDay && !!store, staleTime: 30_000 });
-  const addressId = location?.addressId ?? null;
   const wallet = profile?.wallet_balance ?? 0;
   // Console > Settings > Payment options (0087): which online methods and whether cash on delivery is offered.
   const methodOn = (m: PayChoice) => (ONLINE.includes(m) ? onlineOk && (b2b || paymentOptions.methods.includes(m as "upi" | "card" | "netbanking")) : m === "cod" ? b2b || paymentOptions.cod : true);
   const firstOnline: PayChoice = (paymentOptions.methods[0] as PayChoice | undefined) ?? "upi";
-  // Nothing is offered, and nothing ticked, until the options are known: the placeholder (cash only)
-  // used to tick "Cash on delivery" as the fallback, so a click on it changed nothing (a ticked radio
-  // sends no change) and the real options then redrew the choice to UPI.
+  // Nothing is offered, and nothing ticked, until the options are known (a ticked placeholder used to
+  // swallow the first click).
   const optionsLoading = paymentOptions.loading;
   const fallback: PayChoice | null = optionsLoading ? null : b2b ? (onlineOk ? "upi" : "cod") : onlineOk ? firstOnline : paymentOptions.cod ? "cod" : null;
   const picked: PayChoice | null = optionsLoading ? null : chosenPay && methodOn(chosenPay) && (!b2b || chosenPay === "upi" || chosenPay === "cod") ? chosenPay : fallback;
@@ -143,21 +214,24 @@ export default function CheckoutPage() {
 
   const place = useMutation({
     mutationFn: async (): Promise<{ orderId: string; paid: boolean }> => {
-      if (!store || !addressId) throw new Error("Choose a saved delivery address first.");
+      if (!store || (!addressId && !pending)) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       if (!method) throw new Error("Choose how to pay.");
+      // Someone else, not saved: a fresh one-time address for this try (it leaves the address book
+      // once an order is placed with it, so a retry never reuses one).
+      const deliverTo = pending ? (await addressesApi.create(userId, receiverAddress({ ...receiver, save: false }))).id : addressId!;
       // Place order pressed: the Usage report's "started checkout" step.
       analytics.track({ event: "checkout_started", section, store_id: store.id, quantity: lines.length });
       const result: PlaceOrderResult = await ordersApi.place(
-        { store_id: store.id, address_id: addressId, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note: note.trim() || null, expected_total: payable, slot_start: twoDay ? slot : null, section, use_wallet: split.wallet > 0 && !split.covers },
+        { store_id: store.id, address_id: deliverTo, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note, expected_total: payable, slot_start: twoDay ? slot : null, section, use_wallet: split.wallet > 0 && !split.covers },
         key.current,
       );
       if (result.checkout) {
         // The order exists now. Paid: done. Failed or cancelled: the server closed it (nothing was
         // taken) and the cart stays for another try. Not sure yet: never place it again from here;
         // the order page shows its payment state (audit X-H3).
-        const sheet = await openCheckout(result.order_id, result.checkout);
-        const outcome = await settlePayment(ordersApi, result.order_id, sheet);
+        const sheetResult = await openCheckout(result.order_id, result.checkout);
+        const outcome = await settlePayment(ordersApi, result.order_id, sheetResult);
         // The order closed: a wallet part went back to the wallet with it.
         if (outcome === "failed") throw new PaymentFailedError(result.wallet_paid ?? 0);
         return { orderId: result.order_id, paid: outcome === "paid" };
@@ -170,7 +244,10 @@ export default function CheckoutPage() {
       void analytics.flush();
       clear();
       void qc.invalidateQueries({ queryKey: queryKeys.orders(userId) });
+      void qc.invalidateQueries({ queryKey: queryKeys.addresses(userId) });
       void useAuth.getState().refreshProfile();
+      // Ordered for family or someone else: the customer's own delivery point comes back.
+      if (ownBefore.current) void setLocation(ownBefore.current);
       router.replace(`/account/orders/${orderId}?${paid ? "placed=1" : "checking=1"}`);
     },
     onError: (e) => {
@@ -194,187 +271,220 @@ export default function CheckoutPage() {
 
   if (lines.length === 0) {
     return (
-      <div className="py-16 text-center">
-        <h1 className="text-xl font-bold">Your cart is empty</h1>
-        <Link href="/" className="mt-4 inline-block rounded-xl bg-primary px-4 py-2 font-semibold text-white">Start shopping</Link>
+      <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
+        <span aria-hidden className="grid h-16 w-16 place-items-center rounded-full bg-mint text-primary-ink"><Icon name="bag" size={30} /></span>
+        <h1 className="text-title font-extrabold">Your cart is empty</h1>
+        <p className="text-body text-muted">Daily needs in minutes, your monthly ration in two days. Add a few things and come back.</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link href="/" className="rounded-xl bg-primary px-4 py-2.5 font-extrabold text-on-primary hover:bg-primary-dark">Start shopping</Link>
+          <Link href="/account/buy-again" className="rounded-xl border-[1.5px] border-primary-ink px-4 py-2.5 font-extrabold text-primary-ink hover:bg-mint">Order again</Link>
+        </div>
       </div>
     );
   }
 
+  const promise = store ? deliveryPromise(section, store) : null;
+  const deliverable = !!addressId || pending;
+  const placeDisabled = !deliverable || status !== "ready" || !!issues || (twoDay && !slot) || b2bBlocked || !!closedNotice(store) || method === null || (!split.covers && pay === "cod" && codOff);
+  const placeLabel = b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order";
+  const blocked = !!sectionStatus && !sectionStatus.has_access;
+  const shareCart = async () => setShared(await shareMessage(`My RationMart cart:\n${lines.map((l) => `• ${l.name} ${l.unit_label} × ${l.quantity}`).join("\n")}`));
+  const deliveringTo = pending ? `${who ?? "Someone else"} · ${location?.line1 ?? ""}` : addressId && location ? `${location.label} · ${location.line1}` : null;
+
   return (
-    <div className="grid gap-6 py-6 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-6">
-        <h1 className="text-2xl font-bold">Checkout</h1>
-        <Card>
-          <h2 className="mb-2 font-semibold">{lines.length} {lines.length === 1 ? "item" : "items"}{store ? ` · ${deliveryPromise(section, store).toLowerCase()}` : ""}</h2>
-          <ul className="divide-y divide-divider">
-            {lines.map((l) => (
-              <li key={l.productId} className="flex items-center gap-3 py-2">
-                <ProductImage uri={l.image} alt={l.name} size={48} />
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{l.name}</p><p className="text-xs text-muted">{l.unit_label}</p></div>
-                {l.available <= 0 ? (
-                  <span className="flex flex-col items-end text-right">
-                    <span className="text-xs font-semibold text-danger">{cartLineIssueText(l, !!store)}</span>
-                    <button type="button" className="text-sm font-semibold text-primary" onClick={() => remove(l.productId)} aria-label={`Remove ${l.name} from the cart`}>Remove</button>
-                  </span>
-                ) : (
-                  <span className="inline-flex h-8 items-center rounded-lg bg-primary text-white"><button type="button" className="w-7" onClick={() => decrement(l.productId)} aria-label={`Remove one ${l.name}`}>−</button><span className="w-6 text-center text-sm font-bold">{l.quantity}</span><button type="button" className="w-7" onClick={() => increment(l.productId)} disabled={l.quantity >= l.available} aria-label={`Add one ${l.name}`}>+</button></span>
-                )}
-                <span className="w-20 text-right text-sm font-bold">{formatInr(l.price * l.quantity)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card>
-          <h2 className="font-semibold">Deliver to</h2>
-          {addressId && location ? (
-            <p className="mt-1 text-sm"><b className="capitalize">{location.label}</b> · <span className="text-muted">{location.line1}</span></p>
-          ) : (
-            <p className="mt-1 text-sm text-muted">{status === "unserviceable" && !openingSoon ? "This location is not serviceable." : status === "unserviceable" ? "We do not deliver here yet." : !location && !b2b ? "Add your delivery address. Your cart then moves to your nearest store, at its prices." : "Save an address with your house or flat number to continue."}</p>
-          )}
-          {openingSoon && !store && section !== "b2b" ? (
-            <OpeningSoonNotice className="mt-3 rounded-xl bg-primary-tint p-3 text-sm" at={location ? { lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode } : null} />
-          ) : null}
-          <Button variant="secondary" size="sm" className="mt-3" onClick={openLocation}>{addressId ? "Change" : "Add address"}</Button>
-        </Card>
-
-        {b2b ? <BusinessProfileCard footer={shopOrderPromise(store)} /> : null}
-
-        {b2b ? null : <>
-        <Card><SubstitutionChoice /></Card>
-        <Card>
-          <h2 className="font-semibold">Coupon</h2>
-          <div className="mt-2 flex gap-2">
-            <div className="flex-1"><TextField name="coupon" placeholder="Enter coupon code" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} error={bill.coupon_error} /></div>
-            <Button variant="secondary" onClick={async () => {
-              if (couponCode) { setCoupon(null); setCouponInput(""); return; }
-              const code = couponInput.trim().toUpperCase();
-              const m = coupons.data?.find((c) => c.code.toUpperCase() === code) ?? (await couponsApi.lookup(code, store?.id ?? null).catch(() => null));
-              if (!m) setError("That coupon code is not valid here.");
-              else { setError(null); setCoupon(m.code); }
-            }}>{couponCode ? "Remove" : "Apply"}</Button>
-          </div>
-          {coupons.data?.length ? (
-            <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
-              {coupons.data.map((c) => (
-                <button key={c.id} type="button" onClick={() => { setCouponInput(c.code); setCoupon(c.code); setError(null); }} className={`shrink-0 rounded-full border px-3 py-1 text-xs ${couponCode === c.code ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}><b>{c.code}</b> · {c.title}</button>
-              ))}
-            </div>
-          ) : null}
-        </Card>
-
-        <Card>
-          <h2 className="font-semibold">Tip your delivery partner</h2>
-          <div className="mt-2 flex gap-2">{TIPS.map((t) => <button key={t} type="button" onClick={() => setTip(t)} className={`rounded-full border px-4 py-1.5 text-sm ${tip === t ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}>{t === 0 ? "No tip" : formatInr(t)}</button>)}</div>
-        </Card>
-        </>}
-
-        <Card>
-          <h2 className="font-semibold">Payment</h2>
-          {codOff && dues.data ? (
-            <p className="mt-2 rounded-lg bg-danger-tint p-2 text-sm text-danger">{codBlockedText(dues.data)} <Link href="/account/dues" className="font-semibold text-primary">Pay dues</Link></p>
-          ) : null}
-          <div className="mt-2 space-y-2">
-            {walletUsable ? (
-              <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${walletOff ? "border-border" : "border-primary bg-primary-tint"}`}>
-                <input type="checkbox" checked={!walletOff} onChange={(e) => setWalletOff(!e.target.checked)} className="accent-primary" />
-                <span>
-                  <span className="block text-sm font-semibold">Use RationMart wallet</span>
-                  <span className="block text-xs text-muted">
-                    {walletOff ? `Balance ${formatInr(wallet)}`
-                      : split.covers ? `${formatInr(split.wallet)} from your balance of ${formatInr(wallet)}: pays the whole order`
-                      : `${formatInr(split.wallet)} from your wallet · pay the other ${formatInr(split.rest)} below`}
-                  </span>
-                </span>
-              </label>
-            ) : null}
-            {split.covers ? null : optionsLoading ? <p className="px-1 py-2 text-sm text-muted" role="status">Checking ways to pay…</p> : <>
-            {split.wallet > 0 ? <p className="px-1 text-xs font-semibold text-muted">Pay the other {formatInr(split.rest)} with</p> : null}
-            {((b2b ? [
-              ["cod", "Pay on delivery", "Cash or UPI when the order arrives", true],
-              ...(onlineOk ? [["upi", "Pay online after the shop confirms", "We will ask you to pay once your order is confirmed", true]] : []),
-            ] : [
-              ...(methodOn("upi") ? [["upi", "UPI", "Google Pay, PhonePe, Paytm, BHIM or any UPI app", true]] : []),
-              ...(methodOn("cod") ? [["cod", "Cash on delivery", split.wallet > 0 ? `Pay the delivery partner ${formatInr(split.rest)} when your order arrives` : "Pay the delivery partner when your order arrives", true]] : []),
-            ]) as [PayChoice, string, string, boolean][]).filter(([v]) => !(v === "cod" && codOff)).map(([v, t, sub, ok]) => (
-              <PayOption key={v} value={v} title={t} subtitle={sub} ok={ok} checked={pay === v} onChoose={setPay} />
-            ))}
-            {!b2b && (methodOn("card") || methodOn("netbanking")) ? (
-              moreWays || pay === "card" || pay === "netbanking" ? (
-                <div className="space-y-2 rounded-xl border border-dashed border-border p-2">
-                  <p className="px-1 text-xs font-semibold text-muted">More ways to pay</p>
-                  {methodOn("card") ? <PayOption value="card" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" ok checked={pay === "card"} onChoose={setPay} /> : null}
-                  {methodOn("netbanking") ? <PayOption value="netbanking" title="Netbanking" subtitle="All major banks" ok checked={pay === "netbanking"} onChoose={setPay} /> : null}
-                </div>
-              ) : (
-                <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => setMoreWays(true)}>More ways to pay</button>
-              )
-            ) : null}
-            {!split.covers && pay === null ? <p className="text-sm text-danger">{split.wallet > 0 ? "Your wallet does not cover this order, and no other way to pay is on right now." : "No way to pay is on right now. Please try again later."}</p> : null}
-            </>}
-          </div>
-        </Card>
-
-        {twoDay ? (
-          <Card>
-            <h2 className="font-semibold">Delivery slot</h2>
-            {slots.isLoading ? <p className="mt-2 text-sm text-muted">Loading slots…</p> : null}
-            {slots.data && slots.data.length === 0 ? <p className="mt-2 text-sm text-muted">No slots are open right now. Please check again later.</p> : null}
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {slots.data?.map((s) => (
-                <button
-                  key={s.slot_start}
-                  type="button"
-                  disabled={s.remaining < 1}
-                  onClick={() => setSlot(s.slot_start)}
-                  aria-pressed={slot === s.slot_start}
-                  className={`rounded-xl border p-3 text-left text-sm ${slot === s.slot_start ? "border-primary bg-primary-tint" : "border-border"} disabled:opacity-50`}
-                >
-                  <span className="block font-semibold">{formatSlot(s)}</span>
-                  <span className="text-xs text-muted">{slotLabel(s)}</span>
-                </button>
-              ))}
-            </div>
-          </Card>
-        ) : null}
-
-        <Card>
-          <h2 className="font-semibold">Delivery instructions</h2>
-          <TextField name="note" placeholder="e.g. Leave at the door, call on arrival" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
-        </Card>
+    <div className="mx-auto max-w-5xl pb-44 pt-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h1 className="text-display font-black">Checkout</h1>
+        {easyMode ? null : <button type="button" onClick={() => void shareCart()} className="h-9 cursor-pointer rounded-full border border-line bg-card px-4 text-label font-extrabold text-ink hover:bg-sunken">Share cart</button>}
       </div>
+      {shareNote(shared) ? <p className="-mt-1 mb-3 text-caption text-muted" role="status">{shareNote(shared)}</p> : null}
 
-      <aside className="lg:sticky lg:top-24 lg:self-start">
-        <Card>
-          <h2 className="mb-3 font-semibold">Bill details</h2>
-          <BillRows bill={bill} />
-          {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
-          <StoreClosedNotice className="mt-3" />
-          {sectionStatus && !sectionStatus.has_access ? (
-            <div className="mt-4"><InviteOnlyNotice status={sectionStatus} compact /></div>
-          ) : (
+      <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+        <div className="min-w-0 space-y-3">
+          {b2b ? null : <WhoForRow forWhom={forWhom} who={who} me={firstName(profile?.full_name) ?? ""} onOpen={() => { setChoice(forWhom); setSheet(true); }} />}
+          {showNewQuestion && location ? (
+            <NewAddressQuestion
+              onYes={() => {
+                setReceiver({ ...receiver, point: { lat: location.lat, lng: location.lng, label: location.label, line1: location.line1, city: location.city, state: location.state, pincode: location.pincode } });
+                setChoice("someone_else");
+                setSheet(true);
+              }}
+              onNo={() => setAskedNew(pointKey)}
+            />
+          ) : null}
+          <FreeDeliveryBar store={store} section={section} subtotal={bill.subtotal} items={count} promise={promise} />
+          <CartLines lines={lines} storeId={store?.id ?? null} atStore={atStore} />
+          {store && userId && !b2b && !easyMode ? <CloseDish storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
+          {store && !b2b && !easyMode ? <DontForget storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
+
+          {!deliverable || status !== "ready" ? (
+            <Card>
+              <h2 className="text-card-title font-extrabold">Where should we deliver?</h2>
+              <p className="mt-1 text-body text-muted">{status === "unserviceable" && !openingSoon ? "We don't deliver to this location yet." : status === "unserviceable" ? "We don't deliver here yet." : !location && !b2b ? "Add your delivery address. Your cart then moves to your nearest store, at its prices." : "Save this address with your house or flat number to continue."}</p>
+              {openingSoon && !store && !b2b ? (
+                <OpeningSoonNotice className="mt-3 rounded-box bg-mint p-3 text-body" at={location ? { lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode } : null} />
+              ) : null}
+              <Button variant="secondary" size="sm" className="mt-3" onClick={() => openLocation()}>{location ? "Save or change the address" : "Add address"}</Button>
+            </Card>
+          ) : null}
+
+          {b2b ? <BusinessProfileCard footer={shopOrderPromise(store)} /> : null}
+
+          {twoDay ? (
+            <Card>
+              <h2 className="text-section font-extrabold">Delivery slot</h2>
+              {slots.isLoading ? <p className="mt-2 text-body text-muted">Loading slots…</p> : null}
+              {slots.data && slots.data.length === 0 ? <p className="mt-2 text-body text-muted">No slots are open right now. Please check again later.</p> : null}
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {slots.data?.map((s) => (
+                  <button key={s.slot_start} type="button" disabled={s.remaining < 1} onClick={() => setSlot(s.slot_start)} aria-pressed={slot === s.slot_start}
+                    className={`cursor-pointer rounded-card border-[1.5px] p-3 text-left text-body disabled:cursor-not-allowed disabled:opacity-50 ${slot === s.slot_start ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"}`}>
+                    <span className="block font-extrabold">{formatSlot(s)}</span>
+                    <span className="text-caption text-muted">{slotLabel(s)}</span>
+                  </button>
+                ))}
+              </div>
+            </Card>
+          ) : null}
+
+          {b2b ? null : (
             <>
-            <Button variant="accent" size="lg" full className="mt-4" loading={place.isPending} disabled={!addressId || status !== "ready" || !!issues || (twoDay && !slot) || b2bBlocked || !!closedNotice(store) || method === null || (!split.covers && pay === "cod" && codOff)} onClick={() => { setError(null); place.mutate(); }}>
-              {b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order"} · {formatInr(split.covers ? payable : split.rest)}
-            </Button>
-            {split.wallet > 0 ? <p className="mt-2 text-center text-xs text-muted">{split.covers ? `Paid from your RationMart wallet` : `+ ${formatInr(split.wallet)} from your RationMart wallet`}</p> : null}
+              <Coupons coupons={coupons.data ?? []} applied={bill.coupon_code ?? (couponCode && !bill.coupon_error ? couponCode : null)} error={bill.coupon_error}
+                onApply={(code) => { setError(null); setCoupon(code); }} onRemove={() => setCoupon(null)}
+                onCode={async (code) => {
+                  const m = coupons.data?.find((c) => c.code.toUpperCase() === code) ?? (await couponsApi.lookup(code, store?.id ?? null).catch(() => null));
+                  if (m) setCoupon(m.code);
+                  return !!m;
+                }} />
+              <DeliveryInstructions ticked={ticked} onToggle={(i) => setTicked((t) => (t.includes(i) ? t.filter((x) => x !== i) : [...t, i]))} typed={typedNote} onType={setTypedNote} />
+              <TipCard tip={tip} onTip={setTip} max={MAX_TIP} />
+              <Card><SubstitutionChoice /></Card>
             </>
           )}
-          {issues ? <p className="mt-2 text-center text-xs text-danger" role="status">{issues}</p> : null}
-          {!addressId ? <p className="mt-2 text-center text-xs text-muted">Add a delivery address to continue.</p> : null}
-        </Card>
-      </aside>
+          {b2b ? (
+            <Card>
+              <h2 className="text-card-title font-extrabold">Note for the shop</h2>
+              <DeliveryInstructionsNote value={typedNote} onChange={setTypedNote} />
+            </Card>
+          ) : null}
+        </div>
+
+        <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
+          <Card>
+            <h2 id="pay" className="scroll-mt-28 text-section font-extrabold">Pay using</h2>
+            {codOff && dues.data ? (
+              <p className="mt-2 rounded-card bg-danger-tint p-2 text-body text-danger-ink">{codBlockedText(dues.data)} <Link href="/account/dues" className="font-extrabold underline">Pay dues</Link></p>
+            ) : null}
+            <div className="mt-2 space-y-2">
+              {walletUsable ? (
+                <label className={`flex cursor-pointer items-center gap-3 rounded-card border-[1.5px] p-3 ${walletOff ? "border-line" : "border-primary-ink bg-mint"}`}>
+                  <input type="checkbox" checked={!walletOff} onChange={(e) => setWalletOff(!e.target.checked)} className="h-4 w-4 accent-primary" />
+                  <span>
+                    <span className="block text-label font-extrabold">Use RationMart wallet</span>
+                    <span className="block text-caption text-muted">
+                      {walletOff ? `Balance ${formatInr(wallet)}`
+                        : split.covers ? `${formatInr(split.wallet)} from your balance of ${formatInr(wallet)}: pays the whole order`
+                        : `${formatInr(split.wallet)} from your wallet · pay the other ${formatInr(split.rest)} below`}
+                    </span>
+                  </span>
+                </label>
+              ) : null}
+              {split.covers ? null : optionsLoading ? <p className="px-1 py-2 text-body text-muted" role="status">Checking ways to pay…</p> : <>
+                {split.wallet > 0 ? <p className="px-1 text-caption font-bold text-muted">Pay the other {formatInr(split.rest)} with</p> : null}
+                {((b2b ? [
+                  ["cod", "Pay on delivery", "Cash or UPI when the order arrives"],
+                  ...(onlineOk ? [["upi", "Pay online after the shop confirms", "We will ask you to pay once your order is confirmed"]] : []),
+                ] : [
+                  ...(methodOn("upi") ? [["upi", "UPI", "Google Pay, PhonePe, Paytm, BHIM or any UPI app"]] : []),
+                  ...(methodOn("cod") ? [["cod", "Cash on delivery", split.wallet > 0 ? `Pay the delivery partner ${formatInr(split.rest)} when your order arrives` : "Pay the delivery partner when your order arrives"]] : []),
+                ]) as [PayChoice, string, string][]).filter(([v]) => !(v === "cod" && codOff)).map(([v, t, sub]) => (
+                  <PayOption key={v} value={v} title={t} subtitle={sub} checked={pay === v} onChoose={setPay} />
+                ))}
+                {!b2b && (methodOn("card") || methodOn("netbanking")) ? (
+                  moreWays || pay === "card" || pay === "netbanking" ? (
+                    <div className="space-y-2 rounded-card border border-dashed border-line p-2">
+                      <p className="px-1 text-caption font-bold text-muted">More ways to pay</p>
+                      {methodOn("card") ? <PayOption value="card" title="Debit or credit card" subtitle="Visa, Mastercard, RuPay" checked={pay === "card"} onChoose={setPay} /> : null}
+                      {methodOn("netbanking") ? <PayOption value="netbanking" title="Netbanking" subtitle="All major banks" checked={pay === "netbanking"} onChoose={setPay} /> : null}
+                    </div>
+                  ) : (
+                    <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => setMoreWays(true)}>More ways to pay</button>
+                  )
+                ) : null}
+                {!split.covers && pay === null ? <p className="text-body text-danger-ink">{split.wallet > 0 ? "Your wallet does not cover this order, and no other way to pay is on right now." : "No way to pay is on right now. Please try again later."}</p> : null}
+              </>}
+            </div>
+          </Card>
+
+          <Card>
+            <h2 className="mb-3 text-section font-extrabold">Bill</h2>
+            <BillRows bill={bill} storeDeliveryFee={b2b ? 0 : store?.delivery_fee ?? 0} freeDeliveryCoupon={coupon?.discount_type === "free_delivery"} />
+            {error ? <p className="mt-3 text-body text-danger-ink" role="alert">{error}</p> : null}
+            <StoreClosedNotice className="mt-3" />
+            {blocked ? <div className="mt-4"><InviteOnlyNotice status={sectionStatus!} compact /></div> : null}
+          </Card>
+          {b2b ? null : <RefundsNote />}
+        </aside>
+      </div>
+
+      {/* The sticky footer (the mockup): where it goes and Change, how to pay, the total and Place order. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card shadow-[0_-6px_20px_rgba(0,0,0,0.08)]">
+        <div className="mx-auto max-w-5xl px-4 pb-3 pt-2 sm:px-6">
+          <div className="flex items-center gap-3 border-b border-line-soft pb-2">
+            <span aria-hidden className="text-primary-ink"><Icon name="home" /></span>
+            <p className="min-w-0 flex-1 truncate text-caption text-muted">
+              {deliveringTo ? <><b className="text-label font-extrabold text-ink">Delivering to {forWhom === "me" ? location?.label : who ?? "them"}</b><span className="block truncate">{deliveringTo.split(" · ").slice(1).join(" · ")}</span></> : "No delivery address yet"}
+            </p>
+            <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => (b2b ? openLocation() : (setChoice(forWhom), setSheet(true)))}>{deliveringTo ? "Change" : "Add"}</button>
+          </div>
+          {issues ? <p className="pt-2 text-center text-caption text-danger-ink" role="status">{issues}</p> : null}
+          <div className="mt-2 flex items-center gap-3">
+            <a href="#pay" className="min-w-0 shrink-0">
+              <span className="block text-small font-extrabold uppercase tracking-wide text-muted">Pay using ▴</span>
+              <span className="block truncate text-label font-extrabold text-ink">{method ? (split.wallet > 0 && !split.covers ? `Wallet + ${PAY_LABEL[method]}` : PAY_LABEL[method]) : "Choose"}</span>
+            </a>
+            {blocked ? <p className="flex-1 text-right text-caption text-muted">This section is invite-only for now.</p> : (
+              <button type="button" aria-label={`${placeLabel} · ${formatInr(split.covers ? payable : split.rest)}`} disabled={placeDisabled || place.isPending}
+                onClick={() => { setError(null); place.mutate(); }}
+                className="flex h-13 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-xl bg-primary px-4 text-on-primary hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50">
+                <span className="text-left leading-tight">
+                  <span className="block text-card-title font-black">{formatInr(split.covers ? payable : split.rest)}</span>
+                  <span className="block text-small font-bold text-on-primary-muted">TOTAL</span>
+                </span>
+                <span className="flex items-center gap-2 text-card-title font-extrabold">
+                  {place.isPending ? <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : null}
+                  {placeLabel} ›
+                </span>
+              </button>
+            )}
+          </div>
+          {split.wallet > 0 && !blocked ? <p className="mt-1 text-right text-caption text-muted">{split.covers ? "Paid from your RationMart wallet" : `+ ${formatInr(split.wallet)} from your RationMart wallet`}</p> : null}
+        </div>
+      </div>
+
+      {b2b ? null : (
+        <WhoForSheet open={sheet} onClose={() => setSheet(false)} choice={choice} setChoice={setChoice}
+          addresses={addresses.data ?? []} currentId={pending ? null : addressId} onPick={(a) => void pickAddress(a)}
+          onAddMine={() => { setSheet(false); openLocation(); }}
+          onAddFamily={() => { setSheet(false); keepOwn(); setPending(false); openFor({ kind: "family", deliver: true }); }}
+          receiver={receiver} setReceiver={setReceiver} onDeliver={() => deliver.mutate()} delivering={deliver.isPending} error={deliverError}
+          section={section} start={location ? { lat: location.lat, lng: location.lng } : null} />
+      )}
     </div>
   );
 }
 
-function PayOption({ value, title, subtitle, ok, checked, onChoose }: { value: PayChoice; title: string; subtitle: string; ok: boolean; checked: boolean; onChoose: (v: PayChoice) => void }) {
+function DeliveryInstructionsNote({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return <input name="note" aria-label="Note for the shop" placeholder="e.g. Deliver to the back gate" value={value} onChange={(e) => onChange(e.target.value)} maxLength={200}
+    className="mt-2 h-11 w-full rounded-xl border border-line bg-card px-3 text-body text-ink outline-none placeholder:text-muted focus:border-primary-ink" />;
+}
+
+function PayOption({ value, title, subtitle, checked, onChoose }: { value: PayChoice; title: string; subtitle: string; checked: boolean; onChoose: (v: PayChoice) => void }) {
   return (
-    <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${checked ? "border-primary bg-primary-tint" : "border-border"} ${ok ? "" : "opacity-50"}`}>
+    <label className={`flex cursor-pointer items-center gap-3 rounded-card border-[1.5px] p-3 ${checked ? "border-primary-ink bg-mint" : "border-line"}`}>
       {/* onClick too: a click on the option already ticked (the fallback) makes it the customer's own choice. */}
-      <input type="radio" name="pay" value={value} checked={checked} disabled={!ok} onChange={() => onChoose(value)} onClick={() => onChoose(value)} className="accent-primary" />
-      <span><span className="block text-sm font-semibold">{title}</span><span className="block text-xs text-muted">{subtitle}</span></span>
+      <input type="radio" name="pay" value={value} checked={checked} onChange={() => onChoose(value)} onClick={() => onChoose(value)} className="h-4 w-4 accent-primary" />
+      <span><span className="block text-label font-extrabold">{title}</span><span className="block text-caption text-muted">{subtitle}</span></span>
     </label>
   );
 }

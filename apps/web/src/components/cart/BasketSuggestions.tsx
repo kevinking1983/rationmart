@@ -24,16 +24,16 @@ export function BasketSuggestions({ storeId, cartIds }: { storeId: string; cartI
   if (!list.data?.length) return null;
   return (
     <section className="border-t border-line px-4 py-3" aria-label="Complete your basket">
-      <h3 className="text-sm font-bold">Complete your basket</h3>
+      <h3 className="text-body font-bold">Complete your basket</h3>
       <ul className="mt-2 space-y-2">
         {list.data.map((s) => (
           <li key={s.product_id} className="flex items-center gap-3">
             <ProductImage uri={s.product!.images[0]} alt={s.product!.name} size={44} />
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-1 text-sm font-medium">{s.product!.name} <span className="text-xs text-muted">· {s.product!.unit_label}</span></p>
-              <p className="line-clamp-1 text-xs text-muted">{s.reason}</p>
+              <p className="line-clamp-1 text-body font-medium">{s.product!.name} <span className="text-caption text-muted">· {s.product!.unit_label}</span></p>
+              <p className="line-clamp-1 text-caption text-muted">{s.reason}</p>
             </div>
-            <span className="text-sm font-semibold">{formatInr(s.product!.price)}</span>
+            <span className="text-body font-semibold">{formatInr(s.product!.price)}</span>
             <AddButton product={s.product!} compact />
           </li>
         ))}

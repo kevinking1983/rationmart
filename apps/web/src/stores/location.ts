@@ -75,7 +75,8 @@ export const useLocation = create<LocationState>()(
         await get().setLocation({
           lat: a.lat,
           lng: a.lng,
-          label: a.label === "other" ? a.line1 : a.label.charAt(0).toUpperCase() + a.label.slice(1),
+          // w-account build: a family or someone-else address reads as who it is for ("Amma & Nanna", "Ravi").
+          label: a.kind === "family" ? (a.for_name ?? a.recipient_name ?? "Family") : a.kind === "someone_else" ? (a.recipient_name ?? "Someone else") : a.label === "other" ? a.line1 : a.label.charAt(0).toUpperCase() + a.label.slice(1),
           line1: [a.line1, a.line2].filter(Boolean).join(", "),
           city: a.city,
           state: a.state,

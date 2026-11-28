@@ -1,197 +1,238 @@
 "use client";
 
-import { LOCAL_ITEM_NAMES_SHOWN, PhoneError } from "@ration/api";
+import { LOCAL_ITEM_NAMES_SHOWN, type NotificationPrefs } from "@ration/api";
+import { brandMark, formatInr } from "@ration/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
-import { SavedAddresses } from "@/components/location/SavedAddresses";
-import { AppearanceSettings } from "@/components/preferences/Appearance";
-import { Button, Card, Spinner, TextField, formatDate } from "@/components/ui";
-import { WalletCard } from "@/components/wallet/WalletCard";
-import { accountApi, launchApi, profileApi } from "@/lib/api";
+import { dayOfMonth, initialOf, sinceMonth } from "@/components/account/format";
+import { Icon, type IconName } from "@/components/account/icons";
+import { Group, GroupTitle, Row, Skeleton } from "@/components/account/parts";
+import { useRequireLogin } from "@/components/account/useRequireLogin";
+import { AppearanceRow, EasyModeRow } from "@/components/preferences/Appearance";
+import { useSectionStatus } from "@/components/sections/sections";
+import { Button, formatDate } from "@/components/ui";
+import { accountApi, addressesApi, discoverApi, queryKeys } from "@/lib/api";
 import { useMyDues } from "@/lib/door";
-import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
 import { useWalletOn } from "@/lib/wallet";
+import { useAppearance } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
-import { useNameLang, type NameLang } from "@/stores/language";
-import { formatInr } from "@ration/shared";
+import { useLocation } from "@/stores/location";
+import { useNameLang } from "@/stores/language";
 
-const NAME_LANGS: [NameLang, string][] = [["en", "English only"], ["te", "తెలుగు (Telugu)"], ["hi", "हिन्दी (Hindi)"]];
+/** "Order updates on; offers once a week". */
+const notificationsLine = (p: NotificationPrefs | undefined): string => {
+  if (!p) return "Order updates and offers";
+  const offers = p.offers === "off" ? "no offers" : p.offers === "weekly" ? "offers once a week" : "offers daily";
+  return `Order updates ${p.order_updates ? "on" : "off"}; ${offers}`;
+};
 
-/** Item names also in another language: hidden until the language upgrade (LOCAL_ITEM_NAMES_SHOWN, decided 25 Nov 2026). */
-function NameLanguage() {
-  const { lang, setLang } = useNameLang();
+/** The green header: who, where and since when; the year's savings and the monthly list when there are some. */
+function AccountHeader({ userId }: { userId: string }) {
+  const profile = useAuth((s) => s.profile);
+  const summary = useQuery({ queryKey: ["account-summary", userId], queryFn: discoverApi.summary, enabled: !!userId, staleTime: 5 * 60_000 });
+  const savings = useQuery({ queryKey: ["savings", userId, "year"], queryFn: () => discoverApi.savings("year"), enabled: !!userId, staleTime: 5 * 60_000 });
+  const addresses = useQuery({ queryKey: queryKeys.addresses(userId), queryFn: addressesApi.list, enabled: !!userId });
+  const own = addresses.data?.filter((a) => a.kind === "mine") ?? [];
+  const city = (own.find((a) => a.is_default) ?? own[0])?.city;
+  const first = summary.data?.first_order_at;
+  const line = [city, first ? `ordering with us ${sinceMonth(first)}` : null].filter(Boolean).join(" · ") || "Welcome to RationMart";
+  const saved = savings.data && savings.data.total > 0 ? savings.data : null;
+  const plan = summary.data?.plan && summary.data.plan.items > 0 ? summary.data.plan : null;
   return (
-    <Card>
-      <h2 className="font-semibold">Item names</h2>
-      <p className="mt-1 text-sm text-muted">Also show item names in another language.</p>
-      <fieldset className="mt-3 flex flex-wrap gap-2">
-        <legend className="sr-only">Language for item names</legend>
-        {NAME_LANGS.map(([value, label]) => (
-          <label key={value} className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${lang === value ? "border-primary bg-primary-tint font-semibold text-primary" : "border-border"}`}>
-            <input type="radio" name="name-lang" value={value} checked={lang === value} onChange={() => setLang(value)} className="sr-only" />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-    </Card>
+    <section aria-label="Your account" className="-mx-4 rounded-b-sheet bg-primary px-4 pb-5 pt-5 text-on-primary sm:mx-0 sm:rounded-tile sm:px-5">
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gold text-title font-black text-on-gold">{initialOf(profile?.full_name)}</span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-title font-extrabold leading-tight">{profile?.full_name?.trim() || "Your account"}</h1>
+          <p className="truncate text-caption text-on-primary-muted">{line}</p>
+        </div>
+        <Link href="/account/profile" className="text-label font-bold text-on-primary underline underline-offset-2">Edit</Link>
+      </div>
+      {saved || plan ? (
+        <div className={`mt-4 grid gap-2.5 ${saved && plan ? "grid-cols-2" : "grid-cols-1"}`}>
+          {saved ? (
+            <div className="rounded-tile bg-white/10 p-3.5">
+              <p className="text-caption font-bold text-on-primary-muted">You saved this year</p>
+              <p className="text-display font-black leading-tight">{formatInr(saved.total)}</p>
+              <p className="text-caption text-on-primary-muted">
+                {saved.coupons > 0 && saved.on_mrp > 0 ? "on MRP and coupons" : saved.coupons > 0 ? "with coupons" : "on MRP"}, across {saved.orders} {saved.orders === 1 ? "order" : "orders"}
+              </p>
+            </div>
+          ) : null}
+          {plan ? (
+            <div className="rounded-tile bg-cream p-3.5 text-ink">
+              <p className="text-caption font-extrabold text-gold-ink">Your monthly list</p>
+              <p className="mt-0.5 text-card-title font-extrabold leading-snug">{plan.items} {plan.items === 1 ? "item" : "items"}, ready for {dayOfMonth(plan.next_date)}</p>
+              <Link href="/account/plan" className="mt-1 inline-block text-label font-extrabold text-primary-ink underline underline-offset-2">Review and order ›</Link>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
-
-function ProfileForm({ userId, initialName, initialEmail, onSaved }: { userId: string; initialName: string; initialEmail: string; onSaved: () => void }) {
-  const [name, setName] = useState(initialName);
-  const [email, setEmail] = useState(initialEmail);
-  const save = useMutation({
-    mutationFn: () => profileApi.update(userId, { full_name: name.trim(), email: email.trim() || null }),
-    onSuccess: onSaved,
-  });
+function Quick({ href, icon, label }: { href: string; icon: IconName; label: string }) {
   return (
-    <Card>
-      <h2 className="font-semibold">Profile</h2>
-      <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-        <TextField label="Full name" name="full_name" value={name} onChange={(e) => setName(e.target.value)} />
-        <TextField label="Link your email (optional)" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        {save.isError ? <p className="text-sm text-danger">{(save.error as Error).message}</p> : null}
-        <Button type="submit" loading={save.isPending}>Save</Button>
-      </form>
-    </Card>
+    <Link href={href} className="flex flex-col items-center gap-1.5 rounded-box py-2 text-center hover:bg-sunken">
+      <span aria-hidden className="grid h-12 w-12 place-items-center rounded-card border border-line bg-card text-primary-ink"><Icon name={icon} size={22} /></span>
+      <span className="text-label font-bold text-ink">{label}</span>
+    </Link>
   );
 }
 
-/** Event guests sign up without a phone number: they add it here (the account stays the same). */
-function AddPhone({ onAdded }: { onAdded: () => void }) {
-  const [phone, setPhone] = useState("");
-  const [sent, setSent] = useState<string | null>(null);
-  const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const run = async (fn: () => Promise<void>) => {
-    setError(null);
-    setLoading(true);
-    try {
-      await fn();
-    } catch (e) {
-      setError(e instanceof PhoneError ? e.message : "Something went wrong. Check your internet connection and try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-  const send = () => {
-    const e164 = normaliseIndianMobile(phone);
-    if (!e164) return setError("Enter a valid 10-digit Indian mobile number");
-    void run(async () => {
-      await launchApi.addPhone(e164);
-      setSent(e164);
-    });
-  };
-  const verify = () => {
-    if (!sent || code.length !== 6) return;
-    void run(async () => {
-      await launchApi.verifyPhone(sent, code);
-      onAdded();
-    });
-  };
-  return (
-    <Card>
-      <h2 className="font-semibold">Add your phone number</h2>
-      <p className="mt-1 text-sm text-muted">{sent ? `Enter the code we sent to ${formatIndianMobile(sent)}.` : "So you can log in with it and get order updates. Your account stays the same."}</p>
-      {!sent ? (
-        <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); send(); }}>
-          <TextField label="Mobile number" name="phone" prefix="+91" inputMode="numeric" autoComplete="tel" maxLength={10} placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={error} />
-          <Button type="submit" loading={loading}>Send code</Button>
-        </form>
-      ) : (
-        <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); verify(); }}>
-          <TextField label="6-digit code" name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} error={error} className="tracking-[0.5em] text-xl" />
-          <div className="flex gap-2">
-            <Button type="submit" loading={loading} disabled={code.length !== 6}>Verify</Button>
-            <Button type="button" variant="ghost" onClick={() => { setSent(null); setCode(""); setError(null); }}>Change number</Button>
-          </div>
-        </form>
-      )}
-    </Card>
-  );
-}
-
-export default function AccountPage() {
-  const assistantOn = useAiFeature("voice_order");
-  const router = useRouter();
-  const { status, profile, signOut, refreshProfile } = useAuth();
-  const userId = useAuth((s) => s.session?.user.id ?? "");
+/** "Your last order: delivered in 9 minutes. How was it?" One tap; hidden once rated. */
+function LastOrderRating({ userId }: { userId: string }) {
   const qc = useQueryClient();
-  const [referral, setReferral] = useState("");
-  const [msg, setMsg] = useState<string | null>(null);
+  const key = ["last-order-to-rate", userId];
+  const last = useQuery({ queryKey: key, queryFn: discoverApi.lastOrderToRate, enabled: !!userId });
+  const [thanked, setThanked] = useState<null | "good" | "not_great">(null);
+  const rate = useMutation({
+    mutationFn: (good: boolean) => discoverApi.rateLastOrder(good),
+    onSuccess: (_, good) => {
+      setThanked(good ? "good" : "not_great");
+      void qc.invalidateQueries({ queryKey: key });
+    },
+  });
+  const o = last.data;
+  if (thanked && o) {
+    return (
+      <div className="mt-4 rounded-box border border-line bg-card p-4" role="status">
+        <p className="text-card-title font-extrabold">{thanked === "good" ? "Thank you! We'll tell your store." : "Sorry it wasn't great."}</p>
+        {thanked === "not_great" ? (
+          <p className="mt-1 text-caption text-muted">Tell us what went wrong and we&apos;ll put it right. <Link href={`/help/new?order=${o.order_id}`} className="font-bold text-primary-ink underline">Get help with this order</Link></p>
+        ) : null}
+      </div>
+    );
+  }
+  if (!o || o.rating !== null) return null;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3 rounded-box border border-line bg-card p-4">
+      <div className="min-w-0 flex-1 basis-48">
+        <p className="text-card-title font-extrabold leading-snug">Your last order: {o.minutes !== null ? `delivered in ${o.minutes} ${o.minutes === 1 ? "minute" : "minutes"}` : "delivered"}</p>
+        <p className="text-caption text-muted">How was it? One tap helps your store.</p>
+      </div>
+      <div className="flex gap-2" role="group" aria-label="Rate your last order">
+        <Button size="sm" variant="secondary" disabled={rate.isPending} onClick={() => rate.mutate(true)}>Good</Button>
+        <button type="button" disabled={rate.isPending} onClick={() => rate.mutate(false)} className="h-9 cursor-pointer rounded-xl border border-line bg-card px-3 text-label font-bold text-muted hover:bg-sunken disabled:opacity-50">Not great</button>
+      </div>
+      {rate.isError ? <p className="w-full text-caption text-danger-ink">Couldn&apos;t save that. Try again.</p> : null}
+    </div>
+  );
+}
 
-  useEffect(() => {
-    if (status === "signed_out") router.replace("/login?next=/account");
-  }, [status, router]);
-
+/** Account (mockup screen 9): value first (savings, the monthly list, quick links, the last order), then family, shopping, settings, help. */
+export default function AccountPage() {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const userId = useRequireLogin("/account");
+  const profile = useAuth((s) => s.profile);
+  const signOut = useAuth((s) => s.signOut);
+  const { easyMode } = useAppearance();
+  const assistantOn = useAiFeature("voice_order");
   const walletOn = useWalletOn();
+  const business = useSectionStatus("b2b");
+  const setSection = useLocation((s) => s.setSection);
+  const { lang } = useNameLang();
   // A deletion asked for (here, in the app or by support) waits the grace days: "Keep my account" stops it (0112).
   const deletion = useQuery({ queryKey: ["account-deletion", userId], queryFn: accountApi.mine, enabled: !!userId });
   const keep = useMutation({ mutationFn: accountApi.cancel, onSuccess: () => void deletion.refetch() });
   const dues = useMyDues();
-  const apply = useMutation({
-    mutationFn: () => profileApi.applyReferral(referral),
-    onSuccess: (ok) => setMsg(ok ? "Referral applied. You both get ₹50 after your first delivered order." : "That code is not valid or you already used one."),
-  });
+  const summary = useQuery({ queryKey: ["account-summary", userId], queryFn: discoverApi.summary, enabled: !!userId, staleTime: 5 * 60_000 });
+  const notifications = useQuery({ queryKey: ["notification-prefs", userId], queryFn: discoverApi.notifications.get, enabled: !!userId });
 
-  if (!profile) return <div className="py-20 text-center"><Spinner /></div>;
+  if (!profile) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-3 py-4" aria-busy="true">
+        <Skeleton className="h-36" />
+        <Skeleton className="h-20" />
+        <Skeleton className="h-40" />
+      </div>
+    );
+  }
+  const planItems = summary.data?.plan?.items ?? 0;
+  const openDues = dues.data?.open_total ?? 0;
 
   return (
-    <div className="grid gap-6 py-6 md:grid-cols-2">
-      <div className="space-y-6">
-        <h1 className="text-2xl font-bold">{profile.full_name ?? "Your account"}</h1>
-        <p className="-mt-4 text-muted">{profile.phone ? formatIndianMobile(profile.phone) : ""}</p>
-        {deletion.data?.waiting ? (
-          <Card className="space-y-2 border-danger">
-            <p className="font-semibold">{deletion.data.erase_after ? `Your account will be deleted on ${formatDate(deletion.data.erase_after)}.` : "You asked us to delete your account."}</p>
-            <p className="text-sm text-muted">Changed your mind? Keep it and nothing is deleted.</p>
-            <Button size="sm" loading={keep.isPending} onClick={() => keep.mutate()}>Keep my account</Button>
-          </Card>
-        ) : null}
-        {profile.phone ? null : <AddPhone onAdded={() => { void refreshProfile(); setMsg("Your phone number is added."); }} />}
-        <ProfileForm key={`${profile.id}:${profile.full_name ?? ""}:${profile.email ?? ""}`} userId={userId} initialName={profile.full_name ?? ""} initialEmail={profile.email ?? ""} onSaved={() => { void refreshProfile(); setMsg("Saved."); }} />
-        {/* The reward is wallet money: offered only while the Wallet switch is On (0114). */}
-        {walletOn ? <Card>
-          <h2 className="font-semibold">Refer friends, earn rewards</h2>
-          <p className="mt-1 text-sm text-muted">Share your code <b className="text-ink">{profile.referral_code}</b>. They get ₹50 off their first order and you get ₹50 after it is delivered.</p>
-          <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); apply.mutate(); }}>
-            <div className="flex-1"><TextField name="referral" placeholder="Have a code? Enter it" value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} /></div>
-            <Button type="submit" variant="secondary" loading={apply.isPending}>Apply</Button>
-          </form>
-        </Card> : null}
-        <SavedAddresses userId={userId} />
-        {LOCAL_ITEM_NAMES_SHOWN ? <NameLanguage /> : null}
-        {/* Theme build: Settings > Appearance and Easy mode (the Account redesign places it). */}
-        <AppearanceSettings />
-        {msg ? <p className="text-sm text-primary">{msg}</p> : null}
-        <div className="flex flex-wrap gap-2">
-          <Link href="/account/orders" className="rounded-xl bg-primary px-4 py-2 font-semibold text-white">Your orders</Link>
-          <Link href="/account/buy-again" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Buy again</Link>
-          <Link href="/account/plan" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Monthly ration plan</Link>
-          <Link href="/help" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Your help requests</Link>
-          <Link href="/account/memory" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">What RationMart remembers</Link>
-          {assistantOn ? <Link href="/account/assistant" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Shopping assistant</Link> : null}
-          <Link href="/contact" className="rounded-xl border border-primary px-4 py-2 font-semibold text-primary">Help and support</Link>
-          {deletion.data?.can_delete && !deletion.data.waiting ? <Link href="/account/delete" className="rounded-xl px-4 py-2 font-semibold text-danger hover:bg-danger-tint">Delete my account</Link> : null}
-          <Button variant="ghost" onClick={() => signOut().then(() => { qc.clear(); router.replace("/"); })} title="Your cart and delivery location are cleared from this browser">Log out</Button>
+    <div className="mx-auto max-w-2xl pb-8 sm:pt-4">
+      <AccountHeader userId={userId} />
+
+      {deletion.data?.waiting ? (
+        <div className="mt-4 space-y-2 rounded-box bg-danger-tint p-4" role="status">
+          <p className="text-card-title font-extrabold text-danger-ink">{deletion.data.erase_after ? `Your account will be deleted on ${formatDate(deletion.data.erase_after)}.` : "You asked us to delete your account."}</p>
+          <p className="text-caption text-ink">Changed your mind? Keep it and nothing is deleted.</p>
+          <Button size="sm" loading={keep.isPending} onClick={() => keep.mutate()}>Keep my account</Button>
         </div>
-      </div>
-      <div className="space-y-6">
-        {dues.data?.dues.length ? (
-          <Card className={dues.data.open_total > 0 ? "border-danger" : ""}>
-            <h2 className="font-semibold">Dues</h2>
-            <p className="mt-1 text-sm text-muted">{dues.data.open_total > 0 ? `${formatInr(dues.data.open_total)} is due. Cash on delivery is off until it is paid.` : "Nothing is due."}</p>
-            <Link href="/account/dues" className="mt-2 inline-block text-sm font-semibold text-primary">{dues.data.open_total > 0 ? "Pay dues" : "See dues"}</Link>
-          </Card>
+      ) : null}
+
+      <nav aria-label="Quick links" className="mt-4 grid grid-cols-4 gap-1">
+        <Quick href="/account/orders" icon="bag" label="Orders" />
+        <Quick href="/account/buy-again" icon="again" label="Order again" />
+        <Quick href="/account/addresses" icon="pin" label="Addresses" />
+        {/* The wallet only while the Wallet switch is On (0114); otherwise help keeps the row full. */}
+        {walletOn ? <Quick href="/account/wallet" icon="wallet" label="Wallet" /> : <Quick href="/help" icon="help" label="Help" />}
+      </nav>
+
+      {openDues > 0 ? (
+        <Link href="/account/dues" className="mt-4 block rounded-box bg-danger-tint p-4">
+          <span className="block text-card-title font-extrabold text-danger-ink">{formatInr(openDues)} is due</span>
+          <span className="block text-caption text-ink">Cash on delivery is off until it&apos;s paid. Pay dues ›</span>
+        </Link>
+      ) : null}
+
+      {profile.phone ? null : (
+        <Link href="/account/profile" className="mt-4 block rounded-box bg-cream p-4">
+          <span className="block text-card-title font-extrabold text-ink">Add your phone number</span>
+          <span className="block text-caption text-muted">So you can log in with it and get order updates. Your account stays the same ›</span>
+        </Link>
+      )}
+
+      <LastOrderRating userId={userId} />
+
+      <GroupTitle id="family-title">For your family</GroupTitle>
+      <Group label="For your family">
+        <Row href="/family" icon={<Icon name="people" />} tone="cream" title="Family cart" sub="Everyone adds; one person pays" />
+        <Row href="/account/addresses#family" icon={<Icon name="heart" />} tone="cream" title="Order for your parents" sub="Their address, your payment" />
+      </Group>
+
+      <GroupTitle>Your shopping</GroupTitle>
+      <Group label="Your shopping">
+        <Row href="/account/plan" icon={<Icon name="list" />} title="Monthly list" sub="Edit what comes every month" right={planItems > 0 ? `${planItems} ${planItems === 1 ? "item" : "items"}` : undefined} />
+        <Row href="/account/requests" icon={<Icon name="plus" />} title="Request a product" sub="We tell you when it arrives" />
+        {!easyMode && business?.is_enabled ? (
+          <Row icon={<Icon name="shop" />} title="RationMart Business" sub="For shops: GST bills, bulk prices" onClick={() => { setSection("b2b"); router.push("/"); }} />
         ) : null}
-        {/* The wallet: balance, its settings and activity, only while the Wallet switch is On (0114). */}
-        <WalletCard />
+        <Row href="/account/memory" icon={<Icon name="brain" />} title="What RationMart remembers" sub="Your choices and history; change or delete them" />
+        {!easyMode && assistantOn ? <Row href="/account/assistant" icon={<Icon name="mic" />} title="Shopping assistant" sub="Speaking aloud and “Mira”" /> : null}
+        {/* The reward is wallet money: offered only while the Wallet switch is On (0114). */}
+        {!easyMode && walletOn && profile.referral_code ? <Row href="/account/refer" icon={<Icon name="gift" />} title="Refer friends" sub="You both get a reward" /> : null}
+      </Group>
+
+      <GroupTitle>Settings</GroupTitle>
+      <Group label="Settings">
+        <EasyModeRow />
+        <Row href="/account/notifications" title="Notifications" sub={notificationsLine(notifications.data)} />
+        <AppearanceRow />
+        {/* Item names in another language stay hidden until the language upgrade (0096). */}
+        {LOCAL_ITEM_NAMES_SHOWN ? <Row href="/account/profile" title="Item names" sub={lang === "en" ? "English only" : "Also in another language"} /> : null}
+      </Group>
+
+      <GroupTitle>Help and privacy</GroupTitle>
+      <Group label="Help and privacy">
+        <Row href="/help" title="Talk to us" sub="Chat with us about an order, or anything else" />
+        {dues.data?.dues.length && openDues === 0 ? <Row href="/account/dues" title="Dues" sub="Nothing is due" /> : null}
+        <Row href="/account/data" title="Your data" sub="See what we keep; delete your account" />
+        <Row href="/terms" title="Terms, privacy and grievance officer" />
+      </Group>
+
+      <div className="mt-6 flex items-center justify-between px-1">
+        <button type="button" className="cursor-pointer text-label font-extrabold text-danger-ink hover:underline" title="Your cart and delivery location are cleared from this browser"
+          onClick={() => signOut().then(() => { qc.clear(); router.replace("/"); })}>Sign out</button>
+        <span className="text-label text-muted">{brandMark()}</span>
       </div>
     </div>
   );

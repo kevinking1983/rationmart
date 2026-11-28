@@ -26,19 +26,19 @@ export function SubstitutionChoice({ title = "If an item runs out" }: { title?: 
         : "You are not charged for it";
   return (
     <fieldset>
-      <legend className="font-semibold">{title}</legend>
+      <legend className="text-card-title font-extrabold">{title}</legend>
       <div className="mt-2 space-y-2">
         {(Object.keys(SUBSTITUTION_LABEL) as SubstitutionMode[]).map((m) => (
-          <label key={m} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${current.substitution_mode === m ? "border-primary bg-primary-tint" : "border-border"}`}>
+          <label key={m} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${current.substitution_mode === m ? "border-primary-ink bg-mint" : "border-line"}`}>
             <input type="radio" name="substitution" className="mt-1 accent-primary" checked={current.substitution_mode === m} onChange={() => save.mutate({ ...current, substitution_mode: m })} />
-            <span><span className="block text-sm font-semibold">{SUBSTITUTION_LABEL[m]}</span><span className="block text-xs text-muted">{hint(m)}</span></span>
+            <span><span className="block text-body font-semibold">{SUBSTITUTION_LABEL[m]}</span><span className="block text-caption text-muted">{hint(m)}</span></span>
           </label>
         ))}
       </div>
       {/* Money back goes back to how the customer paid; "use my wallet by default" is in the wallet's
           settings (Account), shown only while the Wallet switch is On (0114). */}
-      <p className="mt-3 text-xs text-muted">Money back for missing items and cancellations goes back to how you paid{walletOn ? ", or to your RationMart wallet if you chose that in your wallet settings" : ""}.</p>
-      {save.isError ? <p className="mt-1 text-xs text-danger">Could not save your choice.</p> : null}
+      <p className="mt-3 text-caption text-muted">Money back for missing items and cancellations goes back to how you paid{walletOn ? ", or to your RationMart wallet if you chose that in your wallet settings" : ""}.</p>
+      {save.isError ? <p className="mt-1 text-caption text-danger-ink">Could not save your choice.</p> : null}
     </fieldset>
   );
 }
@@ -56,7 +56,7 @@ export function NeverReplace({ productId }: { productId: string }) {
   });
   if (!userId) return null;
   return (
-    <label className="mt-3 flex items-center gap-2 text-sm text-muted">
+    <label className="mt-3 flex items-center gap-2 text-body text-muted">
       <input type="checkbox" className="h-4 w-4 accent-primary" checked={!!on.data} onChange={(e) => toggle.mutate(e.target.checked)} />
       Never replace this item if it runs out
     </label>

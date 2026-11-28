@@ -16,7 +16,7 @@ export function OpeningSoonNotice({ at, className = "" }: { at?: { lat: number; 
   const city = useLocation((s) => s.openingSoon?.city ?? "Hyderabad");
   return (
     <div className={className} aria-live="polite">
-      <p><b className="text-primary">{openingSoonTitle({ city })}</b> {OPENING_SOON_JOIN}</p>
+      <p><b className="text-primary-ink">{openingSoonTitle({ city })}</b> {OPENING_SOON_JOIN}</p>
       {at ? <AreaWaitlist at={at} /> : null}
     </div>
   );

@@ -265,9 +265,10 @@ keep what the customer came for, drop "discovery" rows.
 - Easy mode on the website: `html[data-easy]` sets the root font size to 120%, so every rem size and
   spacing grows.
 - The old class names (`bg-surface`, `border-border`, `bg-primary-tint`, `text-gold-text`, ...) point
-  at the same variables, so unconverted pages still read in dark; `text-primary`, `text-danger`,
-  `border-primary` and `bg-ivory` get their dark values from a stopgap block at the end of
-  globals.css. Convert pages to the new names (the table above); the stopgap goes once none are left.
+  at the same variables, so unconverted pages still read in dark; `text-primary`, `text-danger` and
+  `border-primary` get their dark values from a stopgap block at the end of globals.css (`bg-ivory`
+  left it once no page used it). Convert pages to the new names (the table above); the stopgap goes
+  once none are left.
   `bg-white` stays white (QR codes).
 
 Components (`@/components/ui`): `Button` (`variant`, `size`, `loading`, `full`), `TextField`, `Card`

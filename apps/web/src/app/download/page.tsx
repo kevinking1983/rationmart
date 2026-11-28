@@ -26,41 +26,41 @@ export default async function DownloadPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 py-8">
       <div>
-        <h1 className="text-3xl font-bold">Get the RationMart apps</h1>
+        <h1 className="text-display font-black">Get the RationMart apps</h1>
         <p className="mt-2 text-muted">
           RationMart is invite-only for now. Install the app, then log in with the phone number we invited. On an iPhone or a computer, use this website instead.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {apps.map((a) => (
-          <section key={a.file} className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5">
-            {"logo" in a ? <Image src={a.logo} alt="" width={56} height={56} className="h-14 w-14" /> : <p className="text-3xl" aria-hidden>{a.icon}</p>}
-            <h2 className="text-xl font-bold">{a.name}</h2>
-            <p className="text-sm text-muted">{a.who}</p>
+          <section key={a.file} className="flex flex-col gap-3 rounded-card border border-line bg-card p-5">
+            {"logo" in a ? <Image src={a.logo} alt="" width={56} height={56} className="h-14 w-14" /> : <p className="text-display" aria-hidden>{a.icon}</p>}
+            <h2 className="text-title font-extrabold">{a.name}</h2>
+            <p className="text-body text-muted">{a.who}</p>
             {a.found ? (
               <>
-                <a href={a.href} className="mt-auto rounded-xl bg-primary px-4 py-3 text-center font-semibold text-white hover:bg-primary-dark" download>
+                <a href={a.href} className="mt-auto rounded-xl bg-primary px-4 py-3 text-center font-semibold text-on-primary hover:bg-primary-dark" download>
                   Download for Android
                 </a>
-                <p className="text-xs text-muted">
+                <p className="text-caption text-muted">
                   {mb(a.found.size)}
                   {a.build ? ` · ${buildLabel(a.build)}` : ""} · updated {a.found.updated.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                 </p>
                 {a.qr ? (
                   <figure className="hidden flex-col items-center gap-1 sm:flex">
                     <div className="rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: a.qr }} />
-                    <figcaption className="text-xs text-muted">On a computer? Scan with your phone.</figcaption>
+                    <figcaption className="text-caption text-muted">On a computer? Scan with your phone.</figcaption>
                   </figure>
                 ) : null}
               </>
             ) : (
-              <p className="mt-auto rounded-xl bg-surface-muted px-4 py-3 text-center text-sm text-muted">Coming soon</p>
+              <p className="mt-auto rounded-xl bg-sunken px-4 py-3 text-center text-body text-muted">Coming soon</p>
             )}
           </section>
         ))}
       </div>
-      <section className="rounded-card bg-primary-tint p-5 text-sm">
-        <h2 className="font-semibold">Installing on Android</h2>
+      <section className="rounded-card bg-mint p-5 text-body">
+        <h2 className="text-card-title font-extrabold">Installing on Android</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-muted">
           <li>Tap <b className="text-ink">Download for Android</b> and open the file when it finishes.</li>
           <li>The first time, Android asks to allow installing apps from your browser: tap <b className="text-ink">Settings</b>, turn on <b className="text-ink">Allow from this source</b>, and go back.</li>
@@ -68,7 +68,7 @@ export default async function DownloadPage() {
           <li>Updating later: download again and install over the old app; your login and orders stay.</li>
         </ol>
       </section>
-      <p className="text-sm text-muted">Trouble installing? <Link href="/contact" className="text-primary underline">Contact us</Link>.</p>
+      <p className="text-body text-muted">Trouble installing? <Link href="/contact" className="text-primary-ink underline">Contact us</Link>.</p>
     </div>
   );
 }

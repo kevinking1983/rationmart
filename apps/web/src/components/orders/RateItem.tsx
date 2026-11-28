@@ -30,13 +30,13 @@ export function RateItem({ productId, orderId, mine, name }: { productId: string
         {[1, 2, 3, 4, 5].map((v) => (
           <button key={v} type="button" role="radio" aria-checked={v === rating} aria-label={`${v} star${v > 1 ? "s" : ""}`} disabled={locked || save.isPending}
             onClick={() => { setPicked(v); save.mutate(v); }}
-            className={`text-xl leading-none disabled:cursor-default ${v <= rating ? "text-gold-text" : "text-border"}`}>★</button>
+            className={`text-title leading-none disabled:cursor-default ${v <= rating ? "text-gold-ink" : "text-line"}`}>★</button>
         ))}
         {locked ? <span className="ml-1 text-[11px] text-muted">(locked)</span> : null}
       </span>
-      {save.isError ? <span className="block text-xs text-danger" role="alert">{describeBrowseError(save.error)}</span>
-        : locked ? <span className="block text-xs text-muted">Your rating{mine?.rated_at ? ` from ${day(mine.rated_at)}` : ""}</span>
-        : rating && until ? <span className="block text-xs text-muted">Your rating · you can change it until {day(until)}</span> : null}
+      {save.isError ? <span className="block text-caption text-danger-ink" role="alert">{describeBrowseError(save.error)}</span>
+        : locked ? <span className="block text-caption text-muted">Your rating{mine?.rated_at ? ` from ${day(mine.rated_at)}` : ""}</span>
+        : rating && until ? <span className="block text-caption text-muted">Your rating · you can change it until {day(until)}</span> : null}
     </span>
   );
 }

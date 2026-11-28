@@ -51,10 +51,10 @@ export const login = async (page: Page, phone = TEST_PHONE) => {
 
 /**
  * Opens the location modal. The shop opens without a location (it shows the default list, 0098, with
- * no location bar), so a logged-in customer adds the address from their account, as at checkout.
+ * no location bar), so a logged-in customer adds the address from Account > Addresses, as at checkout.
  */
 const openLocationModal = async (page: Page) => {
-  await page.goto("/account");
+  await page.goto("/account/addresses");
   await page.getByRole("button", { name: "Add address" }).click();
 };
 

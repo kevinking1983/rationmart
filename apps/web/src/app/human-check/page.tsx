@@ -25,16 +25,16 @@ export default function HumanCheckPage() {
     setDone(true);
   };
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-surface p-4">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-card p-4">
       <div className="max-w-sm space-y-3 text-center">
-        <h1 className="text-lg font-bold">One quick check</h1>
+        <h1 className="text-heading font-black">One quick check</h1>
         {!humanCheckOn(env.turnstileSiteKey) ? (
-          <p className="text-sm text-muted">No check is needed right now.</p>
+          <p className="text-body text-muted">No check is needed right now.</p>
         ) : done ? (
-          <p className="text-sm text-muted">Done. Going back to the app…</p>
+          <p className="text-body text-muted">Done. Going back to the app…</p>
         ) : (
           <>
-            <p className="text-sm text-muted">This keeps login codes for real people.</p>
+            <p className="text-body text-muted">This keeps login codes for real people.</p>
             <HumanCheck siteKey={env.turnstileSiteKey} onToken={onToken} className="flex min-h-[65px] justify-center" />
           </>
         )}

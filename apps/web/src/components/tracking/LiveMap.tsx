@@ -204,12 +204,12 @@ export function LiveMap({ orderId, riderId, riderAssigned, status, destination, 
   }, [expanded]);
 
   const metres = rider ? distanceMetres(rider, destination) : null;
-  const button = "rounded-full border border-border bg-surface/95 px-3 py-1.5 text-xs font-semibold shadow-sm hover:bg-primary-tint";
+  const button = "rounded-full border border-line bg-card/95 px-3 py-1.5 text-caption font-semibold shadow-sm hover:bg-mint";
 
   return (
-    <div className={expanded ? "fixed inset-0 z-50 flex flex-col bg-surface" : "overflow-hidden rounded-card border border-border"} role={expanded ? "dialog" : undefined} aria-modal={expanded || undefined} aria-label={expanded ? "Live delivery map" : undefined}>
+    <div className={expanded ? "fixed inset-0 z-50 flex flex-col bg-card" : "overflow-hidden rounded-card border border-line"} role={expanded ? "dialog" : undefined} aria-modal={expanded || undefined} aria-label={expanded ? "Live delivery map" : undefined}>
       <div className={`relative w-full ${expanded ? "flex-1" : heightClass}`}>
-        <div ref={container} className="absolute inset-0 bg-primary-tint" />
+        <div ref={container} className="absolute inset-0 bg-mint" />
         <div className="absolute left-2 top-2 flex gap-2">
           <button type="button" className={button} onClick={() => setExpanded(!expanded)} aria-label={expanded ? "Close the full-screen map" : "Open the map full screen"}>
             {expanded ? "✕ Close" : "⤢ Full screen"}
@@ -222,11 +222,11 @@ export function LiveMap({ orderId, riderId, riderAssigned, status, destination, 
         </div>
       </div>
       {riderAssigned ? <RiderCard info={info.data ?? null} loading={info.isLoading} /> : null}
-      <div className="flex items-center justify-between bg-surface px-3 py-2 text-sm">
+      <div className="flex items-center justify-between bg-card px-3 py-2 text-body">
         {rider && metres !== null ? (
           <>
             <span><b>{(metres / 1000).toFixed(1)} km</b> away · about {estimateMinutes(metres)} min</span>
-            <span className="text-xs text-muted">updated {new Date(rider.updated_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</span>
+            <span className="text-caption text-muted">updated {new Date(rider.updated_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</span>
           </>
         ) : riderId ? (
           <span className="text-muted">Waiting for the delivery partner location…</span>
@@ -242,24 +242,24 @@ export function LiveMap({ orderId, riderId, riderAssigned, status, destination, 
 
 /** Who is bringing the order: name, photo, deliveries done and a call button while it is on its way. */
 function RiderCard({ info, loading }: { info: OrderRider | null; loading: boolean }) {
-  if (loading || !info) return <div className="border-t border-border bg-surface px-3 py-3 text-sm text-muted">Delivery partner assigned…</div>;
+  if (loading || !info) return <div className="border-t border-line bg-card px-3 py-3 text-body text-muted">Delivery partner assigned…</div>;
   return (
-    <div className="flex items-center gap-3 border-t border-border bg-surface px-3 py-3">
+    <div className="flex items-center gap-3 border-t border-line bg-card px-3 py-3">
       {info.avatar_url ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={info.avatar_url} alt="" className="h-11 w-11 rounded-full object-cover" />
       ) : (
-        <span aria-hidden className="grid h-11 w-11 place-items-center rounded-full bg-accent text-lg font-bold text-ink">{info.first_name.charAt(0).toUpperCase()}</span>
+        <span aria-hidden className="grid h-11 w-11 place-items-center rounded-full bg-gold text-heading font-bold text-ink">{info.first_name.charAt(0).toUpperCase()}</span>
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{info.first_name} is your delivery partner</p>
-        <p className="truncate text-xs text-muted">
+        <p className="truncate text-body font-semibold">{info.first_name} is your delivery partner</p>
+        <p className="truncate text-caption text-muted">
           {info.picked_up ? "Has your order and is on the way" : info.store ? `Heading to ${info.store.name} to pick up your order` : "Heading to the store to pick up your order"}
           {info.deliveries ? ` · ${info.deliveries} ${info.deliveries === 1 ? "delivery" : "deliveries"} with RationMart` : ""}
         </p>
       </div>
       {info.phone ? (
-        <a href={`tel:+${info.phone.replace(/^\+/, "")}`} className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark" aria-label={`Call ${info.first_name}`}>
+        <a href={`tel:+${info.phone.replace(/^\+/, "")}`} className="shrink-0 rounded-full bg-primary px-4 py-2 text-body font-semibold text-on-primary hover:bg-primary-dark" aria-label={`Call ${info.first_name}`}>
           📞 Call
         </a>
       ) : null}

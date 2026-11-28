@@ -11,25 +11,49 @@ import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/Openi
 import { addressesApi, queryKeys } from "@/lib/api";
 import { useDialog } from "@/lib/dialog";
 import { DEFAULT_MAP_START, maps, type GeoPoint, type PlaceSuggestion, type ResolvedAddress } from "@/lib/maps";
+import { normaliseIndianMobile } from "@/lib/phone";
 import { useAuth } from "@/stores/auth";
-import { useLocation } from "@/stores/location";
+import { useLocation, type DeliveryLocation } from "@/stores/location";
 
-import { Button, Spinner, TextField } from "@/components/ui";
+import { Button, Chip, Spinner, TextField } from "@/components/ui";
+
+/**
+ * Who the address being added is for (w-account build, 0120): the customer's own (the usual picker),
+ * or a family address ("Amma & Nanna": for_name, and who takes the order). deliver: false keeps the
+ * customer's own delivery point once the family address is saved (adding it from Account).
+ */
+export interface LocationModalMode {
+  kind: "mine" | "family";
+  deliver: boolean;
+}
 
 interface ModalState {
   isOpen: boolean;
+  mode: LocationModalMode;
+  /** The usual picker: the customer's own delivery point (and saved address). */
   open: () => void;
+  /** Adding a family address (Account > For your family, checkout's "+ add family"). */
+  openFor: (mode: LocationModalMode) => void;
   close: () => void;
 }
 
 const PinMap = dynamic(() => import("./PinMap").then((m) => m.PinMap), { ssr: false });
 
-export const useLocationModal = create<ModalState>((set) => ({ isOpen: false, open: () => set({ isOpen: true }), close: () => set({ isOpen: false }) }));
+const MINE: LocationModalMode = { kind: "mine", deliver: true };
+export const useLocationModal = create<ModalState>((set) => ({
+  isOpen: false,
+  mode: MINE,
+  open: () => set({ isOpen: true, mode: MINE }),
+  openFor: (mode) => set({ isOpen: true, mode }),
+  close: () => set({ isOpen: false }),
+}));
 
 type Step = "pick" | "confirm" | "save";
 
+const EMPTY_FORM = { line1: "", landmark: "", label: "home" as Address["label"], recipient_name: "", recipient_phone: "", for_name: "" };
+
 export function LocationModal() {
-  const { isOpen, close } = useLocationModal();
+  const { isOpen, close, mode } = useLocationModal();
   const { location, stores, status, error, detectLocation, setLocation, selectSavedAddress } = useLocation();
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const profile = useAuth((s) => s.profile);
@@ -39,7 +63,14 @@ export function LocationModal() {
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [busy, setBusy] = useState(false);
   const [mapZoom, setMapZoom] = useState<number | undefined>(undefined);
-  const [form, setForm] = useState({ line1: "", landmark: "", label: "home" as Address["label"], recipient_name: "", recipient_phone: "" });
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [formError, setFormError] = useState<string | null>(null);
+  const family = mode.kind === "family";
+  // A family address added from Account: the customer's own point comes back afterwards.
+  const before = useRef<DeliveryLocation | null>(null);
+  useEffect(() => {
+    if (isOpen) before.current = useLocation.getState().location;
+  }, [isOpen]);
 
   const addresses = useQuery({ queryKey: queryKeys.addresses(userId), queryFn: addressesApi.list, enabled: !!userId && isOpen });
 
@@ -58,32 +89,50 @@ export function LocationModal() {
   const save = useMutation({
     mutationFn: async () => {
       if (!location) throw new Error("Pick a location first");
+      // A family address: who it is for, and the number the delivery partner calls.
+      const phone = form.recipient_phone.trim() ? normaliseIndianMobile(form.recipient_phone) : null;
+      if (form.recipient_phone.trim() && !phone) throw new Error("Enter a valid 10-digit mobile number for the receiver");
+      if (family && !form.for_name.trim() && !form.recipient_name.trim()) throw new Error("Say who lives here, for example Amma & Nanna");
+      const own = (addresses.data ?? []).filter((a) => a.kind === "mine").length;
       return addressesApi.create(userId, {
         label: form.label,
-        recipient_name: form.recipient_name || profile?.full_name || null,
-        recipient_phone: form.recipient_phone || profile?.phone || null,
-        line1: form.line1,
+        kind: family ? "family" : "mine",
+        for_name: family ? form.for_name.trim() || null : null,
+        recipient_name: form.recipient_name.trim() || (family ? null : profile?.full_name ?? null),
+        recipient_phone: phone ? `+${phone}` : family ? null : profile?.phone ?? null,
+        line1: form.line1.trim(),
         line2: location.line1,
-        landmark: form.landmark || null,
+        landmark: form.landmark.trim() || null,
         city: location.city,
         state: location.state,
         pincode: location.pincode,
         lat: location.lat,
         lng: location.lng,
-        is_default: (addresses.data?.length ?? 0) === 0,
+        is_default: !family && own === 0,
       });
     },
     onSuccess: async (saved) => {
       await qc.invalidateQueries({ queryKey: queryKeys.addresses(userId) });
-      await selectSavedAddress(saved);
+      await qc.invalidateQueries({ queryKey: ["family-addresses", userId] });
+      if (mode.deliver) {
+        await selectSavedAddress(saved);
+        before.current = null;
+      }
       finish();
     },
+    onError: (e) => setFormError(e instanceof Error ? e.message : "Couldn't save the address. Try again."),
   });
 
   const finish = () => {
     setStep("pick");
     setQuery("");
     setSuggestions([]);
+    setForm(EMPTY_FORM);
+    setFormError(null);
+    // Adding a family address never moves the customer's own delivery point, unless it was saved
+    // to deliver there (checkout's "+ add family": onSuccess clears `before`). Closed half way: back.
+    const back = before.current;
+    if (family && back && useLocation.getState().location !== back) void setLocation(back);
     close();
   };
 
@@ -128,69 +177,76 @@ export function LocationModal() {
   };
 
   // Escape closes it once a location is chosen (the first visit must choose one).
-  const box = useDialog(isOpen, location ? finish : null);
+  const box = useDialog(isOpen, location || family ? finish : null);
   // Opening soon (0116): an area no store serves yet says so, with the waitlist.
   const soon = useOpeningSoonOn();
   if (!isOpen) return null;
   // Serviceable when any section delivers here: a dark store (10 min) or a godown (2 day).
   const quick = stores.ten_min;
   const serviceable = status !== "resolving" && !!location && !!(quick || stores.two_day);
+  const title = family
+    ? step === "pick" ? "Add your family's address" : step === "confirm" ? "Confirm their location" : "Who lives here?"
+    : step === "pick" ? "Set delivery location" : step === "confirm" ? "Confirm location" : "Save address";
+  const ownSaved = (addresses.data ?? []).filter((a) => (family ? a.kind === "family" : true));
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-primary-dark/60 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Set delivery location">
-      <div ref={box} tabIndex={-1} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-ivory p-5 outline-none sm:rounded-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={family ? "Add a family address" : "Set delivery location"}>
+      <div ref={box} tabIndex={-1} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-sheet bg-page p-5 outline-none sm:rounded-sheet">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{step === "pick" ? "Set delivery location" : step === "confirm" ? "Confirm location" : "Save address"}</h2>
-          <button type="button" onClick={finish} disabled={!location} className="rounded-lg px-2 py-1 text-muted hover:bg-surface-muted disabled:opacity-30" aria-label="Close">✕</button>
+          <h2 className="text-title font-extrabold">{title}</h2>
+          <button type="button" onClick={finish} disabled={!location && !family} className="cursor-pointer rounded-lg px-2 py-1 text-muted hover:bg-sunken disabled:opacity-30" aria-label="Close">✕</button>
         </div>
 
         {step === "pick" ? (
           <div className="space-y-3">
+            {family ? <p className="text-caption text-muted">Find their home. They get the order; you pay, as usual.</p> : null}
             <TextField placeholder="Search for area, street name…" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
             {suggestions.length > 0 && query.trim().length >= 3 ? (
-              <ul className="divide-y divide-divider rounded-xl border border-border bg-surface">
+              <ul className="divide-y divide-line-soft rounded-box border border-line bg-card">
                 {suggestions.map((s) => (
                   <li key={s.id}>
-                    <button type="button" onClick={() => maps.placeDetails(s.id).then(resolved)} className="w-full px-3 py-2 text-left hover:bg-surface-muted">
-                      <span className="block font-medium">{s.title}</span>
-                      <span className="block truncate text-xs text-muted">{s.subtitle}</span>
+                    <button type="button" onClick={() => maps.placeDetails(s.id).then(resolved)} className="w-full cursor-pointer px-3 py-2 text-left hover:bg-sunken">
+                      <span className="block font-semibold">{s.title}</span>
+                      <span className="block truncate text-caption text-muted">{s.subtitle}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             ) : (
               <>
-                <button type="button" onClick={() => detectLocation().then((ok) => ok && setStep("confirm"))} disabled={busy || status === "resolving"} className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left hover:bg-primary-tint">
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-primary-tint text-primary">{status === "resolving" ? <Spinner className="h-4 w-4" /> : "➤"}</span>
+                {family ? null : (
+                  <button type="button" onClick={() => detectLocation().then((ok) => ok && setStep("confirm"))} disabled={busy || status === "resolving"} className="flex w-full cursor-pointer items-center gap-3 rounded-box border border-line bg-card p-3 text-left hover:bg-mint">
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-primary-ink">{status === "resolving" ? <Spinner className="h-4 w-4" /> : "➤"}</span>
+                    <span>
+                      <span className="block font-bold text-primary-ink">Use my current location</span>
+                      <span className="block text-caption text-muted">Using the browser location</span>
+                    </span>
+                  </button>
+                )}
+                <button type="button" onClick={() => void pickOnMap()} disabled={busy || status === "resolving"} className="flex w-full cursor-pointer items-center gap-3 rounded-box border border-line bg-card p-3 text-left hover:bg-mint">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-primary-ink" aria-hidden>{busy ? <Spinner className="h-4 w-4" /> : "⌖"}</span>
                   <span>
-                    <span className="block font-semibold text-primary">Use my current location</span>
-                    <span className="block text-xs text-muted">Using the browser location</span>
+                    <span className="block font-bold text-primary-ink">Pick on the map</span>
+                    <span className="block text-caption text-muted">Drag the pin to {family ? "their" : "your"} door</span>
                   </span>
                 </button>
-                <button type="button" onClick={() => void pickOnMap()} disabled={busy || status === "resolving"} className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left hover:bg-primary-tint">
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-primary-tint text-primary" aria-hidden>{busy ? <Spinner className="h-4 w-4" /> : "⌖"}</span>
-                  <span>
-                    <span className="block font-semibold text-primary">Pick on the map</span>
-                    <span className="block text-xs text-muted">Drag the pin to your door</span>
-                  </span>
-                </button>
-                {error ? <p className="text-xs text-danger">{error}</p> : null}
-                {addresses.data?.length ? (
+                {error ? <p className="text-caption text-danger-ink">{error}</p> : null}
+                {ownSaved.length ? (
                   <div>
-                    <p className="mb-1 text-xs font-semibold tracking-wide text-muted">SAVED ADDRESSES</p>
-                    <ul className="divide-y divide-divider rounded-xl border border-border bg-surface">
-                      {addresses.data.map((a) => (
+                    <p className="mb-1 text-small font-extrabold tracking-wide text-muted">{family ? "YOUR FAMILY'S ADDRESSES" : "SAVED ADDRESSES"}</p>
+                    <ul className="divide-y divide-line-soft rounded-box border border-line bg-card">
+                      {ownSaved.map((a) => (
                         <li key={a.id}>
-                          <button type="button" onClick={() => selectSavedAddress(a).then(finish)} className="w-full px-3 py-2 text-left hover:bg-surface-muted">
-                            <span className="block font-medium capitalize">{a.label === "other" ? a.line1 : a.label}</span>
-                            <span className="block text-xs text-muted">{[a.line1, a.line2, a.city, a.pincode].filter(Boolean).join(", ")}</span>
+                          <button type="button" onClick={() => selectSavedAddress(a).then(() => { before.current = null; finish(); })} className="w-full cursor-pointer px-3 py-2 text-left hover:bg-sunken">
+                            <span className="block font-semibold capitalize">{a.kind === "family" ? a.for_name ?? a.recipient_name : a.kind === "someone_else" ? a.recipient_name : a.label === "other" ? a.line1 : a.label}</span>
+                            <span className="block text-caption text-muted">{[a.line1, a.line2, a.city, a.pincode].filter(Boolean).join(", ")}</span>
                           </button>
                         </li>
                       ))}
                     </ul>
                   </div>
                 ) : null}
-                {!userId ? <p className="text-xs text-muted">Nothing is saved until you log in. Log in to save addresses for faster checkout; your cart comes with you.</p> : null}
+                {!userId ? <p className="text-caption text-muted">Nothing is saved until you log in. Log in to save addresses for faster checkout; your cart comes with you.</p> : null}
               </>
             )}
           </div>
@@ -200,21 +256,25 @@ export function LocationModal() {
           <div className="space-y-4">
             <PinMap center={{ lat: location.lat, lng: location.lng }} onMove={pinMoved} zoom={mapZoom} />
             <div>
-              <p className="text-lg font-semibold">{location.label}</p>
-              <p className="text-sm text-muted">{location.line1}</p>
+              <p className="text-heading font-extrabold">{location.label}</p>
+              <p className="text-body text-muted">{location.line1}</p>
             </div>
             {status !== "resolving" && !serviceable && soon ? (
-              <OpeningSoonNotice className="rounded-xl bg-primary-tint p-3 text-sm" at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} />
+              <OpeningSoonNotice className="rounded-box bg-mint p-3 text-body" at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} />
             ) : (
-            <div className={`rounded-xl p-3 text-sm ${serviceable ? "bg-success-tint" : "bg-danger-tint"}`}>
-              {status === "resolving" ? "Checking if we deliver here…" : serviceable ? <><b className="text-success">We deliver here.</b> {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}</> : <><b className="text-danger">Not serviceable yet.</b> Try another location.</>}
+            <div className={`rounded-box p-3 text-body ${serviceable ? "bg-mint" : "bg-danger-tint"}`}>
+              {status === "resolving" ? "Checking if we deliver here…" : serviceable ? <><b className="text-mint-ink">We deliver here.</b> {quick ? `10-minute delivery from ${quick.name}` : "10-minute delivery is not here yet"}{stores.two_day ? " · 2-day delivery" : ""}</> : <><b className="text-danger-ink">Not serviceable yet.</b> Try another location.</>}
               {status !== "resolving" && !serviceable ? <AreaWaitlist at={{ lat: location.lat, lng: location.lng, label: location.label, pincode: location.pincode }} /> : null}
             </div>
             )}
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button variant="secondary" full disabled={!serviceable || !userId} onClick={() => setStep("save")}>Save as address</Button>
-              <Button variant="accent" full disabled={!serviceable} onClick={finish}>Deliver here</Button>
-            </div>
+            {family ? (
+              <Button variant="accent" full disabled={!serviceable || !userId} onClick={() => setStep("save")}>Next: who lives here</Button>
+            ) : (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button variant="secondary" full disabled={!serviceable || !userId} onClick={() => setStep("save")}>Save as address</Button>
+                <Button variant="accent" full disabled={!serviceable} onClick={finish}>Deliver here</Button>
+              </div>
+            )}
             <Button variant="ghost" full onClick={() => setStep("pick")}>Change location</Button>
           </div>
         ) : null}
@@ -224,21 +284,25 @@ export function LocationModal() {
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
+              setFormError(null);
               if (form.line1.trim()) save.mutate();
             }}
           >
-            <p className="text-sm text-muted">{location.line1}</p>
-            <TextField label="House / Flat / Building" name="line1" value={form.line1} onChange={(e) => setForm({ ...form, line1: e.target.value })} required autoFocus />
+            <p className="text-body text-muted">{location.line1}</p>
+            {family ? <TextField label="Who lives here" name="for_name" placeholder="Amma & Nanna" maxLength={60} value={form.for_name} onChange={(e) => setForm({ ...form, for_name: e.target.value })} autoFocus /> : null}
+            <TextField label="House / Flat / Building" name="line1" value={form.line1} onChange={(e) => setForm({ ...form, line1: e.target.value })} required autoFocus={!family} />
             <TextField label="Landmark (optional)" name="landmark" value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} />
-            <TextField label="Receiver name" name="recipient_name" value={form.recipient_name} onChange={(e) => setForm({ ...form, recipient_name: e.target.value })} placeholder={profile?.full_name ?? ""} />
-            <TextField label="Receiver phone" name="recipient_phone" value={form.recipient_phone} onChange={(e) => setForm({ ...form, recipient_phone: e.target.value })} placeholder={profile?.phone ?? ""} />
-            <div className="flex gap-2">
-              {(["home", "work", "other"] as const).map((l) => (
-                <button key={l} type="button" onClick={() => setForm({ ...form, label: l })} className={`rounded-full border px-4 py-1.5 text-sm capitalize ${form.label === l ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}>{l}</button>
-              ))}
-            </div>
-            {save.isError ? <p className="text-xs text-danger">{(save.error as Error).message}</p> : null}
-            <Button type="submit" variant="accent" full loading={save.isPending}>Save and deliver here</Button>
+            <TextField label={family ? "Who takes the order" : "Receiver name"} name="recipient_name" value={form.recipient_name} onChange={(e) => setForm({ ...form, recipient_name: e.target.value })} placeholder={family ? "Nanna" : profile?.full_name ?? ""} maxLength={60} />
+            <TextField label={family ? "Their phone (the delivery partner calls it)" : "Receiver phone"} name="recipient_phone" prefix="+91" inputMode="numeric" maxLength={10} value={form.recipient_phone} onChange={(e) => setForm({ ...form, recipient_phone: e.target.value.replace(/\D/g, "") })} placeholder={family ? "98765 43210" : (profile?.phone ?? "").replace(/^\+?91/, "")} />
+            {family ? null : (
+              <div className="flex gap-2" role="group" aria-label="Save as">
+                {(["home", "work", "other"] as const).map((l) => (
+                  <Chip key={l} selected={form.label === l} onClick={() => setForm({ ...form, label: l })} className="capitalize">{l}</Chip>
+                ))}
+              </div>
+            )}
+            {formError ? <p className="text-caption text-danger-ink" role="alert">{formError}</p> : null}
+            <Button type="submit" variant="accent" full loading={save.isPending}>{family ? (mode.deliver ? "Save and deliver to them" : "Save their address") : "Save and deliver here"}</Button>
           </form>
         ) : null}
       </div>

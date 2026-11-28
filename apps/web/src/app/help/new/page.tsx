@@ -109,29 +109,29 @@ function NewRequest() {
 
   return (
     <div className="max-w-2xl space-y-4 py-6">
-      <h1 className="text-2xl font-bold">Get help</h1>
-      <p className="-mt-2 text-sm text-muted">Tell us what went wrong. A member of the RationMart support team will reply here, usually within {settings.data?.first_response_minutes ?? 15} minutes.</p>
+      <h1 className="text-display font-black">Get help</h1>
+      <p className="-mt-2 text-body text-muted">Tell us what went wrong. A member of the RationMart support team will reply here, usually within {settings.data?.first_response_minutes ?? 15} minutes.</p>
 
       {orderParam && order ? (
-        <Card className="flex items-center justify-between text-sm">
+        <Card className="flex items-center justify-between text-body">
           <span><b>Order #{order.order_number}</b> · {STATUS_LABEL[order.status]} · {formatDate(order.created_at)}</span>
-          <Link href={`/account/orders/${order.id}`} className="text-primary underline">View order</Link>
+          <Link href={`/account/orders/${order.id}`} className="text-primary-ink underline">View order</Link>
         </Card>
       ) : (
         <Card>
-          <h2 className="font-semibold">Which order is this about?</h2>
-          <div className="mt-2 space-y-2 text-sm">
+          <h2 className="text-card-title font-extrabold">Which order is this about?</h2>
+          <div className="mt-2 space-y-2 text-body">
             {recent.map((o) => (
-              <label key={o.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${chosenOrder === o.id ? "border-primary bg-primary-tint" : "border-border"}`}>
+              <label key={o.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${chosenOrder === o.id ? "border-primary-ink bg-mint" : "border-line"}`}>
                 <input type="radio" name="order" checked={chosenOrder === o.id} onChange={() => chooseOrder(o.id)} className="accent-primary" />
                 <span className="flex-1">
                   <span className="block font-medium">#{o.order_number} · {STATUS_LABEL[o.status]}</span>
-                  <span className="line-clamp-1 text-xs text-muted">{formatDate(o.created_at)} · {o.order_items.map((i) => i.name).join(", ")}</span>
+                  <span className="line-clamp-1 text-caption text-muted">{formatDate(o.created_at)} · {o.order_items.map((i) => i.name).join(", ")}</span>
                 </span>
                 <span className="font-semibold">{formatInr(o.total)}</span>
               </label>
             ))}
-            <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${chosenOrder === NO_ORDER ? "border-primary bg-primary-tint" : "border-border"}`}>
+            <label className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 ${chosenOrder === NO_ORDER ? "border-primary-ink bg-mint" : "border-line"}`}>
               <input type="radio" name="order" checked={chosenOrder === NO_ORDER} onChange={() => chooseOrder(NO_ORDER)} className="accent-primary" />
               <span className="font-medium">It is not about an order</span>
             </label>
@@ -141,31 +141,31 @@ function NewRequest() {
 
       {orderId ? (
         <Card>
-          <h2 className="font-semibold">What went wrong?</h2>
-          <div className="mt-2 space-y-2 text-sm">
+          <h2 className="text-card-title font-extrabold">What went wrong?</h2>
+          <div className="mt-2 space-y-2 text-body">
             {issues.map((p) => {
               const reason = blocked(p);
               return (
-                <label key={p.category} className={`flex items-start gap-3 rounded-xl border px-3 py-2 ${reason ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${playbook?.category === p.category ? "border-primary bg-primary-tint" : "border-border"}`}>
+                <label key={p.category} className={`flex items-start gap-3 rounded-xl border px-3 py-2 ${reason ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${playbook?.category === p.category ? "border-primary-ink bg-mint" : "border-line"}`}>
                   <input type="radio" name="issue" disabled={!!reason} checked={playbook?.category === p.category} onChange={() => setCategory(p.category)} className="mt-1 accent-primary" />
                   <span>
                     <span className="block font-medium">{p.customer_label}</span>
-                    {reason ? <span className="text-xs text-muted">{reason}</span> : null}
+                    {reason ? <span className="text-caption text-muted">{reason}</span> : null}
                   </span>
                 </label>
               );
             })}
           </div>
           {issues.some((p) => p.item_issue && blocked(p)) && order ? (
-            <p className="mt-3 text-xs text-muted">For anything else about this order, choose &ldquo;Something else&rdquo;.</p>
+            <p className="mt-3 text-caption text-muted">For anything else about this order, choose &ldquo;Something else&rdquo;.</p>
           ) : null}
         </Card>
       ) : null}
 
       {existing ? (
-        <Card className="border-accent bg-accent-tint text-sm">
+        <Card tone="cream" className="text-body">
           You already have help request #{existing.ticket_number} open about this.{" "}
-          <Link href={`/help/${existing.id}`} className="font-semibold text-primary underline">Add a message there</Link>
+          <Link href={`/help/${existing.id}`} className="font-semibold text-primary-ink underline">Add a message there</Link>
         </Card>
       ) : null}
 
@@ -173,8 +173,8 @@ function NewRequest() {
         <>
           {itemIssue ? (
             <Card>
-              <h2 className="font-semibold">Which items?</h2>
-              <ul className="mt-2 divide-y divide-divider">
+              <h2 className="text-card-title font-extrabold">Which items?</h2>
+              <ul className="mt-2 divide-y divide-line-soft">
                 {lines.map((i) => {
                   const qty = items[i.id];
                   const checked = qty !== undefined;
@@ -183,15 +183,15 @@ function NewRequest() {
                     <li key={i.id} className="flex items-center gap-3 py-2">
                       <input type="checkbox" id={`item-${i.id}`} checked={checked} disabled={!!closed && !checked} onChange={() => toggleItem(i.id, i.quantity)} className="h-4 w-4 accent-primary" />
                       <ProductImage uri={i.image_url} alt={i.name} size={40} />
-                      <label htmlFor={`item-${i.id}`} className="flex-1 cursor-pointer text-sm">
+                      <label htmlFor={`item-${i.id}`} className="flex-1 cursor-pointer text-body">
                         <span className="block font-medium">{i.name}</span>
-                        <span className="text-xs text-muted">{i.unit_label} × {i.quantity} · {formatInr(i.unit_price)} each</span>
-                        {closed ? <span className="block text-xs text-danger">{closed}</span> : null}
+                        <span className="text-caption text-muted">{i.unit_label} × {i.quantity} · {formatInr(i.unit_price)} each</span>
+                        {closed ? <span className="block text-caption text-danger-ink">{closed}</span> : null}
                       </label>
                       {checked ? (
-                        <span className="flex items-center rounded-xl border border-primary text-primary">
+                        <span className="flex items-center rounded-xl border border-primary-ink text-primary-ink">
                           <button type="button" aria-label={`Fewer ${i.name}`} disabled={qty <= 1} className="h-8 w-8 font-bold disabled:opacity-40" onClick={() => setItems((c) => ({ ...c, [i.id]: qty - 1 }))}>−</button>
-                          <span className="w-6 text-center text-sm font-semibold" aria-live="polite">{qty}</span>
+                          <span className="w-6 text-center text-body font-semibold" aria-live="polite">{qty}</span>
                           <button type="button" aria-label={`More ${i.name}`} disabled={qty >= i.quantity} className="h-8 w-8 font-bold disabled:opacity-40" onClick={() => setItems((c) => ({ ...c, [i.id]: qty + 1 }))}>+</button>
                         </span>
                       ) : null}
@@ -204,19 +204,19 @@ function NewRequest() {
 
           <Card className="space-y-4">
             <label className="block space-y-1">
-              <span className="text-sm font-semibold">Tell us what happened</span>
+              <span className="text-body font-semibold">Tell us what happened</span>
               <textarea name="body" rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)}
                 placeholder={itemIssue ? "For example: the milk packet was leaking when it arrived." : "Give us the details so we can help quickly."}
-                className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary" />
+                className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary-ink focus:ring-1 focus:ring-primary" />
             </label>
             <PhotoPicker id="photos" files={files} onChange={setFiles} label={photoNeeded ? "Photo of the problem (needed)" : "Photos"} required={photoNeeded} />
           </Card>
 
           {refundable ? (
             <Card>
-              <h2 className="font-semibold">If we refund you</h2>
+              <h2 className="text-card-title font-extrabold">If we refund you</h2>
               {walletOn ? (
-                <div className="mt-2 space-y-2 text-sm">
+                <div className="mt-2 space-y-2 text-body">
                   <p className="text-muted">To your UPI/card or to your wallet?</p>
                   {refundChoices(walletOn).map((v) => {
                     const [title, sub] = v === "original"
@@ -224,24 +224,24 @@ function NewRequest() {
                       : v === "wallet" ? ["RationMart wallet", "Instant. Use it on your next order."]
                         : ["A coupon", "A code worth the refund for one order in the next 90 days, at any store, with no minimum order."];
                     return (
-                      <label key={v} className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === v ? "border-primary bg-primary-tint" : "border-border"}`}>
+                      <label key={v} className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${preference === v ? "border-primary-ink bg-mint" : "border-line"}`}>
                         <input type="radio" name="preference" checked={preference === v} onChange={() => setPreference(v)} className="mt-1 accent-primary" />
-                        <span><span className="block font-medium">{title}</span><span className="text-xs text-muted">{sub}</span></span>
+                        <span><span className="block font-medium">{title}</span><span className="text-caption text-muted">{sub}</span></span>
                       </label>
                     );
                   })}
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-muted">{refundToSourceText(order!.payment_method, settings.data?.refund_settlement_text)}</p>
+                <p className="mt-2 text-body text-muted">{refundToSourceText(order!.payment_method, settings.data?.refund_settlement_text)}</p>
               )}
             </Card>
           ) : null}
 
-          {submit.error ? <p className="text-sm text-danger">{describeSupportError(submit.error)}</p> : null}
+          {submit.error ? <p className="text-body text-danger-ink">{describeSupportError(submit.error)}</p> : null}
           <Button variant="accent" size="lg" full loading={submit.isPending} onClick={() => submit.mutate()}>Send to RationMart support</Button>
         </>
       ) : null}
-      <p className="text-center text-xs text-muted"><Link href="/help" className="underline">Your help requests</Link></p>
+      <p className="text-center text-caption text-muted"><Link href="/help" className="underline">Your help requests</Link></p>
     </div>
   );
 }

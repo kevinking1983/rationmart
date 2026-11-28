@@ -101,16 +101,16 @@ function LoginForm() {
   if (event) {
     return (
       <div className="mx-auto max-w-md py-10">
-        <div className="rounded-card border border-border bg-surface p-6">
-          <h1 className="text-2xl font-bold">Join with an event code</h1>
-          <p className="mt-1 text-sm text-muted">No phone number needed. You can add it later in your account.</p>
+        <div className="rounded-tile border border-line bg-card p-6">
+          <h1 className="text-display font-black">Join with an event code</h1>
+          <p className="mt-1 text-body text-muted">No phone number needed. You can add it later in your account.</p>
           <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); void eventSignUp(); }}>
             <TextField label="Your name" name="name" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
             <TextField label="Event code" name="event-code" autoComplete="off" autoCapitalize="characters" maxLength={40} value={eventCode} onChange={(e) => setEventCode(e.target.value)} error={error} />
             {checkOn ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setCaptchaToken} resetKey={checkRun} className="min-h-[65px]" /> : null}
             <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={needCheck}>Join</Button>
-            <button type="button" className="w-full text-center text-sm font-semibold text-primary" onClick={() => { setEvent(false); setError(null); }}>Log in with your phone number instead</button>
-            <p className="text-center text-xs text-muted">By continuing you agree to the RationMart Terms of Service and Privacy Policy.</p>
+            <button type="button" className="w-full text-center text-body font-semibold text-primary-ink" onClick={() => { setEvent(false); setError(null); }}>Log in with your phone number instead</button>
+            <p className="text-center text-caption text-muted">By continuing you agree to the RationMart Terms of Service and Privacy Policy.</p>
           </form>
         </div>
       </div>
@@ -119,25 +119,25 @@ function LoginForm() {
 
   return (
     <div className="mx-auto max-w-md py-10">
-      <div className="rounded-card border border-border bg-surface p-6">
-        <h1 className="text-2xl font-bold">{sent ? "Enter the code" : "Log in or sign up"}</h1>
-        <p className="mt-1 text-sm text-muted">{sent ? `For ${formatIndianMobile(sent)}` : "We will send a one-time password to your number."}</p>
+      <div className="rounded-tile border border-line bg-card p-6">
+        <h1 className="text-display font-black">{sent ? "Enter the code" : "Log in or sign up"}</h1>
+        <p className="mt-1 text-body text-muted">{sent ? `For ${formatIndianMobile(sent)}` : "We will send a one-time password to your number."}</p>
         {!sent ? (
           <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); void sendOtp(); }}>
             <TextField label="Mobile number" name="phone" prefix="+91" inputMode="numeric" autoComplete="tel" maxLength={10} placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} error={error} autoFocus />
             {checkOn ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setCaptchaToken} resetKey={checkRun} className="min-h-[65px]" /> : null}
             <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={needCheck}>Continue</Button>
-            <button type="button" className="w-full text-center text-sm font-semibold text-primary" onClick={haveCode}>I already have a code</button>
-            <button type="button" className="w-full text-center text-sm font-semibold text-primary" onClick={() => { setEvent(true); setError(null); }}>Have an event code?</button>
-            <p className="text-center text-xs text-muted">By continuing you agree to the RationMart Terms of Service and Privacy Policy.</p>
+            <button type="button" className="w-full text-center text-body font-semibold text-primary-ink" onClick={haveCode}>I already have a code</button>
+            <button type="button" className="w-full text-center text-body font-semibold text-primary-ink" onClick={() => { setEvent(true); setError(null); }}>Have an event code?</button>
+            <p className="text-center text-caption text-muted">By continuing you agree to the RationMart Terms of Service and Privacy Policy.</p>
           </form>
         ) : (
           <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); void verify(); }}>
-            <TextField label="6-digit code" name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); }} error={error} autoFocus className="tracking-[0.5em] text-xl" />
+            <TextField label="6-digit code" name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); }} error={error} autoFocus className="tracking-[0.5em] text-title" />
             <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={code.length !== 6}>Verify</Button>
-            <div className="flex justify-between text-sm">
-              <button type="button" className="text-muted hover:text-primary" onClick={() => { setSent(null); setCode(""); setError(null); }}>Change number</button>
-              <button type="button" className="font-semibold text-primary disabled:text-muted" disabled={seconds > 0 || needCheck} onClick={sendOtp}>{seconds > 0 ? `Resend in ${seconds}s` : "Resend code"}</button>
+            <div className="flex justify-between text-body">
+              <button type="button" className="text-muted hover:text-primary-ink" onClick={() => { setSent(null); setCode(""); setError(null); }}>Change number</button>
+              <button type="button" className="font-semibold text-primary-ink disabled:text-muted" disabled={seconds > 0 || needCheck} onClick={sendOtp}>{seconds > 0 ? `Resend in ${seconds}s` : "Resend code"}</button>
             </div>
             {checkOn && seconds <= 0 ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setCaptchaToken} resetKey={checkRun} className="min-h-[65px]" /> : null}
           </form>
