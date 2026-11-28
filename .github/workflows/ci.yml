@@ -339,6 +339,9 @@ jobs:
       # registers build (0128): the stock registers on a big history.
       - name: Stock registers read only the period's lines, with the same rows as before (0128; in, out, net, with and without Console 2's lists)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/registers.sql
+      # backuplines build (0129): the Backup lines tab.
+      - name: The backup lines (0129; the five lines, one place per product, the photo verdict, ready to go back)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/backuplines.sql
 
   e2e:
     name: End-to-end on the open-source stack

@@ -4,6 +4,7 @@ import { DEFAULT_LIST_SECTION_LABEL, DEFAULT_LIST_SLOT_LABEL, describeDefaultLis
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
+import { BackupLinesTab } from "@/components/backup-lines";
 import { PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, defaultLists, describeError, qk } from "@/lib/api";
@@ -238,6 +239,8 @@ export default function DefaultListsPage() {
   const [parkLabel, setParkLabel] = useState("");
   const [batchFilter, setBatchFilter] = useState("");
   const [message, setMessage] = useState<{ text: string; tone: "success" | "danger" } | null>(null);
+  // backuplines build (0129): the Lists (as before) or the Backup lines tab.
+  const [tab, setTab] = useState<"lists" | "backup">("lists");
   const batches = useQuery({ queryKey: ["default-list-batches", section], queryFn: () => defaultLists.batches(section), enabled: adminUser });
   // Stores following the section's active list (for the messages after a change).
   const followers = () => (lists.data ?? []).find((l) => l.section === section && l.slot === "active")?.following ?? 0;
@@ -407,6 +410,11 @@ export default function DefaultListsPage() {
         RATION catalogue while that list is empty) and its owner keeps its own listing. The <strong>backup</strong> list holds numbered <strong>batches</strong>: products parked off
         the active list and copies you saved; they move back by product or by batch. <strong>No photo, no active list</strong>: a product without a photo waits on the backup list until it has one. <strong>Details missing</strong>: a product with a photo but without a detail the law requires waits in a &ldquo;details missing&rdquo; batch until they are complete.
       </p>} />
+      <div className="flex gap-2" role="tablist" aria-label="Default lists">
+        <Button size="sm" variant={tab === "lists" ? "primary" : "ghost"} role="tab" aria-selected={tab === "lists"} onClick={() => setTab("lists")}>Lists</Button>
+        <Button size="sm" variant={tab === "backup" ? "primary" : "ghost"} role="tab" aria-selected={tab === "backup"} onClick={() => setTab("backup")}>Backup lines</Button>
+      </div>
+      {tab === "backup" ? <BackupLinesTab /> : (<>
       <div className="flex flex-wrap items-end gap-4">
         <div>
           <Button variant="secondary" loading={parkAll.isPending} disabled={!noPhotoTotal} title={noPhotoTotal ? undefined : "Every product on the active lists has a photo."} onClick={askParkAll}>
@@ -557,6 +565,7 @@ export default function DefaultListsPage() {
           </>
         )}
       </Card>
+      </>)}
     </div>
   );
 }

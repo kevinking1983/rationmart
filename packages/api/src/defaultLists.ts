@@ -169,6 +169,70 @@ export interface ApplyDefaultListResult {
   kept_for_orders: number;
 }
 
+// backuplines build (0129): the Backup lines tab -------------------------------------------------
+
+/** The five backup lines, by what a product still needs (0129; their names and plain words: the Console's lib/backup-lines.ts). */
+export type BackupLine = 1 | 2 | 3 | 4 | 5;
+
+/** What a backup product still lacks, as the database names it (0129). */
+export type BackupMissing =
+  | "description" | "manufacturer" | "address" | "customer_care" | "country_of_origin" | "best_before"
+  | "net_quantity" | "mrp" | "price" | "licence_check" | "banned_word" | "medicine_otc" | "inactive";
+
+export type PhotoVerdict = "fit" | "not_fit" | "not_judged";
+/** Where a verdict came from: the photo sort (an AI's reading), a "not fit" batch label, or a person. */
+export type PhotoVerdictSource = "photo_sort" | "batch_label" | "person";
+
+/** One product on a section's backup list, in its line and batch (admin_backup_lines, 0129). */
+export interface BackupLineProduct {
+  product_id: string;
+  line: BackupLine;
+  batch: number;
+  batch_label: string;
+  batch_at: string;
+  name: string;
+  size: string;
+  brand: string | null;
+  category: string | null;
+  item_code: string | null;
+  /** The first photo (null: none). */
+  photo: string | null;
+  /** On the photo it has now; null without a photo. */
+  photo_verdict: PhotoVerdict | null;
+  photo_reason: string | null;
+  photo_source: PhotoVerdictSource | null;
+  /** Has a description. */
+  description: boolean;
+  kind: "loose" | "packed" | null;
+  manufacturer: string | null;
+  address: string | null;
+  country_of_origin: string | null;
+  customer_care: string | null;
+  best_before: string | null;
+  missing: BackupMissing[];
+  /** The banned or medicine word that keeps it off sale (0110). */
+  held_word: string | null;
+  /** The research sources of its researched details (0109). */
+  sources: string[];
+  /** Also on the section's active list. */
+  on_active: boolean;
+  /** Nothing missing and the photo fit: "Ready to go back to active" (a person presses it). */
+  ready: boolean;
+}
+
+export interface BackupLinesBatch {
+  number: number;
+  label: string;
+  created_at: string;
+  products: number;
+}
+
+export interface BackupLines {
+  section: DefaultListSection;
+  batches: BackupLinesBatch[];
+  products: BackupLineProduct[];
+}
+
 // 0069 is not in the generated database types yet: narrow untyped calls.
 type UntypedRpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
 const rpc = (client: Client, fn: string, args?: Record<string, unknown>) => (client as unknown as { rpc: UntypedRpc }).rpc(fn, args);
@@ -274,4 +338,13 @@ export const createDefaultListsApi = (client: Client) => ({
 
   /** Adds the active list's products the location does not have (the list's price and offered state, no stock). */
   fillLocation: async (storeId: string): Promise<number> => ok(client.rpc("partner_fill_default_list", { p_store_id: storeId })),
+
+  // backuplines build (0129).
+  /** Admins: one section's backup list in its five lines, every product once, with its batch and reasons. */
+  backupLines: async (section: DefaultListSection): Promise<BackupLines> =>
+    (await ok(rpc(client, "admin_backup_lines", { p_section: section }))) as BackupLines,
+
+  /** Admins: a person's verdict on products' photos (the photo they have now). Returns how many were recorded. */
+  judgePhotos: async (productIds: string[], verdict: PhotoVerdict, reason?: string): Promise<number> =>
+    (await ok(rpc(client, "admin_set_photo_verdicts", { p_rows: productIds.map((id) => ({ product_id: id, verdict, reason: reason ?? null })), p_source: "person" }))) as number,
 });
