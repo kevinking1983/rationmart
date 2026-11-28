@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 
 import { Spinner } from "@/components/ui";
 import { ordersApi } from "@/lib/api";
-import { APP_RETURN_KEY, PENDING_ORDER_KEY } from "@/lib/payments";
+import { APP_RETURN_KEY, PENDING_ORDER_KEY, PENDING_PAY_KEY } from "@/lib/payments";
 import { useCart } from "@/stores/cart";
 
 /**
@@ -40,8 +40,17 @@ function PaymentReturn() {
               razorpay_payment_id: params.get("razorpay_payment_id") ?? "",
               razorpay_signature: params.get("razorpay_signature") ?? "",
             };
-      const outcome = await settlePayment(ordersApi, orderId, sheet);
+      // Pay now on an order that waits for payment (a confirmed B2B order, an accepted photo bill):
+      // a failed payment leaves it open for another try, and the cart is not this order's.
+      const existing = sessionStorage.getItem(PENDING_PAY_KEY) === "1";
+      const outcome = await settlePayment(ordersApi, orderId, sheet, { closeOnFailure: !existing });
       sessionStorage.removeItem(PENDING_ORDER_KEY);
+      sessionStorage.removeItem(PENDING_PAY_KEY);
+      if (existing) {
+        if (outcome === "failed") setMessage(`${PAYMENT_FAILED_MESSAGE} Your order is still waiting: you can pay again from it.`);
+        setTimeout(() => router.replace(`/account/orders/${orderId}${outcome === "checking" ? "?checking=1" : ""}`), outcome === "failed" ? 2000 : 0);
+        return;
+      }
       if (outcome === "failed") {
         setMessage(`${PAYMENT_FAILED_MESSAGE} Your cart is still here.`);
         setTimeout(() => router.replace("/checkout"), 2000);

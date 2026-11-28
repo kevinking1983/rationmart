@@ -83,7 +83,7 @@ function OrderDetail() {
       setPayNote(null);
       const result = await ordersApi.pay(id);
       if (!result.checkout) return;
-      const outcome = await settlePayment(ordersApi, id, await openCheckout(id, result.checkout), { closeOnFailure: false });
+      const outcome = await settlePayment(ordersApi, id, await openCheckout(id, result.checkout, { existing: true }), { closeOnFailure: false });
       if (outcome === "failed") setPayNote(PAYMENT_FAILED_MESSAGE);
       if (outcome === "checking") setPayNote(PAYMENT_CHECKING_MESSAGE);
     },

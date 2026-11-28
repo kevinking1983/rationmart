@@ -35,6 +35,25 @@ const loadScript = (src: string, ready: () => boolean): Promise<void> =>
 export const loadCashfree = () => loadScript("https://sdk.cashfree.com/js/v3/cashfree.js", () => !!window.Cashfree);
 
 export const PENDING_ORDER_KEY = "ration.pendingOrder";
+/**
+ * Set beside PENDING_ORDER_KEY when the payment is for an order that already waits for it (Pay now on
+ * the order page: a B2B order the shop confirmed, an accepted photo bill), not a new checkout: back
+ * on /payment/return a failed payment then leaves that order open for another try, and the cart
+ * (which holds nothing of it) is left alone (hunt-customer).
+ */
+export const PENDING_PAY_KEY = "ration.pendingPay";
+
+/** Remembers the order for /payment/return, should the gateway send the customer away. */
+const rememberPending = (orderId: string, existing: boolean) => {
+  sessionStorage.setItem(PENDING_ORDER_KEY, orderId);
+  if (existing) sessionStorage.setItem(PENDING_PAY_KEY, "1");
+  else sessionStorage.removeItem(PENDING_PAY_KEY);
+};
+/** The window closed on this page: the page settles the payment itself, so nothing is left for /payment/return. */
+const forgetPending = () => {
+  sessionStorage.removeItem(PENDING_ORDER_KEY);
+  sessionStorage.removeItem(PENDING_PAY_KEY);
+};
 /** The app link to go back to after paying on the app's payment page (/pay/cashfree). */
 export const APP_RETURN_KEY = "ration.appReturn";
 
@@ -49,15 +68,17 @@ export const usePaymentOptions = () => {
 };
 
 /** Cashfree's checkout in a window over the page; the server then says whether money was taken. */
-const openCashfree = async (orderId: string, checkout: CashfreeCheckout): Promise<SheetResult> => {
+const openCashfree = async (orderId: string, checkout: CashfreeCheckout, existing: boolean): Promise<SheetResult> => {
   try {
     await loadCashfree();
     // Kept for /payment/return, should Cashfree send the customer away (some banks and cards).
-    sessionStorage.setItem(PENDING_ORDER_KEY, orderId);
+    rememberPending(orderId, existing);
     await window.Cashfree!({ mode: checkout.mode }).checkout({ paymentSessionId: checkout.payment_session_id, redirectTarget: "_modal" });
   } catch {
     // Whatever happened in the window, the server asks Cashfree.
   }
+  // Still on this page: a later return from another payment must not settle this order again.
+  forgetPending();
   return { kind: "cashfree_done" };
 };
 
@@ -66,9 +87,9 @@ const openCashfree = async (orderId: string, checkout: CashfreeCheckout): Promis
  * failure is not the end: only closing the window is. With the mock gateway (open-source test
  * stack) the browser navigates away and /payment/return finishes.
  */
-const openRazorpay = async (orderId: string, checkout: RazorpayCheckout): Promise<SheetResult> => {
+const openRazorpay = async (orderId: string, checkout: RazorpayCheckout, existing: boolean): Promise<SheetResult> => {
   if (env.paymentProvider === "mock") {
-    sessionStorage.setItem(PENDING_ORDER_KEY, orderId);
+    rememberPending(orderId, existing);
     const redirect = `${window.location.origin}/payment/return`;
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- external mock gateway URL
     window.location.href = `${env.mockGatewayUrl}/checkout?order_id=${encodeURIComponent(checkout.razorpay_order_id)}&redirect=${encodeURIComponent(redirect)}`;
@@ -97,9 +118,12 @@ const openRazorpay = async (orderId: string, checkout: RazorpayCheckout): Promis
   });
 };
 
-/** Opens the gateway's checkout for an order and answers what happened there (never throws). */
-export const openCheckout = (orderId: string, checkout: PaymentCheckout): Promise<SheetResult> =>
-  isCashfree(checkout) ? openCashfree(orderId, checkout) : openRazorpay(orderId, checkout);
+/**
+ * Opens the gateway's checkout for an order and answers what happened there (never throws).
+ * existing: paying an order that already waits for payment (the order page's Pay now).
+ */
+export const openCheckout = (orderId: string, checkout: PaymentCheckout, opts: { existing?: boolean } = {}): Promise<SheetResult> =>
+  isCashfree(checkout) ? openCashfree(orderId, checkout, !!opts.existing) : openRazorpay(orderId, checkout, !!opts.existing);
 
 /**
  * Dues (0073) through Cashfree's window. Not an order, so nothing is kept for /payment/return: the
