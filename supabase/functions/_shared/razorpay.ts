@@ -49,14 +49,27 @@ export const createRazorpayRefund = async (
   amountPaise: number,
   notes?: Record<string, string>,
   receipt?: string,
+  f: typeof fetch = fetch,
 ): Promise<{ id: string; status: string }> => {
-  const res = await fetch(`${BASE}/payments/${paymentId}/refund`, {
+  const res = await f(`${BASE}/payments/${paymentId}/refund`, {
     method: "POST",
     headers: { Authorization: authHeader(c), "Content-Type": "application/json" },
     body: JSON.stringify({ amount: amountPaise, speed: "optimum", notes: notes ?? {}, ...(receipt ? { receipt } : {}) }),
   });
   if (!res.ok) throw new Error(`RAZORPAY_REFUND_FAILED:${await res.text()}`);
   return (await res.json()) as { id: string; status: string };
+};
+
+/**
+ * The refund made for our refund id on a payment, if there is one (hunt-server). Razorpay takes no
+ * idempotency key for refunds, so a try whose answer was lost (a timeout, the network) may already
+ * have refunded: before trying again, the worker looks for it by its receipt (our refund id).
+ */
+export const findRazorpayRefund = async (c: RazorpayConfig, paymentId: string, refundId: string, f: typeof fetch = fetch): Promise<{ id: string; status: string } | null> => {
+  const res = await f(`${BASE}/payments/${paymentId}/refunds?count=100`, { headers: { Authorization: authHeader(c) } });
+  if (!res.ok) throw new Error(`RAZORPAY_REFUNDS_UNREAD:${res.status}`);
+  const list = (await res.json()) as { items?: { id: string; status: string; receipt?: string | null; notes?: { refund_id?: string } | unknown[] }[] };
+  return (list.items ?? []).find((x) => x.receipt === refundId || (!Array.isArray(x.notes) && x.notes?.refund_id === refundId)) ?? null;
 };
 
 export interface RazorpayPayment {

@@ -12,6 +12,7 @@ import { admin, describeError, qk, usp } from "@/lib/api";
 import { brandByName, listBrands, listProducts, productShelves, saveProduct, type ConsoleProduct } from "@/lib/console-a";
 import { LegalDetailsPanel, MarkNote, markFor, useProductLegal } from "@/components/product-details";
 import { downloadCsv } from "@/lib/csv";
+import { useUrlParams } from "@/lib/url-filters";
 import { indiaDay } from "@ration/shared";
 
 type ProductRow = ConsoleProduct;
@@ -219,7 +220,9 @@ export default function ProductsPage() {
   const categories = useQuery({ queryKey: qk.categories, queryFn: admin.categories.list });
   const [chosen, setChosen] = useState<Partial<ProductRow> | null>(null);
   // Products > To review opens a product here (?edit=<product id>), until the form is closed.
-  const [linked, setLinked] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("edit")));
+  const [linked, setLinked] = useState<string | null>(null);
+  // Read once the page is on screen (on a click from To review the address changes only then).
+  useUrlParams((q) => setLinked(q.get("edit")));
   const editing = chosen ?? (linked ? products.data?.find((x) => x.id === linked) ?? null : null);
   const setEditing = (p: Partial<ProductRow> | null) => { setChosen(p); setLinked(null); };
   const [filter, setFilter] = useState("");

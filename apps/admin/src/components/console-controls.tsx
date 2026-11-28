@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { StoreOpsAlerts } from "@/components/store-ops";
 import { Button, Card, Checkbox, Field, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
-import { controls, describeControlError, supportApi } from "@/lib/api";
+import { controls, describeControlError, supportApi, walletCreditLimits } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { SettingChanges } from "./setting-changes";
 
@@ -180,28 +180,28 @@ function LoginCodesForm({ initial }: { initial: LoginCodeSettings }) {
 
 /** Settings > Wallet credit: the most one credit can be, and when a second yes is needed. */
 export function WalletCreditCard() {
-  // console3 build (p30): the fields show the saved limits. There is no read of its own for them (the
-  // table is closed to logins), so they come from the wallet lookup the credit page uses, on the
-  // signed-in admin's own number: it always finds them and returns the saved limits with them.
-  const phone = useAuth((s) => s.profile?.phone ?? null);
-  const s = useQuery({ queryKey: ["wallet-credit-settings", phone], queryFn: async () => (await controls.wallet.lookup(phone ?? ""))?.settings ?? null, enabled: !!phone });
+  // The fields show the saved limits, from their own read (hunt-console, 0135; it was the wallet
+  // lookup on the admin's own number, which came back empty for an admin without a phone profile).
+  const s = useQuery({ queryKey: ["wallet-credit-settings"], queryFn: walletCreditLimits });
+  // Kept here, not in the form: a save reloads the limits and the form starts again from them.
+  const [saved, setSaved] = useState<WalletCreditSettings | null>(null);
   return (
     <Card title="Wallet credit by admins">
       <p className="mb-3 text-xs text-muted">Credit given by an admin on <Link href="/people/wallet" className="font-bold text-primary-ink">Wallet credit</Link> (goodwill, a correction): it always needs a reason and is recorded under the admin. None while Settings › Wallet is Off. Starting values: at most ₹2,000 at a time, a second yes above ₹500.</p>
-      {s.isLoading ? <Spinner /> : <WalletCreditForm key={s.data ? `${s.data.max_credit}/${s.data.confirm_above}` : "none"} initial={s.data ?? null} />}
+      {s.isLoading ? <Spinner /> : s.error ? <p className="text-sm text-danger-ink">{describeControlError(s.error)}</p> : <WalletCreditForm key={s.data ? `${s.data.max_credit}/${s.data.confirm_above}` : "none"} initial={s.data ?? null} onSaved={setSaved} />}
+      {saved ? <p className="mt-2 text-xs text-mint-ink">Saved: at most ₹{rupees(saved.max_credit)}, confirm above ₹{rupees(saved.confirm_above)}.</p> : null}
       <SettingChanges setting="wallet_credit" />
     </Card>
   );
 }
 
-function WalletCreditForm({ initial }: { initial: WalletCreditSettings | null }) {
+function WalletCreditForm({ initial, onSaved }: { initial: WalletCreditSettings | null; onSaved: (v: WalletCreditSettings) => void }) {
   const qc = useQueryClient();
   const [max, setMax] = useState(initial ? rupees(initial.max_credit).replace(/\.00$/, "") : "");
   const [confirm, setConfirm] = useState(initial ? rupees(initial.confirm_above).replace(/\.00$/, "") : "");
-  const [saved, setSaved] = useState<WalletCreditSettings | null>(null);
   const save = useMutation({
     mutationFn: () => controls.wallet.settings(toPaise(max), toPaise(confirm)),
-    onSuccess: (v) => { setSaved(v); void qc.invalidateQueries({ queryKey: ["wallet-credit-settings"] }); },
+    onSuccess: (v) => { onSaved(v); void qc.invalidateQueries({ queryKey: ["wallet-credit-settings"] }); },
   });
   const changed = !initial || toPaise(max) !== initial.max_credit || toPaise(confirm) !== initial.confirm_above;
   return (
@@ -209,7 +209,6 @@ function WalletCreditForm({ initial }: { initial: WalletCreditSettings | null })
       <NumberRow label="At most, in one credit" value={max} onChange={setMax} unit="₹" />
       <NumberRow label="Ask to confirm above" value={confirm} onChange={setConfirm} unit="₹" />
       <Button size="sm" loading={save.isPending} disabled={!max || !confirm || !changed} onClick={() => save.mutate()}>Save</Button>
-      {saved ? <p className="text-xs text-mint-ink">Saved: at most ₹{rupees(saved.max_credit)}, confirm above ₹{rupees(saved.confirm_above)}.</p> : null}
       {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
     </div>
   );

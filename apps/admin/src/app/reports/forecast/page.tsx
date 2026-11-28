@@ -10,12 +10,12 @@ import { NotForRole, PageHead, Toolbar } from "@/components/page-head";
 import { AiBadge, Button, Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, analytics, describeError, qk } from "@/lib/api";
+import { useUrlParams } from "@/lib/url-filters";
 import { isAdmin, useAuth } from "@/stores/auth";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const pct = (x: number | null | undefined) => (x === null || x === undefined ? "—" : `${Math.round(x * 100)}%`);
 const signedPct = (x: number | null | undefined) => (x === null || x === undefined ? "—" : `${x > 0 ? "+" : ""}${Math.round(x * 100)}%`);
-const param = (key: string) => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get(key) ?? "");
 // Series colours from the palette: ordered (primary green, solid) and forecast (gold ink, dashed); checked for colour-blind separation.
 const ORDERED = "var(--primary)";
 const FORECAST = "var(--gold-ink)";
@@ -91,9 +91,11 @@ export default function ForecastPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });
   const locations = useMemo(() => (stores.data ?? []).filter((s) => s.kind === "dark_store" || s.kind === "godown"), [stores.data]);
-  const [picked, setPicked] = useState(() => param("store"));
+  const [picked, setPicked] = useState("");
   const storeId = locations.some((l) => l.id === picked) ? picked : locations[0]?.id ?? "";
-  const [item, setItem] = useState(() => param("item"));
+  const [item, setItem] = useState("");
+  // An alert's or the assistant's "Open" link (?store=&item=), read once the page is on screen.
+  useUrlParams((q) => { setPicked(q.get("store") ?? ""); setItem(q.get("item") ?? ""); });
   const [table, setTable] = useState(false);
   const source = useStatsSource();
   const rep = useQuery({

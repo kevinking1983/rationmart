@@ -91,6 +91,17 @@ const ok = async <T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promis
   return data as T;
 };
 
+type UntypedRpc = (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+
+/** One stock register, every line (0137: a list answer would stop at the API's 1,000 rows). */
+const registerRows = async (client: Client, view: "inward" | "outward" | "net", a: RegisterArgs): Promise<unknown[]> => {
+  const { data, error } = await (client as unknown as { rpc: UntypedRpc }).rpc("stock_register_rows", {
+    p_view: view, p_from: a.from, p_to: a.to, p_store_id: a.storeId ?? null, p_product_id: a.productId ?? null,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+};
+
 export type FailedReason = "customer_not_responding" | "refused" | "problem_on_the_way";
 export type FailedGoods = "back_in_stock" | "lost";
 
@@ -270,11 +281,10 @@ export const createReportsApi = (client: Client) => ({
   usage: async (a: UsageArgs): Promise<UsageReport> =>
     (await ok(client.rpc("admin_usage_report", { p_from: a.from, p_to: a.to, p_store_id: a.storeId ?? undefined, p_channel: a.channel ?? undefined }))) as unknown as UsageReport,
   /** The stock registers (read-only). Dates as YYYY-MM-DD, both included. */
-  inward: async (a: RegisterArgs): Promise<StockRegisterLine[]> =>
-    ((await ok(client.rpc("stock_inward_register", { p_from: a.from, p_to: a.to, p_store_id: a.storeId ?? undefined, p_product_id: a.productId ?? undefined }))) ?? []) as unknown as StockRegisterLine[],
-  outward: async (a: RegisterArgs): Promise<StockRegisterLine[]> =>
-    ((await ok(client.rpc("stock_outward_register", { p_from: a.from, p_to: a.to, p_store_id: a.storeId ?? undefined, p_product_id: a.productId ?? undefined }))) ?? []) as unknown as StockRegisterLine[],
-  net: async (a: RegisterArgs): Promise<StockNetLine[]> =>
-    ((await ok(client.rpc("stock_net_register", { p_from: a.from, p_to: a.to, p_store_id: a.storeId ?? undefined, p_product_id: a.productId ?? undefined }))) ?? []) as unknown as StockNetLine[],
+  // hunt-server (0137): every line in one value (stock_register_rows), because a list answer stops
+  // at the API's 1,000 rows and a busy register has many more.
+  inward: async (a: RegisterArgs): Promise<StockRegisterLine[]> => (await registerRows(client, "inward", a)) as StockRegisterLine[],
+  outward: async (a: RegisterArgs): Promise<StockRegisterLine[]> => (await registerRows(client, "outward", a)) as StockRegisterLine[],
+  net: async (a: RegisterArgs): Promise<StockNetLine[]> => (await registerRows(client, "net", a)) as StockNetLine[],
   definitions: async (): Promise<MetricDefinition[]> => (await ok(client.from("metric_definitions").select("key, name, definition").order("key"))) as unknown as MetricDefinition[],
 });

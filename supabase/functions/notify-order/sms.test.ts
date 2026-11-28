@@ -44,3 +44,21 @@ Deno.test("which order changes send an SMS", () => {
   assertEquals(smsValues("refund_done", "", ["120", "RT26482910365571"]), ["120", "RT26482910365571"]);
   assertEquals(smsValues("refund_done", "", ["120"]), null);
 });
+
+// hunt-server: MSG91 down. Deno's network error names the whole address (auth key, number, text with
+// the login code); the answer is logged and kept in the database's call log, so it must not carry them.
+Deno.test("a failed send never carries MSG91's key, the number or the text", async () => {
+  const { sendSms, smsSafeText } = await import("../_shared/sms.ts");
+  const row = (data: unknown) => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data, error: null }) }) }) });
+  const db = {
+    from: (t: string) => row(t === "sms_messages" ? { kind: "login_otp", body: "Your RationMart code is {#var#}", dlt_template_id: "1207000000000000001" } : { sender_id: "RATION" }),
+  } as unknown as Parameters<typeof sendSms>[0];
+  const env = (k: string) => ({ MSG91_AUTH_KEY: "secretAuthKey123456" } as Record<string, string>)[k];
+  const down = ((url: string) => Promise.reject(new TypeError(`error sending request for url (${url}): client error (Connect)`))) as unknown as typeof fetch;
+  const out = await sendSms(db, "login_otp", "+919876543210", ["482913"], env, down);
+  assertEquals(out.startsWith("failed: error sending request for url (https://api.msg91.com/api/sendhttp.php?(hidden))"), true, out);
+  for (const leak of ["secretAuthKey123456", "9876543210", "482913"]) assertEquals(out.includes(leak), false, out);
+  const echoed = (() => Promise.resolve(new Response("invalid authkey secretAuthKey123456", { status: 401 }))) as unknown as typeof fetch;
+  assertEquals((await sendSms(db, "login_otp", "+919876543210", ["482913"], env, echoed)).includes("secretAuthKey123456"), false);
+  assertEquals(smsSafeText("plain words"), "plain words");
+});
