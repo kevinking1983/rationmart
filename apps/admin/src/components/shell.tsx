@@ -14,6 +14,7 @@ import { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSu
 
 import { ConsoleAlertRinger } from "./alert-ringer";
 import { BackupCopyBanner } from "./cloud-server";
+import { DialogProvider } from "./dialog";
 import { SosBanner } from "./door";
 import { TwoStepLogin } from "./two-step";
 import { Button, Spinner } from "./ui";
@@ -22,10 +23,13 @@ type NavGroup = { title: string | null; items: readonly (readonly [string, strin
 
 const CONSOLE_NAV: NavGroup[] = [
   {
-    title: null,
+    // console1 build: every group has a title, so the folded menu can name the one it folds.
+    title: "Main",
     items: [
       ["/", "Dashboard"],
       ["/orders", "Orders"],
+      // console1 build: All orders had no menu item (only the board's button reached it).
+      ["/orders/history", "All orders"],
       ["/orders/failed", "Failed deliveries"],
       ["/orders/door", "At the door"],
       ["/orders/checks", "Check items log"],
@@ -83,6 +87,7 @@ const STAFF_NAV: NavGroup[] = [
     items: [
       ["/", "Dashboard"],
       ["/orders", "Orders"],
+      ["/orders/history", "All orders"],
       ["/ops/photo-orders", "Photo orders"],
       ["/ops/cash", "Cash and UPI"],
       ["/store-support", "Store support"],
@@ -219,6 +224,71 @@ function SoundsButton() {
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4ZM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54Z" /></svg>
       Turn on sounds
     </Button>
+  );
+}
+
+/** Whether a menu link is the page shown (or the page's parent: an order under Orders). */
+const linkMatches = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+
+/** The menu link for the page shown: the longest one that matches ("/orders/history" over "/orders"). */
+const currentHref = (nav: readonly NavGroup[], pathname: string): string | null => {
+  let best: string | null = null;
+  for (const g of nav) for (const [href] of g.items) if (linkMatches(pathname, href) && (!best || href.length > best.length)) best = href;
+  return best;
+};
+
+/** A menu longer than this folds the groups the page is not in (the admin's and Console 2's). */
+const FOLD_OVER = 30;
+
+/**
+ * The left menu (console1 build, the approved mockups): titled groups; on a long menu only the
+ * page's group is open and every other group is folded into one line of its links, so each page is
+ * still one click away. A folded group's title opens it too. Short menus (staff, support, partner)
+ * stay open.
+ */
+function SideNav({ nav, pathname, badges }: { nav: readonly NavGroup[]; pathname: string; badges: Record<string, number> }) {
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const current = currentHref(nav, pathname);
+  const fold = nav.reduce((n, g) => n + g.items.length, 0) > FOLD_OVER;
+  const currentGroup = nav.find((g) => g.items.some(([href]) => href === current)) ?? nav[0];
+  const link = "rounded-lg px-3 py-1 text-[12.5px] font-semibold leading-snug";
+  return (
+    <nav className="flex-1 px-2.5" aria-label="Menu">
+      {nav.map((g, i) => {
+        const key = g.title ?? `group-${i}`;
+        const open = !fold || g === currentGroup || opened.has(key);
+        const waiting = g.items.reduce((n, [href]) => n + (badges[href] ?? 0), 0);
+        return (
+          <div key={key} className={i ? "pt-3" : ""}>
+            {g.title ? (
+              fold && g !== currentGroup ? (
+                <button type="button" aria-expanded={open} onClick={() => setOpened((o) => { const n = new Set(o); if (n.has(key)) n.delete(key); else n.add(key); return n; })} className="flex w-full cursor-pointer items-center gap-1 px-3 pb-1 text-left text-[10px] font-extrabold uppercase tracking-[0.08em] text-gold-ink hover:underline">
+                  {g.title} <span aria-hidden>{open ? "▾" : "▸"}</span>
+                  {!open && waiting ? <span className="ml-auto rounded-full bg-gold px-1.5 text-[10px] text-on-gold">{waiting}</span> : null}
+                </button>
+              ) : <p className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-gold-ink">{g.title}</p>
+            ) : null}
+            {open ? (
+              g.items.map(([href, label]) => (
+                <Link key={href} href={href} aria-current={href === current ? "page" : undefined} className={`flex items-center justify-between ${link} ${href === current ? "bg-mint font-extrabold text-primary-ink shadow-[inset_3px_0_0_var(--gold)]" : "text-ink hover:bg-sunken"}`}>
+                  {label}
+                  {badges[href] ? <span className="rounded-full bg-gold px-1.5 text-xs font-extrabold text-on-gold">{badges[href]}</span> : null}
+                </Link>
+              ))
+            ) : (
+              <p className="px-3 pb-1 text-[11px] leading-relaxed text-muted">
+                {g.items.map(([href, label], j) => (
+                  <span key={href}>
+                    {j ? " · " : null}
+                    <Link href={href} className="font-semibold text-ink/80 hover:text-primary-ink hover:underline">{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>
+                  </span>
+                ))}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -391,31 +461,26 @@ function Gate({ children }: { children: React.ReactNode }) {
   const badges: Record<string, number> = { "/support/approvals": pending.data?.length ?? 0 };
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto bg-primary-dark text-on-primary md:flex">
-        <div className="px-5 py-5 text-lg font-black tracking-wide"><Image src="/logo.png" alt="" width={32} height={32} className="mr-2 inline-block h-8 w-8 align-middle" />RationMart {area === "partner" ? "Partner" : area === "support" ? "Support" : area === "books" ? "Books" : "Admin"}{extension.on && extensionName ? <span className="ml-2 rounded-tag bg-gold px-1.5 py-0.5 align-middle text-xs font-extrabold text-on-gold">{extensionName}</span> : null}</div>
-        <nav className="flex-1 space-y-0.5 px-3">
-          {nav.map((g) => (
-            <div key={g.title ?? "main"} className={g.title ? "pt-4" : ""}>
-              {g.title ? <p className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-gold-on-green">{g.title}</p> : null}
-              {g.items.map(([href, label]) => (
-                <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} className={`flex items-center justify-between rounded-btn px-3 py-2 text-sm ${pathname === href ? "bg-white/15 font-bold shadow-[inset_3px_0_0_var(--gold)]" : "text-on-primary-muted hover:bg-white/10 hover:text-on-primary"}`}>
-                  {label}
-                  {badges[href] ? <span className="rounded-full bg-gold px-1.5 text-xs font-extrabold text-on-gold">{badges[href]}</span> : null}
-                </Link>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="border-t border-white/10 p-3 text-xs">
-          <p className="truncate font-medium">{profile?.full_name ?? profile?.phone}</p>
-          <p className="text-on-primary-muted">{profile?.role}</p>
-          <button type="button" onClick={() => logOut()} className="mt-2 cursor-pointer font-semibold text-gold-on-green hover:underline">Log out</button>
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-line bg-card md:flex">
+        <div className="flex items-center gap-2 px-4 pb-2 pt-4">
+          {/* The trademark coin as it is (32 px, room around it, nothing on it). */}
+          <Image src="/logo.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0" />
+          <div className="min-w-0 leading-tight">
+            <p className="text-sm font-black">RationMart{extension.on && extensionName ? <span className="ml-1.5 rounded-tag bg-gold px-1.5 py-0.5 align-middle text-[10px] font-extrabold text-on-gold">{extensionName}</span> : null}</p>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-muted">Business Console · {area === "partner" ? "Partner" : area === "support" ? "Support" : area === "books" ? "Books" : "Admin"}</p>
+          </div>
+        </div>
+        <SideNav nav={nav} pathname={pathname} badges={badges} />
+        <div className="mx-3 mt-4 border-t border-line px-2 py-3 text-xs">
+          <p className="truncate font-bold">{profile?.full_name ?? profile?.phone}</p>
+          <p className="text-muted">{profile?.role}</p>
+          <button type="button" onClick={() => logOut()} className="mt-1 cursor-pointer font-bold text-gold-ink hover:underline">Log out</button>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-3 border-b border-line bg-card px-4 py-2">
+        <header className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-2 border-b border-line bg-card px-4 py-2 md:px-6">
           <nav className="no-scrollbar flex gap-1 overflow-x-auto md:hidden">
-            {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${pathname === href ? "bg-primary text-on-primary" : "text-muted hover:bg-sunken"}`}>{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>)}
+            {nav.flatMap((g) => g.items).map(([href, label]) => <Link key={href} href={href} aria-current={href === currentHref(nav, pathname) ? "page" : undefined} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${href === currentHref(nav, pathname) ? "bg-primary text-on-primary" : "text-muted hover:bg-sunken"}`}>{label}{badges[href] ? ` (${badges[href]})` : ""}</Link>)}
           </nav>
           {adminUser ? (
             <label className="flex shrink-0 items-center gap-2 text-sm">
@@ -493,5 +558,5 @@ export function Shell({ children }: { children: React.ReactNode }) {
   });
   const initialise = useAuth((s) => s.initialise);
   useEffect(() => initialise(), [initialise]);
-  return <QueryClientProvider client={client}><Gate>{children}</Gate></QueryClientProvider>;
+  return <QueryClientProvider client={client}><DialogProvider><Gate>{children}</Gate></DialogProvider></QueryClientProvider>;
 }

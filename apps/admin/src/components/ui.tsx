@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import { createContext, useContext, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
 
 // The Console's pieces (docs/design-system.md, mockup screen 10): white rounded cards on the warm
 // page, green primary, the same tag look as the apps. Console 2 builds on these too.
@@ -50,21 +50,47 @@ export function Checkbox({ label, ...rest }: InputHTMLAttributes<HTMLInputElemen
   );
 }
 
-export function Card({ children, className = "", title, actions }: { children: ReactNode; className?: string; title?: string; actions?: ReactNode }) {
+// console1 build: a Table inside a Card sits flat in it (the mockups' table-in-card), without a second
+// box around it; on its own it keeps its white box. Pages need not do anything for either.
+const InCard = createContext(false);
+
+type CardTone = "card" | "mint" | "cream" | "danger" | "outline";
+const cardTone: Record<CardTone, string> = {
+  card: "border-line bg-card",
+  mint: "border-mint bg-mint",
+  cream: "border-cream bg-cream",
+  danger: "border-danger-ink bg-danger-tint",
+  outline: "border-primary-ink bg-card",
+};
+
+/**
+ * A white box with an optional title row (title left, `actions` right: a link, a select, a small
+ * button) and a `sub` line under the title. `tone` tints it (mint good news, cream waiting, danger
+ * needs you now, outline the thing in hand). `flush` drops the inner padding (a list that runs to the edges).
+ */
+export function Card({ children, className = "", title, sub, actions, tone = "card", flush, id }: { children: ReactNode; className?: string; title?: ReactNode; sub?: ReactNode; actions?: ReactNode; tone?: CardTone; flush?: boolean; id?: string }) {
   return (
-    <section className={`rounded-box border border-line bg-card ${className}`}>
-      {title ? <header className="flex items-center justify-between gap-3 px-4 pb-1 pt-4"><h2 className="text-sm font-extrabold">{title}</h2>{actions}</header> : null}
-      <div className="p-4">{children}</div>
+    <section id={id} className={`rounded-box border ${cardTone[tone]} ${className}`}>
+      {title ? (
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pb-1 pt-4">
+          <h2 className="text-card-title font-extrabold">{title}</h2>
+          {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+        </header>
+      ) : null}
+      {sub ? <p className="px-4 text-xs text-muted">{sub}</p> : null}
+      <div className={flush ? "pb-2" : "p-4"}><InCard.Provider value>{children}</InCard.Provider></div>
     </section>
   );
 }
 
-export function Table({ head, children }: { head: string[]; children: ReactNode }) {
+/** A table of rows: `head` names the columns. In a Card it sits flat; on its own it has its own box. */
+export function Table({ head, children, className = "" }: { head: ReactNode[]; children: ReactNode; className?: string }) {
+  const inCard = useContext(InCard);
   return (
-    <div className="overflow-x-auto rounded-box border border-line bg-card px-2">
+    <div className={`overflow-x-auto ${inCard ? "" : "rounded-box border border-line bg-card px-2"} ${className}`}>
       <table className="w-full text-[13px]">
         <thead className="text-left text-[11px] text-muted">
-          <tr className="border-b border-line">{head.map((h) => <th key={h} className="px-2 py-2 font-bold">{h}</th>)}</tr>
+          <tr className="border-b border-line">{head.map((h, i) => <th key={typeof h === "string" && h ? h : i} className="px-2 py-2 font-bold">{h}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-line-soft [&_td]:align-middle">{children}</tbody>
       </table>
