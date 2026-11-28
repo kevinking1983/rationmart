@@ -4,6 +4,7 @@ import { type BackupLine, type BackupLineProduct, type BackupLines, type Default
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 
+import { useDialog } from "@/components/dialog";
 import { EmptyState, Tag } from "@/components/page-head";
 import { AiBadge, Button } from "@/components/ui";
 import { defaultLists, describeError } from "@/lib/api";
@@ -34,6 +35,7 @@ type Message = { text: string; tone: "success" | "danger" };
 
 export function BackupLinesTab() {
   const qc = useQueryClient();
+  const ask = useDialog();
   const [section, setSection] = useState<DefaultListSection>("dark_store");
   const lines = useQuery({ queryKey: ["backup-lines", section], queryFn: () => defaultLists.backupLines(section) });
   const [open, setOpen] = useState<Set<BackupLine>>(new Set());
@@ -148,11 +150,12 @@ export function BackupLinesTab() {
               onToggle={() => setOpen((o) => { const n = new Set(o); if (n.has(l)) n.delete(l); else n.add(l); return n; })}
               busy={!!download} onDownload={startDownload}
               moving={moveBack.isPending ? moveBack.variables?.product_id ?? null : null}
-              onReady={(p) => { if (confirm(`Move ${p.name} ${p.size} back onto the ${SECTION_SWITCH[section]} active list?${p.on_active ? " It is on the active list already: it keeps the backup list's price and offered setting." : ""} Stores following the list get it at once (waiting for its first stock where they have none).`)) moveBack.mutate(p); }}
+              // console2 build (p30): the Console's dialogs in place of the browser's confirm and prompt.
+              onReady={async (p) => { if (await ask.confirm({ title: `Move ${p.name} ${p.size} back onto the ${SECTION_SWITCH[section]} active list?`, body: `${p.on_active ? "It is on the active list already: it keeps the backup list's price and offered setting. " : ""}Stores following the list get it at once (waiting for its first stock where they have none).`, confirmLabel: "Ready to go back to active" })) moveBack.mutate(p); }}
               judging={judge.isPending ? judge.variables?.p.product_id ?? null : null}
-              onJudge={(p, verdict) => {
+              onJudge={async (p, verdict) => {
                 if (verdict === "fit") return judge.mutate({ p, verdict });
-                const why = prompt(`Why is the photo of ${p.name} not fit for the approvals? (optional: a watermark, blurred, a foreign pack…)`);
+                const why = await ask.prompt({ title: `Why is the photo of ${p.name} not fit for the approvals?`, label: "Why (optional)", placeholder: "a watermark, blurred, a foreign pack…", optional: true, confirmLabel: "Not fit" });
                 if (why !== null) judge.mutate({ p, verdict, reason: why.trim() || undefined });
               }} />
           ))}

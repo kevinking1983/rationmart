@@ -5,7 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { CountForm, RecordForm, StockHistory, useRefreshStock, wholeNumber } from "@/components/stock";
-import { PageHead } from "@/components/page-head";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, Table } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
@@ -91,11 +91,11 @@ export default function StockRegisterPage() {
   }, [inventory.data, products.data, search]);
 
   if (stores.isLoading || products.isLoading) return <Spinner />;
-  if (!storeId) return <p className="text-muted">Create a dark store or godown first.</p>;
+  if (!storeId) return <EmptyState title="No dark store or godown yet" hint="Add one on the Stores page first; its stock is recorded here." />;
 
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Stock"]} title="Stock register" sub="Every change to stock at a dark store or godown is recorded here: goods received, sent out, transferred, sold and counted." />
+      <PageHead crumbs={["Main"]} title="Stock register" sub="Every change to stock at a dark store or godown is recorded here: goods received, sent out, transferred, sold and counted." />
 
       <Card>
         <div className="grid gap-3 md:grid-cols-2">
@@ -115,7 +115,7 @@ export default function StockRegisterPage() {
         </div>
         {product ? (
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-sunken px-4 py-3 text-sm">
-            <span><span className="font-semibold">{product.name}</span> <span className="text-muted">· {product.unit_label}</span></span>
+            <span><span className="font-bold">{product.name}</span> <span className="text-muted">· {product.unit_label}</span></span>
             {inventory.isLoading ? <Spinner /> : (
               <>
                 <span>Stock <b>{stock?.quantity ?? 0}</b></span>
@@ -124,13 +124,13 @@ export default function StockRegisterPage() {
                 <BinField key={`${storeId}-${product.id}`} storeId={storeId} productId={product.id} bin={stock?.bin ?? ""} />
               </>
             )}
-            <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setProductId("")}>Show all products</Button>
+            <Button size="sm" variant="ghost" className="ml-auto font-bold text-primary-ink" onClick={() => setProductId("")}>Show all products</Button>
           </div>
         ) : null}
       </Card>
 
       {product ? (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid items-start gap-4 lg:grid-cols-3">
           <RecordForm key={`r-${storeId}-${product.id}`} storeId={storeId} product={product} reserved={stock?.reserved ?? 0} />
           <TransferForm key={`t-${storeId}-${product.id}`} storeId={storeId} product={product} locations={locations} />
           <CountForm key={`c-${storeId}-${product.id}`} storeId={storeId} product={product} current={stock?.quantity ?? 0} reserved={stock?.reserved ?? 0} />
@@ -138,11 +138,11 @@ export default function StockRegisterPage() {
       ) : (
         <Card title={`In stock here (${stocked.length})`}>
           <p className="mb-3 text-sm text-muted">Click <b>Change stock</b> on a product to record goods in or out, a transfer or a physical count. For a product not stocked here yet, search for it above.</p>
-          {inventory.isLoading ? <Spinner /> : !stocked.length ? <p className="text-sm text-muted">{search.trim() ? "Nothing stocked here matches." : "Nothing is stocked at this location yet. Search for a product above to record goods received."}</p> : (
+          {inventory.isLoading ? <Spinner /> : !stocked.length ? (search.trim() ? <EmptyState compact title="Nothing stocked here matches" hint="Pick it from the list under Product to record its first goods." /> : <EmptyState title="Nothing is stocked at this location yet" hint="Search for a product above to record goods received." />) : (
             <Table head={["Product", "Rack", "Stock", "Held for orders", "Available", ""]}>
               {stocked.slice(0, 200).map((r) => (
                 <tr key={r.product_id}>
-                  <td className="px-3 py-2"><span className="font-medium">{r.product!.name}</span><span className="block text-xs text-muted">{r.product!.item_code} · {r.product!.unit_label}</span></td>
+                  <td className="px-3 py-2"><span className="font-bold">{r.product!.name}</span><span className="block text-xs text-muted">{r.product!.item_code} · {r.product!.unit_label}</span></td>
                   <td className="px-3 py-2 font-mono text-xs">{r.bin ?? "—"}</td>
                   <td className="px-3 py-2">{r.quantity}</td>
                   <td className="px-3 py-2 text-muted">{r.reserved}</td>
