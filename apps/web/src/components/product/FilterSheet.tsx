@@ -102,21 +102,23 @@ export function FilterSheet({ open, onClose, groups, value, onApply, count, star
  * The row above results: "Filters · N", "Sort ▾" and a removable chip for each filter on (the mockup).
  * Opening the sheet starts it from what is on the page.
  */
-export function FilterBar({ groups, value, onChange, count, sortLabel }: {
+export function FilterBar({ groups, value, onChange, count, sortLabel, panel = false }: {
   groups: FilterGroup[];
   value: FilterValue;
   onChange: (v: FilterValue) => void;
   count?: (v: FilterValue) => number | null;
   sortLabel?: string;
+  /** A FilterPanel stands beside the results on a laptop: the "Filters" button is then not needed there. */
+  panel?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const on = filtersOn(value);
   const chips = groups.filter((g) => g.key !== "sort").flatMap((g) => (value[g.key] ?? []).map((v) => ({ g, v, label: g.options.find((o) => o.value === v)?.label ?? v })));
   const sortOn = (value.sort?.[0] ?? null) !== null && value.sort?.[0] !== groups.find((g) => g.key === "sort")?.options[0]?.value;
   return (
-    <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6" role="group" aria-label="Sort and filter">
+    <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Sort and filter">
       <button type="button" onClick={() => setOpen(groups.find((g) => g.key !== "sort")?.key ?? "sort")}
-        className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3.5 text-caption font-extrabold ${on ? "bg-primary text-on-primary" : "border border-line bg-card text-ink hover:bg-sunken"}`}>
+        className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3.5 text-caption font-extrabold ${on ? "bg-primary text-on-primary" : "border border-line bg-card text-ink hover:bg-sunken"} ${panel ? "lg:hidden" : ""}`}>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M4 6h16M7 12h10M10 18h4" /></svg>
         {on ? `Filters · ${on}` : "Filters"}
       </button>
@@ -129,5 +131,63 @@ export function FilterBar({ groups, value, onChange, count, sortLabel }: {
       ))}
       {open ? <FilterSheet key={open} open onClose={() => setOpen(null)} groups={groups} value={value} onApply={onChange} count={count} startAt={open} /> : null}
     </div>
+  );
+}
+
+/** How many choices a panel group shows before "+ N more". */
+const PANEL_SHOWN = 5;
+
+/**
+ * The filters as a side panel on a laptop (the mockup's search: filters on the left). The same groups
+ * and choices as the sheet, without the sort (the Sort chip above the results keeps it); a choice
+ * applies at once, with how many items each would leave, and Clear all.
+ */
+export function FilterPanel({ groups, value, onChange, className = "" }: {
+  groups: FilterGroup[];
+  value: FilterValue;
+  onChange: (v: FilterValue) => void;
+  className?: string;
+}) {
+  const [more, setMore] = useState<Record<string, boolean>>({});
+  const shown = groups.filter((g) => g.key !== "sort" && g.options.length);
+  if (!shown.length) return null;
+  const pick = (g: FilterGroup, v: string) => {
+    const cur = value[g.key] ?? [];
+    if (g.type === "radio") onChange({ ...value, [g.key]: cur[0] === v ? [] : [v] });
+    else onChange({ ...value, [g.key]: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] });
+  };
+  return (
+    <section aria-label="Filters" className={`rounded-tile border border-line bg-card p-4 ${className}`}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-card-title font-extrabold">Filters</h2>
+        {filtersOn(value) ? (
+          <button type="button" onClick={() => onChange(value.sort ? { sort: value.sort } : {})} className="cursor-pointer text-label font-bold text-primary-ink underline">Clear all</button>
+        ) : null}
+      </div>
+      {shown.map((g) => {
+        const open = more[g.key] || g.options.length <= PANEL_SHOWN + 1;
+        const list = open ? g.options : g.options.slice(0, PANEL_SHOWN);
+        return (
+          <fieldset key={g.key} className="mt-4">
+            <legend className="text-small font-extrabold uppercase tracking-[0.06em] text-muted">{g.label}</legend>
+            <ul className="mt-1.5 space-y-0.5">
+              {list.map((o) => (
+                <li key={o.value}>
+                  <label className="flex min-h-8 cursor-pointer items-center gap-2.5 text-body">
+                    <input type={g.type} name={`panel-${g.key}`} checked={(value[g.key] ?? []).includes(o.value)} onChange={() => pick(g, o.value)}
+                      onClick={() => { if (g.type === "radio" && (value[g.key] ?? [])[0] === o.value) pick(g, o.value); }}
+                      className="h-4 w-4 shrink-0 accent-[var(--primary)]" />
+                    <span className="min-w-0 flex-1">{o.label}{o.count != null ? <span className="text-muted"> ({o.count})</span> : null}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {open ? null : (
+              <button type="button" onClick={() => setMore((m) => ({ ...m, [g.key]: true }))} className="mt-1 cursor-pointer text-label font-bold text-primary-ink underline">+ {g.options.length - PANEL_SHOWN} more</button>
+            )}
+          </fieldset>
+        );
+      })}
+    </section>
   );
 }

@@ -4,6 +4,7 @@ import { LEGAL_DRAFT_NOTE, LEGAL_PAGE_KEYS, legalPage, type Company, type LegalP
 
 import { getWalletOn } from "@/lib/walletServer";
 
+import { InfoShell } from "./InfoShell";
 import { LaunchingSoon } from "./LaunchingSoon";
 
 const HREF: Record<LegalPageKey, string> = { terms: "/terms", privacy: "/privacy", refunds: "/refunds", shipping: "/shipping" };
@@ -16,7 +17,8 @@ const HREF: Record<LegalPageKey, string> = { terms: "/terms", privacy: "/privacy
 export async function LegalArticle({ page, company, wallet }: { page: LegalPageKey; company: Company; wallet?: boolean }) {
   const p = legalPage(page, company, { wallet: wallet ?? (await getWalletOn()) });
   return (
-    <article className="mx-auto max-w-3xl space-y-6 py-10 leading-7">
+    <InfoShell current={HREF[page] as "/terms"}>
+    <article className="space-y-6 leading-7">
       <header className="space-y-2">
         <h1 className="text-display font-black">{p.title}</h1>
         <p className="text-body text-muted">Last updated {p.updated}.</p>
@@ -38,5 +40,6 @@ export async function LegalArticle({ page, company, wallet }: { page: LegalPageK
         <Link href="/contact#grievance" className="text-primary-ink underline">Contact and grievance officer</Link>
       </nav>
     </article>
+    </InfoShell>
   );
 }

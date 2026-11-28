@@ -12,11 +12,11 @@ import { NotifyMe } from "@/components/catalog/NotifyMe";
 import { Stars } from "@/components/catalog/Stars";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { BackToTop, RequestIt } from "@/components/home/ending";
-import { Eyebrow, NOT_EASY, Thumb, TileButton, wholeRows } from "@/components/home/parts";
+import { Eyebrow, NOT_EASY, Thumb, TileButton } from "@/components/home/parts";
 import { AllDetails, glanceOf } from "@/components/product/AllDetails";
 import { Gallery } from "@/components/product/Gallery";
 import { NeverReplace } from "@/components/preferences/SubstitutionChoice";
-import { Empty, Grid, Rail, Spinner } from "@/components/ui";
+import { Empty, Grid, Rail, SectionHead, Spinner } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
 import { catalogApi, discoverApi, dishesApi, queryKeys, uspApi } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
@@ -82,7 +82,8 @@ function StickyBar({ product }: { product: Product }) {
   const off = discountPercent(product);
   return (
     // Sticky inside the page: it rides along the bottom of the screen and settles above the footer.
-    <div className="sticky bottom-0 z-20 -mx-4 border-t border-line bg-card/95 backdrop-blur sm:-mx-6">
+    // A laptop has the same price and Add to cart in the buy panel on the right instead (BuyBox).
+    <div className="sticky bottom-0 z-20 -mx-4 border-t border-line bg-card/95 backdrop-blur sm:-mx-6 lg:hidden">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <div className="min-w-0 leading-tight">
           <p className="text-caption text-muted">{product.unit_label}</p>
@@ -95,13 +96,27 @@ function StickyBar({ product }: { product: Product }) {
   );
 }
 
+/** The laptop's buy box under the sizes (the mockup): the price, MRP, the saving and Add to cart. */
+function BuyBox({ product }: { product: Product }) {
+  const off = discountPercent(product);
+  return (
+    <div className="mt-3.5 hidden items-center justify-between gap-3 rounded-tile border border-line bg-card px-[18px] py-3.5 lg:flex">
+      <div className="min-w-0 leading-tight">
+        <p><b className="text-[1.5rem] font-black">{formatInr(product.price)}</b>{off > 0 ? <span className="ml-2 text-card-title text-muted">MRP <s>{formatInr(product.mrp)}</s></span> : null}</p>
+        <p className="mt-0.5 text-caption text-muted">Inclusive of all taxes{off > 0 ? ` · you save ${formatInr(product.mrp - product.price)}` : ""}</p>
+      </div>
+      <BigAdd product={product} />
+    </div>
+  );
+}
+
 /** Choose a size: a card per size with price, MRP, % off and the price per kg or litre. */
 function SizeCards({ sizes, selected, onSelect, loose }: { sizes: Product[]; selected: string; onSelect: (id: string) => void; loose: boolean }) {
   return (
     <section aria-labelledby="sizes" className="mt-4">
       <h2 id="sizes" className="text-card-title font-extrabold">{sizes.length > 1 ? "Choose a size" : "Size"}</h2>
       {loose ? <p className="text-caption text-muted">Packed fresh for your order from our loose stock.</p> : null}
-      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Sizes">
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:gap-2.5" role="radiogroup" aria-label="Sizes">
         {sizes.map((s) => {
           const on = s.id === selected;
           const off = discountPercent(s);
@@ -180,6 +195,33 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
   const brandsHere = (shelfBrands.data?.brands ?? []).slice(0, 8);
   const brandHref = (name: string) => (shelfHref ? `${shelfHref}${shelfHref.includes("?") ? "&" : "?"}brand=${encodeURIComponent(name)}` : `/search?q=${encodeURIComponent(name)}`);
 
+  // "Goes well with": in the buy panel on a phone and a tablet; beside "Make it into" under the
+  // product on a laptop (the mockup). One section either way (the other is hidden).
+  const goesWellWith = (className: string) => (
+            <section className={`rounded-tile bg-cream p-3.5 lg:p-5 ${className}`} aria-label="Goes well with">
+              <Eyebrow tone="gold">Goes well with</Eyebrow>
+              <div className="mt-2.5 flex items-center gap-2">
+                {[sel, ...pair].map((x, i) => (
+                  <span key={x.id} className="flex min-w-0 flex-1 items-center gap-2 lg:max-w-[180px]">
+                    {i ? <span className="font-extrabold text-gold-ink" aria-hidden>+</span> : null}
+                    <Link href={`/product/${x.slug}`} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-card bg-card p-1.5 text-center">
+                      <Thumb src={x.images[0]} alt="" tone="card" className="h-14 w-14 rounded-btn lg:h-20 lg:w-20" />
+                      <span className="line-clamp-2 text-micro font-bold leading-tight">{i ? x.name : "This one"}</span>
+                    </Link>
+                  </span>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <span className="text-caption text-muted">Often bought together here</span>
+                <TileButton busy={goesWell === "busy"} onClick={() => void (async () => {
+                  setGoesWell("busy");
+                  await addLines(storeId, [sel, ...pair].map((x) => ({ product_id: x.id, quantity: 1 })), [sel, ...pair]).catch(() => 0);
+                  setGoesWell("done");
+                })()}>{goesWell === "done" ? "Added ✓" : `Add all ${pair.length + 1} · ${formatInr(pairTotal)}`}</TileButton>
+              </div>
+            </section>
+  );
+
   return (
     <article className="pt-4">
       {path.length ? (
@@ -190,8 +232,8 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
           ))}
         </nav>
       ) : null}
-      <div className="grid gap-6 md:grid-cols-2 md:gap-10">
-        <figure className="md:sticky md:top-28 md:self-start">
+      <div className="grid gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-8">
+        <figure className="md:sticky md:top-56 md:self-start xl:top-40">
           <Gallery images={sel.images.length ? sel.images : p.images} name={p.name} isVeg={p.is_veg} outOfStock={isOutOfStock(sel)}
             tag={off > 0 && !loose ? { label: `${off}% OFF`, tone: "primary" } : null}
             actions={<ShareButton name={p.name} unit={sel.unit_label} price={sel.price} slug={p.slug} />} />
@@ -218,7 +260,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
             <Stars product={p} large />
           </p>
           {p.brand_name ? <p className="mt-1 text-caption font-semibold text-muted">{p.brand_name}</p> : null}
-          <h1 className="text-display font-black leading-tight">{p.name}</h1>
+          <h1 className="text-display font-black leading-tight lg:text-[2rem]">{p.name}</h1>
           {localName ? <p className="text-heading font-semibold text-primary-ink">{localName}</p> : null}
           <ul className="mt-1.5 flex flex-wrap gap-1.5">
             {p.is_veg != null ? <li className="rounded-tag bg-sunken px-1.5 py-0.5 text-small font-bold">{p.is_veg ? "Veg" : "Non-veg"}</li> : null}
@@ -229,6 +271,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
           <SizeCards sizes={sizes} selected={sel.id} onSelect={setSizeId} loose={loose} />
           {/* What the law asks for on the page (0109): MRP inclusive of all taxes, and the unit sale price. */}
           <p className="mt-2 text-caption text-muted">MRP <span className={off > 0 ? "line-through" : undefined}>{formatInr(sel.mrp)}</span> (inclusive of all taxes){unitPriceText(sel.price, sel.unit_label) ? ` · ${unitPriceText(sel.price, sel.unit_label)}` : ""}</p>
+          <BuyBox product={sel} />
           {isOutOfStock(sel) ? <NotifyMe storeId={storeId} productId={sel.id} /> : null}
           {p.orderable === false ? <p className="mt-3 text-caption text-muted">We are getting this ready for delivery. It will be available to order soon.</p> : null}
 
@@ -252,30 +295,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
           </div>
           {section !== "b2b" ? <NeverReplace productId={sel.id} /> : null}
 
-          {pair.length ? (
-            <section className="mt-3.5 rounded-tile bg-cream p-3.5" aria-label="Goes well with">
-              <Eyebrow tone="gold">Goes well with</Eyebrow>
-              <div className="mt-2.5 flex items-center gap-2">
-                {[sel, ...pair].map((x, i) => (
-                  <span key={x.id} className="flex min-w-0 flex-1 items-center gap-2">
-                    {i ? <span className="font-extrabold text-gold-ink" aria-hidden>+</span> : null}
-                    <Link href={`/product/${x.slug}`} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-card bg-card p-1.5 text-center">
-                      <Thumb src={x.images[0]} alt="" tone="card" className="h-14 w-14 rounded-btn" />
-                      <span className="line-clamp-2 text-micro font-bold leading-tight">{i ? x.name : "This one"}</span>
-                    </Link>
-                  </span>
-                ))}
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="text-caption text-muted">Often bought together here</span>
-                <TileButton busy={goesWell === "busy"} onClick={() => void (async () => {
-                  setGoesWell("busy");
-                  await addLines(storeId, [sel, ...pair].map((x) => ({ product_id: x.id, quantity: 1 })), [sel, ...pair]).catch(() => 0);
-                  setGoesWell("done");
-                })()}>{goesWell === "done" ? "Added ✓" : `Add all ${pair.length + 1} · ${formatInr(pairTotal)}`}</TileButton>
-              </div>
-            </section>
-          ) : null}
+          {pair.length ? goesWellWith("mt-3.5 lg:hidden") : null}
 
           {p.description ? (
             <section className="mt-4">
@@ -287,25 +307,50 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
         </div>
       </div>
 
+      {/* A laptop: Goes well with and Make it into as two halves under the product (one fills the
+          width when the other has nothing to show). */}
+      {pair.length || makeInto.length ? (
+        <div className={`mt-[var(--section-gap)] hidden gap-4 lg:grid ${pair.length && makeInto.length ? "lg:grid-cols-2" : ""}`}>
+          {pair.length ? goesWellWith("") : null}
+          {makeInto.length ? (
+            <section aria-label="Make it into" className={`rounded-tile border border-line bg-card p-5 ${NOT_EASY}`}>
+              <Eyebrow tone="primary">Make it into</Eyebrow>
+              <div className={`mt-2.5 grid gap-3 ${["", "grid-cols-1", "grid-cols-2", "grid-cols-3"][Math.min(makeInto.length, 3)]}`}>
+                {makeInto.slice(0, 3).map((d) => (
+                  <Link key={d.dish_id} href={`/cook?dish=${d.dish_id}`} className="flex flex-col gap-1.5 hover:opacity-90">
+                    <Thumb src={d.photo_url} alt="" tone="cream" className="h-28 w-full rounded-card" />
+                    <b className="text-body">{d.name}</b>
+                    <span className="text-caption text-muted">{d.items_to_add ? `Add ${d.items_to_add} ${d.items_to_add === 1 ? "item" : "items"}` : d.why}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+
       {/* Easy mode keeps what goes with it and People also bought; the discovery rows go. */}
       <div className={NOT_EASY}>
-      <Rail items={makeInto} min={1} itemClass="w-48" head={{ title: "Make it into" }} keyOf={(d) => d.dish_id} render={(d) => (
+      <div className="lg:hidden">
+      <Rail items={makeInto} min={1} itemClass="w-48" wide="tiles" head={{ title: "Make it into" }} keyOf={(d) => d.dish_id} render={(d) => (
         <Link href={`/cook?dish=${d.dish_id}`} className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-card hover:bg-sunken">
-          <Thumb src={d.photo_url} alt="" tone="cream" className="h-24 w-full" />
+          <Thumb src={d.photo_url} alt="" tone="cream" className="h-24 w-full sm:h-32" />
           <span className="px-2.5 pb-2.5 pt-2"><b className="block text-body">{d.name}</b><span className="text-small text-muted">{d.items_to_add ? `Add ${d.items_to_add} ${d.items_to_add === 1 ? "item" : "items"}` : d.why}</span></span>
         </Link>
       )} />
+      </div>
       <Rail items={similarItems} min={2} itemClass="w-36 sm:w-40" head={{ title: "Similar products" }} keyOf={(x) => x.id}
         render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
       </div>
-      <Grid items={wholeRows(alsoItems)} head={{ title: "People also bought" }} keyOf={(x) => x.id} render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
+      <Grid items={alsoItems} max={6} head={{ title: "People also bought" }} keyOf={(x) => x.id} render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
       {shelf && shelfHref ? (
-        <Link href={shelfHref} className="mt-2.5 flex h-11 items-center justify-center rounded-card border border-line bg-card text-label font-bold hover:bg-sunken">See all {shelf.name.toLowerCase()} ›</Link>
+        <Link href={shelfHref} className="mt-2.5 flex h-11 items-center justify-center rounded-card border border-line bg-card text-label font-bold hover:bg-sunken sm:mt-4">See all {shelf.name.toLowerCase()} ›</Link>
       ) : null}
       {brandsHere.length >= 2 && shelf ? (
         <section className={NOT_EASY}>
-          <h2 className="mb-2.5 mt-6 text-section font-extrabold">Brands in {shelf.name}</h2>
-          <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
+          <SectionHead title={`Brands in ${shelf.name}`} />
+          {/* A phone scrolls them; a wider screen lets them wrap like chips. */}
+          <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:gap-4 sm:overflow-visible sm:px-0">
             {brandsHere.map((b) => (
               <Link key={b.name} href={brandHref(b.name)} className="flex w-[72px] shrink-0 flex-col items-center gap-1 text-center">
                 <span className="grid h-[60px] w-[60px] place-items-center rounded-box border border-line bg-card text-label font-extrabold text-primary-ink">{b.name.slice(0, 2).toUpperCase()}</span>
@@ -317,7 +362,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
       ) : null}
       <BackToTop />
       <RequestIt />
-      <section className="-mx-4 mt-7 bg-primary-dark px-4 py-6 text-on-primary sm:-mx-6 sm:rounded-tile sm:px-6">
+      <section className="-mx-4 mt-7 bg-primary-dark px-4 py-6 text-on-primary sm:mx-0 sm:mt-[var(--section-gap)] sm:rounded-tile sm:px-6">
         <p className="text-title font-black leading-tight">Good things, fresh from the store near you.</p>
         <p className="mt-1 text-caption text-on-primary-muted">{brandMark(company)} · a brand of {company.legalName}</p>
       </section>

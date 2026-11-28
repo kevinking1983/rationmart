@@ -7,12 +7,12 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
-import { EmptyHidden, Grid, Rail, SectionHead } from "@/components/ui";
+import { EmptyHidden, Grid, lineClasses, Rail, SectionHead } from "@/components/ui";
 import { discoverApi, dishesApi } from "@/lib/api";
 import { addLines, buyAgainApi, rupees, useUserId } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
 
-import { RowSkeleton, Thumb, TileButton, wholeRows } from "./parts";
+import { RowSkeleton, Thumb, TileButton } from "./parts";
 
 /**
  * The home's rows (0118 discover, 0119 dishes): each reads one prepared answer, fixed rules over real
@@ -50,7 +50,7 @@ export function BuyAgainRow({ storeId }: { storeId: string }) {
   const names = useLocalNames(items.map((p) => p.id));
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Grid items={wholeRows(items)} head={{ title: "Buy again", subtitle: "Your regulars, one tap away", href: "/account/buy-again" }}
+    <Grid items={items} max={6} head={{ title: "Buy again", subtitle: "Your regulars, one tap away", href: "/account/buy-again" }}
       keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} tag={{ label: "Your regular", tone: "mint" }} />} />
   );
 }
@@ -62,16 +62,16 @@ export function DishesCloseRow({ storeId }: { storeId: string }) {
   const add = useAddOnce();
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Rail items={row.data} min={1} itemClass="w-56 sm:w-60" head={{ title: "You're close to these dishes", subtitle: "Matched to what you usually buy", action: "More", href: "/cook" }}
+    <Rail items={row.data} min={1} itemClass="w-56" wide="tiles" head={{ title: "You're close to these dishes", subtitle: "Matched to what you usually buy", action: "More", href: "/cook" }}
       keyOf={(d) => d.dish_id} render={(d: CloseDish) => (
         <article className="flex h-full flex-col overflow-hidden rounded-tile border border-line bg-card">
-          <Thumb src={d.photo_url} alt={d.name} tone="cream" className="h-24 w-full" />
-          <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
-            <Link href={`/cook?dish=${d.dish_id}`} className="text-card-title font-extrabold hover:underline">{d.name}</Link>
-            <p className="mt-0.5 text-small text-muted">{d.why}</p>
+          <Thumb src={d.photo_url} alt={d.name} tone="cream" className="h-24 w-full sm:h-40 lg:h-48" />
+          <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4 sm:pt-3.5">
+            <Link href={`/cook?dish=${d.dish_id}`} className="text-card-title font-extrabold hover:underline lg:text-[1.125rem]">{d.name}</Link>
+            <p className="mt-0.5 text-small text-muted lg:text-label">{d.why}</p>
             <ul className="mt-2 flex flex-wrap gap-1" aria-label="What you have and what to add">
-              {d.have.map((h) => <li key={h} className="rounded-tag bg-mint px-1.5 py-0.5 text-micro font-bold text-primary-ink">✓ {h}</li>)}
-              {d.need.map((n) => <li key={n.product_id} className="rounded-tag bg-cream px-1.5 py-0.5 text-micro font-bold text-gold-ink">+ {n.label}</li>)}
+              {d.have.map((h) => <li key={h} className="rounded-tag bg-mint px-1.5 py-0.5 text-micro font-bold text-primary-ink lg:text-caption">✓ {h}</li>)}
+              {d.need.map((n) => <li key={n.product_id} className="rounded-tag bg-cream px-1.5 py-0.5 text-micro font-bold text-gold-ink lg:text-caption">+ {n.label}</li>)}
             </ul>
             <span className="flex-1" />
             <TileButton className="mt-2.5" busy={add.state[d.dish_id] === "busy"}
@@ -90,17 +90,17 @@ export function CombosRow({ storeId }: { storeId: string }) {
   const add = useAddOnce();
   if (row.loading) return <RowSkeleton />;
   return (
-    <Rail items={row.data} min={1} itemClass="w-64" head={{ title: "Combos people here buy together", subtitle: "Each item at its usual quantity" }}
+    <Rail items={row.data} min={1} itemClass="w-64" wide="tiles" head={{ title: "Combos people here buy together", subtitle: "Each item at its usual quantity" }}
       keyOf={(c) => String(c.id)} render={(c: Combo) => (
-        <article className="flex h-full flex-col gap-1.5 rounded-tile bg-cream p-3.5">
-          <div className="flex gap-1.5">{c.items.slice(0, 4).map((i) => <Thumb key={i.id} src={i.images[0]} alt={i.name} tone="card" className="h-12 w-12 rounded-btn" />)}</div>
-          <p className="text-card-title font-extrabold">{c.name}</p>
-          <ul className="text-caption leading-relaxed text-muted">
+        <article className="flex h-full flex-col gap-1.5 rounded-tile bg-cream p-3.5 sm:gap-2.5 sm:p-[18px]">
+          <div className="flex gap-1.5 sm:gap-2">{c.items.slice(0, 4).map((i) => <Thumb key={i.id} src={i.images[0]} alt={i.name} tone="card" className="h-12 w-12 rounded-btn lg:h-16 lg:w-16 lg:rounded-card" />)}</div>
+          <p className="text-card-title font-extrabold lg:text-[1.125rem]">{c.name}</p>
+          <ul className="text-caption leading-relaxed text-muted lg:text-label">
             {c.items.map((i) => <li key={i.id}>{i.quantity} × <Link href={`/product/${i.slug}`} className="hover:underline">{i.name}</Link> {i.unit_label}</li>)}
           </ul>
           <span className="flex-1" />
           <div className="flex items-center justify-between gap-2">
-            <p className="text-body font-extrabold">{formatInr(c.total)}{c.mrp_total > c.total ? <s className="ml-1.5 text-micro font-semibold text-muted">{formatInr(c.mrp_total)}</s> : null}</p>
+            <p className="text-body font-extrabold lg:text-title">{formatInr(c.total)}{c.mrp_total > c.total ? <s className="ml-1.5 text-micro font-semibold text-muted">{formatInr(c.mrp_total)}</s> : null}</p>
             <TileButton busy={add.state[c.id] === "busy"} onClick={() => void add.run(String(c.id), storeId, c.items.map((i) => ({ product_id: i.id, quantity: i.quantity })), c.items)}>
               {addedLabel(add.state[c.id], "Add all")}
             </TileButton>
@@ -118,7 +118,7 @@ export function BecauseRow({ storeId }: { storeId: string }) {
   if (row.loading) return <RowSkeleton tall />;
   if (!row.data) return null;
   return (
-    <Grid items={wholeRows(items)} head={{ title: `Because you bought ${row.data.product.name}`, subtitle: "Others who buy it also pick these" }}
+    <Grid items={items} max={6} head={{ title: `Because you bought ${row.data.product.name}`, subtitle: "Others who buy it also pick these" }}
       keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} />} />
   );
 }
@@ -130,7 +130,7 @@ export function DealsRow({ storeId }: { storeId: string }) {
   const names = useLocalNames(items.map((p) => p.id));
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Grid items={wholeRows(items)} head={{ title: "Deals today", subtitle: "Real MRP discounts, today only where marked" }}
+    <Grid items={items} max={6} head={{ title: "Deals today", subtitle: "Real MRP discounts, today only where marked" }}
       keyOf={(p) => p.id} render={(p: DealItem) => (
         <ProductCard product={p} localName={names[p.id]}
           tag={p.lowest_in_30_days ? { label: "Lowest in 30 days", tone: "gold" } : { label: `${p.off_pct}% OFF`, tone: "primary" }} />
@@ -151,17 +151,20 @@ export const freshLine = (f: FreshItem): string | null => {
 export function FreshRow({ storeId }: { storeId: string }) {
   const row = useRow("fresh", storeId, () => discoverApi.fresh(storeId));
   if (row.loading) return <RowSkeleton />;
+  const list = row.data ?? [];
+  // A phone scrolls the photos; a tablet and a laptop show whole lines of six and eight.
+  const vis = lineClasses(list.length, [{ bp: "sm", cols: 6, lines: 1 }, { bp: "lg", cols: 8, lines: 1 }]);
   return (
     <EmptyHidden items={row.data} min={3}>
-      <section className="-mx-4 mt-6 bg-mint px-4 py-4 sm:-mx-6 sm:rounded-tile sm:px-6">
+      <section className={`-mx-4 mt-[var(--section-gap)] bg-mint px-4 py-4 sm:mx-0 sm:rounded-tile sm:px-6 sm:py-5 ${vis.row}`}>
         <SectionHead className="!mt-0" title="Fresh today" subtitle="Fresh stock, with what we know about it" />
-        <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
-          {(row.data ?? []).map((f) => (
-            <li key={f.id} className="w-[84px] shrink-0">
+        <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-6 sm:gap-3 sm:overflow-visible sm:px-0 lg:grid-cols-8">
+          {list.map((f, i) => (
+            <li key={f.id} className={`w-[84px] shrink-0 sm:w-auto sm:min-w-0 ${vis.item(i)}`}>
               <Link href={`/product/${f.slug}`} className="flex flex-col items-center gap-1 text-center">
-                <Thumb src={f.images[0]} alt={f.name} tone="card" className="h-[78px] w-[78px] rounded-box" />
-                <span className="line-clamp-2 text-small font-bold leading-tight text-ink">{f.name}</span>
-                {freshLine(f) ? <span className="text-micro leading-tight text-primary-ink">{freshLine(f)}</span> : null}
+                <Thumb src={f.images[0]} alt={f.name} tone="card" className="h-[78px] w-[78px] rounded-box sm:aspect-square sm:h-auto sm:w-full" />
+                <span className="line-clamp-2 text-small font-bold leading-tight text-ink sm:text-caption">{f.name}</span>
+                {freshLine(f) ? <span className="text-micro leading-tight text-primary-ink sm:text-small">{freshLine(f)}</span> : null}
               </Link>
             </li>
           ))}
@@ -194,7 +197,7 @@ export function BrandsRow({ storeId }: { storeId: string }) {
   const row = useRow("brands", storeId, () => discoverApi.brands(storeId));
   if (row.loading) return <RowSkeleton />;
   return (
-    <Grid items={wholeRows(row.data)} head={{ title: "Brands you buy" }} keyOf={(b) => b.id} render={(b) => (
+    <Grid items={row.data} max={6} head={{ title: "Brands you buy" }} keyOf={(b) => b.id} render={(b) => (
       <Link href={`/search?q=${encodeURIComponent(b.name)}`} className="flex h-full flex-col items-center gap-1.5 rounded-card border border-line bg-card p-2.5 text-center hover:bg-sunken">
         {b.logo_url ? <Thumb src={b.logo_url} alt="" className="h-10 w-10 rounded-full" /> : (
           <span className="grid h-10 w-10 place-items-center rounded-full bg-mint text-caption font-extrabold text-primary-ink" aria-hidden>{b.name.slice(0, 2).toUpperCase()}</span>
@@ -211,10 +214,10 @@ export function RecentRow({ storeId }: { storeId: string }) {
   const row = useRow("recent", storeId, () => discoverApi.recentlyViewed(storeId));
   if (row.loading) return <RowSkeleton />;
   return (
-    <Rail items={row.data} itemClass="w-[76px]" head={{ title: "Recently viewed" }} keyOf={(p) => p.id} render={(p) => (
+    <Rail items={row.data} itemClass="w-[76px]" wide="small" head={{ title: "Recently viewed" }} keyOf={(p) => p.id} render={(p) => (
       <Link href={`/product/${p.slug}`} className="flex flex-col items-center gap-1 text-center">
-        <Thumb src={p.images[0]} alt={p.name} className="h-[72px] w-[72px] rounded-card" />
-        <span className="line-clamp-2 text-micro leading-tight">{p.name}</span>
+        <Thumb src={p.images[0]} alt={p.name} className="h-[72px] w-[72px] rounded-card sm:h-auto sm:w-full sm:aspect-square" />
+        <span className="line-clamp-2 text-micro leading-tight sm:text-caption">{p.name}</span>
       </Link>
     )} />
   );
@@ -226,9 +229,9 @@ export function SavingsCard() {
   const q = useQuery({ queryKey: ["savings", "month", userId], queryFn: () => discoverApi.savings("month"), enabled: !!userId, staleTime: STALE, retry: 0 });
   if (!q.data || q.data.total <= 0) return null;
   return (
-    <div className="mt-6 flex items-center gap-3 rounded-tile border border-line bg-card p-3.5">
-      <p className="text-display font-black text-primary-ink">{rupees(q.data.total)}</p>
-      <p className="text-caption leading-snug text-muted">Nice! That&apos;s what you saved this month. <Link href="/for-you#savings" className="font-bold text-primary-ink hover:underline">See how ›</Link></p>
+    <div className="flex h-full items-center gap-3 rounded-tile border border-line bg-card p-3.5 sm:gap-4 sm:p-[18px]">
+      <p className="text-display font-black text-primary-ink lg:text-[2.125rem]">{rupees(q.data.total)}</p>
+      <p className="text-caption leading-snug text-muted lg:text-card-title">Nice! That&apos;s what you saved this month. <Link href="/for-you#savings" className="font-bold text-primary-ink hover:underline">See how ›</Link></p>
     </div>
   );
 }

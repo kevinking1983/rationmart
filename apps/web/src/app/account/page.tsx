@@ -43,17 +43,18 @@ function AccountHeader({ userId }: { userId: string }) {
   const saved = savings.data && savings.data.total > 0 ? savings.data : null;
   const plan = summary.data?.plan && summary.data.plan.items > 0 ? summary.data.plan : null;
   return (
-    <section aria-label="Your account" className="-mx-4 rounded-b-sheet bg-primary px-4 pb-5 pt-5 text-on-primary sm:mx-0 sm:rounded-tile sm:px-5">
-      <div className="flex items-center gap-3">
-        <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gold text-title font-black text-on-gold">{initialOf(profile?.full_name)}</span>
+    <section aria-label="Your account" className="-mx-4 rounded-b-sheet bg-primary px-4 pb-5 pt-5 text-on-primary sm:mx-0 sm:rounded-tile sm:px-5 lg:flex lg:items-center lg:gap-6 lg:rounded-sheet lg:p-[22px]">
+      {/* A laptop: who on the left, the savings and the monthly list beside it (the mockup). */}
+      <div className="flex items-center gap-3 lg:flex-1 lg:gap-4">
+        <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gold text-title font-black text-on-gold lg:h-[60px] lg:w-[60px] lg:text-[1.5rem]">{initialOf(profile?.full_name)}</span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-title font-extrabold leading-tight">{profile?.full_name?.trim() || "Your account"}</h1>
+          <h1 className="truncate text-title font-extrabold leading-tight lg:text-[1.375rem]">{profile?.full_name?.trim() || "Your account"}</h1>
           <p className="truncate text-caption text-on-primary-muted">{line}</p>
         </div>
         <Link href="/account/profile" className="text-label font-bold text-on-primary underline underline-offset-2">Edit</Link>
       </div>
       {saved || plan ? (
-        <div className={`mt-4 grid gap-2.5 ${saved && plan ? "grid-cols-2" : "grid-cols-1"}`}>
+        <div className={`mt-4 grid gap-2.5 lg:mt-0 lg:gap-4 ${saved && plan ? "grid-cols-2 lg:flex-[2]" : "grid-cols-1 lg:flex-1"}`}>
           {saved ? (
             <div className="rounded-tile bg-white/10 p-3.5">
               <p className="text-caption font-bold text-on-primary-muted">You saved this year</p>
@@ -78,9 +79,10 @@ function AccountHeader({ userId }: { userId: string }) {
 
 function Quick({ href, icon, label }: { href: string; icon: IconName; label: string }) {
   return (
-    <Link href={href} className="flex flex-col items-center gap-1.5 rounded-box py-2 text-center hover:bg-sunken">
-      <span aria-hidden className="grid h-12 w-12 place-items-center rounded-card border border-line bg-card text-primary-ink"><Icon name={icon} size={22} /></span>
-      <span className="text-label font-bold text-ink">{label}</span>
+    // A tablet or laptop: four even cards with the icon beside the name (the mockup); a phone: icons over names.
+    <Link href={href} className="flex flex-col items-center gap-1.5 rounded-box py-2 text-center hover:bg-sunken sm:flex-row sm:justify-center sm:gap-3 sm:border sm:border-line sm:bg-card sm:py-3.5">
+      <span aria-hidden className="grid h-12 w-12 place-items-center rounded-card border border-line bg-card text-primary-ink sm:h-9 sm:w-9 sm:border-0 sm:bg-mint"><Icon name={icon} size={22} /></span>
+      <span className="text-label font-bold text-ink sm:text-card-title">{label}</span>
     </Link>
   );
 }
@@ -147,7 +149,7 @@ export default function AccountPage() {
 
   if (!profile) {
     return (
-      <div className="mx-auto max-w-2xl space-y-3 py-4" aria-busy="true">
+      <div className="space-y-3 py-4" aria-busy="true">
         <Skeleton className="h-36" />
         <Skeleton className="h-20" />
         <Skeleton className="h-40" />
@@ -158,7 +160,7 @@ export default function AccountPage() {
   const openDues = dues.data?.open_total ?? 0;
 
   return (
-    <div className="mx-auto max-w-2xl pb-8 sm:pt-4">
+    <div className="pb-8 sm:pt-4">
       <AccountHeader userId={userId} />
 
       {deletion.data?.waiting ? (
@@ -169,7 +171,7 @@ export default function AccountPage() {
         </div>
       ) : null}
 
-      <nav aria-label="Quick links" className="mt-4 grid grid-cols-4 gap-1">
+      <nav aria-label="Quick links" className="mt-4 grid grid-cols-4 gap-1 sm:gap-3 lg:gap-4">
         <Quick href="/account/orders" icon="bag" label="Orders" />
         <Quick href="/account/buy-again" icon="again" label="Order again" />
         <Quick href="/account/addresses" icon="pin" label="Addresses" />
@@ -193,6 +195,9 @@ export default function AccountPage() {
 
       <LastOrderRating userId={userId} />
 
+      {/* Two columns of groups on a laptop (the mockup): family and shopping, then settings and help. */}
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-4">
+      <div>
       <GroupTitle id="family-title">For your family</GroupTitle>
       <Group label="For your family">
         <Row href="/family" icon={<Icon name="people" />} tone="cream" title="Family cart" sub="Everyone adds; one person pays" />
@@ -212,6 +217,8 @@ export default function AccountPage() {
         {!easyMode && walletOn && profile.referral_code ? <Row href="/account/refer" icon={<Icon name="gift" />} title="Refer friends" sub="You both get a reward" /> : null}
       </Group>
 
+      </div>
+      <div>
       <GroupTitle>Settings</GroupTitle>
       <Group label="Settings">
         <EasyModeRow />
@@ -228,6 +235,8 @@ export default function AccountPage() {
         <Row href="/account/data" title="Your data" sub="See what we keep; delete your account" />
         <Row href="/terms" title="Terms, privacy and grievance officer" />
       </Group>
+      </div>
+      </div>
 
       <div className="mt-6 flex items-center justify-between px-1">
         <button type="button" className="cursor-pointer text-label font-extrabold text-danger-ink hover:underline" title="Your cart and delivery location are cleared from this browser"

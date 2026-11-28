@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { brandMark, COMPANY } from "@ration/shared";
 
 import { CompanyFacts } from "@/components/legal/CompanyFacts";
+import { InfoShell } from "@/components/legal/InfoShell";
 import { LaunchingSoon } from "@/components/legal/LaunchingSoon";
 import { getCompany } from "@/lib/company";
 
@@ -11,7 +12,8 @@ export const metadata: Metadata = { title: `About ${COMPANY.brand}` };
 export default async function Page() {
   const company = await getCompany();
   return (
-    <article className="mx-auto max-w-3xl space-y-4 py-10 leading-7">
+    <InfoShell current="/about">
+    <article className="space-y-4 leading-7">
       <h1 className="text-display font-black">About {brandMark(company)}</h1>
       {/* opensoon build: "launching soon" while opening soon is on. */}
       <LaunchingSoon />
@@ -22,5 +24,6 @@ export default async function Page() {
         <CompanyFacts company={company} missing="say" />
       </section>
     </article>
+    </InfoShell>
   );
 }

@@ -39,7 +39,7 @@ function Festival({ storeId }: { storeId: string }) {
   if (coming.isPending) return <div className="py-20 text-center"><Spinner /></div>;
   if (!id) {
     return (
-      <div className="mx-auto max-w-2xl py-6">
+      <div className="py-6">
         <h1 className="text-display font-black">Festival planner</h1>
         <p className="mt-2 text-body text-muted">No festivals on the calendar just now. We&apos;ll have your festive lists ready when the next one comes around.</p>
         <BackToTop />
@@ -47,9 +47,10 @@ function Festival({ storeId }: { storeId: string }) {
       </div>
     );
   }
+  const hasLast = !!f?.last_time && lastAvailable.length > 0;
   return (
-    <div className="mx-auto max-w-2xl py-6">
-      <section className="rounded-[20px] bg-primary-dark p-4 text-on-primary">
+    <div className="py-6">
+      <section className="rounded-[20px] bg-primary-dark p-4 text-on-primary lg:p-6">
         <Eyebrow tone="goldOnGreen">Festival planner</Eyebrow>
         <h1 className="mt-0.5 text-title font-black">{f ? `${f.name} is coming up` : "Your festive list"}</h1>
         <p className="text-caption text-on-primary-muted">
@@ -71,7 +72,9 @@ function Festival({ storeId }: { storeId: string }) {
         </div>
       ) : null}
 
-      <section className="mt-3.5 rounded-[20px] border border-line bg-card p-4" aria-label="Your festive list">
+      {/* web build: on a laptop the list on the left and "Last time" beside it (when there is one). */}
+      <div className={`lg:mt-[var(--section-gap)] lg:grid lg:items-start lg:gap-6 ${hasLast ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" : ""}`}>
+      <section className="mt-3.5 rounded-[20px] border border-line bg-card p-4 lg:mt-0 lg:p-5" aria-label="Your festive list">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft pb-3">
           <h2 className="text-section font-extrabold">Your festive list</h2>
           <PeopleStepper value={people} onChange={setPeople} />
@@ -86,8 +89,8 @@ function Festival({ storeId }: { storeId: string }) {
         )}
       </section>
 
-      {f?.last_time && lastAvailable.length ? (
-        <section className="mt-3.5 rounded-[20px] bg-cream p-4">
+      {f?.last_time && hasLast ? (
+        <section className="mt-3.5 rounded-[20px] bg-cream p-4 lg:mt-0 lg:p-5">
           <Eyebrow tone="gold">Last time</Eyebrow>
           <h2 className="mt-0.5 text-card-title font-extrabold">What you bought for {f.name} last time</h2>
           <ul className="mt-2 text-caption leading-relaxed text-muted">
@@ -100,13 +103,14 @@ function Festival({ storeId }: { storeId: string }) {
           })()}>{again === "done" ? "Added ✓" : "Add the same again"}</TileButton>
         </section>
       ) : null}
+      </div>
 
       <div id="recipes">
-        <Rail items={f?.dishes} min={1} itemClass="w-44" head={{ title: "Festival recipes", subtitle: "Tap one for its list" }} keyOf={(d) => d.dish_id} render={(d) => (
+        <Rail items={f?.dishes} min={1} itemClass="w-44" wide="tiles" lines={2} head={{ title: "Festival recipes", subtitle: "Tap one for its list" }} keyOf={(d) => d.dish_id} render={(d) => (
           <Link href={`/cook?dish=${d.dish_id}`} className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-card hover:bg-sunken">
-            <Thumb src={d.photo_url} alt="" tone="cream" className="h-24 w-full" />
-            <span className="px-2.5 pb-2.5 pt-2">
-              <span className="block text-body font-extrabold">{d.name}</span>
+            <Thumb src={d.photo_url} alt="" tone="cream" className="h-24 w-full sm:h-36" />
+            <span className="px-2.5 pb-2.5 pt-2 sm:px-4 sm:pb-4 sm:pt-3">
+              <span className="block text-body font-extrabold sm:text-card-title">{d.name}</span>
               {d.short_line ? <span className="line-clamp-2 block text-small text-muted">{d.short_line}</span> : null}
             </span>
           </Link>

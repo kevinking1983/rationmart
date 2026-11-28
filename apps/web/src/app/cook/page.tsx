@@ -74,15 +74,18 @@ function Cook({ storeId }: { storeId: string }) {
   const pick = (id: string) => router.replace(`/cook?dish=${id}`, { scroll: false });
 
   return (
-    <div className="mx-auto max-w-2xl py-6">
-      <h1 className="text-display font-black leading-tight">{week ? "Plan your week" : "Cook tonight"}</h1>
+    <div className="py-6">
+      <h1 className="text-display font-black leading-tight lg:text-[2rem]">{week ? "Plan your week" : "Cook tonight"}</h1>
       <p className="text-caption text-muted">{week ? "Pick the meals; we make one list, minus what you already have." : "Pick a dish. We list what you need, minus what you already have."}</p>
       <FromYourKitchen store={storeIdOf(storeId)} />
       {week ? (
         <WeekPlanner storeId={storeId} />
       ) : (
-        <>
-          <Segmented className="mt-3.5" label="Meal" value={meal} onChange={(m) => setMeal(m)}
+        // web build: on a laptop the dishes to pick from stand in a side panel on the left, the
+        // chosen dish's list on the right; a phone and a tablet keep one column.
+        <div className="lg:mt-[var(--section-gap)] lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start lg:gap-6">
+          <div className="lg:sticky lg:top-56 xl:top-40 lg:rounded-tile lg:border lg:border-line lg:bg-card lg:p-4">
+          <Segmented className="mt-3.5 lg:mt-0" label="Meal" value={meal} onChange={(m) => setMeal(m)}
             options={[{ value: "all", label: "All" }, ...MEALS.map((m) => ({ value: m, label: MEAL_LABEL[m] }))]} />
           {dishes.isPending ? <RowSkeleton /> : list.length ? (
             <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Dish">
@@ -97,11 +100,14 @@ function Cook({ storeId }: { storeId: string }) {
               })}
             </div>
           ) : <p className="mt-4 text-body text-muted">No dishes for this meal yet. Try another.</p>}
+          </div>
+          <div className="min-w-0 lg:[&>*:first-child]:mt-0">
           {dish ? <DishList key={dish.dish_id} storeId={storeId} dish={dish} people={people} setPeople={(n) => setPeopleFor({ dish: dish.dish_id, n })} /> : null}
           <p className="mt-3 text-center">
             <Link href="/cook?week=1" className="text-label font-bold text-primary-ink underline">Plan the whole week instead ›</Link>
           </p>
-        </>
+          </div>
+        </div>
       )}
       {week ? <p className="mt-3 text-center"><Link href="/cook" className="text-label font-bold text-primary-ink underline">Just tonight&apos;s dish ›</Link></p> : null}
       <BackToTop />

@@ -49,7 +49,20 @@ export function Gallery({ images, name, isVeg, outOfStock, tag, actions }: {
     setIndex(n);
   };
   return (
-    <div className="relative" role="region" aria-roledescription="carousel" aria-label={`Photos of ${name}`}>
+    // web build: on a laptop the photos' thumbnails stand in a column on the left (the mockup), in
+    // place of the dots under the photo; the same "Show photo N" buttons.
+    <div className="lg:flex lg:gap-3">
+      {list.length > 1 ? (
+        <div className="hidden w-[84px] shrink-0 flex-col gap-2.5 lg:flex">
+          {list.map((uri, i) => (
+            <button key={uri ?? i} type="button" onClick={() => go(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === index ? "true" : undefined}
+              className={`relative aspect-square w-full cursor-pointer overflow-hidden rounded-card border-2 bg-card ${i === index ? "border-primary-ink" : "border-transparent hover:border-line"}`}>
+              <BigPhoto uri={uri} alt="" sizes="84px" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    <div className="relative min-w-0 flex-1" role="region" aria-roledescription="carousel" aria-label={`Photos of ${name}`}>
       <div ref={strip} tabIndex={0} aria-label={list.length > 1 ? "Swipe or use the arrow keys to see more photos" : undefined}
         className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-tile bg-card md:rounded-sheet"
         onScroll={(e) => setIndex(Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth || 1)))}
@@ -77,7 +90,7 @@ export function Gallery({ images, name, isVeg, outOfStock, tag, actions }: {
             className="absolute right-2 top-1/2 hidden h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-card/90 text-lg text-ink shadow disabled:opacity-0 md:grid">›</button>
         </>
       ) : null}
-      <div className="flex h-7 items-center justify-center gap-1.5">
+      <div className={`flex h-7 items-center justify-center gap-1.5 ${list.length > 1 ? "lg:hidden" : ""}`}>
         {list.length > 1 ? list.map((uri, i) => (
           <button key={uri ?? i} type="button" onClick={() => go(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === index ? "true" : undefined}
             className={`h-1.5 cursor-pointer rounded-full ${i === index ? "w-5 bg-primary-ink" : "w-1.5 bg-line"}`} />
@@ -91,6 +104,7 @@ export function Gallery({ images, name, isVeg, outOfStock, tag, actions }: {
           </div>
         </div>
       ) : null}
+    </div>
     </div>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { SECTION_LABEL, SECTIONS, type Section, type SectionStatus } from "@ration/api";
+import { SECTIONS, type Section, type SectionStatus } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { FRAME } from "@/components/layout/frame";
 import { Button } from "@/components/ui";
 import { queryKeys, sectionsApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
@@ -18,27 +19,43 @@ export const useSections = () => {
 
 export const useSectionStatus = (section: Section): SectionStatus | undefined => useSections().data?.find((s) => s.channel === section);
 
-/** 10 min · 2 day · B2B under the header, as one segmented switch (the mockup). Switching keeps each section's own cart. */
+/**
+ * The three ways to shop as the mockups and the app name them (web build: the owner's decision, the
+ * switch is centred and the third is "Business"), with what each is for under the name on a tablet
+ * or laptop. Switching keeps each section's own cart; a section that is off says "Soon".
+ */
+const LOOK: Record<Section, { title: string; sub: string }> = {
+  ten_min: { title: "10 min", sub: "Daily needs" },
+  two_day: { title: "2-day", sub: "Monthly bulk" },
+  b2b: { title: "Business", sub: "For shops (GST)" },
+};
+
+/** 10 min · 2-day · Business under the header, as one segmented switch (the mockup). */
 export function SectionSwitcher() {
   const section = useLocation((s) => s.section);
   const setSection = useLocation((s) => s.setSection);
   const sections = useSections().data;
   return (
-    <nav aria-label="Sections" className="mx-auto max-w-6xl px-4 pb-3 sm:px-6">
-      <div className="grid grid-cols-3 rounded-[14px] bg-white/15 p-[3px] text-center sm:max-w-md">
+    <nav aria-label="Sections" className={`${FRAME} pb-3`}>
+      <div className="mx-auto grid w-full grid-cols-3 rounded-[14px] bg-white/15 p-[3px] text-center sm:max-w-[560px] sm:rounded-2xl sm:p-1">
       {SECTIONS.map((s) => {
         const st = sections?.find((x) => x.channel === s);
         const active = s === section;
+        const soon = !!st && !st.is_enabled;
         return (
           <button
             key={s}
             type="button"
             onClick={() => setSection(s)}
             aria-pressed={active}
-            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-[11px] px-1 py-2 text-label font-extrabold ${active ? "bg-card text-primary-ink" : "text-on-primary hover:bg-white/10"}`}
+            aria-label={`${LOOK[s].title}, ${soon ? "coming soon" : LOOK[s].sub}`}
+            className={`flex cursor-pointer flex-col items-center justify-center rounded-[11px] px-1 py-2 sm:rounded-xl ${active ? "bg-card text-primary-ink" : "text-on-primary hover:bg-white/10"}`}
           >
-            {st?.name ?? SECTION_LABEL[s]}
-            {st && !st.is_enabled ? <span className={`rounded-full px-1.5 text-micro uppercase ${active ? "bg-mint" : "bg-white/15"}`}>Soon</span> : null}
+            <span className="flex items-center gap-1.5 text-label font-extrabold sm:text-card-title">
+              {LOOK[s].title}
+              {soon ? <span className={`rounded-full px-1.5 text-micro uppercase ${active ? "bg-mint" : "bg-white/15"}`}>Soon</span> : null}
+            </span>
+            <span className={`hidden text-caption font-semibold sm:block ${active ? "text-primary-ink" : "text-on-primary-muted"}`}>{LOOK[s].sub}</span>
           </button>
         );
       })}

@@ -129,7 +129,11 @@ export function Chip({ children, selected, onClick, menu, removable, className =
   );
 }
 
-/** A section's title, a short line under it, and "See all ›" on the right (the mockup's rows). */
+/**
+ * A section's title, a short line under it, and "See all ›" on the right (the mockup's rows). The gap
+ * above it is the page's one section gap (--section-gap in globals.css: the same everywhere, wider on
+ * a tablet and a laptop), and the type grows a step on a laptop like the mockups.
+ */
 export function SectionHead({ title, subtitle, action = "See all", href, onAction, id, className = "" }: {
   title: string;
   subtitle?: string;
@@ -140,12 +144,12 @@ export function SectionHead({ title, subtitle, action = "See all", href, onActio
   id?: string;
   className?: string;
 }) {
-  const link = `shrink-0 text-label font-bold text-primary-ink hover:underline`;
+  const link = `shrink-0 text-label font-bold text-primary-ink hover:underline lg:text-body`;
   return (
-    <div className={`mb-2.5 mt-6 flex items-end justify-between gap-3 ${className}`}>
+    <div className={`mb-2.5 mt-[var(--section-gap)] flex items-end justify-between gap-3 lg:mb-3.5 ${className}`}>
       <div className="min-w-0">
-        <h2 id={id} className="text-section font-extrabold leading-tight">{title}</h2>
-        {subtitle ? <p className="mt-0.5 text-caption text-muted">{subtitle}</p> : null}
+        <h2 id={id} className="text-section font-extrabold leading-tight sm:text-title lg:text-[1.375rem]">{title}</h2>
+        {subtitle ? <p className="mt-0.5 text-caption text-muted lg:text-label">{subtitle}</p> : null}
       </div>
       {href ? <Link href={href} className={link}>{action} ›</Link> : onAction ? <button type="button" onClick={onAction} className={`cursor-pointer ${link}`}>{action} ›</button> : null}
     </div>
@@ -166,43 +170,135 @@ interface Head {
   href?: string;
 }
 
-/** A horizontal row of cards under its SectionHead; fewer than `min` items (3): nothing at all. */
-export function Rail<T>({ items, min = 3, head, render, keyOf, itemClass = "w-36" }: {
+// ---------------------------------------------------------------------------------------------
+// Full lines (web build, the owner's rule for every row): a row shows a whole number of lines at
+// every width, trimmed to fit, and a row with less than one line hides itself (title included).
+// Done with classes per breakpoint, so the server's page and the first render are the same.
+
+export type Breakpoint = "base" | "sm" | "md" | "lg";
+const HIDE: Record<Breakpoint, string> = { base: "hidden", sm: "sm:hidden", md: "md:hidden", lg: "lg:hidden" };
+const SHOW: Record<Breakpoint, string> = { base: "block", sm: "sm:block", md: "md:block", lg: "lg:block" };
+
+/** From a breakpoint up (until the next one listed): this many columns, at most this many lines. */
+export interface LineRule { bp: Breakpoint; cols: number; lines: number }
+
+/** How many of n items fill whole lines of `cols`, at most `lines` of them. */
+export const fullLines = (n: number, cols: number, lines: number): number => Math.min(Math.floor(n / cols), lines) * cols;
+
+/** The classes that show a row only where it has a whole line, and each item only inside the whole lines. */
+export function lineClasses(n: number, rules: readonly LineRule[]) {
+  const shown = rules.map((r) => ({ bp: r.bp, k: fullLines(n, r.cols, r.lines) }));
+  return {
+    row: shown.map((x) => (x.k ? SHOW[x.bp] : HIDE[x.bp])).join(" "),
+    item: (i: number) => shown.map((x) => (i < x.k ? SHOW[x.bp] : HIDE[x.bp])).join(" "),
+  };
+}
+
+/** Product cards: three across on a phone (two lines), four on a tablet, six on a laptop (one line each). */
+export const PRODUCT_LINES: readonly LineRule[] = [
+  { bp: "base", cols: 3, lines: 2 },
+  { bp: "sm", cols: 4, lines: 1 },
+  { bp: "lg", cols: 6, lines: 1 },
+];
+const PRODUCT_COLS = "grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-6 lg:gap-3.5";
+
+/** Small round or square photos (Recently viewed, Fresh today): six across on a tablet, eight on a laptop. */
+const SMALL_LINES: readonly LineRule[] = [
+  { bp: "sm", cols: 6, lines: 1 },
+  { bp: "lg", cols: 8, lines: 1 },
+];
+
+/**
+ * Wide cards (dishes, combos, tiles) on a tablet or laptop: three even cards side by side (two on a
+ * small tablet); with only one or two, they share the width, so there is never a gap at the end.
+ */
+const tileCols = (n: number) => `${n >= 2 ? "sm:grid-cols-2" : "sm:grid-cols-1"} ${n >= 3 ? "md:grid-cols-3" : n === 2 ? "md:grid-cols-2" : "md:grid-cols-1"}`;
+const tileLines = (n: number, lines: number): LineRule[] => [
+  { bp: "sm", cols: Math.min(Math.max(n, 1), 2), lines },
+  { bp: "md", cols: Math.min(Math.max(n, 1), 3), lines },
+];
+
+/**
+ * For things that must all show (links to shelves, not a row of picks, which trims instead): up to
+ * `max` columns, but only as many as the lines need, so the lines come out as even as they can (4
+ * items in up to 3 columns: two lines either way, so 2 + 2 rather than 3 + 1).
+ */
+export const balancedCols = (n: number, max: number): number => (n <= 0 ? 1 : Math.ceil(n / Math.ceil(n / max)));
+const SM_COLS = ["", "sm:grid-cols-1", "sm:grid-cols-2", "sm:grid-cols-3"];
+const LG_COLS = ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3"];
+/** Two columns on a tablet and three on a laptop, balanced for n items (see balancedCols). */
+export const balancedGrid = (n: number): string => `${SM_COLS[balancedCols(n, 2)]} ${LG_COLS[balancedCols(n, 3)]}`;
+
+/** How a Rail sits on a tablet or laptop; a phone always scrolls it sideways (the approved phone look). */
+export type RailWide = "products" | "tiles" | "small" | "scroll";
+
+/**
+ * A row of cards under its SectionHead; fewer than `min` items (3): nothing at all. On a phone it
+ * scrolls sideways; on a tablet or laptop it becomes even columns in whole lines (`wide`): product
+ * cards four and six across, `tiles` three wide cards, `small` photos six and eight across, or
+ * `scroll` to keep scrolling sideways.
+ */
+export function Rail<T>({ items, min = 3, head, render, keyOf, itemClass = "w-36", wide = "products", lines }: {
   items: readonly T[] | null | undefined;
   min?: number;
   head?: Head;
   render: (item: T, index: number) => ReactNode;
   keyOf: (item: T, index: number) => string;
-  /** Each item's width (Tailwind), e.g. "w-36" for product cards, "w-64" for tiles. */
+  /** Each item's width on a phone (Tailwind), e.g. "w-36" for product cards, "w-64" for tiles. */
   itemClass?: string;
+  wide?: RailWide;
+  /** Lines at most on a tablet or laptop (1 for product cards and small photos, 1 for tiles by default). */
+  lines?: number;
 }) {
   if (!enough(items, min)) return null;
+  const list = items as readonly T[];
+  if (wide === "scroll") {
+    return (
+      <section>
+        {head ? <SectionHead {...head} /> : null}
+        <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
+          {list.map((item, i) => <div key={keyOf(item, i)} className={`shrink-0 ${itemClass}`}>{render(item, i)}</div>)}
+        </div>
+      </section>
+    );
+  }
+  const n = list.length;
+  const rules: LineRule[] = wide === "products" ? PRODUCT_LINES.filter((r) => r.bp !== "base").map((r) => ({ ...r, lines: lines ?? r.lines }))
+    : wide === "small" ? SMALL_LINES.map((r) => ({ ...r, lines: lines ?? r.lines }))
+    : tileLines(n, lines ?? 1);
+  const vis = lineClasses(n, rules);
+  const cols = wide === "products" ? "sm:grid-cols-4 sm:gap-3 lg:grid-cols-6 lg:gap-3.5" : wide === "small" ? "sm:grid-cols-6 sm:gap-3 lg:grid-cols-8" : `${tileCols(n)} sm:gap-4`;
   return (
-    <section>
+    <section className={vis.row}>
       {head ? <SectionHead {...head} /> : null}
-      <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
-        {(items as readonly T[]).map((item, i) => <div key={keyOf(item, i)} className={`shrink-0 ${itemClass}`}>{render(item, i)}</div>)}
+      <div className={`no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:overflow-visible sm:px-0 sm:pb-0 ${cols}`}>
+        {list.map((item, i) => <div key={keyOf(item, i)} className={`shrink-0 ${itemClass} sm:w-auto! sm:min-w-0 ${vis.item(i)}`}>{render(item, i)}</div>)}
       </div>
     </section>
   );
 }
 
-/** A grid of cards (3 across on a phone, more on wider screens); only whole rows, never a gap at the end. */
-export function Grid<T>({ items, min = 3, max, head, render, keyOf }: {
+/**
+ * A grid of product cards: three across on a phone, four on a tablet, six on a laptop, in whole
+ * lines only (`rules`, default PRODUCT_LINES); a width where not even one line fills hides the row.
+ */
+export function Grid<T>({ items, min = 3, max, head, render, keyOf, rules = PRODUCT_LINES }: {
   items: readonly T[] | null | undefined;
   min?: number;
   max?: number;
   head?: Head;
   render: (item: T, index: number) => ReactNode;
   keyOf: (item: T, index: number) => string;
+  rules?: readonly LineRule[];
 }) {
   if (!enough(items, min)) return null;
   const list = (items as readonly T[]).slice(0, max ?? items!.length);
+  const vis = lineClasses(list.length, rules);
   return (
-    <section>
+    <section className={vis.row}>
       {head ? <SectionHead {...head} /> : null}
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-        {list.map((item, i) => <div key={keyOf(item, i)} className="min-w-0">{render(item, i)}</div>)}
+      <div className={`grid ${PRODUCT_COLS}`}>
+        {list.map((item, i) => <div key={keyOf(item, i)} className={`min-w-0 ${vis.item(i)}`}>{render(item, i)}</div>)}
       </div>
     </section>
   );

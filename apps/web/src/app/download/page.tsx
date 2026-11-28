@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import QRCode from "qrcode";
 
+import { InfoShell } from "@/components/legal/InfoShell";
 import { APPS, appBuild, appFile, type AppBuild } from "@/lib/apps";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,8 @@ export default async function DownloadPage() {
     }),
   );
   return (
-    <div className="mx-auto max-w-3xl space-y-6 py-8">
+    <InfoShell current="/download" className="py-8">
+    <div className="space-y-6">
       <div>
         <h1 className="text-display font-black">Get the RationMart apps</h1>
         <p className="mt-2 text-muted">
@@ -70,5 +72,6 @@ export default async function DownloadPage() {
       </section>
       <p className="text-body text-muted">Trouble installing? <Link href="/contact" className="text-primary-ink underline">Contact us</Link>.</p>
     </div>
+    </InfoShell>
   );
 }

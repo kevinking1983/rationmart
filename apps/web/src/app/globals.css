@@ -32,7 +32,22 @@
   --shadow: #123c2d;
   --veg: #367551;
   --non-veg: #8b3a1a;
+  /* web build: the one gap between a page's sections (SectionHead and the pages' blocks use it), the
+     same on every page; a step wider on a tablet and a laptop (the mockups' 40 px). In rem, so Easy
+     mode widens it with the text. */
+  --section-gap: 1.5rem;
   color-scheme: light;
+}
+
+@media (width >= 40rem) {
+  :root {
+    --section-gap: 2rem;
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --section-gap: 2.5rem;
+  }
 }
 
 :root[data-theme="dark"] {
@@ -148,3 +163,4 @@ body {
 .no-scrollbar {
   scrollbar-width: none;
 }
+

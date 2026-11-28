@@ -3,14 +3,15 @@ import Link from "next/link";
 
 import { brandMark } from "@ration/shared";
 
+import { FRAME } from "@/components/layout/frame";
 import { CompanyFacts } from "@/components/legal/CompanyFacts";
 import { getCompany } from "@/lib/company";
 
 export async function Footer() {
   const company = await getCompany();
   return (
-    <footer className="mt-12 border-t border-line bg-card">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3 sm:px-6">
+    <footer className="mt-12 border-t border-line bg-card sm:mt-[var(--section-gap)]">
+      <div className={`${FRAME} grid gap-8 py-10 sm:grid-cols-3`}>
         <div>
           <Image src="/logo.png" alt={company.brand} width={88} height={88} className="h-22 w-22" />
           <p className="mt-2 text-sm text-muted">Fresh groceries and daily essentials, delivered in minutes from your nearest store.</p>
@@ -35,7 +36,7 @@ export async function Footer() {
         </div>
       </div>
       {/* The company details on every page (brandlegal build): what Console > Company has filled in. */}
-      <div className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
+      <div className={`${FRAME} pb-6`}>
         <CompanyFacts company={company} className="text-xs" />
       </div>
       <p className="border-t border-line-soft py-4 text-center text-xs text-muted">© {new Date().getFullYear()} {company.legalName}. {brandMark(company)}. All rights reserved.</p>

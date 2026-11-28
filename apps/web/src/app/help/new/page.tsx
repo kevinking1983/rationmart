@@ -108,7 +108,8 @@ function NewRequest() {
   const recent = (orders.data ?? []).filter((o) => o.status !== "pending_payment").slice(0, 10);
 
   return (
-    <div className="max-w-2xl space-y-4 py-6">
+    // web build: centred in the frame like the other one-column forms (it sat against the left edge).
+    <div className="mx-auto max-w-2xl space-y-4 py-6">
       <h1 className="text-display font-black">Get help</h1>
       <p className="-mt-2 text-body text-muted">Tell us what went wrong. A member of the RationMart support team will reply here, usually within {settings.data?.first_response_minutes ?? 15} minutes.</p>
 

@@ -68,12 +68,12 @@ export function AddButton({ product, compact, onAdd }: { product: Product; compa
   const { add, increment, decrement } = useCart();
   // The store, or before a location is set the default list (0098): adding works without a location.
   const storeId = useCatalogSource();
-  const h = compact ? "h-8" : "h-9 min-w-[76px]";
+  const h = compact ? "h-8 lg:h-9 lg:min-w-[4.5rem]" : "h-9 min-w-[76px]";
   if (product.orderable === false) return <span className={`${addBase} ${h} border border-gold bg-cream text-small font-bold text-gold-ink`}>Coming soon</span>;
   if (product.available <= 0) return <span className={`${addBase} ${h} border border-line bg-sunken text-small text-muted`}>Out of stock</span>;
   if (quantity === 0) {
     return (
-      <button type="button" onClick={() => { if (!storeId) return; add(product, storeId); onAdd?.(); }} disabled={!storeId} className={`${addBase} ${h} ${addOutline} cursor-pointer text-caption disabled:opacity-50`} aria-label={`Add ${product.name} to cart`}>
+      <button type="button" onClick={() => { if (!storeId) return; add(product, storeId); onAdd?.(); }} disabled={!storeId} className={`${addBase} ${h} ${addOutline} cursor-pointer text-caption disabled:opacity-50 ${compact ? "lg:text-label" : ""}`} aria-label={`Add ${product.name} to cart`}>
         ADD
       </button>
     );
@@ -122,7 +122,7 @@ export function SizesAddButton({ product, compact, onAdd }: { product: Product; 
   const box = useDialog(open, () => setOpen(false));
   const sizes = product.sizes ?? [product];
   const inCart = useSizesInCart(sizes);
-  const h = compact ? "h-8" : "h-9 min-w-[76px]";
+  const h = compact ? "h-8 lg:h-9 lg:min-w-[4.5rem]" : "h-9 min-w-[76px]";
   const allOut = sizes.every((s) => s.orderable === false || s.available <= 0);
   return (
     <>
@@ -206,8 +206,9 @@ export function ProductCard({ product, localName, onAdd, tag, saved, onToggleSav
   const delivery = useCardDelivery(product);
   const price = sized ? (product.from_price ?? product.price) : product.price;
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-card">
-      <div className="relative aspect-[6/5] bg-card">
+    <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-card sm:rounded-box">
+      {/* web build: square photo boxes on a tablet and a laptop (the owner's decision); the phone keeps its card. */}
+      <div className="relative aspect-[6/5] bg-card sm:aspect-square">
         <Link href={`/product/${product.slug}`} className="absolute inset-0" tabIndex={-1} aria-hidden>
           <ProductImage uri={product.images[0]} alt={product.name} fill outOfStock={out} />
         </Link>
@@ -225,31 +226,36 @@ export function ProductCard({ product, localName, onAdd, tag, saved, onToggleSav
           </span>
         ) : null}
       </div>
-      <div className="flex flex-1 flex-col gap-[3px] px-[7px] pb-2 pt-1.5">
+      <div className="flex flex-1 flex-col gap-[3px] px-[7px] pb-2 pt-1.5 sm:px-3 sm:pb-3 sm:pt-2.5">
         <div className="flex min-h-8 items-center justify-between gap-1">
-          <span className="truncate text-small font-semibold text-muted">{product.unit_label}</span>
+          <span className="truncate text-small font-semibold text-muted lg:text-caption">{product.unit_label}</span>
           {sized ? <SizesAddButton product={product} compact onAdd={onAdd} /> : <AddButton product={product} compact onAdd={onAdd} />}
         </div>
         <div className="flex flex-wrap items-baseline gap-1">
           {sized ? <span className="text-micro font-semibold text-muted">from</span> : null}
-          <span className="text-body font-extrabold">{formatInr(price)}</span>
-          {off > 0 && !sized ? <s className="text-micro text-muted">{formatInr(product.mrp)}</s> : null}
+          <span className="text-body font-extrabold lg:text-[1rem]">{formatInr(price)}</span>
+          {off > 0 && !sized ? <s className="text-micro text-muted lg:text-caption">{formatInr(product.mrp)}</s> : null}
         </div>
         {/* Kept as an empty line when there is no saving, so the names line up across a row. */}
         <span className="min-h-[13px] text-micro font-bold leading-tight text-mint-ink">{off > 0 && !sized && !out ? `${off}% OFF on MRP` : ""}</span>
-        <Link href={`/product/${product.slug}`} className={`line-clamp-2 min-h-[2.2em] text-small font-semibold leading-snug hover:underline ${out ? "text-muted" : ""}`}>{product.name}</Link>
+        <Link href={`/product/${product.slug}`} className={`line-clamp-2 min-h-[2.2em] text-small font-semibold leading-snug hover:underline sm:text-label lg:text-body ${out ? "text-muted" : ""}`}>{product.name}</Link>
         {localName ? <span className="text-micro font-bold text-primary-ink" lang={/[\u0C00-\u0C7F]/.test(localName) ? "te" : "hi"}>{localName}</span> : null}
         <Stars product={product} />
-        {delivery ? <span className="text-micro text-muted">{delivery}</span> : null}
+        {delivery ? <span className="text-micro text-muted lg:text-caption">{delivery}</span> : null}
       </div>
     </article>
   );
 }
 
-export function ProductGrid({ products, onAdd }: { products: Product[]; onAdd?: () => void }) {
+/**
+ * A list of product cards (a category, search results): three across on a phone, then four and six
+ * across, or with a side panel beside it (`side`: the category's sections, the search filters) three
+ * and four. A list keeps every product (its last line may be shorter); rows on the home trim instead.
+ */
+export function ProductGrid({ products, onAdd, side = false }: { products: Product[]; onAdd?: () => void; side?: boolean }) {
   const names = useLocalNames(products.map((p) => p.id));
   return (
-    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+    <div className={`grid grid-cols-3 gap-2 sm:gap-3 lg:gap-3.5 ${side ? "lg:grid-cols-4" : "sm:grid-cols-4 lg:grid-cols-6"}`}>
       {products.map((p) => (
         <ProductCard key={p.id} product={p} localName={names[p.id]} onAdd={onAdd} />
       ))}
