@@ -29,17 +29,21 @@ export default function RootLayout() {
   const update = useAppUpdate("delivery");
 
   useEffect(() => initialise(), [initialise]);
+  const ready = status !== "loading" && update.checked;
   useEffect(() => {
     // New orders need notifications: asked kindly at login (why first); location waits for going online.
-    if (userId && isRider(profile)) void registerForPush(userId, { ask: "auto" });
-  }, [userId, profile]);
-  const ready = status !== "loading" && update.checked;
+    // Once the app is on: before that the "why" screen (PermissionPrompt) is not mounted yet, and
+    // Android's popup came straight over the opening animation.
+    if (ready && userId && isRider(profile)) void registerForPush(userId, { ask: "auto" });
+  }, [ready, userId, profile]);
   useEffect(() => {
     // The opening animation hides the phone's start screen once its first frame shows; this is the
     // fallback, so the start screen can never stay up once the app is ready.
     if (ready) void SplashScreen.hideAsync().catch(() => undefined);
   }, [ready]);
-  useNotificationTaps(status === "signed_in" && isRider(profile));
+  // Only once the app (its screens) is on: a tap handled before that went nowhere and was not tried
+  // again, so a partner opening a "New order" push from a closed app landed on the home screen.
+  useNotificationTaps(ready && !(update.need === "required" && update.status) && status === "signed_in" && isRider(profile));
 
   return (
     <SafeAreaProvider>
