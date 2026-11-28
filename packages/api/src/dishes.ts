@@ -172,6 +172,14 @@ export interface UpcomingFestival extends FestivalSoon {
   total: number;
 }
 
+/** "Make it into" on a product page (0124, m-shop build): a dish that uses the product, and as what. */
+export interface DishUsing extends DishCard {
+  /** The recipe's name for the ingredient ("Toor dal"). */
+  uses: string;
+  /** Only as garnish in this dish (listed after the dishes it is a main ingredient of). */
+  garnish: boolean;
+}
+
 /** The cart lines a plan's ticked lines make ({product_id, quantity}), for the screens' one Add. */
 export const planCartLines = (lines: PlanLine[], ticked?: ReadonlySet<string>): { product_id: string; quantity: number }[] =>
   lines
@@ -199,6 +207,8 @@ export const createDishesApi = (client: Client) => ({
   festivalsComing: (limit = 6) => call<FestivalSoon[]>(client, "festivals_coming", { p_limit: limit }),
   /** The next festival within the days set in Settings, or null (the row hides). */
   upcomingFestival: (storeId: string | null) => call<UpcomingFestival | null>(client, "upcoming_festival", { p_store_id: storeId }),
+  /** "Make it into" (product page, 0124): the dishes that use this product, main ingredient first. Works before login. */
+  withProduct: (productId: string, limit = 6) => call<DishUsing[]>(client, "dishes_with_product", { p_product_id: productId, p_limit: limit }),
 });
 
 // ---------------------------------------------------------------------------------------------

@@ -111,15 +111,20 @@ test("after adding: offer a related item, then ask to suggest it every time", ()
   assert.equal(A.pairingSaved(step.conv).say, "Saved. You can remove it in What RationMart remembers.");
 });
 
-test("the wake phrase in several scripts; the rest of the sentence is kept", () => {
-  assert.deepEqual(A.wakePhrase("Hey RATION, add milk"), { heard: true, rest: "add milk" });
-  // The brand RationMart (brandlegal build): written as one word, two words or with a hyphen.
-  assert.deepEqual(A.wakePhrase("Hey RationMart, add milk"), { heard: true, rest: "add milk" });
-  assert.deepEqual(A.wakePhrase("hey ration mart 2 kg sugar"), { heard: true, rest: "2 kg sugar" });
-  assert.deepEqual(A.wakePhrase("ok Ration-Mart"), { heard: true, rest: "" });
-  assert.deepEqual(A.wakePhrase("हे राशन एक किलो चीनी"), { heard: true, rest: "एक किलो चीनी" });
-  assert.equal(A.wakePhrase("హే రేషన్").heard, true);
+test("the wake phrase Mira in several scripts; the rest of the sentence is kept", () => {
+  // "Mira" (decided 28 Nov 2026), alone or after a greeting; speech services also write it Meera or Myra.
+  assert.deepEqual(A.wakePhrase("Mira, add milk"), { heard: true, rest: "add milk" });
+  assert.deepEqual(A.wakePhrase("Hey Mira, add milk"), { heard: true, rest: "add milk" });
+  assert.deepEqual(A.wakePhrase("ok meera 2 kg sugar"), { heard: true, rest: "2 kg sugar" });
+  assert.deepEqual(A.wakePhrase("Myra?"), { heard: true, rest: "?" });
+  assert.deepEqual(A.wakePhrase("मीरा एक किलो चीनी"), { heard: true, rest: "एक किलो चीनी" });
+  // Telugu: "మీరా?" is "is it you?", so only after a greeting.
+  assert.equal(A.wakePhrase("హే మీరా").heard, true);
+  assert.equal(A.wakePhrase("మీరా వస్తున్నారు").heard, false);
+  // The old wake phrase and words that only start like the name do not wake it.
+  assert.equal(A.wakePhrase("Hey RationMart, add milk").heard, false);
   assert.equal(A.wakePhrase("my ration card").heard, false);
+  assert.equal(A.wakePhrase("miracle cream").heard, false);
   // English only until the language upgrade (OFFERED_LANGUAGES, 25 Nov 2026): a Telugu phone still gets English.
   assert.equal(L.assistantLangFrom("te-IN"), "en");
   assert.equal(L.assistantLangFrom("fr-FR"), "en");

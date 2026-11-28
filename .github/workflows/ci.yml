@@ -327,6 +327,9 @@ jobs:
       # dishes build (0119)
       - name: Recipes from what customers buy, Cook tonight, a week of meals and the festival planner (0119; own purchases only, fresh items within their days)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/dishes.sql
+      # m-shop build (0124)
+      - name: Make it into (0124; the recipe book's dishes that use a product, no kitchen basics, open before login)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/m-shop.sql
 
   e2e:
     name: End-to-end on the open-source stack

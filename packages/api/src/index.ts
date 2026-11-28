@@ -86,3 +86,5 @@ export * from "./familyCart";
 export * from "./photoCall";
 // dishes build (0119): recipes from what customers buy, Cook tonight, a week of meals, the festival planner, and their Console pages.
 export * from "./dishes";
+// m-shop build (wave 2): the search filter sheet's groups, counts, chips and sort (the app; the website can share them).
+export * from "./searchFilters";

@@ -367,12 +367,19 @@ export const askedBefore = (conv: Conversation, turnIndex: number): string | nul
 };
 
 // ---------------------------------------------------------------------------------------------
-// "Hey RationMart" (the brand since 26 Nov 2026). Speech services write it "RationMart", "Ration Mart"
-// or just "Ration", so all three wake the assistant; the "mart" is not left in what follows.
+// The wake phrase "Mira" (decided 28 Nov 2026; it replaced "Hey RationMart"), alone or after a
+// greeting ("Hey Mira", "OK Mira"). Speech services in India often write the name "Meera" or "Myra",
+// and in Devanagari and the other Indian scripts as the name is spelt there. In Telugu ("మీరా?",
+// "is it you?") and Urdu ("میرا", "my") the same sounds are everyday words, so there only after a
+// greeting. The old "Hey RATION" no longer wakes the assistant ("ration" is an everyday word too).
 // ---------------------------------------------------------------------------------------------
-const WAKE = /(?:^|\s)(?:hey|hi|ok|okay|hello|हे|ए|హే|ఏయ్|ஹே|ಹೇ|ഹേ|হেই|હે|ਹੇ|ହେ|ہے)[\s,]*(?:ration(?:[\s-]?mart)?|raashan|rashan|राशन|रेशन|రేషన్|ரேஷன்|ರೇಷನ್|റേഷൻ|রেশন|રેશન|ਰਾਸ਼ਨ|ରାସନ|ରାଶନ|راشن)(?=$|[\s,.!:])/iu;
+const HELLO = "hey|hi|ok|okay|hello|हे|ए|హే|ఏయ్|ஹே|ಹೇ|ഹേ|হেই|હે|ਹੇ|ହେ|ہے";
+const WAKE = new RegExp(
+  `(?:^|\\s)(?:(?:${HELLO})[\\s,]*(?:mira|meera|myra|मीरा|మీరా|மீரா|ಮೀರಾ|മീര|মীরা|મીરા|ਮੀਰਾ|ମୀରା|میرا)|(?:mira|meera|myra|मीरा|மீரா|ಮೀರಾ|മീര|মীরা|મીરા|ਮੀਰਾ|ମୀରା))(?=$|[\\s,.!:?])`,
+  "iu",
+);
 
-/** Whether the wake phrase was heard, and anything said after it ("Hey RationMart, add milk" -> "add milk"). */
+/** Whether the wake phrase was heard, and anything said after it ("Mira, add milk" -> "add milk"). */
 export const wakePhrase = (text: string): { heard: boolean; rest: string } => {
   const m = WAKE.exec(text);
   if (!m) return { heard: false, rest: "" };

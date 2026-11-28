@@ -92,8 +92,10 @@ export const useNotificationTaps = (enabled: boolean): void => {
     const id = response.notification.request.identifier;
     if (handled.current === id) return;
     handled.current = id;
-    const data = response.notification.request.content.data as { ticket_id?: string; order_id?: string };
+    const data = response.notification.request.content.data as { ticket_id?: string; order_id?: string; photo_request_id?: string };
     if (data.ticket_id) router.push({ pathname: "/help/[id]", params: { id: data.ticket_id } });
+    // m-shop build: the store's message about a handwritten list (PHOTO_MESSAGE, 0121) opens the list's steps and Reply.
+    else if (data.photo_request_id) router.push({ pathname: "/photo-order", params: { id: data.photo_request_id } });
     else if (data.order_id) router.push({ pathname: "/order/[id]", params: { id: data.order_id } });
     void Notifications.clearLastNotificationResponseAsync?.().catch(() => undefined);
   }, [enabled, response]);

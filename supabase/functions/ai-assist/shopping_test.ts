@@ -191,4 +191,10 @@ Deno.test("the wake phrase is taken off in any script", () => {
   assertEquals(stripWake("hey ration mart 2 kg sugar"), "2 kg sugar");
   assertEquals(stripWake("हे राशन एक किलो चीनी"), "एक किलो चीनी");
   assertEquals(stripWake("add ration card"), "add ration card");
+  // The wake phrase Mira (28 Nov 2026), alone or after a greeting; a word that only starts like it stays.
+  assertEquals(stripWake("Mira, add milk"), "add milk");
+  assertEquals(stripWake("hey meera 2 kg sugar"), "2 kg sugar");
+  assertEquals(stripWake("miracle cream"), "miracle cream");
+  // Meera alone is a name and a brand ("Meera shampoo"): kept.
+  assertEquals(stripWake("Meera shampoo"), "Meera shampoo");
 });

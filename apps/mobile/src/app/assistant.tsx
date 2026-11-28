@@ -20,16 +20,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatInr, SMALL_ORDER_FEE } from "@ration/shared";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AiChip, AiResults } from "@/components/assistant/AiResults";
+import { AiResults } from "@/components/assistant/AiResults";
 import { ReportAi } from "@/components/assistant/ReportAi";
 import { AssistantCard } from "@/components/assistant/AssistantCard";
 import { LanguagePicker } from "@/components/assistant/LanguagePicker";
 import { MIC_NOTICE, MicNotice } from "@/components/assistant/MicNotice";
-import { Button, Screen, Typography } from "@/components/ui";
-import { colors, fontSize, radius, spacing } from "@/constants/theme";
+import { Closing } from "@/components/product/Closing";
+import { SmartHeader } from "@/components/smart/SmartHeader";
+import { AiBadge, Button, Screen, Typography } from "@/components/ui";
 import { aiApi, useAiFeature } from "@/lib/api/ai";
 import { addressesApi } from "@/lib/api/addresses";
 import { catalogApi } from "@/lib/api/catalog";
@@ -47,17 +48,23 @@ import { PHOTO_WHY, pickPhoto } from "@/lib/photo";
 import { askMicrophone, canListen, hasVoiceFor, listen, microphoneAllowed, speak, stopSpeaking } from "@/lib/speech";
 import { MAX_PER_LINE, selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
 
 const ASKING_STAGES = new Set(["asking", "confirming", "offering", "pairing", "card"]);
 const profileApi = createProfileApi(supabase);
 
 /**
- * The shopping assistant: talk, type or show a photo; RATION finds the items at your store and
- * asks when something is unclear; you confirm, and only then do they go in your cart (the normal
- * add-to-cart path). Everything said is also shown on screen. The conversation stays on this phone.
+ * "Talk to us" (Smart ordering, mockup screen 2): tap to talk and tap to stop, or say "Mira" while
+ * the app is open (a switch the customer turns on); type too, or show a photo. RATION finds the items
+ * at your store and asks when something is unclear; it answers out loud and, when the customer ticks
+ * it, keeps listening for the next item. You confirm, and only then do they go in your cart (the
+ * normal add-to-cart path). Everything said is also shown on screen, marked AI with Report. The
+ * conversation stays on this phone.
  */
 export default function AssistantScreen() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ say?: string; listen?: string }>();
   const voiceOn = useAiFeature("voice_order");
@@ -76,6 +83,8 @@ export default function AssistantScreen() {
   const followsPhone = useVoice((s) => s.lang === null);
   const setLang = useVoice((s) => s.setLang);
   const speakOn = useVoice((s) => s.speak);
+  const wakeOn = useVoice((s) => s.wake);
+  const keepListening = useVoice((s) => s.keepListening);
   const toldNoVoice = useVoice((s) => s.toldNoVoice);
   const markToldNoVoice = useVoice((s) => s.markToldNoVoice);
   const takeMic = useMicBusy((s) => s.take);
@@ -163,7 +172,7 @@ export default function AssistantScreen() {
     },
   };
 
-  // The microphone is this screen's while it is open ("Hey RATION" waits).
+  // The microphone is this screen's while it is open (listening for "Mira" waits).
   useEffect(() => takeMic(), [takeMic]);
   useEffect(() => {
     void AccessibilityInfo.isScreenReaderEnabled().then((on) => (screenReader.current = on));
@@ -282,8 +291,9 @@ export default function AssistantScreen() {
       const s = convRef.current.stage;
       if (said) {
         await sayAloud(said);
-        // Hands free: after a question, listen for the answer.
-        if (handsFree.current && ASKING_STAGES.has(s) && action.kind === "none" && AppState.currentState === "active") void startListening();
+        // Hands free: after a question, listen for the answer; with "keep listening" ticked, after every answer.
+        const again = ASKING_STAGES.has(s) || useVoice.getState().keepListening;
+        if (handsFree.current && again && action.kind === "none" && AppState.currentState === "active") void startListening();
       }
       switch (action.kind) {
         case "read":
@@ -475,7 +485,7 @@ export default function AssistantScreen() {
     }
   }
 
-  // Opened by "Hey RATION" (with what was said after it), or to listen straight away.
+  // Opened by "Mira" (with what was said after it), or to listen straight away.
   const started = useRef(false);
   useEffect(() => {
     if (started.current || !voiceOn || !store) return;
@@ -527,186 +537,205 @@ export default function AssistantScreen() {
     );
   }
 
+  const stopTapped = () => {
+    // Tapping stop ends hands-free listening until the customer taps the mic again.
+    handsFree.current = false;
+    stopListening();
+  };
+
   return (
     <Screen padded={false} edges={["top", "bottom"]} keyboard>
-      <View style={styles.header}>
-        <Pressable onPress={() => goBack()} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={24} color={colors.text} />
-        </Pressable>
-        <Typography variant="heading" accessibilityRole="header" style={{ flex: 1 }}>Shopping assistant</Typography>
-        {LANGUAGE_CHOICE_SHOWN ? (
+      <SmartHeader
+        title="Talk to us"
+        right={LANGUAGE_CHOICE_SHOWN ? (
           <Pressable onPress={() => setPicker(true)} style={styles.lang} accessibilityRole="button" accessibilityLabel={`Language: ${language.name}. Change`}>
-            <Ionicons name="language-outline" size={18} color={colors.primary} />
-            <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>{language.native}</Typography>
+            <Ionicons name="language-outline" size={18} color={c.primaryInk} />
+            <Typography variant="label" weight="semibold" tone="primary">{language.native}</Typography>
           </Pressable>
         ) : null}
-      </View>
+      />
 
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: spacing.lg }]} keyboardShouldPersistTaps="handled">
-        <View style={styles.aiNote}>
-          <AiChip />
-          <Typography variant="caption" style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+        <View style={styles.scroll}>
+          <View style={styles.introHead}>
+            <Text style={styles.eyebrow}>TALK TO US</Text>
+            <AiBadge />
+          </View>
+          <View style={styles.tiles}>
+            <View style={styles.tile}>
+              <Typography variant="label" weight="heavy">Tap and talk</Typography>
+              <Typography variant="caption" tone="muted">Tap the mic to start, tap again to stop.</Typography>
+            </View>
+            <Pressable style={[styles.tile, styles.tileMint]} onPress={() => router.push("/account/assistant")} accessibilityRole="button"
+              accessibilityLabel={wakeOn ? "Just say Mira while the app is open. Change in settings" : "Turn on Mira in settings"}>
+              <Typography variant="label" weight="heavy">Just say it</Typography>
+              <Typography variant="caption" tone="muted">{wakeOn ? "“Mira” while the app is open." : "Turn on “Mira” to start hands free ›"}</Typography>
+            </Pressable>
+          </View>
+          <Typography variant="caption" tone="muted">
             AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices, stock, orders and amounts come from RationMart. Nothing changes (cart, order, help request, settings) until you say yes or tap Accept.
           </Typography>
-        </View>
 
-        {backHere.length && store ? (
-          <View style={styles.card}>
-            <Typography variant="label" weight="semibold">Back in stock</Typography>
-            {backHere.map((a) => (
-              <View key={a.product_id} style={styles.row}>
-                <Typography variant="caption" style={{ flex: 1 }}>{a.name} · {a.unit_label}</Typography>
-                <Button title="Add" size="sm" variant="secondary" onPress={() => void (async () => { await addFromCard(a.product_id); await preferencesApi.stockAlert(store.id, a.product_id, false).catch(() => {}); void alerts.refetch(); })()} />
-                <Button title="Remove" size="sm" variant="ghost" onPress={() => void preferencesApi.stockAlert(store.id, a.product_id, false).then(() => alerts.refetch())} />
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {conv.turns.length === 0 ? <Typography tone="muted" style={language.rtl ? styles.rtl : undefined}>{p.greet}</Typography> : null}
-        {conv.turns.slice(-8).map((t, i, shownTurns) => {
-          // Every answer can be reported (0112); the latest one carries the AI suggestion behind it.
-          const at = conv.turns.length - shownTurns.length + i;
-          const latest = conv.turns.slice(at + 1).every((x) => x.from === "customer");
-          return (
-            <View key={at} style={[styles.bubble, t.from === "customer" ? styles.mine : styles.theirs]}>
-              <Typography variant="caption" tone="muted">{t.from === "customer" ? "You" : "RationMart"}</Typography>
-              <Typography style={language.rtl ? styles.rtl : undefined} accessibilityLiveRegion={t.from === "ration" ? "polite" : "none"}>{t.text}</Typography>
-              {t.from === "ration" ? (
-                <ReportAi feature="voice_order" answer={t.text} asked={Assistant.askedBefore(conv, at)}
-                  recommendationId={latest ? Assistant.latestRecommendationId(conv) : null} />
-              ) : null}
+          {backHere.length && store ? (
+            <View style={styles.card}>
+              <Typography variant="label" weight="heavy">Back in stock</Typography>
+              {backHere.map((a) => (
+                <View key={a.product_id} style={styles.row}>
+                  <Typography variant="caption" style={{ flex: 1 }}>{a.name} · {a.unit_label}</Typography>
+                  <Button title="Add" size="sm" variant="secondary" onPress={() => void (async () => { await addFromCard(a.product_id); await preferencesApi.stockAlert(store.id, a.product_id, false).catch(() => {}); void alerts.refetch(); })()} />
+                  <Button title="Remove" size="sm" variant="ghost" onPress={() => void preferencesApi.stockAlert(store.id, a.product_id, false).then(() => alerts.refetch())} />
+                </View>
+              ))}
             </View>
-          );
-        })}
-        {thinking ? <ActivityIndicator color={colors.primary} accessibilityLabel="Finding your items" /> : null}
-        {notice ? <Typography variant="caption" tone="accent" accessibilityLiveRegion="polite">{notice}</Typography> : null}
-        {error ? (
-          <View style={{ gap: spacing.xs }}>
-            <Typography tone="danger" accessibilityLiveRegion="assertive">{error}</Typography>
-            {failedText ? <Button title={`Search for “${failedText.slice(0, 40)}”`} variant="secondary" size="sm" onPress={() => router.push({ pathname: "/search", params: { q: failedText } })} /> : null}
-          </View>
-        ) : null}
+          ) : null}
 
-        {showLines ? (
-          <View style={styles.card}>
-            <Typography variant="label" weight="semibold">What I understood</Typography>
-            {drafts.map((d, i) => {
-              if (d.line.status === "missing") return null;
-              const chosen = d.line.candidates.find((c) => c.product_id === d.choice);
-              const open = editing === i || (conv.stage === "asking" && conv.asking === i);
-              return (
-                <View key={i} style={[styles.line, d.skipped && { opacity: 0.5 }]}>
-                  <View style={styles.row}>
-                    {d.line.ai ? <AiChip /> : null}
-                    <Typography variant="caption" tone="muted" style={{ flex: 1 }}>“{d.line.as_said}”</Typography>
-                    {!d.skipped ? (
-                      <Pressable onPress={() => setEditing(open ? null : i)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Edit ${d.line.as_said}`}>
-                        <Typography variant="caption" weight="semibold" style={{ color: colors.primary }}>{open ? "Done" : "Edit"}</Typography>
+          {conv.turns.length === 0 ? <View style={styles.theirs}><Text style={[styles.theirsText, language.rtl ? styles.rtl : undefined]}>{p.greet}</Text></View> : null}
+          {conv.turns.slice(-8).map((t, i, shownTurns) => {
+            // Every answer can be reported (0112); the latest one carries the AI suggestion behind it.
+            const at = conv.turns.length - shownTurns.length + i;
+            const latest = conv.turns.slice(at + 1).every((x) => x.from === "customer");
+            const mine = t.from === "customer";
+            return (
+              <View key={at} style={mine ? styles.mine : styles.theirs}>
+                <Text style={[mine ? styles.mineText : styles.theirsText, language.rtl ? styles.rtl : undefined]} accessibilityLiveRegion={mine ? "none" : "polite"}
+                  accessibilityLabel={`${mine ? "You" : "RationMart"}: ${t.text}`}>{t.text}</Text>
+                {mine ? null : (
+                  <ReportAi feature="voice_order" answer={t.text} asked={Assistant.askedBefore(conv, at)}
+                    recommendationId={latest ? Assistant.latestRecommendationId(conv) : null} />
+                )}
+              </View>
+            );
+          })}
+          {thinking ? <ActivityIndicator color={c.primaryInk} accessibilityLabel="Finding your items" /> : null}
+          {notice ? <Typography variant="caption" tone="gold" accessibilityLiveRegion="polite">{notice}</Typography> : null}
+          {error ? (
+            <View style={{ gap: 6 }}>
+              <Typography tone="danger" accessibilityLiveRegion="assertive">{error}</Typography>
+              {failedText ? <Button title={`Search for “${failedText.slice(0, 40)}”`} variant="secondary" size="sm" onPress={() => router.push({ pathname: "/search", params: { q: failedText } })} /> : null}
+            </View>
+          ) : null}
+
+          {showLines ? (
+            <View style={styles.card}>
+              <View style={styles.introHead}>
+                <Typography variant="label" weight="heavy" style={{ flex: 1 }}>What I understood</Typography>
+                {drafts.some((d) => d.line.ai) ? <AiBadge /> : null}
+              </View>
+              {drafts.map((d, i) => {
+                if (d.line.status === "missing") return null;
+                const chosen = d.line.candidates.find((x) => x.product_id === d.choice);
+                const open = editing === i || (conv.stage === "asking" && conv.asking === i);
+                return (
+                  <View key={i} style={[styles.line, d.skipped && { opacity: 0.5 }]}>
+                    <View style={styles.row}>
+                      <Typography variant="caption" tone="muted" style={{ flex: 1 }}>from “{d.line.as_said}”</Typography>
+                      {!d.skipped ? (
+                        <Pressable onPress={() => setEditing(open ? null : i)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Edit ${d.line.as_said}`}>
+                          <Typography variant="caption" weight="semibold" tone="primary">{open ? "Done" : "Edit"}</Typography>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                    {d.skipped ? (
+                      <Pressable onPress={() => tap(i, d.line.candidates.find((x) => x.available)?.product_id ?? null)} accessibilityRole="button">
+                        <Typography variant="caption">Left out. <Typography variant="caption" tone="primary">Put back</Typography></Typography>
                       </Pressable>
+                    ) : chosen && !open ? (
+                      <Typography weight="semibold">{d.packs} × {Assistant.productLabel(chosen)} · {chosen.unit} · {formatInr(chosen.price * d.packs)}{d.line.why === "usual" ? <Typography variant="caption" tone="muted">  (your usual)</Typography> : null}</Typography>
+                    ) : (
+                      <View accessibilityRole="radiogroup" style={styles.chips}>
+                        {d.line.candidates.map((x, k) => {
+                          const on = d.choice === x.product_id;
+                          return (
+                            <Pressable key={x.product_id} disabled={!x.available} onPress={() => tap(i, x.product_id)} style={[styles.choice, on && styles.choiceOn, !x.available && { opacity: 0.45 }]}
+                              accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !x.available }}
+                              accessibilityLabel={`${k + 1}. ${Assistant.productLabel(x)}, ${x.unit}, ${x.available ? formatInr(x.price) : "out of stock"}`}>
+                              <Text style={styles.choiceText}>{k + 1}. {Assistant.productLabel(x)} {x.unit}{x.usual ? " · your usual" : ""} · {x.available ? formatInr(x.price) : "sold out"}</Text>
+                            </Pressable>
+                          );
+                        })}
+                        <Pressable onPress={() => tap(i, null)} style={styles.choice} accessibilityRole="button" accessibilityLabel={`Leave out ${d.line.as_said}`}>
+                          <Text style={styles.choiceText}>Skip</Text>
+                        </Pressable>
+                      </View>
+                    )}
+                    {chosen && !d.skipped ? (
+                      <View style={styles.row}>
+                        <Typography variant="caption" tone="muted">Packs</Typography>
+                        <Button title="−" size="sm" variant="secondary" accessibilityLabel={`Fewer packs of ${chosen.name}`} onPress={() => packs(i, d.packs - 1)} />
+                        <Typography accessibilityLiveRegion="polite">{d.packs}</Typography>
+                        <Button title="+" size="sm" variant="secondary" accessibilityLabel={`More packs of ${chosen.name}`} onPress={() => packs(i, d.packs + 1)} />
+                      </View>
                     ) : null}
                   </View>
-                  {d.skipped ? (
-                    <Pressable onPress={() => tap(i, d.line.candidates.find((c) => c.available)?.product_id ?? null)} accessibilityRole="button">
-                      <Typography variant="caption">Left out. <Typography variant="caption" style={{ color: colors.primary }}>Put back</Typography></Typography>
-                    </Pressable>
-                  ) : chosen && !open ? (
-                    <Typography weight="semibold">{d.packs} × {Assistant.productLabel(chosen)} · {chosen.unit} · {formatInr(chosen.price * d.packs)}{d.line.why === "usual" ? <Typography variant="caption" tone="muted">  (your usual)</Typography> : null}</Typography>
-                  ) : (
-                    <View accessibilityRole="radiogroup">
-                      {d.line.candidates.map((c, k) => {
-                        const on = d.choice === c.product_id;
-                        return (
-                          <Pressable key={c.product_id} disabled={!c.available} onPress={() => tap(i, c.product_id)} style={[styles.option, on && styles.optionOn, !c.available && { opacity: 0.5 }]}
-                            accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !c.available }}
-                            accessibilityLabel={`${k + 1}. ${Assistant.productLabel(c)}, ${c.unit}, ${c.available ? formatInr(c.price) : "out of stock"}`}>
-                            <Ionicons name={on ? "radio-button-on" : "radio-button-off"} size={20} color={colors.primary} />
-                            <Typography variant="caption" style={{ flex: 1 }}>{k + 1}. {Assistant.productLabel(c)} · {c.unit}{c.usual ? " · your usual" : ""}</Typography>
-                            <Typography variant="caption" weight="semibold">{c.available ? formatInr(c.price) : "Out of stock"}</Typography>
-                          </Pressable>
-                        );
-                      })}
-                      <Pressable onPress={() => tap(i, null)} style={styles.option} accessibilityRole="button" accessibilityLabel={`Leave out ${d.line.as_said}`}>
-                        <Ionicons name="close-circle-outline" size={20} color={colors.textMuted} />
-                        <Typography variant="caption" tone="muted">Leave this out</Typography>
-                      </Pressable>
-                    </View>
-                  )}
-                  {chosen && !d.skipped ? (
-                    <View style={styles.row}>
-                      <Typography variant="caption" tone="muted">Packs</Typography>
-                      <Button title="−" size="sm" variant="secondary" accessibilityLabel={`Fewer packs of ${chosen.name}`} onPress={() => packs(i, d.packs - 1)} />
-                      <Typography accessibilityLiveRegion="polite">{d.packs}</Typography>
-                      <Button title="+" size="sm" variant="secondary" accessibilityLabel={`More packs of ${chosen.name}`} onPress={() => packs(i, d.packs + 1)} />
-                    </View>
-                  ) : null}
+                );
+              })}
+              {chosenCount ? <Typography weight="heavy">Total {formatInr(total)}</Typography> : null}
+              {section === "b2b" && store && store.min_order_amount > subtotal + total ? (
+                <Typography variant="caption" tone="muted">This shop&apos;s minimum order is {formatInr(store.min_order_amount)}.</Typography>
+              ) : null}
+              <Button title={`Add to cart${chosenCount ? ` (${chosenCount})` : ""}`} disabled={!chosenCount || conv.stage === "asking"} loading={thinking} onPress={() => void addToCart()} accessibilityHint="Accept: puts these items in your cart" />
+              <Button title="Reject" variant="ghost" onPress={() => void cancelAll()} accessibilityHint="Nothing is added" />
+            </View>
+          ) : null}
+
+          {conv.offer && (conv.stage === "offering" || conv.stage === "pairing") ? (
+            <View style={styles.card}>
+              <Typography variant="caption" tone="muted">{conv.offer.reason}</Typography>
+              <Typography weight="semibold">{conv.offer.name} · {conv.offer.unit} · {formatInr(conv.offer.price)}</Typography>
+              {conv.stage === "offering" ? (
+                <View style={styles.row}>
+                  <Button title="Add" size="sm" onPress={() => void respond({ conv: convRef.current, say: null, action: { kind: "add_offer" } })} />
+                  <Button title="No, thanks" size="sm" variant="ghost" onPress={() => void respond(Assistant.heard(convRef.current, "no"))} />
                 </View>
-              );
-            })}
-            {chosenCount ? <Typography weight="semibold">Total {formatInr(total)}</Typography> : null}
-            {section === "b2b" && store && store.min_order_amount > subtotal + total ? (
-              <Typography variant="caption" tone="muted">This shop&apos;s minimum order is {formatInr(store.min_order_amount)}.</Typography>
-            ) : null}
-            <Button title={`Add to cart${chosenCount ? ` (${chosenCount})` : ""}`} disabled={!chosenCount || conv.stage === "asking"} loading={thinking} onPress={() => void addToCart()} accessibilityHint="Accept: puts these items in your cart" />
-            <Button title="Reject" variant="ghost" onPress={() => void cancelAll()} accessibilityHint="Nothing is added" />
-          </View>
-        ) : null}
+              ) : (
+                <View style={styles.row}>
+                  <Button title={`Always suggest with ${conv.offer.for_name ?? "it"}`} size="sm" variant="secondary" onPress={() => void savePairing()} />
+                  <Button title="No" size="sm" variant="ghost" onPress={() => void respond(Assistant.heard(convRef.current, "no"))} />
+                </View>
+              )}
+            </View>
+          ) : null}
 
-        {conv.offer && (conv.stage === "offering" || conv.stage === "pairing") ? (
-          <View style={styles.card}>
-            <Typography variant="caption" tone="muted">{conv.offer.reason}</Typography>
-            <Typography weight="semibold">{conv.offer.name} · {conv.offer.unit} · {formatInr(conv.offer.price)}</Typography>
-            {conv.stage === "offering" ? (
-              <View style={styles.row}>
-                <Button title="Add" size="sm" onPress={() => void respond({ conv: convRef.current, say: null, action: { kind: "add_offer" } })} />
-                <Button title="No, thanks" size="sm" variant="ghost" onPress={() => void respond(Assistant.heard(convRef.current, "no"))} />
-              </View>
-            ) : (
-              <View style={styles.row}>
-                <Button title={`Always suggest with ${conv.offer.for_name ?? "it"}`} size="sm" variant="secondary" onPress={() => void savePairing()} />
-                <Button title="No" size="sm" variant="ghost" onPress={() => void respond(Assistant.heard(convRef.current, "no"))} />
-              </View>
-            )}
-          </View>
-        ) : null}
+          {conv.card ? (
+            <AssistantCard
+              card={conv.card}
+              lang={lang}
+              rtl={language.rtl}
+              busy={thinking}
+              onAccept={() => { handsFree.current = false; void respond({ conv: convRef.current, say: null, action: { kind: "accept_card" } }); }}
+              onReject={() => { handsFree.current = false; void respond({ conv: convRef.current, say: null, action: { kind: "reject_card" } }); }}
+              onEdit={(card: AssistCard) => { const next = Assistant.editCard(convRef.current, card); convRef.current = next; setConv(next); }}
+              onAdd={(id) => void addFromCard(id)}
+              onNotify={() => {
+                const card = convRef.current.card;
+                const next = card && card.kind === "products" ? Intents.notifyCard(lang, card, store?.name ?? "RationMart") : null;
+                if (next) void respond(Assistant.resolved(convRef.current, { kind: "card", card: next, say: next.rows.join(" ") }));
+              }}
+            />
+          ) : null}
 
-        {conv.card ? (
-          <AssistantCard
-            card={conv.card}
-            lang={lang}
-            rtl={language.rtl}
-            busy={thinking}
-            onAccept={() => { handsFree.current = false; void respond({ conv: convRef.current, say: null, action: { kind: "accept_card" } }); }}
-            onReject={() => { handsFree.current = false; void respond({ conv: convRef.current, say: null, action: { kind: "reject_card" } }); }}
-            onEdit={(c: AssistCard) => { const next = Assistant.editCard(convRef.current, c); convRef.current = next; setConv(next); }}
-            onAdd={(id) => void addFromCard(id)}
-            onNotify={() => {
-              const c = convRef.current.card;
-              const next = c && c.kind === "products" ? Intents.notifyCard(lang, c, store?.name ?? "RationMart") : null;
-              if (next) void respond(Assistant.resolved(convRef.current, { kind: "card", card: next, say: next.rows.join(" ") }));
-            }}
-          />
-        ) : null}
-
-        {photoResult && store ? (
-          <AiResults
-            storeId={store.id}
-            note={photoResult.output.what}
-            ids={photoResult.output.product_ids}
-            onAdded={() => {
-              if (photoResult.id && !photoResult.used) void aiApi.decide(photoResult.id, "accepted").catch(() => {});
-              setPhotoResult({ ...photoResult, used: true });
-            }}
-            onReject={() => {
-              if (photoResult.id && !photoResult.used) void aiApi.decide(photoResult.id, "rejected").catch(() => {});
-              setPhotoResult(null);
-            }}
-            report={{ feature: "photo_search", asked: "(a photo, not kept)", recommendationId: photoResult.id }}
-          />
-        ) : null}
+          {photoResult && store ? (
+            <AiResults
+              storeId={store.id}
+              title="FIND BY PHOTO"
+              note={photoResult.output.what}
+              ids={photoResult.output.product_ids}
+              onAdded={() => {
+                if (photoResult.id && !photoResult.used) void aiApi.decide(photoResult.id, "accepted").catch(() => {});
+                setPhotoResult({ ...photoResult, used: true });
+              }}
+              onReject={() => {
+                if (photoResult.id && !photoResult.used) void aiApi.decide(photoResult.id, "rejected").catch(() => {});
+                setPhotoResult(null);
+              }}
+              report={{ feature: "photo_search", asked: "(a photo, not kept)", recommendationId: photoResult.id }}
+            />
+          ) : null}
+        </View>
+        {conv.turns.length === 0 ? <Closing title="However you like to shop, we're listening." /> : null}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: spacing.md + insets.bottom }]}>
+      <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
         {micNotice ? (
           <MicNotice
             onOk={() => {
@@ -718,48 +747,61 @@ export default function AssistantScreen() {
           />
         ) : null}
         {listening || heardText ? (
-          <Typography style={[styles.caption, language.rtl ? styles.rtl : undefined]} accessibilityLiveRegion="polite" accessibilityLabel={`Heard: ${heardText}`}>
+          <Text style={[styles.heard, language.rtl ? styles.rtl : undefined]} accessibilityLiveRegion="polite" accessibilityLabel={`Heard: ${heardText}`}>
             {heardText || "Listening…"}
-          </Typography>
+          </Text>
         ) : null}
-        <View style={styles.row}>
-          <Pressable
-            onPress={() => (listening ? stopListening() : void startListening())}
-            style={({ pressed }) => [styles.mic, listening && styles.micOn, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
-            accessibilityLabel={listening ? "Stop listening" : "Talk to RationMart"}
-            accessibilityHint={listening ? "Stops the microphone" : `Listens in ${language.name}`}
-            accessibilityState={{ busy: listening }}
-          >
-            <Ionicons name={listening ? "stop" : "mic"} size={40} color={colors.textOnPrimary} />
+        <Pressable
+          onPress={() => (listening ? stopTapped() : void startListening())}
+          style={({ pressed }) => [styles.mic, listening && styles.micOn, pressed && { opacity: 0.88 }]}
+          accessibilityRole="button"
+          accessibilityLabel={listening ? "Listening. Tap to stop" : "Tap to talk"}
+          accessibilityHint={listening ? "Stops the microphone" : `Listens in ${language.name}`}
+          accessibilityState={{ busy: listening }}
+        >
+          <View style={styles.micIcon}><Ionicons name={listening ? "stop" : "mic"} size={20} color={c.onGold} /></View>
+          <Text style={styles.micText}>{listening ? "Listening… tap to stop" : "Tap to talk"}</Text>
+        </Pressable>
+        <View style={styles.inputRow}>
+          <TextInput
+            value={typed}
+            onChangeText={setTyped}
+            onSubmitEditing={sendTyped}
+            placeholder="Or type: 1 kg tomatoes, where is my order?"
+            placeholderTextColor={c.muted}
+            style={[styles.input, language.rtl ? styles.rtl : undefined]}
+            returnKeyType="send"
+            accessibilityLabel="Type what you want"
+            maxLength={600}
+          />
+          {listPhotoOn ? (
+            <Pressable onPress={() => void photo("list", "camera")} hitSlop={6} accessibilityRole="button" accessibilityLabel="Photo of a written list">
+              <Ionicons name="document-text-outline" size={21} color={c.primaryInk} />
+            </Pressable>
+          ) : null}
+          {productPhotoOn ? (
+            <Pressable onPress={() => void photo("product", "camera")} hitSlop={6} accessibilityRole="button" accessibilityLabel="Photo of a product, to find it">
+              <Ionicons name="scan-outline" size={21} color={c.primaryInk} />
+            </Pressable>
+          ) : null}
+          <Pressable onPress={sendTyped} hitSlop={8} accessibilityRole="button" accessibilityLabel="Send">
+            <Ionicons name="send" size={20} color={c.primaryInk} />
           </Pressable>
-          <View style={{ flex: 1, gap: spacing.xs }}>
-            <Typography variant="label" weight="semibold">{listening ? "Listening… tap to stop" : "Tap to talk"}</Typography>
-            <View style={styles.inputRow}>
-              <TextInput
-                value={typed}
-                onChangeText={setTyped}
-                onSubmitEditing={sendTyped}
-                placeholder="Or type: 1 kg tomatoes, where is my order?"
-                placeholderTextColor={colors.textMuted}
-                style={[styles.input, language.rtl ? styles.rtl : undefined]}
-                returnKeyType="send"
-                accessibilityLabel="Type what you want"
-                maxLength={600}
-              />
-              <Pressable onPress={sendTyped} hitSlop={8} accessibilityRole="button" accessibilityLabel="Send">
-                <Ionicons name="send" size={22} color={colors.primary} />
-              </Pressable>
-            </View>
-          </View>
         </View>
-        {listPhotoOn || productPhotoOn ? (
-          <View style={styles.row}>
-            {listPhotoOn ? <Button title="Photo of a list" size="sm" variant="secondary" left={<Ionicons name="document-text-outline" size={16} color={colors.primary} />} onPress={() => void photo("list", "camera")} accessibilityHint="Take a photo of a written shopping list" /> : null}
-            {productPhotoOn ? <Button title="Photo of a product" size="sm" variant="secondary" left={<Ionicons name="camera-outline" size={16} color={colors.primary} />} onPress={() => void photo("product", "camera")} accessibilityHint="Take a photo of a product or its pack to find it" /> : null}
-          </View>
-        ) : null}
-        <Typography variant="caption" tone="muted">Photos are read by AI and not kept. Leave out phone numbers and addresses.</Typography>
+        <Pressable
+          onPress={() => {
+            const on = !(speakOn && keepListening);
+            useVoice.getState().setSpeak(on);
+            useVoice.getState().setKeepListening(on);
+          }}
+          style={styles.tick}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: speakOn && keepListening }}
+        >
+          <Ionicons name={speakOn && keepListening ? "checkbox" : "square-outline"} size={22} color={c.primaryInk} />
+          <Typography variant="caption" style={{ flex: 1 }}>Answer out loud, and keep listening for my next item</Typography>
+        </Pressable>
+        {listPhotoOn || productPhotoOn ? <Typography variant="micro" tone="muted">Photos are read by AI and not kept. Leave out phone numbers and addresses.</Typography> : null}
       </View>
 
       <LanguagePicker visible={picker} value={lang} followsPhone={followsPhone} onChoose={(l) => setLang(l)} onClose={() => setPicker(false)} />
@@ -767,25 +809,35 @@ export default function AssistantScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-  lang: { flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44, paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primary },
-  scroll: { padding: spacing.lg, gap: spacing.md },
-  aiNote: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.accentTint },
-  bubble: { padding: spacing.md, borderRadius: radius.lg, gap: 2, maxWidth: "92%" },
-  mine: { alignSelf: "flex-end", backgroundColor: colors.primaryTint },
-  theirs: { alignSelf: "flex-start", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  card: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  line: { gap: spacing.xs, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
-  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.sm, borderRadius: radius.md },
-  optionOn: { backgroundColor: colors.primaryTint },
-  footer: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
-  caption: { fontSize: fontSize.lg, color: colors.text, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceMuted },
-  mic: { width: 88, height: 88, borderRadius: 44, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
-  micOn: { backgroundColor: colors.danger },
-  inputRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
-  input: { flex: 1, fontSize: fontSize.md, color: colors.text, minHeight: 44 },
-  rtl: { writingDirection: "rtl", textAlign: "right" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    lang: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 40, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: c.primaryInk },
+    scroll: { paddingHorizontal: 16, gap: 12 },
+    introHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+    eyebrow: { color: c.mintInk, fontSize: t.fs(11), fontWeight: "800", letterSpacing: 0.6 },
+    tiles: { flexDirection: "row", gap: 10 },
+    tile: { flex: 1, borderRadius: t.radius.box, backgroundColor: c.sunken, padding: 12, gap: 2 },
+    tileMint: { backgroundColor: c.mint },
+    mine: { alignSelf: "flex-end", maxWidth: "88%", borderRadius: 16, borderBottomRightRadius: 4, backgroundColor: c.primary, paddingHorizontal: 14, paddingVertical: 10 },
+    mineText: { color: c.onPrimary, fontSize: t.fs(14), lineHeight: t.fs(20) },
+    theirs: { alignSelf: "flex-start", maxWidth: "92%", borderRadius: 16, borderBottomLeftRadius: 4, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, paddingHorizontal: 14, paddingVertical: 10, gap: 4 },
+    theirsText: { color: c.ink, fontSize: t.fs(14), lineHeight: t.fs(20) },
+    card: { gap: 8, padding: 14, borderRadius: t.radius.box, backgroundColor: c.card, borderWidth: 1, borderColor: c.line },
+    line: { gap: 6, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.lineSoft },
+    row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+    choice: { minHeight: t.fs(36), paddingHorizontal: 10, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, justifyContent: "center" },
+    choiceOn: { borderColor: c.primaryInk, borderWidth: 1.5, backgroundColor: c.mint },
+    choiceText: { fontSize: t.fs(12), fontWeight: "700", color: c.ink },
+    footer: { gap: 10, paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card },
+    heard: { fontSize: t.fs(16), color: c.ink, padding: 10, borderRadius: t.radius.button, backgroundColor: c.sunken },
+    mic: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 10, minHeight: t.fs(54), paddingLeft: 8, paddingRight: 20, borderRadius: 999, backgroundColor: c.gold },
+    micOn: { alignSelf: "stretch" },
+    micIcon: { width: t.fs(38), height: t.fs(38), borderRadius: 999, backgroundColor: c.cream, alignItems: "center", justifyContent: "center" },
+    micText: { color: c.onGold, fontSize: t.fs(16), fontWeight: "800" },
+    inputRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: t.touch, paddingHorizontal: 12, borderRadius: t.radius.card, borderWidth: 1, borderColor: c.line, backgroundColor: c.page },
+    input: { flex: 1, fontSize: t.fs(14), color: c.ink, minHeight: t.touch },
+    tick: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: t.touch },
+    rtl: { writingDirection: "rtl", textAlign: "right" },
+  }),
+);

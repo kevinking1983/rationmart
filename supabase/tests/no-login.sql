@@ -16,6 +16,8 @@ declare
     'find_serving_location', 'is_reviewer', 'opening_soon',
     -- dishes build (0119): the recipe book, Cook tonight, a week of meals and the festival planner (catalogue and stock; no pantry without a login).
     'cook_tonight', 'dishes_list', 'festival_plan', 'festivals_coming', 'plan_meals', 'upcoming_festival',
+    -- m-shop build (0124): "Make it into" on the product page (the recipe book's dishes that use a product; catalogue only).
+    'dishes_with_product',
     'is_store_member', 'local_names',
     'log_events', 'match_shopping_list', 'order_photo_access', 'ordering_open', 'ordering_settings_get',
     'product_details', 'product_freshness', 'product_reviews_public', 'rider_serves_store', 'section_status', 'store_busy_states', 'store_categories', 'store_open_states',
