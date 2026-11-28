@@ -1,6 +1,7 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { StyleSheet, View, type ViewProps } from "react-native";
 
-import { makeStyles } from "@/lib/theme";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 import { Typography } from "./Typography";
 
@@ -64,3 +65,26 @@ export function Divider() {
 }
 
 const useDividerStyles = makeStyles((c, t) => StyleSheet.create({ line: { height: 1, backgroundColor: c.lineSoft, marginVertical: t.space.sm } }));
+
+/**
+ * A short mint help line with a small icon ("The code comes by SMS to the number your store
+ * registered."): the login mockups' hint boxes. Plain information, never an error.
+ */
+export function Hint({ icon = "chatbox-ellipses-outline", children }: { icon?: keyof typeof Ionicons.glyphMap; children: React.ReactNode }) {
+  const s = useHintStyles();
+  const { colors: c } = useTheme();
+  return (
+    <View style={s.hint}>
+      <Ionicons name={icon} size={18} color={c.mintInk} style={s.icon} />
+      <Typography variant="label" tone="mint" style={s.text}>{children}</Typography>
+    </View>
+  );
+}
+
+const useHintStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    hint: { flexDirection: "row", gap: t.space.sm, backgroundColor: c.mint, borderRadius: t.radius.button + 2, padding: t.space.md },
+    icon: { marginTop: 1 },
+    text: { flex: 1 },
+  }),
+);

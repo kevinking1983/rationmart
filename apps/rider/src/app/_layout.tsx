@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { UpdateBanners, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
 import { NetworkBar } from "@/components/NetworkBar";
 import { OfferAlert } from "@/components/OfferAlert";
+import { OpeningAnimation } from "@/components/OpeningAnimation";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { registerForPush, useNotificationTaps } from "@/lib/push";
 import { queryClient } from "@/lib/query";
@@ -20,38 +21,53 @@ import "@/lib/location";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const { colors: c } = useTheme();
   const status = useAuth((s) => s.status);
   const profile = useAuth((s) => s.profile);
   const userId = useAuth((s) => s.session?.user.id);
   const initialise = useAuth((s) => s.initialise);
   // "Please update": checked before login and whenever the app comes back to the foreground.
   const update = useAppUpdate("delivery");
-  const online = useRider((s) => s.online);
 
   useEffect(() => initialise(), [initialise]);
   useEffect(() => {
     // New orders need notifications: asked kindly at login (why first); location waits for going online.
     if (userId && isRider(profile)) void registerForPush(userId, { ask: "auto" });
   }, [userId, profile]);
+  const ready = status !== "loading" && update.checked;
   useEffect(() => {
-    if (status !== "loading" && update.checked) SplashScreen.hideAsync();
-  }, [status, update.checked]);
+    // The opening animation hides the phone's start screen once its first frame shows; this is the
+    // fallback, so the start screen can never stay up once the app is ready.
+    if (ready) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
   useNotificationTaps(status === "signed_in" && isRider(profile));
 
-  if (status === "loading" || !update.checked) return null;
+  return (
+    <SafeAreaProvider>
+      {ready ? <App update={update} /> : null}
+      {/* Over everything on a fresh open; it goes as soon as the app is ready (or on a tap). */}
+      <OpeningAnimation key="opening" ready={ready} />
+    </SafeAreaProvider>
+  );
+}
+
+/** The app itself, once login and the update check are ready. */
+function App({ update }: { update: ReturnType<typeof useAppUpdate> }) {
+  const { colors: c } = useTheme();
+  const status = useAuth((s) => s.status);
+  const profile = useAuth((s) => s.profile);
+  const online = useRider((s) => s.online);
   if (update.need === "required" && update.status) {
     return (
-      <SafeAreaProvider>
+      <>
         <StatusBar style="dark" />
         <UpdateRequired status={update.status} />
-      </SafeAreaProvider>
+      </>
     );
   }
   const rider = status === "signed_in" && isRider(profile);
 
   return (
-    <SafeAreaProvider>
+    <>
       <QueryClientProvider client={queryClient}>
         {/* Dark icons on the light screens; the dark-headed screens switch to light while focused (useLightStatusBar). */}
         <StatusBar style="dark" />
@@ -78,6 +94,6 @@ export default function RootLayout() {
         {/* Why the app asks for a permission, before Android's popup (lib/permissions.ts). */}
         <PermissionPrompt />
       </QueryClientProvider>
-    </SafeAreaProvider>
+    </>
   );
 }
