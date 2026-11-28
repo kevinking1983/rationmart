@@ -558,7 +558,7 @@ without an SMS on production only, only while switched on; five wrong codes lock
 minutes and every try is listed on the card. Use numbers nobody works with: a staff, partner, admin or
 owner number is refused (a fixed code must never open those accounts). The delivery reviewer's
 account is made when it is added (the delivery app only sends codes to numbers it knows); a login
-added before 29 Nov 2026 gets it the next time you press Save on its row.
+added before 29 Nov 2026 gets it the next time its row is saved (Save, or Switch off then Switch on).
 
 ## Android apps
 
