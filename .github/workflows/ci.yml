@@ -336,6 +336,9 @@ jobs:
       # fixes build (0127): the codebase check's fixes.
       - name: Review fixes (0127)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fixes.sql
+      # registers build (0128): the stock registers on a big history.
+      - name: Stock registers read only the period's lines, with the same rows as before (0128; in, out, net, with and without Console 2's lists)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/registers.sql
 
   e2e:
     name: End-to-end on the open-source stack
