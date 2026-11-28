@@ -208,7 +208,7 @@ export const describeError = (e: unknown): string => {
     CLOSED_BY_RATION: "Closed by RATION. Contact RATION to reopen.",
     NOT_FOUND: "That is no longer there. Refresh the page.",
     // Store operations (0088).
-    ITEMS_NOT_CHECKED: "Check items first: every line must be scanned or counted (and cold lines packed in the insulated bag) before the order leaves.",
+    ITEMS_NOT_CHECKED: "Check items first: every line must be scanned or counted (cold lines packed in the insulated bag, short-life lines with their expiry typed) before the order leaves.",
     ARRIVED_COLD_ASK: "This is a cold item: say whether it arrived cold.",
     HAS_BARCODE: "This item has a barcode: scan it, or type the barcode if it is damaged.",
     ROAD_MAP_OFF: "Road map engine is off: plan not released.",

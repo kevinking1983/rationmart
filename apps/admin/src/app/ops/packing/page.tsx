@@ -26,7 +26,7 @@ export default function PackingPage() {
   return (
     <div className="max-w-3xl space-y-4">
       <PageHead crumbs={["Ops"]} title="Packing" sub={<>
-        Open an order to pack it: items in rack order, the batch to take first, and what to do when one is out.
+        Open an order to pack it: items in rack order, the batch to take first, and what to do when one is out. Short-life items (milk, curd, bread…) ask for the expiry printed on the pack before they count.
         {assistant ? " The packer assistant (AI) reads the list aloud and takes spoken commands; you confirm every step." : ""}
       </>} />
       {orders.isLoading ? <Spinner /> : (

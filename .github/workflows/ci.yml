@@ -345,6 +345,9 @@ jobs:
       # shelflife build (0131): the shelf life by kind, researched and marked to review.
       - name: The shelf life by kind research (0131; rows load, every row has a source, none marked reviewed)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/shelflife.sql
+      # freshness build (0130): the expiry at billing for short-life items, and wastage tracking.
+      - name: Freshness (0130; short-life rule, expiry at packing, throw-outs by batch, the report and scorecard)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/freshness.sql
 
   e2e:
     name: End-to-end on the open-source stack

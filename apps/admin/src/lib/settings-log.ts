@@ -89,6 +89,8 @@ export const SETTING_LABEL: Record<string, string> = {
   for_others: "Order for someone else",
   // familycart build (0122).
   family_cart: "Family cart",
+  // freshness build (0130).
+  stock_freshness: "Short-life items and expiry",
   // dishes build (0119).
   dishes: "Dishes and festivals (You're close to these dishes, the season row)",
 };
@@ -119,6 +121,9 @@ const FIELD_LABEL: Record<string, string> = {
   planned_areas: "Planned areas",
   demo_store: "Demo for reviewers",
   word: "Word",
+  // freshness build (0130).
+  short_life_days: "Short-life: shelf life at most (days)",
+  near_expiry_days: "Sold near expiry: at most (days left)",
   // dishes build (0119).
   recent_days: "Bought within (days) counts as at home",
   max_to_add: "Most items to add",
