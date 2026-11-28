@@ -16,6 +16,7 @@ import { waitingMessages, type WaitingStage } from "./waiting.ts";
 import { riderAlert } from "./riderAlert.ts";
 import { sendSms, type SmsKind } from "../_shared/sms.ts";
 import { orderSmsKind, smsValues } from "./sms.ts";
+import { neverFails } from "./push.ts";
 
 interface OrderRow {
   id: string;
@@ -123,8 +124,14 @@ const smsTo = async (db: Db, userId: string, kind: SmsKind, values: string[] | n
   }
 };
 
-/** Delivers one notification to every device of a user (Expo push, or ntfy on the test stack). Returns devices reached. */
-const sendTo = async (db: Db, userId: string, title: string, body: string, data: Record<string, string>, channelId = "orders"): Promise<number> => {
+/**
+ * Delivers one notification to every device of a user (Expo push, or ntfy on the test stack). Returns
+ * devices reached; never throws (push.ts), so a push service that is down never stops the SMS.
+ */
+const sendTo = (db: Db, userId: string, title: string, body: string, data: Record<string, string>, channelId = "orders"): Promise<number> =>
+  neverFails(data.status ?? data.role ?? "a", () => pushTo(db, userId, title, body, data, channelId));
+
+const pushTo = async (db: Db, userId: string, title: string, body: string, data: Record<string, string>, channelId: string): Promise<number> => {
   if (Deno.env.get("PUSH_PROVIDER") === "ntfy") {
     const base = (Deno.env.get("NTFY_URL") ?? "http://host.docker.internal:4020").replace(/\/$/, "");
     const res = await fetch(`${base}/ration-${userId}`, { method: "POST", headers: { Title: title, Tags: "shopping_bags", Priority: "high" }, body });

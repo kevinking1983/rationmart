@@ -23,6 +23,7 @@ import { startCheckout, storeTestMode } from "../_shared/checkout.ts";
 import { chosenGateway, methodAllowed, readPaymentSettings, type Gateway } from "../_shared/gateway.ts";
 import { onlineAmount, type PlacedOrder } from "../_shared/split.ts";
 import { adminClient, requireUser } from "../_shared/supabase.ts";
+import { claimKey, dbKeyStore } from "./idempotency.ts";
 
 const ONLINE_METHODS = new Set(["upi", "card", "netbanking", "wallet"]);
 const ALL_METHODS = new Set([...ONLINE_METHODS, "cod", "ration_wallet"]);
@@ -66,66 +67,82 @@ Deno.serve(async (req) => {
         body.payment_method === "cod" ? "Cash on delivery is not available right now" : "This way to pay is not available right now");
     }
 
+    // Claimed before anything is placed, so a second press with the same key (a lost or slow
+    // answer) gets this order back instead of placing another (idempotency.ts, hunt-server).
+    const keys = dbKeyStore(db as unknown as Parameters<typeof dbKeyStore>[0]);
     if (idempotencyKey) {
-      const { data: prior } = await db.from("idempotency_keys").select("response").eq("key", idempotencyKey).eq("user_id", user.id).maybeSingle();
-      if (prior?.response) return json(prior.response);
+      const claim = await claimKey(keys, idempotencyKey, user.id);
+      if (claim.kind === "done") return json(claim.response);
+    }
+    try {
+      return json(await placeNow());
+    } catch (e) {
+      // Nothing was placed (or it was closed again): the key is free for another try.
+      if (idempotencyKey) await keys.release(idempotencyKey, user.id).catch((r) => console.error("could not free the checkout key:", r instanceof Error ? r.message : r));
+      throw e;
     }
 
-    if (b2b) {
-      const { data: b2bData, error: b2bError } = await db.rpc("b2b_place_order", {
+    // The order is placed: a key that cannot be saved stays claimed (a retry is told to check its
+    // orders) rather than freed for a second order.
+    async function saveAnswer(response: Record<string, unknown>) {
+      await keys.save(idempotencyKey!, user.id, response).catch((r) => console.error("could not save the checkout answer:", r instanceof Error ? r.message : r));
+    }
+
+    async function placeNow(): Promise<Record<string, unknown>> {
+      if (b2b) {
+        const { data: b2bData, error: b2bError } = await db.rpc("b2b_place_order", {
+          p_user_id: user.id,
+          p_store_id: body.store_id,
+          p_address_id: body.address_id,
+          p_items: body.items,
+          p_payment_method: body.payment_method,
+          p_customer_note: body.note ?? null,
+          p_expected_total: typeof body.expected_total === "number" ? body.expected_total : null,
+        });
+        if (b2bError) throw new Error(b2bError.message);
+        const response = { ...(b2bData as Record<string, unknown>), checkout: null };
+        if (idempotencyKey) await saveAnswer(response);
+        return response;
+      }
+
+      const { data, error } = await db.rpc("place_order", {
         p_user_id: user.id,
         p_store_id: body.store_id,
         p_address_id: body.address_id,
         p_items: body.items,
         p_payment_method: body.payment_method,
+        p_coupon_code: body.coupon_code ?? null,
+        p_tip: body.tip ?? 0,
         p_customer_note: body.note ?? null,
         p_expected_total: typeof body.expected_total === "number" ? body.expected_total : null,
+        p_slot_start: body.slot_start ?? null,
+        p_use_wallet: body.use_wallet === true && body.payment_method !== "ration_wallet",
       });
-      if (b2bError) throw new Error(b2bError.message);
-      const response = { ...(b2bData as Record<string, unknown>), checkout: null };
-      if (idempotencyKey) await db.from("idempotency_keys").upsert({ key: idempotencyKey, user_id: user.id, response });
-      return json(response);
-    }
+      if (error) throw new Error(error.message);
+      const placed = data as PlacedOrder;
 
-    const { data, error } = await db.rpc("place_order", {
-      p_user_id: user.id,
-      p_store_id: body.store_id,
-      p_address_id: body.address_id,
-      p_items: body.items,
-      p_payment_method: body.payment_method,
-      p_coupon_code: body.coupon_code ?? null,
-      p_tip: body.tip ?? 0,
-      p_customer_note: body.note ?? null,
-      p_expected_total: typeof body.expected_total === "number" ? body.expected_total : null,
-      p_slot_start: body.slot_start ?? null,
-      p_use_wallet: body.use_wallet === true && body.payment_method !== "ration_wallet",
-    });
-    if (error) throw new Error(error.message);
-    const placed = data as PlacedOrder;
-
-    let checkout: Record<string, unknown> | null = null;
-    const amount = onlineAmount(placed, gateway !== null);
-    if (gateway && amount !== null) {
-      try {
-        checkout = await startCheckout(db, Deno.env, gateway, { id: placed.order_id, order_number: placed.order_number, amount }, user, body.payment_method, testMode);
-      } catch (e) {
-        console.error(`order ${placed.order_number}: could not start payment:`, e instanceof Error ? e.message : e);
-        const { error: cancelError } = await db.rpc("cancel_order", {
-          p_order_id: placed.order_id,
-          p_actor: user.id,
-          p_reason: "Payment could not be started",
-          p_by_customer: false,
-        });
-        if (cancelError) console.error(`order ${placed.order_number}: cancel failed, expiry will release it:`, cancelError.message);
-        throw e instanceof HttpError ? e : new HttpError(502, "PAYMENT_UNAVAILABLE", "Online payment is not available right now");
+      let checkout: Record<string, unknown> | null = null;
+      const amount = onlineAmount(placed, gateway !== null);
+      if (gateway && amount !== null) {
+        try {
+          checkout = await startCheckout(db, Deno.env, gateway, { id: placed.order_id, order_number: placed.order_number, amount }, user, body.payment_method, testMode);
+        } catch (e) {
+          console.error(`order ${placed.order_number}: could not start payment:`, e instanceof Error ? e.message : e);
+          const { error: cancelError } = await db.rpc("cancel_order", {
+            p_order_id: placed.order_id,
+            p_actor: user.id,
+            p_reason: "Payment could not be started",
+            p_by_customer: false,
+          });
+          if (cancelError) console.error(`order ${placed.order_number}: cancel failed, expiry will release it:`, cancelError.message);
+          throw e instanceof HttpError ? e : new HttpError(502, "PAYMENT_UNAVAILABLE", "Online payment is not available right now");
+        }
       }
-    }
 
-    const response = { ...placed, checkout };
-    if (idempotencyKey) {
-      await db.from("idempotency_keys").upsert({ key: idempotencyKey, user_id: user.id, response });
+      const response = { ...placed, checkout };
+      if (idempotencyKey) await saveAnswer(response);
+      return response;
     }
-    return json(response);
   } catch (e) {
     return errorResponse(e);
   }

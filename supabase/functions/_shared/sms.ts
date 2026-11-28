@@ -103,8 +103,17 @@ export const sendSms = async (
     const res = await doFetch(url, init);
     const body = await res.text();
     // MSG91 answers 200 with a request id, or a JSON/text error.
-    return res.ok && !/error|invalid|fail/i.test(body) ? "sent" : `failed: ${res.status} ${body.slice(0, 200)}`;
+    return res.ok && !/error|invalid|fail/i.test(body) ? "sent" : `failed: ${res.status} ${smsSafeText(body.slice(0, 200), cfg.authKey)}`;
   } catch (e) {
-    return `failed: ${e instanceof Error ? e.message : String(e)}`;
+    // A network error names the whole address, with the auth key, the number and the text (the
+    // login code): this answer is logged and kept by the database's calls (hunt-server).
+    return `failed: ${smsSafeText(e instanceof Error ? e.message : String(e), cfg.authKey)}`;
   }
+};
+
+/** Text safe to log: no address's query (MSG91's key, the number, the message) and never the key itself. */
+export const smsSafeText = (text: string, authKey = ""): string => {
+  let out = text.replace(/(https?:\/\/[^\s?)"']*)\?[^\s)"']*/gi, "$1?(hidden)");
+  if (authKey && authKey.length >= 6) out = out.split(authKey).join("(hidden)");
+  return out;
 };
