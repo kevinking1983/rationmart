@@ -424,6 +424,10 @@ function RefundForm({ data, suggested, settings, admin, onDone }: { data: Ticket
     },
     onSuccess: (r) => {
       setResult(r.status === "paid" ? `Paid ${formatInr(toPaise(amount))} ${PAID_TO[destination]}.` : `Sent for approval: ${rulesText(r.rules)}.`);
+      // hunt-console: the form starts empty again, so a second press never pays (or asks) the same refund twice.
+      setAmount("");
+      setQty(Object.fromEntries(lines.map((i) => [i.id, "0"])));
+      setReference("");
       setNote("");
       setOffPolicy(false);
       onDone();
@@ -433,7 +437,7 @@ function RefundForm({ data, suggested, settings, admin, onDone }: { data: Ticket
 
   return (
     <Card title="Refund">
-      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setError(null); setResult(null); pay.mutate(); }}>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (pay.isPending) return; setError(null); setResult(null); pay.mutate(); }}>
         {pending ? <p className="rounded-btn bg-cream p-2 text-xs text-gold-ink">A refund on this ticket is waiting for approval.</p> : null}
         {lines.length ? (
           <div className="space-y-1 text-sm">
@@ -674,7 +678,7 @@ function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: bo
       if (!admin && !note.trim()) throw new Error("Write what you checked (the admin reads it)");
       return desk.requestMissingItems(data.ticket.id, items, destination, note.trim(), reference.trim());
     },
-    onSuccess: (r) => { setError(null); setNote(""); setDone(r.status === "done" ? `Refunded ${formatInr(value)} and put back in the stock register.` : `Sent to an admin for approval${r.rules?.length ? ` (${r.rules.map((x) => APPROVAL_RULE_LABEL[x] ?? x).join(", ").toLowerCase()})` : ""}.`); onDone(); },
+    onSuccess: (r) => { setError(null); setNote(""); setReference(""); setQty(Object.fromEntries(lines.map((i) => [i.id, ""]))); setDone(r.status === "done" ? `Refunded ${formatInr(value)} and put back in the stock register.` : `Sent to an admin for approval${r.rules?.length ? ` (${r.rules.map((x) => APPROVAL_RULE_LABEL[x] ?? x).join(", ").toLowerCase()})` : ""}.`); onDone(); },
     onError: (e) => { setDone(null); setError(describeDeskError(e)); },
   });
   if (!o || o.status !== "delivered" || !lines.length) return null;
@@ -684,7 +688,7 @@ function MissingItemsCard({ data, admin, onDone }: { data: TicketData; admin: bo
         <p className="text-xs text-muted">Items the customer did not get: they are refunded and go back into the stock register (they never left the store). The order is not changed. Agents settle them alone within the ticket&apos;s refund limit when the ticket has a photo of what arrived; above the limit, without a photo, or for a customer with frequent missing-item claims, an admin approves.</p>
         {pending ? <p className="rounded-btn bg-cream p-2 text-xs text-gold-ink">Missing items on this ticket are waiting for an admin.</p> : null}
         {!pending && !closed ? (
-          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); send.mutate(); }}>
+          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (send.isPending) return; setError(null); send.mutate(); }}>
             <ul className="divide-y divide-line-soft rounded-lg border border-line">
               {lines.map((i) => (
                 <li key={i.id} className="flex items-center gap-2 px-3 py-1.5">

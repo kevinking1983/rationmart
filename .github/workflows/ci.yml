@@ -362,8 +362,8 @@ jobs:
       # hunt-server (0137): the bug hunt's server fixes (stock registers whole past 1,000 lines).
       - name: Server bug hunt (0137 stock registers past 1,000 lines; 0138 support queue server-only, rider alert kinds)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/hunt-server.sql
-      # hunt-console build (0135): the Console bug hunt.
-      - name: Console bug hunt (0135; wallet credit limits read)
+      # hunt-console build (0135, 0136): the Console bug hunt.
+      - name: Console bug hunt (0135 wallet credit limits read; 0136 refund locks)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/hunt-console.sql
       # hunt-rider (0134): the delivery reviewer's test order walks the whole delivery; real orders still need Check items.
       - name: Delivery and packing fixes (0134; the reviewer's test order delivers, real orders keep Check items)
