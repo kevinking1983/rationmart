@@ -1,0 +1,24 @@
+# Screen inventory (28 Nov 2026)
+
+Every control on every Console, shop partner, Console 2 and delivery app screen today, taken from the code. The mockups (Design canvas, rows under the customer screens) are drawn from these lists; the layout build is checked against them so no button disappears.
+
+## Group a
+Group a: 28 screens, 28 boards. Totals 173 buttons, 84 links, 218 inputs, 14 tabs.
+Problems found: All orders (/orders/history) has no menu item (only via board button); "Live board" sends support agents to /orders which they can't open; store staff/support can type addresses of pages then see "Only admins"; language selects/translation box coded but hidden (English only, fine); /x/ page is for Console 2 only; "Bill by total" only in Partner; reasons asked in browser prompt/confirm dialogs (waive dues, record cash, fake location, reject re-trip, cancel, can't find, short pick).
+Questions: 1 split the 33-item first menu group into titled groups (Orders, Stock, Catalogue, Stores and people, Riders)? 2 menu item for All orders; hide Live board for support? 3 browser dialogs -> Console dialogs? 4 agree with layout changes (Order page actions top-right; Photo orders call/bill under photo; Support ticket forms under conversation; Riders table first; At the door dues first; Delivery rules second column)?
+
+## Group b
+Group b: 26 screens, 27 boards. Totals 254 buttons, 26 links, 328 inputs, 34 tabs. All admin-only.
+Problems found: products/review rows (AI-researched) carry no AI badge (company rule); silent failures (no error handler) on rules word Remove, staple Pause/Use/Remove, freshness Set/Remove, Dishes/Festivals switch & Reviewed, Banners Delete; no confirm on Product links Unlink and supplier item Remove; Batches page lists B2B shops unlike registers/checks; crumbs name groups the menu lacks; /products/import only from Products (fine); ConsoleGoods mockup shows a page that doesn't exist (receiving is in Purchase orders > Receive).
+Questions: 1 group the 33-item first menu group under Stock/Products/Catalogue/Marketing? 2 Inventory Prices as its own tab? 3 To review rows marked AI? 4 dishes waiting for review marked AI if AI researched? 5 move "Words, plan and freshness" next to Categories?
+
+## Group c
+Group c: 22 screens, 27 boards (Settings in 6). Totals 161 buttons, 98 links, 230 inputs, 0 tabs.
+Questions: 1 folded menu (only current group listed) OK? 2 lists before forms on Stores and People? 3 AI features: 2 cards in full + list of 24 enough? 4 "All changes to this setting" shown beside "Last changes" without opening?
+Problems found (fix in the later build?): login-codes caption says Blue but bars are green; Settings > Wallet credit by admins fields open empty (saved limits not shown); wallet credit page links to /settings not the card; Company page has no breadcrumb; Stores and People pages don't check admin themselves (menu + DB do); Low-stock levels and Login codes Save always on.
+
+## Group d
+Group d: 46 boards (14 Partner, 17 Owner/Console 2, 15 Rider). Totals 280 buttons, 51 links, 201 inputs, 38 tabs.
+Problems found: Partner dashboard tiles open /partner on the New tab, not the matching tab; /x/books: accountant sees "Mark filed" (check the service refuses it); Books "Mark filed"/"Open again" share one loading state (all rows spin); Simulations earlier table links voided orders ("Order not found"); Rider tabs stats grid 3 columns for 2 stats.
+Questions: owner's menu (82 links) folded like the mockups? browser dialogs -> in-page confirmations? AI price suggestions on Listing for shop owners too? rider "Customer not answering" exists twice with different rules: merge? delivery screen card order (door, payment, assistant) right? Partner Done tab latest 50, no search: enough?
+
