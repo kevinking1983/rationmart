@@ -134,15 +134,27 @@ export const createOpeningSoonApi = (client: Client) => ({
 });
 
 /**
+ * A failure to reach the login service (no internet, a timeout, the service down), not an answer
+ * about the code: the login service's client names it AuthRetryableFetchError (status 0 or a 5xx).
+ */
+export const isLoginNetworkError = (e: unknown): boolean => {
+  if (!e || typeof e !== "object") return false;
+  const { name, status } = e as { name?: unknown; status?: unknown };
+  return name === "AuthRetryableFetchError" || status === 0 || (typeof status === "number" && status >= 500);
+};
+
+/**
  * Logs in with a code: the login service's own (an SMS code or a tester's fixed code) and, when it
  * refuses, a reviewer login (on production only; the reviewer-login function answers a session).
- * Answers the login service's error when neither worked.
+ * Answers the login service's error when neither worked. A network failure is THROWN (never answered
+ * as an error): the screens say "That code did not match" for an answered error and "Check your
+ * internet connection" for a thrown one, so a dropped connection is never shown as a wrong code.
  */
 export const verifyLoginCode = async (client: Client, phone: string, token: string, app: ReviewerApp): Promise<{ error: unknown }> => {
   const first = await client.auth.verifyOtp({ phone, token, type: "sms" });
   if (!first.error) return { error: null };
-  // A network failure is not a wrong code: say so as it is.
-  if ((first.error as { name?: string }).name === "AuthRetryableFetchError") return { error: first.error };
+  // A network failure is not a wrong code: it is thrown, so the screen says to check the internet.
+  if (isLoginNetworkError(first.error)) throw first.error;
   try {
     const { data, error } = await client.functions.invoke<{ access_token?: string; refresh_token?: string }>("reviewer-login", { body: { phone, code: token, app } });
     if (!error && data?.access_token && data.refresh_token) {
