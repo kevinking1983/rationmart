@@ -4,9 +4,8 @@ import { formatInr } from "@ration/shared";
 import { type Href, router } from "expo-router";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { AiChip } from "@/components/assistant/AiResults";
-import { Button, Typography } from "@/components/ui";
-import { colors, fontSize, radius, spacing } from "@/constants/theme";
+import { AiBadge, Button, Typography } from "@/components/ui";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 /** Where a card's link goes in the app. */
 export const routeFor = (to: AssistRoute): Href => {
@@ -58,12 +57,14 @@ interface Props {
  * Accept, can be edited, or rejected; information is just shown.
  */
 export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdit, onAdd, onNotify }: Props) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const text = rtl ? styles.rtl : undefined;
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   return (
     <View style={styles.card} testID="assistant-card">
       <View style={styles.row}>
-        <AiChip />
+        <AiBadge />
         <Typography variant="caption" tone="muted" style={{ flex: 1 }}>AI understood your request. The details below are from RationMart.</Typography>
       </View>
       {card.rows.map((r, i) => (
@@ -86,7 +87,7 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
       ) : null}
 
       {card.kind === "confirm" ? (
-        <View style={{ gap: spacing.sm }}>
+        <View style={{ gap: 8 }}>
           {card.change.type === "cart_quantity" ? (
             <View style={styles.row}>
               <Typography variant="caption" tone="muted">{card.change.name}</Typography>
@@ -97,12 +98,12 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
           ) : null}
           {card.choices.length > 1 ? (
             <View accessibilityRole="radiogroup" accessibilityLabel="Edit: choose another">
-              {card.choices.map((c, i) => {
-                const on = same(c.change, card.change);
+              {card.choices.map((ch, i) => {
+                const on = same(ch.change, card.change);
                 return (
                   <Pressable key={i} onPress={() => onEdit(Intents.chooseIn(card, i))} style={[styles.option, on && styles.optionOn]} accessibilityRole="radio" accessibilityState={{ checked: on }}>
-                    <Ionicons name={on ? "radio-button-on" : "radio-button-off"} size={20} color={colors.primary} />
-                    <Typography variant="caption" style={{ flex: 1 }}>{c.label}</Typography>
+                    <Ionicons name={on ? "radio-button-on" : "radio-button-off"} size={20} color={c.primaryInk} />
+                    <Typography variant="caption" style={{ flex: 1 }}>{ch.label}</Typography>
                   </Pressable>
                 );
               })}
@@ -114,11 +115,11 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
       ) : null}
 
       {card.kind === "ticket" ? (
-        <View style={{ gap: spacing.sm }}>
+        <View style={{ gap: 8 }}>
           <Typography variant="caption" tone="muted">Order {card.draft.order_number}: tick the items this is about, and edit the message if you like.</Typography>
           {card.draft.items.map((i) => (
             <Pressable key={i.order_item_id} onPress={() => onEdit(Intents.editDraft(card, { toggle: i.order_item_id }, lang))} style={styles.option} accessibilityRole="checkbox" accessibilityState={{ checked: i.chosen }}>
-              <Ionicons name={i.chosen ? "checkbox" : "square-outline"} size={20} color={colors.primary} />
+              <Ionicons name={i.chosen ? "checkbox" : "square-outline"} size={20} color={c.primaryInk} />
               <Typography variant="caption" style={{ flex: 1 }}>{i.name} · {i.unit_label} × {i.quantity}</Typography>
             </Pressable>
           ))}
@@ -140,7 +141,7 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
         <View style={styles.row}>
           {card.links.map((l, i) => (
             <Pressable key={i} onPress={() => router.push(routeFor(l.to))} hitSlop={8} accessibilityRole="link" style={{ minHeight: 44, justifyContent: "center" }}>
-              <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>{l.label}</Typography>
+              <Typography variant="label" weight="semibold" tone="primary">{l.label}</Typography>
             </Pressable>
           ))}
         </View>
@@ -149,12 +150,14 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
   );
 }
 
-const styles = StyleSheet.create({
-  card: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" },
-  product: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  option: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.sm, borderRadius: radius.md },
-  optionOn: { backgroundColor: colors.primaryTint },
-  input: { minHeight: 88, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, fontSize: fontSize.md, color: colors.text, textAlignVertical: "top" },
-  rtl: { writingDirection: "rtl", textAlign: "right" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { gap: 8, padding: 14, borderRadius: t.radius.box, backgroundColor: c.card, borderWidth: 1, borderColor: c.line },
+    row: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+    product: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: t.touch, borderBottomWidth: 1, borderBottomColor: c.lineSoft },
+    option: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: t.touch, paddingHorizontal: 8, borderRadius: t.radius.button },
+    optionOn: { backgroundColor: c.mint },
+    input: { minHeight: 88, padding: 10, borderRadius: t.radius.button, borderWidth: 1, borderColor: c.line, fontSize: t.fs(14), color: c.ink, backgroundColor: c.card, textAlignVertical: "top" },
+    rtl: { writingDirection: "rtl", textAlign: "right" },
+  }),
+);

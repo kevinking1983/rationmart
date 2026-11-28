@@ -330,6 +330,9 @@ jobs:
       # m-account build (0126)
       - name: Deleting an account clears the handwritten-list call's words (0126; agreed note, call messages, kept photo orders)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/maccount.sql
+      # m-shop build (0124)
+      - name: Make it into (0124; the recipe book's dishes that use a product, no kitchen basics, open before login)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/m-shop.sql
 
   e2e:
     name: End-to-end on the open-source stack

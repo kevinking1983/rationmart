@@ -220,6 +220,7 @@ export const parseSpoken = (text: string): ParsedItem[] => {
   const parts = text
     .toLowerCase()
     .replace(/\bhey ration\b/g, " ")
+    .replace(/^\s*(?:(?:hey|hi|ok|okay)[\s,]*)?(?:mira|meera|myra)\b/, " ")
     .split(/,|;|\n|\band\b|\baur\b|\bmariyu\b|\binka\b|\bplus\b|\bthen\b/)
     .map((p) => p.trim())
     .filter(Boolean);

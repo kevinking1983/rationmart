@@ -1,46 +1,106 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
-import { AddButton } from "@/components/catalog/AddButton";
-import { NeverReplace } from "@/components/preferences/NeverReplace";
-import { NotifyMe } from "@/components/catalog/NotifyMe";
-import { PhotoCarousel } from "@/components/catalog/PhotoCarousel";
-import { SimilarItems } from "@/components/catalog/SimilarItems";
-import { Stars } from "@/components/catalog/Stars";
-import { ProductDetailsBlock, SizeRows } from "@/components/catalog/Sizes";
 import { hasSizes, productUrl, shareText, storeIdOf, unitPriceText } from "@ration/api";
-import { discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
-import { Button, Screen, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { formatInr } from "@ration/shared";
+
+import { CartBar } from "@/components/cart/CartBar";
+import { NotifyMe } from "@/components/catalog/NotifyMe";
+import { ProductCard, discountPercent, isOutOfStock } from "@/components/catalog/ProductCard";
+import { NeverReplace } from "@/components/preferences/NeverReplace";
+import { AllDetails } from "@/components/product/AllDetails";
+import { discoverApi } from "@/components/product/api";
+import { BrandPromise } from "@/components/product/BrandPromise";
+import { BrandsInShelf } from "@/components/product/BrandsInShelf";
+import { Closing } from "@/components/product/Closing";
+import { Gallery } from "@/components/product/Gallery";
+import { GoesWellWith } from "@/components/product/GoesWellWith";
+import { MakeItInto } from "@/components/product/MakeItInto";
+import { ProductHead } from "@/components/product/ProductHead";
+import { SizeCards } from "@/components/product/SizeCards";
+import { STICKY_ADD_HEIGHT, StickyAdd } from "@/components/product/StickyAdd";
+import { Button, Grid, Screen, Typography } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
+import { useAiFeature } from "@/lib/api/ai";
 import { catalogApi } from "@/lib/api/catalog";
 import { uspApi, useLocalNames } from "@/lib/api/usp";
-import { queryKeys } from "@/lib/query";
-import { useCatalogSource, useLocation } from "@/stores/location";
-import { formatInr } from "@ration/shared";
-import { goBack } from "@/lib/nav";
+import { useCategories } from "@/lib/categories";
 import { env } from "@/lib/env";
+import { goBack } from "@/lib/nav";
+import { queryKeys } from "@/lib/query";
+import { makeStyles, useTheme } from "@/lib/theme";
+import { useAuth } from "@/stores/auth";
+import { useCatalogSource, useLocation } from "@/stores/location";
 
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    notice: { marginTop: 48, paddingHorizontal: 16, gap: 12, alignItems: "center" },
+    bar: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, minHeight: 52 },
+    back: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    price: { paddingHorizontal: 16, gap: 2 },
+    priceRow: { flexDirection: "row", alignItems: "baseline", gap: 8, flexWrap: "wrap" },
+    bigPrice: { fontSize: t.fs(24), fontWeight: "900", color: c.ink },
+    mrp: { fontSize: t.fs(12), color: c.muted },
+    strike: { textDecorationLine: "line-through" },
+    off: { fontSize: t.fs(13), fontWeight: "800", color: c.mintInk },
+    small: { fontSize: t.fs(11), color: c.muted },
+    pad: { paddingHorizontal: 16, gap: 8 },
+    seeAll: { marginHorizontal: 16, marginTop: 14, minHeight: t.touch, borderRadius: t.radius.box, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, alignItems: "center", justifyContent: "center" },
+    seeAllText: { fontSize: t.fs(14), fontWeight: "800", color: c.ink },
+  }),
+);
+
+/**
+ * The product page (mockup screen 4): the photos with the page's buttons over them; at a glance and
+ * All details; the name; sizes as cards; the brand and the fresh promise; Goes well with (bought
+ * together here, Add all); Make it into (dishes that use it); Similar products; People also bought;
+ * Brands on this shelf; the green brand ending; the sticky size, price and Add to cart. Every row
+ * hides when its data is short (the owner's rule: never empty). Opening it counts as a view for
+ * "Recently viewed" (signed in only).
+ */
 export default function ProductScreen() {
+  const s = useStyles();
+  const { colors: c, easyMode } = useTheme();
+  const insets = useSafeAreaInsets();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { width } = useWindowDimensions();
   // The store's product, or before a location is set the default list's (0098); freshness needs a store.
   const source = useCatalogSource() ?? "";
   const storeId = storeIdOf(source) ?? "";
+  const section = useLocation((st) => st.section);
+  const signedIn = useAuth((st) => !!st.session);
+  const voiceOn = useAiFeature("voice_order");
   const product = useQuery({ queryKey: queryKeys.product(`${source}:${slug}`), queryFn: () => catalogApi.product(source, slug), enabled: !!source && !!slug });
   const p = product.data;
-  const bottomSpace = useCartBarSpace();
-  const section = useLocation((s) => s.section);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const size = useMemo(() => (p ? (p.sizes ?? [p]).find((z) => z.id === pickedId) ?? p : null), [p, pickedId]);
   const localName = useLocalNames(p ? [p.id] : [])[p?.id ?? ""];
-  const fresh = useQuery({ queryKey: ["freshness", storeId, p?.id ?? ""], queryFn: () => uspApi.freshness(storeId, p!.id), enabled: !!p && !!storeId, staleTime: 5 * 60_000 });
-  // Views (and whether the item was in stock) go to the demand report.
+  const categories = useCategories();
+  const category = (categories.data ?? []).find((c) => c.id === p?.category_id) ?? null;
+
+  const details = useQuery({ queryKey: ["product-details", source, size?.id ?? ""], queryFn: () => catalogApi.details(source, size!.id), enabled: !!size, staleTime: 10 * 60_000 });
+  const fresh = useQuery({ queryKey: ["freshness", storeId, size?.id ?? ""], queryFn: () => uspApi.freshness(storeId, size!.id), enabled: !!size && !!storeId, staleTime: 5 * 60_000 });
+  const similar = useQuery({ queryKey: ["similar", source, p?.id ?? ""], queryFn: () => catalogApi.similar(source, p!.id), enabled: !!p, staleTime: 5 * 60_000 });
+  // Bought together needs a login and a store (0118); without them the rows simply do not show.
+  const together = useQuery({
+    queryKey: ["people-also-bought", storeId, p?.id ?? ""],
+    queryFn: () => discoverApi.peopleAlsoBought(storeId, p!.id, 12),
+    enabled: !!p && !!storeId && signedIn,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  // Views (and whether the item was in stock) go to the demand report; signed in, also "Recently viewed".
   useEffect(() => {
-    if (p) analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: storeId || null });
+    if (!p) return;
+    analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: storeId || null });
+    if (signedIn) void discoverApi.recordView(p.slug).catch(() => {});
   }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The website's link: it opens this app on phones that have it, the website otherwise.
   const share = () => {
     if (!p) return;
@@ -49,119 +109,126 @@ export default function ProductScreen() {
     void Share.share(url ? { message: `${text}: ${url}`, url, title: p.name } : { message: text, title: p.name }).catch(() => {});
   };
 
-  return (
-    <Screen padded={false} edges={["top"]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => goBack()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={24} color={colors.text} />
-        </Pressable>
-        <View style={styles.actions}>
-          {p ? (
-            <Pressable onPress={share} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Share ${p.name}`}>
-              <Ionicons name="share-social-outline" size={22} color={colors.text} />
-            </Pressable>
-          ) : null}
-          <Pressable onPress={() => router.push("/search")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Search">
-            <Ionicons name="search" size={22} color={colors.text} />
-          </Pressable>
-        </View>
-      </View>
-      {!source ? (
-        <View style={styles.notice}>
-          <Typography tone="muted" center>Set your delivery location to see the price and stock here.</Typography>
-          <Button title="Set delivery location" onPress={() => router.push("/location")} />
-        </View>
-      ) : product.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" />
-      ) : product.isError ? (
-        <View style={styles.notice}>
-          <Typography tone="muted" center>Could not load this product. Check your internet connection.</Typography>
-          <Button title="Try again" onPress={() => void product.refetch()} />
-        </View>
-      ) : !p ? (
-        <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>{storeId ? "This product is not available at your store." : "This product is not available right now."}</Typography>
-      ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace + spacing.lg }} showsVerticalScrollIndicator={false}>
-          <PhotoCarousel images={p.images} name={p.name} size={width - spacing.lg * 2} outOfStock={isOutOfStock(p)} />
-          {p.images[0] && p.image_credit ? <Typography variant="caption" tone="muted" center style={{ paddingHorizontal: spacing.lg, marginTop: spacing.xs }}>{p.image_credit}</Typography> : null}
-          <View style={styles.body}>
-            {p.brand_name ? <Typography variant="label" tone="muted">{p.brand_name}</Typography> : null}
-            <Typography variant="title">{p.name}</Typography>
-            {localName ? <Typography variant="heading" style={{ color: colors.primary }}>{localName}</Typography> : null}
-            <Typography tone="muted">{p.unit_label}</Typography>
-            <Stars product={p} size="label" />
-            <View style={styles.priceRow}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <View style={styles.price}>
-                  <Typography variant="title">{formatInr(p.price)}</Typography>
-                </View>
-                {discountPercent(p) > 0 ? <Typography variant="label" weight="bold" tone="success">{discountPercent(p)}% OFF</Typography> : null}
-                {/* What the law asks for on the page (0109): MRP inclusive of all taxes, and the unit sale price. */}
-                <Typography variant="caption" tone="muted">MRP <Typography variant="caption" tone="muted" style={discountPercent(p) > 0 ? styles.mrp : undefined}>{formatInr(p.mrp)}</Typography> (inclusive of all taxes)</Typography>
-                {unitPriceText(p.price, p.unit_label) ? <Typography variant="caption" tone="muted">{unitPriceText(p.price, p.unit_label)}</Typography> : null}
-              </View>
-              {hasSizes(p) ? null : <AddButton product={p} />}
-            </View>
-            {hasSizes(p) ? (
-              <View style={styles.section} accessibilityLabel="Sizes">
-                <Typography variant="heading">Choose a size</Typography>
-                <SizeRows product={p} />
-              </View>
-            ) : null}
-            {p.orderable === false ? <Typography variant="caption" tone="muted">We are getting this ready for delivery. It will be available to order soon.</Typography> : null}
-            {isOutOfStock(p) ? <Typography variant="label" tone="danger">Out of stock at this store right now.</Typography> : null}
-            {isOutOfStock(p) ? <NotifyMe storeId={storeId} productId={p.id} /> : null}
-            {fresh.data ? (
-              <View style={styles.fresh} accessibilityRole="text">
-                <Ionicons name="leaf-outline" size={20} color={colors.success} />
-                <Typography variant="caption" style={{ flex: 1 }}>
-                  <Typography variant="caption" weight="bold" tone="success">Freshness promise: </Typography>
-                  at least {fresh.data.days} day{fresh.data.days === 1 ? "" : "s"} before its expiry date when it reaches you
-                  {fresh.data.fresh_until ? `, today best before ${new Date(fresh.data.fresh_until).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} or later` : ""}.
-                  If not, get help on the order for a full refund.
-                </Typography>
-              </View>
-            ) : null}
-            {section !== "b2b" ? <NeverReplace productId={p.id} /> : null}
-            {p.is_veg !== null ? (
-              <View style={styles.row}>
-                <View style={[styles.vegMark, { borderColor: p.is_veg ? colors.success : colors.danger }]}>
-                  <View style={[styles.vegDot, { backgroundColor: p.is_veg ? colors.success : colors.danger }]} />
-                </View>
-                <Typography variant="label" tone="muted">{p.is_veg ? "Vegetarian" : "Non-vegetarian"}</Typography>
-              </View>
-            ) : null}
-            <ProductDetailsBlock storeId={source} productId={p.id} />
-            {p.description ? (
-              <View style={styles.section}>
-                <Typography variant="heading">About this product</Typography>
-                <Typography tone="muted">{p.description}</Typography>
-              </View>
-            ) : null}
-            <SimilarItems storeId={source} productId={p.id} />
-            <View style={styles.section}>
-              <Typography variant="heading">Why RationMart</Typography>
-              <Typography tone="muted">Fresh stock from your nearest store, delivered in minutes. Easy returns on damaged or incorrect items.</Typography>
-            </View>
+  const plainBar = (
+    <View style={s.bar}>
+      <Pressable onPress={() => goBack()} hitSlop={8} style={s.back} accessibilityRole="button" accessibilityLabel="Back">
+        <Ionicons name="arrow-back" size={24} color={c.ink} />
+      </Pressable>
+    </View>
+  );
+  if (!source || product.isLoading || product.isError || !p || !size) {
+    return (
+      <Screen padded={false} edges={["top"]}>
+        {plainBar}
+        {!source ? (
+          <View style={s.notice}>
+            <Typography tone="muted" center>Set your delivery location to see the price and stock here.</Typography>
+            <Button title="Set delivery location" onPress={() => router.push("/location")} />
           </View>
-        </ScrollView>
-      )}
-      <CartBar />
+        ) : product.isLoading ? (
+          <ActivityIndicator color={c.primaryInk} style={{ marginTop: 48 }} accessibilityLabel="Loading" />
+        ) : product.isError ? (
+          <View style={s.notice}>
+            <Typography tone="muted" center>Could not load this product. Check your internet connection.</Typography>
+            <Button title="Try again" onPress={() => void product.refetch()} />
+          </View>
+        ) : (
+          <View style={s.notice}>
+            <Typography tone="muted" center>{storeId ? "This product is not available at your store." : "This product is not available right now."}</Typography>
+            <Button title="Search for something like it" variant="secondary" onPress={() => router.replace("/search")} />
+          </View>
+        )}
+      </Screen>
+    );
+  }
+
+  const off = discountPercent(size);
+  const out = isOutOfStock(size);
+  const partners = together.data ?? [];
+  // Goes well with takes the first two partners in stock; People also bought shows the rest.
+  const inStockPartners = partners.filter((x) => x.orderable !== false && x.available > 0);
+  const goesWith = inStockPartners.length >= 2 ? inStockPartners.slice(0, 2) : [];
+  const alsoBought = partners.filter((x) => !goesWith.some((g) => g.id === x.id));
+  const per = unitPriceText(size.price, size.unit_label);
+  const food = p.is_veg != null;
+
+  return (
+    <Screen padded={false} edges={[]}>
+      <ScrollView contentContainerStyle={{ paddingBottom: STICKY_ADD_HEIGHT + insets.bottom + 72 }} showsVerticalScrollIndicator={false}>
+        <Gallery
+          images={p.images}
+          name={p.name}
+          outOfStock={out}
+          isVeg={p.is_veg}
+          tag={off >= 5 && !hasSizes(p) ? { label: `${off}% OFF`, tone: "primary" } : null}
+          actions={[
+            { icon: "chevron-down", label: "Back", onPress: () => goBack(), left: true },
+            { icon: "search", label: "Search", onPress: () => router.push("/search") },
+            { icon: "share-outline", label: `Share ${p.name}`, onPress: share },
+          ]}
+        />
+        {p.images[0] && p.image_credit ? <Typography variant="micro" tone="muted" center style={{ marginTop: 4, paddingHorizontal: 16 }}>{p.image_credit}</Typography> : null}
+        <View style={{ gap: 16, marginTop: 12 }}>
+          <ProductHead product={p} size={size} details={details.data} category={category?.name ?? null} onAllDetails={() => setDetailsOpen(true)} />
+          {localName ? <Typography variant="label" tone="primary" style={{ paddingHorizontal: 16, marginTop: -8 }}>{localName}</Typography> : null}
+
+          {hasSizes(p) ? (
+            <SizeCards product={p} selected={size.id} onSelect={(z) => setPickedId(z.id)} />
+          ) : (
+            <View style={s.price} accessible accessibilityLabel={`${formatInr(size.price)}, MRP ${formatInr(size.mrp)} inclusive of all taxes${off ? `, ${off}% off` : ""}`}>
+              <View style={s.priceRow}>
+                <Text style={s.bigPrice}>{formatInr(size.price)}</Text>
+                <Text style={s.mrp}>MRP <Text style={off ? s.strike : undefined}>{formatInr(size.mrp)}</Text></Text>
+                {off ? <Text style={s.off}>{off}% OFF</Text> : null}
+              </View>
+              <Text style={s.small}>Inclusive of all taxes{per ? ` · ${per}` : ""}</Text>
+            </View>
+          )}
+
+          {size.orderable === false ? <Typography variant="caption" tone="muted" style={{ paddingHorizontal: 16 }}>We are getting this ready for delivery. It will be available to order soon.</Typography> : null}
+          {out ? (
+            <View style={s.pad}>
+              <Typography variant="label" tone="danger">Out of stock at this store right now.</Typography>
+              <NotifyMe storeId={storeId} productId={size.id} />
+            </View>
+          ) : null}
+
+          <BrandPromise brand={p.brand_name} fresh={fresh.data} onBrand={() => router.push({ pathname: "/search", params: { q: p.brand_name ?? "" } })} />
+          {section !== "b2b" ? <View style={{ paddingHorizontal: 16 }}><NeverReplace productId={size.id} /></View> : null}
+
+          <GoesWellWith size={size} partners={goesWith} storeId={source} />
+        </View>
+
+        {/* Easy mode keeps what the customer came for: the discovery rows go. */}
+        {easyMode ? null : <MakeItInto productId={p.id} storeId={storeId || null} />}
+        <Grid
+          items={similar.data}
+          max={6}
+          head={{ title: "Similar products", subtitle: "The same shelf and size, here" }}
+          keyOf={(x) => x.id}
+          renderItem={(x) => <ProductCard product={x} fill />}
+        />
+        {easyMode ? null : (
+          <Grid
+            items={alsoBought}
+            max={6}
+            head={{ title: "People also bought", subtitle: "With this, at your store" }}
+            keyOf={(x) => x.id}
+            renderItem={(x) => <ProductCard product={x} fill />}
+          />
+        )}
+        {category ? (
+          <Pressable onPress={() => router.push({ pathname: "/category/[slug]", params: { slug: category.slug } })} style={({ pressed }) => [s.seeAll, pressed && { opacity: 0.85 }]}
+            accessibilityRole="button" accessibilityLabel={`See all ${category.name}`}>
+            <Text style={s.seeAllText}>See all {category.name} ›</Text>
+          </Pressable>
+        ) : null}
+        {!easyMode && storeId && category ? <BrandsInShelf storeId={storeId} categoryId={category.id} categoryName={category.name} current={p.brand_name} /> : null}
+        <Closing title={food ? "Good food starts with good staples." : "Good things for your home, from your store nearby."} />
+      </ScrollView>
+      <StickyAdd size={size} />
+      <CartBar bottom={STICKY_ADD_HEIGHT} />
+      <AllDetails visible={detailsOpen} onClose={() => setDetailsOpen(false)} product={p} size={size} details={details.data} fresh={fresh.data} voiceOn={voiceOn} />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  fresh: { flexDirection: "row", gap: spacing.sm, alignItems: "flex-start", padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.success, backgroundColor: colors.successTint },
-  notice: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md, alignItems: "center" },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  actions: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
-  body: { padding: spacing.lg, gap: spacing.xs },
-  priceRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.md },
-  price: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
-  mrp: { textDecorationLine: "line-through" },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
-  vegMark: { width: 16, height: 16, borderWidth: 1.5, borderRadius: 2, alignItems: "center", justifyContent: "center" },
-  vegDot: { width: 8, height: 8, borderRadius: 4 },
-  section: { marginTop: spacing.xl, gap: spacing.sm },
-});

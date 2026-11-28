@@ -33,7 +33,7 @@ export default function AssistantSettingsScreen() {
     const mic = await askMicrophone(MIC_NOTICE);
     if (mic !== "granted") {
       // "Not now" asks nothing; blocked already offered "Open settings" on the permission screen.
-      if (mic === "denied") Alert.alert("Microphone not allowed", "“Mira” needs the microphone. Switch it on again to allow it.");
+      if (mic === "denied") Alert.alert("Microphone not allowed", "Listening for “Mira” needs the microphone. Switch it on again to allow it.");
       return;
     }
     // The text below says how speech becomes text; switching on counts as seeing the first-use note.
@@ -62,11 +62,11 @@ export default function AssistantSettingsScreen() {
 
       <View style={styles.card}>
         <View style={styles.row}>
-          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Say “Mira”</Typography>
-          <Switch value={wake} onValueChange={(v) => void switchWake(v)} accessibilityLabel="Say Mira" accessibilityHint="Listen for Mira while the app is open" />
+          <Typography variant="label" weight="semibold" style={{ flex: 1 }}>Listen for “Mira”</Typography>
+          <Switch value={wake} onValueChange={(v) => void switchWake(v)} accessibilityLabel="Listen for Mira" accessibilityHint="Listen for the word Mira while the app is open" />
         </View>
         <Typography variant="caption" tone="muted">
-          Off unless you switch it on. When on, RationMart listens for “Mira” only while the app is open on your screen, and stops as soon as you leave the app or lock the phone. It uses the microphone and more battery while it waits. Nothing you say is sent to RationMart until you say “Mira”.
+          Off unless you switch it on. When on, our assistant Mira listens for its name only while the app is open on your screen (a “Listening” sign shows), and stops as soon as you leave the app or lock the phone. Say “Mira, add 2 kg onions”. It uses the microphone and more battery while it waits. Nothing you say is sent to RationMart until you say “Mira”.
         </Typography>
         <Typography variant="caption" tone="muted">On some phones you may hear a short sound each time listening restarts.</Typography>
       </View>

@@ -120,7 +120,7 @@ export default function RootLayout() {
           <OfflineBanner />
           {/* "An update is ready" (restart now), "A new version is available" (the download page) and Console's notice; never in checkout. */}
           <UpdateBanners status={update.status} consoleNotice={update.need === "available"} />
-          {/* "Hey RATION": only when the customer switched it on, and only while the app is on screen. */}
+          {/* The wake phrase "Mira": only when the customer switched it on, and only while the app is on screen. */}
           {status === "signed_in" ? <WakeListener /> : null}
           {/* Why RATION asks for a permission, before Android's popup (lib/permissions.ts). */}
           <PermissionPrompt />

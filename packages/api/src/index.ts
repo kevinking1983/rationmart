@@ -88,3 +88,5 @@ export * from "./photoCall";
 export * from "./dishes";
 // m-account build (wave 2): the words on the customer's Account screen, its settings and addresses by kind.
 export * from "./accountScreen";
+// m-shop build (wave 2): the search filter sheet's groups, counts, chips and sort (the app; the website can share them).
+export * from "./searchFilters";

@@ -15,8 +15,13 @@ const deviceLocale = (): string => {
 interface VoiceSettings {
   /** The assistant's language; null: the phone's language when the assistant has it, else English. */
   lang: AssistantLang | null;
-  /** "Hey RATION" while the app is open on screen. Off until the customer switches it on. */
+  /** Listen for "Mira" while the app is open on screen. Off until the customer switches it on. */
   wake: boolean;
+  /**
+   * After an answer, listen again for the next item (hands free; the assistant's "keep listening for my
+   * next item"). Off until the customer ticks it; tapping stop or leaving the screen ends it.
+   */
+  keepListening: boolean;
   /** Speak answers aloud (they are always shown on screen too). */
   speak: boolean;
   /** The one-line note on first use of the microphone was shown and accepted (DPDP: how speech becomes text). */
@@ -26,6 +31,7 @@ interface VoiceSettings {
   setLang: (lang: AssistantLang | null) => void;
   setWake: (on: boolean) => void;
   setSpeak: (on: boolean) => void;
+  setKeepListening: (on: boolean) => void;
   markToldNoVoice: (lang: AssistantLang) => void;
   setMicNoticeSeen: () => void;
 }
@@ -37,12 +43,14 @@ export const useVoice = create<VoiceSettings>()(
       lang: null,
       wake: false,
       speak: true,
+      keepListening: false,
       toldNoVoice: [],
       micNoticeSeen: false,
       setMicNoticeSeen: () => set({ micNoticeSeen: true }),
       setLang: (lang) => set({ lang }),
       setWake: (wake) => set({ wake }),
       setSpeak: (speak) => set({ speak }),
+      setKeepListening: (keepListening) => set({ keepListening }),
       markToldNoVoice: (lang) => set({ toldNoVoice: [...new Set([...get().toldNoVoice, lang])] }),
     }),
     { name: "ration.voice", storage: createJSONStorage(() => AsyncStorage) },
@@ -56,7 +64,7 @@ export const useAssistantLang = (): AssistantLang => {
   return lang ? offeredLang(lang) : assistantLangFrom(deviceLocale());
 };
 
-/** The microphone is in use by a screen (the assistant, voice search): "Hey RATION" waits. */
+/** The microphone is in use by a screen (the assistant, voice search): listening for "Mira" waits. */
 export const useMicBusy = create<{ busy: number; take: () => () => void }>()((set, get) => ({
   busy: 0,
   take: () => {
