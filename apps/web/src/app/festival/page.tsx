@@ -62,7 +62,7 @@ function Festival({ storeId }: { storeId: string }) {
             const on = x.festival_id === id;
             return (
               <button key={x.festival_id} type="button" role="radio" aria-checked={on} onClick={() => router.replace(`/festival?f=${x.festival_id}`, { scroll: false })}
-                className={`min-h-9 shrink-0 cursor-pointer rounded-full border px-3.5 text-label font-bold ${on ? "border-primary bg-primary text-on-primary" : "border-line bg-card hover:bg-sunken"}`}>
+                className={`min-h-9 shrink-0 cursor-pointer rounded-full border px-3.5 text-label font-bold ${on ? "border-transparent bg-primary text-on-primary" : "border-line bg-card hover:bg-sunken"}`}>
                 {x.name} · {day(x.day)}
               </button>
             );

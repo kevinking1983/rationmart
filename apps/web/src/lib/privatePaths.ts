@@ -20,4 +20,6 @@ export const PRIVATE_PATHS = [
   // forothers build (0120): shared orders and location requests are private links.
   "/track",
   "/where",
+  // w-shop build: the customer's own picks.
+  "/for-you",
 ];

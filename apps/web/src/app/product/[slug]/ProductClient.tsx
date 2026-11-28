@@ -12,7 +12,7 @@ import { NotifyMe } from "@/components/catalog/NotifyMe";
 import { Stars } from "@/components/catalog/Stars";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { BackToTop, RequestIt } from "@/components/home/ending";
-import { Eyebrow, Thumb, TileButton } from "@/components/home/parts";
+import { Eyebrow, Thumb, TileButton, wholeRows } from "@/components/home/parts";
 import { AllDetails, glanceOf } from "@/components/product/AllDetails";
 import { Gallery } from "@/components/product/Gallery";
 import { NeverReplace } from "@/components/preferences/SubstitutionChoice";
@@ -295,7 +295,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
       )} />
       <Rail items={similarItems} min={2} itemClass="w-36 sm:w-40" head={{ title: "Similar products" }} keyOf={(x) => x.id}
         render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
-      <Grid items={alsoItems} max={6} head={{ title: "People also bought" }} keyOf={(x) => x.id} render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
+      <Grid items={wholeRows(alsoItems)} head={{ title: "People also bought" }} keyOf={(x) => x.id} render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
       {shelf && shelfHref ? (
         <Link href={shelfHref} className="mt-2.5 flex h-11 items-center justify-center rounded-card border border-line bg-card text-label font-bold hover:bg-sunken">See all {shelf.name.toLowerCase()} ›</Link>
       ) : null}

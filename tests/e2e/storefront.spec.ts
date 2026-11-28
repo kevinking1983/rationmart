@@ -126,13 +126,17 @@ test("customer sends a photo of a handwritten list", async ({ page }) => {
   await mockGeocoders(page);
   await login(page);
   await useSavedAddress(page);
-  await page.getByRole("link", { name: /Order with a photo/ }).click();
-  await expect(page.getByRole("heading", { name: "Order with a photo of your list" })).toBeVisible();
+  // The home's Order your way: the handwritten list is the featured tile.
+  await page.getByRole("link", { name: "Snap your list" }).click();
+  await expect(page.getByRole("heading", { name: "Snap your list" })).toBeVisible();
   // A 1x1 PNG stands in for the photo; it goes to the private order-photos bucket.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
   await page.setInputFiles("#photos", { name: "list.png", mimeType: "image/png", buffer: png });
-  await page.getByRole("button", { name: "Send my list" }).click();
-  await page.waitForURL(/\/account\/orders/, { timeout: 60_000 });
+  // Reading list photos is off here, so the list goes straight to the store (it always calls first).
+  await page.getByRole("button", { name: "Send to my store" }).click();
+  await expect(page.getByRole("heading", { name: "Your list is with the store" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Store is reading it")).toBeVisible();
+  await page.getByRole("link", { name: "Your orders and lists" }).click();
   await expect(page.getByText(/we are building your bill/)).toBeVisible();
 });
 

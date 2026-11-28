@@ -66,3 +66,9 @@ export function Thumb({ src, alt = "", className = "", tone = "mint" }: { src?: 
 export function MoreCount({ n, className = "" }: { n: number; className?: string }) {
   return <span className={`grid shrink-0 place-items-center rounded-card bg-card text-label font-extrabold text-ink ${className}`}>+{n}</span>;
 }
+
+/** Whole rows of three (the phone's grid), so a grid never ends with a gap: 4 items show 3, 7 show 6. */
+export const wholeRows = <T,>(items: readonly T[] | null | undefined, max = 6): T[] => {
+  const list = (items ?? []).slice(0, max);
+  return list.slice(0, Math.floor(list.length / 3) * 3);
+};

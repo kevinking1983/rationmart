@@ -11,7 +11,7 @@ import { EmptyHidden, Grid, Rail, SectionHead } from "@/components/ui";
 import { addLines, buyAgainApi, discoverApi, dishesApi, rupees, useUserId } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
 
-import { RowSkeleton, Thumb, TileButton } from "./parts";
+import { RowSkeleton, Thumb, TileButton, wholeRows } from "./parts";
 
 /**
  * The home's rows (0118 discover, 0119 dishes): each reads one prepared answer, fixed rules over real
@@ -49,7 +49,7 @@ export function BuyAgainRow({ storeId }: { storeId: string }) {
   const names = useLocalNames(items.map((p) => p.id));
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Grid items={items} max={6} head={{ title: "Buy again", subtitle: "Your regulars, one tap away", href: "/account/buy-again" }}
+    <Grid items={wholeRows(items)} head={{ title: "Buy again", subtitle: "Your regulars, one tap away", href: "/account/buy-again" }}
       keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} tag={{ label: "Your regular", tone: "mint" }} />} />
   );
 }
@@ -116,7 +116,7 @@ export function BecauseRow({ storeId }: { storeId: string }) {
   if (row.loading) return <RowSkeleton tall />;
   if (!row.data) return null;
   return (
-    <Grid items={items} max={6} head={{ title: `Because you bought ${row.data.product.name}`, subtitle: "Others who buy it also pick these" }}
+    <Grid items={wholeRows(items)} head={{ title: `Because you bought ${row.data.product.name}`, subtitle: "Others who buy it also pick these" }}
       keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} />} />
   );
 }
@@ -128,7 +128,7 @@ export function DealsRow({ storeId }: { storeId: string }) {
   const names = useLocalNames(items.map((p) => p.id));
   if (row.loading) return <RowSkeleton tall />;
   return (
-    <Grid items={items} max={6} head={{ title: "Deals today", subtitle: "Real MRP discounts, today only where marked" }}
+    <Grid items={wholeRows(items)} head={{ title: "Deals today", subtitle: "Real MRP discounts, today only where marked" }}
       keyOf={(p) => p.id} render={(p: DealItem) => (
         <ProductCard product={p} localName={names[p.id]}
           tag={p.lowest_in_30_days ? { label: "Lowest in 30 days", tone: "gold" } : { label: `${p.off_pct}% OFF`, tone: "primary" }} />
@@ -192,7 +192,7 @@ export function BrandsRow({ storeId }: { storeId: string }) {
   const row = useRow("brands", storeId, () => discoverApi.brands(storeId));
   if (row.loading) return <RowSkeleton />;
   return (
-    <Grid items={row.data} max={6} head={{ title: "Brands you buy" }} keyOf={(b) => b.id} render={(b) => (
+    <Grid items={wholeRows(row.data)} head={{ title: "Brands you buy" }} keyOf={(b) => b.id} render={(b) => (
       <Link href={`/search?q=${encodeURIComponent(b.name)}`} className="flex h-full flex-col items-center gap-1.5 rounded-card border border-line bg-card p-2.5 text-center hover:bg-sunken">
         {b.logo_url ? <Thumb src={b.logo_url} alt="" className="h-10 w-10 rounded-full" /> : (
           <span className="grid h-10 w-10 place-items-center rounded-full bg-mint text-caption font-extrabold text-primary-ink" aria-hidden>{b.name.slice(0, 2).toUpperCase()}</span>

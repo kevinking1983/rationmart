@@ -89,7 +89,7 @@ function Cook({ storeId }: { storeId: string }) {
                 const on = d.dish_id === dish?.dish_id;
                 return (
                   <button key={d.dish_id} type="button" role="radio" aria-checked={on} onClick={() => pick(d.dish_id)}
-                    className={`min-h-9 cursor-pointer rounded-full border px-3.5 text-label font-bold ${on ? "border-primary bg-primary text-on-primary" : "border-line bg-card text-ink hover:bg-sunken"}`}>
+                    className={`min-h-9 cursor-pointer rounded-full border px-3.5 text-label font-bold ${on ? "border-transparent bg-primary text-on-primary" : "border-line bg-card text-ink hover:bg-sunken"}`}>
                     {d.name}
                   </button>
                 );

@@ -27,14 +27,16 @@ import { AiLabel } from "@/components/ai";
 import { AiResults, MicNotice, readPhoto } from "@/components/ai/AiResults";
 import { AssistantCard } from "@/components/ai/AssistantCard";
 import { ReportAi } from "@/components/ai/ReportAi";
-import { Button, Card } from "@/components/ui";
+import { AiBadge, Button, Card } from "@/components/ui";
 import { addressesApi, aiApi, catalogApi, couponsApi, ordersApi, preferencesApi, profileApi, queryKeys, supportApi, uspApi } from "@/lib/api";
 import { canListen, hasVoiceFor, listen, speak, stopSpeaking } from "@/lib/speech";
 import { walletApi } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
 import { MAX_PER_LINE, selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
+import { switchWakeOn, useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
+
+import { WAKE_WORD } from "./wake";
 
 const ASKING_STAGES = new Set(["asking", "confirming", "offering", "pairing", "card"]);
 
@@ -45,7 +47,7 @@ export function AssistantLanguageSelect({ id = "assistant-lang" }: { id?: string
   const setLang = useVoice((s) => s.setLang);
   return (
     <select id={id} aria-label="Assistant language" value={chosen ?? ""} onChange={(e) => setLang((e.target.value || null) as AssistantLang | null)}
-      className="h-9 rounded-lg border border-primary bg-surface px-2 text-sm font-semibold text-primary">
+      className="h-9 rounded-lg border border-primary-ink bg-card px-2 text-sm font-semibold text-primary-ink">
       <option value="">Same as my browser ({assistantLanguage(lang).native})</option>
       {OFFERED_LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native} · {l.name}</option>)}
     </select>
@@ -72,6 +74,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
   const toldNoVoice = useVoice((s) => s.toldNoVoice);
   const markToldNoVoice = useVoice((s) => s.markToldNoVoice);
   const takeMic = useMicBusy((s) => s.take);
+  const wakeOn = useVoice((s) => s.wake);
 
   const [conv, setConv] = useState<Conversation>(() => Assistant.startConversation(lang));
   const convRef = useRef(conv);
@@ -172,7 +175,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     const t = setTimeout(() => setMic(canListen()), 0);
     return () => clearTimeout(t);
   }, []);
-  // The microphone is this page's while it is open ("Hey RATION" waits).
+  // The microphone is this page's while it is open (listening for "Mira" waits).
   useEffect(() => takeMic(), [takeMic]);
   // Hidden tab: stop listening and speaking at once.
   useEffect(() => {
@@ -257,7 +260,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     const said = [extraSaid, step.say].filter(Boolean).join(" ");
     if (said) {
       await sayAloud(said);
-      if (handsFree.current && ASKING_STAGES.has(step.conv.stage) && step.action.kind === "none" && document.visibilityState === "visible") startListening();
+      if (speakOn && handsFree.current && ASKING_STAGES.has(step.conv.stage) && step.action.kind === "none" && document.visibilityState === "visible") startListening();
     }
     const action = step.action;
     switch (action.kind) {
@@ -440,7 +443,7 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     }
   }
 
-  // Opened by "Hey RATION" (with what was said after it), or to listen straight away.
+  // Opened by "Mira" (with what was said after it), or to listen straight away.
   const started = useRef(false);
   useEffect(() => {
     if (started.current || !voiceOn) return;
@@ -481,10 +484,30 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
   }
 
   return (
-    <div className="max-w-2xl space-y-4 py-6">
+    <div className="mx-auto max-w-2xl space-y-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Shopping assistant</h1>
+        <h1 className="flex items-center gap-2 text-display font-black">Talk to us <AiBadge /></h1>
         {LANGUAGE_CHOICE_SHOWN ? <AssistantLanguageSelect /> : null}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-box bg-sunken p-3">
+          <p className="text-body font-extrabold">Tap and talk</p>
+          <p className="text-small text-muted">{mic ? "Tap the mic to start, tap again to stop." : "This browser cannot listen; type below instead (Chrome and Edge can)."}</p>
+        </div>
+        <div className="rounded-box bg-mint p-3">
+          <p className="text-body font-extrabold">Just say it</p>
+          <p className="text-small text-muted">Say “{WAKE_WORD}” while RationMart is open.</p>
+          {mic ? (
+            <label className="mt-1.5 flex cursor-pointer items-center gap-2 text-small font-bold text-primary-ink">
+              <input type="checkbox" className="h-4 w-4 accent-[var(--primary)]" checked={wakeOn} onChange={(e) => void (async () => {
+                if (!e.target.checked) return useVoice.getState().setWake(false);
+                const problem = await switchWakeOn(canListen());
+                if (problem) setError(problem);
+              })()} />
+              {wakeOn ? "On: it listens while this page is open" : "Switch it on"}
+            </label>
+          ) : null}
+        </div>
       </div>
       <AiLabel>
         AI understands what you say{section === "b2b" && store ? ` and finds it at ${store.name}` : " and finds it at your store"}. Prices, stock, orders and amounts come from RationMart. Nothing changes (cart, order, help request, settings) until you say yes or press Accept.
@@ -512,8 +535,8 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
           const at = conv.turns.length - shownTurns.length + i;
           const latest = at === conv.turns.length - 1 || conv.turns.slice(at + 1).every((x) => x.from === "customer");
           return (
-            <div key={at} className={`max-w-[92%] rounded-2xl px-3 py-2 ${t.from === "customer" ? "ml-auto bg-primary-tint" : "border border-border bg-surface"}`}>
-              <p className="text-xs text-muted">{t.from === "customer" ? "You" : "RationMart"}</p>
+            <div key={at} className={`max-w-[88%] rounded-box px-3 py-2 ${t.from === "customer" ? "ml-auto bg-primary text-on-primary" : "border border-line bg-card"}`}>
+              <p className={`text-small ${t.from === "customer" ? "text-on-primary-muted" : "text-muted"}`}>{t.from === "customer" ? "You" : "RationMart"}</p>
               <p dir={dir} lang={lang} aria-live={t.from === "ration" ? "polite" : undefined}>{t.text}</p>
               {t.from === "ration" ? (
                 <ReportAi className="mt-1" feature="voice_order" answer={t.text} asked={Assistant.askedBefore(conv, at)}
@@ -524,18 +547,18 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
         })}
       </section>
       {thinking ? <p className="text-sm text-muted" role="status">Finding your items…</p> : null}
-      {notice ? <p className="text-sm text-gold-text" role="status">{notice}</p> : null}
+      {notice ? <p className="text-sm text-gold-ink" role="status">{notice}</p> : null}
       {error ? (
         <div className="space-y-1">
-          <p className="text-sm text-danger" role="alert">{error}</p>
-          {failedText ? <a className="text-sm text-primary underline" href={`/search?q=${encodeURIComponent(failedText)}`}>Search for “{failedText.slice(0, 40)}”</a> : null}
+          <p className="text-sm text-danger-ink" role="alert">{error}</p>
+          {failedText ? <a className="text-sm text-primary-ink underline" href={`/search?q=${encodeURIComponent(failedText)}`}>Search for “{failedText.slice(0, 40)}”</a> : null}
         </div>
       ) : null}
 
       {showLines ? (
         <Card className="space-y-3">
           <h2 className="font-semibold">What I understood</h2>
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-line-soft">
             {drafts.map((d, i) => {
               if (d.line.status === "missing") return null;
               const chosen = d.line.candidates.find((c) => c.product_id === d.choice);
@@ -543,19 +566,19 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
               return (
                 <li key={i} className={`space-y-2 py-3 ${d.skipped ? "opacity-50" : ""}`}>
                   <p className="flex items-center gap-2 text-sm">
-                    {d.line.ai ? <span className="rounded bg-accent px-1 text-[10px] font-bold text-ink">AI</span> : null}
+                    {d.line.ai ? <AiBadge /> : null}
                     <span className="flex-1 text-muted">“{d.line.as_said}”</span>
-                    {!d.skipped ? <button type="button" className="text-sm font-semibold text-primary" onClick={() => setEditing(open ? null : i)} aria-label={`Edit ${d.line.as_said}`}>{open ? "Done" : "Edit"}</button> : null}
+                    {!d.skipped ? <button type="button" className="text-sm font-semibold text-primary-ink" onClick={() => setEditing(open ? null : i)} aria-label={`Edit ${d.line.as_said}`}>{open ? "Done" : "Edit"}</button> : null}
                   </p>
                   {d.skipped ? (
-                    <p className="text-sm">Left out. <button type="button" className="text-primary underline" onClick={() => tap(i, d.line.candidates.find((c) => c.available)?.product_id ?? null)}>Put back</button></p>
+                    <p className="text-sm">Left out. <button type="button" className="text-primary-ink underline" onClick={() => tap(i, d.line.candidates.find((c) => c.available)?.product_id ?? null)}>Put back</button></p>
                   ) : chosen && !open ? (
                     <p className="font-semibold">{d.packs} × {Assistant.productLabel(chosen)} · {chosen.unit} · {formatInr(chosen.price * d.packs)}{d.line.why === "usual" ? <span className="text-sm font-normal text-muted"> (your usual)</span> : null}</p>
                   ) : (
                     <fieldset className="space-y-1">
                       <legend className="sr-only">Which item for {d.line.as_said}</legend>
                       {d.line.candidates.map((c, k) => (
-                        <label key={c.product_id} className={`flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm ${d.choice === c.product_id ? "bg-primary-tint" : ""} ${c.available ? "" : "opacity-60"}`}>
+                        <label key={c.product_id} className={`flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm ${d.choice === c.product_id ? "bg-mint" : ""} ${c.available ? "" : "opacity-60"}`}>
                           <input type="radio" name={`line-${i}`} disabled={!c.available} checked={d.choice === c.product_id} onChange={() => tap(i, c.product_id)} />
                           <span className="flex-1">{k + 1}. {Assistant.productLabel(c)} <span className="text-muted">· {c.unit}{c.usual ? " · your usual" : ""}</span></span>
                           <span className="font-semibold">{c.available ? formatInr(c.price) : "Out of stock"}</span>
@@ -640,26 +663,29 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
 
       <Card className="sticky bottom-4 space-y-3">
         {micNotice ? <MicNotice onOk={() => { useVoice.getState().setMicNoticeSeen(); setMicNotice(false); startListening(); }} onCancel={() => setMicNotice(false)} /> : null}
-        {listening || heardText ? <p className="rounded-lg bg-surface-muted p-2 text-lg" aria-live="polite" dir={dir} lang={lang}>{heardText || "Listening…"}</p> : null}
-        <div className="flex items-center gap-3">
-          {mic ? (
-            <button
-              type="button"
-              onClick={() => (listening ? stopListening() : startListening())}
-              className={`grid h-20 w-20 shrink-0 place-items-center rounded-full text-white shadow-md ${listening ? "bg-danger" : "bg-primary hover:bg-primary-dark"}`}
-              aria-label={listening ? "Stop listening" : `Talk to RationMart in ${language.name}`}
-              aria-pressed={listening}
-            >
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                {listening ? <rect x="6" y="6" width="12" height="12" rx="2" /> : <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" />}
+        {listening && heardText ? <p className="rounded-lg bg-sunken p-2 text-heading" aria-live="polite" dir={dir} lang={lang}>{heardText}</p> : null}
+        {mic ? (
+          <button
+            type="button"
+            onClick={() => (listening ? stopListening() : startListening())}
+            className={`flex h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-gold px-5 text-card-title font-extrabold text-on-gold shadow-md hover:brightness-95 sm:w-auto ${listening ? "animate-pulse" : ""}`}
+            aria-label={listening ? "Listening. Tap to stop" : `Tap to talk to RationMart in ${language.name}`}
+            aria-pressed={listening}
+          >
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-on-gold/10" aria-hidden>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                {listening ? <rect x="7" y="7" width="10" height="10" rx="2" /> : <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z" />}
               </svg>
-            </button>
-          ) : null}
+            </span>
+            {listening ? "Listening… tap to stop" : "Tap to talk"}
+          </button>
+        ) : null}
+        <div className="flex items-center gap-3">
           <form onSubmit={sendTyped} className="flex flex-1 flex-col gap-1">
-            <label htmlFor="assistant-text" className="text-sm font-semibold">{mic ? (listening ? "Listening… press to stop" : "Press the microphone, or type") : "Type what you want"}</label>
+            <label htmlFor="assistant-text" className="text-label font-bold">{mic ? "Or type it" : "Type what you want"}</label>
             <div className="flex gap-2">
               <input id="assistant-text" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={600} dir={dir}
-                placeholder="1 kg tomatoes, where is my order, any offers?" className="h-11 flex-1 rounded-xl border border-border bg-surface px-3 text-[15px] outline-none focus:border-primary" />
+                placeholder="1 kg tomatoes, where is my order, any offers?" className="h-11 flex-1 rounded-xl border border-line bg-card px-3 text-[15px] outline-none focus:border-primary-ink" />
               <Button type="submit" disabled={!typed.trim()}>Send</Button>
             </div>
           </form>
@@ -667,20 +693,24 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
         {listPhotoOn || productPhotoOn ? (
           <div className="flex flex-wrap gap-3 text-sm">
             {listPhotoOn ? (
-              <label className="cursor-pointer rounded-xl border border-primary px-3 py-2 font-semibold text-primary">
+              <label className="cursor-pointer rounded-xl border border-primary-ink px-3 py-2 font-semibold text-primary-ink">
                 Photo of a list
                 <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={(e) => { void photo("list", e.target.files?.[0]); e.target.value = ""; }} />
               </label>
             ) : null}
             {productPhotoOn ? (
-              <label className="cursor-pointer rounded-xl border border-primary px-3 py-2 font-semibold text-primary">
+              <label className="cursor-pointer rounded-xl border border-primary-ink px-3 py-2 font-semibold text-primary-ink">
                 Photo of a product
                 <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" onChange={(e) => { void photo("product", e.target.files?.[0]); e.target.value = ""; }} />
               </label>
             ) : null}
           </div>
         ) : null}
-        <p className="text-xs text-muted">Photos are read by AI and not kept. Leave out phone numbers and addresses. <a href="/assistant/help" className="text-primary underline">How the assistant works</a></p>
+        <label className="flex cursor-pointer items-center gap-2.5 text-label">
+          <input type="checkbox" className="h-5 w-5 accent-[var(--primary)]" checked={speakOn} onChange={(e) => useVoice.getState().setSpeak(e.target.checked)} />
+          Answer out loud, and keep listening for my next item
+        </label>
+        <p className="text-xs text-muted">Photos are read by AI and not kept. Leave out phone numbers and addresses. <a href="/assistant/help" className="text-primary-ink underline">How the assistant works</a></p>
       </Card>
     </div>
   );
