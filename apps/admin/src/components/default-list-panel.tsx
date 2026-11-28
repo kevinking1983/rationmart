@@ -4,6 +4,7 @@ import type { ApplyDefaultListMode } from "@ration/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { useDialog } from "@/components/dialog";
 import { Button, Card, Spinner } from "@/components/ui";
 import { defaultLists, describeWorkError } from "@/lib/api";
 
@@ -18,6 +19,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  * it gets with no stock wait, not offered, until their first stock comes in.
  */
 export function DefaultListPanel({ storeId, storeName, adminUser, onDone }: { storeId: string; storeName: string; adminUser: boolean; onDone: (message: string, tone: "success" | "danger") => void }) {
+  const ask = useDialog();
   const info = useQuery({ queryKey: ["location-default-list", storeId], queryFn: () => defaultLists.forLocation(storeId) });
   // Dark stores and godowns follow their list; shops do not.
   const follows = !!info.data && info.data.section !== "retailer";
@@ -55,14 +57,42 @@ export function DefaultListPanel({ storeId, storeName, adminUser, onDone }: { st
     );
   }
   const busy = fill.isPending || apply.isPending;
-  const then = follows ? "\n\nThe store then follows the default list again: changes to the list reach it at once." : "";
-  const fit = () => {
-    if (confirm(`Fit ${storeName} to the ${word} default list?\n\n• ${plural(d.missing, "product")} added (${added})\n• ${plural(d.to_update, "product")} take the list's price or offered setting\n• ${plural(d.not_on_list_offered, "product")} not on the list stop being offered (they stay, with their stock)\n\nStock of the list's products stays as it is.${then}`)) apply.mutate("fit");
+  const then = follows ? " The store then follows the default list again: changes to the list reach it at once." : "";
+  // console2 build (p30): the Console's dialogs in place of the browser's confirm and prompt; Replace still asks to type REPLACE.
+  const fit = async () => {
+    const ok = await ask.confirm({
+      title: `Fit ${storeName} to the ${word} default list?`,
+      body: (
+        <>
+          <ul className="list-disc space-y-0.5 pl-5">
+            <li>{plural(d.missing, "product")} added ({added})</li>
+            <li>{plural(d.to_update, "product")} take the list&apos;s price or offered setting</li>
+            <li>{plural(d.not_on_list_offered, "product")} not on the list stop being offered (they stay, with their stock)</li>
+          </ul>
+          <p className="mt-2">Stock of the list&apos;s products stays as it is.{then}</p>
+        </>
+      ),
+      confirmLabel: "Fit to the list",
+    });
+    if (ok) apply.mutate("fit");
   };
-  const replace = () => {
-    const typed = prompt(
-      `Replace ${storeName}'s inventory with the ${word} default list?\n\n• ${plural(d.not_on_list, "product")} not on the list are removed${d.not_on_list_stock ? `; the stock of ${plural(d.not_on_list_stock, "product")} is written off` : ""}${d.not_on_list_held ? `\n• ${plural(d.not_on_list_held, "product")} held by open orders stay, not offered, until those orders finish` : ""}\n• ${plural(d.missing, "product")} added (no stock); ${plural(d.to_update, "product")} take the list's price or offered setting\n\nStock of the list's products stays. This cannot be undone.${then}\n\nType REPLACE to continue.`,
-    );
+  const replace = async () => {
+    const typed = await ask.prompt({
+      title: `Replace ${storeName}'s inventory with the ${word} default list?`,
+      body: (
+        <>
+          <ul className="list-disc space-y-0.5 pl-5">
+            <li>{plural(d.not_on_list, "product")} not on the list are removed{d.not_on_list_stock ? `; the stock of ${plural(d.not_on_list_stock, "product")} is written off` : ""}</li>
+            {d.not_on_list_held ? <li>{plural(d.not_on_list_held, "product")} held by open orders stay, not offered, until those orders finish</li> : null}
+            <li>{plural(d.missing, "product")} added (no stock); {plural(d.to_update, "product")} take the list&apos;s price or offered setting</li>
+          </ul>
+          <p className="mt-2">Stock of the list&apos;s products stays. This cannot be undone.{then}</p>
+        </>
+      ),
+      label: "Type REPLACE to continue",
+      confirmLabel: "Replace with the list",
+      danger: true,
+    });
     if (typed?.trim().toUpperCase() === "REPLACE") apply.mutate("replace");
   };
   return (
@@ -79,7 +109,7 @@ export function DefaultListPanel({ storeId, storeName, adminUser, onDone }: { st
             Adds the {d.missing} missing, gives {d.to_update} the list&apos;s price or offered setting, and stops offering the {d.not_on_list_offered} RATION products not on the list.
             Nothing is removed and all stock stays.{follows ? " The store then follows the list." : ""}
           </p>
-          <Button size="sm" disabled={busy} loading={apply.isPending && apply.variables === "fit"} onClick={fit}>Fit to the list</Button>
+          <Button size="sm" disabled={busy} loading={apply.isPending && apply.variables === "fit"} onClick={() => void fit()}>Fit to the list</Button>
         </div>
         <div className="flex flex-col gap-2 rounded-lg border border-danger/40 p-3">
           <p className="font-semibold">Replace with the list</p>
@@ -87,7 +117,7 @@ export function DefaultListPanel({ storeId, storeName, adminUser, onDone }: { st
             Removes the {d.not_on_list} RATION products not on the list{d.not_on_list_stock ? ` (stock of ${d.not_on_list_stock} written off)` : ""}, then fits the rest. Stock of the list&apos;s products stays.
             {d.not_on_list_held ? ` ${d.not_on_list_held} held by open orders stay, not offered.` : ""}{follows ? " The store then follows the list." : ""}
           </p>
-          <Button size="sm" variant="danger" disabled={busy} loading={apply.isPending && apply.variables === "replace"} onClick={replace}>Replace with the list</Button>
+          <Button size="sm" variant="danger" disabled={busy} loading={apply.isPending && apply.variables === "replace"} onClick={() => void replace()}>Replace with the list</Button>
         </div>
       </div>
       {d.own_items ? <p className="mt-2 text-xs text-muted">The shop&apos;s {plural(d.own_items, "own item")} are never changed by the default list.</p> : null}
