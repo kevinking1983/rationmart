@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
+import { useDialog } from "@/components/dialog";
 import { ExpiryField } from "@/components/freshness";
 import { Badge, Button, Card } from "@/components/ui";
 import { describeError, describeWorkError, ops } from "@/lib/api";
@@ -139,6 +140,7 @@ export function CheckItemsCard({ check, shop = false, onChanged }: { check: Orde
   });
   const bag = useMutation({ mutationFn: ({ id, on }: { id: string; on: boolean }) => checks.coldBag(id, on), onSuccess: refresh, onError: fail });
   const reset = useMutation({ mutationFn: (itemId?: string) => checks.reset(orderId, itemId), onSuccess: () => { setAnswer(null); refresh(); }, onError: fail });
+  const ask = useDialog();
   const missing = useMutation({
     mutationFn: (l: CheckLine) => (shop ? shops.itemUnavailable(l.order_item_id, l.checked) : shortPick(l.order_item_id, l.checked)),
     onSuccess: () => { setError(null); refresh(); },
@@ -224,7 +226,12 @@ export function CheckItemsCard({ check, shop = false, onChanged }: { check: Orde
               ) : null}
               {check.can_check && l.checked < l.quantity && ["placed", "accepted", "packing"].includes(check.status) ? (
                 <Button size="sm" variant="ghost" loading={missing.isPending && missing.variables?.order_item_id === l.order_item_id}
-                        onClick={() => confirm(l.checked === 0 ? `${l.name} is missing: take it off the order? A prepaid order gets the money back.` : `Only ${l.checked} of ${l.quantity} ${l.name}: reduce the line to ${l.checked}? A prepaid order gets the difference back.`) && missing.mutate(l)}>
+                        onClick={async () => {
+                          const ok = await ask.confirm(l.checked === 0
+                            ? { title: `${l.name} is missing: take it off the order?`, body: "A prepaid order gets the money back.", confirmLabel: "Take it off", danger: true }
+                            : { title: `Only ${l.checked} of ${l.quantity} ${l.name}: reduce the line to ${l.checked}?`, body: "A prepaid order gets the difference back.", confirmLabel: `Reduce to ${l.checked}`, danger: true });
+                          if (ok) missing.mutate(l);
+                        }}>
                   {shop ? "Not available" : "Missing: short pick"}
                 </Button>
               ) : null}

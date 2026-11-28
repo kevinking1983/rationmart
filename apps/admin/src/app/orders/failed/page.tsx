@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Definitions } from "@/components/definitions";
-import { EmptyState, PageHead } from "@/components/page-head";
+import { EmptyState, NotForRole, PageHead, StatGrid, Toolbar } from "@/components/page-head";
 import { Badge, Card, Field, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reports } from "@/lib/api";
@@ -32,31 +32,34 @@ export default function FailedDeliveriesPage() {
     queryFn: () => (source ? source.load("failedDeliveries", { from, to, storeId: storeId || null }) : reports.failedDeliveries(from, to, storeId || null)),
     enabled: adminUser && !!from && !!to,
   });
-  if (!adminUser) return <p className="text-muted">Only admins see this report.</p>;
+  if (!adminUser) return <NotForRole crumbs={[{ label: "Orders", href: "/orders" }]} title="Failed deliveries" />;
   const r = rep.data;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <PageHead crumbs={[{ label: "Orders", href: "/orders" }]} title="Failed deliveries" sub="Orders that went out but could not be delivered. Support records them from a ticket and an admin approves: the order is cancelled, money paid in advance goes back, and the stock registers show the goods back in stock or lost." />
-        <ExtensionStatsFilter report="failedDeliveries" />
-        <div className="ml-auto flex flex-wrap gap-3">
-          <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-          <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>
-        </div>
-      </div>
+      <PageHead
+        crumbs={[{ label: "Orders", href: "/orders" }]}
+        title="Failed deliveries"
+        sub="Orders that went out but could not be delivered. Support records them from a ticket and an admin approves: the order is cancelled, money paid in advance goes back, and the stock registers show the goods back in stock or lost."
+        actions={<Toolbar>
+          <ExtensionStatsFilter report="failedDeliveries" />
+          <div className="w-36"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+          <div className="w-36"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+          <div className="w-52"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>
+        </Toolbar>}
+      />
       {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
       {!r ? <Spinner /> : (
         <>
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <StatGrid cols={5}>
             <Stat label="Failed deliveries" value={r.totals.orders} tone={r.totals.orders ? "danger" : "card"} />
             <Stat label="Served, no income" value={formatInr(r.totals.order_value)} />
             <Stat label="Money given back" value={formatInr(r.totals.refunds)} sub={`${formatInr(r.totals.refunds_online)} online · ${formatInr(r.totals.refunds_wallet)} wallet`} />
             <Stat label="Goods back in stock" value={r.totals.back_in_stock} sub="orders" />
             <Stat label="Goods lost" value={r.totals.lost} sub={`${r.totals.lost_units} units · ${formatInr(r.totals.lost_value)} at cost`} />
-          </div>
-          <div className="grid gap-4 lg:grid-cols-3">
+          </StatGrid>
+          {/* Never empty: the three breakdowns show only when the period has failed deliveries. */}
+          {r.orders.length ? <div className="grid items-start gap-4 lg:grid-cols-3">
             <Card title="Reasons">
               {r.reasons.length ? (
                 <ul className="divide-y divide-line-soft text-sm">
@@ -78,8 +81,8 @@ export default function FailedDeliveriesPage() {
                 </ul>
               ) : <p className="text-sm text-muted">None in this period.</p>}
             </Card>
-          </div>
-          <Table head={["Order", "When", "Location", "Rider", "Reason", "Goods", "Order value", "Given back", "Ticket"]}>
+          </div> : null}
+          <Card><Table head={["Order", "When", "Location", "Rider", "Reason", "Goods", "Order value", "Given back", "Ticket"]}>
             {r.orders.map((o) => (
               <tr key={o.order_id}>
                 <td className="px-3 py-2"><Link href={`/orders/${o.order_id}`} className="font-semibold text-primary-ink">#{o.order_number}</Link></td>
@@ -94,7 +97,7 @@ export default function FailedDeliveriesPage() {
               </tr>
             ))}
             {!r.orders.length ? <tr><td colSpan={9} className="p-3"><EmptyState title="No failed deliveries in this period" hint="Try a wider range of days or another location." /></td></tr> : null}
-          </Table>
+          </Table></Card>
           <Definitions keys={["failed_deliveries", "served_no_income"]} />
         </>
       )}

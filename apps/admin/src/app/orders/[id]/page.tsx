@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { Fragment, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
+import { useDialog } from "@/components/dialog";
 import { CheckItemsCard, LOCKED_BY_CHECK, useOrderCheck } from "@/components/check-items";
 import { OrderDoorCard } from "@/components/door";
 import { OrderRetripCard } from "@/components/riders-app";
@@ -83,6 +84,7 @@ export default function AdminOrderPage() {
   const packerAssistant = useAiFeature("packer_assistant");
   const [reported, setReported] = useState<Record<string, boolean>>({});
   const [replacing, setReplacing] = useState<string | null>(null);
+  const ask = useDialog();
   const cantFind = useMutation({
     mutationFn: (itemId: string) => admin.stockChecks.reportCantFind(itemId),
     onSuccess: (_, itemId) => setReported((r) => ({ ...r, [itemId]: true })),
@@ -152,7 +154,7 @@ export default function AdminOrderPage() {
                   {packing && canAct && i.quantity > 0 ? (
                     <span className="flex gap-2">
                       {reported[i.id] ? <span className="text-xs text-muted">Reported</span>
-                        : <button className="text-xs text-danger-ink underline" onClick={() => confirm(`Report that ${i.name} cannot be found on the rack? Stock does not change; it goes to Stock checks to be counted.`) && cantFind.mutate(i.id)}>Can&apos;t find</button>}
+                        : <button className="text-xs text-danger-ink underline" onClick={async () => { if (await ask.confirm({ title: `Report that ${i.name} cannot be found on the rack?`, body: "Stock does not change; it goes to Stock checks to be counted.", confirmLabel: "Report it" })) cantFind.mutate(i.id); }}>Can&apos;t find</button>}
                       {(i as { change?: string | null }).change !== "substitute" ? <button className="text-xs text-primary-ink underline" onClick={() => setReplacing(replacing === i.id ? null : i.id)}>Out of stock?</button> : null}
                     </span>
                   ) : null}
@@ -191,18 +193,7 @@ export default function AdminOrderPage() {
         </Card>
       </div>
       <div className="space-y-4">
-        <Card title={receiver ? "Who receives it" : "Customer"}>
-          {receiver ? (
-            <div className="mb-2"><ReceiverLine order={o as never} orderedBy={customer?.full_name ?? null} /></div>
-          ) : <p className="text-sm font-semibold">{addr.recipient_name || customer?.full_name || "Customer"}</p>}
-          {isAdmin(profile) ? <Link href={`/people/${o.user_id}`} className="text-xs font-semibold text-primary-ink">{receiver ? "Page of the customer who ordered" : "Customer page"}</Link> : null}
-          <p className="text-sm text-muted">{receiver && addr.recipient_phone ? `${receiver.name ?? "Receiver"}: ${addr.recipient_phone}` : addr.recipient_phone || customer?.phone}</p>
-          {receiver && customer?.phone && customer.phone !== addr.recipient_phone ? <p className="text-xs text-muted">Ordered by: {customer.phone} (call only if the receiver doesn&apos;t pick up)</p> : null}
-          <p className="mt-2 text-sm">{[addr.line1, addr.line2, addr.landmark, addr.city, addr.pincode].filter(Boolean).join(", ")}</p>
-          {o.customer_note ? <p className="mt-2 rounded-btn bg-cream p-2 text-xs">Note: {o.customer_note}</p> : null}
-        </Card>
-        {canAct || isSupport(profile) ? <OrderNotesCard orderId={id} /> : null}
-        {o.status === "delivered" && (canAct || isSupport(profile)) ? <OrderFeedbackCard orderId={id} /> : null}
+        {/* Mockup: the most-used controls first, so Actions tops the right column. */}
         {canAct ? (
           <Card title="Actions">
             <div className="space-y-2">
@@ -220,13 +211,25 @@ export default function AdminOrderPage() {
                   </>
                 );
               })() : null}
-              {!["delivered", "cancelled", "refunded"].includes(o.status) ? <Button className="w-full" variant="danger" loading={cancel.isPending} onClick={() => confirm("Cancel this order and refund the customer?") && cancel.mutate()}>Cancel order</Button> : null}
+              {!["delivered", "cancelled", "refunded"].includes(o.status) ? <Button className="w-full" variant="danger" loading={cancel.isPending} onClick={async () => { if (await ask.confirm({ title: "Cancel this order and refund the customer?", confirmLabel: "Cancel order", danger: true })) cancel.mutate(); }}>Cancel order</Button> : null}
               {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
             </div>
           </Card>
         ) : null}
+        <Card title={receiver ? "Who receives it" : "Customer"}>
+          {receiver ? (
+            <div className="mb-2"><ReceiverLine order={o as never} orderedBy={customer?.full_name ?? null} /></div>
+          ) : <p className="text-sm font-semibold">{addr.recipient_name || customer?.full_name || "Customer"}</p>}
+          {isAdmin(profile) ? <Link href={`/people/${o.user_id}`} className="text-xs font-semibold text-primary-ink">{receiver ? "Page of the customer who ordered" : "Customer page"}</Link> : null}
+          <p className="text-sm text-muted">{receiver && addr.recipient_phone ? `${receiver.name ?? "Receiver"}: ${addr.recipient_phone}` : addr.recipient_phone || customer?.phone}</p>
+          {receiver && customer?.phone && customer.phone !== addr.recipient_phone ? <p className="text-xs text-muted">Ordered by: {customer.phone} (call only if the receiver doesn&apos;t pick up)</p> : null}
+          <p className="mt-2 text-sm">{[addr.line1, addr.line2, addr.landmark, addr.city, addr.pincode].filter(Boolean).join(", ")}</p>
+          {o.customer_note ? <p className="mt-2 rounded-btn bg-cream p-2 text-xs">Note: {o.customer_note}</p> : null}
+        </Card>
+        {canAct || isSupport(profile) ? <OrderNotesCard orderId={id} /> : null}
         <OrderDoorCard orderId={id} admin={isAdmin(profile)} onChanged={refresh} />
         <OrderRetripCard orderId={id} canAsk={canAct} />
+        {o.status === "delivered" && (canAct || isSupport(profile)) ? <OrderFeedbackCard orderId={id} /> : null}
         <ExtensionOrderPanel order={o} refresh={refresh} />
       </div>
     </div>

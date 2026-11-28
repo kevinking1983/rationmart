@@ -128,7 +128,7 @@ export const placeCashOrder = async (page: Page, productName: string): Promise<{
 
 /** A column of the Console's order board ("New", "Preparing", "Ready", "Out for delivery"). */
 export const boardColumn = (page: Page, title: string): Locator =>
-  page.locator("section").filter({ has: page.getByRole("heading", { name: new RegExp(`^${title} \\(\\d+\\)$`) }) });
+  page.locator("section").filter({ has: page.getByRole("heading", { name: new RegExp(`^${title} ?\\(\\d+\\)$`) }) });
 
 /** An order's card on the board. */
 export const boardCard = (page: Page, orderNumber: string): Locator =>

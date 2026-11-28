@@ -9,6 +9,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { useDialog } from "@/components/dialog";
+import { EmptyState } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -175,12 +177,9 @@ export function RetripsCard() {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["retrips", "pending"], queryFn: () => riderApp.admin.retrips("pending") });
   const [error, setError] = useState<string | null>(null);
+  const ask = useDialog();
   const decide = useMutation({
-    mutationFn: ({ id, approve }: { id: string; approve: boolean }) => {
-      const note = approve ? undefined : prompt("Why is this re-trip rejected?") ?? "";
-      if (!approve && !note?.trim()) throw new Error("REASON_REQUIRED");
-      return riderApp.admin.decideRetrip(id, approve, note);
-    },
+    mutationFn: ({ id, approve, note }: { id: string; approve: boolean; note?: string }) => riderApp.admin.decideRetrip(id, approve, note),
     onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: ["retrips"] }); void qc.invalidateQueries({ queryKey: ["rider-tabs"] }); },
     onError: (e) => setError(appError(e)),
   });
@@ -198,7 +197,11 @@ export function RetripsCard() {
               <td className="px-3 py-2">{formatInr(t.trip_pay)}</td>
               <td className="px-3 py-2 text-right whitespace-nowrap">
                 <Button size="sm" loading={decide.isPending && decide.variables?.id === t.id && decide.variables.approve} onClick={() => decide.mutate({ id: t.id, approve: true })}>Approve</Button>{" "}
-                <Button size="sm" variant="ghost" onClick={() => decide.mutate({ id: t.id, approve: false })}>Reject</Button>
+                <Button size="sm" variant="ghost" loading={decide.isPending && decide.variables?.id === t.id && !decide.variables.approve} onClick={async () => {
+                  // The reason is asked in the Console's dialog (it was the browser's prompt); needed to reject.
+                  const note = await ask.prompt({ title: "Why is this re-trip rejected?", label: "Reason", confirmLabel: "Reject", danger: true });
+                  if (note) decide.mutate({ id: t.id, approve: false, note });
+                }}>Reject</Button>
               </td>
             </tr>
           ))}
@@ -250,22 +253,26 @@ export function MockFlagsCard() {
   const [all, setAll] = useState(false);
   const flags = useQuery({ queryKey: ["door-mock-flags", all], queryFn: () => riderApp.admin.mockFlags(!all) });
   const [error, setError] = useState<string | null>(null);
+  const ask = useDialog();
   const check = useMutation({
-    mutationFn: ({ orderId, genuine }: { orderId: string; genuine: boolean }) => {
-      const note = prompt(genuine ? "How did you confirm the rider was really at the door?" : "What did you find? (No penalty for the customer.)");
-      if (!note?.trim()) throw new Error("REASON_REQUIRED");
-      return riderApp.admin.checkMock(orderId, genuine, note.trim());
-    },
+    mutationFn: ({ orderId, genuine, note }: { orderId: string; genuine: boolean; note: string }) => riderApp.admin.checkMock(orderId, genuine, note),
     onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: ["door-mock-flags"] }); void qc.invalidateQueries({ queryKey: ["door-dues"] }); },
     onError: (e) => setError(appError(e)),
   });
+  // The reason is asked in the Console's dialog (it was the browser's prompt); nothing is sent without one.
+  const decide = async (orderId: string, genuine: boolean) => {
+    const note = await ask.prompt(genuine
+      ? { title: "How did you confirm the rider was really at the door?", body: "Genuine: the penalty for the customer applies.", label: "How you checked", confirmLabel: "Genuine" }
+      : { title: "What did you find?", body: "Not confirmed: no penalty for the customer.", label: "What you found", confirmLabel: "Not confirmed" });
+    if (note) check.mutate({ orderId, genuine, note });
+  };
   return (
     <Card title="Fake location at the door" actions={<Button size="sm" variant="ghost" onClick={() => setAll(!all)}>{all ? "To check only" : "Show checked too"}</Button>}>
       <p className="mb-3 text-xs text-muted">
         The rider&apos;s phone said the position was faked (a mock-location app) when they tapped a door step. A penalty for the customer is held until you check
         (call the customer, look at the map): genuine lets it apply, also after the failed delivery was approved (as dues); not confirmed means no penalty.
       </p>
-      {flags.isLoading ? <Spinner /> : flags.error ? <p className="text-sm text-danger-ink">{appError(flags.error)}</p> : !flags.data?.length ? <p className="text-sm text-muted">Nothing to check.</p> : (
+      {flags.isLoading ? <Spinner /> : flags.error ? <p className="text-sm text-danger-ink">{appError(flags.error)}</p> : !flags.data?.length ? <EmptyState compact title="Nothing to check" hint="Door steps tapped from a faked position show here." /> : (
         <Table head={["When", "Order", "Rider", "Steps", "Status", ""]}>
           {flags.data.map((f) => (
             <tr key={f.order_id}>
@@ -279,8 +286,8 @@ export function MockFlagsCard() {
               <td className="px-3 py-2 text-right whitespace-nowrap">
                 {!f.checked ? (
                   <>
-                    <Button size="sm" variant="secondary" onClick={() => check.mutate({ orderId: f.order_id, genuine: true })}>Genuine</Button>{" "}
-                    <Button size="sm" variant="ghost" onClick={() => check.mutate({ orderId: f.order_id, genuine: false })}>Not confirmed</Button>
+                    <Button size="sm" variant="secondary" loading={check.isPending && check.variables?.orderId === f.order_id && check.variables.genuine} onClick={() => void decide(f.order_id, true)}>Genuine</Button>{" "}
+                    <Button size="sm" variant="ghost" loading={check.isPending && check.variables?.orderId === f.order_id && !check.variables.genuine} onClick={() => void decide(f.order_id, false)}>Not confirmed</Button>
                   </>
                 ) : null}
               </td>

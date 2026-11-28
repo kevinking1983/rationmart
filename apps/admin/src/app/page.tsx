@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { AlertsCard } from "@/components/console-controls";
-import { EmptyState, PageHead } from "@/components/page-head";
+import { EmptyState, PageHead, StatGrid } from "@/components/page-head";
 import { Badge, Card, Spinner, Stat, fmtTime } from "@/components/ui";
 import { ExtensionHomeBanner, ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, qk, reports } from "@/lib/api";
@@ -43,33 +43,41 @@ export default function DashboardPage() {
       {stats.isLoading ? (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }, (_, i) => <div key={i} className="h-[92px] animate-pulse rounded-box bg-skeleton" />)}</div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+        <StatGrid cols={6}>
           {tiles.map((t) => <Stat key={t.label} label={t.label} value={t.value} sub={t.sub} tone={t.tone} />)}
-        </div>
+        </StatGrid>
       )}
-      {stats.data && stats.data.failed_today !== undefined ? (
-        <p className="text-sm">
-          Failed deliveries today: <b>{stats.data.failed_today}</b>
-          {stats.data.failed_today ? <> · {formatInr(stats.data.failed_value_today ?? 0)} served, no income</> : null}
-          {isAdmin(profile) ? <> · <Link href="/orders/failed" className="font-semibold text-primary-ink">Failed deliveries</Link></> : null}
-        </p>
-      ) : null}
-      <AlertsCard storeId={storeId} />
-      <Card title="Live orders" actions={<Link href="/orders" className="text-sm font-semibold text-primary-ink">Open board</Link>}>
-        {active.isLoading ? <Spinner /> : active.data?.length ? (
-          <ul className="divide-y divide-line-soft">
-            {active.data.map((o) => (
-              <li key={o.id} className="flex items-center gap-3 py-2 text-sm">
-                <Link href={`/orders/${o.id}`} className="font-semibold text-primary-ink">#{o.order_number}</Link>
-                <Badge value={o.status} label={STATUS_LABEL[o.status]} />
-                <span className="truncate text-muted">{o.order_items.length} items · {o.address_snapshot.line1}</span>
-                <span className="ml-auto">{formatInr(o.total)}</span>
-                <span className="text-muted">{fmtTime(o.created_at)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : <EmptyState title="No active orders right now" hint="New orders show here and on the board as customers place them." />}
-      </Card>
+      {/* Mockup: what is moving (live orders) on the left; what needs you (failed today, alerts) on the
+          right. The right column hides itself when it has nothing to say, and the list takes the width. */}
+      <div className="flex flex-col items-start gap-4 lg:flex-row">
+        <Card className="w-full lg:flex-[1.45]" title="Live orders" actions={<Link href="/orders" className="text-sm font-bold text-primary-ink">Open board</Link>}>
+          {active.isLoading ? <Spinner /> : active.data?.length ? (
+            <ul className="divide-y divide-line-soft">
+              {active.data.map((o) => (
+                <li key={o.id} className="flex items-center gap-3 py-2 text-sm">
+                  <Link href={`/orders/${o.id}`} className="font-bold text-primary-ink">#{o.order_number}</Link>
+                  <Badge value={o.status} label={STATUS_LABEL[o.status]} />
+                  <span className="min-w-0 flex-1 truncate text-muted">{o.order_items.length} items · {o.address_snapshot.line1}</span>
+                  <b>{formatInr(o.total)}</b>
+                  <span className="w-16 text-right text-muted">{fmtTime(o.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyState title="No active orders right now" hint="New orders show here and on the board as customers place them." />}
+        </Card>
+        <div className="flex w-full flex-col gap-4 empty:hidden lg:flex-1">
+          {stats.data && stats.data.failed_today !== undefined ? (
+            <Card>
+              <p className="text-sm">
+                Failed deliveries today: <b>{stats.data.failed_today}</b>
+                {stats.data.failed_today ? <> · {formatInr(stats.data.failed_value_today ?? 0)} served, no income</> : null}
+                {isAdmin(profile) ? <> · <Link href="/orders/failed" className="font-bold text-primary-ink">Failed deliveries</Link></> : null}
+              </p>
+            </Card>
+          ) : null}
+          <AlertsCard storeId={storeId} />
+        </div>
+      </div>
     </div>
   );
 }

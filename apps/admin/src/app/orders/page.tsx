@@ -5,9 +5,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import { useDialog } from "@/components/dialog";
 import { ReceiverLine, useOrderedBy } from "@/components/order-receiver";
 import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
-import { Badge, Button, Card, Spinner, fmtTime } from "@/components/ui";
+import { Badge, Button, Spinner, fmtTime } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { useAlertSound } from "@/lib/live";
 import { supabase } from "@/lib/supabase";
@@ -33,6 +34,7 @@ function OrderCard({ order, riders, now, orderedBy }: { order: Order; riders: { 
   const qc = useQueryClient();
   const storeId = useAuth((s) => s.storeId);
   const [error, setError] = useState<string | null>(null);
+  const ask = useDialog();
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: qk.orders(storeId, true) });
     void qc.invalidateQueries({ queryKey: qk.dashboard(storeId) });
@@ -61,7 +63,7 @@ function OrderCard({ order, riders, now, orderedBy }: { order: Order; riders: { 
       ) : null}
       <div className="mt-2 flex gap-2">
         {next ? <Button size="sm" className="flex-1" loading={advance.isPending} onClick={() => advance.mutate(next)}>→ {STATUS_LABEL[next]}</Button> : null}
-        {["placed", "accepted", "packing"].includes(order.status) ? <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => confirm(`Cancel order #${order.order_number}?`) && cancel.mutate()}>Cancel</Button> : null}
+        {["placed", "accepted", "packing"].includes(order.status) ? <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={async () => { if (await ask.confirm({ title: `Cancel order #${order.order_number}?`, body: "A prepaid order is refunded to the customer.", confirmLabel: "Cancel order", danger: true })) cancel.mutate(); }}>Cancel</Button> : null}
       </div>
       {error ? <p className="mt-1 text-xs text-danger-ink">{error}</p> : null}
     </div>
@@ -119,13 +121,16 @@ export default function OrdersBoardPage() {
         </div>
       ) : null}
       {orders.isLoading ? <Spinner /> : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map((col) => {
             const items = (orders.data ?? []).filter((o) => col.statuses.includes(o.status));
+            // The mockup's column: a sunken lane with the title and its count, the order cards on it.
             return (
-              <Card key={col.title} title={`${col.title} (${items.length})`}>
-                <div className="space-y-3">{items.map((o) => <OrderCard key={o.id} order={o} riders={riders.data ?? []} now={now} orderedBy={orderedBy(o.user_id)} />)}{items.length === 0 ? <EmptyState compact title="Nothing here" hint={EMPTY_HINT[col.title]} /> : null}</div>
-              </Card>
+              <section key={col.title} className="flex flex-col gap-2.5 rounded-box bg-line-soft p-2.5">
+                <h2 className="flex items-center justify-between px-1 pt-0.5 text-[13px] font-extrabold">{col.title} <span className="rounded-tag bg-card px-1.5 py-0.5 text-[11px] text-primary-ink"><span className="sr-only">(</span>{items.length}<span className="sr-only">)</span></span></h2>
+                {items.map((o) => <OrderCard key={o.id} order={o} riders={riders.data ?? []} now={now} orderedBy={orderedBy(o.user_id)} />)}
+                {items.length === 0 ? <EmptyState compact title="Nothing here" hint={EMPTY_HINT[col.title]} /> : null}
+              </section>
             );
           })}
         </div>

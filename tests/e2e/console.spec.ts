@@ -64,9 +64,9 @@ test("admin works the order board: moves an order on, assigns a rider, cancels a
   await boardCard(board, moving.number).getByRole("button", { name: /On the way/ }).click();
   await expect(boardColumn(board, "Out for delivery").getByRole("link", { name: `#${moving.number}`, exact: true })).toBeVisible();
 
-  // Cancelling: the Console asks first, then the order leaves the board.
-  board.once("dialog", (d) => void d.accept());
+  // Cancelling: the Console asks first (its own dialog), then the order leaves the board.
   await boardCard(board, cancelling.number).getByRole("button", { name: "Cancel", exact: true }).click();
+  await board.getByRole("dialog").getByRole("button", { name: "Cancel order" }).click();
   await expect(board.getByRole("link", { name: `#${cancelling.number}`, exact: true })).toHaveCount(0);
   await board.goto(`${CONSOLE_URL}/orders/${cancelling.id}`);
   await expect(board.getByRole("heading", { name: `Order #${cancelling.number}` })).toBeVisible();

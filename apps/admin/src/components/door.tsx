@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { useDialog } from "@/components/dialog";
 import { Button, Card, Checkbox, Field, fmtDate, fmtTime } from "@/components/ui";
 import { door } from "@/lib/api";
 import { formatInr } from "@ration/shared";
@@ -188,6 +189,7 @@ export function OrderDoorCard({ orderId, admin, onChanged }: { orderId: string; 
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["order-door", orderId] }); onChanged(); };
+  const ask = useDialog();
   const override = useMutation({ mutationFn: () => door.admin.codeOverride(orderId, note.trim()), onSuccess: () => { setNote(""); setError(null); refresh(); }, onError: (e) => setError(describeDoorError(e)) });
   const clear = useMutation({ mutationFn: () => door.admin.clearFlag(orderId, note.trim()), onSuccess: () => { setNote(""); setError(null); refresh(); }, onError: (e) => setError(describeDoorError(e)) });
   const s = d.data;
@@ -229,7 +231,7 @@ export function OrderDoorCard({ orderId, admin, onChanged }: { orderId: string; 
           <div className="space-y-2 border-t border-line-soft pt-2">
             <Field label="Reason" value={note} onChange={(e) => setNote(e.target.value)} placeholder={flaggedOpen ? "e.g. Called the customer: they have it" : "e.g. Customer lost the code, checked on a call"} />
             <div className="flex flex-wrap gap-2">
-              {admin && open && !s.code_override ? <Button size="sm" variant="secondary" loading={override.isPending} disabled={!note.trim()} onClick={() => confirm("Let the rider deliver this order without the code? It is logged under you.") && override.mutate()}>Deliver without the code</Button> : null}
+              {admin && open && !s.code_override ? <Button size="sm" variant="secondary" loading={override.isPending} disabled={!note.trim()} onClick={async () => { if (await ask.confirm({ title: "Let the rider deliver this order without the code?", body: "It is logged under you.", confirmLabel: "Deliver without the code" })) override.mutate(); }}>Deliver without the code</Button> : null}
               {flaggedOpen ? <Button size="sm" variant="secondary" loading={clear.isPending} disabled={!note.trim()} onClick={() => clear.mutate()}>Clear the flag</Button> : null}
             </div>
           </div>

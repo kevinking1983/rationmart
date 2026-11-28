@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
-import { Badge, Button, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { CHANNEL_LABEL, PAYMENT_LABEL, admin, describeError, qk } from "@/lib/api";
 import { allOrders, searchOrders, type OrderFilters, type OrderSearchRow } from "@/lib/console-a";
 import { downloadCsv } from "@/lib/csv";
@@ -43,7 +43,11 @@ const exportRows = (rows: OrderSearchRow[]) => [
  */
 export default function OrderHistoryPage() {
   const globalStore = useAuth((s) => s.storeId);
-  const adminUser = isAdmin(useAuth((s) => s.profile));
+  const profile = useAuth((s) => s.profile);
+  const viewAs = useAuth((s) => s.viewAs);
+  const adminUser = isAdmin(profile);
+  // Support agents (and admins working as one) cannot open the board: no Live board link for them.
+  const supportDesk = profile?.role === "support" || (adminUser && viewAs === "support");
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
@@ -96,7 +100,7 @@ export default function OrderHistoryPage() {
         title="All orders"
         sub="Search every order, filter by status, section, location, payment and day, and export what matches."
         actions={<>
-          <LinkButton href="/orders" variant="secondary">Live board</LinkButton>
+          {supportDesk ? null : <LinkButton href="/orders" variant="secondary">Live board</LinkButton>}
           <Button loading={exporting} disabled={!total} onClick={() => void exportCsv()}>Export {total ? `${total} ` : ""}to CSV</Button>
         </>}
       />
@@ -155,7 +159,8 @@ export default function OrderHistoryPage() {
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       {orders.error ? <p className="text-sm text-danger-ink">{describeError(orders.error)}</p> : null}
       {orders.isLoading ? <Spinner /> : (
-        <>
+        !rows.length ? <EmptyState title="No orders match" hint="Try fewer filters, a wider range of days, or Clear filters." /> : (
+        <Card>
           <Table head={["Order", "Placed", "Location", "Status", "Customer", "Items", "Payment", "Total"]}>
             {rows.map((o) => (
               <tr key={o.id}>
@@ -173,16 +178,15 @@ export default function OrderHistoryPage() {
               </tr>
             ))}
           </Table>
-          {!rows.length ? <EmptyState title="No orders match" hint="Try fewer filters, a wider range of days, or Clear filters." /> : null}
           {total > PAGE ? (
-            <div className="flex items-center gap-3 text-sm">
+            <div className="mt-2 flex items-center gap-3 text-sm">
               <Button size="sm" variant="ghost" disabled={page === 0 || orders.isFetching} onClick={() => setPage(page - 1)}>Newer</Button>
               <span className="text-muted">{page * PAGE + 1}–{Math.min(total, (page + 1) * PAGE)} of {total}</span>
               <Button size="sm" variant="ghost" disabled={(page + 1) * PAGE >= total || orders.isFetching} onClick={() => setPage(page + 1)}>Older</Button>
             </div>
-          ) : total ? <p className="text-xs text-muted">{total} order{total === 1 ? "" : "s"}.</p> : null}
-        </>
-      )}
+          ) : total ? <p className="mt-2 text-xs text-muted">{total} order{total === 1 ? "" : "s"}.</p> : null}
+        </Card>
+      ))}
     </div>
   );
 }

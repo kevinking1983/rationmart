@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHead } from "@/components/page-head";
-import { Checkbox, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { EmptyState, NotForRole, PageHead, Toolbar } from "@/components/page-head";
+import { Card, Checkbox, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { checks, type CheckLogRow } from "@/lib/store-ops";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -26,26 +26,34 @@ export default function CheckLogPage() {
   const [all, setAll] = useState(false);
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });
   const log = useQuery({ queryKey: ["check-log", days, storeId, all], queryFn: () => checks.log(days, storeId || null, !all), enabled: adminUser });
-  if (!adminUser) return <p className="text-muted">Only admins see the check items log.</p>;
+  if (!adminUser) return <NotForRole crumbs={[{ label: "Orders", href: "/orders" }]} title="Check items log" />;
   const rows = log.data ?? [];
   const typed = rows.filter((r) => r.how === "typed").length;
   return (
     <div className="space-y-4">
       <PageHead crumbs={[{ label: "Orders", href: "/orders" }]} title="Check items log" sub={<>Before an order leaves, the store scans every item. Codes typed by hand (a damaged barcode) and wrong items are listed here;
           many typed codes from one person or store are worth a look.</>} />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-40"><Select label="Days" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}>{[1, 7, 30, 90].map((n) => <option key={n} value={n}>Last {n} day{n === 1 ? "" : "s"}</option>)}</Select></div>
-        <div className="w-64">
-          <Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
-            <option value="">All locations</option>
-            {(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </Select>
-        </div>
-        <Checkbox label="Show every scan" checked={all} onChange={(e) => setAll(e.target.checked)} />
+      {/* Mockup: the filters in a card with the two numbers beside them, then the log. */}
+      <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <Card>
+          <Toolbar>
+            <div className="w-40"><Select label="Days" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}>{[1, 7, 30, 90].map((n) => <option key={n} value={n}>Last {n} day{n === 1 ? "" : "s"}</option>)}</Select></div>
+            <div className="w-64">
+              <Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
+                <option value="">All locations</option>
+                {(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </Select>
+            </div>
+          </Toolbar>
+          <div className="mt-3"><Checkbox label="Show every scan" checked={all} onChange={(e) => setAll(e.target.checked)} /></div>
+        </Card>
+        <Stat label="Lines" value={log.data ? rows.length : "—"} sub={`in the last ${days} day${days === 1 ? "" : "s"}`} />
+        <Stat label="Typed by hand" value={log.data ? typed : "—"} sub="worth a look when many" tone={typed ? "cream" : "card"} />
       </div>
-      {log.isLoading ? <Spinner /> : log.error ? <p className="text-sm text-danger-ink">{describeError(log.error)}</p> : (
-        <>
-          <p className="text-sm">{rows.length} line{rows.length === 1 ? "" : "s"} · {typed} typed by hand</p>
+      {log.isLoading ? <Spinner /> : log.error ? <p className="text-sm text-danger-ink">{describeError(log.error)}</p> : !rows.length ? (
+        <EmptyState title="Nothing to look at" hint={all ? "No scans in these days." : "No codes typed by hand and no wrong items in these days. Show every scan to see all of them."} />
+      ) : (
+        <Card>
           <Table head={["When", "Order", "Location", "Item", "How", "Code", "Result", "By"]}>
             {rows.map((r, i) => (
               <tr key={`${r.at}-${i}`} className={r.outcome === "wrong_item" ? "text-danger-ink" : ""}>
@@ -60,7 +68,7 @@ export default function CheckLogPage() {
               </tr>
             ))}
           </Table>
-        </>
+        </Card>
       )}
     </div>
   );
