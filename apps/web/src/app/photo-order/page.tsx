@@ -1,15 +1,23 @@
 "use client";
 
-import { codBlockedText, describeOrderError, formatSlot, gstinValid, slotLabel } from "@ration/api";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { codBlockedText, describeAiError, describeOrderError, describePhotoCallError, formatSlot, gstinValid, slotLabel, type PhotoReading } from "@ration/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 
+import { useAiFeature } from "@/components/ai";
+import { readPhoto } from "@/components/ai/AiResults";
+import { PhotoReadingReview } from "@/components/ai/PhotoReading";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
-import { Button, Card, TextField } from "@/components/ui";
-import { b2bApi, queryKeys, sectionsApi } from "@/lib/api";
+import { Eyebrow } from "@/components/home/parts";
+import { FixWithChat } from "@/components/smart/FixWithChat";
+import { PhotoProgress } from "@/components/smart/PhotoProgress";
+import { cartLines, guessText, linesFromReading, type WorkLine } from "@/components/smart/photoLines";
+import { AiBadge, Button, Spinner, TextField } from "@/components/ui";
+import { aiApi, b2bApi, queryKeys, sectionsApi } from "@/lib/api";
+import { addLines, photoCallApi } from "@/lib/discover";
 import { useMyDues } from "@/lib/door";
 import { usePaymentOptions } from "@/lib/payments";
 import { useAuth } from "@/stores/auth";
@@ -18,11 +26,18 @@ import { usePendingPhoto } from "@/stores/pendingPhoto";
 
 const MAX_PHOTOS = 5;
 
-function PhotoOrder({ storeId }: { storeId: string }) {
-  const router = useRouter();
+/** The AI's read of the first photo, kept with the page while the customer decides (labelled AI; never final). */
+type Read = { id: string | null; reading: PhotoReading; src: string | null };
+
+/**
+ * Step 1: the photos, and the delivery and payment the list will be billed with. With "Reading list
+ * photos" on, the list is kept as a draft and read for soft guesses; with it off, it goes straight to
+ * the store (Send to my store).
+ */
+function Snap({ storeId, readingOn, onDraft }: { storeId: string; readingOn: boolean; onDraft: (id: string, read: Read | null) => void }) {
   const userId = useAuth((s) => s.session?.user.id ?? "");
   const { location, section, store } = useLocation();
-  // A list photo handed over from Shopping list to cart (the AI could not read it well).
+  // A list photo handed over from Paste or type anything (the AI could not read it well).
   const [files, setFiles] = useState<File[]>(() => {
     const pending = usePendingPhoto.getState().file;
     return pending ? [pending] : [];
@@ -41,67 +56,214 @@ function PhotoOrder({ storeId }: { storeId: string }) {
   const business = useQuery({ queryKey: queryKeys.business(userId), queryFn: () => b2bApi.businessProfile(userId), enabled: section === "b2b" && !!userId });
 
   const submit = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (): Promise<{ id: string; read: Read | null }> => {
       if (!location?.addressId) throw new Error("Choose a saved delivery address first (with your house or flat number).");
       if (!files.length) throw new Error("Add a photo of your list.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
-      return b2bApi.createPhotoRequest(
+      const draft = await photoCallApi.createDraft(
         userId,
         { store_id: storeId, address_id: location.addressId, note: note.trim() || null, payment_method: pay, slot_start: twoDay ? slot : null },
         files.map((f) => ({ body: f, contentType: f.type || "image/jpeg" })),
       );
+      if (!readingOn) {
+        // Reading off: no AI at all, the store reads it (always with a call before packing).
+        await photoCallApi.send(draft.id);
+        return { id: draft.id, read: null };
+      }
+      try {
+        const image = await readPhoto(files[0]);
+        const r = await aiApi.photoReading(storeId, image, draft.id, draft.paths[0]);
+        return { id: draft.id, read: { id: r.recommendation_id, reading: r.output, src: `data:${image.media_type};base64,${image.data}` } };
+      } catch {
+        // The reader is busy or off: the list waits as a draft; the customer sends it to the store.
+        return { id: draft.id, read: null };
+      }
     },
-    onSuccess: () => router.replace("/account/orders?photo=1"),
+    onSuccess: ({ id, read }) => onDraft(id, read),
   });
 
   if (section === "b2b" && business.isSuccess && !gstinValid(business.data?.gstin)) {
-    return <div className="mt-6 max-w-2xl"><BusinessProfileCard footer="B2B orders need your business name and GSTIN. Save them once and they are used for every B2B order." /></div>;
+    return <div className="mt-6"><BusinessProfileCard footer="B2B orders need your business name and GSTIN. Save them once and they are used for every B2B order." /></div>;
   }
-
+  const pick = "flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-label";
   return (
-    <div className="max-w-2xl space-y-4 py-6">
-      <h1 className="text-2xl font-bold">Order with a photo of your list</h1>
-      <p className="text-sm text-muted">
-        Take a clear photo of your handwritten list. {store?.name ?? "The store"} builds the bill from it; you check the items and total and accept before anything is final.
-      </p>
-      <Card>
-        <label className="block text-sm font-semibold" htmlFor="photos">Photos (up to {MAX_PHOTOS})</label>
-        <input id="photos" type="file" accept="image/*" capture="environment" multiple className="mt-2 block w-full text-sm"
-          onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, MAX_PHOTOS))} />
-        {files.length ? <p className="mt-2 text-xs text-muted">{files.map((f) => f.name).join(", ")}</p> : null}
-      </Card>
+    <div className="space-y-3.5">
+      <section className="rounded-[20px] border-[1.5px] border-gold bg-card p-4">
+        <p className="flex items-center gap-2"><Eyebrow tone="gold">Your handwritten list</Eyebrow>{readingOn ? <span className="rounded-[5px] bg-primary px-1.5 py-px text-micro font-black text-on-primary">AI helps</span> : null}</p>
+        <label htmlFor="photos" className="mt-3 grid min-h-40 cursor-pointer place-items-center rounded-box border-2 border-dashed border-gold bg-cream p-4 text-center">
+          <span>
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="mx-auto text-gold-ink" aria-hidden><path d="M4 7h3l2-3h6l2 3h3v13H4z" /><circle cx="12" cy="13" r="4" /></svg>
+            <span className="mt-1 block text-card-title font-extrabold">{files.length ? `${files.length} photo${files.length === 1 ? "" : "s"} ready` : "Snap or choose your list"}</span>
+            <span className="block text-caption text-muted">{files.length ? files.map((f) => f.name).join(", ") : `Up to ${MAX_PHOTOS} photos, in good light`}</span>
+          </span>
+          <input id="photos" type="file" accept="image/*" capture="environment" multiple className="sr-only"
+            onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, MAX_PHOTOS))} />
+        </label>
+        <div className="mt-3">
+          <TextField name="note" placeholder="Anything we should know? (brands you prefer, substitutes)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
+        </div>
+      </section>
       {twoDay ? (
-        <Card>
-          <h2 className="font-semibold">Delivery slot</h2>
+        <section className="rounded-[20px] border border-line bg-card p-4">
+          <h2 className="text-card-title font-extrabold">Delivery slot</h2>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {slots.data?.map((s) => (
               <button key={s.slot_start} type="button" disabled={s.remaining < 1} onClick={() => setSlot(s.slot_start)} aria-pressed={slot === s.slot_start}
-                className={`rounded-xl border p-3 text-left text-sm ${slot === s.slot_start ? "border-primary bg-primary-tint" : "border-border"} disabled:opacity-50`}>
+                className={`cursor-pointer rounded-xl border p-3 text-left text-label ${slot === s.slot_start ? "border-primary-ink bg-mint" : "border-line"} disabled:opacity-50`}>
                 {formatSlot(s)}
-                <span className="block text-xs text-muted">{slotLabel(s)}</span>
+                <span className="block text-small text-muted">{slotLabel(s)}</span>
               </button>
             ))}
           </div>
-        </Card>
+        </section>
       ) : null}
-      <Card>
-        <h2 className="font-semibold">Payment</h2>
-        <div className="mt-2 flex flex-wrap gap-2 text-sm">
-          {codOff && dues.data ? <p className="w-full text-danger">{codBlockedText(dues.data)} <Link href="/account/dues" className="font-semibold text-primary">Pay dues</Link></p> : null}
+      <section className="rounded-[20px] border border-line bg-card p-4">
+        <h2 className="text-card-title font-extrabold">Payment</h2>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {codOff && dues.data ? <p className="w-full text-caption text-danger-ink">{codBlockedText(dues.data)} <Link href="/account/dues" className="font-bold text-primary-ink">Pay dues</Link></p> : null}
           {(["cod", "upi"] as const).filter((m) => (onlineOk || m === "cod") && !(m === "cod" && codOff)).map((m) => (
-            <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 ${pay === m ? "border-primary bg-primary-tint" : "border-border"}`}>
-              <input type="radio" name="pay" checked={pay === m} onChange={() => setPay(m)} className="accent-primary" />
+            <label key={m} className={`${pick} ${pay === m ? "border-primary-ink bg-mint" : "border-line"}`}>
+              <input type="radio" name="pay" checked={pay === m} onChange={() => setPay(m)} className="accent-[var(--primary)]" />
               {m === "cod" ? "Pay on delivery (cash or UPI)" : "Pay online when I accept the bill"}
             </label>
           ))}
         </div>
-        <div className="mt-3">
-          <TextField name="note" placeholder="Anything we should know? (brands you prefer, substitutes)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
-        </div>
-      </Card>
-      {submit.error ? <p className="text-sm text-danger">{describeOrderError(submit.error)}</p> : null}
-      <Button variant="accent" size="lg" full loading={submit.isPending} onClick={() => submit.mutate()}>Send my list</Button>
-      <p className="text-center text-xs text-muted">Delivering to {location?.label ?? "your address"}. <Link href="/account/orders" className="underline">Your orders</Link></p>
+      </section>
+      {submit.error ? <p className="text-caption text-danger-ink" role="alert">{submit.error instanceof Error && !("code" in submit.error) ? submit.error.message : describeOrderError(submit.error)}</p> : null}
+      <Button size="lg" full loading={submit.isPending} onClick={() => submit.mutate()}>{readingOn ? "Continue" : "Send to my store"}</Button>
+      <p className="text-center text-caption text-muted">
+        {readingOn ? "We take a gentle first look at your list; you decide what happens next." : "Our store team will read your list and call you to confirm before packing."}
+        {" "}Delivering to {location?.label ?? "your address"} ({store?.name ?? "your store"}).
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Step 2 (with Reading list photos on): "Is this what you wanted?" with soft guesses; Send to my store
+ * is the main button; or fix it yourself (with AI chat, or by hand) and add it to the cart as an
+ * ordinary order, which closes the request as fixed by the customer (no call needed).
+ */
+function Choose({ storeId, requestId, read }: { storeId: string; requestId: string; read: Read | null }) {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const [lines, setLines] = useState<WorkLine[]>(() => (read ? linesFromReading(read.reading) : []));
+  const [way, setWay] = useState<"chat" | "hand" | null>(null);
+  const send = useMutation({
+    mutationFn: async () => {
+      // The customer chose the store over the AI's read: the read is kept for the store as a helper.
+      if (read?.id) void aiApi.decide(read.id, "rejected", "Sent to the store to read").catch(() => {});
+      await photoCallApi.send(requestId);
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["my-photo-request", requestId] }),
+  });
+  const fixed = useMutation({
+    mutationFn: async ({ list, fixId }: { list: WorkLine[]; fixId: string | null }) => {
+      const n = await addLines(storeId, cartLines(list));
+      if (!n) throw new Error("None of these are in stock right now. Send the list to your store instead.");
+      if (fixId) await aiApi.decide(fixId, "accepted", "Yes, add to cart").catch(() => {});
+      if (read?.id) await aiApi.decide(read.id, "edited", "Fixed with AI chat and added to the cart").catch(() => {});
+      await photoCallApi.closeFixed(requestId);
+    },
+    onSuccess: () => router.push("/checkout"),
+  });
+  const shown = lines.filter((l) => !l.removed);
+  return (
+    <div className="space-y-3.5">
+      {read ? (
+        <section className="rounded-[20px] border-[1.5px] border-gold bg-card p-4">
+          <p className="flex items-center gap-2"><Eyebrow tone="gold">Your handwritten list</Eyebrow><AiBadge report={{ feature: "photo_reading", asked: "(a photo of a list)", recommendationId: read.id, answer: () => read.reading.lines.map((l) => `${l.n}. ${l.text || "(not read)"} → ${l.candidates[0]?.name ?? "no match"}`).join("\n") }} /></p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            {read.src ? (
+              // eslint-disable-next-line @next/next/no-img-element -- the customer's own photo (a data URL), never sent to an image optimiser
+              <img src={read.src} alt="Your list" className="w-full -rotate-1 rounded-card border border-line object-cover shadow-sm" />
+            ) : null}
+            <div>
+              <h2 className="text-section font-extrabold">Is this what you wanted?</h2>
+              <p className="text-caption text-muted">Handwriting can be tricky, so these are only our best guesses.</p>
+              <ul className="mt-2 divide-y divide-line-soft">
+                {shown.map((l) => (
+                  <li key={l.n} className="flex justify-between gap-3 py-2 text-body">
+                    <span className="min-w-0 truncate">{l.written || "(couldn't read)"}</span>
+                    <span className={`shrink-0 font-bold ${l.product ? "text-gold-ink" : "text-muted"}`}>{guessText(l)}</span>
+                  </li>
+                ))}
+                {!shown.length ? <li className="py-2 text-caption text-muted">We couldn&apos;t make out the lines. Your store team will read it.</li> : null}
+              </ul>
+            </div>
+          </div>
+        </section>
+      ) : null}
+      <section className="rounded-[20px] border border-line bg-card p-4">
+        <p className="rounded-box bg-mint p-3 text-body"><b>Not sure? No problem.</b> Our store team will read your list and call you to confirm before packing.</p>
+        <Button className="mt-3" size="lg" full loading={send.isPending} onClick={() => send.mutate()}>Send to my store</Button>
+        {send.isError ? <p className="mt-2 text-caption text-danger-ink" role="alert">{describePhotoCallError(send.error)}</p> : null}
+        {read && shown.length ? (
+          <>
+            <h3 className="mt-4 text-body font-extrabold">Or fix it yourself and add to cart</h3>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setWay(way === "chat" ? null : "chat")} aria-pressed={way === "chat"}
+                className={`cursor-pointer rounded-box border-[1.5px] p-3 text-left ${way === "chat" ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"}`}>
+                <span className="block text-body font-extrabold">Fix with AI chat</span>
+                <span className="block text-small text-muted">Just tell it: “the last one is ajwain, not agarbatti”</span>
+              </button>
+              <button type="button" onClick={() => setWay(way === "hand" ? null : "hand")} aria-pressed={way === "hand"}
+                className={`cursor-pointer rounded-box border-[1.5px] p-3 text-left ${way === "hand" ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"}`}>
+                <span className="block text-body font-extrabold">Fix by yourself</span>
+                <span className="block text-small text-muted">Change any item, size or quantity; remove what you don&apos;t need</span>
+              </button>
+            </div>
+          </>
+        ) : null}
+      </section>
+      {way === "chat" && read ? (
+        <FixWithChat storeId={storeId} requestId={requestId} lines={lines} onLines={setLines} adding={fixed.isPending}
+          onAddToCart={(list, fixId) => fixed.mutate({ list, fixId })} />
+      ) : null}
+      {fixed.isError ? <p className="text-caption text-danger-ink" role="alert">{fixed.error instanceof Error ? fixed.error.message : describeAiError(fixed.error)}</p> : null}
+      {way === "hand" && read ? (
+        <PhotoReadingReview storeId={storeId} src={read.src} recommendationId={read.id} reading={read.reading}
+          onAdded={() => void photoCallApi.closeFixed(requestId).catch(() => {}).finally(() => router.push("/checkout"))}
+          onDiscard={() => setWay(null)} onSendToStore={() => send.mutate()}
+          sendLabel={<>Changed your mind? <button type="button" className="font-semibold text-primary-ink underline" onClick={() => send.mutate()}>Send it to my store</button> and they call you to confirm.</>} />
+      ) : null}
+    </div>
+  );
+}
+
+/** A list already made: its draft (choose) or where it is (sent, reading, call, bill), refreshed while open. */
+function ListPage({ storeId, requestId, read }: { storeId: string; requestId: string; read: Read | null }) {
+  const mine = useQuery({ queryKey: ["my-photo-request", requestId], queryFn: () => photoCallApi.mine(requestId), refetchInterval: (q) => (q.state.data?.step === "choose" ? false : 20_000) });
+  const saved = mine.data?.readings[0];
+  // A draft opened again later: its own reading, and its photo from the private bucket (a signed link).
+  const photo = useQuery({ queryKey: ["photo-url", mine.data?.image_paths[0] ?? ""], queryFn: () => b2bApi.photoUrl(mine.data!.image_paths[0]), enabled: !read && mine.data?.step === "choose" && !!mine.data.image_paths[0], staleTime: 30 * 60_000 });
+  if (mine.isPending) return <div className="py-16 text-center"><Spinner /></div>;
+  if (!mine.data) return <p className="py-10 text-center text-body text-muted">We couldn&apos;t find this list. <Link href="/photo-order" className="font-bold text-primary-ink underline">Snap a new one</Link></p>;
+  if (mine.data.step === "choose") {
+    const r = read ?? (saved ? { id: saved.id, reading: saved.output, src: photo.data ?? null } : null);
+    return <Choose key={r ? "read" : "none"} storeId={storeId} requestId={requestId} read={r} />;
+  }
+  return <PhotoProgress request={mine.data} />;
+}
+
+function PhotoOrder({ storeId }: { storeId: string }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const requestId = params.get("id");
+  const readingOn = useAiFeature("photo_reading");
+  const [read, setRead] = useState<{ id: string; read: Read | null } | null>(null);
+  return (
+    <div className="mx-auto max-w-2xl space-y-3.5 py-6">
+      <div>
+        <h1 className="text-display font-black leading-tight">Snap your list</h1>
+        <p className="mt-0.5 text-caption text-muted">Got a handwritten list? Your store team reads it and gives you a call to confirm before packing.</p>
+      </div>
+      {requestId ? (
+        <ListPage key={requestId} storeId={storeId} requestId={requestId} read={read?.id === requestId ? read.read : null} />
+      ) : (
+        <Snap storeId={storeId} readingOn={readingOn} onDraft={(id, r) => { setRead({ id, read: r }); router.replace(`/photo-order?id=${id}`, { scroll: false }); }} />
+      )}
+      <p className="text-center text-caption text-muted"><Link href="/account/orders" className="font-bold text-primary-ink underline">Your orders and lists</Link></p>
     </div>
   );
 }
@@ -112,5 +274,9 @@ export default function PhotoOrderPage() {
   useEffect(() => {
     if (status === "signed_out") router.replace("/login?next=/photo-order");
   }, [status, router]);
-  return <StoreGate>{(storeId) => <PhotoOrder storeId={storeId} />}</StoreGate>;
+  return (
+    <Suspense fallback={<div className="py-20 text-center"><Spinner /></div>}>
+      <StoreGate>{(storeId) => <PhotoOrder storeId={storeId} />}</StoreGate>
+    </Suspense>
+  );
 }

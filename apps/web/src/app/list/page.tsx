@@ -7,11 +7,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { AiLabel, useAiFeature } from "@/components/ai";
-import { ReportAi } from "@/components/ai/ReportAi";
+import { useAiFeature } from "@/components/ai";
 import { PhotoReadingReview } from "@/components/ai/PhotoReading";
 import { StoreGate } from "@/components/catalog/StoreGate";
-import { Button, Card } from "@/components/ui";
+import { AiBadge, Button } from "@/components/ui";
 import { aiApi, catalogApi, uspApi } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
@@ -114,101 +113,117 @@ function ListToCartForm({ storeId, useAi, useReading }: { storeId: string; useAi
   const setChoice = (i: number, patch: Partial<Choice>) => setChoices((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   const chosen = choices.filter((c) => c.productId).length;
 
+  const total = result ? result.output.lines.reduce((n, l, i) => {
+    const c = l.candidates.find((x) => x.product_id === choices[i]?.productId);
+    return n + (c ? c.price * choices[i].packs : 0);
+  }, 0) : 0;
+  const anyAi = !!result?.output.lines.some((l) => l.ai);
+
   return (
-    <div className="max-w-2xl space-y-4 py-6">
-      <h1 className="text-2xl font-bold">Shopping list to cart</h1>
-      <p className="text-sm text-muted">
-        {photoOn
-          ? <>Type or paste your list, or add a photo of it. RationMart&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
-          : useAi
-          ? <>Type or paste your list, one item per line. RationMart&apos;s AI suggests a matching item for each line; you choose what goes in your cart.</>
-          : <>Type or paste your list, one item per line. We match each line; you choose what goes in your cart.</>}
-      </p>
+    <div className="mx-auto max-w-2xl space-y-3.5 py-6">
+      <div>
+        <h1 className="text-display font-black leading-tight">Paste or type anything</h1>
+        <p className="mt-0.5 text-caption text-muted">
+          {useAi ? "Our assistant suggests; you check and decide. Anything marked AI can be reported in one tap." : "We match each line to what's in your store; you choose what goes in your cart."}
+        </p>
+      </div>
       {photoReading && file ? (
         <PhotoReadingReview storeId={storeId} src={photoReading.src} recommendationId={photoReading.id} reading={photoReading.reading}
           onAdded={() => router.push("/checkout")}
           onDiscard={() => { if (photoReading.id) void aiApi.decide(photoReading.id, "rejected").catch(() => {}); setPhotoReading(null); }}
           onSendToStore={() => sendToStore(file, photoReading.id)} />
       ) : !result ? (
-        <Card className="space-y-3">
-          <label className="block text-sm font-semibold" htmlFor="list">Your list</label>
+        <section className="space-y-3 rounded-[20px] border border-line bg-card p-4">
+          <p className="flex items-center gap-2"><label htmlFor="list" className="text-small font-extrabold tracking-[0.06em] text-mint-ink">YOUR LIST</label>{useAi ? <AiBadge /> : null}</p>
           <textarea id="list" value={text} onChange={(e) => setText(e.target.value)} rows={6} maxLength={3000}
-            placeholder={"Toor dal 1 kg\nAtta 5 kg\nPaalu 2\nTomatoes"}
-            className="w-full rounded-lg border border-border bg-surface p-2 text-sm outline-none focus:border-primary" />
+            placeholder={"hi, pls send 2kg onions, some dal for sambar, milk (the usual one) and aashirvaad atta 5kg"}
+            className="w-full rounded-box border border-line bg-mint/40 p-3 text-body text-ink outline-none placeholder:text-muted focus:border-primary-ink" />
+          <p className="text-caption text-muted">Any format: a WhatsApp message, a note, a long sentence. Leave out phone numbers and addresses; only the list is read.</p>
           {photoOn ? (
-            <>
-              <label className="block text-sm font-semibold" htmlFor="list-photo">Or a photo of your list</label>
-              <input id="list-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="block w-full text-sm"
+            <div>
+              <label className="block text-label font-bold" htmlFor="list-photo">Or a photo of your list</label>
+              <input id="list-photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="mt-1 block w-full text-label"
                 onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPhotoFailed(false); }} />
-              {file ? <p className="text-xs text-muted">The photo is read by AI{useReading ? " on RationMart's computer" : ""} and not kept, unless you send it to the store.</p> : null}
-            </>
+              {file ? <p className="mt-1 text-small text-muted">The photo is read by AI{useReading ? " on RationMart's computer" : ""} and not kept, unless you send it to the store.</p> : null}
+            </div>
           ) : (
-            <p className="text-xs text-muted">Have a handwritten list? <Link className="text-primary underline" href="/photo-order">Order with a photo</Link> and the store builds the bill.</p>
+            <p className="text-caption text-muted">Got a handwritten list? <Link className="font-bold text-primary-ink underline" href="/photo-order">Snap it</Link> and your store team reads it.</p>
           )}
-          <p className="text-xs text-muted">Leave out phone numbers and addresses; only the list is read.</p>
-          {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
+          {error ? <p className="text-caption text-danger-ink" role="alert">{error}</p> : null}
           {photoFailed && file ? (
-            <p className="text-sm">The AI could not read this photo. <button type="button" className="font-semibold text-primary underline" onClick={() => sendToStore(file)}>Send the photo to the store instead</button>: they build the bill and you approve it.</p>
+            <p className="text-caption">The AI could not read this photo. <button type="button" className="font-bold text-primary-ink underline" onClick={() => sendToStore(file)}>Send it to your store instead</button>: they read it and call you to confirm.</p>
           ) : null}
-          <Button loading={read.isPending} onClick={() => { setError(null); read.mutate(); }}>Read my list</Button>
-        </Card>
+          <Button loading={read.isPending} onClick={() => { setError(null); read.mutate(); }}>Make my cart</Button>
+        </section>
       ) : (
-        <Card className="space-y-3">
-          {result.output.lines.some((l) => l.ai)
-            ? <AiLabel>Lines marked AI were read by AI; the rest were matched by RationMart&apos;s search. Check each item; nothing is added until you press Add to cart.</AiLabel>
-            : <p className="text-xs text-muted">Matched by RationMart&apos;s search. Check each item; nothing is added until you press Add to cart.</p>}
-          {result.output.ai_unavailable ? <p className="text-xs text-gold-text">Some lines could not be matched right now. Search for those.</p> : null}
-          {result.output.lines.some((l) => l.ai) ? (
-            <ReportAi feature="list_to_cart" asked={file ? "(a photo of a list, not kept)" : text.trim()} recommendationId={result.id}
-              answer={() => result.output.lines.filter((l) => l.ai).map((l) => `${l.as_written} → ${l.candidates[0]?.name ?? "no match"}`).join("\n")} />
-          ) : null}
-          <ul className="divide-y divide-border">
-            {result.output.lines.map((l, i) => (
-              <li key={i} className="space-y-2 py-3">
-                <p className="text-sm">
-                  {l.ai ? <span className="mr-1 rounded bg-accent px-1 text-[10px] font-bold text-ink">AI</span> : null}
-                  <span className="font-semibold">{l.as_written}</span>{l.quantity !== null ? <span className="text-muted"> · {l.quantity}{l.unit ? ` ${l.unit}` : ""}</span> : null}
-                </p>
-                {l.corrected && l.candidates.length ? <p className="text-xs text-muted">Showing results for {l.corrected}</p> : null}
-                {l.candidates.length === 0 ? (
-                  <p className="text-sm text-muted">No match at this store. <Link className="text-primary underline" href={`/search?q=${encodeURIComponent(l.search_terms[0] ?? l.as_written)}`}>Search for it</Link></p>
-                ) : (
-                  <fieldset className="space-y-1">
-                    <legend className="sr-only">Item for {l.as_written}</legend>
-                    {l.candidates.map((c) => (
-                      <label key={c.product_id} className={`flex items-center gap-2 text-sm ${c.available ? "" : "opacity-60"}`}>
-                        <input type="radio" name={`line-${i}`} disabled={!c.available} checked={choices[i]?.productId === c.product_id} onChange={() => setChoice(i, { productId: c.product_id })} />
-                        <span className="flex-1">{c.name}{c.brand ? ` · ${c.brand}` : ""} <span className="text-muted">· {c.unit}</span></span>
-                        <span>{c.available ? formatInr(c.price) : "Out of stock"}</span>
-                      </label>
-                    ))}
-                    <label className="flex items-center gap-2 text-sm text-muted">
-                      <input type="radio" name={`line-${i}`} checked={choices[i]?.productId === null} onChange={() => setChoice(i, { productId: null })} />
-                      Skip this line
-                    </label>
-                  </fieldset>
-                )}
-                {choices[i]?.productId ? (
-                  <div className="flex items-center gap-2 text-sm">
-                    <span className="text-muted">Packs</span>
-                    <Button size="sm" variant="secondary" aria-label={`Fewer packs of ${l.as_written}`} onClick={() => setChoice(i, { packs: Math.max(1, choices[i].packs - 1) })}>−</Button>
-                    <span aria-live="polite" className="w-6 text-center">{choices[i].packs}</span>
-                    <Button size="sm" variant="secondary" aria-label={`More packs of ${l.as_written}`} onClick={() => setChoice(i, { packs: Math.min(MAX_PER_LINE, choices[i].packs + 1) })}>+</Button>
+        <section className="space-y-3 rounded-[20px] border border-line bg-card p-4">
+          <div>
+            <p className="flex items-center gap-2"><span className="text-small font-extrabold tracking-[0.06em] text-mint-ink">{anyAi ? "SUGGESTED BY AI" : "MATCHED FOR YOU"}</span>{anyAi ? <AiBadge /> : null}</p>
+            <h2 className="mt-0.5 text-section font-extrabold">Here&apos;s your suggested cart</h2>
+            <p className="text-caption text-muted">{anyAi ? "Lines marked AI were read by AI; the rest matched by our search." : "Matched by our search."} Nothing goes in your cart until you tap Add.</p>
+          </div>
+          {result.output.ai_unavailable ? <p className="text-caption text-gold-ink">Some lines could not be matched right now. Search for those.</p> : null}
+          <ul className="divide-y divide-line-soft">
+            {result.output.lines.map((l, i) => {
+              const c = l.candidates.find((x) => x.product_id === choices[i]?.productId);
+              const unsure = l.candidates.filter((x) => x.available).length > 1;
+              return (
+                <li key={i} className="space-y-2 py-2.5">
+                  <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-body">
+                        {l.ai ? <AiBadge className="mr-1" /> : null}
+                        {c ? <><b>{choices[i].packs > 1 ? `${choices[i].packs} × ` : ""}</b>{c.name} <span className="text-muted">{c.unit}</span></> : <span className="text-muted">{choices[i]?.productId === null && l.candidates.length ? "Skipped" : "No match here"}</span>}
+                      </p>
+                      <p className="text-small text-muted">from “{l.as_written}”{l.corrected && l.candidates.length ? ` · showing results for ${l.corrected}` : ""}</p>
+                    </div>
+                    {c ? (
+                      <span className="inline-flex shrink-0 items-center rounded-btn bg-primary text-on-primary">
+                        <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={`Fewer packs of ${c.name}`} onClick={() => setChoice(i, { packs: Math.max(1, choices[i].packs - 1) })}>−</button>
+                        <span className="w-5 text-center text-caption font-extrabold" aria-live="polite">{choices[i].packs}</span>
+                        <button type="button" className="h-8 w-8 cursor-pointer font-bold" aria-label={`More packs of ${c.name}`} onClick={() => setChoice(i, { packs: Math.min(MAX_PER_LINE, choices[i].packs + 1) })}>+</button>
+                      </span>
+                    ) : null}
+                    {c ? <span className="w-16 shrink-0 text-right text-body font-extrabold">{formatInr(c.price * choices[i].packs)}</span> : null}
                   </div>
-                ) : null}
-              </li>
-            ))}
+                  {l.candidates.length === 0 ? (
+                    <p className="text-caption text-muted"><Link className="font-bold text-primary-ink underline" href={`/search?q=${encodeURIComponent(l.search_terms[0] ?? l.as_written)}`}>Search for it</Link></p>
+                  ) : unsure || !c ? (
+                    <fieldset className="rounded-box bg-cream p-3">
+                      <legend className="sr-only">Which one for {l.as_written}?</legend>
+                      <p className="text-label font-extrabold" aria-hidden>{l.as_written}: which one?</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {l.candidates.map((x) => (
+                          <button key={x.product_id} type="button" disabled={!x.available} aria-pressed={choices[i]?.productId === x.product_id} onClick={() => setChoice(i, { productId: x.product_id })}
+                            className={`min-h-8 cursor-pointer rounded-lg border-[1.5px] bg-card px-2 text-small font-bold disabled:cursor-not-allowed disabled:opacity-50 ${choices[i]?.productId === x.product_id ? "border-primary-ink text-primary-ink" : "border-line text-ink"}`}>
+                            {x.name}{x.brand ? ` · ${x.brand}` : ""} · {x.unit} · {x.available ? formatInr(x.price) : "out of stock"}
+                          </button>
+                        ))}
+                        <button type="button" aria-pressed={choices[i]?.productId === null} onClick={() => setChoice(i, { productId: null })}
+                          className={`min-h-8 cursor-pointer rounded-lg border-[1.5px] bg-card px-2 text-small font-bold ${choices[i]?.productId === null ? "border-primary-ink text-primary-ink" : "border-line text-muted"}`}>Skip</button>
+                      </div>
+                    </fieldset>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
-          {result.output.unreadable.length ? <p className="text-sm text-muted">Could not read: {result.output.unreadable.join(", ")}</p> : null}
-          {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={!chosen} loading={addToCart.isPending} onClick={() => { setError(null); addToCart.mutate(); }}>Add {chosen} item{chosen === 1 ? "" : "s"} to cart</Button>
+          {result.output.unreadable.length ? <p className="text-caption text-muted">Could not read: {result.output.unreadable.join(", ")}</p> : null}
+          {error ? <p className="text-caption text-danger-ink" role="alert">{error}</p> : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button disabled={!chosen} loading={addToCart.isPending} onClick={() => { setError(null); addToCart.mutate(); }}>Add {chosen} item{chosen === 1 ? "" : "s"}{chosen ? ` · ${formatInr(total)}` : ""}</Button>
             <Button variant="ghost" onClick={discard}>Discard</Button>
+            {anyAi ? (
+              <span className="ml-auto">
+                <AiBadge report={{ feature: "list_to_cart", asked: file ? "(a photo of a list, not kept)" : text.trim(), recommendationId: result.id,
+                  answer: () => result.output.lines.filter((l) => l.ai).map((l) => `${l.as_written} → ${l.candidates[0]?.name ?? "no match"}`).join("\n") }} />
+              </span>
+            ) : null}
           </div>
           {file ? (
-            <p className="text-sm text-muted">Not right? <button type="button" className="font-semibold text-primary underline" onClick={() => sendToStore(file, result.id)}>Send the photo to the store instead</button>: they build the bill and you approve it.</p>
+            <p className="text-caption text-muted">Not right? <button type="button" className="font-bold text-primary-ink underline" onClick={() => sendToStore(file, result.id)}>Send the photo to your store instead</button>: they read it and call you to confirm.</p>
           ) : null}
-        </Card>
+        </section>
       )}
     </div>
   );

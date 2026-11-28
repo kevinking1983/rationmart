@@ -1,0 +1,233 @@
+"use client";
+
+import { buyAgainInStock, closeDishCta, storeIdOf, trendingTitle, type CloseDish, type Combo, type DealItem, type FreshItem, type Product } from "@ration/api";
+import { formatInr } from "@ration/shared";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState } from "react";
+
+import { ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
+import { EmptyHidden, Grid, Rail, SectionHead } from "@/components/ui";
+import { addLines, buyAgainApi, discoverApi, dishesApi, rupees, useUserId } from "@/lib/discover";
+import { useLocation } from "@/stores/location";
+
+import { RowSkeleton, Thumb, TileButton, wholeRows } from "./parts";
+
+/**
+ * The home's rows (0118 discover, 0119 dishes): each reads one prepared answer, fixed rules over real
+ * orders, prices and stock (not AI). A row hides itself under its minimum, when it fails to load, or
+ * without a login (the personal rows); while loading it shows a skeleton its size.
+ */
+const STALE = 5 * 60_000;
+
+/** One row's data for the signed-in customer at this store. `ok`: false hides it (error or no login). */
+function useRow<T>(name: string, storeId: string, fn: () => Promise<T>, enabled = true) {
+  const userId = useUserId();
+  const q = useQuery({ queryKey: ["home", name, storeId, userId], queryFn: fn, enabled: enabled && !!userId, staleTime: STALE, retry: 0 });
+  return { data: q.isError ? undefined : q.data, loading: q.isPending && enabled && !!userId };
+}
+
+/** A press that adds lines and says so for a moment ("Added"). */
+function useAddOnce() {
+  const [state, setState] = useState<Record<string, "busy" | "done" | "none" | undefined>>({});
+  const run = async (key: string, storeId: string, lines: { product_id: string; quantity: number }[], known?: Product[]) => {
+    setState((s) => ({ ...s, [key]: "busy" }));
+    const n = await addLines(storeId, lines, known).catch(() => 0);
+    setState((s) => ({ ...s, [key]: n ? "done" : "none" }));
+    setTimeout(() => setState((s) => ({ ...s, [key]: undefined })), 2500);
+  };
+  return { state, run };
+}
+const addedLabel = (s: "busy" | "done" | "none" | undefined, label: string) => (s === "done" ? "Added ✓" : s === "none" ? "Not in stock now" : label);
+
+// ---------------------------------------------------------------------------------------------
+
+/** "Buy again": the customer's regulars in stock here, most ordered first. */
+export function BuyAgainRow({ storeId }: { storeId: string }) {
+  const row = useRow("buy-again", storeId, () => buyAgainApi.list(storeIdOf(storeId)));
+  const items = (row.data ?? []).filter(buyAgainInStock).map((i) => i.product!).filter(Boolean);
+  const names = useLocalNames(items.map((p) => p.id));
+  if (row.loading) return <RowSkeleton tall />;
+  return (
+    <Grid items={wholeRows(items)} head={{ title: "Buy again", subtitle: "Your regulars, one tap away", href: "/account/buy-again" }}
+      keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} tag={{ label: "Your regular", tone: "mint" }} />} />
+  );
+}
+
+/** "You're close to these dishes": what they have (ticked) and the one to three items to add. */
+export function DishesCloseRow({ storeId }: { storeId: string }) {
+  // Before a location is set (a default list) there is no store to match against: the row waits.
+  const row = useRow("dishes-close", storeId, () => dishesApi.closeTo(storeId, 6), !!storeIdOf(storeId));
+  const add = useAddOnce();
+  if (row.loading) return <RowSkeleton tall />;
+  return (
+    <Rail items={row.data} min={1} itemClass="w-56 sm:w-60" head={{ title: "You're close to these dishes", subtitle: "Matched to what you usually buy", action: "More", href: "/cook" }}
+      keyOf={(d) => d.dish_id} render={(d: CloseDish) => (
+        <article className="flex h-full flex-col overflow-hidden rounded-tile border border-line bg-card">
+          <Thumb src={d.photo_url} alt={d.name} tone="cream" className="h-24 w-full" />
+          <div className="flex flex-1 flex-col px-3 pb-3 pt-2.5">
+            <Link href={`/cook?dish=${d.dish_id}`} className="text-card-title font-extrabold hover:underline">{d.name}</Link>
+            <p className="mt-0.5 text-small text-muted">{d.why}</p>
+            <ul className="mt-2 flex flex-wrap gap-1" aria-label="What you have and what to add">
+              {d.have.map((h) => <li key={h} className="rounded-tag bg-mint px-1.5 py-0.5 text-micro font-bold text-primary-ink">✓ {h}</li>)}
+              {d.need.map((n) => <li key={n.product_id} className="rounded-tag bg-cream px-1.5 py-0.5 text-micro font-bold text-gold-ink">+ {n.label}</li>)}
+            </ul>
+            <span className="flex-1" />
+            <TileButton className="mt-2.5" busy={add.state[d.dish_id] === "busy"}
+              onClick={() => void add.run(d.dish_id, storeId, d.need.map((n) => ({ product_id: n.product_id, quantity: n.quantity })))}>
+              {addedLabel(add.state[d.dish_id], closeDishCta(d))}
+            </TileButton>
+          </div>
+        </article>
+      )} />
+  );
+}
+
+/** "Combos people here buy together": each item at its usual quantity, at today's prices (no combo discount). */
+export function CombosRow({ storeId }: { storeId: string }) {
+  const row = useRow("combos", storeId, () => discoverApi.combos(storeId));
+  const add = useAddOnce();
+  if (row.loading) return <RowSkeleton />;
+  return (
+    <Rail items={row.data} min={1} itemClass="w-64" head={{ title: "Combos people here buy together", subtitle: "Each item at its usual quantity" }}
+      keyOf={(c) => String(c.id)} render={(c: Combo) => (
+        <article className="flex h-full flex-col gap-1.5 rounded-tile bg-cream p-3.5">
+          <div className="flex gap-1.5">{c.items.slice(0, 4).map((i) => <Thumb key={i.id} src={i.images[0]} alt={i.name} tone="card" className="h-12 w-12 rounded-btn" />)}</div>
+          <p className="text-card-title font-extrabold">{c.name}</p>
+          <ul className="text-caption leading-relaxed text-muted">
+            {c.items.map((i) => <li key={i.id}>{i.quantity} × <Link href={`/product/${i.slug}`} className="hover:underline">{i.name}</Link> {i.unit_label}</li>)}
+          </ul>
+          <span className="flex-1" />
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-body font-extrabold">{formatInr(c.total)}{c.mrp_total > c.total ? <s className="ml-1.5 text-micro font-semibold text-muted">{formatInr(c.mrp_total)}</s> : null}</p>
+            <TileButton busy={add.state[c.id] === "busy"} onClick={() => void add.run(String(c.id), storeId, c.items.map((i) => ({ product_id: i.id, quantity: i.quantity })), c.items)}>
+              {addedLabel(add.state[c.id], "Add all")}
+            </TileButton>
+          </div>
+        </article>
+      )} />
+  );
+}
+
+/** "Because you bought X": what goes with the customer's latest notable purchase here. */
+export function BecauseRow({ storeId }: { storeId: string }) {
+  const row = useRow("because", storeId, () => discoverApi.becauseYouBought(storeId));
+  const items = row.data?.items ?? [];
+  const names = useLocalNames(items.map((p) => p.id));
+  if (row.loading) return <RowSkeleton tall />;
+  if (!row.data) return null;
+  return (
+    <Grid items={wholeRows(items)} head={{ title: `Because you bought ${row.data.product.name}`, subtitle: "Others who buy it also pick these" }}
+      keyOf={(p) => p.id} render={(p) => <ProductCard product={p} localName={names[p.id]} />} />
+  );
+}
+
+/** "Deals today": real MRP discounts; "Lowest in 30 days" only when the price history proves it. */
+export function DealsRow({ storeId }: { storeId: string }) {
+  const row = useRow("deals", storeId, () => discoverApi.deals(storeId));
+  const items = row.data ?? [];
+  const names = useLocalNames(items.map((p) => p.id));
+  if (row.loading) return <RowSkeleton tall />;
+  return (
+    <Grid items={wholeRows(items)} head={{ title: "Deals today", subtitle: "Real MRP discounts, today only where marked" }}
+      keyOf={(p) => p.id} render={(p: DealItem) => (
+        <ProductCard product={p} localName={names[p.id]}
+          tag={p.lowest_in_30_days ? { label: "Lowest in 30 days", tone: "gold" } : { label: `${p.off_pct}% OFF`, tone: "primary" }} />
+      )} />
+  );
+}
+
+/** What a fresh item may truthfully say: loose ones are packed for the order; packed goods carry no packing date. */
+export const freshLine = (f: FreshItem): string | null => {
+  if (f.packed_for_order) return "Packed for your order";
+  if (f.arrived_today) return "Came in today";
+  if (f.arrived_on) return `Came in ${new Date(f.arrived_on).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}`;
+  if (f.best_before) return `Best before ${new Date(f.best_before).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}`;
+  return f.shelf_life;
+};
+
+/** "Fresh today": round photos with what the data backs (never "Packed today" for packed goods). */
+export function FreshRow({ storeId }: { storeId: string }) {
+  const row = useRow("fresh", storeId, () => discoverApi.fresh(storeId));
+  if (row.loading) return <RowSkeleton />;
+  return (
+    <EmptyHidden items={row.data} min={3}>
+      <section className="-mx-4 mt-6 bg-mint px-4 py-4 sm:-mx-6 sm:rounded-tile sm:px-6">
+        <SectionHead className="!mt-0" title="Fresh today" subtitle="Fresh stock, with what we know about it" />
+        <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
+          {(row.data ?? []).map((f) => (
+            <li key={f.id} className="w-[84px] shrink-0">
+              <Link href={`/product/${f.slug}`} className="flex flex-col items-center gap-1 text-center">
+                <Thumb src={f.images[0]} alt={f.name} tone="card" className="h-[78px] w-[78px] rounded-box" />
+                <span className="line-clamp-2 text-small font-bold leading-tight text-ink">{f.name}</span>
+                {freshLine(f) ? <span className="text-micro leading-tight text-primary-ink">{freshLine(f)}</span> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </EmptyHidden>
+  );
+}
+
+/** "Trending in <area>": ordered more this week than usual here, with the reason in plain words. */
+export function TrendingRow({ storeId }: { storeId: string }) {
+  const area = useLocation((s) => s.location?.label?.split(",")[0] ?? null);
+  const row = useRow("trending", storeId, () => discoverApi.trending(storeId));
+  const items = row.data ?? [];
+  const names = useLocalNames(items.map((p) => p.id));
+  if (row.loading) return <RowSkeleton tall />;
+  return (
+    <Rail items={items} itemClass="w-36 sm:w-40" head={{ title: trendingTitle(area), subtitle: "Ordered more this week than usual" }}
+      keyOf={(p) => p.id} render={(p) => (
+        <div className="flex h-full flex-col gap-1">
+          <ProductCard product={p} localName={names[p.id]} />
+          <p className="px-1 text-micro font-bold text-mint-ink">{p.reason}</p>
+        </div>
+      )} />
+  );
+}
+
+/** "Brands you buy": each brand with two of its products here; the brand opens its search. */
+export function BrandsRow({ storeId }: { storeId: string }) {
+  const row = useRow("brands", storeId, () => discoverApi.brands(storeId));
+  if (row.loading) return <RowSkeleton />;
+  return (
+    <Grid items={wholeRows(row.data)} head={{ title: "Brands you buy" }} keyOf={(b) => b.id} render={(b) => (
+      <Link href={`/search?q=${encodeURIComponent(b.name)}`} className="flex h-full flex-col items-center gap-1.5 rounded-card border border-line bg-card p-2.5 text-center hover:bg-sunken">
+        {b.logo_url ? <Thumb src={b.logo_url} alt="" className="h-10 w-10 rounded-full" /> : (
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-mint text-caption font-extrabold text-primary-ink" aria-hidden>{b.name.slice(0, 2).toUpperCase()}</span>
+        )}
+        <span className="line-clamp-1 text-caption font-bold">{b.name}</span>
+        <span className="flex gap-1">{b.products.slice(0, 2).map((p) => <Thumb key={p.id} src={p.images[0]} alt="" className="h-10 w-10 rounded-lg" />)}</span>
+      </Link>
+    )} />
+  );
+}
+
+/** "Recently viewed": small photos with names, newest first (the customer can clear them in Account). */
+export function RecentRow({ storeId }: { storeId: string }) {
+  const row = useRow("recent", storeId, () => discoverApi.recentlyViewed(storeId));
+  if (row.loading) return <RowSkeleton />;
+  return (
+    <Rail items={row.data} itemClass="w-[76px]" head={{ title: "Recently viewed" }} keyOf={(p) => p.id} render={(p) => (
+      <Link href={`/product/${p.slug}`} className="flex flex-col items-center gap-1 text-center">
+        <Thumb src={p.images[0]} alt={p.name} className="h-[72px] w-[72px] rounded-card" />
+        <span className="line-clamp-2 text-micro leading-tight">{p.name}</span>
+      </Link>
+    )} />
+  );
+}
+
+/** "Your savings" this month, from the customer's own delivered orders (hidden at ₹0). */
+export function SavingsCard() {
+  const userId = useUserId();
+  const q = useQuery({ queryKey: ["savings", "month", userId], queryFn: () => discoverApi.savings("month"), enabled: !!userId, staleTime: STALE, retry: 0 });
+  if (!q.data || q.data.total <= 0) return null;
+  return (
+    <div className="mt-6 flex items-center gap-3 rounded-tile border border-line bg-card p-3.5">
+      <p className="text-display font-black text-primary-ink">{rupees(q.data.total)}</p>
+      <p className="text-caption leading-snug text-muted">Nice! That&apos;s what you saved this month. <Link href="/for-you#savings" className="font-bold text-primary-ink hover:underline">See how ›</Link></p>
+    </div>
+  );
+}

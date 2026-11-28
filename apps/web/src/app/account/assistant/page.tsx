@@ -8,7 +8,7 @@ import { AssistantLanguageSelect } from "@/components/ai/Assistant";
 import { PageHead, Toggle } from "@/components/account/parts";
 import { Card } from "@/components/ui";
 import { canListen } from "@/lib/speech";
-import { useVoice } from "@/stores/voice";
+import { switchWakeOn, useVoice } from "@/stores/voice";
 
 /** The shopping assistant's settings in this browser: language, speaking aloud and "Mira" (the wake word, decided 28 Nov 2026). */
 export default function AssistantSettingsPage() {
@@ -18,17 +18,9 @@ export default function AssistantSettingsPage() {
   const setSpeak = useVoice((s) => s.setSpeak);
   const switchWake = async (on: boolean) => {
     if (!on) return setWake(false);
-    if (!canListen()) return alert("This browser cannot listen. Chrome and Edge can.");
-    // Asks for the microphone now, so "Mira" never asks out of the blue.
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((t) => t.stop());
-      // The text below says how speech becomes text; switching on counts as seeing the first-use note.
-      useVoice.getState().setMicNoticeSeen();
-      setWake(true);
-    } catch {
-      alert("Allow the microphone for this site in your browser to use “Mira”.");
-    }
+    // w-shop build: the wake phrase is "Mira"; switching on asks for the microphone first (stores/voice.ts).
+    const problem = await switchWakeOn(canListen());
+    if (problem) alert(problem);
   };
   return (
     <div className="mx-auto max-w-2xl space-y-4 py-6">

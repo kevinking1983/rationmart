@@ -1,6 +1,6 @@
 "use client";
 
-import { Assistant, assistantLanguage } from "@ration/api";
+import { assistantLanguage } from "@ration/api";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -9,10 +9,12 @@ import { canListen, listen } from "@/lib/speech";
 import { useAuth } from "@/stores/auth";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
 
+import { miraWake } from "./wake";
+
 /**
- * "Hey RATION" on the website: only after the customer switched it on (off by default), only
- * while the page is visible, and never while the assistant or voice search uses the microphone.
- * Hiding the tab stops it at once. When the phrase is heard, the assistant opens with the rest.
+ * "Mira" on the website: only after the customer switched it on (off by default), only while the
+ * page is visible, and never while the assistant or voice search uses the microphone. Hiding the tab
+ * stops it at once. When the name is heard, the assistant opens with the rest.
  */
 export function WakeListener() {
   const router = useRouter();
@@ -54,7 +56,7 @@ export function WakeListener() {
         locale: assistantLanguage(lang).locale,
         continuous: true,
         onText: (text, final) => {
-          const w = Assistant.wakePhrase(text);
+          const w = miraWake(text);
           if (!w.heard) return;
           const go = () => {
             if (cancelled) return;

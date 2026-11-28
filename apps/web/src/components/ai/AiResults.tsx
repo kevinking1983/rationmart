@@ -46,7 +46,7 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
     enabled: ids.length > 0,
   });
   return (
-    <Card className="space-y-3 border-accent bg-accent-tint">
+    <Card className="space-y-3 border-gold bg-cream">
       <AiLabel>
         <span aria-live="polite">{note}</span>
       </AiLabel>
@@ -55,7 +55,7 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
         <p className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-muted">Searched for:</span>
           {searches.map((s) => (
-            <button key={s} type="button" onClick={() => onSearch?.(s)} className="rounded-full border border-border bg-surface px-2 py-1" title="Edit: search for this word instead">{s}</button>
+            <button key={s} type="button" onClick={() => onSearch?.(s)} className="rounded-full border border-line bg-card px-2 py-1" title="Edit: search for this word instead">{s}</button>
           ))}
         </p>
       ) : null}
@@ -76,7 +76,7 @@ export function AiResults({ storeId, note, ids, searches, onSearch, onAdded, onR
 /** Shown once, before the microphone is first used (DPDP: say how speech becomes text). */
 export function MicNotice({ onOk, onCancel }: { onOk: () => void; onCancel: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-primary-tint p-2 text-sm" role="status">
+    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-mint p-2 text-sm" role="status">
       <span className="flex-1">Your browser&apos;s speech service turns your voice into text; RationMart gets only the words.</span>
       <Button size="sm" onClick={onOk}>OK, talk</Button>
       <Button size="sm" variant="ghost" onClick={onCancel}>Type instead</Button>

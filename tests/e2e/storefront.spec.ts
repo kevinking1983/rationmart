@@ -15,8 +15,8 @@ test("customer orders, pays through the mock gateway, and the rider delivers", a
   await login(page);
   await setDeliveryAddress(page);
 
-  // Catalog from the seeded store
-  await expect(page.getByRole("heading", { name: "Shop by category" })).toBeVisible();
+  // Catalog from the seeded store: the home's category strip, then the everyday shelves near the end.
+  await expect(page.getByRole("navigation", { name: "Shop by category" })).toBeVisible();
   await addToCart(page, "Toor Dal", 1);
   await addToCart(page, "Toned Milk", 2);
 
@@ -77,7 +77,7 @@ test("customer switches to 2-day delivery and books a slot from the godown", asy
   await useSavedAddress(page);
   await page.getByRole("button", { name: /^2 day/ }).click();
   await expect(page.getByText(/Delivery in 2 days/).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Shop by category" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Shop by category" })).toBeVisible();
   await addToCart(page, "Toor Dal", 2);
   await page.getByRole("button", { name: /^Cart, 2 items/ }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();
@@ -126,13 +126,17 @@ test("customer sends a photo of a handwritten list", async ({ page }) => {
   await mockGeocoders(page);
   await login(page);
   await useSavedAddress(page);
-  await page.getByRole("link", { name: /Order with a photo/ }).click();
-  await expect(page.getByRole("heading", { name: "Order with a photo of your list" })).toBeVisible();
+  // The home's Order your way: the handwritten list is the featured tile.
+  await page.getByRole("link", { name: "Snap your list" }).click();
+  await expect(page.getByRole("heading", { name: "Snap your list" })).toBeVisible();
   // A 1x1 PNG stands in for the photo; it goes to the private order-photos bucket.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
   await page.setInputFiles("#photos", { name: "list.png", mimeType: "image/png", buffer: png });
-  await page.getByRole("button", { name: "Send my list" }).click();
-  await page.waitForURL(/\/account\/orders/, { timeout: 60_000 });
+  // Reading list photos is off here, so the list goes straight to the store (it always calls first).
+  await page.getByRole("button", { name: "Send to my store" }).click();
+  await expect(page.getByRole("heading", { name: "Your list is with the store" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Store is reading it")).toBeVisible();
+  await page.getByRole("link", { name: "Your orders and lists" }).click();
   await expect(page.getByText(/we are building your bill/)).toBeVisible();
 });
 

@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: "How the shopping assistant works" };
 /** Customer help: the shopping assistant in plain words. */
 export default function AssistantHelpPage() {
   return (
-    <article className="max-w-2xl space-y-4 py-8 text-[15px] leading-relaxed">
-      <h1 className="text-2xl font-bold">How the shopping assistant works</h1>
+    <article className="mx-auto max-w-2xl space-y-4 py-8 text-[15px] leading-relaxed">
+      <h1 className="text-display font-black leading-tight">How the shopping assistant works</h1>
       <p>Tell RationMart what you need, by voice or by typing: “1 kg tomatoes and 2 packets of milk”.</p>
       <h2 className="text-lg font-semibold">What happens</h2>
       <ol className="list-decimal space-y-1 pl-5">
@@ -26,10 +26,10 @@ export default function AssistantHelpPage() {
       <p>Take a photo of a written shopping list, or of a product or its pack, and the assistant finds the items at your store. Photos are read by AI and not kept.</p>
       <h2 className="text-lg font-semibold">Search</h2>
       <p>In search, “Ask RationMart AI” turns a request like “breakfast things under 100” or “something for dal tadka” into searches of your store. The normal search keeps working as before.</p>
-      <h2 className="text-lg font-semibold">“Hey RationMart”</h2>
-      <p>Off unless you switch it on in <Link href="/account/assistant" className="text-primary underline">Account &gt; Shopping assistant</Link> (in the app: Account &gt; Shopping assistant). It listens only while RationMart is open on your screen and stops when you leave it. It uses the microphone and more battery while it waits.</p>
+      <h2 className="text-lg font-semibold">Say “Mira”</h2>
+      <p>Our assistant answers to “Mira” (“Mira, add 2 kg onions”). Off unless you switch it on in <Link href="/account/assistant" className="text-primary-ink underline">Account &gt; Shopping assistant</Link> (in the app: Account &gt; Shopping assistant). It listens only while RationMart is open on your screen and stops when you leave it. It uses the microphone and more battery while it waits.</p>
       <h2 className="text-lg font-semibold">Suggestions you choose</h2>
-      <p>After adding items, the assistant may offer something that goes with them, and ask whether to suggest it every time. If you say yes, it is saved as your own choice; see or remove it in <Link href="/account/memory" className="text-primary underline">What RationMart remembers</Link>.</p>
+      <p>After adding items, the assistant may offer something that goes with them, and ask whether to suggest it every time. If you say yes, it is saved as your own choice; see or remove it in <Link href="/account/memory" className="text-primary-ink underline">What RationMart remembers</Link>.</p>
       <h2 className="text-lg font-semibold">Your privacy</h2>
       <ul className="list-disc space-y-1 pl-5">
         <li>Your device turns speech into text: on the phone itself where it can, otherwise through the phone&apos;s or browser&apos;s own speech service (Google, Apple or Microsoft).</li>

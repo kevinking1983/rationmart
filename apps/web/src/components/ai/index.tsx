@@ -24,7 +24,7 @@ export function useAiFeature(feature: AiFeature): boolean {
 export function AiLabel({ children }: { children: ReactNode }) {
   return (
     <p className="flex flex-wrap items-center gap-2 text-xs">
-      <span className="rounded bg-accent px-1.5 py-0.5 font-bold text-ink">AI</span>
+      <span className="rounded-[5px] bg-primary px-[5px] py-px text-[0.5625rem] font-black tracking-[0.08em] text-on-primary">AI</span>
       <span className="text-muted">{children}</span>
     </p>
   );

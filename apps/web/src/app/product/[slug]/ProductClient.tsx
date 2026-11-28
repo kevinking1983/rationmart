@@ -1,26 +1,29 @@
 "use client";
 
-import { buildCategoryTree, categoryPath, hasSizes, productUrl, shareText, storeIdOf, unitPriceText } from "@ration/api";
+import { buildCategoryTree, categoryPath, productUrl, promiseLabel, shareText, storeIdOf, unitPriceText, type CategoryNode, type Product } from "@ration/api";
+import { brandMark, formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-import { AddButton, SizeRows, discountPercent, isOutOfStock, useLocalNames } from "@/components/catalog/ProductCard";
+import { discountPercent, isOutOfStock, ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
 import { NotifyMe } from "@/components/catalog/NotifyMe";
-import { PhotoCarousel } from "@/components/catalog/PhotoCarousel";
-import { ProductDetailsBlock } from "@/components/catalog/ProductDetails";
-import { SimilarItems } from "@/components/catalog/SimilarItems";
 import { Stars } from "@/components/catalog/Stars";
 import { StoreGate } from "@/components/catalog/StoreGate";
-import { Empty, Spinner } from "@/components/ui";
+import { BackToTop, RequestIt } from "@/components/home/ending";
+import { Eyebrow, NOT_EASY, Thumb, TileButton, wholeRows } from "@/components/home/parts";
+import { AllDetails, glanceOf } from "@/components/product/AllDetails";
+import { Gallery } from "@/components/product/Gallery";
 import { NeverReplace } from "@/components/preferences/SubstitutionChoice";
+import { Empty, Grid, Rail, Spinner } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
 import { catalogApi, queryKeys, uspApi } from "@/lib/api";
-import { useLocation } from "@/stores/location";
-import { formatInr } from "@ration/shared";
 import { useCategories } from "@/lib/categories";
+import { addLines, discoverApi, dishesApi, useCompany, useUserId } from "@/lib/discover";
 import { env } from "@/lib/env";
+import { selectQuantity, useCart } from "@/stores/cart";
+import { useCatalogSource, useLocation } from "@/stores/location";
 
 /** Share: the phone's share sheet where there is one, else the link is copied. */
 function ShareButton({ name, unit, price, slug }: { name: string; unit: string; price: number; slug: string }) {
@@ -38,10 +41,84 @@ function ShareButton({ name, unit, price, slug }: { name: string; unit: string; 
     }
   };
   return (
-    <button type="button" onClick={() => void share()} className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-border px-3 text-sm font-semibold text-primary hover:bg-primary-tint" aria-label={`Share ${name}`}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
-      <span aria-live="polite">{copied ? "Link copied" : "Share"}</span>
+    <button type="button" onClick={() => void share()} aria-label={copied ? "Link copied" : `Share ${name}`} title={copied ? "Link copied" : "Share"}
+      className="grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-card/95 text-ink shadow-sm hover:bg-card">
+      {copied ? <span className="text-small font-bold" aria-live="polite">✓</span> : (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6" /></svg>
+      )}
     </button>
+  );
+}
+
+/** "10 mins" (the store's promise) or "2 days": how fast, true to the section. */
+function useDeliveryWhen(): string | null {
+  const section = useLocation((s) => s.section);
+  const store = useLocation((s) => s.store);
+  return section === "two_day" ? "2 days" : section === "ten_min" && store ? promiseLabel(store, "mins") : null;
+}
+
+/** The sticky bar's Add to cart (a stepper once in the cart), for the size chosen. */
+function BigAdd({ product }: { product: Product }) {
+  const quantity = useCart(selectQuantity(product.id));
+  const { add, increment, decrement } = useCart();
+  const source = useCatalogSource();
+  const cls = "inline-flex h-12 min-w-40 items-center justify-center rounded-box px-5 text-card-title font-extrabold";
+  if (product.orderable === false) return <span className={`${cls} border border-gold bg-cream text-gold-ink`}>Coming soon</span>;
+  if (product.available <= 0) return <span className={`${cls} bg-sunken text-muted`}>Out of stock</span>;
+  if (!quantity) {
+    return <button type="button" disabled={!source} onClick={() => source && add(product, source)} className={`${cls} cursor-pointer bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50`} aria-label={`Add ${product.name} to cart`}>Add to cart</button>;
+  }
+  return (
+    <span className={`${cls} justify-between gap-3 bg-primary !px-1 text-on-primary`}>
+      <button type="button" onClick={() => decrement(product.id)} className="h-10 w-10 cursor-pointer text-section" aria-label={`Remove one ${product.name}`}>−</button>
+      <span aria-live="polite">{quantity} in cart</span>
+      <button type="button" onClick={() => increment(product.id)} disabled={quantity >= product.available} className="h-10 w-10 cursor-pointer text-section disabled:opacity-40" aria-label={`Add one more ${product.name}`}>+</button>
+    </span>
+  );
+}
+
+/** Size, price, MRP, "Inclusive of all taxes" and Add to cart, kept at the bottom of the screen. */
+function StickyBar({ product }: { product: Product }) {
+  const off = discountPercent(product);
+  return (
+    // Sticky inside the page: it rides along the bottom of the screen and settles above the footer.
+    <div className="sticky bottom-0 z-20 -mx-4 border-t border-line bg-card/95 backdrop-blur sm:-mx-6">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        <div className="min-w-0 leading-tight">
+          <p className="text-caption text-muted">{product.unit_label}</p>
+          <p><b className="text-title font-black">{formatInr(product.price)}</b>{off > 0 ? <span className="ml-1.5 text-caption text-muted">MRP <s>{formatInr(product.mrp)}</s></span> : null}</p>
+          <p className="text-small text-muted">Inclusive of all taxes</p>
+        </div>
+        <BigAdd product={product} />
+      </div>
+    </div>
+  );
+}
+
+/** Choose a size: a card per size with price, MRP, % off and the price per kg or litre. */
+function SizeCards({ sizes, selected, onSelect, loose }: { sizes: Product[]; selected: string; onSelect: (id: string) => void; loose: boolean }) {
+  return (
+    <section aria-labelledby="sizes" className="mt-4">
+      <h2 id="sizes" className="text-card-title font-extrabold">{sizes.length > 1 ? "Choose a size" : "Size"}</h2>
+      {loose ? <p className="text-caption text-muted">Packed fresh for your order from our loose stock.</p> : null}
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Sizes">
+        {sizes.map((s) => {
+          const on = s.id === selected;
+          const off = discountPercent(s);
+          const per = unitPriceText(s.price, s.unit_label);
+          return (
+            <button key={s.id} type="button" role="radio" aria-checked={on} onClick={() => onSelect(s.id)}
+              className={`cursor-pointer rounded-card border-[1.5px] px-3 py-2.5 text-left ${on ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"} ${isOutOfStock(s) ? "opacity-60" : ""}`}>
+              <span className="block text-body font-extrabold">{s.unit_label}</span>
+              <span className="block"><b className="text-section font-black">{formatInr(s.price)}</b>{off > 0 && !loose ? <s className="ml-1 text-small text-muted">{formatInr(s.mrp)}</s> : null}</span>
+              {off > 0 && !loose ? <span className="block text-small font-extrabold text-mint-ink">{off}% OFF</span> : null}
+              {per ? <span className="block text-small text-muted">{per}</span> : null}
+              {isOutOfStock(s) ? <span className="block text-small font-bold text-danger-ink">Out of stock</span> : s.few_left ? <span className="block text-small font-bold text-gold-ink">Few left</span> : null}
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -50,77 +127,202 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
   const categories = useCategories();
   const p = product.data;
   const section = useLocation((s) => s.section);
+  const userId = useUserId();
+  const company = useCompany();
+  const when = useDeliveryWhen();
   const localName = useLocalNames(p ? [p.id] : [])[p?.id ?? ""];
   // Before a location is set the page shows the default list's product (0098): no store, so no
-  // freshness promise of its stock yet.
+  // freshness promise of its stock and no rows built from this store's orders yet.
   const store = storeIdOf(storeId);
   const fresh = useQuery({ queryKey: ["freshness", storeId, p?.id ?? ""], queryFn: () => uspApi.freshness(store!, p!.id), enabled: !!p && !!store, staleTime: 5 * 60_000 });
-  // Views (and whether the item was in stock) go to the demand report.
+  const details = useQuery({ queryKey: ["product-details", storeId, p?.id ?? ""], queryFn: () => catalogApi.details(storeId, p!.id), enabled: !!p, staleTime: 10 * 60_000 });
+  const also = useQuery({ queryKey: ["also-bought", storeId, p?.id ?? "", userId], queryFn: () => discoverApi.peopleAlsoBought(storeId, p!.id, 9), enabled: !!p && !!userId && !!store, retry: 0 });
+  const similar = useQuery({ queryKey: ["similar", storeId, p?.id ?? ""], queryFn: () => catalogApi.similar(storeId, p!.id), enabled: !!p, staleTime: 5 * 60_000 });
+  const shelfBrands = useQuery({ queryKey: ["shelf-brands", storeId, p?.category_id ?? ""], queryFn: () => catalogApi.browse(storeId, [p!.category_id], {}, 0, 1), enabled: !!p, staleTime: 10 * 60_000, retry: 0 });
+  const close = useQuery({ queryKey: ["dishes-close", 12, store, userId], queryFn: () => dishesApi.closeTo(store!, 12), enabled: !!userId && !!store, retry: 0 });
+  const [sizeId, setSizeId] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [goesWell, setGoesWell] = useState<"idle" | "busy" | "done">("idle");
+
+  // Views (and whether the item was in stock) go to the demand report; a signed-in customer's view
+  // goes to their "Recently viewed" row too.
   useEffect(() => {
-    if (p) analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: store });
-  }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!p) return;
+    analytics.track({ event: "product_view", product_id: p.id, available: p.available, section, store_id: store });
+    if (userId) void discoverApi.recordView(p.slug).catch(() => {});
+  }, [p?.id, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const tree = useMemo(() => buildCategoryTree(categories.data ?? []), [categories.data]);
   const path = useMemo(() => {
     const shelf = categories.data?.find((c) => c.id === p?.category_id);
-    return shelf ? categoryPath(buildCategoryTree(categories.data ?? []), shelf.slug) : [];
-  }, [categories.data, p?.category_id]);
+    return shelf ? categoryPath(tree, shelf.slug) : [];
+  }, [categories.data, p?.category_id, tree]);
+  const shelf = path[path.length - 1] as CategoryNode | undefined;
+  const shelfHref = shelf ? (shelf.depth >= 2 && path[1] ? `/category/${path[1].slug}?sub=${shelf.slug}` : `/category/${shelf.slug}`) : null;
+  const alsoItems = (also.data ?? []).filter((x) => x.available > 0 && x.orderable !== false);
+  const pair = alsoItems.slice(0, 2);
+  const similarItems = similar.data ?? [];
+  const names = useLocalNames([...alsoItems, ...similarItems].map((x) => x.id));
+
   if (product.isLoading) return <div className="py-20 text-center"><Spinner /></div>;
   if (!p) {
     return store
       ? <Empty title="Not available at your store" body="This product is not stocked at the store serving your location." action="Back to home" href="/" />
       : <Empty title="Not available right now" body="This product is not in our shop at the moment." action="Back to home" href="/" />;
   }
-  const off = discountPercent(p);
+  const sizes = p.sizes?.length ? p.sizes : [p];
+  const sel = sizes.find((s) => s.id === sizeId) ?? sizes.find((s) => s.id === p.id) ?? p;
+  const off = discountPercent(sel);
+  const loose = p.group?.kind === "loose";
+  const glance = glanceOf(sel, details.data).filter((g) => g.k !== "Diet").slice(0, 3);
+  const makeInto = (close.data ?? []).filter((d) => d.need.some((n) => sizes.some((s) => s.id === n.product_id)));
+  const pairTotal = sel.price + pair.reduce((n, x) => n + x.price, 0);
+  const brandsHere = (shelfBrands.data?.brands ?? []).slice(0, 8);
+  const brandHref = (name: string) => (shelfHref ? `${shelfHref}${shelfHref.includes("?") ? "&" : "?"}brand=${encodeURIComponent(name)}` : `/search?q=${encodeURIComponent(name)}`);
+
   return (
-    <article className="grid gap-8 py-8 md:grid-cols-2">
+    <article className="pt-4">
       {path.length ? (
-        <nav aria-label="Breadcrumb" className="text-xs text-muted md:col-span-2">
-          <Link href="/" className="hover:text-primary">Home</Link>
+        <nav aria-label="Breadcrumb" className="mb-3 text-caption text-muted">
+          <Link href="/" className="hover:text-primary-ink">Home</Link>
           {path.map((n) => (
-            <span key={n.id}>{" / "}<Link href={n.depth >= 2 ? `/category/${path[1].slug}?sub=${n.slug}` : `/category/${n.slug}`} className="hover:text-primary">{n.name}</Link></span>
+            <span key={n.id}>{" / "}<Link href={n.depth >= 2 ? `/category/${path[1].slug}?sub=${n.slug}` : `/category/${n.slug}`} className="hover:text-primary-ink">{n.name}</Link></span>
           ))}
         </nav>
       ) : null}
-      <figure className="flex flex-col items-center gap-2">
-        <PhotoCarousel images={p.images} name={p.name} size={360} outOfStock={isOutOfStock(p)} />
-        {p.images[0] && p.image_credit ? <figcaption className="max-w-[360px] text-center text-[11px] text-muted">{p.image_credit}</figcaption> : null}
-        {!p.images[0] ? <figcaption className="text-xs text-muted">Product photo coming soon</figcaption> : null}
-      </figure>
-      <div>
-        {p.brand_name ? <p className="text-sm text-muted">{p.brand_name}</p> : null}
-        <h1 className="text-2xl font-bold">{p.name}</h1>
-        {localName ? <p className="text-lg font-medium text-primary">{localName}</p> : null}
-        <p className="text-muted">{p.unit_label}</p>
-        <div className="mt-1 flex flex-wrap items-center gap-3"><Stars product={p} large /><ShareButton name={p.name} unit={p.unit_label} price={p.price} slug={p.slug} /></div>
-        <div className="mt-4 flex items-end gap-3">
-          <span className="text-3xl font-bold">{formatInr(p.price)}</span>
-          {off > 0 ? <span className="font-bold text-success">{off}% OFF</span> : null}
-        </div>
-        {/* What the law asks for on the page (0109): MRP inclusive of all taxes, and the unit sale price. */}
-        <p className="text-sm text-muted">MRP <span className={off > 0 ? "line-through" : undefined}>{formatInr(p.mrp)}</span> (inclusive of all taxes)</p>
-        {unitPriceText(p.price, p.unit_label) ? <p className="text-xs text-muted">{unitPriceText(p.price, p.unit_label)}</p> : null}
-        {isOutOfStock(p) ? <p className="mt-3 text-sm font-semibold text-danger">Out of stock at this store right now.</p> : null}
-        {isOutOfStock(p) ? <NotifyMe storeId={storeId} productId={p.id} /> : null}
-        {hasSizes(p) ? (
-          <section className="mt-5 max-w-sm" aria-label="Sizes">
-            <h2 className="text-sm font-semibold">Choose a size</h2>
-            <SizeRows product={p} />
-          </section>
-        ) : <div className="mt-5"><AddButton product={p} /></div>}
-        {fresh.data ? (
-          <p className="mt-4 rounded-lg border border-success bg-success-tint p-3 text-sm">
-            <span className="font-semibold text-success">Freshness promise:</span> at least {fresh.data.days} day{fresh.data.days === 1 ? "" : "s"} before its expiry date when it reaches you
-            {fresh.data.fresh_until ? <>, today best before {new Date(fresh.data.fresh_until).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })} or later</> : null}
-            . If not, <Link href="/account/orders" className="text-primary underline">get help on the order</Link> for a full refund.
+      <div className="grid gap-6 md:grid-cols-2 md:gap-10">
+        <figure className="md:sticky md:top-28 md:self-start">
+          <Gallery images={sel.images.length ? sel.images : p.images} name={p.name} isVeg={p.is_veg} outOfStock={isOutOfStock(sel)}
+            tag={off > 0 && !loose ? { label: `${off}% OFF`, tone: "primary" } : null}
+            actions={<ShareButton name={p.name} unit={sel.unit_label} price={sel.price} slug={p.slug} />} />
+          {p.images[0] && p.image_credit ? <figcaption className="text-center text-micro text-muted">{p.image_credit}</figcaption> : null}
+          {!p.images[0] ? <figcaption className="text-center text-caption text-muted">Product photo coming soon</figcaption> : null}
+        </figure>
+
+        <div className="min-w-0">
+          {/* At a glance: only what the data has; All details opens the full sheet. */}
+          <div className="grid grid-cols-4 gap-2">
+            {glance.map((g) => (
+              <div key={g.k} className="min-w-0 rounded-card border border-line bg-card px-2 py-2">
+                <span className="block truncate text-micro font-semibold text-muted">{g.k}</span>
+                <b className="block truncate text-label">{g.v}</b>
+                {g.sub ? <span className="block truncate text-micro text-muted">{g.sub}</span> : null}
+              </div>
+            ))}
+            <button type="button" onClick={() => setDetailsOpen(true)} style={{ gridColumn: `span ${4 - glance.length} / span ${4 - glance.length}` }}
+              className="min-h-14 cursor-pointer rounded-card bg-primary px-2 text-label font-extrabold text-on-primary hover:bg-primary-dark">All details ›</button>
+          </div>
+
+          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted">
+            {when && !isOutOfStock(sel) ? <span>⏱ {when}</span> : null}
+            <Stars product={p} large />
           </p>
-        ) : null}
-        {section !== "b2b" ? <NeverReplace productId={p.id} /> : null}
-        {p.orderable === false ? <p className="mt-3 text-sm text-muted">We are getting this ready for delivery. It will be available to order soon.</p> : null}
-        {p.is_veg !== null ? <p className="mt-4 text-sm text-muted">{p.is_veg ? "🟢 Vegetarian" : "🔴 Non-vegetarian"}</p> : null}
-        <ProductDetailsBlock storeId={storeId} productId={p.id} />
-        {p.description ? <section className="mt-6"><h2 className="font-semibold">About this product</h2><p className="mt-1 text-muted">{p.description}</p></section> : null}
-        <section className="mt-6 rounded-card bg-primary-tint p-4 text-sm"><h2 className="font-semibold">Why RationMart</h2><p className="mt-1 text-muted">Fresh stock from your nearest store, delivered in minutes. Easy refunds on damaged or incorrect items.</p></section>
+          {p.brand_name ? <p className="mt-1 text-caption font-semibold text-muted">{p.brand_name}</p> : null}
+          <h1 className="text-display font-black leading-tight">{p.name}</h1>
+          {localName ? <p className="text-heading font-semibold text-primary-ink">{localName}</p> : null}
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {p.is_veg != null ? <li className="rounded-tag bg-sunken px-1.5 py-0.5 text-small font-bold">{p.is_veg ? "Veg" : "Non-veg"}</li> : null}
+            {loose ? <li className="rounded-tag bg-sunken px-1.5 py-0.5 text-small font-bold">Packed for your order</li> : null}
+            {details.data?.country_of_origin ? <li className="rounded-tag bg-sunken px-1.5 py-0.5 text-small font-bold">Made in {details.data.country_of_origin}</li> : null}
+          </ul>
+
+          <SizeCards sizes={sizes} selected={sel.id} onSelect={setSizeId} loose={loose} />
+          {/* What the law asks for on the page (0109): MRP inclusive of all taxes, and the unit sale price. */}
+          <p className="mt-2 text-caption text-muted">MRP <span className={off > 0 ? "line-through" : undefined}>{formatInr(sel.mrp)}</span> (inclusive of all taxes){unitPriceText(sel.price, sel.unit_label) ? ` · ${unitPriceText(sel.price, sel.unit_label)}` : ""}</p>
+          {isOutOfStock(sel) ? <NotifyMe storeId={storeId} productId={sel.id} /> : null}
+          {p.orderable === false ? <p className="mt-3 text-caption text-muted">We are getting this ready for delivery. It will be available to order soon.</p> : null}
+
+          <div className="mt-3.5 divide-y divide-line-soft rounded-tile border border-line bg-card">
+            {p.brand_name ? (
+              <Link href={`/search?q=${encodeURIComponent(p.brand_name)}`} className="flex items-center gap-3 px-3.5 py-3 hover:bg-sunken">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-card bg-mint text-label font-extrabold text-primary-ink" aria-hidden>{p.brand_name.slice(0, 2).toUpperCase()}</span>
+                <span className="min-w-0 flex-1"><b className="block text-body">{p.brand_name}</b><span className="text-caption text-muted">See everything from this brand</span></span>
+                <span aria-hidden className="text-muted">›</span>
+              </Link>
+            ) : null}
+            <Link href="/account/orders" className="flex items-center gap-3 px-3.5 py-3 hover:bg-sunken">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-primary-ink" aria-hidden><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /><path d="m9 12 2 2 4-4" /></svg>
+              <span className="min-w-0 flex-1 text-caption leading-relaxed">
+                <b className="text-body">Fresh promise.</b>{" "}
+                {fresh.data ? `At least ${fresh.data.days} day${fresh.data.days === 1 ? "" : "s"} before its expiry date when it reaches you. ` : ""}
+                Not right? Report within 24 hours; the refund goes back to how you paid.
+              </span>
+              <span aria-hidden className="text-muted">›</span>
+            </Link>
+          </div>
+          {section !== "b2b" ? <NeverReplace productId={sel.id} /> : null}
+
+          {pair.length ? (
+            <section className="mt-3.5 rounded-tile bg-cream p-3.5" aria-label="Goes well with">
+              <Eyebrow tone="gold">Goes well with</Eyebrow>
+              <div className="mt-2.5 flex items-center gap-2">
+                {[sel, ...pair].map((x, i) => (
+                  <span key={x.id} className="flex min-w-0 flex-1 items-center gap-2">
+                    {i ? <span className="font-extrabold text-gold-ink" aria-hidden>+</span> : null}
+                    <Link href={`/product/${x.slug}`} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-card bg-card p-1.5 text-center">
+                      <Thumb src={x.images[0]} alt="" tone="card" className="h-14 w-14 rounded-btn" />
+                      <span className="line-clamp-2 text-micro font-bold leading-tight">{i ? x.name : "This one"}</span>
+                    </Link>
+                  </span>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <span className="text-caption text-muted">Often bought together here</span>
+                <TileButton busy={goesWell === "busy"} onClick={() => void (async () => {
+                  setGoesWell("busy");
+                  await addLines(storeId, [sel, ...pair].map((x) => ({ product_id: x.id, quantity: 1 })), [sel, ...pair]).catch(() => 0);
+                  setGoesWell("done");
+                })()}>{goesWell === "done" ? "Added ✓" : `Add all ${pair.length + 1} · ${formatInr(pairTotal)}`}</TileButton>
+              </div>
+            </section>
+          ) : null}
+
+          {p.description ? (
+            <section className="mt-4">
+              <h2 className="text-card-title font-extrabold">About this product</h2>
+              <p className="mt-1 text-body leading-relaxed text-muted">{p.description}</p>
+              <button type="button" onClick={() => setDetailsOpen(true)} className="mt-1 cursor-pointer text-label font-bold text-primary-ink underline">All details ›</button>
+            </section>
+          ) : null}
+        </div>
       </div>
-      <div className="md:col-span-2"><SimilarItems storeId={storeId} productId={p.id} /></div>
+
+      {/* Easy mode keeps what goes with it and People also bought; the discovery rows go. */}
+      <div className={NOT_EASY}>
+      <Rail items={makeInto} min={1} itemClass="w-48" head={{ title: "Make it into" }} keyOf={(d) => d.dish_id} render={(d) => (
+        <Link href={`/cook?dish=${d.dish_id}`} className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-card hover:bg-sunken">
+          <Thumb src={d.photo_url} alt="" tone="cream" className="h-24 w-full" />
+          <span className="px-2.5 pb-2.5 pt-2"><b className="block text-body">{d.name}</b><span className="text-small text-muted">{d.items_to_add ? `Add ${d.items_to_add} ${d.items_to_add === 1 ? "item" : "items"}` : d.why}</span></span>
+        </Link>
+      )} />
+      <Rail items={similarItems} min={2} itemClass="w-36 sm:w-40" head={{ title: "Similar products" }} keyOf={(x) => x.id}
+        render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
+      </div>
+      <Grid items={wholeRows(alsoItems)} head={{ title: "People also bought" }} keyOf={(x) => x.id} render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
+      {shelf && shelfHref ? (
+        <Link href={shelfHref} className="mt-2.5 flex h-11 items-center justify-center rounded-card border border-line bg-card text-label font-bold hover:bg-sunken">See all {shelf.name.toLowerCase()} ›</Link>
+      ) : null}
+      {brandsHere.length >= 2 && shelf ? (
+        <section className={NOT_EASY}>
+          <h2 className="mb-2.5 mt-6 text-section font-extrabold">Brands in {shelf.name}</h2>
+          <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
+            {brandsHere.map((b) => (
+              <Link key={b.name} href={brandHref(b.name)} className="flex w-[72px] shrink-0 flex-col items-center gap-1 text-center">
+                <span className="grid h-[60px] w-[60px] place-items-center rounded-box border border-line bg-card text-label font-extrabold text-primary-ink">{b.name.slice(0, 2).toUpperCase()}</span>
+                <span className="line-clamp-2 text-small font-bold leading-tight">{b.name}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      <BackToTop />
+      <RequestIt />
+      <section className="-mx-4 mt-7 bg-primary-dark px-4 py-6 text-on-primary sm:-mx-6 sm:rounded-tile sm:px-6">
+        <p className="text-title font-black leading-tight">Good things, fresh from the store near you.</p>
+        <p className="mt-1 text-caption text-on-primary-muted">{brandMark(company)} · a brand of {company.legalName}</p>
+      </section>
+      <AllDetails open={detailsOpen} onClose={() => setDetailsOpen(false)} product={sel} details={details.data} fresh={fresh.data} />
+      <StickyBar product={sel} />
     </article>
   );
 }

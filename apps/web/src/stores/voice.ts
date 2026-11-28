@@ -7,7 +7,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 interface VoiceSettings {
   /** The assistant's language; null: the browser's language when the assistant has it, else English. */
   lang: AssistantLang | null;
-  /** "Hey RATION" while this page is open and visible. Off until the customer switches it on. */
+  /** The wake phrase "Mira" while this page is open and visible. Off until the customer switches it on. */
   wake: boolean;
   /** Speak answers aloud (they are always shown on screen too). */
   speak: boolean;
@@ -48,7 +48,7 @@ export const useAssistantLang = (): AssistantLang => {
   return lang ? offeredLang(lang) : assistantLangFrom(typeof navigator === "undefined" ? "en-IN" : navigator.language);
 };
 
-/** The microphone is in use by the assistant or voice search: "Hey RATION" waits. */
+/** The microphone is in use by the assistant or voice search: listening for "Mira" waits. */
 export const useMicBusy = create<{ busy: number; take: () => () => void }>()((set, get) => ({
   busy: 0,
   take: () => {
@@ -61,3 +61,21 @@ export const useMicBusy = create<{ busy: number; take: () => () => void }>()((se
     };
   },
 }));
+
+/**
+ * Switches listening for "Mira" on: asks for the microphone first (so it never asks out of the blue)
+ * and counts as seeing the first-use note (the switch says how speech becomes text). Returns why it
+ * could not, or null.
+ */
+export async function switchWakeOn(canListenNow: boolean): Promise<string | null> {
+  if (!canListenNow) return "This browser cannot listen. Chrome and Edge can.";
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
+    useVoice.getState().setMicNoticeSeen();
+    useVoice.getState().setWake(true);
+    return null;
+  } catch {
+    return "Allow the microphone for this site in your browser to use “Mira”.";
+  }
+}

@@ -1,0 +1,127 @@
+"use client";
+
+import { storeIdOf } from "@ration/api";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+
+import { StoreGate } from "@/components/catalog/StoreGate";
+import { PeopleStepper, PlanList, useTicks } from "@/components/cook/PlanList";
+import { BackToTop, RequestIt } from "@/components/home/ending";
+import { Eyebrow, RowSkeleton, Thumb, TileButton } from "@/components/home/parts";
+import { Rail, Spinner } from "@/components/ui";
+import { addLines, dishesApi } from "@/lib/discover";
+import { useLocation } from "@/stores/location";
+
+const day = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+
+/**
+ * The festival planner (0119): Hyderabad's coming festivals, the festive list for the people at home
+ * (ticked when not already bought), its recipes, and what the customer bought for it last time. Fixed
+ * rules on a list the team writes and reviews; the customer ticks and adds. Warm words, no countdown.
+ */
+function Festival({ storeId }: { storeId: string }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const twoDay = useLocation((s) => s.section === "two_day");
+  const store = storeIdOf(storeId);
+  const coming = useQuery({ queryKey: ["festivals-coming", 6], queryFn: () => dishesApi.festivalsComing(6), staleTime: 30 * 60_000 });
+  const id = params.get("f") ?? coming.data?.[0]?.festival_id ?? null;
+  const [people, setPeople] = useState(4);
+  const plan = useQuery({ queryKey: ["festival-plan", id, people, store], queryFn: () => dishesApi.festivalPlan(id!, people, store), enabled: !!id, placeholderData: (p) => p, retry: 0 });
+  const { ticked, toggle } = useTicks(plan.data?.lines);
+  const [again, setAgain] = useState<"idle" | "busy" | "done">("idle");
+  const f = plan.data;
+  const lastAvailable = (f?.last_time?.items ?? []).filter((i) => i.available);
+
+  if (coming.isPending) return <div className="py-20 text-center"><Spinner /></div>;
+  if (!id) {
+    return (
+      <div className="mx-auto max-w-2xl py-6">
+        <h1 className="text-display font-black">Festival planner</h1>
+        <p className="mt-2 text-body text-muted">No festivals on the calendar just now. We&apos;ll have your festive lists ready when the next one comes around.</p>
+        <BackToTop />
+        <RequestIt />
+      </div>
+    );
+  }
+  return (
+    <div className="mx-auto max-w-2xl py-6">
+      <section className="rounded-[20px] bg-primary-dark p-4 text-on-primary">
+        <Eyebrow tone="goldOnGreen">Festival planner</Eyebrow>
+        <h1 className="mt-0.5 text-title font-black">{f ? `${f.name} is coming up` : "Your festive list"}</h1>
+        <p className="text-caption text-on-primary-muted">
+          {f?.day ? `On ${day(f.day)}. ` : ""}Shall we get your festive list ready?{twoDay ? "" : " Bulk items come easy with 2-day delivery."}
+        </p>
+        {f?.short_line ? <p className="mt-1 text-caption text-on-primary-muted">{f.short_line}</p> : null}
+      </section>
+      {(coming.data?.length ?? 0) > 1 ? (
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto" role="radiogroup" aria-label="Festival">
+          {coming.data!.map((x) => {
+            const on = x.festival_id === id;
+            return (
+              <button key={x.festival_id} type="button" role="radio" aria-checked={on} onClick={() => router.replace(`/festival?f=${x.festival_id}`, { scroll: false })}
+                className={`min-h-9 shrink-0 cursor-pointer rounded-full border px-3.5 text-label font-bold ${on ? "border-transparent bg-primary text-on-primary" : "border-line bg-card hover:bg-sunken"}`}>
+                {x.name} · {day(x.day)}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <section className="mt-3.5 rounded-[20px] border border-line bg-card p-4" aria-label="Your festive list">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft pb-3">
+          <h2 className="text-section font-extrabold">Your festive list</h2>
+          <PeopleStepper value={people} onChange={setPeople} />
+        </div>
+        {plan.isPending ? <div className="py-8 text-center"><Spinner /></div> : !f ? (
+          <p className="py-6 text-center text-body text-muted">We couldn&apos;t make this list just now. Try again in a moment.</p>
+        ) : (
+          <>
+            {f.unavailable.length ? <p className="mt-2 text-caption text-muted">Not in stock here right now: {f.unavailable.join(", ")}.</p> : null}
+            <PlanList storeId={storeId} lines={f.lines} ticked={ticked} toggle={toggle} />
+          </>
+        )}
+      </section>
+
+      {f?.last_time && lastAvailable.length ? (
+        <section className="mt-3.5 rounded-[20px] bg-cream p-4">
+          <Eyebrow tone="gold">Last time</Eyebrow>
+          <h2 className="mt-0.5 text-card-title font-extrabold">What you bought for {f.name} last time</h2>
+          <ul className="mt-2 text-caption leading-relaxed text-muted">
+            {f.last_time.items.map((i) => <li key={i.product_id}>{i.quantity} × {i.name} {i.unit_label}{i.available ? "" : " (not in stock now)"}</li>)}
+          </ul>
+          <TileButton className="mt-3" busy={again === "busy"} onClick={() => void (async () => {
+            setAgain("busy");
+            await addLines(storeId, lastAvailable.map((i) => ({ product_id: i.product_id, quantity: i.quantity }))).catch(() => 0);
+            setAgain("done");
+          })()}>{again === "done" ? "Added ✓" : "Add the same again"}</TileButton>
+        </section>
+      ) : null}
+
+      <div id="recipes">
+        <Rail items={f?.dishes} min={1} itemClass="w-44" head={{ title: "Festival recipes", subtitle: "Tap one for its list" }} keyOf={(d) => d.dish_id} render={(d) => (
+          <Link href={`/cook?dish=${d.dish_id}`} className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-card hover:bg-sunken">
+            <Thumb src={d.photo_url} alt="" tone="cream" className="h-24 w-full" />
+            <span className="px-2.5 pb-2.5 pt-2">
+              <span className="block text-body font-extrabold">{d.name}</span>
+              {d.short_line ? <span className="line-clamp-2 block text-small text-muted">{d.short_line}</span> : null}
+            </span>
+          </Link>
+        )} />
+      </div>
+      {plan.isPending && !f ? <RowSkeleton /> : null}
+      <BackToTop />
+      <RequestIt />
+    </div>
+  );
+}
+
+export default function FestivalPage() {
+  return (
+    <Suspense fallback={<div className="py-20 text-center"><Spinner /></div>}>
+      <StoreGate explore>{(storeId) => <Festival storeId={storeId} />}</StoreGate>
+    </Suspense>
+  );
+}

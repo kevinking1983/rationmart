@@ -22,4 +22,6 @@ export const PRIVATE_PATHS = [
   "/where",
   // w-account build (0122): the family cart and its invite links.
   "/family",
+  // w-shop build: the customer's own picks.
+  "/for-you",
 ];

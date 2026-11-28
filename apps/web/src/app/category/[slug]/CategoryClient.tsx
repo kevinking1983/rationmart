@@ -1,28 +1,30 @@
 "use client";
 
-import { buildCategoryTree, categoryIcon, categoryPath, descendantIds, type BrowseOptions, type CategoryNode } from "@ration/api";
+import { buildCategoryTree, categoryIcon, categoryPath, descendantIds, type CategoryNode } from "@ration/api";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 
-import { BrowseControls } from "@/components/catalog/BrowseControls";
 import { CategoryTile } from "@/components/catalog/CategoryTile";
 import { ProductGrid } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
+import { BackToTop, RequestIt } from "@/components/home/ending";
+import { FilterBar, type FilterValue } from "@/components/product/FilterSheet";
+import { categoryGroups, sortLabel, toBrowseOptions } from "@/components/product/filters";
 import { Empty, Spinner } from "@/components/ui";
 import { catalogApi, queryKeys } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 
 function Breadcrumbs({ path }: { path: CategoryNode[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="text-xs text-muted">
-      <Link href="/" className="hover:text-primary">Home</Link>
+    <nav aria-label="Breadcrumb" className="text-caption text-muted">
+      <Link href="/" className="hover:text-primary-ink">Home</Link>
       {path.map((n, i) => (
         <span key={n.id}>
           {" / "}
-          {i === path.length - 1 ? <span className="text-ink">{n.name}</span> : <Link href={`/category/${n.slug}`} className="hover:text-primary">{n.name}</Link>}
+          {i === path.length - 1 ? <span className="text-ink">{n.name}</span> : <Link href={`/category/${n.slug}`} className="hover:text-primary-ink">{n.name}</Link>}
         </span>
       ))}
     </nav>
@@ -33,8 +35,11 @@ function Breadcrumbs({ path }: { path: CategoryNode[] }) {
 function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; tree: CategoryNode[]; category: CategoryNode; selected: CategoryNode | null }) {
   const router = useRouter();
   const ids = useMemo(() => (selected ? [selected.id] : descendantIds(category)), [selected, category]);
-  // Sort and filter, kept while moving between sections of the category.
-  const [options, setOptions] = useState<BrowseOptions>({});
+  // Sort and filter, kept while moving between sections of the category. ?brand= (the product
+  // page's "Brands in ...") starts with that brand.
+  const brandParam = useSearchParams().get("brand");
+  const [filters, setFilters] = useState<FilterValue>(() => (brandParam ? { brand: [brandParam] } : ({} as FilterValue)));
+  const options = useMemo(() => toBrowseOptions(filters), [filters]);
   // Page by page as the customer scrolls: the whole category, however long.
   const products = useInfiniteQuery({
     queryKey: [...queryKeys.products(storeId, `shelves:${ids.join(",")}`), options],
@@ -44,6 +49,16 @@ function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; 
   });
   const list = useMemo(() => (products.data?.pages ?? []).flatMap((p) => p.products), [products.data]);
   const first = products.data?.pages[0];
+  // The brands and veg filter come from the unfiltered category, so a choice never hides the others.
+  const [base, setBase] = useState<{ ids: string; brands: { name: string; count: number }[]; hasVeg: boolean } | null>(null);
+  const idsKey = ids.join(",");
+  useEffect(() => {
+    if (!first || options.brand || options.veg != null) return;
+    const t = setTimeout(() => setBase({ ids: idsKey, brands: first.brands, hasVeg: first.hasVeg }), 0);
+    return () => clearTimeout(t);
+  }, [first, idsKey, options.brand, options.veg]);
+  const facets = base?.ids === idsKey ? base : first ? { brands: first.brands, hasVeg: first.hasVeg } : { brands: [], hasVeg: false };
+  const groups = useMemo(() => categoryGroups(facets.brands, facets.hasVeg), [facets.brands, facets.hasVeg]);
   // The next page loads when the end of the list comes into view.
   const end = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = products;
@@ -70,9 +85,9 @@ function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; 
                   type="button"
                   onClick={() => router.replace(s.slug ? `/category/${category.slug}?sub=${s.slug}` : `/category/${category.slug}`, { scroll: false })}
                   aria-current={on ? "true" : undefined}
-                  className={`flex w-full flex-col items-center gap-1 rounded-xl border-l-4 px-1 py-2 text-center text-[11px] leading-tight sm:flex-row sm:gap-3 sm:px-2 sm:text-left sm:text-sm ${on ? "border-primary bg-primary-tint font-semibold text-primary" : "border-transparent hover:bg-surface-muted"}`}
+                  className={`flex w-full cursor-pointer flex-col items-center gap-1 rounded-xl border-l-4 px-1 py-2 text-center text-small leading-tight sm:flex-row sm:gap-3 sm:px-2 sm:text-left sm:text-label ${on ? "border-primary-ink bg-mint font-bold text-primary-ink" : "border-transparent hover:bg-sunken"}`}
                 >
-                  <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary-tint sm:h-10 sm:w-10">
+                  <span className="relative grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-mint sm:h-10 sm:w-10">
                     {s.image_url ? <Image src={s.image_url} alt="" fill sizes="48px" className="object-cover" unoptimized /> : <span className="text-xl" aria-hidden>{icon}</span>}
                   </span>
                   <span className="line-clamp-2">{s.name}</span>
@@ -83,11 +98,11 @@ function ShelfBrowser({ storeId, tree, category, selected }: { storeId: string; 
         </ul>
       </aside>
       <div className="min-w-0 flex-1">
-        <h2 className="mb-2 text-lg font-bold">{selected ? selected.name : `All ${category.name}`}{first ? <span className="ml-2 text-sm font-normal text-muted">{first.total} item{first.total === 1 ? "" : "s"}</span> : null}</h2>
-        <BrowseControls value={options} onChange={setOptions} brands={first?.brands ?? []} hasVeg={first?.hasVeg ?? true} />
-        {products.isLoading ? <div className="py-20 text-center"><Spinner /></div> : list.length ? <ProductGrid products={list} /> : options.veg != null || options.brand ? <Empty title="Nothing matches these filters" body="Clear a filter to see more." /> : <Empty title="Nothing stocked here yet" body="Try another section, or check back soon." />}
+        <h2 className="mb-2 text-section font-extrabold">{selected ? selected.name : `All ${category.name}`}{first ? <span className="ml-2 text-caption font-normal text-muted">{first.total} item{first.total === 1 ? "" : "s"}</span> : null}</h2>
+        <FilterBar groups={groups} value={filters} onChange={setFilters} sortLabel={sortLabel(groups, filters)} />
+        {products.isLoading ? <div className="py-20 text-center"><Spinner /></div> : list.length ? <ProductGrid products={list} /> : options.veg != null || options.brand ? <Empty title="Nothing matches these filters" body="Remove a filter above to see more." /> : <Empty title="Nothing stocked here yet" body="Try another section, or check back soon." />}
         <div ref={end} aria-hidden />
-        {isFetchingNextPage ? <div className="py-6 text-center"><Spinner /></div> : hasNextPage ? <div className="py-4 text-center"><button type="button" className="rounded-xl border border-primary px-4 py-2 text-sm font-semibold text-primary" onClick={() => void fetchNextPage()}>Show more</button></div> : null}
+        {isFetchingNextPage ? <div className="py-6 text-center"><Spinner /></div> : hasNextPage ? <div className="py-4 text-center"><button type="button" className="cursor-pointer rounded-xl border-[1.5px] border-primary-ink px-4 py-2 text-label font-bold text-primary-ink hover:bg-mint" onClick={() => void fetchNextPage()}>Show more</button></div> : null}
       </div>
     </div>
   );
@@ -108,10 +123,12 @@ function CategoryListing({ storeId, slug }: { storeId: string; slug: string }) {
     return (
       <div className="py-6">
         <Breadcrumbs path={path} />
-        <h1 className="mt-2 text-2xl font-bold">{node.name}</h1>
+        <h1 className="mt-2 text-display font-black">{node.name}</h1>
         <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-8">
           {node.children.map((c) => <CategoryTile key={c.id} node={c} icon={categoryIcon(tree, c.slug)} />)}
         </div>
+        <BackToTop />
+        <RequestIt />
       </div>
     );
   }
@@ -123,9 +140,11 @@ function CategoryListing({ storeId, slug }: { storeId: string; slug: string }) {
   return (
     <div className="py-6">
       <Breadcrumbs path={selected ? [...path.slice(0, 2), selected] : path.slice(0, 2)} />
-      <h1 className="mt-2 text-2xl font-bold">{category.name}</h1>
-      {category.description ? <p className="mt-1 text-sm text-muted">{category.description}</p> : null}
+      <h1 className="mt-2 text-display font-black">{category.name}</h1>
+      {category.description ? <p className="mt-1 text-caption text-muted">{category.description}</p> : null}
       <ShelfBrowser storeId={storeId} tree={tree} category={category} selected={selected} />
+      <BackToTop />
+      <RequestIt />
     </div>
   );
 }

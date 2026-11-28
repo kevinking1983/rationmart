@@ -64,7 +64,7 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
   return (
     <Card className="space-y-3" >
       <p className="flex items-center gap-2 text-xs text-muted" data-testid="assistant-card" data-intent={card.intent} data-kind={card.kind}>
-        <span className="rounded bg-accent px-1 text-[10px] font-bold text-ink">AI</span>
+        <span className="rounded-[5px] bg-primary px-[5px] py-px text-[0.5625rem] font-black tracking-[0.08em] text-on-primary">AI</span>
         <span>AI understood your request. The details below are from RationMart.</span>
       </p>
       <div className="space-y-1" dir={dir} lang={lang}>
@@ -99,14 +99,14 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
               <Button size="sm" variant="secondary" aria-label="Fewer" onClick={() => onEdit(Intents.setQuantityIn(card, card.change.type === "cart_quantity" ? card.change.quantity - 1 : 0))}>−</Button>
               <span aria-live="polite" className="w-6 text-center">{card.change.quantity}</span>
               <Button size="sm" variant="secondary" aria-label="More" onClick={() => onEdit(Intents.setQuantityIn(card, card.change.type === "cart_quantity" ? card.change.quantity + 1 : 1))}>+</Button>
-              {card.change.quantity === 0 ? <span className="text-xs text-danger">Removes it from the cart</span> : null}
+              {card.change.quantity === 0 ? <span className="text-xs text-danger-ink">Removes it from the cart</span> : null}
             </div>
           ) : null}
           {card.choices.length > 1 ? (
             <fieldset className="space-y-1">
               <legend className="text-xs text-muted">Edit: choose another</legend>
               {card.choices.map((c, i) => (
-                <label key={i} className={`flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm ${JSON.stringify(c.change) === JSON.stringify(card.change) ? "bg-primary-tint" : ""}`}>
+                <label key={i} className={`flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm ${JSON.stringify(c.change) === JSON.stringify(card.change) ? "bg-mint" : ""}`}>
                   <input type="radio" name="assistant-choice" checked={JSON.stringify(c.change) === JSON.stringify(card.change)} onChange={() => onEdit(Intents.chooseIn(card, i))} />
                   <span>{c.label}</span>
                 </label>
@@ -136,7 +136,7 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
           <label className="block text-sm">
             <span className="text-xs text-muted">Message to RationMart support</span>
             <textarea value={card.draft.body} dir={dir} lang={lang} rows={3} maxLength={2000} onChange={(e) => onEdit(Intents.editDraft(card, { body: e.target.value }, lang))}
-              className="mt-1 w-full rounded-xl border border-border bg-surface p-2 text-sm outline-none focus:border-primary" />
+              className="mt-1 w-full rounded-xl border border-line bg-card p-2 text-sm outline-none focus:border-primary-ink" />
           </label>
           <p className="text-xs text-muted">Refunds follow RationMart&apos;s rules; support checks the order first. You can add photos on the request after sending.</p>
           <div className="flex flex-wrap gap-2">
@@ -150,8 +150,8 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
         <p className="flex flex-wrap gap-3 text-sm">
           {card.links.map((l, i) => {
             const href = hrefFor(l.to);
-            return href ? <Link key={i} href={href} className="font-semibold text-primary underline">{l.label}</Link>
-              : <button key={i} type="button" className="font-semibold text-primary underline" onClick={openLocation}>{l.label}</button>;
+            return href ? <Link key={i} href={href} className="font-semibold text-primary-ink underline">{l.label}</Link>
+              : <button key={i} type="button" className="font-semibold text-primary-ink underline" onClick={openLocation}>{l.label}</button>;
           })}
         </p>
       ) : null}

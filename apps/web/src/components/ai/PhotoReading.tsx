@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { AiLabel } from "@/components/ai";
 import { ReportAi } from "@/components/ai/ReportAi";
-import { Button, Card } from "@/components/ui";
+import { AiBadge, Button, Card } from "@/components/ui";
 import { aiApi, catalogApi, uspApi } from "@/lib/api";
 import { MAX_PER_LINE, useCart } from "@/stores/cart";
 
@@ -17,22 +17,22 @@ type Choice = { productId: string | null; packs: number };
 
 const firstAvailable = (l: { candidates: ListCandidate[] }) => l.candidates.find((c) => c.available)?.product_id ?? null;
 const BOX: Record<PhotoReadingLine["status"], string> = {
-  matched: "border-success bg-success/10",
-  no_match: "border-gold-text bg-gold-text/10",
-  unread: "border-danger border-dashed bg-danger/10",
+  matched: "border-mint-ink bg-mint-ink/10",
+  no_match: "border-gold-ink bg-gold-ink/10",
+  unread: "border-danger-ink border-dashed bg-danger-ink/10",
 };
 
 /** The photo with each line the reader found boxed and numbered (the boxes are fractions of the photo). */
 export function MarkedPhoto({ src, lines, alt = "Your list", onPick }: { src: string; lines: Pick<PhotoReadingLine, "n" | "box" | "status">[]; alt?: string; onPick?: (n: number) => void }) {
   return (
-    <div className="relative w-full overflow-hidden rounded-lg border border-border bg-surface-muted">
+    <div className="relative w-full overflow-hidden rounded-card border border-line bg-sunken">
       {/* eslint-disable-next-line @next/next/no-img-element -- the customer's own photo (data URL), never sent to an image optimiser */}
       <img src={src} alt={alt} className="block h-auto w-full" />
       {lines.map((l) => (
         <button key={l.n} type="button" onClick={() => onPick?.(l.n)} aria-label={`Line ${l.n}`}
           className={`absolute rounded border-2 ${BOX[l.status]}`}
           style={{ left: `${l.box[0] * 100}%`, top: `${l.box[1] * 100}%`, width: `${l.box[2] * 100}%`, height: `${l.box[3] * 100}%` }}>
-          <span className="absolute -left-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold text-white">{l.n}</span>
+          <span className="absolute -left-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-micro font-bold text-page">{l.n}</span>
         </button>
       ))}
     </div>
@@ -41,7 +41,7 @@ export function MarkedPhoto({ src, lines, alt = "Your list", onPick }: { src: st
 
 export function Sureness({ value }: { value: number }) {
   const label = confidenceLabel(value);
-  return <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${label === "Sure" ? "bg-success-tint text-success" : label === "Fairly sure" ? "bg-accent-tint text-ink" : "bg-surface-muted text-muted"}`}>{label} · {Math.round(value * 100)}%</span>;
+  return <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${label === "Sure" ? "bg-mint text-mint-ink" : label === "Fairly sure" ? "bg-cream text-ink" : "bg-sunken text-muted"}`}>{label} · {Math.round(value * 100)}%</span>;
 }
 
 /**
@@ -49,15 +49,17 @@ export function Sureness({ value }: { value: number }) {
  * product and how sure it is. Lines it could not read have a box to type them (matched by RATION's
  * fixed-rule search, no AI). Nothing goes in the cart until the customer presses Add to cart.
  */
-export function PhotoReadingReview({ storeId, src, recommendationId, reading, onAdded, onDiscard, onSendToStore }: {
+export function PhotoReadingReview({ storeId, src, recommendationId, reading, onAdded, onDiscard, onSendToStore, sendLabel }: {
   storeId: string;
-  /** The customer's photo as a data: URL (it stays in the browser). */
-  src: string;
+  /** The customer's photo as a data: URL (it stays in the browser), or a signed link to a saved draft's photo; null: no photo shown. */
+  src: string | null;
   recommendationId: string | null;
   reading: PhotoReading;
   onAdded: () => void;
   onDiscard: () => void;
   onSendToStore: () => void;
+  /** Replaces the "send it to the store instead" line (the handwritten list page has its own Send to my store). */
+  sendLabel?: React.ReactNode;
 }) {
   const add = useCart((s) => s.add);
   const [lines, setLines] = useState<Line[]>(reading.lines);
@@ -104,32 +106,32 @@ export function PhotoReadingReview({ storeId, src, recommendationId, reading, on
   return (
     <Card className="space-y-4">
       <AiLabel>Read by AI on RationMart&apos;s computer. Each line is marked on your photo with the item we matched and how sure we are. Check each one; nothing is added until you press Add to cart.</AiLabel>
-      {reading.ai_unavailable ? <p className="text-xs text-gold-text">Some lines could not be matched right now. Search for those.</p> : null}
+      {reading.ai_unavailable ? <p className="text-xs text-gold-ink">Some lines could not be matched right now. Search for those.</p> : null}
       <ReportAi feature="photo_reading" asked="(a photo of a list, not kept)" recommendationId={recommendationId}
         answer={() => reading.lines.map((l) => `${l.n}. ${l.text || "(not read)"} → ${l.candidates[0]?.name ?? "no match"}`).join("\n")} />
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-2">
-          <MarkedPhoto src={src} lines={lines} onPick={jump} />
-          <p className="text-xs text-muted"><span className="text-success">Green</span>: matched · <span className="text-gold-text">yellow</span>: read, no match here · <span className="text-danger">red</span>: couldn&apos;t read, please type it. The photo is not kept.</p>
+          {src ? <MarkedPhoto src={src} lines={lines} onPick={jump} /> : null}
+          <p className="text-xs text-muted"><span className="text-mint-ink">Green</span>: matched · <span className="text-gold-ink">yellow</span>: read, no match here · <span className="text-danger-ink">red</span>: couldn&apos;t read, please type it.{sendLabel ? "" : " The photo is not kept."}</p>
         </div>
-        <ol className="divide-y divide-border">
+        <ol className="divide-y divide-line-soft">
           {!lines.length ? <li className="py-3 text-sm text-muted">No writing was found on this photo. Take it again in good light, or type your list.</li> : null}
           {lines.map((l, i) => (
             <li key={l.n} id={`photo-line-${l.n}`} className="space-y-2 py-3">
               <p className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold text-white">{l.n}</span>
-                {l.status === "unread" ? <span className="font-semibold text-danger">Couldn&apos;t read this line</span> : <span className="font-semibold">“{l.text}”</span>}
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-micro font-bold text-page">{l.n}</span>
+                {l.status === "unread" ? <span className="font-semibold text-danger-ink">Couldn&apos;t read this line</span> : <span className="font-semibold">“{l.text}”</span>}
                 {l.status !== "unread" && !l.typed ? <Sureness value={l.confidence} /> : null}
-                {l.typed ? <span className="text-xs text-muted">typed by you</span> : l.matched_by === "ai" ? <span className="rounded bg-accent px-1 text-[10px] font-bold text-ink">AI</span> : null}
+                {l.typed ? <span className="text-xs text-muted">typed by you</span> : l.matched_by === "ai" ? <AiBadge /> : null}
               </p>
               {l.status === "unread" ? (
                 <div className="flex gap-2">
                   <input value={typed[l.n] ?? ""} onChange={(e) => setTyped({ ...typed, [l.n]: e.target.value })} maxLength={80} placeholder="Type what this line says, e.g. Sugar 1 kg"
-                    aria-label={`What line ${l.n} says`} className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-sm" />
+                    aria-label={`What line ${l.n} says`} className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-card px-2 text-sm text-ink" />
                   <Button size="sm" variant="secondary" loading={find.isPending && find.variables === i} onClick={() => { setError(null); find.mutate(i); }}>Find</Button>
                 </div>
               ) : l.candidates.length === 0 ? (
-                <p className="text-sm text-muted">No match at this store. <Link className="text-primary underline" href={`/search?q=${encodeURIComponent(l.search_terms[0] ?? l.text)}`}>Search for it</Link></p>
+                <p className="text-sm text-muted">No match at this store. <Link className="text-primary-ink underline" href={`/search?q=${encodeURIComponent(l.search_terms[0] ?? l.text)}`}>Search for it</Link></p>
               ) : (
                 <fieldset className="space-y-1">
                   <legend className="sr-only">Item for line {l.n}</legend>
@@ -158,12 +160,12 @@ export function PhotoReadingReview({ storeId, src, recommendationId, reading, on
           ))}
         </ol>
       </div>
-      {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
+      {error ? <p className="text-sm text-danger-ink" role="alert">{error}</p> : null}
       <div className="flex flex-wrap gap-2">
         <Button disabled={!chosen} loading={addToCart.isPending} onClick={() => { setError(null); addToCart.mutate(); }}>Add {chosen} item{chosen === 1 ? "" : "s"} to cart</Button>
         <Button variant="ghost" onClick={onDiscard}>Discard</Button>
       </div>
-      <p className="text-sm text-muted">Not right? <button type="button" className="font-semibold text-primary underline" onClick={onSendToStore}>Send the photo to the store instead</button>: they build the bill and you approve it.</p>
+      <p className="text-sm text-muted">{sendLabel ?? <>Not right? <button type="button" className="font-semibold text-primary-ink underline" onClick={onSendToStore}>Send the photo to the store instead</button>: they read it and call you to confirm before packing.</>}</p>
     </Card>
   );
 }
