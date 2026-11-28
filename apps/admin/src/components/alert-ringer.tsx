@@ -82,7 +82,7 @@ export function ConsoleAlertRinger() {
         for (const a of fresh.slice(0, 3)) {
           const t = describe(a);
           try {
-            const n = new Notification(t.title, { body: t.body, tag: `ration-alert-${a.id}`, icon: "/icon.png" });
+            const n = new Notification(t.title, { body: t.body, tag: `ration-alert-${a.id}`, icon: "/logo.png" }); // the trademark coin (Console has no /icon.png)
             n.onclick = () => {
               window.focus();
               router.push(t.href);
