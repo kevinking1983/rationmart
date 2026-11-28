@@ -88,11 +88,11 @@ test("config.toml for production: its own project and ports, no seed data, no fi
   assert.match(configToml({ profile: production, urls, secrets, otps: [], smsOn: true }), /MSG91 is configured/);
 });
 
-test("config.toml: event guests sign up without a phone number, about 100 from one network", () => {
+test("config.toml: no anonymous sign-ins (the event code was removed in 0132)", () => {
   const text = configToml({ profile: production, urls: localUrls(production.ports), secrets, otps: [] });
   assertTomlShape(text);
-  assert.equal(tomlValue(text, "auth", "enable_anonymous_sign_ins"), "true");
-  assert.ok(Number(tomlValue(text, "auth.rate_limit", "anonymous_users")) >= 200);
+  assert.equal(tomlValue(text, "auth", "enable_anonymous_sign_ins"), "false");
+  assert.equal(tomlValue(text, "auth.rate_limit", "anonymous_users"), undefined);
 });
 
 test("config.toml: only the system's own keys; no built-in signing key, no S3 access", () => {

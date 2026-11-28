@@ -105,7 +105,7 @@ function ProfileForm({ profile }: { profile: Profile | null }) {
   );
 }
 
-/** Event guests sign up without a phone number: they add it here (the account stays the same). */
+/** An account made without a phone number (the event guests of before 0132) adds it here; the account stays the same. */
 function AddPhone({ onAdded }: { onAdded: () => Promise<void> }) {
   const [phone, setPhone] = useState("");
   const [sent, setSent] = useState<string | null>(null);

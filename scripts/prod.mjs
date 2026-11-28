@@ -18,11 +18,6 @@
 //                                     the code, install packages, rebuild and restart
 //   npm run prod -- owner PHONE       record the company owner (the account with that mobile number; as the
 //                                     database owner on this computer, so no Console can change it)
-//   npm run prod -- event-code CODE [--seats N] [--from TIME] [--until TIME]
-//                                     make CODE the launch event's sign-up code (100 seats unless --seats;
-//                                     only its hash is kept, and it is never shown again)
-//   npm run prod -- event-code status seats used and left, the time window, and whether customers can order
-//   npm run prod -- event-code close  nobody else signs up with the code
 //   npm run prod -- app-keys          store production's settings for the Android apps in Expo (the EAS
 //                                     "production" environment of apps/mobile and apps/rider: API address,
 //                                     app key, website, maps) and print the build (profile production-apk)
@@ -276,7 +271,7 @@ Next:
 
 const USAGE = `Use: npm run prod -- <command>
   start [--build]   stop   status   backup   restore [name]   watch   update
-  owner <phone>     event-code <code> [--seats N] [--from <time>] [--until <time>] | status | close
+  owner <phone>
   app-keys   app-env   publish-app customer|delivery <link or .apk file>   refresh-extension
   ai-export [--since <date>] [--feature <name>] [--all] | keep [<feature> on|off]   ai-check   review-check
   preview on | off | status
@@ -289,7 +284,7 @@ if (isMain(import.meta.url)) {
   await main(async () => {
     const [command, ...flags] = process.argv.slice(2);
     if (!command) return console.log(USAGE);
-    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "event-code", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "road-map", "vision", "cloudflare-setup", "preview", "ai-check", "review-check"].includes(command))
+    if (!["start", "stop", "status", "backup", "restore", "watch", "update", "owner", "app-keys", "app-env", "publish-app", "refresh-extension", "ai-export", "road-map", "vision", "cloudflare-setup", "preview", "ai-check", "review-check"].includes(command))
       fail(`Unknown command "${command}".\n${USAGE}`);
     if (command === "cloudflare-setup") return setupCloudflare(flags);
     // The preview switch needs no Docker: it rewrites the tunnel's config and runs the gate and the tunnel.
@@ -306,7 +301,7 @@ if (isMain(import.meta.url)) {
       await previewStatus(previewDeps(production, ROOT));
       return;
     }
-    // Everything but update is the shared runner's (owner and event-code too: every system has them).
+    // Everything but update is the shared runner's (owner too: every system has it).
     if (await runCommand(sys, command, flags)) return;
     // The whole update holds production's busy mark; its own start --build carries it on.
     if (command === "update") return withBusy(production.files.busy, "update", () => update(sys), { who: production.title });

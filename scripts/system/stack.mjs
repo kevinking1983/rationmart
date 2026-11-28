@@ -80,12 +80,11 @@ jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
 enable_signup = true
-# Event guests sign up without a phone number, with the event code (checked in the database, 0051).
-enable_anonymous_sign_ins = true
+# Every account has a phone number: no anonymous sign-ins (the event code that used them was
+# removed in 0132; the database refuses them too).
+enable_anonymous_sign_ins = false
 
-# Up to 100 event guests sign up from one venue network (one address) within the hour.
 [auth.rate_limit]
-anonymous_users = 300
 # Login codes sent in an hour, to everyone together (the default is only 30): an outer safety net.
 # The working ceiling is Console > Settings > Login codes (300 to start, at most 3000), which the SMS
 # hook applies with each number's own limits (send-sms, 0063, 0087).
@@ -107,15 +106,12 @@ verify_enabled = true
 
 ${
   captchaSecret
-    ? `# "Are you human?" (Cloudflare Turnstile) before a login code is sent or an event guest signs up:
-# TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in ${settingsFile}. The website and the Console send
-# the token; apps without the check cannot log in while this is on (docs/RUNBOOK.md).
-[auth.captcha]
-enabled = true
-provider = "turnstile"
-secret = ${toml(captchaSecret)}`
+    ? `# "Are you human?" (Cloudflare Turnstile) is on for the website and the Console only (TURNSTILE_SITE_KEY
+# and TURNSTILE_SECRET_KEY in ${settingsFile}): they send the code request with the token to the
+# login-code function, which asks Cloudflare. The login service's own check ([auth.captcha]) stays
+# off: it would refuse the apps too, which cannot show the check (decided 28 Nov 2026).`
     : `# "Are you human?" (Cloudflare Turnstile) is off: TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in
-# ${settingsFile} switch it on (docs/RUNBOOK.md).`
+# ${settingsFile} switch it on for the website and the Console (docs/RUNBOOK.md).`
 }
 
 [auth.sms]
@@ -213,6 +209,8 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f, urls 
   ...(osrmUrl(S) ? { OSRM_URL: osrmUrl(S) } : {}),
   // The vision service (vision.mjs): reading photos and Lens; without it photos are read as before.
   ...(visionUrl(S) ? { VISION_URL: visionUrl(S) } : {}),
+  // "Are you human?" on the website's login-code request (login-code function, 0132): only with both keys.
+  ...(turnstileKeys(S) ? { TURNSTILE_SECRET_KEY: turnstileKeys(S).secret } : {}),
   ...profile.functionsEnv(S),
 });
 

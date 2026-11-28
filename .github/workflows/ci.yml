@@ -64,7 +64,7 @@ jobs:
         with:
           deno-version: v2.x
       - working-directory: supabase/functions
-        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts
+        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts login-code/index.ts
       - working-directory: supabase/functions
         run: deno test --allow-net=127.0.0.1 --allow-env ai-assist/
       - working-directory: supabase/functions
@@ -80,6 +80,10 @@ jobs:
       - name: Reviewer logins (opensoon build)
         working-directory: supabase/functions
         run: deno test --allow-env reviewer-login/
+      # login build (0132): the website's "are you human?" check on the login-code request.
+      - name: The website's login-code request with the human check (login build)
+        working-directory: supabase/functions
+        run: deno test --allow-env login-code/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -348,6 +352,9 @@ jobs:
       # freshness build (0130): the expiry at billing for short-life items, and wastage tracking.
       - name: Freshness (0130; short-life rule, expiry at packing, throw-outs by batch, the report and scorecard)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/freshness.sql
+      # login build (0132): the event code removed, reviewer logins checked end to end.
+      - name: Login approvals (0132; the event code gone and not callable, reviewer login rules)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/login-approvals.sql
 
   e2e:
     name: End-to-end on the open-source stack

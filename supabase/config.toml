@@ -33,12 +33,9 @@ jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
 enable_signup = true
-# Event guests sign up without a phone number, with the event code (checked in the database, 0051).
-enable_anonymous_sign_ins = true
-
-# Up to 100 event guests sign up from one venue network (one address) within the hour.
-[auth.rate_limit]
-anonymous_users = 300
+# Every account has a phone number: no anonymous sign-ins (the event code that used them was
+# removed in 0132; the database refuses them too).
+enable_anonymous_sign_ins = false
 
 [auth.sms]
 enable_signup = true
@@ -46,11 +43,14 @@ enable_confirmations = true
 template = "Your RATION OTP is {{ .Code }}. Valid for 10 minutes. Do not share it."
 max_frequency = "1s"  # local only; production keeps the dashboard default (60s)
 
-# "Are you human?" (Cloudflare Turnstile) before a login code is sent (point 61): off here. To try it
-# locally, set enabled = true and TURNSTILE_SECRET_KEY in the shell (Cloudflare's test secret
-# 1x0000000000000000000000000000000AA always passes), and NEXT_PUBLIC_TURNSTILE_SITE_KEY for the
-# website and Console (test site key 1x00000000000000000000AA). Production and the test system get
-# this from their settings files through the runner (scripts/system/stack.mjs).
+# "Are you human?" (Cloudflare Turnstile) before a login code is sent (point 61): on for the website
+# and the Console only (decided 28 Nov 2026). The login service's own check stays off for good: it
+# would refuse the apps too, which cannot show it. The website sends its code request with the token
+# to the login-code function, which asks Cloudflare (TURNSTILE_SECRET_KEY in the functions' settings).
+# To try it locally: TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA for the functions
+# (Cloudflare's test secret, always passes) and NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+# for the website and Console. Production and the test system get both from their settings files
+# through the runner (scripts/system/stack.mjs).
 [auth.captcha]
 enabled = false
 provider = "turnstile"
@@ -139,4 +139,9 @@ verify_jwt = false
 
 # Reviewer logins (0116): called before anybody is logged in; it checks the fixed code itself.
 [functions.reviewer-login]
+verify_jwt = false
+
+# The website's login-code request with the "are you human?" token (0132): called before anybody is
+# logged in; Cloudflare checks the token.
+[functions.login-code]
 verify_jwt = false

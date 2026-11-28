@@ -1,13 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { loginCodeError, otpOptions } from "@ration/api";
+import { loginCodeError, requestLoginCode } from "@ration/api";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { LoginFooter } from "@/components/auth/LoginFooter";
 import { Button, Screen, TextField, Typography } from "@/components/ui";
-import { radius, spacing } from "@/constants/theme";
-import { getCaptchaToken } from "@/lib/humanCheck";
 import { takeLoginReturn, useLoginReturn } from "@/lib/login";
 import { normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
@@ -19,6 +18,10 @@ import { makeStyles, useTheme } from "@/lib/theme";
  * visitor who is not logged in opens the app on the shop and explores; this opens only when asked
  * (lib/login.ts). As (auth)/index it also matched "/", and a fresh install opened on login with
  * no way to close it (found on the first test build, 25 Nov 2026).
+ *
+ * One clear way in (login build, mockups Login-Customer-Phone and -PhoneError): the phone number,
+ * then the SMS code. The event code is gone (decided 28 Nov 2026). The app never asks for the "are
+ * you human?" check (the website only): its code request goes straight to the login service.
  */
 export default function PhoneScreen() {
   const styles = useStyles();
@@ -36,6 +39,7 @@ export default function PhoneScreen() {
   };
 
   const submit = async () => {
+    if (loading) return;
     const e164 = normaliseIndianMobile(phone);
     if (!e164) {
       setError("Enter a valid 10-digit Indian mobile number");
@@ -43,14 +47,16 @@ export default function PhoneScreen() {
     }
     setError(null);
     setLoading(true);
-    // "Are you human?" (point 61): no token until the app has the web view (lib/humanCheck.ts).
-    const { error: otpError } = await supabase.auth.signInWithOtp({ phone: e164, options: otpOptions({ captchaToken: await getCaptchaToken() }) });
-    setLoading(false);
-    if (otpError) {
-      setError(loginCodeError(otpError, true));
-      return;
+    try {
+      const { error: otpError } = await requestLoginCode(supabase, e164);
+      if (otpError) {
+        setError(loginCodeError(otpError, true));
+        return;
+      }
+      router.push({ pathname: "/(auth)/otp", params: { phone: e164 } });
+    } finally {
+      setLoading(false);
     }
-    router.push({ pathname: "/(auth)/otp", params: { phone: e164 } });
   };
 
   // For a code the person was given (for example by RATION): asking for a new one would replace it.
@@ -65,23 +71,38 @@ export default function PhoneScreen() {
   };
 
   return (
-    <Screen background={c.primaryDark} keyboard padded={false}>
+    <Screen background={c.primaryDark} keyboard scroll padded={false} style={styles.scroll}>
       {canClose ? (
         <Pressable onPress={close} hitSlop={12} style={styles.close} accessibilityRole="button" accessibilityLabel="Not now, back to the shop">
           <Ionicons name="close" size={26} color={c.onPrimary} />
         </Pressable>
       ) : null}
       <View style={styles.hero}>
-        <Image source={require("../../../assets/images/logo.png")} style={styles.logo} contentFit="contain" accessibilityLabel="RationMart" />
-        <Typography variant="body" tone="onDark" style={styles.tagline}>
-          Groceries and daily essentials, delivered in minutes.
-        </Typography>
+        <View style={styles.brandRow}>
+          {/* The trademark coin as it is (no frame, nothing on top); the padding is its clear space. */}
+          <View style={styles.coinSpace}>
+            <Image source={require("../../../assets/images/logo.png")} style={styles.logo} contentFit="contain" accessibilityLabel="RationMart" />
+          </View>
+          <View style={styles.brandText}>
+            <Typography variant="title" tone="onPrimary" weight="black" style={styles.wordmark}>RationMart</Typography>
+            <Typography variant="body" tone="onPrimaryMuted">Groceries and daily essentials, delivered in minutes.</Typography>
+          </View>
+        </View>
+        {/* The ration slip: the two promises, as on the opening animation. */}
+        <View style={styles.slip} accessible accessibilityLabel="Daily needs in minutes. Monthly ration in two days.">
+          <Text style={[styles.slipLine, styles.slipGreen]}>Daily needs in minutes.</Text>
+          <Text style={[styles.slipLine, styles.slipGold]}>Monthly ration in two days.</Text>
+        </View>
       </View>
       <View style={styles.sheet}>
-        <Typography variant="title">Log in or sign up</Typography>
-        <Typography variant="body" tone="muted" style={{ marginBottom: spacing.lg }}>
-          {reason ? `${reason} We will send a one-time password to your number.` : "We will send a one-time password to your number."}
-        </Typography>
+        {reason ? (
+          <View style={styles.reason}>
+            <Ionicons name="cart-outline" size={20} color={c.goldInk} />
+            <Typography variant="label" style={styles.reasonText}>{reason}</Typography>
+          </View>
+        ) : null}
+        <Typography variant="title" accessibilityRole="header">Log in or sign up</Typography>
+        <Typography variant="body" tone="muted" style={styles.intro}>{"We'll send a 6-digit code by SMS."}</Typography>
         <TextField
           label="Mobile number"
           prefix={<Text style={styles.prefix}>+91</Text>}
@@ -91,18 +112,23 @@ export default function PhoneScreen() {
           maxLength={10}
           placeholder="98765 43210"
           value={phone}
-          onChangeText={(t) => setPhone(t.replace(/\D/g, ""))}
+          onChangeText={(t) => {
+            setPhone(t.replace(/\D/g, ""));
+            // Retyping clears the red box at once.
+            if (error) setError(null);
+          }}
           error={error}
           returnKeyType="done"
           onSubmitEditing={submit}
           autoFocus
         />
-        <Button title="Continue" variant="accent" size="lg" fullWidth loading={loading} onPress={submit} style={{ marginTop: spacing.xl }} />
-        <Button title="I already have a code" variant="ghost" fullWidth onPress={haveCode} style={{ marginTop: spacing.sm }} />
-        <Button title="Have an event code?" variant="ghost" fullWidth onPress={() => router.push("/(auth)/event")} />
-        <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>
-          By continuing you agree to the RationMart Terms of Service and Privacy Policy.
-        </Typography>
+        <View style={styles.info}>
+          <Ionicons name="chatbox-ellipses-outline" size={18} color={c.mintInk} />
+          <Typography variant="caption" style={styles.infoText}>The code comes by SMS to this number. Your number is your login: no password to remember.</Typography>
+        </View>
+        <Button title="Continue" variant="accent" size="lg" fullWidth loading={loading} onPress={submit} style={styles.continue} />
+        <Button title="I already have a code" variant="ghost" fullWidth onPress={haveCode} style={styles.haveCode} />
+        <LoginFooter />
       </View>
     </Screen>
   );
@@ -110,17 +136,43 @@ export default function PhoneScreen() {
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
-    close: { position: "absolute", top: spacing.sm, left: spacing.md, zIndex: 1, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-    hero: { flex: 1, justifyContent: "flex-end", padding: spacing.xxl, gap: spacing.sm },
-    logo: { width: 132, height: 132, marginBottom: spacing.sm },
-    tagline: { opacity: 0.85 },
-    sheet: {
+    scroll: { flexGrow: 1 },
+    close: { position: "absolute", top: t.space.sm, left: t.space.md, zIndex: 1, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+    hero: { paddingHorizontal: t.space.xxl, paddingTop: 64, paddingBottom: t.space.xxl, gap: t.space.lg },
+    brandRow: { flexDirection: "row", alignItems: "center", gap: t.space.xs },
+    // A 72 px coin with 18 px (a quarter) clear around it.
+    coinSpace: { padding: 18, margin: -18, marginRight: 0 },
+    logo: { width: 72, height: 72 },
+    brandText: { flex: 1, gap: 2 },
+    wordmark: { fontSize: t.fs(26) },
+    slip: {
       backgroundColor: c.page,
-      borderTopLeftRadius: radius.xl,
-      borderTopRightRadius: radius.xl,
-      padding: spacing.xxl,
-      paddingBottom: spacing.xxxl,
+      borderRadius: t.radius.card,
+      borderTopWidth: 3,
+      borderStyle: "dashed",
+      borderColor: c.gold,
+      paddingHorizontal: t.space.lg,
+      paddingVertical: t.space.md,
+      transform: [{ rotate: "-1.2deg" }],
     },
-    prefix: { color: c.ink, fontSize: 15, fontWeight: "600" },
+    slipLine: { fontSize: t.fs(17), fontWeight: "900", letterSpacing: -0.3 },
+    slipGreen: { color: c.primaryInk },
+    slipGold: { color: c.goldInk },
+    sheet: {
+      flexGrow: 1,
+      backgroundColor: c.page,
+      borderTopLeftRadius: t.radius.sheet,
+      borderTopRightRadius: t.radius.sheet,
+      padding: t.space.xxl,
+      paddingBottom: t.space.xxxl,
+    },
+    reason: { flexDirection: "row", gap: t.space.sm, alignItems: "flex-start", backgroundColor: c.cream, borderRadius: t.radius.card, padding: t.space.md, marginBottom: t.space.lg },
+    reasonText: { flex: 1, color: c.ink },
+    intro: { marginTop: 2, marginBottom: t.space.lg },
+    info: { flexDirection: "row", gap: t.space.sm, alignItems: "flex-start", backgroundColor: c.mint, borderRadius: t.radius.card, padding: t.space.md, marginTop: t.space.md },
+    infoText: { flex: 1, color: c.ink },
+    continue: { marginTop: t.space.xl },
+    haveCode: { marginTop: t.space.sm },
+    prefix: { color: c.ink, fontSize: t.fs(15), fontWeight: "600" },
   }),
 );

@@ -168,20 +168,18 @@ begin
   raise notice 'shopping assistant OK';
 end $$;
 
--- Event guests (anonymous accounts that signed up with the event code, 0051) can use the
--- assistant like any customer. Rolled back, so the event test later starts with no code.
+-- Accounts without a phone number (the old event guests of 0051; the event code is gone since
+-- 0132) can use the assistant like any customer.
 begin;
 do $$
 declare
-  v_salt text := 'assistant-test-salt';
   v_guest uuid;
   v_store uuid := (select id from public.stores where code = 'RC01');
   v_onion uuid := (select p.id from public.products p join public.inventory i on i.product_id = p.id and i.store_id = (select id from public.stores where code = 'RC01') where p.name = 'Onion' limit 1);
   v_tomato uuid := (select p.id from public.products p join public.inventory i on i.product_id = p.id and i.store_id = (select id from public.stores where code = 'RC01') where p.name = 'Tomato' limit 1);
   v jsonb;
 begin
-  insert into public.event_codes (code_salt, code_hash, seats) values (v_salt, encode(sha256(convert_to(v_salt || 'GUESTS1', 'UTF8')), 'hex'), 5);
-  insert into auth.users (is_anonymous, raw_user_meta_data) values (true, '{"event_code": "GUESTS1", "full_name": "Guest"}') returning id into v_guest;
+  insert into auth.users (phone, raw_user_meta_data) values ('', '{"full_name": "Guest"}') returning id into v_guest;
   update public.ai_features set mode = 'on' where key = 'voice_order';
   perform set_config('request.jwt.claim.sub', v_guest::text, true);
   execute 'set local role ai_service';
@@ -196,6 +194,6 @@ begin
   if jsonb_array_length(public.customer_memory()->'pairings') <> 1 then raise exception 'guest pairing not saved'; end if;
   execute 'reset role';
   perform set_config('request.jwt.claim.sub', '', true);
-  raise notice 'shopping assistant for event guests OK';
+  raise notice 'shopping assistant for accounts without a phone OK';
 end $$;
 rollback;

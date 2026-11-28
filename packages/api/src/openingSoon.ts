@@ -81,7 +81,7 @@ export interface ReviewerTry {
   at: string;
   phone: string;
   app: string;
-  outcome: "ok" | "wrong_code" | "locked" | "off" | "disabled" | "wrong_app";
+  outcome: "ok" | "wrong_code" | "locked" | "off" | "disabled" | "wrong_app" | "staff_account";
   detail: string | null;
 }
 
@@ -92,6 +92,8 @@ export const REVIEWER_TRY_LABEL: Record<ReviewerTry["outcome"], string> = {
   off: "Refused: reviewer logins are off",
   disabled: "Refused: this login is switched off",
   wrong_app: "Refused: the other app",
+  // 0132: a fixed code never opens a staff, partner, admin or owner account.
+  staff_account: "Refused: a staff number (it logs in with an SMS code)",
 };
 
 export interface ReviewerLogins {
@@ -110,6 +112,7 @@ const REVIEWER_ERRORS: Record<string, string> = {
   WEAK_CODE: "Choose a 6-digit code that is not easy to guess (not 111111 or 123456).",
   INVALID_PHONE: "Enter a 10-digit Indian mobile number.",
   ALREADY_ADDED: "That number is already a reviewer login.",
+  STAFF_NUMBER: "That number belongs to a staff member, a shop partner, an admin or the owner. Use a number nobody works with.",
   NOT_A_DEMO_STORE: "Mark the store as Demo for reviewers first (Stores).",
   BAD_REQUEST: "Check the details and try again.",
 };
@@ -129,6 +132,15 @@ export const createOpeningSoonApi = (client: Client) => ({
   saveReviewer: (r: { id: string | null; phone?: string | null; app?: ReviewerApp | null; code?: string | null; note?: string | null; enabled: boolean }) =>
     call<string>(client, "admin_save_reviewer_login", { p_id: r.id, p_phone: r.phone ?? null, p_app: r.app ?? null, p_code: r.code || null, p_note: r.note ?? null, p_enabled: r.enabled }),
   removeReviewer: (id: string) => call<void>(client, "admin_remove_reviewer_login", { p_id: id }),
+  /**
+   * Makes a reviewer login's account (0132; the reviewer-login function, where reviewer logins work):
+   * the delivery app sends codes only to numbers with an account. Answers false when nothing was
+   * needed or it could not be made here (another system: logging in there is off anyway).
+   */
+  prepareReviewer: async (id: string): Promise<boolean> => {
+    const { data, error } = await client.functions.invoke<{ made?: boolean }>("reviewer-login", { body: { prepare: id } });
+    return !error && data?.made === true;
+  },
   /** Demo stock on every listed item of the demo store (not real goods). Answers how many items. */
   demoStock: (storeId: string, units = 50) => call<number>(client, "admin_demo_store_stock", { p_store_id: storeId, p_units: units }),
 });

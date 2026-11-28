@@ -159,7 +159,8 @@ function ReviewerRow({ l }: { l: ReviewerLogin }) {
   const [note, setNote] = useState(l.note ?? "");
   const [code, setCode] = useState("");
   const done = () => { setCode(""); void qc.invalidateQueries({ queryKey: reviewersKey }); };
-  const save = useMutation({ mutationFn: (enabled: boolean) => api.saveReviewer({ id: l.id, code: code || null, note, enabled }), onSuccess: done });
+  // Saving also makes the account when it is missing (a login added before 0132), as Add does.
+  const save = useMutation({ mutationFn: async (enabled: boolean) => { const id = await api.saveReviewer({ id: l.id, code: code || null, note, enabled }); await api.prepareReviewer(id).catch(() => false); return id; }, onSuccess: done });
   const remove = useMutation({ mutationFn: () => api.removeReviewer(l.id), onSuccess: done });
   const codeError = code && !reviewerCodeOk(code) ? "6 digits, not easy to guess" : null;
   const error = save.error ?? remove.error;
@@ -192,7 +193,12 @@ function AddReviewer() {
   const [code, setCode] = useState("");
   const [note, setNote] = useState("");
   const add = useMutation({
-    mutationFn: () => api.saveReviewer({ id: null, phone, app, code, note, enabled: true }),
+    mutationFn: async () => {
+      const id = await api.saveReviewer({ id: null, phone, app, code, note, enabled: true });
+      // The delivery app sends codes only to numbers with an account: make it now (production).
+      await api.prepareReviewer(id).catch(() => false);
+      return id;
+    },
     onSuccess: () => { setPhone(""); setCode(""); setNote(""); void qc.invalidateQueries({ queryKey: reviewersKey }); },
   });
   const phoneOk = /^[6-9]\d{9}$/.test(phone);

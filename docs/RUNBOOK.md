@@ -210,9 +210,9 @@ Business Console, **Sections**:
   CSV download and "mark notified".
 - **The launch event:** Settings > **Owner settings** > **Customers can order** (the company owner
   only). Unticked, every store shows offline to everyone but the owner and nobody else can order or
-  send a photo list ("Ordering is not open yet"); people still browse everything. Guests sign up
-  with the event code made on the PC (`event-code`, infra/production/README.md), without a phone
-  number, and add it later in their account.
+  send a photo list ("Ordering is not open yet"); people still browse everything. (The event code,
+  guests signing up without a phone number, was removed on 28 Nov 2026 (0132): everyone logs in with
+  their phone number; the preview of rationmart.in on the test system covers showing the shop.)
 
 ## 7. Locations, delivery slots and stock
 
@@ -552,8 +552,8 @@ Company rule (CLAUDE.md, README "AI rule"): **AI recommends and serves; people d
     order; "Read it with AI" fills the form. The admin checks every line and records it.
   - **Ask your data**: Reports > **Ask your data (AI)**. Answers from the fixed reports only; every
     figure is checked against the reports, and figures not found are shown in red.
-  - **Shopping assistant** (customer app, website and B2B ordering; every signed-in customer, B2B
-    shop and event guest): three features, each with its own card.
+  - **Shopping assistant** (customer app, website and B2B ordering; every signed-in customer and B2B
+    shop): three features, each with its own card.
     - **Voice ordering** (`voice_order`): a large microphone button (Home search bar and card,
       website header, `/assistant`) or typing. "add 1 tomato and 1 aloo" → the AI reads only the
       items and amounts ("half kg", "2 packets", "a dozen") → RATION's search matches them to real
@@ -1139,17 +1139,19 @@ busy); the numbers above are already set. CI: `supabase/tests/busy.sql`.
 
 ## 29. "Are you human?" on login codes (Cloudflare Turnstile)
 
-Built ready and **off**. When on, the website, Console 1 and Console 2 show Cloudflare's check before a
-login code is sent (and before an event guest signs up), and the login service refuses code requests
-without a good token, so bots cannot run up SMS costs. Nothing changes while the keys are empty.
+Built ready and **off** until the keys are in. **On for the website and the Console only** (decided
+28 Nov 2026): when on, they show Cloudflare's check before a login code is sent, and send the code
+request with its token to the `login-code` function, which asks Cloudflare and only then asks for the
+SMS code. Nothing changes while the keys are empty.
 
-**The apps.** The customer and delivery apps do the check in a web view showing the website's
-`/human-check` page. That needs the `react-native-webview` package, which the apps do not have yet:
-until a developer adds it and an app update is out (`apps/mobile/src/lib/humanCheck.ts` and
-`apps/rider/src/lib/humanCheck.ts` say what to build), the apps send no token. So **do not switch the
-check on before that app update is out and installed**: an app without the check cannot log in while it
-is on (it shows "Please update the app to log in"). Raise the minimum app version (Console > App
-versions) at the same time.
+**The apps never ask for it.** The customer and delivery apps cannot show the check yet (it needs a
+web view, a new native module, so a Play Store version), so their code requests go straight to the
+login service, as always. The login service's own check (`[auth.captcha]`) is never switched on by
+the runner, because it is one switch for everyone and would refuse the apps. The SMS hook's limits
+(3 codes a number in 10 minutes, 10 a day, the hourly ceiling in Console > Settings > Login codes)
+protect every way in. If someone switched the login service's own check on by hand, the apps would
+say "Logging in from the app is paused for a moment" instead of breaking. The website's
+`/human-check` page is kept for a later app version with the web view.
 
 **Making the keys (once, the owner, in Cloudflare).**
 1. dash.cloudflare.com > **Turnstile** > **Add widget**.
@@ -1161,11 +1163,10 @@ versions) at the same time.
    For the test system, add its hostnames to the same widget (or make a second widget) and type the keys
    into the test system's `test.env` (the same two names).
 
-**Switching on (with the app update).** `npm run prod -- start`: the runner writes the login service's
-check (`[auth.captcha]`, Turnstile, the secret key), puts the site key into the website and Console
-builds (they are built again), and `npm run prod -- app-keys` stores the site key and website address
-in Expo for the app builds (`EXPO_PUBLIC_TURNSTILE_SITE_KEY`, `EXPO_PUBLIC_SITE_URL`). The secret key never goes
-into a build. **Switching off:** empty either key and start again.
+**Switching on.** `npm run prod -- start`: the runner gives the secret key to the edge functions
+(`TURNSTILE_SECRET_KEY`, for `login-code`) and puts the site key into the website and Console builds
+(they are built again). No app update is needed. The secret key never goes into a build.
+**Switching off:** empty either key and start again.
 
 CI: `scripts/system/turnstile.test.mjs` (the runner, on and off), `scripts/busy.test.mjs` (the token
 plumbing).
