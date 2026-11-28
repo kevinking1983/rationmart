@@ -15,6 +15,7 @@ import { VIEW_AS_LABEL, homeFor, isAccountant, isAdmin, isPartner, isStaff, isSu
 import { ConsoleAlertRinger } from "./alert-ringer";
 import { BackupCopyBanner } from "./cloud-server";
 import { SosBanner } from "./door";
+import { GateCard, shownPhone, type LoginIconName } from "./login-frame";
 import { TwoStepLogin } from "./two-step";
 import { Button, Spinner } from "./ui";
 
@@ -222,15 +223,9 @@ function SoundsButton() {
   );
 }
 
-function Centered({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="grid min-h-screen place-items-center p-6 text-center">
-      <div>
-        <h1 className="text-xl font-bold">{title}</h1>
-        {children}
-      </div>
-    </div>
-  );
+// login build: the gates are drawn by GateCard (login-frame.tsx, mockup Login-Console-Gates).
+function Centered({ title, icon, children }: { title: string; icon?: LoginIconName; children: React.ReactNode }) {
+  return <GateCard title={title} icon={icon}>{children}</GateCard>;
 }
 
 /** Which shop the Partner area works on: an admin picks any B2B shop, a partner one of theirs. */
@@ -345,11 +340,11 @@ function Gate({ children }: { children: React.ReactNode }) {
   if (area === "books" && !extension.on) {
     if (extension.checking) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
     return (
-      <Centered title="The Books are in Console 2">
+      <Centered title="The Books are in Console 2" icon="book">
         <p className="mt-2 max-w-md text-muted">
           {extension.failed
             ? "The Books are not answering right now. This page tries again shortly."
-            : `This account (${profile?.phone}) is the company's accountant: it reads and downloads the Books, which open only in Console 2 on the company's private network. Ask the owner for its address.`}
+            : `This account (${shownPhone(profile?.phone)}) is the company's accountant: it reads and downloads the Books, which open only in Console 2 on the company's private network. Ask the owner for its address.`}
         </p>
         <Button className="mt-4" variant="secondary" onClick={() => logOut()}>Log out</Button>
       </Centered>
@@ -358,7 +353,7 @@ function Gate({ children }: { children: React.ReactNode }) {
   if (misplaced) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
   if (!area) {
     return (
-      <Centered title="Business accounts only">
+      <Centered title="Business accounts only" icon="person">
         <p className="mt-2 text-muted">This account ({profile?.phone}) is not a RATION staff, support or retailer account. Customers and riders use the RATION apps. Ask an admin if you need access.</p>
         <Button className="mt-4" variant="secondary" onClick={() => logOut()}>Log out</Button>
       </Centered>
@@ -368,19 +363,19 @@ function Gate({ children }: { children: React.ReactNode }) {
   if (area === "console" && !isAdmin(profile) && shops.isLoading) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
   if (area === "console" && !isAdmin(profile) && !shops.data?.length) {
     return (
-      <Centered title="No location assigned yet">
-        <p className="mt-2 text-muted">{shops.error ? "Could not load your locations. Refresh to try again." : `This account (${profile?.phone}) is not assigned to a dark store or godown. Ask an admin to add you to your location's staff.`}</p>
+      <Centered title="No location assigned yet" icon="store">
+        <p className="mt-2 text-muted">{shops.error ? "Could not load your locations. Refresh to try again." : `This account (${shownPhone(profile?.phone)}) is not assigned to a dark store or godown. Ask an admin to add you to your location's staff.`}</p>
         <Button className="mt-4" variant="secondary" onClick={() => logOut()}>Log out</Button>
       </Centered>
     );
   }
   if (area === "partner" && !shops.data?.length) {
     return (
-      <Centered title={adminUser ? "No B2B shops yet" : "No shop linked yet"}>
+      <Centered title={adminUser ? "No B2B shops yet" : "No shop linked yet"} icon={adminUser ? "store" : "people"}>
         <p className="mt-2 text-muted">
           {shops.error ? "Could not load your shops. Refresh to try again."
             : adminUser ? "Add a retailer on Stores first, then view it as a shop."
-              : `This account (${profile?.phone}) is not linked to a shop. Ask RATION to add you to your shop's staff.`}
+              : `This account (${shownPhone(profile?.phone)}) is not linked to a shop. Ask RATION to add you to your shop's staff.`}
         </p>
         {adminUser ? <Button className="mt-4" onClick={() => void switchView("admin")}>Back to Admin</Button> : <Button className="mt-4" variant="secondary" onClick={() => logOut()}>Log out</Button>}
       </Centered>
