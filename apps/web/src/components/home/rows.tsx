@@ -1,6 +1,6 @@
 "use client";
 
-import { buyAgainInStock, closeDishCta, trendingTitle, type CloseDish, type Combo, type DealItem, type FreshItem, type Product } from "@ration/api";
+import { buyAgainInStock, closeDishCta, storeIdOf, trendingTitle, type CloseDish, type Combo, type DealItem, type FreshItem, type Product } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -44,7 +44,7 @@ const addedLabel = (s: "busy" | "done" | "none" | undefined, label: string) => (
 
 /** "Buy again": the customer's regulars in stock here, most ordered first. */
 export function BuyAgainRow({ storeId }: { storeId: string }) {
-  const row = useRow("buy-again", storeId, () => buyAgainApi.list(storeId));
+  const row = useRow("buy-again", storeId, () => buyAgainApi.list(storeIdOf(storeId)));
   const items = (row.data ?? []).filter(buyAgainInStock).map((i) => i.product!).filter(Boolean);
   const names = useLocalNames(items.map((p) => p.id));
   if (row.loading) return <RowSkeleton tall />;
@@ -56,7 +56,8 @@ export function BuyAgainRow({ storeId }: { storeId: string }) {
 
 /** "You're close to these dishes": what they have (ticked) and the one to three items to add. */
 export function DishesCloseRow({ storeId }: { storeId: string }) {
-  const row = useRow("dishes-close", storeId, () => dishesApi.closeTo(storeId, 6));
+  // Before a location is set (a default list) there is no store to match against: the row waits.
+  const row = useRow("dishes-close", storeId, () => dishesApi.closeTo(storeId, 6), !!storeIdOf(storeId));
   const add = useAddOnce();
   if (row.loading) return <RowSkeleton tall />;
   return (

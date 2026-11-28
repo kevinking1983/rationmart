@@ -12,7 +12,7 @@ import { NotifyMe } from "@/components/catalog/NotifyMe";
 import { Stars } from "@/components/catalog/Stars";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { BackToTop, RequestIt } from "@/components/home/ending";
-import { Eyebrow, Thumb, TileButton, wholeRows } from "@/components/home/parts";
+import { Eyebrow, NOT_EASY, Thumb, TileButton, wholeRows } from "@/components/home/parts";
 import { AllDetails, glanceOf } from "@/components/product/AllDetails";
 import { Gallery } from "@/components/product/Gallery";
 import { NeverReplace } from "@/components/preferences/SubstitutionChoice";
@@ -139,7 +139,7 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
   const also = useQuery({ queryKey: ["also-bought", storeId, p?.id ?? "", userId], queryFn: () => discoverApi.peopleAlsoBought(storeId, p!.id, 9), enabled: !!p && !!userId && !!store, retry: 0 });
   const similar = useQuery({ queryKey: ["similar", storeId, p?.id ?? ""], queryFn: () => catalogApi.similar(storeId, p!.id), enabled: !!p, staleTime: 5 * 60_000 });
   const shelfBrands = useQuery({ queryKey: ["shelf-brands", storeId, p?.category_id ?? ""], queryFn: () => catalogApi.browse(storeId, [p!.category_id], {}, 0, 1), enabled: !!p, staleTime: 10 * 60_000, retry: 0 });
-  const close = useQuery({ queryKey: ["home", "dishes-close", store, userId], queryFn: () => dishesApi.closeTo(store!, 12), enabled: !!userId && !!store, retry: 0 });
+  const close = useQuery({ queryKey: ["dishes-close", 12, store, userId], queryFn: () => dishesApi.closeTo(store!, 12), enabled: !!userId && !!store, retry: 0 });
   const [sizeId, setSizeId] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [goesWell, setGoesWell] = useState<"idle" | "busy" | "done">("idle");
@@ -287,6 +287,8 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
         </div>
       </div>
 
+      {/* Easy mode keeps what goes with it and People also bought; the discovery rows go. */}
+      <div className={NOT_EASY}>
       <Rail items={makeInto} min={1} itemClass="w-48" head={{ title: "Make it into" }} keyOf={(d) => d.dish_id} render={(d) => (
         <Link href={`/cook?dish=${d.dish_id}`} className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-card hover:bg-sunken">
           <Thumb src={d.photo_url} alt="" tone="cream" className="h-24 w-full" />
@@ -295,12 +297,13 @@ function ProductDetail({ storeId, slug }: { storeId: string; slug: string }) {
       )} />
       <Rail items={similarItems} min={2} itemClass="w-36 sm:w-40" head={{ title: "Similar products" }} keyOf={(x) => x.id}
         render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
+      </div>
       <Grid items={wholeRows(alsoItems)} head={{ title: "People also bought" }} keyOf={(x) => x.id} render={(x) => <ProductCard product={x} localName={names[x.id]} />} />
       {shelf && shelfHref ? (
         <Link href={shelfHref} className="mt-2.5 flex h-11 items-center justify-center rounded-card border border-line bg-card text-label font-bold hover:bg-sunken">See all {shelf.name.toLowerCase()} ›</Link>
       ) : null}
       {brandsHere.length >= 2 && shelf ? (
-        <section>
+        <section className={NOT_EASY}>
           <h2 className="mb-2.5 mt-6 text-section font-extrabold">Brands in {shelf.name}</h2>
           <div className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
             {brandsHere.map((b) => (
