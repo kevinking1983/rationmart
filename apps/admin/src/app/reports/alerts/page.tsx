@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
-import { PageHead } from "@/components/page-head";
-import { Badge, Button, Card, Field, Spinner, fmtDate } from "@/components/ui";
+import { NotForRole, PageHead, StatGrid } from "@/components/page-head";
+import { AiBadge, Badge, Button, Card, Field, Spinner, Stat, fmtDate } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { analytics, describeError } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -39,7 +39,7 @@ function AlertRow({ a }: { a: AnalyticsAlert }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge value={a.severity === "high" ? "cancelled" : "open"} label={a.severity === "high" ? "High" : "Medium"} />
         <span className="font-semibold">{a.title}</span>
-        <Link href={a.href} className="ml-auto text-sm text-primary-ink hover:underline">Open</Link>
+        <Link href={a.href} className="ml-auto text-sm font-bold text-primary-ink hover:underline">Open ›</Link>
       </div>
       <p className="text-sm">{a.detail}</p>
       {a.kind === "refund_abuse" ? <p className="text-xs text-muted">Customer: {s.name || "No name"} · {s.phone ?? "no phone"} (shown to admins only; never sent to an AI model)</p> : null}
@@ -48,7 +48,7 @@ function AlertRow({ a }: { a: AnalyticsAlert }) {
       ) : (
         <div className="flex flex-wrap items-end gap-2">
           <Field aria-label="Note" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} className="h-8 w-64" />
-          <Button size="sm" variant="ghost" loading={seen.isPending} onClick={() => seen.mutate()}>Mark as seen</Button>
+          <Button size="sm" variant="secondary" loading={seen.isPending} onClick={() => seen.mutate()}>Mark as seen</Button>
           {seen.error ? <span className="text-xs text-danger-ink">{describeError(seen.error)}</span> : null}
         </div>
       )}
@@ -87,29 +87,39 @@ function SettingsCard({ settings }: { settings: AlertSettings }) {
 export default function AlertsPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const rep = useQuery({ queryKey: ["alerts"], queryFn: () => analytics.alerts(), enabled: adminUser });
-  if (!adminUser) return <p className="text-muted">Only admins see alerts.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Reports"]} title="Alerts (AI)" />;
   const r = rep.data;
   const d = r && !isOff(r) ? r : null;
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Reports"]} title="Alerts" sub="Unusual patterns: customers with many refund or missing-item claims, stock lost at a location, failed deliveries by rider or area, sudden demand for an item. Checked each time this page opens." />
+      <PageHead crumbs={["Reports"]} title={<>Alerts <AiBadge /></>} sub="Unusual patterns: customers with many refund or missing-item claims, stock lost at a location, failed deliveries by rider or area, sudden demand for an item. Checked each time this page opens." />
       {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
       {rep.isLoading ? <Spinner /> : r && isOff(r) ? (
-        <Card><p className="text-sm">Alerts are switched off. Turn them on (Admins only) in <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link>.</p></Card>
+        <Card><p className="text-sm">Alerts are switched off. Turn them on (Admins only) in <Link href="/ai" className="font-bold text-primary-ink hover:underline">AI features</Link>.</p></Card>
       ) : d ? (
         <>
-          <AiSuggestion title="Alerts (AI): information only">
+          <AiSuggestion title="Alerts (AI): information only" note="Nothing happens from it.">
             <p>An alert is a pattern worth a look, not a finding. Nothing is blocked, refunded or changed by it: check the orders, tickets and stock yourself and act through the usual pages. As of {d.as_of}.</p>
           </AiSuggestion>
+          {/* console3 build (p30): a count per kind first (open = not marked seen yet), then the kinds
+              with alerts in two columns; a kind with none is not shown. */}
+          <StatGrid cols={5}>
+            {KINDS.map((k) => {
+              const open = d.alerts.filter((a) => a.kind === k && !a.review).length;
+              return <Stat key={k} label={KIND_LABEL[k]} value={open} sub={open ? "open" : "nothing unusual"} tone={open ? "cream" : "mint"} />;
+            })}
+          </StatGrid>
           {!d.alerts.length ? <Card><p className="text-lg font-semibold text-mint-ink">Nothing unusual.</p></Card> : null}
-          {KINDS.map((k) => {
-            const list = d.alerts.filter((a) => a.kind === k);
-            return list.length ? (
-              <Card key={k} title={`${KIND_LABEL[k]} (${list.length})`}>
-                <ul>{list.map((a) => <AlertRow key={a.key} a={a} />)}</ul>
-              </Card>
-            ) : null;
-          })}
+          <div className="gap-4 lg:columns-2 [&>section]:mb-4 [&>section]:break-inside-avoid">
+            {KINDS.map((k) => {
+              const list = d.alerts.filter((a) => a.kind === k);
+              return list.length ? (
+                <Card key={k} title={`${KIND_LABEL[k]} (${list.length})`}>
+                  <ul>{list.map((a) => <AlertRow key={a.key} a={a} />)}</ul>
+                </Card>
+              ) : null;
+            })}
+          </div>
           <SettingsCard key={d.settings.updated_at} settings={d.settings} />
         </>
       ) : null}

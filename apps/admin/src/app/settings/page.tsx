@@ -3,7 +3,7 @@
 import type { AdminSettings } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { AppDownloadSettingsCard } from "@/components/app-download";
 import { BannedGoodsSettingsCard } from "@/components/banned-goods";
@@ -29,7 +29,7 @@ import { ShelfLifeSettingsCard } from "@/components/shelf-life";
 import { StoreOpsSettingsCard } from "@/components/store-ops";
 // freshness build (0130): what counts as short-life (the expiry typed when packing), and near expiry.
 import { FreshnessSettingsCard } from "@/components/freshness";
-import { LinkButton, PageHead } from "@/components/page-head";
+import { LinkButton, NotForRole, PageHead } from "@/components/page-head";
 import { Card, Spinner } from "@/components/ui";
 import { WalletSwitchCard } from "@/components/wallet-switch";
 import { ExtensionSettingsCards, useExtension } from "@/extension";
@@ -52,7 +52,30 @@ const GROUPS: { title: string; hint: string; options: Option[] }[] = [
   },
 ];
 
-type Section = { id: string; title: string; hint: string; cards: { id: string; anchor?: string; title: string; el: ReactNode; hidden?: boolean }[] };
+// `pair`: two cards in a row that sit side by side on a wide window (Wallet and Wallet credit, as drawn).
+type Section = { id: string; title: string; hint: string; cards: { id: string; anchor?: string; title: string; el: ReactNode; hidden?: boolean; pair?: boolean }[] };
+
+/** The section on screen now, so "On this page" can mark it (the mockups' highlighted section). */
+function useSectionInView(ids: string[], ready: boolean): string | null {
+  const [current, setCurrent] = useState<string | null>(null);
+  // Empty until the sections are drawn (the settings load first), so the observer starts then.
+  const key = ready ? ids.join(",") : "";
+  useEffect(() => {
+    if (!key || typeof IntersectionObserver === "undefined") return;
+    const seen = new Map<string, boolean>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) seen.set(e.target.id, e.isIntersecting);
+      const first = key.split(",").find((id) => seen.get(id));
+      if (first) setCurrent(first);
+    }, { rootMargin: "0px 0px -60% 0px" });
+    for (const id of key.split(",")) {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    }
+    return () => io.disconnect();
+  }, [key]);
+  return current;
+}
 
 export default function SettingsPage() {
   const qc = useQueryClient();
@@ -74,8 +97,9 @@ export default function SettingsPage() {
   const server = useQuery({ queryKey: serverStatusKey, queryFn: serverStatus, enabled: admin, retry: (n, e) => !notThereYet(e) && n < 2 });
   const cloud = !(server.error && notThereYet(server.error));
   const console2 = useExtension().on;
+  const inView = useSectionInView(["company", "orders", "stock", "money", "customers", ...(console2 ? ["console-2"] : [])], admin && !!settings.data);
 
-  if (!admin) return <p className="text-muted">Only admins can change these settings.</p>;
+  if (!admin) return <NotForRole crumbs={["Admin"]} title="Settings" />;
   const s = settings.data;
   if (!s) return <Spinner />;
 
@@ -94,7 +118,7 @@ export default function SettingsPage() {
             <Card title="Company">
               <p className="text-sm text-muted">
                 Registered office, CIN, GSTIN, FSSAI licence (or &ldquo;applied for&rdquo;), support phone and email, the grievance officer and the trademark sign: the website&apos;s footer, About and Contact, both apps and the legal pages show them.{" "}
-                <Link href="/company" className="font-semibold text-primary-ink">Open Company</Link>
+                <Link href="/company" className="font-bold text-primary-ink">Open Company ›</Link>
               </p>
             </Card>
           ),
@@ -158,8 +182,8 @@ export default function SettingsPage() {
         { id: "prices", title: "Price guard limits, staffing and price areas", el: <PricingSettingsCard /> },
         { id: "payment-options", title: "Payment options", el: <PaymentOptionsCard /> },
         // Settings > Wallet (0114, wallet build): On / Off for customers, logged.
-        { id: "wallet", title: "Wallet", el: <WalletSwitchCard /> },
-        { id: "wallet-credit", title: "Wallet credit by admins", el: <WalletCreditCard /> },
+        { id: "wallet", title: "Wallet", el: <WalletSwitchCard />, pair: true },
+        { id: "wallet-credit", title: "Wallet credit by admins", el: <WalletCreditCard />, pair: true },
       ],
     },
     {
@@ -178,48 +202,67 @@ export default function SettingsPage() {
   ];
   const shown = sections.map((x) => ({ ...x, cards: x.cards.filter((c) => !c.hidden) }));
 
+  const cardBox = (c: Section["cards"][number]) => c.id ? <div key={c.title} id={c.id} className="scroll-mt-4">{c.el}</div> : <div key={c.title} className="scroll-mt-4 [&>div]:scroll-mt-4">{c.el}</div>;
+  // Cards in order; two `pair` cards in a row share one line on a wide window.
+  const cardRows = (cards: Section["cards"]) => {
+    const out: ReactNode[] = [];
+    for (let i = 0; i < cards.length; i++) {
+      if (cards[i].pair && cards[i + 1]?.pair) {
+        out.push(<div key={`${cards[i].title}+`} className="grid items-start gap-4 xl:grid-cols-2">{cardBox(cards[i])}{cardBox(cards[i + 1])}</div>);
+        i++;
+      } else out.push(cardBox(cards[i]));
+    }
+    return out;
+  };
+  const navLink = (id: string) => `block rounded-lg px-2 py-1.5 ${inView === id ? "bg-mint" : "hover:bg-sunken"}`;
+
+  // console3 build (p30): the approved Settings boards: "On this page" as a column on the left that
+  // stays in view (the section on screen marked), the sections and their cards on the right.
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="space-y-4">
       <PageHead crumbs={["Admin"]} title="Settings" sub={<>
-        <p>Brackets say which sections an option is for: 10 min, 2 day, B2B, or 10 min and 2 day (B2C).</p>
-        <p>Every change is logged under the admin who made it: &ldquo;Last changes&rdquo; under each card, and all of them on <Link href="/settings/log" className="font-semibold text-primary-ink">Settings changes</Link>.</p>
+        <p>Brackets say which sections an option is for: 10 min, 2 day, B2B, or 10 min and 2 day (B2C). Every change is logged under the admin who made it: &ldquo;Last changes&rdquo; under each card, and all of them on <Link href="/settings/log" className="font-bold text-primary-ink">Settings changes</Link>.</p>
       </>} actions={<LinkButton href="/settings/log" variant="secondary">Settings changes</LinkButton>} />
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
-      <nav aria-label="On this page" className="rounded-box border border-line bg-card p-4">
-        <p className="text-small font-extrabold tracking-wide text-mint-ink">ON THIS PAGE</p>
-        <ol className="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+        <nav aria-label="On this page" className="rounded-box border border-line bg-card p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+          <p className="px-2 text-[11px] font-extrabold tracking-wide text-primary-ink">ON THIS PAGE</p>
+          <ol className="mt-2 space-y-1">
+            {shown.map((x, i) => (
+              <li key={x.id} className={navLink(x.id)}>
+                <a href={`#${x.id}`} className="text-sm font-extrabold text-ink hover:text-primary-ink hover:underline">{i + 1}. {x.title}</a>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                  {x.cards.map((c, k) => (
+                    <span key={c.title}>{k ? " · " : ""}<a href={`#${c.anchor ?? c.id}`} className="hover:text-primary-ink hover:underline">{c.title}</a></span>
+                  ))}
+                </p>
+              </li>
+            ))}
+            {console2 ? <li className={navLink("console-2")}><a href="#console-2" className="text-sm font-extrabold text-ink hover:text-primary-ink hover:underline">{shown.length + 1}. Console 2</a><p className="mt-0.5 text-xs text-muted">Where the ticks start on its forms</p></li> : null}
+          </ol>
+        </nav>
+        <div className="min-w-0 space-y-8">
           {shown.map((x, i) => (
-            <li key={x.id}>
-              <a href={`#${x.id}`} className="text-sm font-extrabold text-ink hover:text-primary-ink hover:underline">{i + 1}. {x.title}</a>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                {x.cards.map((c, k) => (
-                  <span key={c.title}>{k ? " · " : ""}<a href={`#${c.anchor ?? c.id}`} className="hover:text-primary-ink hover:underline">{c.title}</a></span>
-                ))}
-              </p>
-            </li>
+            <section key={x.id} id={x.id} aria-labelledby={`${x.id}-title`} className="scroll-mt-4 space-y-4">
+              <div className="border-b border-line pb-2">
+                <h2 id={`${x.id}-title`} className="text-section font-extrabold text-ink">{i + 1}. {x.title}</h2>
+                <p className="text-xs text-muted">{x.hint}</p>
+              </div>
+              {cardRows(x.cards)}
+            </section>
           ))}
-          {console2 ? <li><a href="#console-2" className="text-sm font-extrabold text-ink hover:text-primary-ink hover:underline">{shown.length + 1}. Console 2</a><p className="mt-0.5 text-xs text-muted">Where the ticks start on its forms</p></li> : null}
-        </ol>
-      </nav>
-      {shown.map((x, i) => (
-        <section key={x.id} id={x.id} aria-labelledby={`${x.id}-title`} className="scroll-mt-4 space-y-4">
-          <div className="border-b border-line pb-2">
-            <h2 id={`${x.id}-title`} className="text-section font-extrabold text-ink">{i + 1}. {x.title}</h2>
-            <p className="text-xs text-muted">{x.hint}</p>
-          </div>
-          {x.cards.map((c) => c.id ? <div key={c.title} id={c.id} className="scroll-mt-4">{c.el}</div> : <div key={c.title} className="scroll-mt-4 [&>div]:scroll-mt-4">{c.el}</div>)}
-        </section>
-      ))}
-      {/* Console 2's own cards (the owner extension): nothing in Console 1. */}
-      {console2 ? (
-        <section id="console-2" aria-labelledby="console-2-title" className="scroll-mt-4 space-y-4">
-          <div className="border-b border-line pb-2">
-            <h2 id="console-2-title" className="text-section font-extrabold text-ink">{shown.length + 1}. Console 2</h2>
-            <p className="text-xs text-muted">The owner&apos;s tools: where the ticks start on its forms.</p>
-          </div>
-          <ExtensionSettingsCards />
-        </section>
-      ) : null}
+          {/* Console 2's own cards (the owner extension): nothing in Console 1. */}
+          {console2 ? (
+            <section id="console-2" aria-labelledby="console-2-title" className="scroll-mt-4 space-y-4">
+              <div className="border-b border-line pb-2">
+                <h2 id="console-2-title" className="text-section font-extrabold text-ink">{shown.length + 1}. Console 2</h2>
+                <p className="text-xs text-muted">The owner&apos;s tools: where the ticks start on its forms.</p>
+              </div>
+              <ExtensionSettingsCards />
+            </section>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

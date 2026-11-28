@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { SettingChanges, settingChangesKey } from "@/components/setting-changes";
-import { EmptyState, PageHead } from "@/components/page-head";
+import { useDialog } from "@/components/dialog";
+import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { accounts } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -38,6 +39,7 @@ const summaryText = (s: AccountDeletionRow["summary"]) => {
 export default function AccountDeletionsPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const qc = useQueryClient();
+  const ask = useDialog();
   const [status, setStatus] = useState<AccountDeletionRow["status"] | "">("waiting");
   const [phone, setPhone] = useState("");
   const [reason, setReason] = useState("");
@@ -61,7 +63,7 @@ export default function AccountDeletionsPage() {
       kind === "erase" ? run(() => accounts.eraseNow(id), "The account is deleted.") : run(() => accounts.adminCancel(id), "The request is cancelled; the account stays."),
   });
 
-  if (!adminUser) return <p className="text-muted">Only admins handle account deletions.</p>;
+  if (!adminUser) return <NotForRole crumbs={[{ label: "People", href: "/people" }]} title="Account deletions" />;
   const data = list.data;
   return (
     <div className="space-y-4">
@@ -72,7 +74,7 @@ export default function AccountDeletionsPage() {
       </>} />
       {msg ? <p className="text-sm text-mint-ink">{msg}</p> : null}
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card title="Grace days">
           <div className="flex flex-wrap items-end gap-2">
             <Field label="Days between the request and the deletion (1-30)" inputMode="numeric" value={days ?? String(data?.grace_days ?? "")}
@@ -105,7 +107,7 @@ export default function AccountDeletionsPage() {
               <tr key={r.id}>
                 <td className="px-3 py-2 text-xs">{fmtDate(r.requested_at)}</td>
                 <td className="px-3 py-2">
-                  <span className="block font-medium">{r.name ?? "No name"}</span>
+                  <span className="block font-bold">{r.name ?? "No name"}</span>
                   <span className="text-xs text-muted">{r.kind === "rider" ? "Delivery partner" : "Customer"}{r.phone ? ` · ${r.phone}` : ""}</span>
                 </td>
                 <td className="px-3 py-2 text-xs">{SOURCE_LABEL[r.source]}{r.filed_by_staff && r.requested_by_name ? ` by ${r.requested_by_name}` : ""}</td>
@@ -121,7 +123,7 @@ export default function AccountDeletionsPage() {
                   {r.status === "waiting" ? (
                     <div className="flex flex-wrap gap-1">
                       <Button size="sm" variant="danger" disabled={act.isPending || !!r.waiting_for}
-                        onClick={() => confirm(`Delete ${r.name ?? "this account"} now? This cannot be undone.`) && act.mutate({ id: r.id, kind: "erase" })}>Delete now</Button>
+                        onClick={() => void ask.confirm({ title: `Delete ${r.name ?? "this account"} now?`, body: "This cannot be undone.", confirmLabel: "Delete now", danger: true }).then((yes) => yes && act.mutate({ id: r.id, kind: "erase" }))}>Delete now</Button>
                       <Button size="sm" variant="ghost" disabled={act.isPending} onClick={() => act.mutate({ id: r.id, kind: "cancel" })}>Cancel request</Button>
                     </div>
                   ) : null}

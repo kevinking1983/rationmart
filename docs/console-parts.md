@@ -11,7 +11,8 @@ are in `docs/design-system.md` (section 5). Console 2's extension gets every par
 - White left menu (`bg-card`), the trademark coin at 32 px, "RationMart / Business Console · Admin".
 - Groups have titles (`NavGroup.title`; the admin's first group is "Main"). A menu with more than 30 links
   (the admin's, Console 2's owner menu) is **folded**: only the group of the page shown is open, every
-  other group is one line of its links (each still one click); a folded group's title opens it. Staff,
+  other group is one line of its links (each still one click); a folded group's title opens it. In
+  Console 2 its own groups (Owner, Books) always stay open, as the Owner mockups draw them. Staff,
   support, partner and Books menus are short and stay open.
 - The current link is the longest one that matches the address (`/orders/RT…` lights up Orders,
   `/orders/history` lights up All orders).
@@ -56,7 +57,8 @@ return (
 | `Badge` | `value` (an order, ticket or approval status), `label` | The status tag colours (mint moving, cream waiting on the store, red needs attention, grey done). |
 | `Button` | `variant` primary · accent · secondary · ghost · danger, `size` sm · md, `loading` | |
 | `Field`, `Select`, `Checkbox` | `label`, `error` | Labelled inputs; a `Select`'s name is its label. |
-| `AiBadge` | `note` | The "AI" mark. Every AI suggestion carries it, with Accept / Edit / Reject beside it (company rule). `components/ai.tsx` `AiSuggestion` is the dashed cream frame for a whole suggestion. |
+| `AiBadge` | `note` | The "AI" mark. Every AI suggestion carries it, with Accept / Edit / Reject beside it (company rule). `components/ai.tsx` `AiSuggestion` is the dashed cream frame for a whole suggestion; its `note` replaces "Check it before you use it…" where the frame only informs ("Information only: nothing happens from it.", Forecast and Alerts). |
+| `SettingChanges` | `setting`, `className` | (`components/setting-changes.tsx`) The footer of every settings card: a line, the "Last changes" toggle and "All changes to this setting ›" beside it. |
 | `Spinner`, `rupees`, `toPaise`, `fmtTime`, `fmtDate` | | India time. |
 
 ## Dialogs (`components/dialog.tsx`)

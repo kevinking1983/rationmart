@@ -6,11 +6,12 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { PageHead } from "@/components/page-head";
-import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
+import { useDialog } from "@/components/dialog";
+import { EmptyState, NotForRole, PageHead, Tag } from "@/components/page-head";
+import { Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk, storeControl } from "@/lib/api";
 import { useReopenLabel } from "@/lib/reopen";
-import { useAuth } from "@/stores/auth";
+import { isAdmin, useAuth } from "@/stores/auth";
 
 // MapLibre needs the browser, so the map loads only when it is opened.
 const LocationPicker = dynamic(() => import("@/components/location-picker").then((m) => m.LocationPicker), { ssr: false });
@@ -162,6 +163,7 @@ const timeInput = "h-8 w-28 rounded-lg border border-line px-2 text-sm";
 
 /** One slot window, edited in place like an inventory row. */
 function SlotRow({ w, onSaved }: { w: SlotWindowRow; onSaved: () => void }) {
+  const ask = useDialog();
   const [start, setStart] = useState(w.start_time.slice(0, 5));
   const [end, setEnd] = useState(w.end_time.slice(0, 5));
   const [capacity, setCapacity] = useState(String(w.capacity));
@@ -185,7 +187,7 @@ function SlotRow({ w, onSaved }: { w: SlotWindowRow; onSaved: () => void }) {
       <td className="px-3 py-2"><input value={capacity} onChange={(e) => setCapacity(e.target.value.replace(/\D/g, ""))} className="h-8 w-20 rounded-lg border border-line px-2 text-sm" inputMode="numeric" /></td>
       <td className="px-3 py-2"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="h-4 w-4 accent-primary" aria-label="Active" /></td>
       <td className="px-3 py-2 text-right">
-        <span className="inline-flex gap-1"><Button size="sm" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>Save</Button><Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => confirm(`Delete the ${start}–${end} slot?`) && remove.mutate()}>Delete</Button></span>
+        <span className="inline-flex gap-1"><Button size="sm" disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>Save</Button><Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => void ask.confirm({ title: `Delete the ${start}–${end} slot?`, confirmLabel: "Delete", danger: true }).then((yes) => yes && remove.mutate())}>Delete</Button></span>
         {error ? <span className="block text-xs text-danger-ink">{error}</span> : null}
       </td>
     </tr>
@@ -237,6 +239,7 @@ const showPhone = (phone: string | null | undefined) => (phone ? `+${phone.slice
  * here. RATION store staff (dark stores and godowns) are the company owner's to add and move.
  */
 function LocationStaff({ store }: { store: StoreRow }) {
+  const ask = useDialog();
   const retailer = store.kind === "retailer";
   const qc = useQueryClient();
   const members = useQuery({ queryKey: qk.retailerMembers(store.id), queryFn: () => admin.retailers.members(store.id) });
@@ -259,7 +262,7 @@ function LocationStaff({ store }: { store: StoreRow }) {
               <td className="px-3 py-2">{showPhone(m.profiles?.phone)}</td>
               <td className="px-3 py-2 capitalize">{retailer ? m.role : "Store staff"}</td>
               {retailer ? (
-                <td className="px-3 py-2 text-right"><Button size="sm" variant="ghost" loading={remove.isPending && remove.variables === m.user_id} onClick={() => confirm(`Remove ${m.profiles?.full_name ?? showPhone(m.profiles?.phone)} from ${store.name}?`) && remove.mutate(m.user_id)}>Remove</Button></td>
+                <td className="px-3 py-2 text-right"><Button size="sm" variant="ghost" loading={remove.isPending && remove.variables === m.user_id} onClick={() => void ask.confirm({ title: `Remove ${m.profiles?.full_name ?? showPhone(m.profiles?.phone)} from ${store.name}?`, confirmLabel: "Remove", danger: true }).then((yes) => yes && remove.mutate(m.user_id))}>Remove</Button></td>
               ) : null}
             </tr>
           ))}
@@ -359,8 +362,13 @@ function OpenControl({ store }: { store: StoreRow }) {
 
 const eta = (s: StoreRow) => (s.kind === "dark_store" ? promiseRange(s.promise_from_minutes, s.promised_minutes, "min") : s.kind === "godown" ? `From +${s.slot_lead_days} day(s), ${s.slot_days} day(s) of slots` : `${s.delivery_mode === "self" ? "Shop delivers" : "RATION delivers"} · ${s.order_mode === "auto" ? "accepted at once" : `confirm in ${s.confirm_minutes} min`}`);
 
+// console3 build (p30): the type as the mockup's tags (10-minute mint, 2-day cream, B2B grey).
+const KIND_TONE: Record<StoreRow["kind"], "mint" | "cream" | "grey"> = { dark_store: "mint", godown: "cream", retailer: "grey" };
+
 export default function StoresPage() {
-  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
+  // console3 build (p30): the page checks the role itself too (the menu and the database already did).
+  const adminUser = isAdmin(useAuth((s) => s.profile));
+  const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list, enabled: adminUser });
   const router = useRouter();
   const { setStoreId, setViewAs } = useAuth();
   // Work in a B2B shop's own console, as its owner (View as: Shop, with this shop picked).
@@ -368,11 +376,15 @@ export default function StoresPage() {
   const [editing, setEditingState] = useState<Partial<StoreRow> | null>(null);
   // A location's staff on their own, without the store form ("Staff" in the list).
   const [staffOf, setStaffOfState] = useState<StoreRow | null>(null);
-  // The form and boxes open at the top of the page, so bring them into view.
-  const setEditing = (s: Partial<StoreRow> | null) => { setStaffOfState(null); setEditingState(s); if (s) window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const setStaffOf = (s: StoreRow) => { setEditingState(null); setStaffOfState(s); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  // console3 build (p30): the stores table comes first (the everyday view) and the form and boxes open
+  // under it, so bring them into view once they are drawn.
+  const toBoxes = () => window.setTimeout(() => document.getElementById("store-boxes")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  const setEditing = (s: Partial<StoreRow> | null) => { setStaffOfState(null); setEditingState(s); if (s) toBoxes(); };
+  const setStaffOf = (s: StoreRow) => { setEditingState(null); setStaffOfState(s); toBoxes(); };
   const editingGodown = editing?.id && editing.kind === "godown" ? (editing as StoreRow) : null;
   const staffStore = staffOf ?? (editing?.id ? (editing as StoreRow) : null);
+  if (!adminUser) return <NotForRole crumbs={["Stores"]} title="Stores" />;
+  const list = stores.data ?? [];
   return (
     <div className="space-y-4">
       <PageHead
@@ -381,18 +393,24 @@ export default function StoresPage() {
         sub="Dark stores, godowns and partner shops: where they are, how far they deliver, their hours and who works there."
         actions={<Button onClick={() => setEditing({ kind: "dark_store", is_open: true, service_radius_m: 3000, auto_assign_riders: true, assign_radius_m: 5000, promise_from_minutes: 10, promised_minutes: 15, slot_lead_days: 1, slot_days: 3, opens_at: "06:00", closes_at: "23:59" })}>+ New store</Button>}
       />
-      {editing ? <Card title={editing.id ? "Edit store" : "New store"}><StoreForm key={editing.id ?? "new"} initial={editing} onDone={() => setEditing(null)} /></Card> : null}
-      {editingGodown ? <SlotWindows key={editingGodown.id} store={editingGodown} /> : null}
-      {staffStore ? <LocationStaff key={staffStore.id} store={staffStore} /> : null}
-      {staffStore?.kind === "retailer" ? <ShopItems key={`items-${staffStore.id}`} store={staffStore} /> : null}
-      {staffOf ? <Button variant="secondary" onClick={() => setStaffOfState(null)}>Close staff</Button> : null}
-      {stores.isLoading ? <Spinner /> : (
-        <Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "State", ""]}>
-          {(stores.data ?? []).map((s) => (
-            <tr key={s.id}><td className="px-3 py-2"><span className="font-medium">{s.name}</span><span className="block text-xs text-muted">{s.code}</span>{s.is_demo ? <span className="mt-1 block text-xs font-semibold text-gold-ink">Demo for reviewers</span> : null}</td><td className="px-3 py-2"><Badge value={s.kind} label={KIND_LABEL[s.kind]} /></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{hoursLabel(s.opens_at, s.closes_at)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.kind === "retailer" && !s.gstin ? <span className="mb-1 block text-xs text-danger-ink">Hidden: GSTIN missing</span> : null}<OpenControl key={`${s.id}:${s.is_open}:${s.closed_by ?? ""}:${s.closed_reason ?? ""}`} store={s} /></td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" onClick={() => openShop(s)}>Open shop</Button> : null}<Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
+      {stores.isLoading ? <Spinner /> : stores.error ? <p className="text-sm text-danger-ink">{describeError(stores.error)}</p> : !list.length ? <EmptyState title="No stores yet" hint="Add the first dark store, godown or partner shop with + New store." /> : (
+        <Card><Table head={["Store", "Type", "Address", "Radius", "Hours", "Delivery", "State", ""]}>
+          {list.map((s) => (
+            <tr key={s.id} className="align-top"><td className="px-3 py-2"><span className="font-bold">{s.name}</span><span className="block text-xs text-muted">{s.code}</span>{s.is_demo ? <span className="mt-1 block text-xs font-semibold text-gold-ink">Demo for reviewers</span> : null}</td><td className="px-3 py-2"><Tag tone={KIND_TONE[s.kind] ?? "grey"}>{KIND_LABEL[s.kind]}</Tag></td><td className="px-3 py-2 text-muted">{s.address}</td><td className="px-3 py-2">{(s.service_radius_m / 1000).toFixed(1)} km</td><td className="px-3 py-2">{hoursLabel(s.opens_at, s.closes_at)}</td><td className="px-3 py-2">{eta(s)}</td><td className="px-3 py-2">{s.kind === "retailer" && !s.gstin ? <span className="mb-1 block text-xs text-danger-ink">Hidden: GSTIN missing</span> : null}<OpenControl key={`${s.id}:${s.is_open}:${s.closed_by ?? ""}:${s.closed_reason ?? ""}`} store={s} /></td><td className="px-3 py-2 text-right"><div className="flex justify-end gap-2">{s.kind === "retailer" ? <Button size="sm" onClick={() => openShop(s)}>Open shop</Button> : null}<Button size="sm" variant="secondary" onClick={() => setStaffOf(s)}>Staff</Button><Button size="sm" variant="secondary" onClick={() => setEditing(s)}>Edit</Button></div></td></tr>
           ))}
-        </Table>
+        </Table></Card>
       )}
+      <div id="store-boxes" className="scroll-mt-4 space-y-4">
+        {editing ? <Card title={editing.id ? "Edit store" : "New store"}><StoreForm key={editing.id ?? "new"} initial={editing} onDone={() => setEditing(null)} /></Card> : null}
+        {editingGodown ? <SlotWindows key={editingGodown.id} store={editingGodown} /> : null}
+        {staffStore ? (
+          <div className={`grid items-start gap-4 ${staffStore.kind === "retailer" ? "xl:grid-cols-2" : ""}`}>
+            <LocationStaff key={staffStore.id} store={staffStore} />
+            {staffStore.kind === "retailer" ? <ShopItems key={`items-${staffStore.id}`} store={staffStore} /> : null}
+          </div>
+        ) : null}
+        {staffOf ? <Button variant="secondary" onClick={() => setStaffOfState(null)}>Close staff</Button> : null}
+      </div>
     </div>
   );
 }

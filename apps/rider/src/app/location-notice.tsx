@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
-import { Button, Card, Screen, Typography } from "@/components/ui";
+import { BrandMark } from "@/components/BrandMark";
+import { BottomBar, Button, Card, Screen, Typography } from "@/components/ui";
 import { riderAppApi } from "@/lib/api";
 import { saveLocationConsent } from "@/lib/location";
 import { goBack } from "@/lib/nav";
@@ -39,41 +40,50 @@ export default function LocationNoticeScreen() {
     setBusy(false);
   };
   return (
-    <Screen scroll edges={["top", "bottom"]} style={styles.body}>
-      <View style={styles.icon}><Ionicons name="location" size={40} color={c.primaryInk} /></View>
-      <Typography variant="title" center accessibilityRole="header">Live delivery tracking uses your location</Typography>
-      <Typography center>
-        RationMart Delivery collects location data to enable live delivery tracking, even when the app is closed or not in use.
-      </Typography>
-      <Card tone="cream" style={styles.closed} accessible accessibilityRole="text">
-        <Ionicons name="alert-circle" size={22} color={c.goldInk} />
-        <Typography variant="label" weight="heavy" style={styles.flex}>Location is used even when the app is closed.</Typography>
-      </Card>
-      <Card style={styles.card}>
-        {POINTS.map((p) => (
-          <View key={p.icon} style={styles.point}>
-            <Ionicons name={p.icon} size={22} color={c.primaryInk} />
-            <Typography variant="label" style={styles.flex}>{p.text}</Typography>
-          </View>
-        ))}
-      </Card>
-      <Typography variant="caption" tone="muted" center>
-        Next, your phone asks for location access: choose &quot;While using the app&quot;, then &quot;Allow all the time&quot; so orders reach you with the phone locked.
-      </Typography>
-      <Button title="Agree and continue" size="xl" fullWidth loading={busy} onPress={() => void agree()} />
-      <Button title="Not now" variant="secondary" fullWidth disabled={busy} onPress={() => goBack()} />
-      <Button title="Read the privacy notice" variant="ghost" fullWidth onPress={() => router.push({ pathname: "/legal", params: { page: "privacy" } })} />
-      <Typography variant="caption" tone="muted" center>Without location you cannot go online or take orders.</Typography>
+    <Screen padded={false} edges={["top"]} background={c.page}>
+      <ScrollView contentContainerStyle={styles.body}>
+        <BrandMark variant="stacked" coin={64} onDark={false} style={styles.brand} />
+        <Typography variant="title" center accessibilityRole="header">Live delivery tracking uses your location</Typography>
+        <Typography center>
+          RationMart Delivery collects location data to enable live delivery tracking, even when the app is closed or not in use.
+        </Typography>
+        <Card tone="cream" style={styles.closed} accessible accessibilityRole="text">
+          <Ionicons name="alert-circle-outline" size={22} color={c.goldInk} />
+          <Typography variant="label" weight="heavy" style={styles.flex}>Location is used even when the app is closed.</Typography>
+        </Card>
+        <Card style={styles.card}>
+          {POINTS.map((p, i) => (
+            <View key={p.icon} style={[styles.point, i > 0 && styles.rule]}>
+              <Ionicons name={p.icon} size={22} color={c.primaryInk} />
+              <Typography variant="label" style={styles.flex}>{p.text}</Typography>
+            </View>
+          ))}
+        </Card>
+        <Typography variant="caption" tone="muted" center>
+          Next, your phone asks for location access: choose &quot;While using the app&quot;, then &quot;Allow all the time&quot; so orders reach you with the phone locked.
+        </Typography>
+      </ScrollView>
+      {/* The choice stays in view under the notice (the Login-Rider-LocationNotice mockup). */}
+      <BottomBar>
+        <Button title="Agree and continue" size="xl" fullWidth loading={busy} onPress={() => void agree()} />
+        <View style={styles.pair}>
+          <Button title="Not now" variant="secondary" disabled={busy} onPress={() => goBack()} style={styles.flex} />
+          <Button title="Read the privacy notice" variant="ghost" onPress={() => router.push({ pathname: "/legal", params: { page: "privacy" } })} style={styles.flex} />
+        </View>
+        <Typography variant="caption" tone="muted" center>Without location you cannot go online or take orders.</Typography>
+      </BottomBar>
     </Screen>
   );
 }
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
-    body: { gap: t.space.md, paddingBottom: t.space.xxl },
-    icon: { alignSelf: "center", width: 72, height: 72, borderRadius: 36, backgroundColor: c.mint, alignItems: "center", justifyContent: "center", marginTop: t.space.lg },
-    card: { gap: t.space.md },
-    point: { flexDirection: "row", gap: t.space.md, alignItems: "flex-start" },
+    body: { padding: t.space.gutter, gap: t.space.md, paddingBottom: t.space.xl },
+    brand: { alignSelf: "center", marginTop: t.space.sm },
+    card: { gap: 0, paddingVertical: t.space.xs },
+    point: { flexDirection: "row", gap: t.space.md, alignItems: "flex-start", paddingVertical: t.space.md },
+    rule: { borderTopWidth: 1, borderTopColor: c.lineSoft },
+    pair: { flexDirection: "row", gap: t.space.sm, alignItems: "center" },
     closed: { flexDirection: "row", gap: t.space.sm, alignItems: "center" },
     flex: { flex: 1 },
   }),

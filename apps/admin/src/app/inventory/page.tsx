@@ -42,7 +42,7 @@ export default function InventoryPage() {
           ))}
         </Select>
       </div></>} />
-      <ListingManager key={store.id} store={store} stats />
+      <ListingManager key={store.id} store={store} inventory />
       <PricePanel key={`prices-${store.id}`} store={store} />
     </div>
   );

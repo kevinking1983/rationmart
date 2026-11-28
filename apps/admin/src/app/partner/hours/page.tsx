@@ -51,11 +51,12 @@ function PauseCard({ storeId, x, isOpen, closedBy, onSaved }: { storeId: string;
   return (
     <Card title="Pause taking orders">
       <div className="space-y-3 text-sm">
+        <p>Too busy, short of staff, or stepping out? Pause new orders; orders you already have carry on.</p>
         {x.paused_until ? (
           <p className="font-semibold text-danger-ink">Paused until {fmtDate(x.paused_until)}. Customers see {reopen ? <>&ldquo;{reopen}&rdquo;</> : "your shop as closed"}; it opens again by itself.</p>
         ) : !isOpen ? (
           <p className="font-semibold text-danger-ink">{closedBy === "shop" ? "Closed by you. Open it in Shop settings, or with Open now below." : "Closed by RATION. Contact RATION to reopen."}</p>
-        ) : <p className="text-muted">Too busy, short of staff, or stepping out? Pause new orders; orders you already have carry on.</p>}
+        ) : null}
         <div className="flex flex-wrap gap-2">
           {isOpen || x.paused_until ? (
             <>
@@ -94,7 +95,7 @@ function HolidaysCard({ storeId, x, onSaved }: { storeId: string; x: ShopExtras;
             {x.holidays.map((h) => (
               <li key={h.day} className="flex items-center gap-3 py-1.5">
                 <span className="flex-1">{dayLabel(h.day)}{h.note ? <span className="text-muted"> · {h.note}</span> : null}</span>
-                <Button size="sm" variant="ghost" onClick={() => set.mutate({ d: h.day, on: false })}>Remove</Button>
+                <Button size="sm" variant="secondary" loading={set.isPending && !set.variables?.on && set.variables?.d === h.day} onClick={() => set.mutate({ d: h.day, on: false })}>Remove</Button>
               </li>
             ))}
           </ul>
@@ -133,12 +134,19 @@ export default function ShopHoursPage() {
   };
   const x = extras.data;
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="space-y-4">
       <PageHead crumbs={["Shop"]} title="Hours and pauses" sub={<>{shop.name} · {shop.code}</>} />
-      <PauseCard storeId={shop.id} x={x} isOpen={shop.is_open} closedBy={shop.closed_by ?? null} onSaved={saved} />
-      <HoursCard key={`${x.opens_at}-${x.closes_at}`} storeId={shop.id} x={x} onSaved={saved} />
-      <HolidaysCard storeId={shop.id} x={x} onSaved={saved} />
-      <CheckCard storeId={shop.id} x={x} onSaved={saved} />
+      {/* partner build (p30): two columns as drawn: pause and holidays on the left, hours and the item check on the right. */}
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
+          <PauseCard storeId={shop.id} x={x} isOpen={shop.is_open} closedBy={shop.closed_by ?? null} onSaved={saved} />
+          <HolidaysCard storeId={shop.id} x={x} onSaved={saved} />
+        </div>
+        <div className="space-y-4">
+          <HoursCard key={`${x.opens_at}-${x.closes_at}`} storeId={shop.id} x={x} onSaved={saved} />
+          <CheckCard storeId={shop.id} x={x} onSaved={saved} />
+        </div>
+      </div>
     </div>
   );
 }

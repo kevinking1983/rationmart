@@ -11,7 +11,8 @@ export function Definitions({ keys }: { keys: string[] }) {
   if (!rows.length) return null;
   return (
     <details className="text-xs text-muted">
-      <summary className="cursor-pointer font-semibold">How these figures are worked out</summary>
+      {/* console3 build (p30): the mockups draw the disclosure as a small green link. */}
+      <summary className="inline-block cursor-pointer rounded-lg px-2 py-1 text-[13px] font-bold text-primary-ink hover:bg-mint">How these figures are worked out</summary>
       <dl className="mt-2 space-y-1">{rows.map((d) => <div key={d.key}><dt className="inline font-semibold">{d.name}: </dt><dd className="inline">{d.definition}</dd></div>)}</dl>
     </details>
   );

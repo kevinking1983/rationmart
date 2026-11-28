@@ -57,8 +57,9 @@ export function DefaultListPanel({ storeId, storeName, adminUser, onDone }: { st
     );
   }
   const busy = fill.isPending || apply.isPending;
-  const then = follows ? " The store then follows the default list again: changes to the list reach it at once." : "";
-  // console2 build (p30): the Console's dialogs in place of the browser's confirm and prompt; Replace still asks to type REPLACE.
+  const then = follows ? <p className="mt-2">The store then follows the default list again: changes to the list reach it at once.</p> : null;
+  // partner build (p30): the Console's dialogs (they were the browser's confirm() and prompt()), same
+  // points and the same typed REPLACE before anything is removed.
   const fit = async () => {
     const ok = await ask.confirm({
       title: `Fit ${storeName} to the ${word} default list?`,
@@ -69,7 +70,8 @@ export function DefaultListPanel({ storeId, storeName, adminUser, onDone }: { st
             <li>{plural(d.to_update, "product")} take the list&apos;s price or offered setting</li>
             <li>{plural(d.not_on_list_offered, "product")} not on the list stop being offered (they stay, with their stock)</li>
           </ul>
-          <p className="mt-2">Stock of the list&apos;s products stays as it is.{then}</p>
+          <p className="mt-2">Stock of the list&apos;s products stays as it is.</p>
+          {then}
         </>
       ),
       confirmLabel: "Fit to the list",
@@ -86,10 +88,12 @@ export function DefaultListPanel({ storeId, storeName, adminUser, onDone }: { st
             {d.not_on_list_held ? <li>{plural(d.not_on_list_held, "product")} held by open orders stay, not offered, until those orders finish</li> : null}
             <li>{plural(d.missing, "product")} added (no stock); {plural(d.to_update, "product")} take the list&apos;s price or offered setting</li>
           </ul>
-          <p className="mt-2">Stock of the list&apos;s products stays. This cannot be undone.{then}</p>
+          <p className="mt-2">Stock of the list&apos;s products stays. This cannot be undone.</p>
+          {then}
         </>
       ),
       label: "Type REPLACE to continue",
+      placeholder: "REPLACE",
       confirmLabel: "Replace with the list",
       danger: true,
     });

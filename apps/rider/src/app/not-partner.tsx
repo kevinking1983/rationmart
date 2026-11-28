@@ -2,6 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { BrandMark } from "@/components/BrandMark";
 import { Button, Card, Screen, Typography } from "@/components/ui";
 import { formatIndianMobile } from "@/lib/phone";
 import { makeStyles, useTheme } from "@/lib/theme";
@@ -26,7 +27,8 @@ export default function NotPartnerScreen() {
   };
 
   return (
-    <Screen edges={["top", "bottom"]} style={s.wrap}>
+    <Screen scroll edges={["top", "bottom"]} style={s.wrap}>
+      <BrandMark variant="stacked" coin={64} onDark={false} style={s.brand} />
       <Card style={s.card}>
         <View style={s.icon}><Ionicons name={failed ? "cloud-offline-outline" : "bicycle-outline"} size={32} color={c.primaryInk} /></View>
         {failed ? (
@@ -52,7 +54,8 @@ export default function NotPartnerScreen() {
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
-    wrap: { justifyContent: "center" },
+    wrap: { flexGrow: 1, justifyContent: "center", gap: t.space.lg },
+    brand: { alignSelf: "center" },
     card: { gap: t.space.md, padding: t.space.xl },
     icon: { alignSelf: "center", width: 64, height: 64, borderRadius: 32, backgroundColor: c.mint, alignItems: "center", justifyContent: "center" },
   }),

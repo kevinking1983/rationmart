@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHead } from "@/components/page-head";
+import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
 import { AiBadge, Badge, Button, Card, Select, Spinner, fmtDate } from "@/components/ui";
 import { aiReports } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -45,7 +45,7 @@ function ReportCard({ r }: { r: AiReportRow }) {
       {r.handled_at ? <p className="text-xs text-muted">{STATUS_LABEL[r.status]} by {r.handled_by_name ?? "an admin"} on {fmtDate(r.handled_at)}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label="What was done" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="What was done (e.g. fixed the search word, told the provider)"
-          className="h-8 min-w-64 flex-1 rounded-lg border border-line bg-card px-2 text-sm" />
+          className="h-8 min-w-64 flex-1 rounded-lg border border-line bg-card px-2 text-sm text-ink outline-none focus:border-primary-ink" />
         <Button size="sm" loading={handle.isPending} onClick={() => handle.mutate("reviewed")}>Reviewed</Button>
         <Button size="sm" variant="ghost" disabled={handle.isPending} onClick={() => handle.mutate("dismissed")}>Dismiss</Button>
         {r.status !== "new" ? <Button size="sm" variant="ghost" disabled={handle.isPending} onClick={() => handle.mutate("new")}>Back to new</Button> : null}
@@ -65,14 +65,14 @@ export default function AiReportsPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const [status, setStatus] = useState<AiReportRow["status"] | "">("new");
   const list = useQuery({ queryKey: ["ai-reports", status], queryFn: () => aiReports.list(status || null, 300), enabled: adminUser });
-  if (!adminUser) return <p className="text-muted">Only admins read AI reports.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Admin"]} title="AI reports" />;
   const data = list.data;
   return (
     <div className="space-y-4">
       <PageHead crumbs={["Admin"]} title="AI reports" sub={<>
         <p>
           Every AI answer customers see (the shopping assistant, AI and photo search, Shopping list to cart) has a Report button. Read each one, fix what caused it, and mark it reviewed
-          with what was done. Back to <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link>.
+          with what was done. Back to <Link href="/ai" className="font-bold text-primary-ink hover:underline">AI features</Link>.
         </p>
       </>} />
       <Card title="Reports" actions={
@@ -83,7 +83,7 @@ export default function AiReportsPage() {
           <option value="">All</option>
         </Select>
       }>
-        {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{describeReportError(list.error)}</p> : !data?.reports.length ? <p className="text-sm text-muted">No reports here.</p> : (
+        {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{describeReportError(list.error)}</p> : !data?.reports.length ? <EmptyState compact title="No reports here." hint="Phone numbers and e-mail addresses are removed before a report is saved." /> : (
           <ul className="divide-y divide-line-soft">{data.reports.map((r) => <ReportCard key={r.id} r={r} />)}</ul>
         )}
       </Card>

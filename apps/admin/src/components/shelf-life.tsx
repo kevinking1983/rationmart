@@ -8,6 +8,7 @@ import { admin, describeDetailError, productDetails, qk } from "@/lib/api";
 
 import { SettingChanges } from "./setting-changes";
 import { AiBadge, Button, Card, Field, Select, fmtDate } from "./ui";
+import { useDialog } from "@/components/dialog";
 
 const KEY = ["shelf-life-rules"] as const;
 const CONFIDENCE: Record<string, string> = { high: "sure", medium: "fairly sure", low: "not sure" };
@@ -18,6 +19,7 @@ const bestBefore = (days: number) =>
 
 function Row({ r, onError }: { r: { category_slug: string; category: string | null; days: number; best_before: string; source: string | null; confidence: string | null; reviewed_by: string | null; reviewed_at: string | null }; onError: (m: string) => void }) {
   const qc = useQueryClient();
+  const ask = useDialog();
   const [days, setDays] = useState(String(r.days));
   const done = () => { void qc.invalidateQueries({ queryKey: KEY }); void qc.invalidateQueries({ queryKey: ["product-legal"] }); };
   const save = useMutation({ mutationFn: (d: number | null) => productDetails.shelfLife.set(r.category_slug, d), onSuccess: done, onError: (e) => onError(describeDetailError(e)) });
@@ -45,7 +47,7 @@ function Row({ r, onError }: { r: { category_slug: string; category: string | nu
       </td>
       <td className="whitespace-nowrap py-2 text-right">
         {r.source && !r.reviewed_at ? <Button size="sm" variant="secondary" loading={reviewed.isPending} onClick={() => reviewed.mutate()}>Reviewed</Button> : null}
-        <Button size="sm" variant="ghost" loading={save.isPending && save.variables === null} onClick={() => confirm(`Remove the shelf life of ${r.category ?? r.category_slug}? Its products without their own best before then lack one.`) && save.mutate(null)}>Remove</Button>
+        <Button size="sm" variant="ghost" loading={save.isPending && save.variables === null} onClick={() => void ask.confirm({ title: `Remove the shelf life of ${r.category ?? r.category_slug}?`, body: "Its products without their own best before then lack one.", confirmLabel: "Remove", danger: true }).then((yes) => yes && save.mutate(null))}>Remove</Button>
       </td>
     </tr>
   );

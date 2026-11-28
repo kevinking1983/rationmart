@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Modal, StyleSheet, Vibration, View } from "react-native";
 
+import { BrandMark } from "@/components/BrandMark";
 import { Button, Typography } from "@/components/ui";
 import { riderApi, riderAppApi } from "@/lib/api";
 import { queryKeys } from "@/lib/query";
@@ -71,6 +72,7 @@ function OfferModal({ offer, receivedAt }: { offer: RiderOffer; receivedAt: numb
   return (
     <Modal visible animationType="slide" onRequestClose={() => undefined}>
       <View style={styles.wrap} accessibilityViewIsModal>
+        <BrandMark variant="horizontal" coin={36} style={styles.brand} />
         <Ionicons name="notifications" size={48} color={c.goldOnGreen} />
         <Typography variant="title" tone="onDark" center accessibilityRole="header">New order for you</Typography>
         <Typography variant="display" tone="onDark" center accessibilityLiveRegion="polite" accessibilityLabel={`${left} seconds left to accept`}>
@@ -99,6 +101,7 @@ const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
     // Deep green, the whole screen: an offer must not be missed. Gold Accept (dark ink) stands out on it.
     wrap: { flex: 1, backgroundColor: c.primaryDark, padding: t.space.xxl, justifyContent: "center", alignItems: "center", gap: t.space.lg },
+    brand: { marginBottom: t.space.sm },
     card: { alignSelf: "stretch", backgroundColor: c.card, borderRadius: t.radius.box, padding: t.space.lg, gap: t.space.xs },
     row: { flexDirection: "row", alignItems: "center", gap: t.space.sm },
   }),

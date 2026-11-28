@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
-import { PageHead } from "@/components/page-head";
+import { NotForRole, PageHead, StatGrid, Toolbar } from "@/components/page-head";
 import { Button, Card, Select, Spinner, Stat } from "@/components/ui";
 import { ai, controls, describeControlError } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -39,7 +39,7 @@ function Advice({ id, advice, onDone }: { id: string; advice: LoginCodeAdvice; o
         <>
           <Button size="sm" loading={decide.isPending && decide.variables === "accept"} onClick={() => decide.mutate("accept")}>{advice.kind === "raise" ? "Accept" : "Accept (keep the ceiling)"}</Button>
           {advice.kind === "raise" ? (editing ? (
-            <span className="flex items-center gap-1"><input value={edit} onChange={(e) => setEdit(e.target.value.replace(/\D/g, ""))} className="h-8 w-20 rounded border border-line px-2 text-sm" inputMode="numeric" aria-label="Ceiling to set" /><Button size="sm" variant="secondary" loading={decide.isPending && decide.variables === "edit"} onClick={() => decide.mutate("edit")}>Save</Button></span>
+            <span className="flex items-center gap-1"><input value={edit} onChange={(e) => setEdit(e.target.value.replace(/\D/g, ""))} className="h-8 w-20 rounded-lg border border-line bg-card px-2 text-sm text-ink outline-none focus:border-primary-ink" inputMode="numeric" aria-label="Ceiling to set" /><Button size="sm" variant="secondary" loading={decide.isPending && decide.variables === "edit"} onClick={() => decide.mutate("edit")}>Save</Button></span>
           ) : <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>Edit</Button>) : null}
           <Button size="sm" variant="ghost" loading={decide.isPending && decide.variables === "reject"} onClick={() => decide.mutate("reject")}>Reject</Button>
         </>
@@ -61,23 +61,25 @@ export default function LoginCodesPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const [days, setDays] = useState(2);
   const q = useQuery({ queryKey: ["login-codes", days], queryFn: () => controls.loginCodes.get(days), enabled: adminUser, refetchInterval: 60_000 });
-  if (!adminUser) return <p className="text-muted">Only admins see this page.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Reports"]} title="Login codes" />;
   const d = q.data;
   const max = Math.max(1, d?.settings.per_hour ?? 1, ...(d?.hours ?? []).map((h) => h.codes + h.refused));
   const totals = (d?.hours ?? []).reduce((t, h) => ({ codes: t.codes + h.codes, refused: t.refused + h.refused, verified: t.verified + (h.verified ?? 0), fresh: t.fresh + (h.new_customers ?? 0) }), { codes: 0, refused: 0, verified: 0, fresh: 0 });
   return (
     <div className="space-y-4">
       <PageHead crumbs={["Reports"]} title="Login codes" sub={<>
-          <p>Every login code is a paid SMS. The ceiling is for all customers together in an hour; change it in <Link href="/settings#login-codes" className="font-semibold text-primary-ink">Settings &gt; Login codes</Link>. Verified logins are counted once an hour is over.</p>
-      </>} actions={<>
-        <div className="w-40"><Select label="Show" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
+          <p>Every login code is a paid SMS. The ceiling is for all customers together in an hour; change it in <Link href="/settings#login-codes" className="font-bold text-primary-ink">Settings › Login codes</Link>. Verified logins are counted once an hour is over.</p>
       </>} />
+      {/* console3 build (p30): the filter in its card, the AI card under it, then the numbers. */}
+      <Toolbar card>
+        <div className="w-40"><Select label="Show" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="1">Last day</option><option value="2">Last 2 days</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></Select></div>
+      </Toolbar>
       {q.error ? <p className="text-sm text-danger-ink">{describeControlError(q.error)}</p> : null}
       {q.isLoading ? <Spinner /> : d ? (
         <>
           {d.suggestion ? <Advice id={d.suggestion.id} advice={d.suggestion.output} onDone={() => void qc.invalidateQueries({ queryKey: ["login-codes"] })} />
-            : !d.advice_open ? <p className="text-xs text-muted">The AI card that suggests a higher ceiling or warns of an attack is off (<Link href="/ai" className="font-semibold text-primary-ink">AI features</Link>: Login-code advice).</p> : null}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            : !d.advice_open ? <p className="text-xs text-muted">The AI card that suggests a higher ceiling or warns of an attack is off (<Link href="/ai" className="font-bold text-primary-ink">AI features</Link>: Login-code advice).</p> : null}
+          <StatGrid cols={5}>
             {([
               ["Last hour", `${d.last_hour} of ${d.settings.per_hour}`],
               ["Usual for this hour", d.usual_now === null ? "not known yet" : String(d.usual_now)],
@@ -85,7 +87,7 @@ export default function LoginCodesPage() {
               ["Refused (a limit)", String(totals.refused)],
               ["Logins verified", `${totals.verified} (${totals.fresh} new)`],
             ] as [string, string][]).map(([l, v]) => <Stat key={l} label={l} value={v} />)}
-          </div>
+          </StatGrid>
           <Card title="Codes per hour">
             <div className="relative flex h-48 items-end gap-px" role="img" aria-label="Login codes per hour against the ceiling">
               <div className="absolute inset-x-0 border-t border-dashed border-danger" style={{ bottom: `${(d.settings.per_hour / max) * 100}%` }} title={`Ceiling ${d.settings.per_hour}`} />
@@ -96,7 +98,8 @@ export default function LoginCodesPage() {
                 </div>
               ))}
             </div>
-            <p className="mt-1 text-xs text-muted">Blue: codes sent; red: refused. Dashed line: the ceiling ({d.settings.per_hour}). {d.hours[0] ? istHour(d.hours[0].hour) : ""} to now, India time. Point at a bar for its numbers.</p>
+            {/* console3 build (p30): the caption names the bars' real colour (they are the primary green). */}
+            <p className="mt-1 text-xs text-muted">Green: codes sent; red: refused. Dashed line: the ceiling ({d.settings.per_hour}). {d.hours[0] ? istHour(d.hours[0].hour) : ""} to now, India time. Point at a bar for its numbers.</p>
           </Card>
         </>
       ) : null}

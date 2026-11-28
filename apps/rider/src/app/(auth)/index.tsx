@@ -1,9 +1,10 @@
 import { loginCodeError, otpOptions } from "@ration/api";
 import { router } from "expo-router";
-import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Keyboard, StyleSheet, Text, View } from "react-native";
 
-import { Button, Screen, TextField, Typography } from "@/components/ui";
+import { BrandMark } from "@/components/BrandMark";
+import { Button, Hint, Screen, TextField, Typography } from "@/components/ui";
 import { getCaptchaToken } from "@/lib/humanCheck";
 import { normaliseIndianMobile } from "@/lib/phone";
 import { useLightStatusBar } from "@/lib/statusBar";
@@ -17,6 +18,17 @@ export default function PhoneScreen() {
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // With the keyboard up the hero folds to the small mark (the PhoneError mockup), so the field,
+  // its message and Continue stay in view on small phones.
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setCompact(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setCompact(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const submit = async () => {
     const e164 = normaliseIndianMobile(phone);
@@ -54,13 +66,20 @@ export default function PhoneScreen() {
 
   return (
     <Screen background={c.primaryDark} keyboard padded={false}>
-      <View style={styles.hero}>
-        <Typography variant="eyebrow" tone="goldOnGreen">FOR DELIVERY PARTNERS</Typography>
-        <Typography variant="display" tone="onPrimary">RationMart Delivery</Typography>
-        <Typography variant="body" tone="onPrimaryMuted">
-          Deliver orders, earn per delivery and per km, plus tips. Log in with your registered partner number.
-        </Typography>
-      </View>
+      {compact ? (
+        <View style={styles.heroCompact}>
+          <Typography variant="eyebrow" tone="goldOnGreen">FOR DELIVERY PARTNERS</Typography>
+          <BrandMark variant="horizontal" coin={40} />
+        </View>
+      ) : (
+        <View style={styles.hero}>
+          <BrandMark variant="stacked" coin={72} />
+          <Typography variant="eyebrow" tone="goldOnGreen" center style={styles.eyebrow}>FOR DELIVERY PARTNERS</Typography>
+          <Typography variant="body" tone="onPrimaryMuted" center>
+            Deliver orders, earn per delivery and per km, plus tips. Log in with your registered partner number.
+          </Typography>
+        </View>
+      )}
       <View style={styles.sheet}>
         <Typography variant="title" accessibilityRole="header">Partner login</Typography>
         <Typography variant="body" tone="muted" style={styles.intro}>
@@ -75,12 +94,19 @@ export default function PhoneScreen() {
           maxLength={10}
           placeholder="98765 43210"
           value={phone}
-          onChangeText={(t) => setPhone(t.replace(/\D/g, ""))}
+          onChangeText={(t) => {
+            setPhone(t.replace(/\D/g, ""));
+            // The red box clears as soon as the partner retypes (it comes back on the next check).
+            setError(null);
+          }}
           error={error}
           returnKeyType="done"
           onSubmitEditing={submit}
           autoFocus
         />
+        <View style={styles.hint}>
+          <Hint>The code comes by SMS to the number your store registered. Only partner numbers can log in here.</Hint>
+        </View>
         <Button title="Continue" size="xl" fullWidth loading={loading} onPress={submit} style={styles.continue} />
         <Button title="I already have a code" variant="ghost" fullWidth onPress={haveCode} style={styles.have} />
         <Typography variant="caption" tone="muted" center style={styles.terms}>
@@ -101,7 +127,10 @@ export default function PhoneScreen() {
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
-    hero: { flex: 1, justifyContent: "flex-end", padding: t.space.xxl, gap: t.space.sm },
+    hero: { flex: 1, justifyContent: "flex-end", alignItems: "center", paddingHorizontal: t.space.xxl, paddingTop: t.space.xxl, paddingBottom: t.space.xxl, gap: t.space.xs },
+    heroCompact: { paddingHorizontal: t.space.xxl, paddingTop: t.space.xl, paddingBottom: t.space.lg, gap: t.space.md },
+    eyebrow: { marginTop: t.space.md },
+    hint: { marginTop: t.space.lg },
     sheet: {
       backgroundColor: c.page,
       borderTopLeftRadius: t.radius.sheet,
@@ -110,7 +139,7 @@ const useStyles = makeStyles((c, t) =>
       paddingBottom: t.space.xxxl,
     },
     intro: { marginBottom: t.space.lg },
-    continue: { marginTop: t.space.xl },
+    continue: { marginTop: t.space.lg },
     have: { marginTop: t.space.sm },
     terms: { marginTop: t.space.lg },
     prefix: { color: c.ink, fontSize: 16, fontWeight: "700" },

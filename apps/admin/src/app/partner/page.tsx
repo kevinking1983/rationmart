@@ -7,7 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckItemsCard, LOCKED_BY_CHECK, useOrderCheck } from "@/components/check-items";
 import { ListingSearch, availableQty, stockText } from "@/components/listing";
 import { ReceiverLine, receiverOf, useOrderedBy } from "@/components/order-receiver";
-import { EmptyState, PageHead } from "@/components/page-head";
+import { useDialog } from "@/components/dialog";
+import { EmptyState, PageHead, Tabs } from "@/components/page-head";
 import { Badge, Button, Card, Spinner, fmtDate, fmtTime } from "@/components/ui";
 import { PAYMENT_LABEL, describeWorkError, partner, qk } from "@/lib/api";
 import { countdown, useAlertSound, useNow } from "@/lib/live";
@@ -24,6 +25,11 @@ const TABS: { key: Tab; label: string; statuses: OrderStatus[] }[] = [
   { key: "active", label: "To pack/deliver", statuses: ["placed", "accepted", "packing", "ready", "picked_up", "out_for_delivery"] },
   { key: "done", label: "Done", statuses: ["delivered", "cancelled"] },
 ];
+/** partner build (p30): the tab in the address (?tab=waiting), so the dashboard's tiles open their own tab. */
+const tabFromAddress = (): Tab => {
+  const t = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
+  return TABS.some((x) => x.key === t) ? (t as Tab) : "new";
+};
 const OPEN_STATUSES = TABS.filter((t) => t.key !== "done").flatMap((t) => t.statuses);
 const WITH_RIDER: OrderStatus[] = ["ready", "picked_up", "out_for_delivery"];
 
@@ -86,8 +92,17 @@ function Items({ order, onDone }: { order: Order; onDone?: (message: string) => 
     onError: (e) => setError(describeWorkError(e)),
   });
   const canMark = !!onDone && ["placed", "accepted", "packing"].includes(order.status);
-  const ask = (id: string, name: string, quantity: number) => {
-    const v = prompt(`How many of ${name} can you send? (0 to ${quantity - 1}; 0 removes it)`, "0");
+  const dialog = useDialog();
+  // The Console's own dialog (it was the browser's prompt): the count is needed before anything is sent.
+  const ask = async (id: string, name: string, quantity: number) => {
+    const v = await dialog.prompt({
+      title: `How many of ${name} can you send?`,
+      body: `0 to ${quantity - 1}; 0 removes it. A prepaid order gets the difference back at once.`,
+      label: "How many",
+      inputType: "number",
+      initial: "0",
+      confirmLabel: "OK",
+    });
     if (v === null) return;
     const n = Number(v);
     if (!Number.isInteger(n) || n < 0 || n >= quantity) return setError(`Enter 0 to ${quantity - 1} for ${name}.`);
@@ -102,7 +117,7 @@ function Items({ order, onDone }: { order: Order; onDone?: (message: string) => 
             {i.change === "reduced" || i.change === "removed" ? <span className="ml-2 text-xs text-gold-ink">ordered {i.original_quantity}</span> : null}
             {i.change === "substitute" ? <span className="ml-2 text-xs text-gold-ink">substitute for {names.get(i.substitute_for ?? "") ?? "an item"}</span> : null}
           </span>
-          {canMark && i.quantity > 0 ? <Button size="sm" variant="ghost" loading={unavailable.isPending && unavailable.variables?.id === i.id} onClick={() => ask(i.id, i.name, i.quantity)}>Not available</Button> : null}
+          {canMark && i.quantity > 0 ? <Button size="sm" variant="secondary" loading={unavailable.isPending && unavailable.variables?.id === i.id} onClick={() => void ask(i.id, i.name, i.quantity)}>Not available</Button> : null}
           <span>{formatInr(i.line_total)}</span>
         </li>
       ))}
@@ -320,7 +335,12 @@ export default function PartnerOrdersPage() {
   const { shop } = useMyShops();
   const storeId = shop?.id ?? "";
   const now = useNow();
-  const [tab, setTab] = useState<Tab>("new");
+  const [tab, setTabState] = useState<Tab>(tabFromAddress);
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    // Kept in the address so a refresh (or a link from the dashboard) stays on the same tab.
+    window.history.replaceState(null, "", t === "new" ? "/partner" : `/partner?tab=${t}`);
+  };
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [acked, setAcked] = useState<ReadonlySet<string>>(new Set());
   const [flash, setFlash] = useState<string | null>(null);
@@ -367,19 +387,14 @@ export default function PartnerOrdersPage() {
         </div>
       ) : null}
       {flash ? <p className="rounded-btn bg-mint px-3 py-2 text-sm text-mint-ink">{flash}</p> : null}
-      <div className="no-scrollbar flex gap-1 overflow-x-auto">
-        {TABS.map((t) => {
-          const n = count(t.key);
-          return <Button key={t.key} size="sm" variant={tab === t.key ? "primary" : "ghost"} className="shrink-0" onClick={() => setTab(t.key)}>{t.label}{n ? ` (${n})` : ""}</Button>;
-        })}
-      </div>
+      <Tabs label="Orders" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ value: t.key, label: t.label, count: count(t.key) || null }))} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card>
           {open.isLoading || (tab === "done" && done.isLoading) ? <Spinner /> : open.error ? <p className="text-sm text-danger-ink">{describeWorkError(open.error)}</p> : rows.length ? (
             <ul className="-my-2 divide-y divide-line-soft">
               {rows.map((o) => (
                 <li key={o.id}>
-                  <button type="button" onClick={() => select(o)} className={`block w-full rounded-btn px-2 py-2 text-left text-sm ${selected?.id === o.id ? "bg-mint" : "hover:bg-sunken"}`}>
+                  <button type="button" onClick={() => select(o)} className={`block w-full rounded-btn border-l-[3px] px-2 py-2 text-left text-sm ${selected?.id === o.id ? "border-primary-ink bg-mint" : "border-transparent hover:bg-sunken"}`}>
                     <span className="flex items-center gap-2">
                       <span className="font-bold text-primary-ink">#{o.order_number}</span>
                       {tab === "new" ? null : <Badge value={o.status} label={LABEL[o.status]} />}

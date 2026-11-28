@@ -420,7 +420,8 @@ const SAMPLE_HELP =
  * spreadsheet download and upload, and (B2B shops) its own items. The database decides who may
  * change it: a shop's owner and staff for their shop, admins anywhere.
  */
-export function ListingManager({ store, stats }: { store: ListingStore; stats?: boolean }) {
+/** `inventory`: the Console's Inventory page (number row and its mockup's cards); without it, the shop partner's Listing layout. */
+export function ListingManager({ store, inventory }: { store: ListingStore; inventory?: boolean }) {
   const qc = useQueryClient();
   const ask = useDialog();
   const adminUser = isAdmin(useAuth((s) => s.profile));
@@ -522,14 +523,25 @@ export function ListingManager({ store, stats }: { store: ListingStore; stats?: 
     onSuccess: (r) => { setSelected(new Set()); setMessage({ text: `Cleared: ${r.changed} product${r.changed === 1 ? "" : "s"} removed${r.skipped ? `; ${r.skipped} kept because open orders hold them` : ""}. Add products back from the default list, with Add all RATION products, or by uploading a spreadsheet.`, tone: "success" }); refresh(); },
     onError: (e) => setMessage({ text: describeWorkError(e), tone: "danger" }),
   });
+  // partner build (p30): the Console's dialogs in place of the browser's confirm() and prompt(); Clear
+  // all still asks for the word CLEAR, and nothing is sent unless it is typed.
   const askClear = async () => {
-    // console2 build (p30): the Console's dialog in place of the browser's prompt; still "type CLEAR".
-    const typed = await ask.prompt({ title: `Clear ${store.name}'s inventory?`, body: "This removes every product from it (stock is written off; products open orders hold stay). Customers will see nothing until you add products again.", label: "Type CLEAR to continue", confirmLabel: "Clear all", danger: true });
+    const typed = await ask.prompt({
+      title: `Clear ${store.name}'s inventory?`,
+      body: "This removes every product (stock is written off; products open orders hold stay). Customers will see nothing until you add products again.",
+      label: "Type CLEAR to continue",
+      placeholder: "CLEAR",
+      confirmLabel: "Clear all",
+      danger: true,
+    });
     if (typed?.trim().toUpperCase() === "CLEAR") clear.mutate();
   };
   const askFill = async () => {
-    const body = shop ? "They are offered at RATION's price with no stock." : `They wait, not offered, until their first stock comes in.${following.data?.follows ? " Products not on the default list make this store Customised." : ""}`;
-    if (await ask.confirm({ title: `Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory (including any removed before)?`, body, confirmLabel: "Add them" })) fill.mutate();
+    const title = `Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory?`;
+    const body = shop
+      ? "Including any removed before. They are offered at RATION's price with no stock."
+      : `Including any removed before. They wait, not offered, until their first stock comes in.${following.data?.follows ? " Products not on the default list make this store Customised." : ""}`;
+    if (await ask.confirm({ title, body, confirmLabel: `Add ${missing}` })) fill.mutate();
   };
   const HEAD = ["product_id", "name", "unit", "department", "category", "sub_category", "mrp", "ration_price", "your_price", "stock", "held_for_orders", "offered", "own_item"];
   const download = () => {
@@ -615,9 +627,119 @@ export function ListingManager({ store, stats }: { store: ListingStore; stats?: 
   const waitingCount = shop ? 0 : countOf("waiting");
   const ownPriceCount = countOf("own_price");
   const suggestionCount = adminUser ? all.filter((r) => suggestions.has(r.product_id)).length : 0;
+  // Merge of the partner and console2 builds (p30): one set of controls, arranged two ways. The
+  // Inventory page (`inventory`) draws its mockup: the number row and one "Add products and
+  // spreadsheets" card, then a "Products here" card. The shop partner's Listing draws its own: two
+  // labelled rows (ADD, with Clear all on the right; SPREADSHEET), then the list on the page.
+  const intro = shop
+    ? keepsStock
+      ? "Your shop keeps its stock up to date here: customers see only what is in stock (the rest shows as out of stock), and orders for in-stock items are accepted at once."
+      : `You check every order: customers see your offered products without quantities, and you confirm each order within ${Math.round((store.confirm_minutes / 60) * 10) / 10} hours. Keeping stock here is optional.`
+    : <>Customers of this {store.kind === "godown" ? "godown" : "dark store"} see every offered product here (with no free stock it shows as out of stock, in black and white); products not offered are not shown. Customers see only the departments, categories and sub categories that hold an offered product here. A product that arrives here with no stock waits, not offered, until its first stock comes in (an intake, opening stock or transfer, or stock you enter here). Store price empty = RATION&apos;s price.</>;
+  const addButtons = (
+    <>
+      <Button size="sm" variant={adding === "catalogue" ? "primary" : "secondary"} onClick={() => setAdding(adding === "catalogue" ? "" : "catalogue")}>+ Add a RATION product</Button>
+      {shop ? <Button size="sm" variant={adding === "own" ? "primary" : "secondary"} onClick={() => setAdding(adding === "own" ? "" : "own")}>+ Add your own item</Button> : null}
+      {!shop && adminUser ? <Button size="sm" variant={adding === "own" ? "primary" : "secondary"} onClick={() => setAdding(adding === "own" ? "" : "own")}>+ Add a new product</Button> : null}
+      {missing > 0 ? (
+        <Button size="sm" variant="secondary" loading={fill.isPending} onClick={() => void askFill()}>
+          + Add all {missing} RATION products not here
+        </Button>
+      ) : null}
+      {shop ? <Button size="sm" variant={adding === "list" ? "primary" : "secondary"} onClick={() => setAdding(adding === "list" ? "" : "list")}>Use the default list</Button> : null}
+    </>
+  );
+  const clearButton = <Button size="sm" variant="danger" loading={clear.isPending} disabled={!all.length} className={inventory ? "" : "ml-auto"} onClick={() => void askClear()}>Clear all</Button>;
+  const sheetButtons = (
+    <>
+      <Button size="sm" variant="secondary" onClick={downloadSample}>Sample CSV</Button>
+      <Button size="sm" variant="secondary" onClick={download}>Download (CSV)</Button>
+      <Button size="sm" variant="secondary" loading={upload.isPending} onClick={() => fileRef.current?.click()}>Upload CSV</Button>
+      <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload.mutate(f); }} />
+    </>
+  );
+  const sheetHelp = (
+    <>
+      Spreadsheet: edit in Excel or Google Sheets, save as CSV and upload. {SAMPLE_HELP}
+      {shop ? " A name that is not in the catalogue, with mrp, your_price, category and sub_category, becomes your own item on that sub category." : ""}
+    </>
+  );
+  const listFollowing = !shop && adminUser ? <ListFollowing storeId={storeId} onFollowAgain={() => setAdding("list")} onDone={(text, tone) => { setMessage({ text, tone }); refresh(); }} /> : null;
+  const productList = (
+    <div className="space-y-3">
+      <Tabs label="Which products" value={show} onChange={(s) => { setShow(s); resetView(); }} className={inventory ? "flex-wrap" : ""}
+        tabs={shows.map((s) => ({ value: s, label: s === "own_price" && !shop ? "Store price" : SHOW_LABEL[s], count: countOf(s) }))} />
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-56 flex-1"><Field label="Search" value={search} onChange={(e) => { setSearch(e.target.value); resetView(); }} placeholder="Product name" /></div>
+        <Select label="Department" value={dept} onChange={(e) => { setDept(e.target.value); setCat(""); setSub(""); resetView(); }}>
+          <option value="">All departments</option>
+          {departments.map((d) => <option key={d.id} value={d.id}>{d.name}{d.hidden ? " (hidden)" : ""}</option>)}
+        </Select>
+        <Select label="Category" value={cat} onChange={(e) => { setCat(e.target.value); setSub(""); resetView(); }}>
+          <option value="">All categories</option>
+          {catOptions.map((c) => <option key={c.id} value={c.id}>{c.name}{c.hidden ? " (hidden)" : ""}</option>)}
+        </Select>
+        <Select label="Sub category" value={sub} onChange={(e) => { setSub(e.target.value); resetView(); }}>
+          <option value="">All sub categories</option>
+          {subOptions.map((c) => <option key={c.id} value={c.id}>{c.name}{c.hidden ? " (hidden)" : ""}</option>)}
+        </Select>
+        <Select label="Per page" value={String(pageSize)} onChange={(e) => { setPageSize(Number(e.target.value)); resetView(); }}>
+          {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+        </Select>
+        {search || dept || cat || sub || show !== "all" ? <Button size="sm" variant="ghost" onClick={() => { setSearch(""); setDept(""); setCat(""); setSub(""); setShow("all"); resetView(); }}>Clear filters</Button> : null}
+      </div>
+
+      {selectedIds.length ? <BulkBar storeId={storeId} ids={selectedIds} keepsStock={keepsStock} onClear={() => setSelected(new Set())} onDone={(text) => { setMessage({ text, tone: "success" }); setSelected(new Set()); refresh(); }} /> : null}
+      {pageAllSelected && filtered.length > pageRows.length && selectedIds.length < filtered.length ? (
+        <p className="text-sm">All {pageRows.length} on this page are selected. <button type="button" className="font-semibold text-primary underline" onClick={() => setSelected(new Set(filtered.map((r) => r.product_id)))}>Select all {filtered.length} that match</button></p>
+      ) : null}
+
+      {listing.error ? <p className="text-sm text-danger">{describeWorkError(listing.error)}</p> : null}
+      {filtered.length ? (
+        <Table
+          head={[
+            <input key="all" type="checkbox" className="h-4 w-4 accent-primary" checked={pageAllSelected} aria-label="Select every product on this page"
+              onChange={(e) => setSelected((prev) => { const next = new Set(prev); for (const r of pageRows) { if (e.target.checked) next.add(r.product_id); else next.delete(r.product_id); } return next; })} />,
+            "Product", "Category", "Sub category", "", "MRP", "RATION price", priceHead, keepsStock ? "Stock" : "Stock (optional)", "Held for orders", "",
+          ]}
+        >
+          {pageRows.map((r) => {
+            const path = pathOf(r.products!.category_id);
+            return (
+              <ListingLine
+                key={`${r.product_id}-${r.quantity}-${r.price_override}-${r.listed}-${r.products?.price}-${r.products?.admin_hidden}-${r.products?.category_id}`}
+                storeId={storeId}
+                row={r}
+                category={path[1]?.name ?? path[0]?.name ?? "—"}
+                subCategory={path[2]?.name ?? "—"}
+                shelves={shelves}
+                keepsStock={keepsStock}
+                selected={selected.has(r.product_id)}
+                onSelect={(on) => setSelected((prev) => { const next = new Set(prev); if (on) next.add(r.product_id); else next.delete(r.product_id); return next; })}
+                adminUser={adminUser}
+                onSaved={refresh}
+                suggestion={suggestions.get(r.product_id)}
+              />
+            );
+          })}
+        </Table>
+      ) : all.length ? (
+        <EmptyState compact title="No products match" hint="Change the search or the filters, or Clear filters." />
+      ) : (
+        <EmptyState title="Nothing in this inventory yet" hint="Add the RATION catalogue, or upload a spreadsheet (see Sample CSV)." />
+      )}
+      {pages > 1 ? (
+        <div className="flex items-center justify-center gap-3 text-sm">
+          <Button size="sm" variant="secondary" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button>
+          <span>Page {current + 1} of {pages} · {filtered.length} products</span>
+          <Button size="sm" variant="secondary" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Next</Button>
+        </div>
+      ) : null}
+    </div>
+  );
   return (
     <div className="space-y-4">
-      {stats && all.length ? (
+      {inventory && all.length ? (
         <StatGrid cols={5}>
           <Stat label="Products here" value={all.length.toLocaleString("en-IN")} sub={`${countOf("offered").toLocaleString("en-IN")} offered`} />
           {keepsStock ? <Stat label="Offered, out of stock" value={outCount} sub="shown in black and white" tone={outCount ? "danger" : "card"} /> : null}
@@ -626,38 +748,38 @@ export function ListingManager({ store, stats }: { store: ListingStore; stats?: 
           {adminUser ? <Stat label="AI price suggestions" value={suggestionCount} sub={suggestionCount ? "waiting for you to decide" : "nothing waiting"} tone={suggestionCount ? "cream" : "card"} /> : null}
         </StatGrid>
       ) : null}
-      {!shop && adminUser ? <ListFollowing storeId={storeId} onFollowAgain={() => setAdding("list")} onDone={(text, tone) => { setMessage({ text, tone }); refresh(); }} /> : null}
 
-      <Card title="Add products and spreadsheets">
-        <p className="mb-3 text-sm">
-          {shop
-            ? keepsStock
-              ? "Your shop keeps its stock up to date here: customers see only what is in stock (the rest shows as out of stock), and orders for in-stock items are accepted at once."
-              : `You check every order: customers see your offered products without quantities, and you confirm each order within ${Math.round((store.confirm_minutes / 60) * 10) / 10} hours. Keeping stock here is optional.`
-            : <>Customers of this {store.kind === "godown" ? "godown" : "dark store"} see every offered product here (with no free stock it shows as out of stock, in black and white); products not offered are not shown. Customers see only the departments, categories and sub categories that hold an offered product here. A product that arrives here with no stock waits, not offered, until its first stock comes in (an intake, opening stock or transfer, or stock you enter here). Store price empty = RATION&apos;s price.</>}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant={adding === "catalogue" ? "primary" : "secondary"} onClick={() => setAdding(adding === "catalogue" ? "" : "catalogue")}>+ Add a RATION product</Button>
-          {shop ? <Button size="sm" variant={adding === "own" ? "primary" : "secondary"} onClick={() => setAdding(adding === "own" ? "" : "own")}>+ Add your own item</Button> : null}
-          {!shop && adminUser ? <Button size="sm" variant={adding === "own" ? "primary" : "secondary"} onClick={() => setAdding(adding === "own" ? "" : "own")}>+ Add a new product</Button> : null}
-          {missing > 0 ? (
-            <Button size="sm" variant="secondary" loading={fill.isPending} onClick={() => void askFill()}>
-              + Add all {missing} RATION products not here
-            </Button>
-          ) : null}
-          {shop ? <Button size="sm" variant={adding === "list" ? "primary" : "secondary"} onClick={() => setAdding(adding === "list" ? "" : "list")}>Use the default list</Button> : null}
-          <Button size="sm" variant="danger" loading={clear.isPending} disabled={!all.length} onClick={() => void askClear()}>Clear all</Button>
-          <span className="ml-auto" />
-          <Button size="sm" variant="secondary" onClick={downloadSample}>Sample CSV</Button>
-          <Button size="sm" variant="secondary" onClick={download}>Download (CSV)</Button>
-          <Button size="sm" variant="secondary" loading={upload.isPending} onClick={() => fileRef.current?.click()}>Upload CSV</Button>
-          <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload.mutate(f); }} />
-        </div>
-        <p className="mt-2 text-xs text-muted">
-          Spreadsheet: edit in Excel or Google Sheets, save as CSV and upload. {SAMPLE_HELP}
-          {shop ? " A name that is not in the catalogue, with mrp, your_price, category and sub_category, becomes your own item on that sub category." : ""}
-        </p>
-      </Card>
+      {inventory ? (
+        <>
+          {listFollowing}
+          <Card title="Add products and spreadsheets">
+            <p className="mb-3 text-sm">{intro}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {addButtons}
+              {clearButton}
+              <span className="ml-auto" />
+              {sheetButtons}
+            </div>
+            <p className="mt-2 text-xs text-muted">{sheetHelp}</p>
+          </Card>
+        </>
+      ) : (
+        <>
+          <p className="text-sm">{intro}</p>
+          {/* partner build (p30): two labelled rows as the Listing mockup draws them: what adds products, then the spreadsheet. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="w-24 text-[11px] font-extrabold uppercase tracking-wide text-muted">Add</span>
+            {addButtons}
+            {clearButton}
+          </div>
+          <div className="-mt-2 flex flex-wrap items-center gap-2">
+            <span className="w-24 text-[11px] font-extrabold uppercase tracking-wide text-muted">Spreadsheet</span>
+            {sheetButtons}
+          </div>
+          <p className="-mt-2 text-xs text-muted">{sheetHelp}</p>
+          {listFollowing}
+        </>
+      )}
 
       {adding === "catalogue" ? <AddProduct storeId={storeId} listed={listed} onSaved={refresh} adminUser={adminUser} /> : null}
       {adding === "list" ? <DefaultListPanel storeId={storeId} storeName={store.name} adminUser={adminUser} onDone={(text, tone) => { setMessage({ text, tone }); setSelected(new Set()); refresh(); }} /> : null}
@@ -680,78 +802,7 @@ export function ListingManager({ store, stats }: { store: ListingStore; stats?: 
         </div>
       ) : null}
 
-      <Card title="Products here">
-        <div className="space-y-3">
-          <Tabs label="Show" value={show} onChange={(s) => { setShow(s); resetView(); }} className="flex-wrap"
-            tabs={shows.map((s) => ({ value: s, label: s === "own_price" && !shop ? "Store price" : SHOW_LABEL[s], count: countOf(s) }))} />
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-56 flex-1"><Field label="Search" value={search} onChange={(e) => { setSearch(e.target.value); resetView(); }} placeholder="Product name" /></div>
-            <Select label="Department" value={dept} onChange={(e) => { setDept(e.target.value); setCat(""); setSub(""); resetView(); }}>
-              <option value="">All departments</option>
-              {departments.map((d) => <option key={d.id} value={d.id}>{d.name}{d.hidden ? " (hidden)" : ""}</option>)}
-            </Select>
-            <Select label="Category" value={cat} onChange={(e) => { setCat(e.target.value); setSub(""); resetView(); }}>
-              <option value="">All categories</option>
-              {catOptions.map((c) => <option key={c.id} value={c.id}>{c.name}{c.hidden ? " (hidden)" : ""}</option>)}
-            </Select>
-            <Select label="Sub category" value={sub} onChange={(e) => { setSub(e.target.value); resetView(); }}>
-              <option value="">All sub categories</option>
-              {subOptions.map((c) => <option key={c.id} value={c.id}>{c.name}{c.hidden ? " (hidden)" : ""}</option>)}
-            </Select>
-            <Select label="Per page" value={String(pageSize)} onChange={(e) => { setPageSize(Number(e.target.value)); resetView(); }}>
-              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
-            </Select>
-            {search || dept || cat || sub || show !== "all" ? <Button size="sm" variant="ghost" onClick={() => { setSearch(""); setDept(""); setCat(""); setSub(""); setShow("all"); resetView(); }}>Clear filters</Button> : null}
-          </div>
-
-          {selectedIds.length ? <BulkBar storeId={storeId} ids={selectedIds} keepsStock={keepsStock} onClear={() => setSelected(new Set())} onDone={(text) => { setMessage({ text, tone: "success" }); setSelected(new Set()); refresh(); }} /> : null}
-          {pageAllSelected && filtered.length > pageRows.length && selectedIds.length < filtered.length ? (
-            <p className="text-sm">All {pageRows.length} on this page are selected. <button type="button" className="font-semibold text-primary underline" onClick={() => setSelected(new Set(filtered.map((r) => r.product_id)))}>Select all {filtered.length} that match</button></p>
-          ) : null}
-
-          {listing.error ? <p className="text-sm text-danger">{describeWorkError(listing.error)}</p> : null}
-          {filtered.length ? (
-            <Table
-              head={[
-                <input key="all" type="checkbox" className="h-4 w-4 accent-primary" checked={pageAllSelected} aria-label="Select every product on this page"
-                  onChange={(e) => setSelected((prev) => { const next = new Set(prev); for (const r of pageRows) { if (e.target.checked) next.add(r.product_id); else next.delete(r.product_id); } return next; })} />,
-                "Product", "Category", "Sub category", "", "MRP", "RATION price", priceHead, keepsStock ? "Stock" : "Stock (optional)", "Held for orders", "",
-              ]}
-            >
-              {pageRows.map((r) => {
-                const path = pathOf(r.products!.category_id);
-                return (
-                  <ListingLine
-                    key={`${r.product_id}-${r.quantity}-${r.price_override}-${r.listed}-${r.products?.price}-${r.products?.admin_hidden}-${r.products?.category_id}`}
-                    storeId={storeId}
-                    row={r}
-                    category={path[1]?.name ?? path[0]?.name ?? "—"}
-                    subCategory={path[2]?.name ?? "—"}
-                    shelves={shelves}
-                    keepsStock={keepsStock}
-                    selected={selected.has(r.product_id)}
-                    onSelect={(on) => setSelected((prev) => { const next = new Set(prev); if (on) next.add(r.product_id); else next.delete(r.product_id); return next; })}
-                    adminUser={adminUser}
-                    onSaved={refresh}
-                    suggestion={suggestions.get(r.product_id)}
-                  />
-                );
-              })}
-            </Table>
-          ) : all.length ? (
-            <EmptyState compact title="No products match" hint="Try another tab or clear the filters." />
-          ) : (
-            <EmptyState title="Nothing in this inventory yet" hint="Add the RATION catalogue, or upload a spreadsheet (see Sample CSV)." />
-          )}
-          {pages > 1 ? (
-            <div className="flex items-center justify-center gap-3 text-sm">
-              <Button size="sm" variant="secondary" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button>
-              <span>Page {current + 1} of {pages} · {filtered.length} products</span>
-              <Button size="sm" variant="secondary" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Next</Button>
-            </div>
-          ) : null}
-        </div>
-      </Card>
+      {inventory ? <Card title="Products here">{productList}</Card> : productList}
     </div>
   );
 }

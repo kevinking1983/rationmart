@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { AppDownloadsCard } from "@/components/app-download";
 import { Definitions } from "@/components/definitions";
-import { PageHead } from "@/components/page-head";
+import { NotForRole, PageHead, StatGrid, Toolbar } from "@/components/page-head";
 import { Card, Select, Field, Spinner, Stat, Table } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reports } from "@/lib/api";
@@ -58,7 +58,7 @@ function Cohorts({ r }: { r: UsageReport }) {
     <Table head={["First ordered in the week of", "New customers", "Came back", ...weeks]}>
       {r.returning.cohorts.map((c) => (
         <tr key={c.week}>
-          <td className="whitespace-nowrap px-3 py-2 font-medium">{shortDay(c.week)}</td>
+          <td className="whitespace-nowrap px-3 py-2 font-bold">{shortDay(c.week)}</td>
           <td className="px-3 py-2">{c.customers}</td>
           <td className="px-3 py-2">{c.came_back} <span className="text-xs text-muted">{pct(share(c.came_back, c.customers))}</span></td>
           {c.again.map((n, i) => (
@@ -94,16 +94,16 @@ export default function UsagePage() {
     queryFn: () => (source ? source.load("usage", args) : reports.usage(args)),
     enabled: adminUser && !!from && !!to && from <= to,
   });
-  if (!adminUser) return <p className="text-muted">Only admins see this report.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Reports"]} title="Usage and returning customers" />;
   const r = rep.data;
   const opened = r?.funnel[0]?.visits ?? 0;
   const ordered = r?.funnel.find((s) => s.step === "ordered")?.visits ?? 0;
 
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Reports"]} title="Usage and returning customers" sub="Where visits to the app and the website drop off on the way to an order, and how many new customers order again. Counted by visit and by person; no phone numbers or addresses." actions={<>
-        <ExtensionStatsFilter report="usage" />
-        <div className="flex flex-wrap gap-3">
+      <PageHead crumbs={["Reports"]} title="Usage and returning customers" sub="Where visits to the app and the website drop off on the way to an order, and how many new customers order again. Counted by visit and by person; no phone numbers or addresses." />
+      {/* console3 build (p30): the filters card; Console 2's Real figures filter on its right. */}
+      <Toolbar card right={<ExtensionStatsFilter report="usage" />}>
           <div className="w-40"><Field label="From" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
           <div className="w-40"><Field label="To" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">All locations</option>{(stores.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}</Select></div>
@@ -113,22 +113,21 @@ export default function UsagePage() {
               {(Object.keys(USAGE_CHANNEL_LABEL) as UsageChannel[]).map((c) => <option key={c} value={c}>{USAGE_CHANNEL_LABEL[c]}</option>)}
             </Select>
           </div>
-        </div>
-      </>} />
+      </Toolbar>
       {from > to ? <p className="text-sm text-danger-ink">The start date is after the end date.</p> : null}
       {rep.error ? <p className="text-sm text-danger-ink">{describeError(rep.error)}</p> : null}
       {!r ? (from <= to ? <Spinner /> : null) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <StatGrid cols={5}>
             <Stat label="Visits" value={opened} sub={<>{r.funnel[0]?.people ?? 0} people</>} />
             <Stat label="Visits that ordered" value={pct(share(ordered, opened))} sub={<>{ordered} of {opened}</>} />
             <Stat label="Carts left before checkout" value={r.checkouts.carts_left} sub={<>visits with a cart that never pressed Place order</>} />
             <Stat label="Checkouts that failed" value={r.checkouts.failed_visits} sub={<>{r.checkouts.payment_failed} failed payments · {r.checkouts.ordered_after_failing} ordered after trying again</>} />
             {/* "Get the app" on the website (0095): all channels and locations (a visit downloads before it orders). */}
             <AppDownloadsCard from={from} to={to} />
-          </div>
+          </StatGrid>
 
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid items-start gap-4 lg:grid-cols-3">
             <Card title="The way to an order" className="lg:col-span-2">
               {opened ? <Funnel r={r} /> : <p className="text-sm text-muted">No visits in these dates.</p>}
               <p className="mt-3 text-xs text-muted">Each visit counts at the furthest step it reached and every step before it (someone reordering from a past order skips the search). A visit with no location chosen counts only under All locations.</p>
@@ -142,13 +141,13 @@ export default function UsagePage() {
             </Card>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             <Card title="By channel">
               {r.channels.length ? (
                 <Table head={["Channel", "Visits", "People", "Had a cart", "Started checkout", "Ordered"]}>
                   {r.channels.map((c) => (
                     <tr key={c.channel}>
-                      <td className="px-3 py-2 font-medium">{USAGE_CHANNEL_LABEL[c.channel] ?? c.channel}</td>
+                      <td className="px-3 py-2 font-bold">{USAGE_CHANNEL_LABEL[c.channel] ?? c.channel}</td>
                       <td className="px-3 py-2">{c.visits}</td>
                       <td className="px-3 py-2">{c.people}</td>
                       <td className="px-3 py-2">{c.carts}</td>
