@@ -1,6 +1,7 @@
--- Runs after the other tests (smoke.sql's people, stores and addresses). The launch event (0051):
--- sign-up with the event code, a phone number added later, the ordering switch only the owner
--- passes, and the app versions. It all runs in one transaction, rolled back at the end.
+-- Runs after the other tests (smoke.sql's people, stores and addresses). What stays of 0051 (the
+-- event code itself was removed in 0132; login-approvals.sql checks it is gone): a phone number
+-- added later, the ordering switch only the owner passes, and the app versions. It all runs in one
+-- transaction, rolled back at the end.
 \set ON_ERROR_STOP on
 begin;
 
@@ -10,7 +11,7 @@ declare
   v_role text;
   v_table text;
 begin
-  foreach v_table in array array['public.event_codes', 'public.event_signups', 'public.ordering_settings'] loop
+  foreach v_table in array array['public.ordering_settings'] loop
     if not (select relrowsecurity from pg_class where oid = v_table::regclass) then
       raise exception '%: row rules must be on', v_table;
     end if;
@@ -24,10 +25,9 @@ begin
     if not has_table_privilege(v_role, 'public.app_status', 'select') or has_table_privilege(v_role, 'public.app_status', 'insert,update,delete,truncate') then
       raise exception '% reads app_status and changes it only through app_status_set', v_role;
     end if;
-    if not has_function_privilege(v_role, 'public.event_sign_up_state()', 'execute')
-       or not has_function_privilege(v_role, 'public.ordering_settings_get()', 'execute')
+    if not has_function_privilege(v_role, 'public.ordering_settings_get()', 'execute')
        or not has_function_privilege(v_role, 'public.ordering_open()', 'execute') then
-      raise exception '% reads the event state and the switch', v_role;
+      raise exception '% reads the switch', v_role;
     end if;
   end loop;
   if has_function_privilege('anon', 'public.ordering_settings_set(boolean)', 'execute')
@@ -39,113 +39,33 @@ begin
   foreach v_role in array array['anon', 'authenticated', 'service_role'] loop
     if has_function_privilege(v_role, 'public.ordering_check(uuid)', 'execute')
        or has_function_privilege(v_role, 'public.ordering_open_for(uuid)', 'execute')
-       or has_function_privilege(v_role, 'public.event_sign_up()', 'execute')
        or has_function_privilege(v_role, 'public.profile_phone_confirmed()', 'execute') then
-      raise exception '% must not run the internal event and switch functions', v_role;
+      raise exception '% must not run the internal switch functions', v_role;
     end if;
   end loop;
   raise notice 'grants OK';
 end $$;
 
--- 2. Signing up with the event code
+-- 2. A phone number added later (accounts made without one, like the old event guests)
 do $$
 declare
-  v_salt text := 'c0ffee';
   v_id uuid;
   v_guest uuid;
-  v_second uuid;
-  v_code uuid;
-  v_profile public.profiles%rowtype;
-  v_err text;
 begin
-  -- Phone sign-ups are untouched (no code, none active).
+  -- Phone sign-ups as before.
   insert into auth.users (phone) values ('919999900151') returning id into v_id;
   if (select phone from public.profiles where id = v_id) <> '919999900151' then raise exception 'phone sign-up changed'; end if;
-  if public.event_sign_up_state() <> 'closed' then raise exception 'no active code: closed'; end if;
-
-  -- No active code: no guest.
-  begin
-    insert into auth.users (is_anonymous, raw_user_meta_data) values (true, '{"event_code": "LAUNCH2026", "full_name": "Asha"}');
-    raise exception 'expected EVENT_CODE_INVALID';
-  exception when others then
-    if sqlerrm <> 'EVENT_CODE_INVALID' then raise; end if;
-  end;
-
-  -- The code as the runner keeps it: a salted hash of the code in capitals, two seats.
-  insert into public.event_codes (code_salt, code_hash, seats)
-  values (v_salt, encode(sha256(convert_to(v_salt || 'LAUNCH2026', 'UTF8')), 'hex'), 2) returning id into v_code;
-  if public.event_sign_up_state() <> 'open' then raise exception 'open expected'; end if;
-  foreach v_err in array array['LAUNCH2025', ''] loop
-    begin
-      insert into auth.users (is_anonymous, raw_user_meta_data) values (true, jsonb_build_object('event_code', v_err, 'full_name', 'Asha'));
-      raise exception 'expected EVENT_CODE_INVALID for "%"', v_err;
-    exception when others then
-      if sqlerrm <> 'EVENT_CODE_INVALID' then raise; end if;
-    end;
-  end loop;
-  begin
-    insert into auth.users (is_anonymous, raw_user_meta_data) values (true, '{"full_name": "Asha"}');
-    raise exception 'expected EVENT_CODE_INVALID without a code';
-  exception when others then
-    if sqlerrm <> 'EVENT_CODE_INVALID' then raise; end if;
-  end;
-  if (select seats_used from public.event_codes where id = v_code) <> 0 then raise exception 'refused sign-ups took seats'; end if;
-
-  -- Case and spaces do not matter; the plain code is not kept; the guest has a name and no phone.
-  insert into auth.users (is_anonymous, raw_user_meta_data) values (true, '{"event_code": " launch 2026", "full_name": "  Asha Rao "}') returning id into v_guest;
-  if (select raw_user_meta_data from auth.users where id = v_guest) <> '{"full_name": "  Asha Rao "}'::jsonb then
-    raise exception 'the event code must leave the sign-up data: %', (select raw_user_meta_data from auth.users where id = v_guest);
+  -- An account without a phone number (an empty phone is none) and a name.
+  insert into auth.users (phone, raw_user_meta_data) values ('', '{"full_name": "  Asha Rao "}') returning id into v_guest;
+  if (select phone from public.profiles where id = v_guest) is not null or (select full_name from public.profiles where id = v_guest) <> 'Asha Rao' then
+    raise exception 'account without a phone wrong';
   end if;
-  select * into v_profile from public.profiles where id = v_guest;
-  if v_profile.full_name <> 'Asha Rao' or v_profile.phone is not null or v_profile.role <> 'customer' then
-    raise exception 'guest profile wrong: % %', v_profile.full_name, v_profile.phone;
-  end if;
-  if (select event_code_id from public.event_signups where user_id = v_guest) <> v_code or (select seats_used from public.event_codes where id = v_code) <> 1 then
-    raise exception 'the sign-up must be recorded and take a seat';
-  end if;
-  insert into auth.users (phone, is_anonymous, raw_user_meta_data) values ('', true, '{"event_code": "LAUNCH2026", "full_name": "Ravi"}') returning id into v_second;
-  if (select phone from public.profiles where id = v_second) is not null then raise exception 'an empty phone is none'; end if;
-
-  -- Full, and the state says so.
-  if public.event_sign_up_state() <> 'full' then raise exception 'full expected'; end if;
-  begin
-    insert into auth.users (is_anonymous, raw_user_meta_data) values (true, '{"event_code": "LAUNCH2026"}');
-    raise exception 'expected EVENT_FULL';
-  exception when others then
-    if sqlerrm <> 'EVENT_FULL' then raise; end if;
-  end;
-
-  -- Outside the time window: closed (a wrong code still says only that the code is wrong).
-  update public.event_codes set seats = 100, starts_at = now() + interval '1 day' where id = v_code;
-  if public.event_sign_up_state() <> 'closed' then raise exception 'closed before the start'; end if;
-  begin
-    insert into auth.users (is_anonymous, raw_user_meta_data) values (true, '{"event_code": "LAUNCH2026"}');
-    raise exception 'expected EVENT_CLOSED';
-  exception when others then
-    if sqlerrm <> 'EVENT_CLOSED' then raise; end if;
-  end;
-  begin
-    insert into auth.users (is_anonymous, raw_user_meta_data) values (true, '{"event_code": "NOPE"}');
-    raise exception 'expected EVENT_CODE_INVALID';
-  exception when others then
-    if sqlerrm <> 'EVENT_CODE_INVALID' then raise; end if;
-  end;
-  update public.event_codes set starts_at = now() - interval '2 hours', ends_at = now() - interval '1 hour' where id = v_code;
-  begin
-    insert into auth.users (is_anonymous, raw_user_meta_data) values (true, '{"event_code": "LAUNCH2026"}');
-    raise exception 'expected EVENT_CLOSED after the end';
-  exception when others then
-    if sqlerrm <> 'EVENT_CLOSED' then raise; end if;
-  end;
-  update public.event_codes set active = false, closed_at = now() where id = v_code;
-  if public.event_sign_up_state() <> 'closed' then raise exception 'closed code: closed'; end if;
-
   -- A phone number verified later (a phone change) keeps the account and becomes the profile's.
   update auth.users set phone = '919999900152' where id = v_guest;
   if (select phone from public.profiles where id = v_guest) is not null then raise exception 'an unconfirmed phone must not count'; end if;
   update auth.users set phone_confirmed_at = now() where id = v_guest;
   if (select phone from public.profiles where id = v_guest) <> '919999900152' then raise exception 'confirmed phone not on the profile'; end if;
-  raise notice 'event sign-up OK';
+  raise notice 'phone added later OK';
 end $$;
 
 -- 3. The ordering switch

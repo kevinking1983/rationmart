@@ -48,7 +48,7 @@ function ProfileForm({ userId, initialName, initialEmail, onSaved }: { userId: s
   );
 }
 
-/** Event guests sign up without a phone number: they add it here (the account stays the same). */
+/** An account made without a phone number (the event guests of before 0132) adds it here; the account stays the same. */
 function AddPhone({ onAdded }: { onAdded: () => void }) {
   const [phone, setPhone] = useState("");
   const [sent, setSent] = useState<string | null>(null);
@@ -103,7 +103,7 @@ function AddPhone({ onAdded }: { onAdded: () => void }) {
   );
 }
 
-/** Account > Edit: name, e-mail, the phone number for event guests. */
+/** Account > Edit: name, e-mail, and the phone number for an account made without one. */
 export default function ProfilePage() {
   const userId = useRequireLogin("/account/profile");
   const { profile, refreshProfile } = useAuth();

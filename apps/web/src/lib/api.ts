@@ -21,7 +21,7 @@ export const preferencesApi = createPreferencesApi(supabase);
 export const aiApi = createAiApi(supabase);
 /** Telugu/Hindi names, list matching, basket suggestions, the monthly plan and freshness (fixed rules, not AI). */
 export const uspApi = createUspApi(supabase);
-/** The launch event: sign-up with the event code, and adding a phone number later. */
+/** Adding a phone number later (accounts made without one) and "please update". */
 export const launchApi = createLaunchApi(supabase);
 /** Deleting the account (0112): asked here or in the app, emptied after the grace days. */
 export const accountApi = createAccountApi(supabase);

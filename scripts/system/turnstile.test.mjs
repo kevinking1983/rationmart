@@ -1,8 +1,10 @@
-// "Are you human?" (Cloudflare Turnstile) on the login-code request, owner's point 61: the runner
-// reads TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY from the settings file. With both, the login
-// service checks tokens ([auth.captcha]) and the website, Console and app builds get the public site
-// key; without them (or with one only) everything is exactly as before. The secret key goes only
-// into the login service's settings, never into a build or a printed command.
+// "Are you human?" (Cloudflare Turnstile) on the login-code request, owner's point 61, on for the
+// website and the Console only (decided 28 Nov 2026): the runner reads TURNSTILE_SITE_KEY and
+// TURNSTILE_SECRET_KEY from the settings file. With both, the website and Console builds get the
+// public site key and the edge functions the secret (the login-code function asks Cloudflare); the
+// login service's own check ([auth.captcha]) is never written, as it would refuse the apps too.
+// Without them (or with one only) everything is exactly as before. The secret key never goes into a
+// build or a printed command.
 // node --test scripts/system/turnstile.test.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -53,32 +55,32 @@ test("the keys: both are needed, blanks and spaces count as missing", () => {
   assert.equal(features(ON).turnstile, true);
 });
 
-test("config.toml: off without the keys (no [auth.captcha]), Turnstile with the secret when on", () => {
+test("config.toml: the login service's own check is never on (it would refuse the apps), with or without the keys", () => {
   const urls = funnelUrls("ration-prod.tail1234.ts.net");
   const off = configToml({ profile: production, urls, secrets, otps: [] });
   assert.equal(table(off, "auth.captcha"), null);
   assert.match(off, /Cloudflare Turnstile\) is off: TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in\n# production\.env switch it on/);
   const on = configToml({ profile: production, urls, secrets, otps: [], captchaSecret: SECRET });
-  assert.deepEqual(table(on, "auth.captcha"), ["enabled = true", 'provider = "turnstile"', `secret = "${SECRET}"`]);
-  assert.ok(!on.includes(SITE), "the site key is for the pages, not the login service");
+  assert.equal(table(on, "auth.captcha"), null);
+  assert.match(on, /on for the website and the Console only/);
+  assert.ok(!on.includes(SECRET) && !on.includes(SITE), "neither key goes into the login service's settings");
   // Still a valid file: every table once.
   const tables = on.split("\n").filter((l) => l.startsWith("["));
   assert.equal(new Set(tables).size, tables.length);
 });
 
-test("writeWorkdir writes [auth.captcha] from the settings file, and leaves it out without the keys", () => {
+test("writeWorkdir gives the edge functions the secret only with both keys, and never writes [auth.captcha]", () => {
   const root = tmpDir();
   fs.mkdirSync(path.join(root, "supabase", "migrations"), { recursive: true });
   fs.mkdirSync(path.join(root, "supabase", "functions"), { recursive: true });
-  for (const [settings, expected] of [[{}, null], [{ TURNSTILE_SITE_KEY: SITE }, null], [ON, `secret = "${SECRET}"`]]) {
+  for (const [settings, expected] of [[{}, null], [{ TURNSTILE_SITE_KEY: SITE }, null], [ON, "on"]]) {
     const p = fakeProfile({}, root);
     writeWorkdir({ profile: p, settings, features: features(settings), urls: () => localUrls(p.ports) });
     const toml = fs.readFileSync(path.join(p.dirs.work, "supabase", "config.toml"), "utf8");
-    const captcha = table(toml, "auth.captcha");
-    if (expected === null) assert.equal(captcha, null, `off for ${JSON.stringify(Object.keys(settings))}`);
-    else assert.ok(captcha.includes(expected) && captcha.includes('provider = "turnstile"'));
-    // The edge functions never get the secret.
-    assert.ok(!fs.readFileSync(p.files.functionsEnv, "utf8").includes(SECRET));
+    assert.equal(table(toml, "auth.captcha"), null, `no login-service check for ${JSON.stringify(Object.keys(settings))}`);
+    const env = fs.readFileSync(p.files.functionsEnv, "utf8");
+    if (expected === null) assert.ok(!env.includes("TURNSTILE_SECRET_KEY"), `off for ${JSON.stringify(Object.keys(settings))}`);
+    else assert.match(env, new RegExp(`^TURNSTILE_SECRET_KEY=${SECRET}$`, "m"));
   }
 });
 

@@ -1367,9 +1367,6 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-"event_sign_up_state":
-{ Args: never; Returns: string
-                           },
 "ordering_open":
 { Args: never; Returns: boolean
                            },

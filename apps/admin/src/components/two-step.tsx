@@ -7,6 +7,7 @@ import { storeControl } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
 
+import { LoginCard, LoginFrame, LoginIcon, LoginNote, shownPhone } from "./login-frame";
 import { Button, Field, Spinner } from "./ui";
 
 const describe = (message: string) =>
@@ -38,11 +39,14 @@ function Verify() {
   };
   return (
     <form onSubmit={(e) => { e.preventDefault(); void verify(); }} className="space-y-4">
-      <h1 className="text-xl font-bold">Enter your authenticator code</h1>
+      <div className="flex items-center gap-3">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-card bg-mint text-primary-ink"><LoginIcon name="phone" className="h-6 w-6" /></span>
+        <h1 className="text-[22px] font-black leading-tight">Enter your authenticator code</h1>
+      </div>
       <p className="text-sm text-muted">Open your authenticator app and enter the 6-digit code for RATION.</p>
-      <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} error={error} autoFocus />
-      <Button type="submit" variant="accent" className="w-full" loading={loading}>Verify</Button>
-      <p className="text-xs text-muted">Lost your phone? Ask another admin to remove your authenticator in People. You then set up a new one here.</p>
+      <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); if (error) setError(null); }} error={error} autoFocus className="h-12 text-lg tracking-[0.4em]" />
+      <Button type="submit" variant="accent" className="h-12 w-full text-base" loading={loading}>Verify</Button>
+      <LoginNote tone="cream">Lost your phone? Ask another admin to remove your authenticator in People. You then set up a new one here.</LoginNote>
     </form>
   );
 }
@@ -90,21 +94,24 @@ function Setup() {
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); void verify(); }} className="space-y-4">
-      <h1 className="text-xl font-bold">Set up two-step login</h1>
+      <h1 className="text-[22px] font-black leading-tight">Set up two-step login</h1>
       <p className="text-sm text-muted">Admins need an authenticator app (Google Authenticator, Microsoft Authenticator or similar) on their phone. You enter its code each time you log in.</p>
-      <ol className="list-decimal space-y-1 pl-5 text-sm">
-        <li>Open the app and add an account.</li>
-        <li>Scan this QR code, or type the key below.</li>
-        <li>Enter the 6-digit code the app shows.</li>
-      </ol>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <ol className="flex-1 list-decimal space-y-1 pl-5 text-sm">
+          <li>Open the app and add an account.</li>
+          <li>Scan this QR code, or type the key below.</li>
+          <li>Enter the 6-digit code the app shows.</li>
+        </ol>
+        {/* The QR code (white behind it so phones read it), or why it is missing. */}
+        {factor ? <Image src={factor.qr} alt="QR code for your authenticator app" width={176} height={176} unoptimized className="mx-auto h-44 w-44 rounded-card border border-line bg-white p-2" /> : null}
+      </div>
       {factor ? (
         <>
-          <Image src={factor.qr} alt="QR code for your authenticator app" width={192} height={192} unoptimized className="mx-auto h-48 w-48 rounded bg-white p-2" />
-          <p className="text-center text-xs text-muted">Key: <code className="select-all break-all font-mono text-sm text-ink">{factor.secret}</code></p>
-          <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} error={error} autoFocus />
-          <Button type="submit" variant="accent" className="w-full" loading={loading}>Turn on two-step login</Button>
+          <p className="text-center text-xs text-muted">Key: <code className="select-all break-all rounded-tag border border-line bg-card px-2 py-1 font-mono text-sm text-ink">{factor.secret}</code></p>
+          <Field label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); if (error) setError(null); }} error={error} autoFocus className="h-12 text-lg tracking-[0.4em]" />
+          <Button type="submit" variant="accent" className="h-12 w-full text-base" loading={loading}>Turn on two-step login</Button>
         </>
-      ) : error ? <p className="text-sm text-danger">{error}</p> : <div className="py-8 text-center"><Spinner /></div>}
+      ) : error ? <p className="text-sm font-semibold text-danger-ink">{error}</p> : <div className="py-8 text-center"><Spinner /></div>}
       <p className="text-xs text-muted">There are no backup codes. If you lose your phone, another admin removes your authenticator in People and you set up a new one.</p>
     </form>
   );
@@ -114,12 +121,12 @@ function Setup() {
 export function TwoStepLogin() {
   const { twoStep, signOut, profile } = useAuth();
   return (
-    <div className="grid min-h-screen place-items-center bg-primary-dark p-4">
-      <div className="w-full max-w-sm space-y-4 rounded-card bg-ivory p-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-gold-text">RATION Business Console · admin login</p>
+    <LoginFrame step={3}>
+      <LoginCard className="space-y-4">
+        <p className="text-xs font-extrabold uppercase tracking-widest text-gold-ink">RATION Business Console · admin login</p>
         {twoStep === "setup" ? <Setup /> : twoStep === "verify" ? <Verify /> : <div className="py-8 text-center"><Spinner /></div>}
-        <button type="button" className="w-full text-center text-xs text-muted" onClick={() => void signOut()}>Log out{profile?.phone ? ` (${profile.phone})` : ""}</button>
-      </div>
-    </div>
+        <button type="button" className="w-full cursor-pointer border-t border-line pt-4 text-center text-sm font-semibold text-muted hover:text-primary-ink" onClick={() => void signOut()}>Log out{profile?.phone ? ` (${shownPhone(profile.phone)})` : ""}</button>
+      </LoginCard>
+    </LoginFrame>
   );
 }

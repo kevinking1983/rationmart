@@ -11,7 +11,8 @@ declare
   v_expected text[] := array[
     'ai_feature_modes_for_me', 'app_download_link', 'assistant_related', 'available', 'available_slots', 'b2b_access', 'basket_suggestions',
     'browse_products', 'can_see_person', 'can_see_store', 'can_work_store', 'company_details', 'current_role', 'customer_banners', 'default_list_browse',
-    'default_list_categories', 'default_list_prices', 'default_list_search', 'default_list_similar', 'event_sign_up_state', 'is_location_staff',
+    'default_list_categories', 'default_list_prices', 'default_list_search', 'default_list_similar', 'is_location_staff',
+    -- login build (0132): event_sign_up_state is gone with the event code.
     -- opensoon build (0116): opening soon for the policy pages and the apps, and who a store serves (a reviewer login or not).
     'find_serving_location', 'is_reviewer', 'opening_soon',
     -- dishes build (0119): the recipe book, Cook tonight, a week of meals and the festival planner (catalogue and stock; no pantry without a login).

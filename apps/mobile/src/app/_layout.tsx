@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { UpdateBanners, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
 import { WakeListener } from "@/components/assistant/WakeListener";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { OpeningAnimation } from "@/components/OpeningAnimation";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { PrivacyNoticeGate } from "@/components/PrivacyNotice";
 import { ScreenError } from "@/components/ScreenError";
@@ -69,12 +70,26 @@ export default function RootLayout() {
 
   // The saved Light / Dark is read before the first screen shows (theme build).
   const themeReady = useAppearanceReady();
+  const ready = status !== "loading" && update.checked && themeReady;
   useEffect(() => {
-    if (status !== "loading" && update.checked && themeReady) SplashScreen.hideAsync();
-  }, [status, update.checked, themeReady]);
+    // The opening animation hides the phone's still start screen at its first frame; this is for
+    // when it does not play (an app reopened without a restart).
+    if (ready) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
   useNotificationTaps(status === "signed_in");
 
-  if (status === "loading" || !update.checked || !themeReady) return null;
+  // The opening animation (login build) lies over the app until it is ready, then folds away; it
+  // stays in the same place in the tree so it is never restarted.
+  return (
+    <>
+      <RootScreens ready={ready} update={update} status={status} />
+      <OpeningAnimation ready={ready} />
+    </>
+  );
+}
+
+function RootScreens({ ready, update, status }: { ready: boolean; update: ReturnType<typeof useAppUpdate>; status: ReturnType<typeof useAuth.getState>["status"] }) {
+  if (!ready) return null;
   if (update.need === "required" && update.status) {
     return (
       <SafeAreaProvider>

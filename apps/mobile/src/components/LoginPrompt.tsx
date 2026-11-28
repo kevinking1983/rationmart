@@ -23,7 +23,10 @@ export function LoginPrompt({ icon, title, body, next, reason, card }: Props) {
   const { colors: c } = useTheme();
   return (
     <View style={[styles.box, card && styles.card]}>
-      <Ionicons name={icon} size={card ? 36 : 56} color={c.mintInk} />
+      {/* The icon in a mint circle (mockup Login-Customer-Prompt). */}
+      <View style={[styles.icon, card && styles.iconSmall]}>
+        <Ionicons name={icon} size={card ? 26 : 40} color={c.mintInk} />
+      </View>
       <Typography variant="heading" center>{title}</Typography>
       <Typography tone="muted" center>{body}</Typography>
       <Button title="Log in or sign up" variant="accent" onPress={() => askLogin({ next, reason })} />
@@ -34,6 +37,8 @@ export function LoginPrompt({ icon, title, body, next, reason, card }: Props) {
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
     box: { alignItems: "center", gap: spacing.md, marginTop: spacing.xxxl, padding: spacing.lg },
+    icon: { width: 84, height: 84, borderRadius: 42, backgroundColor: c.mint, alignItems: "center", justifyContent: "center" },
+    iconSmall: { width: 52, height: 52, borderRadius: 26 },
     card: { marginTop: 0, backgroundColor: c.card, borderRadius: radius.lg, borderWidth: 1, borderColor: c.line },
   }),
 );
