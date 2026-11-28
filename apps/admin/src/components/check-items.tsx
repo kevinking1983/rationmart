@@ -36,6 +36,13 @@ const detectorCtor = (): BarcodeDetectorCtor | null =>
 function CameraScanner({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
   const video = useRef<HTMLVideoElement | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The latest handler, read at each read: the card passes a new one on every render (each scan
+  // re-renders it), and restarting the camera for it reset the 1.5 s guard below, so one item held
+  // in front of the camera was counted twice (hunt-rider).
+  const handler = useRef(onCode);
+  useEffect(() => {
+    handler.current = onCode;
+  }, [onCode]);
   useEffect(() => {
     const Ctor = detectorCtor();
     if (!Ctor) return;
@@ -43,11 +50,14 @@ function CameraScanner({ onCode, onClose }: { onCode: (code: string) => void; on
     let timer: ReturnType<typeof setInterval> | undefined;
     let last = "";
     let lastAt = 0;
+    let alive = true;
     const detector = new Ctor({ formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "qr_code"] });
     navigator.mediaDevices
       .getUserMedia({ video: { facingMode: "environment" }, audio: false })
       .then((s) => {
         stream = s;
+        // Closed before the camera answered: let it go at once (else it stays on).
+        if (!alive) return s.getTracks().forEach((t) => t.stop());
         if (!video.current) return;
         video.current.srcObject = s;
         void video.current.play();
@@ -59,17 +69,18 @@ function CameraScanner({ onCode, onClose }: { onCode: (code: string) => void; on
             if (code && (code !== last || Date.now() - lastAt > 1500)) {
               last = code;
               lastAt = Date.now();
-              onCode(code);
+              handler.current(code);
             }
           }).catch(() => undefined);
         }, 300);
       })
       .catch(() => setError("The camera could not be opened. Allow the camera for this site, or use the scanner."));
     return () => {
+      alive = false;
       clearInterval(timer);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [onCode]);
+  }, []);
   return (
     <div className="space-y-2 rounded-lg border border-line p-2">
       {error ? <p className="text-xs text-danger-ink">{error}</p> : <video ref={video} className="max-h-60 w-full rounded-card bg-ink object-cover" muted playsInline />}

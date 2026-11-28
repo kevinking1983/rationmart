@@ -17,6 +17,7 @@ import { openInMaps, openUrl } from "@/lib/maps";
 import { useRiderAssistantOn } from "@/lib/assistant";
 import { currentPosition, sendPositionNow } from "@/lib/location";
 import { goBack } from "@/lib/nav";
+import { telUrl } from "@/lib/phone";
 import { STORE_KIND_LABEL, amountToCollect, fetchStores } from "@/lib/orders";
 import { usePullRefresh } from "@/lib/pull";
 import { queryKeys } from "@/lib/query";
@@ -154,7 +155,7 @@ export default function RiderOrderScreen() {
   const dial = (tel: string | null | undefined, logCall: () => Promise<unknown>) => {
     if (!tel) return;
     const log = atDoor ? logCall().then(() => void door.refetch()).catch(() => undefined) : Promise.resolve();
-    void Promise.race([log, new Promise((r) => setTimeout(r, 3000))]).then(() => openUrl(`tel:${tel}`));
+    void Promise.race([log, new Promise((r) => setTimeout(r, 3000))]).then(() => openUrl(telUrl(tel)));
   };
   const callCustomer = (tel: string | null | undefined) => dial(tel, () => doorApi.rider.logCall(id));
   // The person who ordered, for family or someone else: logged with a note saying who was called.
@@ -369,7 +370,8 @@ export default function RiderOrderScreen() {
             </View>
           </View>
           <Divider />
-          {o.order_items.map((i) => (
+          {/* Lines taken off the order (short pick, a substitute's original) stay with quantity 0: not in the bag. */}
+          {o.order_items.filter((i) => i.quantity > 0).map((i) => (
             <View key={i.id} style={s.item}>
               <Typography variant="label" style={s.flex}>{i.name} <Typography variant="caption" tone="muted">· {i.unit_label}</Typography></Typography>
               <Typography variant="label" weight="heavy">× {i.quantity}</Typography>

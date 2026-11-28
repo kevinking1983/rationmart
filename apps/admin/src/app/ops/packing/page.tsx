@@ -6,8 +6,8 @@ import Link from "next/link";
 
 import { useAiFeature } from "@/components/ai";
 import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
-import { Badge, Card, Spinner, fmtTime } from "@/components/ui";
-import { admin, qk } from "@/lib/api";
+import { Badge, Button, Card, Spinner, fmtTime } from "@/components/ui";
+import { admin, describeError, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 
 /**
@@ -29,7 +29,13 @@ export default function PackingPage() {
         Open an order to pack it: items in rack order, the batch to take first, and what to do when one is out. Short-life items (milk, curd, bread…) ask for the expiry printed on the pack before they count.
         {assistant ? " The packer assistant (AI) reads the list aloud and takes spoken commands; you confirm every step." : ""}
       </>} />
-      {orders.isLoading ? <Spinner /> : (
+      {orders.isLoading ? <Spinner /> : orders.isError && !orders.data ? (
+        // A failed read is never shown as "Nothing to pack" (the packer would wait while orders wait).
+        <Card title="To pack">
+          <p className="text-sm text-danger-ink" role="alert">Could not load the orders to pack: {describeError(orders.error)}</p>
+          <Button size="sm" variant="secondary" className="mt-2" loading={orders.isFetching} onClick={() => void orders.refetch()}>Try again</Button>
+        </Card>
+      ) : (
         <Card title={`To pack (${toPack.length})`}>
           {toPack.length ? (
             <ul className="divide-y divide-line-soft text-sm">
