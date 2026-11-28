@@ -69,8 +69,16 @@ begin
       -- An offset that puts the session's clock at 23:30 yesterday while India is today.
       -- (India is 330 minutes ahead of world time; v_mins is India's minutes since midnight.)
       v_mins := 330 - 30 - extract(epoch from (now() at time zone 'Asia/Kolkata')::time)::int / 60;
+      -- Postgres takes offsets up to 15:59 only: late in India's evening the exact offset is out of range, so
+      -- the nearest allowed one is used; from about 21:29 India time no offset gives yesterday, and this case
+      -- is skipped (the 23:30 case above still ran).
+      v_mins := greatest(least(v_mins, 959), -959);
       execute format('set local time zone interval %L hour to minute',
                      case when v_mins < 0 then '-' else '+' end || (abs(v_mins) / 60) || ':' || lpad((abs(v_mins) % 60)::text, 2, '0'));
+      if current_date <> v_today - 1 then
+        raise notice '00:30 skipped: no allowed time zone offset puts the session on yesterday at this hour';
+        continue;
+      end if;
     end if;
     if current_date <> (case v_case when '23:30' then v_today else v_today - 1 end) or core.ist_today() <> v_today then
       raise exception '%: the session''s day should be % (India %), is %', v_case, case v_case when '23:30' then v_today else v_today - 1 end, v_today, current_date;
