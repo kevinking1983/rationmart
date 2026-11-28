@@ -25,12 +25,14 @@ export default function WalletCreditPage() {
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [done, setDone] = useState<string | null>(null);
-  const find = useMutation({ mutationFn: () => controls.wallet.lookup(phone), onSuccess: () => setDone(null) });
+  // hunt-console: after a credit the same customer is read again (by their own number, not what is
+  // in the box now) and the "Credited" line stays; only a new Find clears it.
+  const find = useMutation({ mutationFn: (v: { phone: string; refresh?: boolean }) => controls.wallet.lookup(v.phone), onSuccess: (_, v) => { if (!v.refresh) setDone(null); } });
   const who = find.data;
   const ask = useDialog();
   const credit = useMutation({
     mutationFn: (v: { userId: string; paise: number; confirmed: boolean }) => controls.wallet.credit(v.userId, v.paise, reason.trim(), v.confirmed),
-    onSuccess: (balance) => { setDone(`Credited. Their wallet now has ${formatInr(balance)}.`); setAmount(""); setReason(""); find.mutate(); },
+    onSuccess: (balance, v) => { setDone(`Credited. Their wallet now has ${formatInr(balance)}.`); setAmount(""); setReason(""); find.mutate({ phone: (who?.id === v.userId ? who.phone : null) ?? phone, refresh: true }); },
   });
   const [formError, setFormError] = useState<string | null>(null);
   // console3 build (p30): the checks first, then the second yes above the limit in the Console's own
@@ -57,7 +59,7 @@ export default function WalletCreditPage() {
       <div className="grid items-start gap-4 lg:grid-cols-2">
       <div className="space-y-4">
       <Card title="Customer">
-        <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); find.mutate(); }}>
+        <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); find.mutate({ phone }); }}>
           <div className="flex-1"><Field label="Mobile number" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="98765 43210" /></div>
           <Button type="submit" variant="secondary" loading={find.isPending}>Find</Button>
         </form>
