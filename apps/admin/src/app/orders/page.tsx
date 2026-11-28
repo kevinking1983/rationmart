@@ -137,7 +137,9 @@ export default function OrdersBoardPage() {
             // The mockup's column: a sunken lane with the title and its count, the order cards on it.
             return (
               <section key={col.title} className="flex flex-col gap-2.5 rounded-box bg-line-soft p-2.5">
-                <h2 className="flex items-center justify-between px-1 pt-0.5 text-[13px] font-extrabold">{col.title} <span className="rounded-tag bg-card px-1.5 py-0.5 text-[11px] text-primary-ink"><span className="sr-only">(</span>{items.length}<span className="sr-only">)</span></span></h2>
+                {/* The name screen readers (and the tests) hear is "New (2)": the chip's hidden brackets inside a flex
+                    heading were read as "New ( 2 )". */}
+                <h2 aria-label={`${col.title} (${items.length})`} className="flex items-center justify-between px-1 pt-0.5 text-[13px] font-extrabold">{col.title} <span aria-hidden className="rounded-tag bg-card px-1.5 py-0.5 text-[11px] text-primary-ink">{items.length}</span></h2>
                 {items.map((o) => <OrderCard key={o.id} order={o} riders={riders.data ?? []} now={now} orderedBy={orderedBy(o.user_id)} />)}
                 {items.length === 0 ? <EmptyState compact title="Nothing here" hint={EMPTY_HINT[col.title]} /> : null}
               </section>
