@@ -63,9 +63,17 @@ export const requestLoginCode = async (
   return { error: { message: "Could not send a code. Check your internet connection and try again.", status: 0 } };
 };
 
-/** What to show for a failed code request: the check's own message, else the service's. */
+export const LOGIN_CODE_OFFLINE = "Could not send a code. Check your internet connection and try again.";
+
+/**
+ * What to show for a failed code request: the check's own message; for no answer at all (no
+ * internet: the login service's client answers status 0, hunt-customer) a plain line instead of the
+ * browser's "Failed to fetch" or the phone's "Network request failed"; else the service's message.
+ */
 export const loginCodeError = (e: unknown, inApp = false): string =>
-  isHumanCheckError(e) ? (inApp ? HUMAN_CHECK_APP_UPDATE : HUMAN_CHECK_FAILED) : errorMessage(e);
+  isHumanCheckError(e) ? (inApp ? HUMAN_CHECK_APP_UPDATE : HUMAN_CHECK_FAILED)
+    : e && typeof e === "object" && (e as { status?: unknown }).status === 0 ? LOGIN_CODE_OFFLINE
+    : errorMessage(e);
 
 // ---------------------------------------------------------------------------------------------
 // The apps: a web view shows the website's /human-check page, which posts the token back.

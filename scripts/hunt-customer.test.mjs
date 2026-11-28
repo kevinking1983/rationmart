@@ -1,8 +1,16 @@
 // The customer bug hunt (hunt-customer build): pure rules in the website and the app that the hunt fixed.
 // Run: node --test scripts/hunt-customer.test.mjs
 import assert from "node:assert/strict";
+import { register } from "node:module";
 import { test } from "node:test";
 
+// Node strips the TypeScript types; the hook finds the extensionless imports inside packages/api.
+register(
+  "data:text/javascript," +
+    encodeURIComponent(
+      `export async function resolve(s, c, n) { try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[cm]?[jt]s$/.test(s)) return n(s + ".ts", c); throw e; } }`,
+    ),
+);
 process.removeAllListeners("warning");
 const L = await import("../apps/web/src/components/ui/lines.ts");
 
@@ -35,4 +43,14 @@ test("Reorder on the website leaves out what the shop removed or swapped", async
     { id: "e", product_id: "oil", quantity: 3, change: null },
   ];
   assert.deepEqual(R.reorderLines(items).map((i) => i.id), ["b", "d", "e"]);
+});
+
+test("asking for a login code with no internet says so in plain words", async () => {
+  const H = await import("../packages/api/src/humanCheck.ts");
+  // requestLoginCode answers the login service's network failure with status 0 (AuthRetryableFetchError).
+  assert.equal(H.loginCodeError({ message: "Failed to fetch", status: 0 }), H.LOGIN_CODE_OFFLINE);
+  assert.equal(H.loginCodeError({ message: "Network request failed", status: 0 }, true), H.LOGIN_CODE_OFFLINE);
+  // A real answer keeps its own words; the human check keeps its message.
+  assert.equal(H.loginCodeError({ message: "For security purposes, you can only request this after 40 seconds.", status: 429 }), "For security purposes, you can only request this after 40 seconds.");
+  assert.equal(H.loginCodeError({ message: "captcha protection: request disallowed", status: 400 }), H.HUMAN_CHECK_FAILED);
 });
