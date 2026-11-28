@@ -535,6 +535,8 @@ export function ListingManager({ store, inventory }: { store: ListingStore; inve
       danger: true,
     });
     if (typed?.trim().toUpperCase() === "CLEAR") clear.mutate();
+    // hunt-console: another word typed was dropped without a word on screen.
+    else if (typed !== null) setMessage({ text: "Nothing was cleared: type CLEAR to clear the inventory.", tone: "danger" });
   };
   const askFill = async () => {
     const title = `Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory?`;
