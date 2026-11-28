@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ProductPicker } from "@/components/product-picker";
-import { PageHead } from "@/components/page-head";
+import { EmptyState, NotForRole, PageHead, Tabs } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate, rupees } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { downloadCsv } from "@/lib/csv";
@@ -38,6 +38,7 @@ function LineWhy({ l }: { l: StockRegisterLine }) {
 }
 
 function LinesTable({ view, rows }: { view: "inward" | "outward"; rows: StockRegisterLine[] }) {
+  if (!rows.length) return <EmptyState title="Nothing recorded in this period" hint="Try a longer period, another location or all items." />;
   return (
     <Table head={["Date", "Location", "Item", "What", view === "inward" ? "In" : "Out", "Stock after", view === "inward" ? "Influx ID" : "Taken from", "Order / ticket / supplier", "Unit cost", "By"]}>
       {rows.slice(0, 1000).map((l) => (
@@ -54,12 +55,12 @@ function LinesTable({ view, rows }: { view: "inward" | "outward"; rows: StockReg
           <td className="px-3 py-2 text-muted">{l.recorded_by ?? "—"}</td>
         </tr>
       ))}
-      {!rows.length ? <tr><td colSpan={10} className="px-3 py-6 text-center text-muted">Nothing recorded in this period.</td></tr> : null}
     </Table>
   );
 }
 
 function NetTable({ rows }: { rows: StockNetLine[] }) {
+  if (!rows.length) return <EmptyState title="No stock at this location in this period" hint="Try a longer period, another location or all items." />;
   return (
     <Table head={["Location", "Item", "Opening", "In", "Out", "Closing", "Stock held", ""]}>
       {rows.slice(0, 2000).map((n) => (
@@ -74,7 +75,6 @@ function NetTable({ rows }: { rows: StockNetLine[] }) {
           <td className="px-3 py-2 text-xs text-danger-ink">{n.matches ? "" : "Does not match"}</td>
         </tr>
       ))}
-      {!rows.length ? <tr><td colSpan={8} className="px-3 py-6 text-center text-muted">No stock at this location in this period.</td></tr> : null}
     </Table>
   );
 }
@@ -118,7 +118,7 @@ export default function RegistersPage() {
     // Asking again for the same too-big register only makes the wait twice as long.
     retry: (count, e) => count < 1 && !tooMuchAtOnce(e),
   });
-  if (!adminUser) return <p className="text-muted">Only admins see the stock registers.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Main"]} title="Stock registers" />;
   const storeCode = (stores.data ?? []).find((s) => s.id === storeId)?.code ?? "all";
   const download = () => {
     if (!lines.data) return;
@@ -129,7 +129,7 @@ export default function RegistersPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Inventory"]} title="Stock registers" actions={<ExtensionStatsFilter report={view} />} sub={VIEWS[view].text} />
+      <PageHead crumbs={["Main", { label: "Inventory", href: "/inventory" }]} title="Stock registers" actions={<ExtensionStatsFilter report={view} />} sub="Every unit in and out of each location, read only, with a CSV download." />
       <Card>
         <div className="grid gap-3 md:grid-cols-5">
           <Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>
@@ -147,13 +147,14 @@ export default function RegistersPage() {
           <div className="flex items-end"><Button variant="secondary" disabled={!lines.data?.length} onClick={download}>Download (CSV)</Button></div>
         </div>
       </Card>
-      <div className="flex gap-1">
-        {(Object.keys(VIEWS) as RegisterView[]).map((v) => <Button key={v} size="sm" variant={view === v ? "primary" : "ghost"} onClick={() => setView(v)}>{VIEWS[v].title}</Button>)}
+      <div className="space-y-1.5">
+        <Tabs label="Register" value={view} onChange={setView} tabs={(Object.keys(VIEWS) as RegisterView[]).map((v) => ({ value: v, label: VIEWS[v].title }))} />
+        <p className="text-xs text-muted">{VIEWS[view].text}</p>
       </div>
       {from > to ? <p className="text-sm text-danger-ink">The start date is after the end date.</p> : null}
       {lines.error ? <p className="text-sm text-danger-ink">{tooMuchAtOnce(lines.error) ? "This is too much at once: pick one location or a shorter period." : describeError(lines.error)}</p> : null}
       {mismatches ? <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger-ink">{mismatches} item(s) do not add up: the register does not explain all the stock held. Count them, then check the lines.</p> : null}
-      {lines.isLoading ? <Spinner /> : !lines.data ? null : view === "net" ? <NetTable rows={lines.data as StockNetLine[]} /> : <LinesTable view={view} rows={lines.data as StockRegisterLine[]} />}
+      {lines.isLoading ? <Spinner /> : !lines.data ? null : lines.data.length ? <Card>{view === "net" ? <NetTable rows={lines.data as StockNetLine[]} /> : <LinesTable view={view} rows={lines.data as StockRegisterLine[]} />}</Card> : view === "net" ? <NetTable rows={[]} /> : <LinesTable view={view} rows={[]} />}
       {lines.data && lines.data.length > (view === "net" ? 2000 : 1000) ? <p className="text-xs text-muted">Showing the first {view === "net" ? 2000 : 1000}. The CSV has every line; or narrow the dates, location or item.</p> : null}
     </div>
   );

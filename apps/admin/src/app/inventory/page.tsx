@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { ListingManager } from "@/components/listing-manager";
 import { PricePanel } from "@/components/prices";
-import { LinkButton, PageHead } from "@/components/page-head";
+import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
 import { Select, Spinner } from "@/components/ui";
 import { KIND_LABEL, admin, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
@@ -24,10 +24,10 @@ export default function InventoryPage() {
   const store = list.find((s) => s.id === picked) ?? list.find((s) => s.id === globalStore) ?? list[0];
 
   if (stores.isLoading) return <Spinner />;
-  if (!store) return <p className="text-muted">Create a store first.</p>;
+  if (!store) return <EmptyState title="No locations yet" hint="Add a dark store, godown or B2B shop on the Stores page first." action={<LinkButton href="/stores" variant="secondary">Stores</LinkButton>} />;
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Inventory"]} title="Inventory" sub={<p>
+      <PageHead crumbs={["Main"]} title="Inventory" sub={<p>
         Each location has its own inventory: what it offers, at what price and with how much stock. Every location starts from its section&apos;s{" "}
         <Link href="/inventory/default-lists" className="font-semibold text-primary-ink hover:underline">default list</Link>; dark stores and godowns keep following it until an admin customises them here. Stock changes are recorded in the stock register.
       </p>} actions={<>
@@ -42,7 +42,7 @@ export default function InventoryPage() {
           ))}
         </Select>
       </div></>} />
-      <ListingManager key={store.id} store={store} />
+      <ListingManager key={store.id} store={store} inventory />
       <PricePanel key={`prices-${store.id}`} store={store} />
     </div>
   );

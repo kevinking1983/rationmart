@@ -5,8 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
-import { PageHead } from "@/components/page-head";
-import { AiBadge, Button, Card, Field, Select, Spinner, Table, toPaise } from "@/components/ui";
+import { EmptyState, NotForRole, PageHead, StatGrid } from "@/components/page-head";
+import { AiBadge, Button, Card, Field, Select, Spinner, Stat, Table, toPaise } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeBuyingError, purchasing, qk } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -55,7 +55,11 @@ export default function ReorderSuggestionsPage() {
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["purchase-orders"] }); router.push("/buying/orders"); },
     onError: (e) => setError(describeBuyingError(e)),
   });
-  if (!adminUser) return <p className="text-muted">Only admins see reorder suggestions.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Buying"]} title="Reorder suggestions" />;
+  // console2 build (p30): the mockup's number row, from the same lines.
+  const all = rows.data ?? [];
+  const noSupplier = all.filter((r) => !r.supplier_id).length;
+  const runningOut = all.filter((r) => r.days_left !== null && r.days_left <= r.lead_days).length;
 
   return (
     <div className="space-y-4">
@@ -71,14 +75,24 @@ export default function ReorderSuggestionsPage() {
         </div>
         <p className="mt-2 text-xs text-muted">With a budget, the items closest to running out are kept first; the rest are shown as over budget.</p>
       </Card>
-      {rows.isLoading ? <Spinner /> : (
-        <Table head={["", "Item", "Supplier", "Available", "On order", "Sells / day", "Days left", "Suggested", "Cost", "Why"]}>
+      {all.length ? (
+        <StatGrid cols={4}>
+          <Stat label="Lines suggested" value={all.length} sub={noSupplier ? `${noSupplier} without a supplier` : "every one has a supplier"} />
+          <Stat label="Chosen" value={chosen.length} sub="items ticked" />
+          <Stat label="Chosen value" value={formatInr(total)} sub="at the last prices" tone="mint" />
+          <Stat label="Running out before delivery" value={runningOut} sub="days left ≤ lead time" tone={runningOut ? "danger" : "card"} />
+        </StatGrid>
+      ) : null}
+      {rows.isLoading ? <Spinner /> : rows.isSuccess && !all.length ? (
+        <EmptyState title="Nothing needs reordering here" hint="No item that has sold in the last 28 days runs short within its lead time and cover." />
+      ) : (
+        <Card><Table head={["", "Item", "Supplier", "Available", "On order", "Sells / day", "Days left", "Suggested", "Cost", "Why"]}>
           {(rows.data ?? []).map((r) => {
             const out = budgetPaise !== null && !r.within_budget;
             return (
               <tr key={r.product_id} className={out || !r.supplier_id ? "text-muted" : ""}>
                 <td className="px-3 py-2"><input type="checkbox" checked={!!r.supplier_id && !out && !skip[r.product_id]} disabled={!r.supplier_id || out} onChange={(e) => setSkip({ ...skip, [r.product_id]: !e.target.checked })} className="h-4 w-4 accent-primary" aria-label={`Order ${r.name}`} /></td>
-                <td className="px-3 py-2">{r.name} <span className="block text-xs text-muted">{r.item_code} · {r.unit_label}</span></td>
+                <td className="px-3 py-2"><span className="font-bold">{r.name}</span> <span className="block text-xs text-muted">{r.item_code} · {r.unit_label}</span></td>
                 <td className="px-3 py-2">{r.supplier ?? <span className="text-danger-ink">None set</span>}</td>
                 <td className="px-3 py-2">{r.available}</td>
                 <td className="px-3 py-2">{r.on_order || "—"}</td>
@@ -90,15 +104,17 @@ export default function ReorderSuggestionsPage() {
               </tr>
             );
           })}
-          {rows.isSuccess && !rows.data.length ? <tr><td colSpan={10} className="px-3 py-6 text-center text-muted">Nothing needs reordering here: no item that has sold in the last 28 days runs short within its lead time and cover.</td></tr> : null}
-        </Table>
+        </Table></Card>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm">Chosen: <b>{chosen.length}</b> item(s), <b>{formatInr(total)}</b></span>
-        <Button disabled={!chosen.length} loading={create.isPending} onClick={() => { setError(null); create.mutate(); }}>Create draft purchase orders</Button>
-        {error ? <span className="text-sm text-danger-ink">{error}</span> : null}
-      </div>
-      <p className="text-xs text-muted">Items without a preferred supplier cannot be ordered from here: set one under Suppliers &gt; Items.</p>
+      <Card>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-base">Chosen: <b>{chosen.length}</b> item(s), <b>{formatInr(total)}</b></span>
+          <span className="ml-auto" />
+          <Button disabled={!chosen.length} loading={create.isPending} onClick={() => { setError(null); create.mutate(); }}>Create draft purchase orders</Button>
+        </div>
+        {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
+        <p className="mt-2 text-xs text-muted">Items without a preferred supplier cannot be ordered from here: set one under Suppliers &gt; Items. Creating opens Purchase orders with one draft per supplier, for a person to check and send.</p>
+      </Card>
     </div>
   );
 }

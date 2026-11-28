@@ -7,6 +7,7 @@ import { useState } from "react";
 import { admin, describeError, qk } from "@/lib/api";
 import { COLD_LABEL, productsCold, recordColdIntake } from "@/lib/store-ops";
 
+import { EmptyState } from "./page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "./ui";
 
 /** The product a stock form works on. */
@@ -134,15 +135,15 @@ export function CountForm({ storeId, product, current, reserved }: { storeId: st
 
 /** The register's entries, newest first. */
 export function StockHistory({ title, movements, loading }: { title: string; movements: StockMovementRow[] | undefined; loading: boolean }) {
+  // console2 build (p30): the history in a card, as the Stock register mockup draws it.
   return (
-    <div className="space-y-2">
-      <h2 className="font-semibold">{title}</h2>
-      {loading ? <Spinner /> : (
+    <Card title={title}>
+      {loading ? <Spinner /> : movements && !movements.length ? <EmptyState compact title="Nothing recorded yet" hint="Goods in or out, transfers, sales and counts show here as they happen." /> : (
         <Table head={["Date", "Product", "Kind", "Change", "Stock after", "Reference", "Note"]}>
           {(movements ?? []).map((m) => (
             <tr key={m.id}>
               <td className="whitespace-nowrap px-3 py-2 text-muted">{fmtDate(m.created_at)}</td>
-              <td className="px-3 py-2">{m.products?.name ?? "—"}<span className="block text-xs text-muted">{m.products?.unit_label}</span></td>
+              <td className="px-3 py-2"><span className="font-bold">{m.products?.name ?? "—"}</span><span className="block text-xs text-muted">{m.products?.unit_label}</span></td>
               <td className="px-3 py-2"><Badge value={m.kind} label={KIND_TEXT[m.kind] ?? m.kind} /></td>
               <td className={`px-3 py-2 font-semibold ${m.quantity > 0 ? "text-success" : "text-danger"}`}>{m.quantity > 0 ? `+${m.quantity}` : `−${Math.abs(m.quantity)}`}</td>
               <td className="px-3 py-2">{m.quantity_after}</td>
@@ -157,8 +158,7 @@ export function StockHistory({ title, movements, loading }: { title: string; mov
           ))}
         </Table>
       )}
-      {movements && !movements.length ? <p className="text-sm text-muted">Nothing recorded yet.</p> : null}
-      {movements?.length === 200 ? <p className="text-xs text-muted">Showing the latest 200 entries.</p> : null}
-    </div>
+      {movements?.length === 200 ? <p className="mt-2 text-xs text-muted">Showing the latest 200 entries.</p> : null}
+    </Card>
   );
 }

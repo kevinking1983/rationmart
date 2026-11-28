@@ -76,7 +76,7 @@ export default function ThrowOutPage() {
 
   return (
     <div className="max-w-3xl space-y-4">
-      <PageHead crumbs={adminUser ? [{ label: "Inventory", href: "/inventory" }] : ["Inventory"]} title="Throw out"
+      <PageHead crumbs={adminUser ? ["Main", { label: "Inventory", href: "/inventory" }] : []} title="Throw out"
         sub="Spoiled or expired stock: pick the item, then the batch it came from (oldest first). Stock goes down through a write-off, and the freshness report sees how long it was with us."
         actions={locations.length > 1 ? <div className="w-60"><Select label="Location" value={store.id} onChange={(e) => { setPicked(e.target.value); reset(); }}>
           {locations.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

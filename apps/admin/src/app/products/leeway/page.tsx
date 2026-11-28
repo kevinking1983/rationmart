@@ -93,11 +93,11 @@ export default function LeewayPage() {
   const locations = (stores.data ?? []).filter((s) => s.kind !== "retailer").map((s) => ({ id: s.id, name: s.name }));
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Catalogue"]} title="Loose stock leeway" sub={<p>
+      <PageHead crumbs={["Main", { label: "Products", href: "/products" }]} title="Loose stock leeway" sub={<p>
         Each loose item sells all its sizes from one basin count per store. Orders stop when the basin holds no more than the leeway, the bit lost to spillage while pouring.
         It is a fixed setting you control (not AI), in grams, millilitres, pieces or bunches. A store can have its own. The sizes themselves are on <Link href="/products/sizes" className="font-semibold text-primary-ink underline">Sizes</Link>.
       </p>} />
-      {error ? <p className="rounded-lg bg-danger-tint px-3 py-2 text-sm text-danger-ink">{error}</p> : null}
+      {error ? <p className="rounded-box border border-danger bg-danger-tint px-4 py-3 text-sm text-danger-ink">{error}</p> : null}
       <div className="flex flex-wrap items-end gap-3">
         <Select label="Kind" value={kindFilter} onChange={(e) => setKindFilter(e.target.value)}>
           <option value="">All kinds</option>
@@ -106,10 +106,10 @@ export default function LeewayPage() {
         <Field label="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Item name" />
       </div>
       {groups.isLoading ? <Spinner /> : loose.length ? (
-        <Table head={["Loose item", "Kind", "Leeway", "Stores with their own"]}>
+        <Card title={`Loose items (${loose.length})`}><Table head={["Loose item", "Kind", "Leeway", "Stores with their own"]}>
           {loose.map((g) => <LeewayRow key={g.id} g={g} kind={kinds.find((k) => k.kind === g.loose_kind)} stores={locations} onError={setError} />)}
-        </Table>
-      ) : <EmptyState title="No loose items yet" hint={<>Make them on Sizes (Find groups, or Make a loose group).</>} />}
+        </Table></Card>
+      ) : (groups.data ?? []).some((g) => g.kind === "loose") ? <EmptyState title="No loose item matches" hint="Choose another kind or clear the search." /> : <EmptyState title="No loose items yet" hint={<>Make them on Sizes (Find groups, or Make a loose group).</>} />}
       <Card title="Starting numbers by kind">
         <p className="mb-2 text-sm text-muted">Used by &ldquo;Fill starting sizes and leeway&rdquo; on Sizes: sizes a loose item lacks are added, and a leeway not set yet is filled. What you set by hand stays.</p>
         <Table head={["Kind", "Starting sizes (comma separated)", "Leeway", ""]}>

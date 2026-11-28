@@ -7,14 +7,14 @@ import { PRODUCT_REQUEST_STATUS_LABEL, errorMessage, type ComboName, type HomeRo
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { EmptyState, PageHead } from "@/components/page-head";
+import { useDialog } from "@/components/dialog";
+import { EmptyState, PageHead, Tabs } from "@/components/page-head";
 import { ProductPicker } from "@/components/product-picker";
 import { Badge, Button, Card, Field, Spinner, fmtDate } from "@/components/ui";
 import { describeError, discover } from "@/lib/api";
 
 import { OptionRow } from "./option-row";
 import { SettingChanges } from "./setting-changes";
-import { useDialog } from "@/components/dialog";
 
 const SETTINGS_KEY = ["home-row-settings"] as const;
 
@@ -182,6 +182,7 @@ function ComboNames({ names, onSaved }: { names: ComboName[]; onSaved: (d: HomeR
  */
 export function ProductRequestsView() {
   const qc = useQueryClient();
+  const ask = useDialog();
   const [status, setStatus] = useState<ProductRequestStatus>("open");
   const view = useQuery({ queryKey: ["product-requests", status], queryFn: () => discover.admin.requests(status) });
   const [adding, setAdding] = useState<ProductRequestGroup | null>(null);
@@ -198,18 +199,14 @@ export function ProductRequestsView() {
   const d = view.data;
   return (
     <div className="max-w-5xl space-y-4">
-      <PageHead crumbs={["Catalogue"]} title="Product requests" sub="What customers asked us to stock (Account > Request a product, app and website). The same words are one group. When you add the product to the catalogue, mark the group added with it: each customer who asked gets one notification, &ldquo;It&apos;s in&rdquo;." />
-      <div className="flex gap-2">
-        {(["open", "added", "declined"] as const).map((s) => (
-          <Button key={s} size="sm" variant={s === status ? "primary" : "secondary"} onClick={() => { setStatus(s); setMessage(null); }}>
-            {PRODUCT_REQUEST_STATUS_LABEL[s]}{s === "open" && d ? ` (${d.open})` : ""}
-          </Button>
-        ))}
-      </div>
-      {message ? <p className={`text-sm ${message.ok ? "text-mint-ink" : "text-danger-ink"}`}>{message.text}</p> : null}
+      <PageHead crumbs={["Main", { label: "Products", href: "/products" }]} title="Product requests" sub="What customers asked us to stock (Account > Request a product, app and website). The same words are one group. When you add the product to the catalogue, mark the group added with it: each customer who asked gets one notification, &ldquo;It&apos;s in&rdquo;." />
+      {/* console2 build (p30): the three lists as the mockup's tab strip. */}
+      <Tabs label="Requests" value={status} onChange={(s) => { setStatus(s); setMessage(null); }}
+        tabs={(["open", "added", "declined"] as const).map((s) => ({ value: s, label: PRODUCT_REQUEST_STATUS_LABEL[s], count: s === "open" && d ? d.open : undefined }))} />
+      {message ? <p className={`rounded-box border px-4 py-3 text-sm ${message.ok ? "border-mint-ink bg-mint" : "border-danger bg-danger-tint text-danger-ink"}`}>{message.text}</p> : null}
       {adding ? (
-        <Card title={`Added: which product is "${adding.words}"?`} actions={<button className="text-xs text-primary-ink" onClick={() => setAdding(null)}>Cancel</button>}>
-          <ProductPicker label="The product in the catalogue" onPick={(p) => confirm(`Mark "${adding.words}" added as ${p.name} (${p.unit_label}) and tell ${adding.customers} ${adding.customers === 1 ? "customer" : "customers"}?`) && mark.mutate({ key: adding.key, to: "added", product: p })} />
+        <Card title={`Added: which product is "${adding.words}"?`} actions={<button className="text-xs font-bold text-primary-ink" onClick={() => setAdding(null)}>Cancel</button>}>
+          <ProductPicker label="The product in the catalogue" onPick={async (p) => { if (await ask.confirm({ title: `Mark "${adding.words}" added as ${p.name} (${p.unit_label})?`, body: `${adding.customers} ${adding.customers === 1 ? "customer is" : "customers are"} told "It's in", once.`, confirmLabel: "Mark added" })) mark.mutate({ key: adding.key, to: "added", product: p }); }} />
         </Card>
       ) : null}
       {view.isLoading ? <Spinner /> : view.error ? <p className="text-sm text-danger-ink">{describe(view.error)}</p> : d ? (
@@ -237,7 +234,7 @@ export function ProductRequestsView() {
                     {status === "open" ? (
                       <>
                         <Button size="sm" onClick={() => { setAdding(g); setMessage(null); }}>Added…</Button>
-                        <Button size="sm" variant="ghost" loading={mark.isPending && mark.variables?.key === g.key} onClick={() => confirm(`Decline "${g.words}"? Nobody is told.`) && mark.mutate({ key: g.key, to: "declined" })}>Decline</Button>
+                        <Button size="sm" variant="ghost" loading={mark.isPending && mark.variables?.key === g.key} onClick={async () => { if (await ask.confirm({ title: `Decline "${g.words}"?`, body: "Nobody is told. You can open it again from Declined.", confirmLabel: "Decline", danger: true })) mark.mutate({ key: g.key, to: "declined" }); }}>Decline</Button>
                       </>
                     ) : (
                       <Button size="sm" variant="ghost" onClick={() => mark.mutate({ key: g.key, to: "open" })}>Open again</Button>

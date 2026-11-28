@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { MatchPreview, ShelfSelect, UnitSelect, useShelfOptions } from "@/components/dish-match";
-import { PageHead } from "@/components/page-head";
+import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeDishError, dishesAdmin } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
@@ -160,45 +160,50 @@ export default function FestivalsPage() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: KEY, queryFn: dishesAdmin.festivals, enabled: adminUser });
   const [editing, setEditing] = useState<AdminFestival | "new" | null>(null);
+  // console2 build (p30): Switch and Reviewed used to fail without a word; now they say why.
+  const [rowError, setRowError] = useState<string | null>(null);
   const toggle = useMutation({
     mutationFn: (f: AdminFestival) => dishesAdmin.setFestivalActive(f.id, !f.active),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => { setRowError(null); void qc.invalidateQueries({ queryKey: KEY }); },
+    onError: (e, f) => setRowError(`${f.name} could not be switched ${f.active ? "off" : "on"}: ${describeDishError(e)}`),
   });
   const reviewed = useMutation({
     mutationFn: (f: AdminFestival) => dishesAdmin.markFestivalReviewed(f.id),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => { setRowError(null); void qc.invalidateQueries({ queryKey: KEY }); },
+    onError: (e, f) => setRowError(`${f.name} could not be marked reviewed: ${describeDishError(e)}`),
   });
-  if (!adminUser) return <p className="text-muted">Only admins change the festivals.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Main"]} title="Festivals" />;
   return (
     <div className="max-w-6xl space-y-4">
-      <PageHead crumbs={["Catalogue"]} title="Festivals" sub={<p>
+      <PageHead crumbs={["Main"]} title="Festivals" sub={<p>
           The festival planner in the app and website, and the home &quot;season&quot; row a few weeks before each festival (the days are under Dishes &gt; Rules).
           Customers see the festive list for their family, its recipes and what they bought last time (their own orders only). Not AI.
         </p>} />
       {editing ? <Editor key={editing === "new" ? "new" : editing.id} festival={editing === "new" ? null : editing} onDone={() => setEditing(null)} /> : null}
       {q.isLoading ? <Spinner /> : q.error ? <p className="text-danger-ink">{describeDishError(q.error)}</p> : (
         <Card title="Festivals" actions={<Button size="sm" onClick={() => setEditing("new")}>New festival</Button>}>
-          <Table head={["Festival", "Region", "Next day", "Days set", "Items", "Checked", "", ""]}>
+          {rowError ? <p role="alert" className="mb-2 rounded-box border border-danger bg-danger-tint px-3 py-2 text-sm text-danger-ink">{rowError}</p> : null}
+          {!q.data?.length ? <EmptyState title="No festivals yet" hint="Add the first with New festival." /> : <Table head={["Festival", "Region", "Next day", "Days set", "Items", "Checked", "", ""]}>
             {(q.data ?? []).map((f) => {
               const next = nextDay(f);
               return (
                 <tr key={f.id} className={f.active ? "" : "text-muted"}>
-                  <td className="px-3 py-1.5"><span className="font-medium">{f.name}</span><span className="block text-xs text-muted">{f.short_line}</span></td>
+                  <td className="px-3 py-1.5"><span className="font-bold">{f.name}</span><span className="block text-xs text-muted">{f.short_line}</span></td>
                   <td className="px-3 py-1.5 text-xs">{f.region}</td>
                   <td className="px-3 py-1.5 text-xs">{next ? dayText(next) : <span className="text-danger-ink">No coming day set</span>}</td>
                   <td className="px-3 py-1.5 text-xs">{f.dates.map((d) => d.day.slice(0, 4)).join(", ")}</td>
                   <td className="px-3 py-1.5 text-xs">{f.items.length}</td>
                   <td className="px-3 py-1.5 text-xs">
                     {f.reviewed_at ? <>{fmtDate(f.reviewed_at)}{f.reviewed_by_name ? ` · ${f.reviewed_by_name}` : ""}</> : (
-                      <><span className="font-semibold text-gold-ink">To review</span> <button className="text-primary-ink" onClick={() => reviewed.mutate(f)}>Reviewed</button></>
+                      <><span className="font-semibold text-gold-ink">To review</span> <button className="font-bold text-primary-ink underline disabled:opacity-50" disabled={reviewed.isPending && reviewed.variables?.id === f.id} onClick={() => reviewed.mutate(f)}>Reviewed</button></>
                     )}
                   </td>
-                  <td className="px-3 py-1.5"><button className="text-xs text-primary-ink" onClick={() => setEditing(f)}>Edit</button></td>
-                  <td className="px-3 py-1.5 text-right"><button className="text-xs text-primary-ink" onClick={() => toggle.mutate(f)}>{f.active ? "Switch off" : "Switch on"}</button></td>
+                  <td className="px-3 py-1.5"><button className="text-xs font-bold text-primary-ink underline" onClick={() => { setEditing(f); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button></td>
+                  <td className="px-3 py-1.5 text-right"><button className="text-xs font-bold text-primary-ink underline disabled:opacity-50" disabled={toggle.isPending && toggle.variables?.id === f.id} onClick={() => toggle.mutate(f)}>{f.active ? "Switch off" : "Switch on"}</button></td>
                 </tr>
               );
             })}
-          </Table>
+          </Table>}
         </Card>
       )}
     </div>

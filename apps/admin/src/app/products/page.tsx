@@ -3,9 +3,10 @@
 import { PACKED_BY_LABEL, missingLegalDetails, type PackedBy } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 
-import { EmptyState, LinkButton, PageHead, Tag } from "@/components/page-head";
+import { EmptyState, PageHead, Tag } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { admin, describeError, qk, usp } from "@/lib/api";
 import { brandByName, listBrands, listProducts, productShelves, saveProduct, type ConsoleProduct } from "@/lib/console-a";
@@ -231,11 +232,12 @@ export default function ProductsPage() {
   const shown = (products.data ?? []).filter((p) => `${p.name} ${p.item_code ?? ""}`.toLowerCase().includes(filter.toLowerCase()) && (!noDetails || (p.is_active && missing(p).length > 0)));
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Catalogue"]} title="Products" sub="Every item customers can buy: its price, photos, legal details and sizes." actions={<>
-        <LinkButton href="/products/review" variant="secondary">To review</LinkButton>
-        <LinkButton href="/products/sizes" variant="secondary">Sizes</LinkButton>
-        <LinkButton href="/products/import" variant="secondary">Import CSV</LinkButton>
-        <LinkButton href="/settings#banned-goods" variant="secondary">Banned goods</LinkButton>
+      <PageHead crumbs={["Main"]} title="Products" sub="Every item customers can buy: its price, photos, legal details and sizes." actions={<>
+        {/* console2 build (p30): the four page links as the mockup's bold text links. */}
+        <Link href="/products/review" className="text-sm font-bold text-primary-ink underline">To review</Link>
+        <Link href="/products/sizes" className="text-sm font-bold text-primary-ink underline">Sizes</Link>
+        <Link href="/products/import" className="text-sm font-bold text-primary-ink underline">Import CSV</Link>
+        <Link href="/settings#banned-goods" className="text-sm font-bold text-primary-ink underline">Banned goods</Link>
         <Button variant="secondary" loading={exporting} disabled={!products.data?.length} onClick={() => {
           setExporting(true);
           setExportError(null);
@@ -259,19 +261,19 @@ export default function ProductsPage() {
         products.data?.length ? <EmptyState title="No product matches" hint={<>Clear the search or untick the filter to see every product.</>} />
           : <EmptyState title="No products yet" hint={<>Add one with + New product, or many at once with Import CSV.</>} />
       ) : (
-        <Table head={["Item ID", "Product", "Category", "MRP", "Price", "Active", ""]}>
+        <Card><Table head={["Item ID", "Product", "Category", "MRP", "Price", "Active", ""]}>
           {shown.map((p) => (
             <tr key={p.id}>
               <td className="px-3 py-2 font-mono text-xs text-muted">{p.item_code}</td>
-              <td className="px-3 py-2"><span className="flex items-center gap-2">{p.images[0] ? <Image src={p.images[0]} alt="" width={32} height={32} className="h-8 w-8 rounded object-cover" unoptimized /> : <span className="h-8 w-8 rounded bg-mint" />}<span><span className="font-medium">{p.name}</span><span className="block text-xs text-muted">{p.unit_label}{p.is_basin ? " · loose basin (stock only)" : p.group_id ? " · a size" : ""}</span>{missing(p).length ? <span className="block text-xs text-gold-ink">Missing: {missing(p).join(", ")}</span> : null}</span></span></td>
+              <td className="px-3 py-2"><span className="flex items-center gap-2">{p.images[0] ? <Image src={p.images[0]} alt="" width={32} height={32} className="h-8 w-8 rounded object-cover" unoptimized /> : <span className="h-8 w-8 rounded bg-mint" />}<span><span className="font-bold">{p.name}</span><span className="block text-xs text-muted">{p.unit_label}{p.is_basin ? " · loose basin (stock only)" : p.group_id ? " · a size" : ""}</span>{missing(p).length ? <span className="block text-xs text-gold-ink">Missing: {missing(p).join(", ")}</span> : null}</span></span></td>
               <td className="px-3 py-2 text-muted">{catName(p.category_id)}</td>
               <td className="px-3 py-2">₹{rupees(p.mrp)}</td>
               <td className="px-3 py-2 font-semibold">₹{rupees(p.price)}</td>
               <td className="px-3 py-2">{p.is_active ? (p.orderable ? <Tag tone="mint">Yes</Tag> : <Tag tone="cream">Coming soon</Tag>) : <Tag tone="grey">No</Tag>}</td>
-              <td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" onClick={() => setEditing(p)}>Edit</Button></td>
+              <td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" onClick={() => { setEditing(p); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</Button></td>
             </tr>
           ))}
-        </Table>
+        </Table></Card>
       )}
     </div>
   );

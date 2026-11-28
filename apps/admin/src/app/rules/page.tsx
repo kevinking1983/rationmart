@@ -4,7 +4,8 @@ import type { RationStaple, SearchWord } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { PageHead } from "@/components/page-head";
+import { useDialog } from "@/components/dialog";
+import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { admin, describeError, qk, usp } from "@/lib/api";
@@ -39,7 +40,9 @@ function Words() {
     onSuccess: () => { setForm({ ...form, term: "", means: "" }); setError(null); refresh(); },
     onError: (e) => setError(e instanceof Error && !("code" in e) ? e.message : describeError(e)),
   });
-  const remove = useMutation({ mutationFn: usp.admin.removeWord, onSuccess: refresh });
+  // console2 build (p30): Remove used to fail without a word; now it says why.
+  const ask = useDialog();
+  const remove = useMutation({ mutationFn: usp.admin.removeWord, onSuccess: () => { setError(null); refresh(); }, onError: (e) => setError(`The word could not be removed: ${describeError(e)}`) });
   const shown = (words.data ?? []).filter((w) => !filter || w.term.toLowerCase().includes(filter.toLowerCase()) || w.means.includes(filter.toLowerCase()));
   return (
     <Card title="Customer words">
@@ -58,7 +61,9 @@ function Words() {
       </form>
       {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
       <div className="mt-4 max-w-xs"><Field aria-label="Find a word" placeholder="Find a word" value={filter} onChange={(e) => setFilter(e.target.value)} /></div>
-      {words.isLoading ? <Spinner /> : (
+      {words.isLoading ? <Spinner /> : !shown.length ? (
+        <div className="mt-2"><EmptyState compact title={words.data?.length ? "No word matches" : "No customer words yet"} hint={words.data?.length ? "Try another word." : "Add the first one above."} /></div>
+      ) : (
         <div className="mt-2 max-h-96 overflow-y-auto">
           <Table head={["Customer's word", "Language", "Means", "Shown as name", ""]}>
             {shown.map((w) => (
@@ -67,7 +72,7 @@ function Words() {
                 <td className="px-3 py-1.5 text-xs">{LANG[w.lang]}</td>
                 <td className="px-3 py-1.5">{w.means}</td>
                 <td className="px-3 py-1.5 text-xs">{w.show_as_name ? "Yes" : ""}</td>
-                <td className="px-3 py-1.5 text-right"><button className="text-xs text-danger-ink" onClick={() => confirm(`Remove "${w.term}"?`) && remove.mutate(w.id)}>Remove</button></td>
+                <td className="px-3 py-1.5 text-right"><button className="text-xs font-bold text-danger-ink underline" onClick={async () => { if (await ask.confirm({ title: `Remove "${w.term}"?`, body: `Search and shopping lists stop reading it as ${w.means}.`, confirmLabel: "Remove", danger: true })) remove.mutate(w.id); }}>Remove</button></td>
               </tr>
             ))}
           </Table>
@@ -93,24 +98,28 @@ function Staples() {
     onSuccess: () => { setForm(empty); setError(null); refresh(); },
     onError: (e) => setError(e instanceof Error && !("code" in e) ? e.message : describeError(e)),
   });
-  const toggle = useMutation({ mutationFn: (s: RationStaple) => usp.admin.saveStaple({ ...s, active: !s.active }), onSuccess: refresh });
-  const remove = useMutation({ mutationFn: usp.admin.removeStaple, onSuccess: refresh });
+  // console2 build (p30): Pause / Use / Remove used to fail without a word; now they say why.
+  const ask = useDialog();
+  const [rowError, setRowError] = useState<string | null>(null);
+  const toggle = useMutation({ mutationFn: (s: RationStaple) => usp.admin.saveStaple({ ...s, active: !s.active }), onSuccess: () => { setRowError(null); refresh(); }, onError: (e, s) => setRowError(`${s.label} could not be ${s.active ? "paused" : "used again"}: ${describeError(e)}`) });
+  const remove = useMutation({ mutationFn: usp.admin.removeStaple, onSuccess: () => { setRowError(null); refresh(); }, onError: (e) => setRowError(`The staple could not be removed: ${describeError(e)}`) });
   return (
     <Card title="Monthly ration plan: staples">
       <p className="mb-3 text-sm text-muted">
         What a month&apos;s plan starts from, per person, in this order until the customer&apos;s budget is used. Each staple is filled with the item the customer usually buys from that category, or the best value per kg or litre in stock.
       </p>
-      {staples.isLoading ? <Spinner /> : (
+      {rowError ? <p role="alert" className="mb-2 rounded-box border border-danger bg-danger-tint px-3 py-2 text-sm text-danger-ink">{rowError}</p> : null}
+      {staples.isLoading ? <Spinner /> : !staples.data?.length ? <EmptyState compact title="No staples yet" hint="Add the first one below." /> : (
         <Table head={["Order", "Staple", "Category", "Only items named", "Per person a month", "", ""]}>
           {(staples.data ?? []).map((s) => (
             <tr key={s.id} className={s.active ? "" : "text-muted"}>
               <td className="px-3 py-1.5">{s.priority}</td>
-              <td className="px-3 py-1.5 font-medium">{s.label}</td>
+              <td className="px-3 py-1.5 font-bold">{s.label}</td>
               <td className="px-3 py-1.5 text-xs">{options.find((o) => o.slug === s.category_slug)?.label ?? s.category_slug}</td>
               <td className="px-3 py-1.5 text-xs">{s.name_like ?? ""}</td>
               <td className="px-3 py-1.5">{s.per_person_month} {s.base}</td>
-              <td className="px-3 py-1.5"><button className="text-xs text-primary-ink" onClick={() => toggle.mutate(s)}>{s.active ? "Pause" : "Use"}</button></td>
-              <td className="px-3 py-1.5 text-right"><button className="text-xs text-danger-ink" onClick={() => confirm(`Remove ${s.label}?`) && remove.mutate(s.id)}>Remove</button></td>
+              <td className="px-3 py-1.5"><button className="text-xs font-bold text-primary-ink underline disabled:opacity-50" disabled={toggle.isPending && toggle.variables?.id === s.id} onClick={() => toggle.mutate(s)}>{s.active ? "Pause" : "Use"}</button></td>
+              <td className="px-3 py-1.5 text-right"><button className="text-xs font-bold text-danger-ink underline" onClick={async () => { if (await ask.confirm({ title: `Remove ${s.label}?`, body: "New monthly plans no longer start with it.", confirmLabel: "Remove", danger: true })) remove.mutate(s.id); }}>Remove</button></td>
             </tr>
           ))}
         </Table>
@@ -141,20 +150,26 @@ function Freshness() {
   const [slug, setSlug] = useState("");
   const [days, setDays] = useState("2");
   const refresh = () => void qc.invalidateQueries({ queryKey: ["freshness-rules"] });
-  const set = useMutation({ mutationFn: ({ s, d }: { s: string; d: number | null }) => usp.admin.setFreshness(s, d), onSuccess: () => { setSlug(""); refresh(); } });
+  // console2 build (p30): Set / Remove used to fail without a word; now they say why.
+  const [error, setError] = useState<string | null>(null);
+  const set = useMutation({
+    mutationFn: ({ s, d }: { s: string; d: number | null }) => usp.admin.setFreshness(s, d),
+    onSuccess: () => { setSlug(""); setError(null); refresh(); },
+    onError: (e, v) => setError(`${v.d === null ? "The promise could not be removed" : "The promise could not be set"}: ${describeError(e)}`),
+  });
   return (
     <Card title="Freshness promise">
       <p className="mb-3 text-sm text-muted">
         Days before expiry an item has at least when it reaches the customer, per category (and everything under it). Batches with less are not picked for orders while others are left.
         Turn the whole promise on or off in Settings.
       </p>
-      {rules.isLoading ? <Spinner /> : (
+      {rules.isLoading ? <Spinner /> : !rules.data?.length ? <EmptyState compact title="No freshness promise yet" hint="Choose a category and the days below." /> : (
         <Table head={["Category", "At least", ""]}>
           {(rules.data ?? []).map((r) => (
             <tr key={r.category_slug}>
               <td className="px-3 py-1.5">{options.find((o) => o.slug === r.category_slug)?.label ?? r.category_slug}</td>
               <td className="px-3 py-1.5">{r.days} day{r.days === 1 ? "" : "s"}</td>
-              <td className="px-3 py-1.5 text-right"><button className="text-xs text-danger-ink" onClick={() => set.mutate({ s: r.category_slug, d: null })}>Remove</button></td>
+              <td className="px-3 py-1.5 text-right"><button className="text-xs font-bold text-danger-ink underline disabled:opacity-50" disabled={set.isPending && set.variables?.s === r.category_slug} onClick={() => set.mutate({ s: r.category_slug, d: null })}>Remove</button></td>
             </tr>
           ))}
         </Table>
@@ -167,6 +182,7 @@ function Freshness() {
         <Field label="Days" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ""))} />
         <Button type="submit" loading={set.isPending}>Set</Button>
       </form>
+      {error ? <p role="alert" className="mt-2 text-sm text-danger-ink">{error}</p> : null}
       <SettingChanges setting="freshness_days" />
     </Card>
   );
@@ -175,9 +191,9 @@ function Freshness() {
 /** The fixed rules behind Telugu and Hindi search and names, the monthly ration plan and the freshness promise. */
 export default function RulesPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
-  if (!adminUser) return <p className="text-muted">Only admins change these rules.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Admin"]} title="Words, plan and freshness" />;
   return (
-    <div className="max-w-5xl space-y-4">
+    <div className="space-y-4">
       <PageHead crumbs={["Admin"]} title="Words, plan and freshness" sub="Fixed rules the team controls (not AI). Changes apply straight away in the app and website." />
       <Words />
       <Staples />

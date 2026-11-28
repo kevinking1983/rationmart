@@ -5,8 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { EmptyState, PageHead } from "@/components/page-head";
-import { Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { EmptyState, NotForRole, PageHead, Toolbar } from "@/components/page-head";
+import { AiBadge, Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { admin, controls, describeControlError, qk } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -57,23 +57,21 @@ export default function StockLevelsPage() {
     mutationFn: () => controls.stockLevels.refresh(storeId),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["stock-levels"] }); void qc.invalidateQueries({ queryKey: ["console-alerts"] }); },
   });
-  if (!adminUser) return <p className="text-muted">Only admins see the low-stock levels.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Main"]} title="Low-stock levels" />;
   const d = levels.data;
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Inventory"]} title="Low-stock levels" sub={<p>
+      <PageHead crumbs={["Main", { label: "Inventory", href: "/inventory" }]} title="Low-stock levels" sub={<p>
         When an item&apos;s stock falls to its level, the store and admins get an alert on the Dashboard. The level is the sales expected over {d ? d.settings.cover_days : "N"} days plus the supplier&apos;s lead time
         ({d?.forecast_on ? "from the demand forecast" : "the demand forecast is off: from the last 28 days' sales"}). Loose items work from their basin, in grams, millilitres or pieces, with its leeway on top.
         N and the alerts are in <Link href="/settings#low-stock-levels" className="font-semibold text-primary-ink">Settings</Link>. Type your own level to replace an item&apos;s; clear it to go back.
       </p>} />
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="ml-auto flex flex-wrap items-end gap-3">
-          <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>{locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.code})</option>)}</Select></div>
-          <div className="w-48"><Field label="Find an item" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-          <Checkbox label="Only at or below the level" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />
-          <Button variant="ghost" loading={refresh.isPending} onClick={() => refresh.mutate()}>Work out now</Button>
-        </div>
-      </div>
+      <Toolbar className="justify-end">
+        <div className="w-56"><Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>{locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.code})</option>)}</Select></div>
+        <div className="w-48"><Field label="Find an item" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name" /></div>
+        <div className="flex h-10 items-center"><Checkbox label="Only at or below the level" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} /></div>
+        <Button variant="secondary" loading={refresh.isPending} onClick={() => refresh.mutate()}>Work out now</Button>
+      </Toolbar>
       {levels.error ? <p className="text-sm text-danger-ink">{describeControlError(levels.error)}</p> : null}
       {refresh.error ? <p className="text-sm text-danger-ink">{describeControlError(refresh.error)}</p> : null}
       {levels.isLoading ? <Spinner /> : d ? (
@@ -88,7 +86,7 @@ export default function StockLevelsPage() {
                   <td className="px-3 py-2 text-xs">
                     {i.level}{i.daily !== null ? ` (about ${i.daily} a day × ${i.cover_days} + ${i.lead_days} days${i.leeway ? ` + ${i.leeway} leeway` : ""})` : i.leeway ? ` (incl. ${i.leeway} leeway)` : ""}
                   </td>
-                  <td className="px-3 py-2 text-xs">{BASIS[i.basis]}</td>
+                  <td className="px-3 py-2 text-xs">{i.basis === "forecast" ? <span className="inline-flex items-center gap-1"><AiBadge />{BASIS[i.basis]}</span> : BASIS[i.basis]}</td>
                   <td className="px-3 py-2"><OwnLevel key={`${i.product_id}:${i.override}`} storeId={storeId} item={i} /></td>
                 </tr>
               ))}

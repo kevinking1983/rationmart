@@ -6,8 +6,8 @@ import { useState } from "react";
 
 import { MatchPreview, ShelfSelect, UnitSelect, useShelfOptions } from "@/components/dish-match";
 import { SettingChanges } from "@/components/setting-changes";
-import { PageHead } from "@/components/page-head";
-import { Button, Card, Checkbox, Field, Spinner, Table, fmtDate } from "@/components/ui";
+import { EmptyState, NotForRole, PageHead } from "@/components/page-head";
+import { AiBadge, Button, Card, Checkbox, Field, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeDishError, dishesAdmin } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -199,20 +199,24 @@ export default function DishesPage() {
   const [editing, setEditing] = useState<AdminDish | "new" | null>(null);
   const [filter, setFilter] = useState("");
   const [toReview, setToReview] = useState(false);
+  // console2 build (p30): Switch and Reviewed used to fail without a word; now they say why.
+  const [rowError, setRowError] = useState<string | null>(null);
   const toggle = useMutation({
     mutationFn: (d: AdminDish) => dishesAdmin.setDishActive(d.id, !d.active),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => { setRowError(null); void qc.invalidateQueries({ queryKey: KEY }); },
+    onError: (e, d) => setRowError(`${d.name} could not be switched ${d.active ? "off" : "on"}: ${describeDishError(e)}`),
   });
   const reviewed = useMutation({
     mutationFn: (d: AdminDish) => dishesAdmin.markDishReviewed(d.id),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () => { setRowError(null); void qc.invalidateQueries({ queryKey: KEY }); },
+    onError: (e, d) => setRowError(`${d.name} could not be marked reviewed: ${describeDishError(e)}`),
   });
-  if (!adminUser) return <p className="text-muted">Only admins change the recipe book.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Main"]} title="Dishes" />;
   const waiting = (q.data?.dishes ?? []).filter((d) => !d.reviewed_at).length;
   const shown = (q.data?.dishes ?? []).filter((d) => !toReview || !d.reviewed_at).filter((d) => !filter || `${d.name} ${d.cuisine} ${d.ingredients.map((i) => i.label).join(" ")}`.toLowerCase().includes(filter.toLowerCase()));
   return (
     <div className="max-w-6xl space-y-4">
-      <PageHead crumbs={["Catalogue"]} title="Dishes" sub={<p>
+      <PageHead crumbs={["Main"]} title="Dishes" sub={<p>
           The recipe book behind &quot;You&apos;re close to these dishes&quot;, Cook tonight and a week of meals in the app and website. A fixed rule on each customer&apos;s own purchases (not AI):
           customers see their own suggestions only, and add items themselves. Changes apply straight away.
         </p>} />
@@ -225,24 +229,26 @@ export default function DishesPage() {
               <div className="w-64"><Field aria-label="Find a dish" placeholder="Find a dish or ingredient" value={filter} onChange={(e) => setFilter(e.target.value)} /></div>
               <Checkbox label={`To review only (${waiting})`} checked={toReview} onChange={(e) => setToReview(e.target.checked)} />
             </div>
-            {waiting ? <p className="mb-2 text-xs text-muted">The starting recipe book was researched for the team: check each dish (names, quantities per person, what it matches) and press Reviewed, or edit and save it.</p> : null}
-            <Table head={["Dish", "Cuisine", "Meals", "Ingredients", "Checked", "", ""]}>
+            {waiting ? <p className="mb-2 text-xs text-muted">The starting recipe book was researched for the team: check each dish (names, quantities per person, what it matches) and press Reviewed, or edit and save it. Dishes still to review carry the AI mark.</p> : null}
+            {rowError ? <p role="alert" className="mb-2 rounded-box border border-danger bg-danger-tint px-3 py-2 text-sm text-danger-ink">{rowError}</p> : null}
+            {!shown.length ? (q.data?.dishes.length ? <EmptyState compact title="No dish matches" hint="Clear the search or untick To review only." /> : <EmptyState title="No dishes yet" hint="Add the first with New dish." />) : <Table head={["Dish", "Cuisine", "Meals", "Ingredients", "Checked", "", ""]}>
               {shown.map((d) => (
                 <tr key={d.id} className={d.active ? "" : "text-muted"}>
-                  <td className="px-3 py-1.5"><span className="font-medium">{d.name}</span>{d.is_veg ? null : <span className="ml-1 text-xs text-danger-ink">non-veg</span>}<span className="block text-xs text-muted">{d.short_line}</span></td>
+                  <td className="px-3 py-1.5"><span className="font-bold">{d.name}</span>{d.is_veg ? null : <span className="ml-1 text-xs text-danger-ink">non-veg</span>}<span className="block text-xs text-muted">{d.short_line}</span></td>
                   <td className="px-3 py-1.5 text-xs">{d.cuisine}</td>
                   <td className="px-3 py-1.5 text-xs">{d.meals.map((m) => MEAL_LABEL[m]).join(", ")}</td>
                   <td className="px-3 py-1.5 text-xs">{d.ingredients.filter((i) => !i.optional && !i.basic).map((i) => i.label).join(", ")}</td>
                   <td className="px-3 py-1.5 text-xs">
                     {d.reviewed_at ? <>{fmtDate(d.reviewed_at)}{d.reviewed_by_name ? ` · ${d.reviewed_by_name}` : ""}</> : (
-                      <><span className="font-semibold text-gold-ink">To review</span> <button className="text-primary-ink" onClick={() => reviewed.mutate(d)}>Reviewed</button></>
+                      // The seeded (researched) dish waits for a person's check: marked AI (company rule).
+                      <span className="inline-flex flex-wrap items-center gap-1"><AiBadge /><span className="font-semibold text-gold-ink">To review</span> <button className="font-bold text-primary-ink underline disabled:opacity-50" disabled={reviewed.isPending && reviewed.variables?.id === d.id} onClick={() => reviewed.mutate(d)}>Reviewed</button></span>
                     )}
                   </td>
-                  <td className="px-3 py-1.5"><button className="text-xs text-primary-ink" onClick={() => setEditing(d)}>Edit</button></td>
-                  <td className="px-3 py-1.5 text-right"><button className="text-xs text-primary-ink" onClick={() => toggle.mutate(d)}>{d.active ? "Switch off" : "Switch on"}</button></td>
+                  <td className="px-3 py-1.5"><button className="text-xs font-bold text-primary-ink underline" onClick={() => { setEditing(d); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</button></td>
+                  <td className="px-3 py-1.5 text-right"><button className="text-xs font-bold text-primary-ink underline disabled:opacity-50" disabled={toggle.isPending && toggle.variables?.id === d.id} onClick={() => toggle.mutate(d)}>{d.active ? "Switch off" : "Switch on"}</button></td>
                 </tr>
               ))}
-            </Table>
+            </Table>}
           </Card>
         </>
       )}

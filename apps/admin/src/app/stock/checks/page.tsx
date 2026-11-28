@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-import { PageHead } from "@/components/page-head";
-import { Button, Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { EmptyState, PageHead, StatGrid } from "@/components/page-head";
+import { Button, Card, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { KIND_LABEL, admin, describeError, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
 
@@ -26,14 +26,25 @@ export default function StockChecksPage() {
     onError: (e) => setError(describeError(e)),
   });
   if (stores.isLoading) return <Spinner />;
+  // console2 build (p30): the mockup's three numbers, from the same two lists.
+  const openReports = reports.data?.length ?? 0;
+  const toCount = priorities.data?.length ?? 0;
+  const expiring = (priorities.data ?? []).reduce((t, p) => t + (p.expiring || 0), 0);
 
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Stock"]} title="Stock checks" sub="Count these first. The order comes from a fixed score: “can&apos;t find” reports, recent corrections, how fast an item moves, days since its last count, and stock about to expire."
+      <PageHead crumbs={["Main", { label: "Stock register", href: "/stock" }]} title="Stock checks" sub="Count these first. The order comes from a fixed score: “can&apos;t find” reports, recent corrections, how fast an item moves, days since its last count, and stock about to expire."
         actions={<div className="w-64"><Select label="Location" value={storeId} onChange={(e) => setPicked(e.target.value)}>
           {locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({KIND_LABEL[l.kind]})</option>)}
         </Select></div>} />
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+      {reports.data && priorities.data ? (
+        <StatGrid cols={3}>
+          <Stat label={`"Can't find" reports open`} value={openReports} sub="from packing" tone={openReports ? "danger" : "card"} />
+          <Stat label="Items to count first" value={toCount} sub="by the fixed score" />
+          <Stat label="Expiring within 7 days" value={expiring} sub="units in these items" tone={expiring ? "cream" : "card"} />
+        </StatGrid>
+      ) : null}
 
       <Card title={`"Can't find" reports (${reports.data?.length ?? 0})`}>
         {reports.isLoading ? <Spinner /> : reports.data?.length ? (
@@ -41,24 +52,24 @@ export default function StockChecksPage() {
             {reports.data.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 py-2">
                 <span className="font-mono text-xs text-muted">{r.products?.item_code}</span>
-                <span className="font-medium">{r.products?.name} <span className="text-muted">· {r.products?.unit_label}</span></span>
+                <span className="font-bold">{r.products?.name} <span className="text-muted">· {r.products?.unit_label}</span></span>
                 {r.note ? <span className="text-muted">“{r.note}”</span> : null}
-                {r.order_id ? <Link href={`/orders/${r.order_id}`} className="text-primary-ink">order</Link> : null}
+                {r.order_id ? <Link href={`/orders/${r.order_id}`} className="font-bold text-primary-ink underline">order</Link> : null}
                 <span className="ml-auto text-xs text-muted">{fmtDate(r.created_at)}</span>
                 <Button size="sm" variant="secondary" loading={resolve.isPending && resolve.variables === r.product_id} onClick={() => resolve.mutate(r.product_id)}>Checked</Button>
               </li>
             ))}
           </ul>
-        ) : <p className="text-sm text-muted">No open reports. Pickers report an item they cannot find from the order page while packing.</p>}
+        ) : <EmptyState compact title="No open reports" hint="Pickers report an item they cannot find from the order page while packing." />}
         <p className="mt-2 text-xs text-muted">Count the item (Stock register &gt; Physical count); the count corrects the register if it really is missing. Then mark it checked.</p>
       </Card>
 
       <Card title="Count these first">
-        {priorities.isLoading ? <Spinner /> : (
+        {priorities.isLoading ? <Spinner /> : !priorities.data?.length ? <EmptyState compact title="Nothing to count first here" hint="Items with stock at this location show here, the most urgent first." /> : (
           <Table head={["Item", "Rack", "Stock", "Can't find", "Corrections (30 d)", "Moves (7 d)", "Last counted", "Expiring (7 d)"]}>
             {(priorities.data ?? []).map((p) => (
               <tr key={p.product_id}>
-                <td className="px-3 py-2">{p.name} <span className="block text-xs text-muted">{p.item_code} · {p.unit_label}</span></td>
+                <td className="px-3 py-2"><span className="font-bold">{p.name}</span> <span className="block text-xs text-muted">{p.item_code} · {p.unit_label}</span></td>
                 <td className="px-3 py-2 font-mono text-xs">{p.bin ?? "—"}</td>
                 <td className="px-3 py-2">{p.quantity}</td>
                 <td className={`px-3 py-2 ${p.cant_find ? "font-bold text-danger-ink" : "text-muted"}`}>{p.cant_find}</td>
