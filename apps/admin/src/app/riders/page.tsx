@@ -255,12 +255,12 @@ export default function RidersPage() {
     <div className="space-y-4">
       <PageHead crumbs={["Riders"]} title="Riders and tabs" sub={<>What each RATION rider has earned and been paid. A delivery goes on the rider&apos;s tab when it is allotted to them (pending) and counts once
           delivered, or failed at the door. Pay riders in person, then record it here. A B2B shop&apos;s own delivery partners have no tab.</>} />
-      <RatesCard />
-      <RetripsCard />
-      <RiderWorkCard />
+      {/* Mockup: what is owed first (the riders' table and the open tab), then re-trips, then rates and vehicles side by side. */}
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
-      {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{tabError(list.error)}</p> : (
-        <Table head={["Rider", "Bike", "Pending", "Earned", "Paid", "Owed now", "Last paid", ""]}>
+      {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{tabError(list.error)}</p> : !rows.length ? (
+        <EmptyState title="No riders yet" hint="Give someone the rider role on the People page; they show here." action={<LinkButton href="/people" variant="secondary">People</LinkButton>} />
+      ) : (
+        <Card><Table head={["Rider", "Bike", "Pending", "Earned", "Paid", "Owed now", "Last paid", ""]}>
           {rows.map((r) => (
             <tr key={r.rider_id} className={open === r.rider_id ? "bg-cream/40" : ""}>
               <td className="px-3 py-2"><span className="font-medium">{r.name ?? "Rider"}</span><span className="block text-xs text-muted">{r.phone ?? ""}</span></td>
@@ -287,14 +287,18 @@ export default function RidersPage() {
               <td colSpan={2} />
             </tr>
           ) : null}
-        </Table>
+        </Table></Card>
       )}
-      {list.data && !rows.length ? <EmptyState title="No riders yet" hint="Give someone the rider role on the People page; they show here." action={<LinkButton href="/people" variant="secondary">People</LinkButton>} /> : null}
       {selected ? (
         <Card title={`${selected.name ?? "Rider"}'s tab`}>
           <RiderTabPanel key={selected.rider_id} rider={selected} onChanged={() => void qc.invalidateQueries({ queryKey: ["rider-tabs"] })} />
         </Card>
       ) : null}
+      <RetripsCard />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <RatesCard />
+        <RiderWorkCard />
+      </div>
       <RiderHistoryCard riders={rows.map((r) => ({ id: r.rider_id, name: r.name }))} />
     </div>
   );

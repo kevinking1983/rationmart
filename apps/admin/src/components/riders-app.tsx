@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { useDialog } from "@/components/dialog";
-import { EmptyState } from "@/components/page-head";
+import { EmptyState, Tabs } from "@/components/page-head";
 import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -111,8 +111,7 @@ export function RiderHistoryCard({ riders }: { riders: { id: string; name: strin
             {RANGES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
           </Select>
         </div>
-        <Button size="sm" variant={by === "day" ? "primary" : "secondary"} onClick={() => setBy("day")}>Per day</Button>
-        <Button size="sm" variant={by === "week" ? "primary" : "secondary"} onClick={() => setBy("week")}>Per week</Button>
+        <Tabs label="Group the history" value={by} onChange={setBy} tabs={[{ value: "day", label: "Per day" }, { value: "week", label: "Per week" }]} />
       </div>
       {ratings.isLoading ? <Spinner /> : ratings.error ? <p className="text-sm text-danger-ink">{appError(ratings.error)}</p> : ratings.data?.length ? (
         <Table head={["Rider", "Average", "Ratings", "Polite", "On time", "Careful", "1 or 2 stars"]}>

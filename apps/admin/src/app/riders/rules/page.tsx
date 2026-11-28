@@ -113,17 +113,20 @@ export default function DeliveryRulesPage() {
   };
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="space-y-4">
       <div>
         <PageHead crumbs={[{ label: "Riders", href: "/riders" }]} title="Delivery rules" sub={<>
           Fixed rules for rider limits, 2-day slots, the nightly plan, 10-minute grouping and busy times. They apply from the next booking or plan.
           {r.updated_by_name ? ` Last changed by ${r.updated_by_name}${r.updated_at ? `, ${fmtDate(r.updated_at)}` : ""}.` : ""}
-        </>} />
+        </>} actions={admin && !edit ? (
+          <Button variant="secondary" onClick={() => { setDone(null); setEdit(Object.fromEntries(GROUPS.flatMap((g) => g.rows.map((row) => [row.key, shown(r, row.key)])))); }}>Change rules</Button>
+        ) : null} />
         <SettingChanges setting="delivery_rules" className="mt-2" />
       </div>
-      {admin && !edit ? (
-        <Button variant="secondary" onClick={() => { setDone(null); setEdit(Object.fromEntries(GROUPS.flatMap((g) => g.rows.map((row) => [row.key, shown(r, row.key)])))); }}>Change rules</Button>
-      ) : null}
+      {/* Mockup: the five cards under one Change rules on the left; the cards with their own Change in a second column. */}
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+      <div className="min-w-0 space-y-4">
+      <p className="text-[11px] font-extrabold uppercase tracking-[0.07em] text-muted">Orders and vehicles (one &ldquo;Change rules&rdquo;)</p>
       {GROUPS.map((g) => (
         <Card key={g.title} title={g.title}>
           <p className="mb-3 text-xs text-muted">{g.hint}</p>
@@ -155,9 +158,14 @@ export default function DeliveryRulesPage() {
       ) : null}
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       {done ? <p className="text-sm text-mint-ink">{done}</p> : null}
+      </div>
+      <div className="min-w-0 space-y-4">
+      <p className="text-[11px] font-extrabold uppercase tracking-[0.07em] text-muted">Each card has its own &ldquo;Change&rdquo;</p>
       <BusyRulesCard admin={admin} />
       <DoorRulesCard admin={admin} />
       <RiderRulesCard admin={admin} />
+      </div>
+      </div>
     </div>
   );
 }
