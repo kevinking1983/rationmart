@@ -1,13 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { EmptyState, PageHead } from "@/components/page-head";
 import { Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeBuyingError, purchasing } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
+import type { SupplierScorecard } from "@ration/api";
 import { formatInr } from "@ration/shared";
+
+// freshness build (0130): the scorecard's Arrived fresh and Wasted figures (newer than the shared type).
+type Freshness = { wasted_units: number; wasted_value: number; arrived_fresh_pct: number | null; arrived_fresh_batches: number };
 
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a * 100) / b)} %` : "—");
 
@@ -20,14 +25,14 @@ export default function SupplierScorecardPage() {
   const c = card.data;
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Buying"]} title="Supplier scorecard" sub="The cheapest supplier can cost more when deliveries are late, short or rejected. Figures come from purchase orders and receipts."
+      <PageHead crumbs={["Buying"]} title="Supplier scorecard" sub={<>The cheapest supplier can cost more when deliveries are late, short, rejected or not fresh. Figures come from purchase orders, receipts and throw-outs (<Link href="/reports/freshness" className="font-semibold text-primary-ink">Freshness and wastage</Link>).</>}
         actions={<div className="w-44"><Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">1 year</option></Select></div>} />
       {card.error ? <p className="text-sm text-danger-ink">{describeBuyingError(card.error)}</p> : null}
       {!c ? <Spinner /> : (
         <>
           {!c.suppliers.length ? <EmptyState title="No suppliers yet" hint={<>Add them on Suppliers; their scores fill in from purchase orders and receipts.</>} /> : null}
-          <Table head={["Supplier", "Orders", "Deliveries", "On time", "Avg. days late", "Fill rate", "Rejected", "Open claims", "Credited", "Price changes"]}>
-            {c.suppliers.map((s) => (
+          <Table head={["Supplier", "Orders", "Deliveries", "On time", "Avg. days late", "Fill rate", "Rejected", "Arrived fresh", "Wasted", "Open claims", "Credited", "Price changes"]}>
+            {(c.suppliers as (SupplierScorecard["suppliers"][number] & Freshness)[]).map((s) => (
               <tr key={s.id} className={s.is_active ? "" : "text-muted"}>
                 <td className="px-3 py-2 font-medium">{s.name}<span className="block text-xs text-muted">promises {s.lead_time_days} d</span></td>
                 <td className="px-3 py-2">{s.orders}</td>
@@ -36,6 +41,9 @@ export default function SupplierScorecardPage() {
                 <td className="px-3 py-2">{s.avg_days_late ?? "—"}</td>
                 <td className="px-3 py-2">{pct(s.received_units, s.ordered_units)}</td>
                 <td className="px-3 py-2">{s.rejected_units ? `${s.rejected_units} unit(s)` : "—"}</td>
+                {/* freshness build (0130): from throw-outs and batch expiries (Reports > Freshness and wastage). */}
+                <td className="px-3 py-2" title="Share of the shelf life left when their batches arrived">{s.arrived_fresh_pct !== null ? <>{s.arrived_fresh_pct} %<span className="block text-xs text-muted">{s.arrived_fresh_batches} batch(es)</span></> : "—"}</td>
+                <td className="px-3 py-2">{s.wasted_units ? <>{s.wasted_units} unit(s)<span className="block text-xs text-muted">{formatInr(s.wasted_value)}{s.received_units ? ` · ${pct(s.wasted_units, s.received_units)}` : ""}</span></> : "—"}</td>
                 <td className="px-3 py-2">{s.claims_open ? formatInr(s.claims_open) : "—"}</td>
                 <td className="px-3 py-2">{s.credited ? formatInr(s.credited) : "—"}</td>
                 <td className="px-3 py-2">{s.price_changes || "—"}</td>

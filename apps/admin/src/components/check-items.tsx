@@ -3,8 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
+import { ExpiryField } from "@/components/freshness";
 import { Badge, Button, Card } from "@/components/ui";
-import { describeError, describeWorkError } from "@/lib/api";
+import { describeError, describeWorkError, ops } from "@/lib/api";
+import { daysLeftText } from "@/lib/freshness";
 import { COLD_LABEL, beep, checks, shops, shortPick, type CheckAnswer, type CheckLine, type CodeSource, type OrderCheck } from "@/lib/store-ops";
 
 // Check items (0088, point 82): after picking, every line is scanned or counted before the order can
@@ -99,12 +101,19 @@ export function CheckItemsCard({ check, shop = false, onChanged }: { check: Orde
     void qc.invalidateQueries({ queryKey: checkKey(orderId) });
     onChanged?.();
   };
+  // freshness build (0130): short-life lines ask for the expiry printed on the pack; the batches
+  // come from the packing list (the order the stock rules take them in).
+  const needsExpiry = !shop && check.lines.some((l) => l.expiry_needed);
+  const pickList = useQuery({ queryKey: ["packer-pick-list", orderId], queryFn: () => ops.packer.pickList(orderId), enabled: needsExpiry && check.can_check });
+  const batchesOf = (orderItemId: string) => pickList.data?.lines.find((p) => p.order_item_id === orderItemId)?.batches;
   const show = (a: CheckAnswer) => {
     const ok = a.result === "matched";
+    const line = check.lines.find((l) => l.order_item_id === a.order_item_id);
+    const askExpiry = ok && line?.expiry_needed && line.expiry_units < line.quantity;
     beep(ok ? "ok" : "wrong");
     setAnswer({
       ok,
-      text: a.result === "matched" ? `${a.name}: ${a.checked} of ${a.quantity}${a.complete ? ". Every line matches." : ""}`
+      text: a.result === "matched" ? `${a.name}: ${a.checked} of ${a.quantity}${askExpiry ? ". Now type its expiry." : a.complete ? ". Every line matches." : ""}`
         : a.result === "wrong_item" ? `Wrong item${a.name ? `: ${a.name}` : ""}. It is not in this order; put it back.`
           : a.result === "too_many" ? `${a.name}: only ${a.quantity} ordered. Take the extra one out.`
             : `${a.name ?? "This item"} has a barcode: scan it (or type the barcode if it is damaged).`,
@@ -153,7 +162,7 @@ export function CheckItemsCard({ check, shop = false, onChanged }: { check: Orde
       <div className="space-y-3 text-sm">
         <p className="text-xs text-muted">
           Scan every item with the scanner (click in the box first), or type the barcode if it is damaged; typed codes are shown to the admins.
-          Loose and unbranded items: their item code, or pick them from the list. {check.required ? "The order cannot be picked up until every line matches." : "This shop does not require the check, but it helps."}
+          Loose and unbranded items: their item code, or pick them from the list.{needsExpiry ? " Short-life items: type the expiry printed on the pack." : ""} {check.required ? "The order cannot be picked up until every line matches." : "This shop does not require the check, but it helps."}
         </p>
         {check.can_check ? (
           <>
@@ -204,6 +213,7 @@ export function CheckItemsCard({ check, shop = false, onChanged }: { check: Orde
                 <span className={l.matched ? "text-mint-ink" : ""}>{l.matched ? "✓ " : ""}{lineText(l)}</span>
                 <span className="ml-2 font-mono text-xs text-muted">{l.barcode ?? l.item_code}</span>
                 {l.cold ? <span className="ml-2 rounded-tag bg-mint px-1.5 text-xs font-semibold text-primary-ink">{COLD_LABEL[l.cold]}</span> : null}
+                {l.expiry_needed && !shop ? <span className="ml-2 rounded-tag bg-cream px-1.5 text-xs font-semibold text-gold-ink">Short-life: expiry {l.expiry_units >= l.quantity ? "typed" : "needed"}</span> : null}
               </span>
               <span className={l.checked === l.quantity ? "font-semibold" : "font-semibold text-danger-ink"}>{l.checked} / {l.quantity}</span>
               {l.cold ? (
@@ -219,6 +229,16 @@ export function CheckItemsCard({ check, shop = false, onChanged }: { check: Orde
                 </Button>
               ) : null}
               {check.can_check && l.checked > 0 ? <Button size="sm" variant="ghost" onClick={() => reset.mutate(l.order_item_id)}>Recount</Button> : null}
+              {l.expiry_needed && !shop ? (
+                <ExpiryField line={l} batches={batchesOf(l.order_item_id)} canCheck={check.can_check}
+                             onSaved={(a) => {
+                               if (a.expiry_date) {
+                                 beep("ok");
+                                 setAnswer({ ok: true, text: `${a.name}: expiry saved, ${daysLeftText(a.days_left).toLowerCase()}${a.outcome === "mismatch" ? " (not the batch's date: kept for the report)" : ""}${a.complete ? ". Every line matches." : ""}` });
+                               }
+                               refresh();
+                             }} />
+              ) : null}
             </li>
           ))}
         </ul>

@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import type { LineExpiry } from "./freshness";
 import { consoleAudio } from "./live";
 import { supabase } from "./supabase";
 
@@ -33,7 +34,15 @@ export interface CheckLine {
   cold: ColdKind | null;
   checked: number;
   cold_bag: boolean | null;
+  /** Matched: counted, cold lines in the bag, and (0130) short-life lines with every unit's expiry. */
   matched: boolean;
+  // freshness build (0130): a shelf life of 30 days or less (Settings > Stock and freshness).
+  short_life: boolean;
+  /** The packer types the printed expiry (short-life, not loose, at a dark store or godown). */
+  expiry_needed: boolean;
+  /** Units with a typed expiry so far. */
+  expiry_units: number;
+  expiries: LineExpiry[];
 }
 
 export interface OrderCheck {
@@ -51,6 +60,7 @@ export interface OrderCheck {
 export type CheckResult = "matched" | "wrong_item" | "too_many" | "scan_barcode";
 export interface CheckAnswer {
   result: CheckResult;
+  order_item_id?: string;
   name?: string | null;
   quantity?: number;
   checked?: number;

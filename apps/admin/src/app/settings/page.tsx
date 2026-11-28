@@ -27,6 +27,8 @@ import { SmsMessagesCard } from "@/components/sms-messages";
 // details build (0109): the shelf life by kind.
 import { ShelfLifeSettingsCard } from "@/components/shelf-life";
 import { StoreOpsSettingsCard } from "@/components/store-ops";
+// freshness build (0130): what counts as short-life (the expiry typed when packing), and near expiry.
+import { FreshnessSettingsCard } from "@/components/freshness";
 import { LinkButton, PageHead } from "@/components/page-head";
 import { Card, Spinner } from "@/components/ui";
 import { WalletSwitchCard } from "@/components/wallet-switch";
@@ -140,6 +142,8 @@ export default function SettingsPage() {
         })),
         // details build (0109): the shelf life by kind.
         { id: "shelf-life", title: "Shelf life by kind", el: <ShelfLifeSettingsCard /> },
+        // freshness build (0130).
+        { id: "short-life", title: "Short-life items and expiry", el: <FreshnessSettingsCard /> },
         { id: "cold-chain", title: "Cold chain", el: <StoreOpsSettingsCard /> },
         { id: "low-stock-levels", title: "Low-stock levels", el: <StockLevelSettingsCard /> },
         // Banned goods (0110, the "banned" build). The card has its own anchor.

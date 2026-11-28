@@ -30,6 +30,8 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/orders/door", "At the door"],
       ["/orders/checks", "Check items log"],
       ["/inventory", "Inventory"],
+      // freshness build (0130): spoiled or expired stock, by batch.
+      ["/inventory/throw-out", "Throw out"],
       ["/inventory/registers", "Registers"],
       ["/inventory/levels", "Low-stock levels"],
       ["/inventory/default-lists", "Default lists"],
@@ -89,10 +91,12 @@ const STAFF_NAV: NavGroup[] = [
       ["/ops/two-day", "2-day plan"],
       ["/ops/two-day/calendar", "2-day slots"],
       ["/ops/shelves", "Shelf guide"],
+      // freshness build (0130): store staff throw out spoiled or expired stock at their locations.
+      ["/inventory/throw-out", "Throw out"],
     ],
   },
 ];
-const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$)/;
+const STAFF_PATHS = /^\/($|orders(\/|$)|ops\/|store-support(\/|$)|assistant$|inventory\/throw-out$)/;
 
 /** Admins also work the Support desk and decide the refunds that need a second person. */
 const ADMIN_NAV: NavGroup[] = [
@@ -113,6 +117,8 @@ const ADMIN_NAV: NavGroup[] = [
       ["/control-room", "Control room"],
       ["/reports/margin", "Profit by location"],
       ["/reports/stock-health", "Stock health"],
+      // freshness build (0130).
+      ["/reports/freshness", "Freshness and wastage"],
       ["/reports/unmet-demand", "Unmet customer demand"],
       ["/reports/usage", "Usage and returning customers"],
       ["/reports/payments", "Payments"],
