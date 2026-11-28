@@ -246,7 +246,7 @@ const FOLD_OVER = 30;
  * still one click away. A folded group's title opens it too. Short menus (staff, support, partner)
  * stay open.
  */
-function SideNav({ nav, pathname, badges }: { nav: readonly NavGroup[]; pathname: string; badges: Record<string, number> }) {
+function SideNav({ nav, pathname, badges, pinned = [] }: { nav: readonly NavGroup[]; pathname: string; badges: Record<string, number>; pinned?: readonly NavGroup[] }) {
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const current = currentHref(nav, pathname);
   const fold = nav.reduce((n, g) => n + g.items.length, 0) > FOLD_OVER;
@@ -256,12 +256,15 @@ function SideNav({ nav, pathname, badges }: { nav: readonly NavGroup[]; pathname
     <nav className="flex-1 px-2.5" aria-label="Menu">
       {nav.map((g, i) => {
         const key = g.title ?? `group-${i}`;
-        const open = !fold || g === currentGroup || opened.has(key);
+        // partner build (p30): Console 2's own groups (Owner, Books) stay open in the folded menu, as
+        // the Owner mockups draw it; Console 1's groups fold around them as before.
+        const keep = g === currentGroup || pinned.includes(g);
+        const open = !fold || keep || opened.has(key);
         const waiting = g.items.reduce((n, [href]) => n + (badges[href] ?? 0), 0);
         return (
           <div key={key} className={i ? "pt-3" : ""}>
             {g.title ? (
-              fold && g !== currentGroup ? (
+              fold && !keep ? (
                 <button type="button" aria-expanded={open} onClick={() => setOpened((o) => { const n = new Set(o); if (n.has(key)) n.delete(key); else n.add(key); return n; })} className="flex w-full cursor-pointer items-center gap-1 px-3 pb-1 text-left text-[10px] font-extrabold uppercase tracking-[0.08em] text-gold-ink hover:underline">
                   {g.title} <span aria-hidden>{open ? "▾" : "▸"}</span>
                   {!open && waiting ? <span className="ml-auto rounded-full bg-gold px-1.5 text-[10px] text-on-gold">{waiting}</span> : null}
@@ -470,7 +473,7 @@ function Gate({ children }: { children: React.ReactNode }) {
             <p className="text-[10px] font-bold uppercase tracking-wide text-muted">Business Console · {area === "partner" ? "Partner" : area === "support" ? "Support" : area === "books" ? "Books" : "Admin"}</p>
           </div>
         </div>
-        <SideNav nav={nav} pathname={pathname} badges={badges} />
+        <SideNav nav={nav} pathname={pathname} badges={badges} pinned={nav === ADMIN_NAV_WITH_EXTENSION ? (extensionNav as NavGroup[]) : undefined} />
         <div className="mx-3 mt-4 border-t border-line px-2 py-3 text-xs">
           <p className="truncate font-bold">{profile?.full_name ?? profile?.phone}</p>
           <p className="text-muted">{profile?.role}</p>

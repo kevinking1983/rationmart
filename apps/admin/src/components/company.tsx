@@ -12,6 +12,7 @@ import { brandMark, type TrademarkStatus } from "@ration/shared";
 
 import { company, describeError } from "@/lib/api";
 
+import { useDialog } from "./dialog";
 import { Button, Card, Field, Select, Spinner, Table } from "./ui";
 
 const COMPANY_KEY = ["admin-company"] as const;
@@ -261,6 +262,8 @@ function PaymentAccounts({ c, readOnly }: { c: CompanyInfo; readOnly: boolean })
   };
   const add = useMutation({ mutationFn: (f: NonNullable<typeof form>) => company.addPaymentAccount(f), onSuccess: done, onError: (e) => setError(describe(e)) });
   const end = useMutation({ mutationFn: (id: string) => company.endPaymentAccount(id, today()), onSuccess: done, onError: (e) => setError(describe(e)) });
+  // partner build (p30): the Console's dialog (it was the browser's confirm()); used on Console 2's Books too.
+  const ask = useDialog();
   return (
     <Card title="Payment accounts" actions={readOnly || form ? null : <Button size="sm" variant="secondary" onClick={() => setForm({ provider: "cashfree", merchantId: "", mode: "test", validFrom: today() })}>Add</Button>}>
       <p className="mb-3 text-sm text-muted">
@@ -294,7 +297,7 @@ function PaymentAccounts({ c, readOnly }: { c: CompanyInfo; readOnly: boolean })
             <td className="px-3 py-2">{day(a.valid_from)}</td>
             <td className="px-3 py-2">{a.valid_to ? day(a.valid_to) : "—"}</td>
             <td className="px-3 py-2 text-right">
-              {readOnly || !a.current ? null : <Button size="sm" variant="ghost" loading={end.isPending} onClick={() => confirm(`End the ${a.mode} account ${a.merchant_id ?? ""} today?`) && end.mutate(a.id)}>End today</Button>}
+              {readOnly || !a.current ? null : <Button size="sm" variant="ghost" loading={end.isPending} onClick={async () => { if (await ask.confirm({ title: `End the ${a.mode} account ${a.merchant_id ?? ""} today?`, confirmLabel: "End today", danger: true })) end.mutate(a.id); }}>End today</Button>}
             </td>
           </tr>
         ))}
