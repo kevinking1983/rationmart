@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { EmptyState, PageHead } from "@/components/page-head";
-import { Card, Select, Spinner, Table, fmtDate } from "@/components/ui";
+import { EmptyState, NotForRole, PageHead, StatGrid } from "@/components/page-head";
+import { Card, Select, Spinner, Stat, Table, fmtDate } from "@/components/ui";
 import { describeBuyingError, purchasing } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 import type { SupplierScorecard } from "@ration/api";
@@ -21,8 +21,10 @@ export default function SupplierScorecardPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const [days, setDays] = useState(90);
   const card = useQuery({ queryKey: ["scorecard", days], queryFn: () => purchasing.scorecard(days), enabled: adminUser });
-  if (!adminUser) return <p className="text-muted">Only admins see the supplier scorecard.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Buying"]} title="Supplier scorecard" />;
   const c = card.data;
+  // console2 build (p30): the mockup's totals row, summed from the suppliers' own figures.
+  const sum = (k: "deliveries" | "on_time" | "received_units" | "ordered_units" | "claims_open") => (c?.suppliers ?? []).reduce((t, s) => t + (Number(s[k]) || 0), 0);
   return (
     <div className="space-y-4">
       <PageHead crumbs={["Buying"]} title="Supplier scorecard" sub={<>The cheapest supplier can cost more when deliveries are late, short, rejected or not fresh. Figures come from purchase orders, receipts and throw-outs (<Link href="/reports/freshness" className="font-semibold text-primary-ink">Freshness and wastage</Link>).</>}
@@ -30,11 +32,17 @@ export default function SupplierScorecardPage() {
       {card.error ? <p className="text-sm text-danger-ink">{describeBuyingError(card.error)}</p> : null}
       {!c ? <Spinner /> : (
         <>
-          {!c.suppliers.length ? <EmptyState title="No suppliers yet" hint={<>Add them on Suppliers; their scores fill in from purchase orders and receipts.</>} /> : null}
-          <Table head={["Supplier", "Orders", "Deliveries", "On time", "Avg. days late", "Fill rate", "Rejected", "Arrived fresh", "Wasted", "Open claims", "Credited", "Price changes"]}>
+          {!c.suppliers.length ? <EmptyState title="No suppliers yet" hint={<>Add them on Suppliers; their scores fill in from purchase orders and receipts.</>} /> : (<>
+          <StatGrid cols={4}>
+            <Stat label="Deliveries" value={sum("deliveries")} sub={`in ${days === 365 ? "1 year" : `${days} days`}`} />
+            <Stat label="On time" value={pct(sum("on_time"), sum("deliveries"))} sub="of deliveries" />
+            <Stat label="Fill rate" value={pct(sum("received_units"), sum("ordered_units"))} sub="units received of ordered" tone="mint" />
+            <Stat label="Open claims" value={formatInr(sum("claims_open"))} sub="to recover" tone={sum("claims_open") ? "cream" : "card"} />
+          </StatGrid>
+          <Card title="Suppliers"><Table head={["Supplier", "Orders", "Deliveries", "On time", "Avg. days late", "Fill rate", "Rejected", "Arrived fresh", "Wasted", "Open claims", "Credited", "Price changes"]}>
             {(c.suppliers as (SupplierScorecard["suppliers"][number] & Freshness)[]).map((s) => (
               <tr key={s.id} className={s.is_active ? "" : "text-muted"}>
-                <td className="px-3 py-2 font-medium">{s.name}<span className="block text-xs text-muted">promises {s.lead_time_days} d</span></td>
+                <td className="px-3 py-2 font-bold">{s.name}<span className="block text-xs text-muted">promises {s.lead_time_days} d</span></td>
                 <td className="px-3 py-2">{s.orders}</td>
                 <td className="px-3 py-2">{s.deliveries}</td>
                 <td className="px-3 py-2">{pct(s.on_time, s.deliveries)}</td>
@@ -49,7 +57,9 @@ export default function SupplierScorecardPage() {
                 <td className="px-3 py-2">{s.price_changes || "—"}</td>
               </tr>
             ))}
-          </Table>
+          </Table></Card>
+          </>)}
+          <div className="grid items-start gap-4 lg:grid-cols-2">
           <Card title="Prices that moved more than 5 %">
             {c.price_changes.length ? (
               <ul className="space-y-1 text-sm">{c.price_changes.map((p, i) => (
@@ -57,14 +67,15 @@ export default function SupplierScorecardPage() {
                   <span className={p.to > p.from ? "text-danger-ink" : "text-mint-ink"}>{formatInr(p.from)} → {formatInr(p.to)} ({p.to > p.from ? "+" : ""}{Math.round(((p.to - p.from) * 100) / p.from)} %)</span>
                   <span className="ml-auto text-xs text-muted">{fmtDate(p.at)}</span></li>
               ))}</ul>
-            ) : <p className="text-sm text-muted">No big price moves in this period.</p>}
+            ) : <EmptyState compact title="No big price moves in this period" />}
           </Card>
           <Card title="Categories depending on one supplier">
             {c.single_supplier_categories.length ? (
               <ul className="space-y-1 text-sm">{c.single_supplier_categories.map((x) => <li key={x.category}><b>{x.category}</b>: all {x.items} preferred items from {x.supplier}</li>)}</ul>
-            ) : <p className="text-sm text-muted">No category depends on a single supplier (among items with a preferred supplier).</p>}
+            ) : <EmptyState compact title="No category depends on a single supplier" hint="Among items with a preferred supplier." />}
             <p className="mt-2 text-xs text-muted">If that supplier fails, the whole category runs out. Consider a second supplier for essentials.</p>
           </Card>
+          </div>
         </>
       )}
     </div>

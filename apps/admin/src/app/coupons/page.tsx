@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { PromoTargeting, promoDates, promoReachText, type PromoReach } from "@/components/promo-targeting";
+import { useDialog } from "@/components/dialog";
 import { EmptyState, PageHead, Tag } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, rupees, toPaise } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
@@ -75,6 +76,7 @@ function CouponForm({ initial, onDone }: { initial: Partial<CouponRow>; onDone: 
 
 export default function CouponsPage() {
   const qc = useQueryClient();
+  const ask = useDialog();
   const coupons = useQuery({ queryKey: qk.coupons, queryFn: admin.coupons.list });
   const stores = useQuery({ queryKey: qk.stores, queryFn: admin.stores.list });
   const [editing, setEditing] = useState<Partial<CouponRow> | null>(null);
@@ -89,15 +91,15 @@ export default function CouponsPage() {
   const list = [...(coupons.data ?? [])].sort((a, b) => Number(!!a.user_id) - Number(!!b.user_id) || a.code.localeCompare(b.code));
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Marketing"]} title="Coupons" sub="Codes customers type or pick at checkout, with who can use them and when."
+      <PageHead crumbs={["Main"]} title="Coupons" sub="Codes customers type or pick at checkout, with who can use them and when."
         actions={<Button onClick={() => setEditing({ code: "", title: "", discount_type: "flat", discount_value: 0, min_order_amount: 0, per_user_limit: 1, is_active: true, listed: true })}>+ New coupon</Button>} />
       {editing ? <Card title={editing.id ? "Edit coupon" : "New coupon"}><CouponForm key={editing.id ?? "new"} initial={editing} onDone={() => setEditing(null)} /></Card> : null}
-      {note ? <p className="text-sm">{note}</p> : null}
+      {note ? <p className={`rounded-box border px-4 py-3 text-sm ${remove.isError ? "border-danger bg-danger-tint text-danger-ink" : "border-mint-ink bg-mint"}`}>{note}</p> : null}
       {coupons.isLoading ? <Spinner /> : !list.length ? <EmptyState title="No coupons yet" hint={<>Add one with + New coupon. Refund coupons made for a customer show here too.</>} /> : (
-        <Table head={["Code", "Title", "Discount", "Min order", "Dates", "Who", "Used", "Active", ""]}>
+        <Card><Table head={["Code", "Title", "Discount", "Min order", "Dates", "Who", "Used", "Active", ""]}>
           {list.map((c) => (
             <tr key={c.id}>
-              <td className="px-3 py-2 font-mono font-semibold">{c.code}{c.listed === false ? <span className="block font-sans text-xs font-normal text-muted">private</span> : null}{c.user_id ? <span className="block font-sans text-xs font-normal text-muted">refund coupon</span> : null}</td>
+              <td className="px-3 py-2 font-mono font-bold">{c.code}{c.listed === false ? <span className="block font-sans text-xs font-normal text-muted">private</span> : null}{c.user_id ? <span className="block font-sans text-xs font-normal text-muted">refund coupon</span> : null}</td>
               <td className="px-3 py-2">{c.title}</td>
               <td className="px-3 py-2">{c.discount_type === "percent" ? `${c.discount_value}%` : c.discount_type === "free_delivery" ? "Free delivery" : `₹${rupees(c.discount_value)}`}{c.max_discount ? ` (max ₹${rupees(c.max_discount)})` : ""}</td>
               <td className="px-3 py-2">₹{rupees(c.min_order_amount)}</td>
@@ -105,10 +107,10 @@ export default function CouponsPage() {
               <td className="px-3 py-2 text-xs">{c.user_id ? "One customer" : promoReachText({ store_ids: c.store_ids ?? [], pincodes: c.pincodes ?? [], sections: c.sections ?? [], new_customers: c.first_order_only, inactive_days: c.inactive_days ?? null }, storeName, "first order")}</td>
               <td className="px-3 py-2">{c.used_count}{c.total_limit ? ` / ${c.total_limit}` : ""}</td>
               <td className="px-3 py-2">{c.is_active ? <Tag tone="mint">Yes</Tag> : <Tag tone="grey">No</Tag>}</td>
-              <td className="px-3 py-2 text-right"><span className="flex justify-end gap-1"><Button size="sm" variant="secondary" onClick={() => setEditing(c)}>Edit</Button><Button size="sm" variant="ghost" loading={remove.isPending && remove.variables === c.id} onClick={() => confirm(`Delete coupon ${c.code}? A coupon that was used is switched off and kept for its orders.`) && remove.mutate(c.id)}>Delete</Button></span></td>
+              <td className="px-3 py-2 text-right"><span className="flex flex-col items-end gap-1"><Button size="sm" variant="secondary" onClick={() => { setEditing(c); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit</Button><Button size="sm" variant="ghost" className="font-bold text-primary-ink" loading={remove.isPending && remove.variables === c.id} onClick={async () => { if (await ask.confirm({ title: `Delete coupon ${c.code}?`, body: "A coupon that was used is switched off and kept for its orders.", confirmLabel: "Delete", danger: true })) remove.mutate(c.id); }}>Delete</Button></span></td>
             </tr>
           ))}
-        </Table>
+        </Table></Card>
       )}
     </div>
   );

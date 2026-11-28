@@ -6,12 +6,13 @@ import { useState } from "react";
 
 import { AiSuggestion, fileToAiImage, useAiFeature } from "@/components/ai";
 import { ProductPicker } from "@/components/product-picker";
-import { PageHead } from "@/components/page-head";
-import { Badge, Button, Card, Field, Select, Spinner, Table, fmtDate, rupees, toPaise } from "@/components/ui";
+import { useDialog } from "@/components/dialog";
+import { EmptyState, NotForRole, PageHead, StatGrid } from "@/components/page-head";
+import { Badge, Button, Card, Field, Select, Spinner, Stat, Table, fmtDate, rupees, toPaise } from "@/components/ui";
 import { admin, ai, describeBuyingError, purchasing, qk } from "@/lib/api";
 import { productsCold } from "@/lib/store-ops";
 import { isAdmin, useAuth } from "@/stores/auth";
-import { formatInr } from "@ration/shared";
+import { formatInr, indiaDay } from "@ration/shared";
 
 const STATUS: Record<PurchaseOrderStatus, [string, string]> = {
   draft: ["Draft", "pending"],
@@ -303,8 +304,30 @@ function Receive({ po, onDone }: { po: PurchaseOrderRow; onDone: () => void }) {
   );
 }
 
+/** What is still to come on an order: units not yet received or rejected, at the order's prices. */
+const valueDue = (po: PurchaseOrderRow) => (po.purchase_order_lines ?? []).reduce((n, l) => n + (l.unit_price ?? 0) * Math.max(0, l.quantity_ordered - (l.quantity_received ?? 0) - (l.quantity_rejected ?? 0)), 0);
+
+/** console2 build (p30): the mockup's number row over the open orders (only while Show is Open). */
+function OpenNumbers({ orders }: { orders: PurchaseOrderRow[] }) {
+  const today = indiaDay();
+  const coming = orders.filter((o) => o.status === "sent" || o.status === "partly_received");
+  const n = (s: PurchaseOrderStatus) => orders.filter((o) => o.status === s).length;
+  const expectedToday = coming.filter((o) => o.expected_at === today);
+  const late = coming.filter((o) => o.expected_at && o.expected_at < today).length;
+  const parts = [n("draft") ? `${n("draft")} draft${n("draft") === 1 ? "" : "s"}` : null, n("sent") ? `${n("sent")} sent` : null, n("partly_received") ? `${n("partly_received")} partly received` : null].filter(Boolean);
+  return (
+    <StatGrid cols={4}>
+      <Stat label="Open orders" value={orders.length} sub={parts.join(" · ")} />
+      <Stat label="Value on order" value={formatInr(coming.reduce((t, o) => t + valueDue(o), 0))} sub="sent and not yet received" tone="mint" />
+      <Stat label="Expected today" value={expectedToday.length} sub={expectedToday.length ? [...new Set(expectedToday.map((o) => o.stores?.name ?? ""))].filter(Boolean).join(", ") : "nothing due today"} />
+      <Stat label="Late" value={late} sub="past the expected day" tone={late ? "danger" : "card"} />
+    </StatGrid>
+  );
+}
+
 export default function PurchaseOrdersPage() {
   const qc = useQueryClient();
+  const ask = useDialog();
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const [filter, setFilter] = useState<PurchaseOrderStatus | "open" | "">("open");
   const orders = useQuery({ queryKey: ["purchase-orders", filter], queryFn: () => purchasing.orders.list(filter || undefined), enabled: adminUser });
@@ -317,8 +340,10 @@ export default function PurchaseOrdersPage() {
     onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: ["purchase-orders"] }); void qc.invalidateQueries({ queryKey: ["purchase-order", selected] }); },
     onError: (e) => setError(describeBuyingError(e)),
   });
-  if (!adminUser) return <p className="text-muted">Only admins manage purchase orders.</p>;
-  const open = (id: string, m: "edit" | "receive" | null) => { setSelected(id); setMode(m); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  if (!adminUser) return <NotForRole crumbs={["Buying"]} title="Purchase orders" />;
+  // The list comes first (as the mockup draws it); the order in hand opens under it.
+  const toWork = () => window.setTimeout(() => document.getElementById("po-work")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  const open = (id: string, m: "edit" | "receive" | null) => { setSelected(id); setMode(m); toWork(); };
 
   return (
     <div className="space-y-4">
@@ -329,9 +354,28 @@ export default function PurchaseOrdersPage() {
           <option value="cancelled">Cancelled</option>
           <option value="">All</option>
         </Select></div>
-        <Button onClick={() => { setSelected(null); setMode("new"); }}>+ New order</Button>
+        <Button onClick={() => { setSelected(null); setMode("new"); toWork(); }}>+ New order</Button>
       </>} />
+      {filter === "open" && orders.data?.length ? <OpenNumbers orders={orders.data} /> : null}
+      {orders.isLoading ? <Spinner /> : orders.isSuccess && !orders.data.length ? (
+        <EmptyState title="No purchase orders here" hint="Start from Reorder suggestions or + New order." />
+      ) : (
+        <Card title="Purchase orders"><Table head={["Order", "Supplier", "Deliver to", "Status", "Value", "Expected", ""]}>
+          {(orders.data ?? []).map((o) => (
+            <tr key={o.id} className={o.id === selected ? "bg-mint/60" : ""}>
+              <td className="px-3 py-2 font-bold">{o.po_number}<span className="block text-xs font-normal text-muted">{fmtDate(o.created_at)}</span></td>
+              <td className="px-3 py-2">{o.suppliers?.name}</td>
+              <td className="px-3 py-2">{o.stores?.name}</td>
+              <td className="px-3 py-2"><Badge value={STATUS[o.status][1]} label={STATUS[o.status][0]} /></td>
+              <td className="px-3 py-2">{formatInr(orderValue(o))}</td>
+              <td className="px-3 py-2 text-muted">{o.expected_at ?? "—"}</td>
+              <td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" onClick={() => open(o.id, null)}>Open</Button></td>
+            </tr>
+          ))}
+        </Table></Card>
+      )}
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+      <div id="po-work" className="scroll-mt-4 space-y-4">
       {mode === "new" ? <OrderEditor po={null} onDone={(id) => { setMode(null); if (id) open(id, null); }} /> : null}
       {selected && po.data && mode === "edit" ? <OrderEditor key={po.data.id} po={po.data} onDone={() => setMode(null)} /> : null}
       {selected && po.data && mode === "receive" ? <Receive key={po.data.id} po={po.data} onDone={() => setMode(null)} /> : null}
@@ -359,28 +403,13 @@ export default function PurchaseOrdersPage() {
             <div className="flex flex-wrap gap-2">
               {po.data.status === "draft" ? <><Button onClick={() => setMode("edit")}>Edit draft</Button><Button variant="accent" loading={status.isPending} onClick={() => status.mutate({ id: po.data!.id, s: "sent" })}>Mark sent</Button></> : null}
               {po.data.status === "sent" || po.data.status === "partly_received" ? <Button onClick={() => setMode("receive")}>Receive goods</Button> : null}
-              {po.data.status === "partly_received" ? <Button variant="secondary" loading={status.isPending} onClick={() => confirm("Close this order? Nothing more is expected.") && status.mutate({ id: po.data!.id, s: "received" })}>Close (nothing more coming)</Button> : null}
-              {po.data.status === "draft" || po.data.status === "sent" ? <Button variant="ghost" loading={status.isPending} onClick={() => confirm(`Cancel ${po.data!.po_number}?`) && status.mutate({ id: po.data!.id, s: "cancelled" })}>Cancel order</Button> : null}
+              {po.data.status === "partly_received" ? <Button variant="secondary" loading={status.isPending} onClick={async () => { if (await ask.confirm({ title: `Close ${po.data!.po_number}?`, body: "Nothing more is expected from the supplier on this order.", confirmLabel: "Close the order" })) status.mutate({ id: po.data!.id, s: "received" }); }}>Close (nothing more coming)</Button> : null}
+              {po.data.status === "draft" || po.data.status === "sent" ? <Button variant="ghost" loading={status.isPending} onClick={async () => { if (await ask.confirm({ title: `Cancel ${po.data!.po_number}?`, body: po.data!.status === "sent" ? "Tell the supplier too: the order was already sent." : "The draft is kept, marked cancelled.", confirmLabel: "Cancel order", danger: true })) status.mutate({ id: po.data!.id, s: "cancelled" }); }}>Cancel order</Button> : null}
             </div>
           </div>
         </Card>
       ) : null}
-      {orders.isLoading ? <Spinner /> : (
-        <Table head={["Order", "Supplier", "Deliver to", "Status", "Value", "Expected", ""]}>
-          {(orders.data ?? []).map((o) => (
-            <tr key={o.id}>
-              <td className="px-3 py-2 font-semibold">{o.po_number}<span className="block text-xs font-normal text-muted">{fmtDate(o.created_at)}</span></td>
-              <td className="px-3 py-2">{o.suppliers?.name}</td>
-              <td className="px-3 py-2">{o.stores?.name}</td>
-              <td className="px-3 py-2"><Badge value={STATUS[o.status][1]} label={STATUS[o.status][0]} /></td>
-              <td className="px-3 py-2">{formatInr(orderValue(o))}</td>
-              <td className="px-3 py-2 text-muted">{o.expected_at ?? "—"}</td>
-              <td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" onClick={() => open(o.id, null)}>Open</Button></td>
-            </tr>
-          ))}
-          {orders.isSuccess && !orders.data.length ? <tr><td colSpan={7} className="px-3 py-6 text-center text-muted">No purchase orders here. Start from Reorder suggestions or New order.</td></tr> : null}
-        </Table>
-      )}
+      </div>
     </div>
   );
 }
