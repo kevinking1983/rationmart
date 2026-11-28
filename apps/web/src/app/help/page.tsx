@@ -37,7 +37,7 @@ export default function HelpPage() {
               <Link href={`/help/${t.id}`} className="block rounded-card border border-line bg-card p-4 hover:border-primary-ink">
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-2 font-semibold">
-                    <span className={`h-2 w-2 rounded-full ${t.status === "waiting_customer" ? "bg-gold" : isOpenTicket(t) ? "bg-primary-light" : "bg-border"}`} />
+                    <span className={`h-2 w-2 rounded-full ${t.status === "waiting_customer" ? "bg-gold" : isOpenTicket(t) ? "bg-mint-ink" : "bg-line"}`} />
                     {TICKET_STATUS_CUSTOMER[t.status]}
                   </span>
                   <span className="text-body text-muted">Updated {formatDate(t.updated_at)}, {formatTime(t.updated_at)}</span>

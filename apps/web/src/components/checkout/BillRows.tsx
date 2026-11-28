@@ -1,6 +1,10 @@
 import { formatInr, type Bill } from "@ration/shared";
 import type { ReactNode } from "react";
 
+import { orderSavings } from "./checkoutRules";
+
+export { orderSavings };
+
 function Row({ l, v, extra }: { l: ReactNode; v: ReactNode; extra?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 text-body">
@@ -9,13 +13,6 @@ function Row({ l, v, extra }: { l: ReactNode; v: ReactNode; extra?: ReactNode })
     </div>
   );
 }
-
-/**
- * What the customer saves on this order: MRP, the coupon (a free-delivery coupon's discount is the
- * delivery fee), and the delivery fee waived above the store's free-delivery amount.
- */
-export const orderSavings = (bill: Bill, storeDeliveryFee: number, freeDeliveryCoupon = false): number =>
-  bill.item_savings + bill.discount + (bill.delivery_fee === 0 && !freeDeliveryCoupon && storeDeliveryFee > 0 ? storeDeliveryFee : 0);
 
 /**
  * The bill (mockup screen 5): items with "You save", MRP struck; delivery struck FREE; the tip; To pay;

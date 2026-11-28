@@ -10,69 +10,17 @@ import { PointPicker } from "@/components/forOthers/PointPicker";
 import { Button, TextField } from "@/components/ui";
 import { forOthersApi, storesApi } from "@/lib/api";
 import { env } from "@/lib/env";
-import type { GeoPoint, ResolvedAddress } from "@/lib/maps";
-import { normaliseIndianMobile } from "@/lib/phone";
+import type { GeoPoint } from "@/lib/maps";
 import { shareMessage, shareNote, whatsappLink, type ShareResult } from "@/lib/share";
 
-/**
+import { receiverProblem, type Receiver } from "./checkoutRules";
+
+/*
  * "Who is this order for?" (mockup screen 6; 0120, docs/for-others.md): Me, My family or Someone
- * else. Everything here is a fixed rule the team sets in Settings, nothing is AI. Someone else's
- * details stay in the checkout (not an address id): a one-time address is made fresh for each try at
- * placing the order.
+ * else. Everything here is a fixed rule the team sets in Settings, nothing is AI. The receiver's
+ * details and their rules are in checkoutRules.ts.
  */
-export interface Receiver {
-  name: string;
-  /** As typed: 10 digits. */
-  phone: string;
-  /** Where to deliver: from "Ask them" or from search / pin. */
-  point: ResolvedAddress | null;
-  /** House, flat, building. */
-  house: string;
-  landmark: string;
-  /** For the delivery partner (the order's note). */
-  note: string;
-  /** "Save <name> for next time". */
-  save: boolean;
-  /** The answered location request (the rider then sees "location shared by <name>"). */
-  requestId: string | null;
-  requestToken: string | null;
-  /** The point came from the receiver. */
-  shared: boolean;
-}
-
-export const EMPTY_RECEIVER: Receiver = { name: "", phone: "", point: null, house: "", landmark: "", note: "", save: true, requestId: null, requestToken: null, shared: false };
-
-/** What is missing before "Deliver to <name>"; null when ready. */
-export const receiverProblem = (r: Receiver): string | null => {
-  if (!r.name.trim()) return "Add who receives it.";
-  if (!normaliseIndianMobile(r.phone)) return "Add their 10-digit mobile number.";
-  if (!r.point) return "Choose where to deliver.";
-  if (!r.house.trim()) return "Add the house, flat or building.";
-  if (!/^[1-9][0-9]{5}$/.test(r.point.pincode)) return "Add the 6-digit pincode.";
-  return null;
-};
-
-/** The address fields for addressesApi.create (kind someone_else). */
-export const receiverAddress = (r: Receiver) => {
-  const p = r.point!;
-  return {
-    label: "other" as const,
-    kind: "someone_else" as const,
-    saved: r.save,
-    recipient_name: r.name.trim(),
-    recipient_phone: `+${normaliseIndianMobile(r.phone)}`,
-    line1: r.house.trim(),
-    line2: p.line1 || p.label || null,
-    landmark: r.landmark.trim() || null,
-    city: p.city || "Hyderabad",
-    state: p.state || "Telangana",
-    pincode: p.pincode,
-    lat: p.lat,
-    lng: p.lng,
-    is_default: false,
-    location_request_id: r.requestId,
-  };
-};
+export { EMPTY_RECEIVER, receiverAddress, receiverProblem, type Receiver } from "./checkoutRules";
 
 /** The top row: "Order for you · Lakshmi | For Amma & Nanna?" (or who it is for, with Change). */
 export function WhoForRow({ forWhom, who, me, onOpen }: { forWhom: ForWhom; who: string | null; me: string; onOpen: () => void }) {

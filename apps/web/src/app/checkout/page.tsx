@@ -24,6 +24,7 @@ import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { shareMessage, shareNote, type ShareResult } from "@/lib/share";
 import { useWalletOn } from "@/lib/wallet";
+import { useAppearance } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
 import { selectCount, useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation, type DeliveryLocation } from "@/stores/location";
@@ -86,6 +87,8 @@ export default function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [shared, setShared] = useState<ShareResult | null>(null);
   const key = useRef(newKey());
+  // Easy mode: fewer buttons; the discovery rows (the dish card, Don't forget) and Share cart go.
+  const { easyMode } = useAppearance();
 
   useEffect(() => {
     if (authStatus === "signed_out") router.replace("/login?next=/checkout");
@@ -292,7 +295,7 @@ export default function CheckoutPage() {
     <div className="mx-auto max-w-5xl pb-44 pt-4">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h1 className="text-display font-black">Checkout</h1>
-        <button type="button" onClick={() => void shareCart()} className="h-9 cursor-pointer rounded-full border border-line bg-card px-4 text-label font-extrabold text-ink hover:bg-sunken">Share cart</button>
+        {easyMode ? null : <button type="button" onClick={() => void shareCart()} className="h-9 cursor-pointer rounded-full border border-line bg-card px-4 text-label font-extrabold text-ink hover:bg-sunken">Share cart</button>}
       </div>
       {shareNote(shared) ? <p className="-mt-1 mb-3 text-caption text-muted" role="status">{shareNote(shared)}</p> : null}
 
@@ -311,8 +314,8 @@ export default function CheckoutPage() {
           ) : null}
           <FreeDeliveryBar store={store} section={section} subtotal={bill.subtotal} items={count} promise={promise} />
           <CartLines lines={lines} storeId={store?.id ?? null} atStore={atStore} />
-          {store && userId && !b2b ? <CloseDish storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
-          {store && !b2b ? <DontForget storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
+          {store && userId && !b2b && !easyMode ? <CloseDish storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
+          {store && !b2b && !easyMode ? <DontForget storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
 
           {!deliverable || status !== "ready" ? (
             <Card>

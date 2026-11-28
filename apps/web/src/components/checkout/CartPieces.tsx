@@ -10,6 +10,8 @@ import { Button, Chip, TextField } from "@/components/ui";
 import { catalogApi, dishesApi, uspApi } from "@/lib/api";
 import { MAX_PER_LINE, useCart, type CartLine } from "@/stores/cart";
 
+import { INSTRUCTIONS, type Instruction } from "./checkoutRules";
+
 // w-account build: the pieces of checkout (mockup screen 5, "Cart and checkout"). Fixed rules only:
 // replacements are the same shelf and size at the store, "Don't forget" is basket_suggestions, the
 // dish card is the recipe book matched to the customer's orders. Nothing is added unless tapped.
@@ -210,15 +212,7 @@ export function Coupons({ coupons, applied, error, onApply, onRemove, onCode }: 
   );
 }
 
-/** The quick instructions (they go into the note the delivery partner sees on the order). */
-export const INSTRUCTIONS = ["Avoid calling", "Don't ring the bell", "Leave at the door", "Pet at home"] as const;
-export type Instruction = (typeof INSTRUCTIONS)[number];
-
-/** The order's note: the tiles ticked, then anything typed. */
-export const orderNote = (ticked: readonly Instruction[], typed: string): string | null => {
-  const parts = [...INSTRUCTIONS.filter((i) => ticked.includes(i)), typed.trim()].filter(Boolean);
-  return parts.length ? parts.join(". ").slice(0, 200) : null;
-};
+export { INSTRUCTIONS, orderNote, type Instruction } from "./checkoutRules";
 
 export function DeliveryInstructions({ ticked, onToggle, typed, onType }: { ticked: readonly Instruction[]; onToggle: (i: Instruction) => void; typed: string; onType: (t: string) => void }) {
   return (
@@ -230,7 +224,7 @@ export function DeliveryInstructions({ ticked, onToggle, typed, onType }: { tick
           return (
             <button key={i} type="button" role="checkbox" aria-checked={on} onClick={() => onToggle(i)}
               className={`flex w-32 shrink-0 cursor-pointer flex-col items-start gap-2 rounded-card border-[1.5px] p-3 text-left ${on ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"}`}>
-              <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-[5px] border-[1.5px] text-small font-black ${on ? "border-primary bg-primary text-on-primary" : "border-muted"}`}>{on ? "✓" : ""}</span>
+              <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-[5px] border-[1.5px] text-small font-black ${on ? "border-transparent bg-primary text-on-primary" : "border-muted"}`}>{on ? "✓" : ""}</span>
               <span className="text-label font-bold text-ink">{i}</span>
             </button>
           );

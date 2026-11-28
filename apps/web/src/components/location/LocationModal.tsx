@@ -129,9 +129,10 @@ export function LocationModal() {
     setSuggestions([]);
     setForm(EMPTY_FORM);
     setFormError(null);
-    // Adding a family address from Account never moves the customer's own delivery point.
+    // Adding a family address never moves the customer's own delivery point, unless it was saved
+    // to deliver there (checkout's "+ add family": onSuccess clears `before`). Closed half way: back.
     const back = before.current;
-    if (family && !mode.deliver && back && useLocation.getState().location !== back) void setLocation(back);
+    if (family && back && useLocation.getState().location !== back) void setLocation(back);
     close();
   };
 

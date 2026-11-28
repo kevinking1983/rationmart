@@ -179,7 +179,7 @@ function OrderDetail() {
             <ol className="mt-4 grid grid-cols-4 gap-2">
               {STATUS_STEPS.map((s, i) => {
                 const done = stepIndex(o.status) >= i;
-                return <li key={s} className="flex flex-col items-center gap-1 text-center text-caption"><span className={`grid h-6 w-6 place-items-center rounded-full border-2 ${done ? "border-primary bg-primary text-on-primary" : "border-line bg-card"}`}>{done ? "✓" : ""}</span><span className={done ? "" : "text-muted"}>{STATUS_LABEL[s]}</span></li>;
+                return <li key={s} className="flex flex-col items-center gap-1 text-center text-caption"><span className={`grid h-6 w-6 place-items-center rounded-full border-2 ${done ? "border-transparent bg-primary text-on-primary" : "border-line bg-card"}`}>{done ? "✓" : ""}</span><span className={done ? "" : "text-muted"}>{STATUS_LABEL[s]}</span></li>;
               })}
             </ol>
           ) : null}
