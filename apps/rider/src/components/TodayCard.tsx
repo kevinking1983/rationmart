@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { assistantLanguage, opsPhrases, spokenRupees } from "@ration/api";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -20,8 +20,15 @@ export function TodayCard({ refreshKey }: { refreshKey: number }) {
   const styles = useStyles();
   const { lang, load } = useOpsLang();
   useEffect(() => void load(), [load]);
-  const stop = useQuery({ queryKey: ["rider-next-stop", refreshKey], queryFn: () => opsApi.rider.nextStop(), refetchInterval: 30_000 });
-  const cash = useQuery({ queryKey: ["rider-cash-today", refreshKey], queryFn: opsApi.rider.cashToday, refetchInterval: 60_000 });
+  // One key each, refreshed when the deliveries list changes: a key per refresh started every card
+  // empty ("No orders right now" for a moment every 20 s, and for good when that read failed).
+  const qc = useQueryClient();
+  const stop = useQuery({ queryKey: ["rider-next-stop"], queryFn: () => opsApi.rider.nextStop(), refetchInterval: 30_000 });
+  const cash = useQuery({ queryKey: ["rider-cash-today"], queryFn: opsApi.rider.cashToday, refetchInterval: 60_000 });
+  useEffect(() => {
+    void qc.invalidateQueries({ queryKey: ["rider-next-stop"] });
+    void qc.invalidateQueries({ queryKey: ["rider-cash-today"] });
+  }, [qc, refreshKey]);
   const locale = assistantLanguage(lang).locale;
   const [voice, setVoice] = useState(false);
   useEffect(() => {
@@ -42,7 +49,7 @@ export function TodayCard({ refreshKey }: { refreshKey: number }) {
       <Pressable style={styles.row} onPress={() => s && router.push(`/order/${s.order_id}`)} accessibilityRole="button" accessibilityLabel={stopText}>
         <View style={{ flex: 1, gap: 2 }}>
           <Typography variant="eyebrow">NEXT STOP</Typography>
-          <Typography variant="heading">{s ? `#${s.order_number}${s.area ? ` · ${s.area}` : ""}` : "No orders right now"}</Typography>
+          <Typography variant="heading">{s ? `#${s.order_number}${s.area ? ` · ${s.area}` : ""}` : stop.isError ? "Could not load the next stop" : stop.isSuccess ? "No orders right now" : "Loading…"}</Typography>
           {s ? <Typography variant="caption" tone="muted">{s.items} items · {s.cash_to_collect > 0 ? `collect ${formatInr(s.cash_to_collect)}` : "prepaid"}{s.note ? ` · note: ${s.note}` : ""}</Typography> : null}
         </View>
         {voice ? <SpeakButton text={stopText} locale={locale} /> : null}

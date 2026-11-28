@@ -355,6 +355,9 @@ jobs:
       # login build (0132): the event code removed, reviewer logins checked end to end.
       - name: Login approvals (0132; the event code gone and not callable, reviewer login rules)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/login-approvals.sql
+      # hunt-rider (0134): the delivery reviewer's test order walks the whole delivery; real orders still need Check items.
+      - name: Delivery and packing fixes (0134; the reviewer's test order delivers, real orders keep Check items)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/hunt-rider.sql
 
   e2e:
     name: End-to-end on the open-source stack

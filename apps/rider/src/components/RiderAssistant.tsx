@@ -11,6 +11,7 @@ import { Button, Card, Typography } from "@/components/ui";
 import { aiApi, opsApi } from "@/lib/api";
 import { useOpsLang } from "@/lib/assistant";
 import { openUrl } from "@/lib/maps";
+import { telUrl } from "@/lib/phone";
 import { askMicrophone, canListen, listen, speak, stopSpeaking } from "@/lib/speech";
 import { makeStyles, useTheme } from "@/lib/theme";
 
@@ -301,7 +302,7 @@ function NotAnswering({ order, phone, riderLang, onCall, onClose }: { order: Ord
       <Typography variant="label">{script}</Typography>
       <View style={styles.row}>
         <Button title={`Call${calls ? ` (${calls})` : ""}`} size="sm" variant="accent" disabled={!phone} onPress={() => { setCalls((n) => n + 1); onCall(); }} style={{ flex: 1 }} />
-        <Button title="Message" size="sm" variant="secondary" disabled={!phone} onPress={() => phone && openUrl(`sms:${phone}?body=${encodeURIComponent(text)}`)} style={{ flex: 1 }} />
+        <Button title="Message" size="sm" variant="secondary" disabled={!phone} onPress={() => phone && openUrl(`${telUrl(phone).replace(/^tel:/, "sms:")}?body=${encodeURIComponent(text)}`)} style={{ flex: 1 }} />
         <Button title="WhatsApp" size="sm" variant="secondary" disabled={!digits} onPress={() => openUrl(`https://wa.me/${digits.length === 10 ? `91${digits}` : digits}?text=${encodeURIComponent(text)}`)} style={{ flex: 1 }} />
       </View>
       <Button title="Read the script aloud" size="sm" variant="ghost" onPress={() => void speak(script, assistantLanguage(lang).locale)} />

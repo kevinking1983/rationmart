@@ -7,10 +7,8 @@ import { Button, Card, Typography } from "@/components/ui";
 import { doorApi } from "@/lib/api";
 import { currentPosition } from "@/lib/location";
 import { openUrl } from "@/lib/maps";
+import { telUrl } from "@/lib/phone";
 import { makeStyles, useTheme } from "@/lib/theme";
-
-/** A tel: link: Indian mobiles get +91, short numbers (112) stay as they are. */
-const telOf = (digits: string) => `tel:${digits.length === 12 && digits.startsWith("91") ? `+${digits}` : digits}`;
 
 /**
  * Help while delivering (owner's point 77): call the order's store, call support, and an emergency
@@ -40,7 +38,7 @@ export function RiderHelp({ orderId }: { orderId?: string | null }) {
         if (pos) await doorApi.rider.sos(order, pos).catch(() => undefined);
       })
       .catch(() => setSent("failed"));
-    openUrl(telOf(emergencyNumber));
+    openUrl(telUrl(emergencyNumber));
   };
 
   return (
@@ -52,7 +50,7 @@ export function RiderHelp({ orderId }: { orderId?: string | null }) {
           variant="secondary"
           left={<Ionicons name="storefront-outline" size={16} color={c.primaryInk} />}
           disabled={!h?.store_phone}
-          onPress={() => h?.store_phone && openUrl(telOf(h.store_phone))}
+          onPress={() => h?.store_phone && openUrl(telUrl(h.store_phone))}
           accessibilityLabel={h?.store_phone ? `Call ${h.store_name ?? "the store"}` : "No store number for this order"}
           style={{ flex: 1 }}
         />
@@ -62,7 +60,7 @@ export function RiderHelp({ orderId }: { orderId?: string | null }) {
           variant="secondary"
           left={<Ionicons name="headset-outline" size={16} color={c.primaryInk} />}
           disabled={!h?.support_phone}
-          onPress={() => h?.support_phone && openUrl(telOf(h.support_phone))}
+          onPress={() => h?.support_phone && openUrl(telUrl(h.support_phone))}
           style={{ flex: 1 }}
         />
       </View>
