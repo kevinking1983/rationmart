@@ -76,7 +76,7 @@ function PhotoViewer({ paths, readings, note }: { paths: string[]; readings: Pho
             <div className="relative origin-top-left transition-transform" style={{ transform: `scale(${zoom}) rotate(${turn}deg)`, transformOrigin: "center" }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a private photo through a short-lived signed link */}
               <img src={url.data} alt="The customer's handwritten list" className="block h-auto w-full" />
-              {reading?.output.lines.map((l) => (
+              {reading?.output.lines.filter((l) => Array.isArray(l.box) && l.box.length === 4).map((l) => (
                 <span key={l.n} className={`absolute rounded border-2 ${BOX[l.status] ?? BOX.unread}`}
                   style={{ left: `${l.box[0] * 100}%`, top: `${l.box[1] * 100}%`, width: `${l.box[2] * 100}%`, height: `${l.box[3] * 100}%` }}>
                   <span className="absolute -left-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary-dark px-1 text-[10px] font-bold text-on-primary">{l.n}</span>

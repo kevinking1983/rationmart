@@ -28,7 +28,8 @@ export function MarkedPhoto({ src, lines, alt = "Your list", onPick }: { src: st
     <div className="relative w-full overflow-hidden rounded-card border border-line bg-sunken">
       {/* eslint-disable-next-line @next/next/no-img-element -- the customer's own photo (data URL), never sent to an image optimiser */}
       <img src={src} alt={alt} className="block h-auto w-full" />
-      {lines.map((l) => (
+      {/* A line without its place on the photo (a reading made elsewhere) is listed below, not boxed. */}
+      {lines.filter((l) => Array.isArray(l.box) && l.box.length === 4).map((l) => (
         <button key={l.n} type="button" onClick={() => onPick?.(l.n)} aria-label={`Line ${l.n}`}
           className={`absolute rounded border-2 ${BOX[l.status]}`}
           style={{ left: `${l.box[0] * 100}%`, top: `${l.box[1] * 100}%`, width: `${l.box[2] * 100}%`, height: `${l.box[3] * 100}%` }}>
