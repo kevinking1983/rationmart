@@ -16,7 +16,7 @@
 //
 // Settings (the system's settings file): ROAD_MAP=on switches it on; ROAD_MAP_PORT (5000);
 // ROAD_MAP_SOURCE (a Geofabrik .osm.pbf address); ROAD_MAP_BOX (west,south,east,north).
-// Everything runs in Docker: the osrm/osrm-backend image, and a small osmium image built here from
+// Everything runs in Docker: the OSRM project's own image (GitHub's registry: Docker Hub stops at v5.25), and a small osmium image built here from
 // Debian's osmium-tool package. The map lives in <main project>/infra/osrm (git-ignored), shared
 // by every system on this computer (one runs at a time).
 import crypto from "node:crypto";
@@ -27,7 +27,7 @@ import { pipeline } from "node:stream/promises";
 
 import { fail, runStatus, say } from "./procs.mjs";
 
-export const OSRM_IMAGE = "osrm/osrm-backend:v5.27.1";
+export const OSRM_IMAGE = "ghcr.io/project-osrm/osrm-backend:v5.27.1";
 export const OSMIUM_IMAGE = "ration-osmium:1";
 export const OSMIUM_DOCKERFILE = `FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends osmium-tool && rm -rf /var/lib/apt/lists/*
