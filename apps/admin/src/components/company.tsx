@@ -13,6 +13,7 @@ import { brandMark, type TrademarkStatus } from "@ration/shared";
 import { company, describeError } from "@/lib/api";
 
 import { Button, Card, Field, Select, Spinner, Table } from "./ui";
+import { useDialog } from "@/components/dialog";
 
 const COMPANY_KEY = ["admin-company"] as const;
 
@@ -251,6 +252,7 @@ function StoreFssai({ c, readOnly }: { c: CompanyInfo; readOnly: boolean }) {
 }
 
 function PaymentAccounts({ c, readOnly }: { c: CompanyInfo; readOnly: boolean }) {
+  const ask = useDialog();
   const qc = useQueryClient();
   const [form, setForm] = useState<{ provider: "cashfree" | "razorpay"; merchantId: string; mode: "test" | "live"; validFrom: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -294,7 +296,7 @@ function PaymentAccounts({ c, readOnly }: { c: CompanyInfo; readOnly: boolean })
             <td className="px-3 py-2">{day(a.valid_from)}</td>
             <td className="px-3 py-2">{a.valid_to ? day(a.valid_to) : "—"}</td>
             <td className="px-3 py-2 text-right">
-              {readOnly || !a.current ? null : <Button size="sm" variant="ghost" loading={end.isPending} onClick={() => confirm(`End the ${a.mode} account ${a.merchant_id ?? ""} today?`) && end.mutate(a.id)}>End today</Button>}
+              {readOnly || !a.current ? null : <Button size="sm" variant="ghost" loading={end.isPending} onClick={() => void ask.confirm({ title: `End the ${a.mode} account ${a.merchant_id ?? ""} today?`, confirmLabel: "End today", danger: true }).then((yes) => yes && end.mutate(a.id))}>End today</Button>}
             </td>
           </tr>
         ))}

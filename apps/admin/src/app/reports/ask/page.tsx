@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { AiSuggestion, useAiFeature } from "@/components/ai";
-import { PageHead } from "@/components/page-head";
-import { Button, Card } from "@/components/ui";
+import { NotForRole, PageHead } from "@/components/page-head";
+import { AiBadge, Button, Card } from "@/components/ui";
 import { ai } from "@/lib/api";
 import { isAdmin, useAuth } from "@/stores/auth";
 
@@ -64,39 +64,45 @@ export default function AskDataPage() {
     void ai.decide(answer.id, status).catch(() => {});
     setAnswer({ ...answer, decided: status });
   };
-  if (!adminUser) return <p className="text-muted">Only admins can ask the reports.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Reports"]} title="Ask your data (AI)" />;
+  // console3 build (p30): the question and "What it reads" side by side, the AI answer full width under them.
   return (
-    <div className="max-w-3xl space-y-4">
-      <PageHead crumbs={["Reports"]} title="Ask your data (AI)" sub={<>
+    <div className="space-y-4">
+      <PageHead crumbs={["Reports"]} title={<>Ask your data <AiBadge /></>} sub={<>
         <p>
           The AI reads the fixed reports and answers in plain words, listing the figures it used. It cannot change anything. Check important figures in the report itself.
-          To open pages, get summaries, drafts and suggestions, use the <Link href="/assistant" className="text-primary-ink hover:underline">Assistant</Link>.
+          To open pages, get summaries, drafts and suggestions, use the <Link href="/assistant" className="font-bold text-primary-ink hover:underline">Assistant</Link>.
         </p>
       </>} />
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       {!aiOn ? (
         <Card>
-          <p className="text-sm">This AI feature is off. Turn it on in <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link> (admins only while testing).</p>
+          <p className="text-sm">This AI feature is off. Turn it on in <Link href="/ai" className="font-bold text-primary-ink hover:underline">AI features</Link> (admins only while testing).</p>
         </Card>
       ) : (
-        <Card>
+        <Card title="Ask a question">
           <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); if (question.trim()) { setError(null); ask.mutate(question.trim()); } }}>
-            <label className="block text-sm font-medium" htmlFor="ask">Your question</label>
+            <label className="block text-sm font-semibold" htmlFor="ask">Your question</label>
             <textarea id="ask" value={question} onChange={(e) => setQuestion(e.target.value)} rows={2} maxLength={1000} className="w-full rounded-lg border border-line bg-card p-2 text-sm outline-none focus:border-primary-ink" />
-            <div className="flex flex-wrap gap-2">
-              {EXAMPLES.map((x) => <button key={x} type="button" className="rounded-full border border-line px-3 py-1 text-xs hover:border-primary-ink" onClick={() => setQuestion(x)}>{x}</button>)}
+            <div className="flex flex-col items-start gap-2">
+              {EXAMPLES.map((x) => <button key={x} type="button" className="rounded-lg bg-mint px-2.5 py-1 text-left text-xs font-bold text-primary-ink hover:brightness-95" onClick={() => setQuestion(x)}>{x}</button>)}
             </div>
             <Button type="submit" loading={ask.isPending}>Ask</Button>
           </form>
           {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
         </Card>
       )}
+        <Card title="What it reads">
+          <p className="text-sm text-muted">The fixed reports: {Object.values(REPORT_LINK).map(([, label]) => label).join(", ")}. It cannot change anything.</p>
+        </Card>
+      </div>
       {answer ? (
         <AiSuggestion
           title={`AI answer to: ${answer.q} · ${AI_PROVIDER_LABEL[answer.provider]}`}
           actions={answer.decided ? <span className="text-xs text-muted">Marked {answer.decided === "accepted" ? "right" : "wrong"}. Thank you.</span> : (
             <>
               <Button size="sm" onClick={() => decide("accepted")}>This is right</Button>
-              <Button size="sm" variant="ghost" onClick={() => decide("rejected")}>This is wrong</Button>
+              <Button size="sm" variant="secondary" onClick={() => decide("rejected")}>This is wrong</Button>
             </>
           )}
         >
@@ -115,8 +121,8 @@ export default function AskDataPage() {
             <p className="rounded-lg bg-danger-tint p-2 text-danger-ink">Not matched to the reports: {(answer.output.unchecked_figures ?? []).join("; ")}. Check these in the report before using them.</p>
           ) : answer.output.checked ? <p className="text-xs text-mint-ink">Every figure was found in the reports.</p> : null}
           {answer.output.caveats ? <p className="text-gold-ink">{answer.output.caveats}</p> : null}
-          <p className="flex flex-wrap gap-3 text-xs">
-            {answer.output.reports_used.map((r) => REPORT_LINK[r] ? <Link key={r} href={REPORT_LINK[r][0]} className="text-primary-ink hover:underline">Open {REPORT_LINK[r][1]}</Link> : null)}
+          <p className="flex flex-wrap gap-3 text-sm">
+            {answer.output.reports_used.map((r) => REPORT_LINK[r] ? <Link key={r} href={REPORT_LINK[r][0]} className="font-bold text-primary-ink hover:underline">Open {REPORT_LINK[r][1]} ›</Link> : null)}
           </p>
         </AiSuggestion>
       ) : null}

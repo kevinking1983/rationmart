@@ -19,6 +19,7 @@ import { isAdmin, useAuth } from "@/stores/auth";
 
 import { SettingChanges } from "./setting-changes";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "./ui";
+import { useDialog } from "@/components/dialog";
 
 // opensoon build (0116): applying before any store opens. Fixed settings the team controls (not AI),
 // built once here so Console 2 has them too.
@@ -154,6 +155,7 @@ function DemoStores({ stores }: { stores: { id: string; name: string; code: stri
 
 function ReviewerRow({ l }: { l: ReviewerLogin }) {
   const qc = useQueryClient();
+  const ask = useDialog();
   const [note, setNote] = useState(l.note ?? "");
   const [code, setCode] = useState("");
   const done = () => { setCode(""); void qc.invalidateQueries({ queryKey: reviewersKey }); };
@@ -175,7 +177,7 @@ function ReviewerRow({ l }: { l: ReviewerLogin }) {
         <div className="flex flex-wrap justify-end gap-2">
           <Button size="sm" loading={save.isPending} disabled={!!codeError || (note === (l.note ?? "") && !code)} onClick={() => save.mutate(l.enabled)}>Save</Button>
           <Button size="sm" variant="secondary" loading={save.isPending} onClick={() => save.mutate(!l.enabled)}>{l.enabled ? "Switch off" : "Switch on"}</Button>
-          <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => { if (window.confirm(`Remove the reviewer login ${phone10(l.phone)}? Its account stays, without the demo store.`)) remove.mutate(); }}>Remove</Button>
+          <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => void ask.confirm({ title: `Remove the reviewer login ${phone10(l.phone)}?`, body: "Its account stays, without the demo store.", confirmLabel: "Remove", danger: true }).then((yes) => yes && remove.mutate())}>Remove</Button>
         </div>
         {error ? <span className="mt-1 block text-xs text-danger-ink">{describeOpeningSoonError(error)}</span> : null}
       </td>

@@ -105,7 +105,7 @@ export function PaymentOptionsCard() {
             <Checkbox label="Netbanking" checked={v.netbanking_on} disabled={save.isPending || !v.online_on} onChange={(e) => save.mutate({ netbanking_on: e.target.checked })} />
           </div>
           <Checkbox label="Cash on delivery" checked={v.cod_on} disabled={save.isPending} onChange={(e) => save.mutate({ cod_on: e.target.checked })} />
-          <p className="text-xs text-muted">The RATION wallet is offered while Settings &gt; Wallet is On. <Link href="/reports/payments" className="font-semibold text-primary-ink">Payment figures</Link></p>
+          <p className="text-xs text-muted">The RATION wallet is offered while Settings &gt; Wallet is On. <Link href="/reports/payments" className="font-bold text-primary-ink">Payment figures ›</Link></p>
         </div>
       )}
       {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
@@ -120,7 +120,7 @@ export function StockLevelSettingsCard() {
   const s = useQuery({ queryKey: ["stock-level-settings"], queryFn: async () => (await controls.stockLevels.list(null)).settings });
   return (
     <Card title="Low-stock levels">
-      <p className="mb-3 text-xs text-muted">Each item&apos;s low-stock level per dark store and godown: the sales expected over N days plus the supplier&apos;s lead time (from the demand forecast when it is on, otherwise the last 28 days&apos; sales). Loose items work from their basin, plus its leeway. Worked out every night; an admin can set an item&apos;s own level on <Link href="/inventory/levels" className="font-semibold text-primary-ink">Low-stock levels</Link>. The store and admins see an alert when an item falls to its level.</p>
+      <p className="mb-3 text-xs text-muted">Each item&apos;s low-stock level per dark store and godown: the sales expected over N days plus the supplier&apos;s lead time (from the demand forecast when it is on, otherwise the last 28 days&apos; sales). Loose items work from their basin, plus its leeway. Worked out every night; an admin can set an item&apos;s own level on <Link href="/inventory/levels" className="font-bold text-primary-ink">Low-stock levels</Link>. The store and admins see an alert when an item falls to its level.</p>
       {!s.data ? <Spinner /> : <StockLevelSettingsForm key={s.data.updated_at} initial={s.data} />}
       <SettingChanges setting="stock_levels" />
     </Card>
@@ -140,7 +140,8 @@ function StockLevelSettingsForm({ initial }: { initial: StockLevelSettings }) {
       <NumberRow label="N: days of sales a level covers" value={cover} onChange={setCover} hint="plus the supplier's lead time (2 days when none is set); 0 to 30" />
       <NumberRow label="Level for items with no sales yet" value={def} onChange={setDef} hint="units (the old fixed number was 5)" />
       <Checkbox label="Alert the store and admins" checked={initial.alerts_on} disabled={save.isPending} onChange={(e) => save.mutate({ alerts_on: e.target.checked })} />
-      <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ cover_days: Number(cover), default_level: Number(def) })}>Save</Button>
+      {/* console3 build (p30): Save only once a number changed, like the other cards. */}
+      <Button size="sm" loading={save.isPending} disabled={cover === String(initial.cover_days) && def === String(initial.default_level)} onClick={() => save.mutate({ cover_days: Number(cover), default_level: Number(def) })}>Save</Button>
       {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
     </div>
   );
@@ -151,7 +152,7 @@ export function LoginCodesCard() {
   const s = useQuery({ queryKey: ckey.loginCodes(1), queryFn: () => controls.loginCodes.get(1) });
   return (
     <Card title="Login codes">
-      <p className="mb-3 text-xs text-muted">Every login code is a paid SMS. The ceiling is for all customers together in an hour; each number also gets at most 3 codes in 10 minutes and 10 a day. <Link href="/reports/login-codes" className="font-semibold text-primary-ink">Codes per hour</Link></p>
+      <p className="mb-3 text-xs text-muted">Every login code is a paid SMS. The ceiling is for all customers together in an hour; each number also gets at most 3 codes in 10 minutes and 10 a day. <Link href="/reports/login-codes" className="font-bold text-primary-ink">Codes per hour ›</Link></p>
       {!s.data ? <Spinner /> : <LoginCodesForm key={s.data.settings.updated_at} initial={s.data.settings} />}
       <SettingChanges setting="login_codes" />
     </Card>
@@ -170,7 +171,8 @@ function LoginCodesForm({ initial }: { initial: LoginCodeSettings }) {
       <NumberRow label="Ceiling: codes an hour" value={f.per_hour} onChange={(v) => setF({ ...f, per_hour: v })} hint="10 to 3000" />
       <NumberRow label="Alert at this share of the ceiling" value={f.alert_share} onChange={(v) => setF({ ...f, alert_share: v })} hint="%, 10 to 100" />
       <NumberRow label="Or at this many times the usual rate" value={f.alert_times_usual} onChange={(v) => setF({ ...f, alert_times_usual: v })} hint="usual: the same hour's average over the last 14 days" />
-      <Button size="sm" loading={save.isPending} onClick={() => save.mutate({ per_hour: Number(f.per_hour), alert_share: Number(f.alert_share) / 100, alert_times_usual: Number(f.alert_times_usual) })}>Save</Button>
+      {/* console3 build (p30): Save only once a number changed, like the other cards. */}
+      <Button size="sm" loading={save.isPending} disabled={f.per_hour === String(initial.per_hour) && f.alert_share === String(Math.round(initial.alert_share * 100)) && f.alert_times_usual === String(initial.alert_times_usual)} onClick={() => save.mutate({ per_hour: Number(f.per_hour), alert_share: Number(f.alert_share) / 100, alert_times_usual: Number(f.alert_times_usual) })}>Save</Button>
       {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
     </div>
   );
@@ -178,22 +180,38 @@ function LoginCodesForm({ initial }: { initial: LoginCodeSettings }) {
 
 /** Settings > Wallet credit: the most one credit can be, and when a second yes is needed. */
 export function WalletCreditCard() {
-  const [max, setMax] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [saved, setSaved] = useState<WalletCreditSettings | null>(null);
-  const save = useMutation({ mutationFn: () => controls.wallet.settings(toPaise(max), toPaise(confirm)), onSuccess: setSaved });
+  // console3 build (p30): the fields show the saved limits. There is no read of its own for them (the
+  // table is closed to logins), so they come from the wallet lookup the credit page uses, on the
+  // signed-in admin's own number: it always finds them and returns the saved limits with them.
+  const phone = useAuth((s) => s.profile?.phone ?? null);
+  const s = useQuery({ queryKey: ["wallet-credit-settings", phone], queryFn: async () => (await controls.wallet.lookup(phone ?? ""))?.settings ?? null, enabled: !!phone });
   return (
     <Card title="Wallet credit by admins">
-      <p className="mb-3 text-xs text-muted">Credit given by an admin on <Link href="/people/wallet" className="font-semibold text-primary-ink">Wallet credit</Link> (goodwill, a correction): it always needs a reason and is recorded under the admin. None while Settings &gt; Wallet is Off. Starting values: at most ₹2,000 at a time, a second yes above ₹500.</p>
-      <div className="space-y-2">
-        <NumberRow label="At most, in one credit" value={max} onChange={setMax} unit="₹" />
-        <NumberRow label="Ask to confirm above" value={confirm} onChange={setConfirm} unit="₹" />
-        <Button size="sm" loading={save.isPending} disabled={!max || !confirm} onClick={() => save.mutate()}>Save</Button>
-        {saved ? <p className="text-xs text-mint-ink">Saved: at most ₹{rupees(saved.max_credit)}, confirm above ₹{rupees(saved.confirm_above)}.</p> : null}
-      </div>
-      {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
+      <p className="mb-3 text-xs text-muted">Credit given by an admin on <Link href="/people/wallet" className="font-bold text-primary-ink">Wallet credit</Link> (goodwill, a correction): it always needs a reason and is recorded under the admin. None while Settings › Wallet is Off. Starting values: at most ₹2,000 at a time, a second yes above ₹500.</p>
+      {s.isLoading ? <Spinner /> : <WalletCreditForm key={s.data ? `${s.data.max_credit}/${s.data.confirm_above}` : "none"} initial={s.data ?? null} />}
       <SettingChanges setting="wallet_credit" />
     </Card>
+  );
+}
+
+function WalletCreditForm({ initial }: { initial: WalletCreditSettings | null }) {
+  const qc = useQueryClient();
+  const [max, setMax] = useState(initial ? rupees(initial.max_credit).replace(/\.00$/, "") : "");
+  const [confirm, setConfirm] = useState(initial ? rupees(initial.confirm_above).replace(/\.00$/, "") : "");
+  const [saved, setSaved] = useState<WalletCreditSettings | null>(null);
+  const save = useMutation({
+    mutationFn: () => controls.wallet.settings(toPaise(max), toPaise(confirm)),
+    onSuccess: (v) => { setSaved(v); void qc.invalidateQueries({ queryKey: ["wallet-credit-settings"] }); },
+  });
+  const changed = !initial || toPaise(max) !== initial.max_credit || toPaise(confirm) !== initial.confirm_above;
+  return (
+    <div className="space-y-2">
+      <NumberRow label="At most, in one credit" value={max} onChange={setMax} unit="₹" />
+      <NumberRow label="Ask to confirm above" value={confirm} onChange={setConfirm} unit="₹" />
+      <Button size="sm" loading={save.isPending} disabled={!max || !confirm || !changed} onClick={() => save.mutate()}>Save</Button>
+      {saved ? <p className="text-xs text-mint-ink">Saved: at most ₹{rupees(saved.max_credit)}, confirm above ₹{rupees(saved.confirm_above)}.</p> : null}
+      {save.error ? <p className="mt-2 text-sm text-danger-ink">{describeControlError(save.error)}</p> : null}
+    </div>
   );
 }
 

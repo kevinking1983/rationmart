@@ -4,7 +4,7 @@ import { AI_PROVIDER_LABEL, type AiFeature, type AiFeatureRow, type AiFeatureSta
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { LinkButton, PageHead, Tag } from "@/components/page-head";
+import { EmptyState, LinkButton, NotForRole, PageHead, Tag } from "@/components/page-head";
 import { AiBadge, Badge, Button, Card, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { ai, aiReports, describeError } from "@/lib/api";
@@ -77,14 +77,14 @@ function RouteEditor({ route, onChange, disabled }: { route: AiProvider[]; onCha
   };
   return (
     <div className="space-y-1">
-      <p className="text-sm font-medium">Tries, in this order</p>
+      <p className="text-sm font-semibold">Tries, in this order</p>
       <ol className="space-y-1">
         {route.map((p, i) => (
           <li key={p} className="flex items-center gap-2 rounded-lg border border-line px-2 py-1 text-sm">
             <span className="w-4 text-muted">{i + 1}.</span>
             <span className="flex-1">{AI_PROVIDER_LABEL[p]}</span>
-            <button type="button" disabled={disabled || i === 0} onClick={() => move(i, -1)} className="px-1 text-primary-ink disabled:text-muted" aria-label={`Move ${AI_PROVIDER_LABEL[p]} up`}>↑</button>
-            <button type="button" disabled={disabled || i === route.length - 1} onClick={() => move(i, 1)} className="px-1 text-primary-ink disabled:text-muted" aria-label={`Move ${AI_PROVIDER_LABEL[p]} down`}>↓</button>
+            <button type="button" disabled={disabled || i === 0} onClick={() => move(i, -1)} className="rounded-md border border-line px-1.5 text-primary-ink disabled:text-muted" aria-label={`Move ${AI_PROVIDER_LABEL[p]} up`}>↑</button>
+            <button type="button" disabled={disabled || i === route.length - 1} onClick={() => move(i, 1)} className="rounded-md border border-line px-1.5 text-primary-ink disabled:text-muted" aria-label={`Move ${AI_PROVIDER_LABEL[p]} down`}>↓</button>
             <button type="button" disabled={disabled || route.length === 1} onClick={() => onChange(route.filter((x) => x !== p))} className="px-1 text-xs text-danger-ink disabled:text-muted">Remove</button>
           </li>
         ))}
@@ -167,7 +167,7 @@ function FeatureCard({ f, stats, status }: { f: AiFeatureRow; stats?: AiFeatureS
           </dd>
           <dt className="text-muted">Last reviewed</dt><dd>{f.last_reviewed ?? "Never"}</dd>
         </dl>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Select label="Mode" value={f.mode} onChange={(e) => save.mutate({ mode: e.target.value as AiMode })}>
             {(Object.keys(MODE_LABEL) as AiMode[]).map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
           </Select>
@@ -224,7 +224,7 @@ export default function AiFeaturesPage() {
   const recent = useQuery({ queryKey: ["ai-recent", filter], queryFn: () => ai.recent(filter || undefined, 50), enabled: adminUser });
   const status = useQuery({ queryKey: ["ai-status"], queryFn: ai.status, enabled: adminUser, staleTime: 60_000 });
   const reportsNew = useQuery({ queryKey: ["ai-reports", "new"], queryFn: () => aiReports.list("new", 300), enabled: adminUser });
-  if (!adminUser) return <p className="text-muted">Only admins manage AI features.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Admin"]} title="AI features" />;
   return (
     <div className="space-y-4">
       <PageHead crumbs={["Admin"]} title="AI features" sub={<p>
@@ -235,12 +235,13 @@ export default function AiFeaturesPage() {
         <LinkButton href="/ai/reports" variant="secondary">AI reports{reportsNew.data?.counts.new ? <span className="ml-1.5"><Tag tone="danger">{reportsNew.data.counts.new} new</Tag></span> : null}</LinkButton>
       </>} />
       <p className="text-xs text-muted">AI scorecard: how each assistant serves people (tasks, accepted, time, rejections with a note). AI reports: answers customers reported.</p>
-      <SettingChanges setting="ai_features" />
+      <SettingChanges setting="ai_features" className="" />
       <ProviderStatus status={status.data} />
       {status.error ? <p className="text-sm text-muted">The AI service did not answer the status check; it may not be deployed yet.</p> : null}
       {features.error ? <p className="text-sm text-danger-ink">{describeError(features.error)}</p> : null}
       {features.isLoading ? <Spinner /> : (
-        <div className="grid gap-4 xl:grid-cols-2">
+        // console3 build (p30): every feature's card, two across on a wide window, each as tall as it needs.
+        <div className="grid items-start gap-4 xl:grid-cols-2">
           {(features.data ?? []).map((f) => <FeatureCard key={f.key} f={f} stats={stats.data?.find((s) => s.feature === f.key)} status={status.data} />)}
         </div>
       )}
@@ -250,7 +251,7 @@ export default function AiFeaturesPage() {
           {(features.data ?? []).map((f) => <option key={f.key} value={f.key}>{f.name}</option>)}
         </Select>
       }>
-        {recent.isLoading ? <Spinner /> : !recent.data?.length ? <p className="text-sm text-muted">No suggestions yet.</p> : (
+        {recent.isLoading ? <Spinner /> : !recent.data?.length ? <EmptyState compact title="No suggestions yet." /> : (
           <Table head={["When", "Feature", "For", "Decision", "Answered by", "Cost", "Time"]}>
             {recent.data.map((r) => (
               <tr key={r.id}>

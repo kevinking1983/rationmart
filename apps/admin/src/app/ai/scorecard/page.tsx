@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHead } from "@/components/page-head";
+import { EmptyState, NotForRole, PageHead, Toolbar } from "@/components/page-head";
 import { Card, Select, Spinner, Table } from "@/components/ui";
 import { aiScorecard, scorecardText as t } from "@/lib/ai-scorecard";
 import { describeError } from "@/lib/api";
@@ -17,7 +17,7 @@ export default function AiScorecardPage() {
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const [days, setDays] = useState(30);
   const card = useQuery({ queryKey: ["ai-scorecard", days], queryFn: () => aiScorecard(days), enabled: adminUser });
-  if (!adminUser) return <p className="text-muted">Only admins see the AI scorecard.</p>;
+  if (!adminUser) return <NotForRole crumbs={["Admin"]} title="AI scorecard" />;
   const rows = card.data;
   const total = rows?.reduce((n, r) => n + r.suggestions, 0) ?? 0;
   return (
@@ -26,24 +26,26 @@ export default function AiScorecardPage() {
           <p>
             How each AI assistant serves the people who use it: how many suggestions it made, how many people decided, how many they used as they were,
             and how long the AI and the person took. The AI only suggests; these numbers show how useful its suggestions are. Settings for each one are
-            on <Link href="/ai" className="text-primary-ink hover:underline">AI features</Link>.
+            on <Link href="/ai" className="font-bold text-primary-ink hover:underline">AI features</Link>.
           </p>
-      </>} actions={<>
+      </>} />
+      {/* console3 build (p30): the period in its card, the table in a card. */}
+      <Toolbar card>
         <div className="w-40">
           <Select label="Period" value={String(days)} onChange={(e) => setDays(Number(e.target.value))}>
             {PERIODS.map((d) => <option key={d} value={d}>Last {d} days</option>)}
           </Select>
         </div>
-      </>} />
+      </Toolbar>
       {card.error ? <p className="text-sm text-danger-ink">{describeError(card.error)}</p> : null}
       {card.isLoading ? <Spinner /> : !rows?.length ? (
-        <Card><p className="text-sm text-muted">No AI suggestions in the last {days} days. Assistants start counting once they are on (AI features).</p></Card>
+        <EmptyState title={`No AI suggestions in the last ${days} days.`} hint="Assistants start counting once they are on (AI features)." />
       ) : (
         <>
-          <Table head={["Assistant", "Tasks", "Done", "Decided", "Accepted", "Accepted as is", "AI time", "Person's time", "Rejected with a note /100"]}>
+          <Card><Table head={["Assistant", "Tasks", "Done", "Decided", "Accepted", "Accepted as is", "AI time", "Person's time", "Rejected with a note /100"]}>
             {rows.map((r) => (
               <tr key={r.feature}>
-                <td className="px-3 py-2 font-medium">{r.name}<span className="block text-xs text-muted">{r.feature}</span></td>
+                <td className="px-3 py-2 font-bold">{r.name}<span className="block text-xs text-muted">{r.feature}</span></td>
                 <td className="px-3 py-2">{r.suggestions.toLocaleString("en-IN")}</td>
                 <td className="px-3 py-2">{t.pct(r.task_completion)}</td>
                 <td className="px-3 py-2">{t.pct(r.decided)}</td>
@@ -54,7 +56,7 @@ export default function AiScorecardPage() {
                 <td className={`px-3 py-2 ${r.complaints_per_100 >= 5 ? "font-semibold text-danger-ink" : ""}`}>{r.complaints_per_100.toFixed(1)}</td>
               </tr>
             ))}
-          </Table>
+          </Table></Card>
           <p className="text-xs text-muted">{total.toLocaleString("en-IN")} suggestions in the last {days} days.</p>
         </>
       )}
