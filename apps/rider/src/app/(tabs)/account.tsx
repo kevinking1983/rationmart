@@ -2,7 +2,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { CompanyDetails } from "@/components/CompanyDetails";
 import { openBatterySettings } from "@/components/PhoneChecks";
@@ -87,7 +87,7 @@ function Row({ icon, label, onPress, danger, busy, first }: { icon: keyof typeof
   const { colors: c } = useTheme();
   return (
     <Pressable onPress={onPress} disabled={busy} style={({ pressed }) => [s.row, !first && s.rule, pressed && s.pressed]} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: !!busy }}>
-      <Ionicons name={icon} size={22} color={danger ? c.dangerInk : c.primaryInk} />
+      <View style={[s.tile, danger && s.tileDanger]}><Ionicons name={icon} size={18} color={danger ? c.dangerInk : c.primaryInk} /></View>
       <Typography variant="label" weight="bold" tone={danger ? "danger" : "default"} style={s.flex}>{label}</Typography>
       {busy ? <ActivityIndicator color={c.dangerInk} /> : <Ionicons name="chevron-forward" size={20} color={c.muted} />}
     </Pressable>
@@ -99,6 +99,9 @@ const useStyles = makeStyles((c, t) =>
     body: { padding: t.space.md, paddingBottom: 100, gap: t.space.md },
     list: { paddingVertical: 0 },
     row: { flexDirection: "row", alignItems: "center", gap: t.space.md, minHeight: 56 },
+    // The mockup's small tinted squares behind the row icons (mint; red tint for Log out).
+    tile: { width: 30, height: 30, borderRadius: t.radius.tag + 2, backgroundColor: c.mint, alignItems: "center", justifyContent: "center" },
+    tileDanger: { backgroundColor: c.dangerTint },
     rule: { borderTopWidth: 1, borderTopColor: c.lineSoft },
     pressed: { opacity: 0.6 },
     flex: { flex: 1 },

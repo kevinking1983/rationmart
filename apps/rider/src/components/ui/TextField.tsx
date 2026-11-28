@@ -25,7 +25,7 @@ const useStyles = makeStyles((c, t) =>
     },
     affix: { justifyContent: "center", marginRight: t.space.sm },
     input: { flex: 1, color: c.ink, fontSize: 16, paddingVertical: t.space.md },
-    error: { color: c.dangerInk, fontSize: 12 },
+    error: { color: c.dangerInk, fontSize: 13, lineHeight: 18, fontWeight: "700" },
     hint: { color: c.muted, fontSize: 12 },
   }),
 );
