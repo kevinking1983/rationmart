@@ -99,7 +99,6 @@ export default function PhoneScreen() {
         />
         <Button title="Continue" variant="accent" size="lg" fullWidth loading={loading} onPress={submit} style={{ marginTop: spacing.xl }} />
         <Button title="I already have a code" variant="ghost" fullWidth onPress={haveCode} style={{ marginTop: spacing.sm }} />
-        <Button title="Have an event code?" variant="ghost" fullWidth onPress={() => router.push("/(auth)/event")} />
         <Typography variant="caption" tone="muted" center style={{ marginTop: spacing.lg }}>
           By continuing you agree to the RationMart Terms of Service and Privacy Policy.
         </Typography>

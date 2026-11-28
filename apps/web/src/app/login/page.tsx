@@ -1,12 +1,11 @@
 "use client";
 
-import { EventSignUpError, humanCheckOn, loginCodeError, otpOptions, verifyLoginCode } from "@ration/api";
+import { humanCheckOn, loginCodeError, otpOptions, verifyLoginCode } from "@ration/api";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { HumanCheck } from "@/components/auth/HumanCheck";
 import { Button, TextField } from "@/components/ui";
-import { launchApi } from "@/lib/api";
 import { env } from "@/lib/env";
 import { safeNextPath } from "@/lib/next-path";
 import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
@@ -24,10 +23,6 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  // The launch event: guests sign up with a name and the event code, without a phone number.
-  const [event, setEvent] = useState(false);
-  const [name, setName] = useState("");
-  const [eventCode, setEventCode] = useState("");
   // "Are you human?" (Turnstile) before a code is sent or an event guest signs up; off without a site key.
   const checkOn = humanCheckOn(env.turnstileSiteKey);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -87,42 +82,6 @@ function LoginForm() {
     }
   };
 
-  const eventSignUp = async () => {
-    if (name.trim().length < 2) return setError("Enter your name");
-    if (!eventCode.trim()) return setError("Enter the event code");
-    if (needCheck) return setError("Please finish the check that you are human first.");
-    setError(null);
-    setLoading(true);
-    try {
-      await launchApi.eventSignUp({ code: eventCode, name, captchaToken });
-      // The auth listener signs the guest in and the page moves on.
-    } catch (e) {
-      setError(e instanceof EventSignUpError ? e.message : "Could not sign up. Try again in a moment.");
-    } finally {
-      setLoading(false);
-      if (checkOn) setCheckRun((n) => n + 1);
-    }
-  };
-
-  if (event) {
-    return (
-      <div className="mx-auto max-w-md py-10">
-        <div className="rounded-tile border border-line bg-card p-6">
-          <h1 className="text-display font-black">Join with an event code</h1>
-          <p className="mt-1 text-body text-muted">No phone number needed. You can add it later in your account.</p>
-          <form className="mt-5 space-y-4" onSubmit={(e) => { e.preventDefault(); void eventSignUp(); }}>
-            <TextField label="Your name" name="name" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-            <TextField label="Event code" name="event-code" autoComplete="off" autoCapitalize="characters" maxLength={40} value={eventCode} onChange={(e) => setEventCode(e.target.value)} error={error} />
-            {checkOn ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setCaptchaToken} resetKey={checkRun} className="min-h-[65px]" /> : null}
-            <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={needCheck}>Join</Button>
-            <button type="button" className="w-full text-center text-body font-semibold text-primary-ink" onClick={() => { setEvent(false); setError(null); }}>Log in with your phone number instead</button>
-            <p className="text-center text-caption text-muted">By continuing you agree to the RationMart Terms of Service and Privacy Policy.</p>
-          </form>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="mx-auto max-w-md py-10">
       <div className="rounded-tile border border-line bg-card p-6">
@@ -134,7 +93,6 @@ function LoginForm() {
             {checkOn ? <HumanCheck siteKey={env.turnstileSiteKey} onToken={setCaptchaToken} resetKey={checkRun} className="min-h-[65px]" /> : null}
             <Button type="submit" variant="accent" size="lg" full loading={loading} disabled={needCheck}>Continue</Button>
             <button type="button" className="w-full text-center text-body font-semibold text-primary-ink" onClick={haveCode}>I already have a code</button>
-            <button type="button" className="w-full text-center text-body font-semibold text-primary-ink" onClick={() => { setEvent(true); setError(null); }}>Have an event code?</button>
             <p className="text-center text-caption text-muted">By continuing you agree to the RationMart Terms of Service and Privacy Policy.</p>
           </form>
         ) : (

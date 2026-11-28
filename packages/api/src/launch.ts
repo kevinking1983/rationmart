@@ -1,6 +1,5 @@
 import type { Client } from "./client";
 import { errorMessage } from "./errors";
-import { HUMAN_CHECK_FAILED, isHumanCheckError } from "./humanCheck";
 
 /** The two phone apps that check their version ("please update"). */
 export type AppName = "customer" | "delivery";
@@ -44,36 +43,17 @@ export const updateNeed = (status: AppStatus | null, version: string | null): "r
   return null;
 };
 
-/** Thrown by eventSignUp with a message to show as it is. */
-export class EventSignUpError extends Error {}
-
 /** Thrown by addPhone / verifyPhone with a message to show as it is. */
 export class PhoneError extends Error {}
 
 const statusOf = (e: unknown): number | undefined => (e && typeof e === "object" && typeof (e as { status?: unknown }).status === "number" ? (e as { status: number }).status : undefined);
 const codeOf = (e: unknown): string | undefined => (e && typeof e === "object" && typeof (e as { code?: unknown }).code === "string" ? (e as { code: string }).code : undefined);
 
-/** The launch event (sign-up with the event code, a phone number added later) and "please update". */
+/**
+ * A phone number added later (accounts made without one: the event guests of 0051; the event code
+ * itself was removed in 0132) and "please update".
+ */
 export const createLaunchApi = (client: Client) => ({
-  /**
-   * Signs up an event guest: no phone number, only a name and the event code. The database checks
-   * the code; when it refuses, the login service says only that the sign-up failed, so the event's
-   * state (open, full, closed) tells which message to show.
-   */
-  eventSignUp: async (input: { code: string; name: string; captchaToken?: string | null }): Promise<void> => {
-    // With the "are you human?" check on (humanCheck.ts), the login service wants its token here too.
-    const { error } = await client.auth.signInAnonymously({ options: { data: { event_code: input.code.trim(), full_name: input.name.trim() }, ...(input.captchaToken ? { captchaToken: input.captchaToken } : {}) } });
-    if (!error) return;
-    if (isHumanCheckError(error)) throw new EventSignUpError(HUMAN_CHECK_FAILED);
-    if (statusOf(error) === 429) throw new EventSignUpError("Too many people are signing up from this network right now. Wait a minute and try again.");
-    if (statusOf(error) === undefined || statusOf(error) === 0) throw new EventSignUpError("Could not sign up. Check your internet connection and try again.");
-    const { data: state } = await client.rpc("event_sign_up_state");
-    if (state === "full") throw new EventSignUpError("This event is full.");
-    if (state === "closed") throw new EventSignUpError("Event sign-up is not open right now.");
-    if (state === "open") throw new EventSignUpError("That event code is not right. Check it and try again.");
-    throw new EventSignUpError("Could not sign up. Try again in a moment.");
-  },
-
   /** Sends a code to the number (E.164) the person wants on their account; the account stays the same. */
   addPhone: async (phone: string): Promise<void> => {
     const { error } = await client.auth.updateUser({ phone });

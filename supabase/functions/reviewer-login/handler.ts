@@ -11,7 +11,16 @@
  *
  * The session: the login gets a random password for a moment, signs in with it (as the login
  * service does for any password login) and gets another random one straight after, so no password
- * is ever known to anybody or usable again. The apps then set the session they were given.
+ * is ever known to anybody or usable again. The apps then set the session they were given. Its
+ * phone number is marked confirmed first: a reviewer who pressed Continue in the customer app has a
+ * login the login service made with the number not yet confirmed (the SMS never came), and the
+ * login service refuses a password login for an unconfirmed number (found in the 0132 check).
+ *
+ * Prepare (0132): after an admin adds a reviewer login in the Console, the Console asks here to make
+ * its account. The delivery app sends codes only to numbers that already have an account
+ * (shouldCreateUser: false), so without it the delivery reviewer could not get past the number.
+ * Only an admin who passed the second step; only a configured reviewer number that is not a staff
+ * account (reviewer_login_prepare); the account only: logging in still needs the fixed code.
  */
 
 export type ReviewerApp = "customer" | "delivery";
@@ -38,6 +47,8 @@ export interface ReviewerDeps {
   /** Makes the phone login (confirmed), answering its id. */
   createUser(phone: string): Promise<string>;
   setPassword(userId: string, password: string): Promise<void>;
+  /** Marks the login's phone number confirmed (it is the reviewer number, checked above). */
+  confirmPhone(userId: string): Promise<void>;
   signIn(phone: string, password: string): Promise<Session>;
   /** Links the login; the delivery reviewer gets a test order waiting. */
   ready(loginId: string, userId: string): Promise<{ test_order: string | null }>;
@@ -75,6 +86,7 @@ export const handleReviewerLogin = async (deps: ReviewerDeps, body: unknown): Pr
   if (!check.ok || !check.login_id) return refused;
 
   const userId = check.user_id ?? (await deps.createUser(phone));
+  await deps.confirmPhone(userId);
   const password = deps.randomPassword();
   await deps.setPassword(userId, password);
   let session: Session;
@@ -95,4 +107,29 @@ export const handleReviewerLogin = async (deps: ReviewerDeps, body: unknown): Pr
       test_order: ready.test_order ?? null,
     },
   };
+};
+
+/** What prepare needs (the tests pass fakes). */
+export interface PrepareDeps {
+  /** REVIEWER_LOGINS=on for this system. */
+  allowed: boolean;
+  isAdmin(userId: string): Promise<boolean>;
+  /** reviewer_login_prepare: the number, or null (no such login, or a staff number). */
+  info(loginId: string): Promise<{ phone: string; app: ReviewerApp; has_account: boolean } | null>;
+  createUser(phone: string): Promise<string>;
+}
+
+export const handleReviewerPrepare = async (deps: PrepareDeps, caller: { id: string; twoStepOk: boolean } | null, body: unknown): Promise<ReviewerAnswer> => {
+  if (!deps.allowed) return { status: 404, body: { error: "NOT_AVAILABLE" } };
+  if (!caller) return { status: 401, body: { error: "UNAUTHENTICATED" } };
+  // An admin's work with the service key: only after the second step (as add-person).
+  if (!caller.twoStepOk) return { status: 403, body: { error: "TWO_STEP_REQUIRED" } };
+  if (!(await deps.isAdmin(caller.id))) return { status: 403, body: { error: "FORBIDDEN" } };
+  const id = (body as { prepare?: unknown } | null)?.prepare;
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return { status: 400, body: { error: "BAD_REQUEST" } };
+  const info = await deps.info(id);
+  if (!info) return { status: 404, body: { error: "NOT_FOUND" } };
+  if (info.has_account) return { status: 200, body: { made: false } };
+  await deps.createUser(info.phone);
+  return { status: 200, body: { made: true } };
 };

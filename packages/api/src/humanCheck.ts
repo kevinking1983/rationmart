@@ -1,13 +1,16 @@
+import type { Client } from "./client";
 import { errorMessage } from "./errors";
 
 /**
- * "Are you human?" (Cloudflare Turnstile) on the login-code request, owner's point 61. Built ready
- * and off: it is on only when the site key is in the build (NEXT_PUBLIC_TURNSTILE_SITE_KEY,
- * EXPO_PUBLIC_TURNSTILE_SITE_KEY) and the login service checks tokens ([auth.captcha], written by
- * the runner from TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in the settings file). Without the
- * keys everything works exactly as before: no widget and no token.
+ * "Are you human?" (Cloudflare Turnstile) on the login-code request, owner's point 61: on for the
+ * website and the Console only (decided 28 Nov 2026; the apps cannot show it yet and never ask for
+ * it). It is on when the site key is in the build (NEXT_PUBLIC_TURNSTILE_SITE_KEY) and the edge
+ * functions have the secret (both from TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY in the settings
+ * file): the page sends its code request with the token to the login-code function, which asks
+ * Cloudflare. The login service's own check ([auth.captcha]) stays off, so the apps are never
+ * refused. Without the keys everything works exactly as before: no widget and no token.
  *
- * A token is good for one request: after each code request (or event sign-up) the widget runs again.
+ * A token is good for one request: after each code request the widget runs again.
  */
 
 /** Turnstile's script; widgets are drawn where the page asks (render=explicit). */
@@ -23,12 +26,42 @@ export const otpOptions = (opts: { captchaToken?: string | null; shouldCreateUse
   ...(opts.captchaToken ? { captchaToken: opts.captchaToken } : {}),
 });
 
-/** The login service refused the request for a missing or failed check (its messages name "captcha"). */
-export const isHumanCheckError = (e: unknown): boolean => !!e && /captcha/i.test(errorMessage(e));
+/** The request was refused for a missing or failed check (the messages name "captcha"; login-code's code is captcha_failed). */
+export const isHumanCheckError = (e: unknown): boolean =>
+  !!e && (/captcha/i.test(errorMessage(e)) || (typeof e === "object" && (e as { code?: unknown }).code === "captcha_failed"));
 
 export const HUMAN_CHECK_FAILED = "Please finish the check that you are human, then try again.";
-/** An app without the check (an older build, or one without the web view) once the check is on. */
-export const HUMAN_CHECK_APP_UPDATE = "Please update the app to log in: this version cannot do the check that you are human.";
+/**
+ * The apps never ask for the check. Should the login service ask for it anyway (its own check
+ * switched on by hand), an app cannot log in; it says so plainly instead of a wrong code or an error.
+ */
+export const HUMAN_CHECK_APP_UPDATE = "Logging in from the app is paused for a moment. Please try again later, or log in on our website.";
+
+/**
+ * Asks for an SMS login code. With a human-check token (the website and the Console, while the check
+ * is on) through the login-code function, which asks Cloudflare first; without one (the apps, and
+ * everyone while the check is off) straight from the login service, exactly as before. Answers the
+ * refusal as the login service would ({ message, status, code }), never throws for a refusal.
+ */
+export const requestLoginCode = async (
+  client: Client,
+  phone: string,
+  opts: { captchaToken?: string | null; shouldCreateUser?: boolean } = {},
+): Promise<{ error: { message: string; status?: number; code?: string } | null }> => {
+  if (!opts.captchaToken) {
+    const { error } = await client.auth.signInWithOtp({ phone, options: otpOptions({ shouldCreateUser: opts.shouldCreateUser }) });
+    return { error: error ? { message: error.message, status: error.status, code: (error as { code?: string }).code } : null };
+  }
+  const { error } = await client.functions.invoke("login-code", { body: { phone, token: opts.captchaToken, shouldCreateUser: opts.shouldCreateUser !== false } });
+  if (!error) return { error: null };
+  // An answer from the function carries the refusal in its body; no answer is a lost connection.
+  const response = (error as { context?: unknown }).context;
+  if (response instanceof Response) {
+    const body = (await response.json().catch(() => null)) as { message?: string; code?: string | null; error?: string } | null;
+    if (body) return { error: { message: body.message ?? body.error ?? "Could not send a code. Try again in a moment.", status: response.status, code: body.code ?? undefined } };
+  }
+  return { error: { message: "Could not send a code. Check your internet connection and try again.", status: 0 } };
+};
 
 /** What to show for a failed code request: the check's own message, else the service's. */
 export const loginCodeError = (e: unknown, inApp = false): string =>
