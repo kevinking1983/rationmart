@@ -24,3 +24,15 @@ test("whole lines are still trimmed once there is more than one line", () => {
   assert.equal(L.fullLines(0, 6, 1), 0);
   assert.equal(L.lineClasses(0, [{ bp: "sm", cols: 4, lines: 1 }]).row, "sm:hidden");
 });
+
+test("Reorder on the website leaves out what the shop removed or swapped", async () => {
+  const R = await import("../apps/web/src/components/orders/reorder.ts");
+  const items = [
+    { id: "a", product_id: "butter", quantity: 2, change: "removed" }, // swapped for a substitute
+    { id: "b", product_id: "other-butter", quantity: 2, change: "substitute" },
+    { id: "c", product_id: "dal", quantity: 0, change: "removed" }, // taken off
+    { id: "d", product_id: "rice", quantity: 1, change: "reduced" },
+    { id: "e", product_id: "oil", quantity: 3, change: null },
+  ];
+  assert.deepEqual(R.reorderLines(items).map((i) => i.id), ["b", "d", "e"]);
+});

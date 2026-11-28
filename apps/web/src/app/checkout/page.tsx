@@ -1,6 +1,6 @@
 "use client";
 
-import { OrderError, cartIssuesBlock, closedNotice, codBlockedText, deliveryPromise, describeForOthersError, describeOrderError, firstName, formatSlot, forWhomOfKind, gstinValid, PAYMENT_FAILED_MESSAGE, PaymentFailedError, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, storeIdOf, walletSplit, type Address, type ForWhom, type PlaceOrderResult } from "@ration/api";
+import { OrderError, cartIssuesBlock, newOrderTry, closedNotice, codBlockedText, deliveryPromise, describeForOthersError, describeOrderError, firstName, formatSlot, forWhomOfKind, gstinValid, PAYMENT_FAILED_MESSAGE, PaymentFailedError, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, storeIdOf, walletSplit, type Address, type ForWhom, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -298,7 +298,7 @@ export default function CheckoutPage() {
       }
       // A new attempt is a new order only when this one was refused or closed. A lost answer keeps
       // the key, so trying again gets the same order back instead of a second one.
-      if (e instanceof PaymentFailedError || (e instanceof OrderError && e.code !== "INTERNAL")) key.current = newKey();
+      if (newOrderTry(e)) key.current = newKey();
     },
   });
 
