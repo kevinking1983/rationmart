@@ -422,7 +422,7 @@ export const describeOrderError = (e: unknown): string => {
       case "WALLET_OFF":
         return "The wallet is not available right now. Please choose another way to pay.";
       case "ORDER_IN_PROGRESS":
-        return "Your order is still being placed. Check Your orders in a moment before you try again.";
+        return "Your order is still being placed. Please check Your orders before you try again.";
       case "PAYMENT_PENDING":
         return "Your payment is still being confirmed. Do not pay again: check the order in a few minutes.";
       case "PHONE_REQUIRED":
