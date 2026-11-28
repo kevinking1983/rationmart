@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 
 import { useListing } from "@/components/listing";
 import { CountForm, RecordForm, StockHistory } from "@/components/stock";
-import { PageHead } from "@/components/page-head";
+import { EmptyState, PageHead, Tabs } from "@/components/page-head";
 import { Button, Card, Field, Spinner, Table } from "@/components/ui";
 import { admin, describeWorkError, qk } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
@@ -67,14 +67,15 @@ export default function ShopStockPage() {
         <Card>
           <div className="mb-3 flex flex-wrap items-end gap-3">
             <div className="min-w-64 flex-1"><Field label="Product" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search your products by name" /></div>
-            <div className="flex flex-wrap gap-1 text-sm">
-              {([["stocked", `In stock (${counts.stocked})`], ["low", `Low: 5 or fewer (${counts.low})`], ["out", `Out of stock (${counts.out})`], ["all", `All (${listing.data?.length ?? 0})`]] as const).map(([v, label]) => (
-                <button key={v} type="button" onClick={() => setShow(v)} className={`rounded-full border px-3 py-1 ${show === v ? "border-primary bg-primary text-on-primary" : "border-line bg-card"}`}>{label}</button>
-              ))}
-            </div>
+            <Tabs label="Which products" value={show} onChange={setShow} tabs={[
+              { value: "stocked", label: "In stock", count: counts.stocked },
+              { value: "low", label: "Low: 5 or fewer", count: counts.low },
+              { value: "out", label: "Out of stock", count: counts.out },
+              { value: "all", label: "All", count: listing.data?.length ?? 0 },
+            ]} />
           </div>
           <p className="mb-3 text-sm text-muted">Click <b>Change stock</b> to record goods in or out or a physical count.</p>
-          {!rows.length ? <p className="text-sm text-muted">{search.trim() ? "Nothing matches." : show === "stocked" ? "Nothing in stock yet. Choose All to record goods received for any product." : "Nothing here."}</p> : (
+          {!rows.length ? (search.trim() ? <EmptyState compact title="Nothing matches" hint="Try another name, or choose All." /> : show === "stocked" ? <EmptyState compact title="Nothing in stock yet" hint="Choose All to record goods received for any product." /> : <EmptyState compact title="Nothing here" hint={show === "out" ? "Every offered product has stock." : show === "low" ? "No offered product is running low." : "Add products on Listing and prices."} />) : (
             <Table head={["Product", "Stock", "Held for orders", "Available", ""]}>
               {rows.slice(0, 200).map((r) => (
                 <tr key={r.product_id} className={r.listed && r.quantity - r.reserved <= 0 ? "bg-danger-tint/40" : ""}>

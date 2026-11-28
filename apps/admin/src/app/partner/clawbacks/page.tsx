@@ -31,7 +31,7 @@ export default function ShopClawbacksPage() {
                     <b>#{c.order_number}</b> · {c.items.map((i) => `${i.name} ${i.unit_label} × ${i.quantity}`).join(", ")}
                     <span className="block text-xs text-muted">{fmtDate(c.created_at)}{c.note ? ` · ${c.note}` : ""}</span>
                   </span>
-                  <Badge value={c.status === "open" ? "pending" : c.status === "settled" ? "delivered" : "cancelled"} label={STATUS[c.status]} />
+                  <Badge value={c.status === "open" ? "pending" : c.status === "settled" ? "delivered" : "closed"} label={STATUS[c.status]} />
                   <span className="font-semibold">{formatInr(c.amount)}</span>
                 </li>
               ))}
