@@ -38,7 +38,7 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
     <header className="sticky top-0 z-30 rounded-b-[20px] bg-primary text-on-primary shadow-md sm:rounded-none">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2" aria-label="RationMart home">
-          <Image src="/logo-mark.png" alt="" width={40} height={40} priority className="h-10 w-10" />
+          <Image src="/logo.png" alt="" width={40} height={40} priority className="h-10 w-10" />
           <span className="hidden text-xl font-extrabold tracking-wide sm:inline">{mark}</span>
         </Link>
 

@@ -69,7 +69,7 @@ function Join() {
 
   return (
     <div className="mx-auto max-w-md space-y-5 py-10 text-center">
-      <Image src="/logo-mark.png" alt="" width={64} height={64} className="mx-auto h-16 w-16" />
+      <Image src="/logo.png" alt="" width={64} height={64} className="mx-auto h-16 w-16" />
       <h1 className="text-display font-black">{p?.status === "ok" && p.payer ? `Join ${p.payer}'s family cart` : "You're invited to a family cart"}</h1>
       <div className="space-y-3 rounded-tile border border-line bg-card p-5">{body}</div>
       {code ? (

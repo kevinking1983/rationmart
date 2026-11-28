@@ -392,7 +392,7 @@ function Gate({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto bg-primary-dark text-on-primary md:flex">
-        <div className="px-5 py-5 text-lg font-black tracking-wide"><Image src="/logo-mark.png" alt="" width={32} height={32} className="mr-2 inline-block h-8 w-8 align-middle" />RationMart {area === "partner" ? "Partner" : area === "support" ? "Support" : area === "books" ? "Books" : "Admin"}{extension.on && extensionName ? <span className="ml-2 rounded-tag bg-gold px-1.5 py-0.5 align-middle text-xs font-extrabold text-on-gold">{extensionName}</span> : null}</div>
+        <div className="px-5 py-5 text-lg font-black tracking-wide"><Image src="/logo.png" alt="" width={32} height={32} className="mr-2 inline-block h-8 w-8 align-middle" />RationMart {area === "partner" ? "Partner" : area === "support" ? "Support" : area === "books" ? "Books" : "Admin"}{extension.on && extensionName ? <span className="ml-2 rounded-tag bg-gold px-1.5 py-0.5 align-middle text-xs font-extrabold text-on-gold">{extensionName}</span> : null}</div>
         <nav className="flex-1 space-y-0.5 px-3">
           {nav.map((g) => (
             <div key={g.title ?? "main"} className={g.title ? "pt-4" : ""}>

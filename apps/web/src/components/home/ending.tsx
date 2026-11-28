@@ -2,6 +2,7 @@
 
 import { brandMark, formatInr } from "@ration/shared";
 import { useMutation } from "@tanstack/react-query";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -101,7 +102,8 @@ export function Promises() {
 
 /**
  * The closing ration slip on deep green (the mockup's end of Home): "Daily needs in minutes. Monthly
- * ration in two days." with the seal, the brand line and "Made with care in Hyderabad".
+ * ration in two days." with our trademark coin, the brand line and "Made with care in Hyderabad".
+ * The coin is the exact logo file (/logo.png): never redrawn, recoloured, cropped or written around.
  */
 export function BrandSlip() {
   const company = useCompany();
@@ -119,17 +121,12 @@ export function BrandSlip() {
           <span className="block tracking-[-0.03em] text-gold-ink">Monthly ration</span>
           <span className="block italic tracking-[-0.02em] text-transparent [-webkit-text-stroke:1.6px_var(--gold-ink)]">in two days.</span>
         </p>
-        <div className="mt-4 flex items-end justify-between gap-3">
+        <div className="mt-4 flex items-end justify-between gap-4">
           <p className="text-small leading-normal text-muted">
             <b className="text-body text-primary-ink">{brandMark(company)}</b><br />a brand of {company.legalName}<br />Made with care in Hyderabad
           </p>
-          <svg width="74" height="74" viewBox="0 0 100 100" className="shrink-0 rotate-12" role="img" aria-label={`${company.brand} seal: fresh, fair, fast`}>
-            <defs><path id="sealring" d="M50 50 m-36 0 a36 36 0 1 1 72 0 a36 36 0 1 1 -72 0" /></defs>
-            <circle cx="50" cy="50" r="47" fill="none" stroke="var(--primary-ink)" strokeWidth="2.5" />
-            <circle cx="50" cy="50" r="27" fill="var(--primary)" />
-            <text fontSize="9.5" fontWeight="800" fill="var(--primary-ink)" letterSpacing="2.2"><textPath href="#sealring">FRESH · FAIR · FAST · {company.brand.toUpperCase()} ·</textPath></text>
-            <text x="50" y="55" textAnchor="middle" fontSize="16" fontWeight="900" fill="var(--gold)">RM</text>
-          </svg>
+          {/* Upright on the page: the slip leans -1.2deg, so the coin turns back by the same. */}
+          <Image src="/logo.png" alt="RationMart" width={74} height={74} className="h-[74px] w-[74px] shrink-0 rotate-[1.2deg]" />
         </div>
       </div>
     </section>

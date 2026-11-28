@@ -20,7 +20,7 @@ export function OpenInApp({ path, title, body, eyebrow }: { path: string; title:
   return (
     <div className="mx-auto max-w-md space-y-5 py-10 text-center">
       <div className="rounded-tile bg-primary-dark px-5 pb-6 pt-7 text-on-primary">
-        <Image src="/logo-mark.png" alt="" width={56} height={56} className="mx-auto h-14 w-14" />
+        <Image src="/logo.png" alt="" width={56} height={56} className="mx-auto h-14 w-14" />
         {eyebrow ? <p className="mt-3 text-small font-extrabold uppercase tracking-wide text-gold-on-green">{eyebrow}</p> : null}
         <h1 className="mt-1 text-title font-extrabold leading-tight">{title}</h1>
         <p className="mt-2 text-body text-on-primary-muted">{body}</p>

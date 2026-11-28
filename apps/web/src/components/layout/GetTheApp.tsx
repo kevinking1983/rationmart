@@ -112,7 +112,7 @@ export function GetTheAppPopup() {
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-overlay p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="get-the-app-title" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div ref={box} tabIndex={-1} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-sheet bg-page p-6 outline-none sm:rounded-sheet">
         <div className="flex items-start gap-3">
-          <Image src="/logo-mark.png" alt="" width={56} height={56} className="h-14 w-14 shrink-0" />
+          <Image src="/logo.png" alt="" width={56} height={56} className="h-14 w-14 shrink-0" />
           <div className="min-w-0 flex-1">
             <h2 id="get-the-app-title" className="text-xl font-extrabold">{device === "ios" ? "iPhone app coming soon" : "Get the RationMart app"}</h2>
             <p className="mt-1 text-sm text-muted">

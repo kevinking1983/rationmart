@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { promiseLabel } from "@ration/api";
 import { useMutation } from "@tanstack/react-query";
+import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Defs, Path, Text as SvgText, TextPath } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import { Button, Sheet, TextField } from "@/components/ui";
 import { useCompany } from "@/lib/api/company";
@@ -40,7 +41,10 @@ const useStyles = makeStyles((c, t) =>
     brandGold: { fontSize: t.fs(40), lineHeight: t.fs(42), fontWeight: "900", letterSpacing: -1.2, color: c.goldInk },
     // React Native has no outlined text: the second line is italic and lighter instead.
     brandSecond: { fontStyle: "italic", fontWeight: "300", letterSpacing: -0.8 },
-    slipFoot: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 12, marginTop: 16 },
+    slipFoot: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", gap: 16, marginTop: 16 },
+    // The trademark coin: the exact logo file, upright on the page (the slip leans -1.2deg, so it turns
+    // back by the same), never under 32 px, with clear space around it.
+    coin: { width: 74, height: 74, transform: [{ rotate: "1.2deg" }] },
     legal: { flex: 1, fontSize: t.fs(11), lineHeight: t.fs(16), color: c.muted },
     legalName: { fontSize: t.fs(14), fontWeight: "800", color: c.primaryInk },
   }),
@@ -138,27 +142,10 @@ export function Promises() {
   );
 }
 
-/** The round seal: FRESH · FAIR · FAST · RATIONMART around "RM". */
-function Seal() {
-  const { colors: c } = useTheme();
-  return (
-    <Svg width={74} height={74} viewBox="0 0 100 100" style={{ transform: [{ rotate: "12deg" }] }} accessibilityLabel="RationMart seal: fresh, fair, fast">
-      <Defs>
-        <Path id="sealring" d="M50 50 m-36 0 a36 36 0 1 1 72 0 a36 36 0 1 1 -72 0" />
-      </Defs>
-      <Circle cx={50} cy={50} r={47} fill="none" stroke={c.primaryInk} strokeWidth={2.5} />
-      <Circle cx={50} cy={50} r={27} fill={c.primary} />
-      <SvgText fontSize={9.5} fontWeight="800" fill={c.primaryInk} letterSpacing={2.2}>
-        <TextPath href="#sealring">FRESH · FAIR · FAST · RATIONMART ·</TextPath>
-      </SvgText>
-      <SvgText x={50} y={55} textAnchor="middle" fontSize={16} fontWeight="900" fill={c.gold}>RM</SvgText>
-    </Svg>
-  );
-}
-
 /**
  * The closing ration slip (the mockup's brand line): "Daily needs in minutes. Monthly ration in two
- * days." on a slip of the page colour over deep green, with the seal, the brand and its company.
+ * days." on a slip of the page colour over deep green, with our trademark coin (the exact logo file:
+ * never redrawn, recoloured, cropped or written around), the brand and its company.
  * Its bottom padding clears the View cart pill and the tab bar, so the page ends on green.
  */
 export function BrandSlip({ bottom }: { bottom: number }) {
@@ -188,7 +175,7 @@ export function BrandSlip({ bottom }: { bottom: number }) {
             {"\n"}a brand of {company.legalName}
             {"\n"}Made with care in Hyderabad
           </Text>
-          <Seal />
+          <Image source={require("../../../assets/images/logo.png")} style={s.coin} contentFit="contain" accessibilityLabel="RationMart" />
         </View>
       </View>
     </View>

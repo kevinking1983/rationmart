@@ -11,7 +11,7 @@ const apkName = (name: string | undefined, fallback: string) => (name && /^[A-Za
  * no other hosting is needed.
  */
 export const APPS = [
-  { app: "customer", file: apkName(process.env.RATION_APP_CUSTOMER_FILE, "ration.apk"), name: "RationMart", who: "For customers: order groceries in all three sections.", icon: "🛒", logo: "/logo-mark.png" },
+  { app: "customer", file: apkName(process.env.RATION_APP_CUSTOMER_FILE, "ration.apk"), name: "RationMart", who: "For customers: order groceries in all three sections.", icon: "🛒", logo: "/logo.png" },
   { app: "delivery", file: apkName(process.env.RATION_APP_DELIVERY_FILE, "ration-delivery.apk"), name: "RationMart Delivery", who: "For delivery partners and store staff who deliver.", icon: "🛵" },
 ] as const;
 
