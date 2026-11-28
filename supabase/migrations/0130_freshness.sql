@@ -440,9 +440,9 @@ begin
   values ('wastage-photos', 'wastage-photos', false, 8388608, array['image/png', 'image/jpeg', 'image/webp', 'image/heic'])
   on conflict (id) do update set public = false;
   execute $p$create policy "wastage photos read" on storage.objects for select to authenticated using (
-    bucket_id = 'wastage-photos' and exists (select 1 from public.stores s where s.id::text = (storage.foldername(name))[1] and public.is_location_staff(s.id)))$p$;
+    bucket_id = 'wastage-photos' and exists (select 1 from public.stores s where s.id::text = split_part(name, '/', 1) and public.is_location_staff(s.id)))$p$;
   execute $p$create policy "wastage photos upload" on storage.objects for insert to authenticated with check (
-    bucket_id = 'wastage-photos' and exists (select 1 from public.stores s where s.id::text = (storage.foldername(name))[1] and public.is_location_staff(s.id)))$p$;
+    bucket_id = 'wastage-photos' and exists (select 1 from public.stores s where s.id::text = split_part(name, '/', 1) and public.is_location_staff(s.id)))$p$;
 end $$;
 
 -- Items with stock in a batch at a RATION location (the first step of Throw out).
