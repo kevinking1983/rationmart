@@ -42,7 +42,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
-import { OrderError, cartIssuesBlock, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
+import { OrderError, cartIssuesBlock, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
 import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RationMart wallet is a switch on top (0089). */
@@ -283,7 +283,7 @@ export default function CartScreen() {
       }
       // A new attempt is a new order only when this one was refused or closed. A lost answer keeps
       // the key, so trying again gets the same order back instead of a second one.
-      if (e instanceof PaymentFailedError || (e instanceof OrderError && e.code !== "INTERNAL")) idempotencyKey.current = newIdempotencyKey();
+      if (newOrderTry(e)) idempotencyKey.current = newIdempotencyKey();
     },
   });
 

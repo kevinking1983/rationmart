@@ -75,7 +75,7 @@ test("customer switches to 2-day delivery and books a slot from the godown", asy
   await mockGeocoders(page);
   await login(page);
   await useSavedAddress(page);
-  await page.getByRole("button", { name: /^2-day/ }).click();
+  await page.getByRole("button", { name: /^2 day/ }).click();
   await expect(page.getByText(/Delivery in 2 days/).first()).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Shop by category" })).toBeVisible();
   await addToCart(page, "Toor Dal", 2);

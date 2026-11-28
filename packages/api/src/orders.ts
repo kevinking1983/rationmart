@@ -421,6 +421,8 @@ export const describeOrderError = (e: unknown): string => {
         return "Your RationMart wallet does not have enough balance.";
       case "WALLET_OFF":
         return "The wallet is not available right now. Please choose another way to pay.";
+      case "ORDER_IN_PROGRESS":
+        return "Your order is still being placed. Please check Your orders before you try again.";
       case "PAYMENT_PENDING":
         return "Your payment is still being confirmed. Do not pay again: check the order in a few minutes.";
       case "PHONE_REQUIRED":
@@ -436,6 +438,15 @@ export const describeOrderError = (e: unknown): string => {
   }
   return e instanceof Error ? e.message : "Could not place the order.";
 };
+
+/**
+ * After a failed Place order: whether the next try is a new order (a new Idempotency-Key). Only when
+ * this one was refused or its payment closed; a lost answer (INTERNAL, or no answer at all) and a try
+ * still being placed (ORDER_IN_PROGRESS, hunt-customer) keep the key, so trying again gets that same
+ * order back instead of a second one.
+ */
+export const newOrderTry = (e: unknown): boolean =>
+  e instanceof PaymentFailedError || (e instanceof OrderError && e.code !== "INTERNAL" && e.code !== "ORDER_IN_PROGRESS");
 
 type OrdersApi = ReturnType<typeof createOrdersApi>;
 

@@ -49,11 +49,13 @@ export const formatSlot = (s: Pick<DeliverySlot, "slot_start" | "slot_end">): st
   const start = new Date(s.slot_start);
   const end = new Date(s.slot_end);
   const day = start.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: IST });
-  const time = (d: Date) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: d.getMinutes() ? "2-digit" : undefined, hour12: true, timeZone: IST }).replace(":00", "").toLowerCase();
+  // Minutes always asked for in India time, then ":00" dropped: the device's own minutes (getMinutes)
+  // said a 9:30 am slot had none on a phone or laptop outside India's half-hour zone ("9 am").
+  const time = (d: Date) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: IST }).replace(":00", "").toLowerCase();
   return `${day}, ${time(start)} – ${time(end)}`;
 };
 
-export const SECTION_LABEL: Record<Section, string> = { ten_min: "10 min", two_day: "2 day", b2b: "B2B" };
+export const SECTION_LABEL: Record<Section, string> = { ten_min: "10 min", two_day: "2 day", b2b: "Business" };
 
 /** Header and cart line for a section: "Delivery in 10–15 min", "Delivery in 2 days, in your slot". */
 export const deliveryPromise = (section: Section, store: { promised_minutes: number; promise_from?: number | null; promise_to?: number | null; name?: string } | null): string =>

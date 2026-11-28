@@ -423,7 +423,10 @@ begin
 
   -- L. Notification preferences -----------------------------------------------------------------
   v_r := public.notification_prefs_get();
-  if not (v_r->>'order_updates')::boolean or v_r->>'offers' <> 'weekly' then raise exception 'notification defaults: %', v_r; end if;
+  -- Offers start off (0133: marketing needs the customer's yes); order updates start on.
+  if not (v_r->>'order_updates')::boolean or v_r->>'offers' <> 'off' then raise exception 'notification defaults: %', v_r; end if;
+  if core.offers_due(v_user, null) then raise exception 'offers before a yes'; end if;
+  v_r := public.notification_prefs_set(null, 'weekly');
   if not core.offers_due(v_user, null) or core.offers_due(v_user, now() - interval '2 days') then raise exception 'weekly offers'; end if;
   v_r := public.notification_prefs_set(null, 'off');
   if v_r->>'offers' <> 'off' or not (v_r->>'order_updates')::boolean or core.offers_due(v_user, null) then raise exception 'offers off: %', v_r; end if;

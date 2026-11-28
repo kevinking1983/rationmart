@@ -6,6 +6,8 @@ import type { InputHTMLAttributes, ReactNode } from "react";
 
 import { ReportAi } from "@/components/ai/ReportAi";
 
+import { lineClasses, type LineRule } from "./lines";
+
 // The design system's pieces on the website (docs/design-system.md): the same names and looks as the
 // app's components/ui. Colours are the theme's classes (bg-card, text-ink, text-primary-ink, ...),
 // so every piece follows Light / Dark by itself.
@@ -170,29 +172,8 @@ interface Head {
   href?: string;
 }
 
-// ---------------------------------------------------------------------------------------------
-// Full lines (web build, the owner's rule for every row): a row shows a whole number of lines at
-// every width, trimmed to fit, and a row with less than one line hides itself (title included).
-// Done with classes per breakpoint, so the server's page and the first render are the same.
-
-export type Breakpoint = "base" | "sm" | "md" | "lg";
-const HIDE: Record<Breakpoint, string> = { base: "hidden", sm: "sm:hidden", md: "md:hidden", lg: "lg:hidden" };
-const SHOW: Record<Breakpoint, string> = { base: "block", sm: "sm:block", md: "md:block", lg: "lg:block" };
-
-/** From a breakpoint up (until the next one listed): this many columns, at most this many lines. */
-export interface LineRule { bp: Breakpoint; cols: number; lines: number }
-
-/** How many of n items fill whole lines of `cols`, at most `lines` of them. */
-export const fullLines = (n: number, cols: number, lines: number): number => Math.min(Math.floor(n / cols), lines) * cols;
-
-/** The classes that show a row only where it has a whole line, and each item only inside the whole lines. */
-export function lineClasses(n: number, rules: readonly LineRule[]) {
-  const shown = rules.map((r) => ({ bp: r.bp, k: fullLines(n, r.cols, r.lines) }));
-  return {
-    row: shown.map((x) => (x.k ? SHOW[x.bp] : HIDE[x.bp])).join(" "),
-    item: (i: number) => shown.map((x) => (i < x.k ? SHOW[x.bp] : HIDE[x.bp])).join(" "),
-  };
-}
+// Full lines: see ./lines (kept in a plain file so its rule is tested in scripts/hunt-customer.test.mjs).
+export { fullLines, lineClasses, type Breakpoint, type LineRule } from "./lines";
 
 /** Product cards: three across on a phone (two lines), four on a tablet, six on a laptop (one line each). */
 export const PRODUCT_LINES: readonly LineRule[] = [

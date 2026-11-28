@@ -20,9 +20,9 @@ export const useSections = () => {
 export const useSectionStatus = (section: Section): SectionStatus | undefined => useSections().data?.find((s) => s.channel === section);
 
 /**
- * The three ways to shop as the mockups and the app name them (web build: the owner's decision, the
- * switch is centred and the third is "Business"), with what each is for under the name on a tablet
- * or laptop. Switching keeps each section's own cart; a section that is off says "Soon".
+ * What each way to shop is for, under its name on a tablet or laptop. The name itself is the one set
+ * in the Console (sections.name), as in the app; these titles only stand in until it loads.
+ * Switching keeps each section's own cart; a section that is off says "Soon".
  */
 const LOOK: Record<Section, { title: string; sub: string }> = {
   ten_min: { title: "10 min", sub: "Daily needs" },
@@ -42,17 +42,18 @@ export function SectionSwitcher() {
         const st = sections?.find((x) => x.channel === s);
         const active = s === section;
         const soon = !!st && !st.is_enabled;
+        const title = st?.name ?? LOOK[s].title;
         return (
           <button
             key={s}
             type="button"
             onClick={() => setSection(s)}
             aria-pressed={active}
-            aria-label={`${LOOK[s].title}, ${soon ? "coming soon" : LOOK[s].sub}`}
+            aria-label={`${title}, ${soon ? "coming soon" : LOOK[s].sub}`}
             className={`flex cursor-pointer flex-col items-center justify-center rounded-[11px] px-1 py-2 sm:rounded-xl ${active ? "bg-card text-primary-ink" : "text-on-primary hover:bg-white/10"}`}
           >
             <span className="flex items-center gap-1.5 text-label font-extrabold sm:text-card-title">
-              {LOOK[s].title}
+              {title}
               {soon ? <span className={`rounded-full px-1.5 text-micro uppercase ${active ? "bg-mint" : "bg-white/15"}`}>Soon</span> : null}
             </span>
             <span className={`hidden text-caption font-semibold sm:block ${active ? "text-primary-ink" : "text-on-primary-muted"}`}>{LOOK[s].sub}</span>

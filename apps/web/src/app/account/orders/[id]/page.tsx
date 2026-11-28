@@ -10,10 +10,12 @@ import dynamic from "next/dynamic";
 
 import { ProductImage } from "@/components/catalog/ProductCard";
 import { DoorCode } from "@/components/door/DoorCode";
+import { useLocationModal } from "@/components/location/LocationModal";
 import { PenaltyNote } from "@/components/door/PenaltyNote";
 import { ShareOrder } from "@/components/forOthers/ShareOrder";
 import { OrderBill } from "@/components/orders/OrderBill";
 import { OrderWait } from "@/components/orders/OrderWait";
+import { reorderLines } from "@/components/orders/reorder";
 import { OrderCold } from "@/components/orders/OrderCold";
 import { RateDelivery } from "@/components/orders/RateDelivery";
 import { RateItem } from "@/components/orders/RateItem";
@@ -81,7 +83,7 @@ function OrderDetail() {
       setPayNote(null);
       const result = await ordersApi.pay(id);
       if (!result.checkout) return;
-      const outcome = await settlePayment(ordersApi, id, await openCheckout(id, result.checkout), { closeOnFailure: false });
+      const outcome = await settlePayment(ordersApi, id, await openCheckout(id, result.checkout, { existing: true }), { closeOnFailure: false });
       if (outcome === "failed") setPayNote(PAYMENT_FAILED_MESSAGE);
       if (outcome === "checking") setPayNote(PAYMENT_CHECKING_MESSAGE);
     },
@@ -112,9 +114,10 @@ function OrderDetail() {
 
   const reorder = () => {
     const storeId = useLocation.getState().store?.id;
-    if (!storeId) return;
+    // No store yet (no delivery location): ask for one, as the app does, instead of doing nothing.
+    if (!storeId) return useLocationModal.getState().open();
     const cart = useCart.getState();
-    for (const i of o.order_items) {
+    for (const i of reorderLines(o.order_items)) {
       cart.add({ id: i.product_id, slug: "", name: i.name, description: null, unit_label: i.unit_label, mrp: i.mrp, price: i.unit_price, images: i.image_url ? [i.image_url] : [], is_veg: null, category_id: "", brand_name: null, available: 50, orderable: true }, storeId);
       for (let n = 1; n < i.quantity; n++) cart.increment(i.product_id);
     }
