@@ -301,8 +301,13 @@ are white with `rounded-box`, Inter. `components/ui.tsx`: `Button`, `Field`, `Se
 `Card` (`title`, `actions`), `Table` (`head`), `Badge` (`value` → the apps' tag look: mint = moving,
 cream = waiting on the store, red = needs attention, grey = done), `Spinner`, `AiBadge` (`note`: "a
 first read to help you; you decide every line"), `Stat` (`label`, `value`, `sub`, `tone`). The menu
-(`components/shell.tsx`) is the deep green sidebar; its items and roles are not changed here. Build a
-Console feature once in Console 1; Console 2 gets it.
+(`components/shell.tsx`) is the white sidebar of the approved mockups, with titled groups, folded on a
+long menu so only the page's group is open (console1 build). Build a Console feature once in Console 1;
+Console 2 gets it.
+
+**Every Console part, with its props and an example: `docs/console-parts.md`** (page head, tags,
+empty states, cards and flat tables in them, tabs, the filters bar, stat rows, "not for your role", and
+the Console's own confirm and reason dialogs that replace the browser's `confirm()` / `prompt()`).
 
 Page parts (console-a build, `components/page-head.tsx`): `PageHead` (`crumbs` like "Orders" or
 `{ label, href }`, `title`, `sub`, `tags`, `actions`: the mockup's small breadcrumb after "RationMart

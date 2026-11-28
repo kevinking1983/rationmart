@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useDialog } from "@/components/dialog";
 import { ReceiverLine, useOrderedBy } from "@/components/order-receiver";
-import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
+import { EmptyState, LinkButton, PageHead, Tabs, Toolbar } from "@/components/page-head";
 import { Badge, Button, Spinner, fmtTime } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { useAlertSound } from "@/lib/live";
@@ -92,6 +92,13 @@ export default function OrdersBoardPage() {
     };
   }, [fresh.length]);
 
+  // ConsoleOrders mockup: a section switch and a search over the board (on this page only; the
+  // sound and the red strip still count every new order).
+  const [section, setSection] = useState<"all" | "ten_min" | "two_day" | "b2b">("all");
+  const [find, setFind] = useState("");
+  const needle = find.trim().toLowerCase();
+  const shown = (orders.data ?? []).filter((o) => (section === "all" || o.channel === section) && (!needle || [o.order_number, o.address_snapshot.line1, o.address_snapshot.recipient_name, o.address_snapshot.recipient_phone].some((v) => v?.toLowerCase().includes(needle))));
+
   // "Late" is judged against the last refetch time (every 20 s), which keeps render pure.
   const now = orders.dataUpdatedAt;
 
@@ -120,10 +127,13 @@ export default function OrdersBoardPage() {
           <Button size="sm" variant="danger" className="ml-auto" onClick={() => setAcked(new Set([...acked, ...unacked.map((o) => o.id)]))}>Acknowledge</Button>
         </div>
       ) : null}
+      <Toolbar right={<input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search an order, name or phone" aria-label="Search the board" className="h-10 w-64 rounded-lg border border-line bg-card px-3 text-sm outline-none focus:border-primary-ink focus:ring-1 focus:ring-primary-ink" />}>
+        <Tabs label="Section" value={section} onChange={setSection} tabs={[{ value: "all", label: "All" }, { value: "ten_min", label: "10 min" }, { value: "two_day", label: "2-day" }, { value: "b2b", label: "Business" }]} />
+      </Toolbar>
       {orders.isLoading ? <Spinner /> : (
         <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map((col) => {
-            const items = (orders.data ?? []).filter((o) => col.statuses.includes(o.status));
+            const items = shown.filter((o) => col.statuses.includes(o.status));
             // The mockup's column: a sunken lane with the title and its count, the order cards on it.
             return (
               <section key={col.title} className="flex flex-col gap-2.5 rounded-box bg-line-soft p-2.5">
