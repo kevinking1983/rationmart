@@ -56,7 +56,8 @@ return (
 | `Badge` | `value` (an order, ticket or approval status), `label` | The status tag colours (mint moving, cream waiting on the store, red needs attention, grey done). |
 | `Button` | `variant` primary · accent · secondary · ghost · danger, `size` sm · md, `loading` | |
 | `Field`, `Select`, `Checkbox` | `label`, `error` | Labelled inputs; a `Select`'s name is its label. |
-| `AiBadge` | `note` | The "AI" mark. Every AI suggestion carries it, with Accept / Edit / Reject beside it (company rule). `components/ai.tsx` `AiSuggestion` is the dashed cream frame for a whole suggestion. |
+| `AiBadge` | `note` | The "AI" mark. Every AI suggestion carries it, with Accept / Edit / Reject beside it (company rule). `components/ai.tsx` `AiSuggestion` is the dashed cream frame for a whole suggestion; its `note` replaces "Check it before you use it…" where the frame only informs ("Information only: nothing happens from it.", Forecast and Alerts). |
+| `SettingChanges` | `setting`, `className` | (`components/setting-changes.tsx`) The footer of every settings card: a line, the "Last changes" toggle and "All changes to this setting ›" beside it. |
 | `Spinner`, `rupees`, `toPaise`, `fmtTime`, `fmtDate` | | India time. |
 
 ## Dialogs (`components/dialog.tsx`)

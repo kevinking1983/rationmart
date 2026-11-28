@@ -56,11 +56,12 @@ const GROUPS: { title: string; hint: string; options: Option[] }[] = [
 type Section = { id: string; title: string; hint: string; cards: { id: string; anchor?: string; title: string; el: ReactNode; hidden?: boolean; pair?: boolean }[] };
 
 /** The section on screen now, so "On this page" can mark it (the mockups' highlighted section). */
-function useSectionInView(ids: string[]): string | null {
+function useSectionInView(ids: string[], ready: boolean): string | null {
   const [current, setCurrent] = useState<string | null>(null);
-  const key = ids.join(",");
+  // Empty until the sections are drawn (the settings load first), so the observer starts then.
+  const key = ready ? ids.join(",") : "";
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
+    if (!key || typeof IntersectionObserver === "undefined") return;
     const seen = new Map<string, boolean>();
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) seen.set(e.target.id, e.isIntersecting);
@@ -96,7 +97,7 @@ export default function SettingsPage() {
   const server = useQuery({ queryKey: serverStatusKey, queryFn: serverStatus, enabled: admin, retry: (n, e) => !notThereYet(e) && n < 2 });
   const cloud = !(server.error && notThereYet(server.error));
   const console2 = useExtension().on;
-  const inView = useSectionInView(["company", "orders", "stock", "money", "customers", ...(console2 ? ["console-2"] : [])]);
+  const inView = useSectionInView(["company", "orders", "stock", "money", "customers", ...(console2 ? ["console-2"] : [])], admin && !!settings.data);
 
   if (!admin) return <NotForRole crumbs={["Admin"]} title="Settings" />;
   const s = settings.data;

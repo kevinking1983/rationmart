@@ -84,7 +84,7 @@ export default function PeoplePage() {
     <div className="space-y-4">
       <PageHead crumbs={["People"]} title="People" />
       <form onSubmit={(e) => { e.preventDefault(); setApplied(q.trim()); setPage(0); }}>
-        <Toolbar card className="items-center">
+        <Toolbar card>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, phone or email" aria-label="Search people by name, phone or email" className="h-10 w-full max-w-xs rounded-lg border border-line bg-card px-3 text-sm text-ink outline-none focus:border-primary-ink" />
           <div className="w-44">
             <Select aria-label="Role" value={role} onChange={(e) => { setRole(e.target.value); setPage(0); }}>
