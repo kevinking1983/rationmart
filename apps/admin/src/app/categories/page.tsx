@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { useMemo, useState } from "react";
 
-import { PageHead, Tag } from "@/components/page-head";
+import { EmptyState, PageHead, Tag } from "@/components/page-head";
 import { Button, Card, Checkbox, Field, Select, Spinner, Table } from "@/components/ui";
 import { admin, describeError, qk } from "@/lib/api";
 import { listCategories, saveCategory, type ConsoleCategory } from "@/lib/console-a";
@@ -168,14 +168,16 @@ export default function CategoriesPage() {
   };
   return (
     <div className="space-y-4">
-      <PageHead crumbs={["Catalogue"]} title="Categories" sub="Three levels: department › category › sub category. Products sit on sub categories. Icon, picture and description are optional."
+      <PageHead crumbs={["Main"]} title="Categories" sub="Three levels: department › category › sub category. Products sit on sub categories. Icon, picture and description are optional."
         actions={<>
           <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search categories" aria-label="Search categories" className="h-10 rounded-btn border border-line bg-card px-3 text-sm" />
           <Button onClick={() => addUnder(null)}>+ New department</Button>
         </>} />
       {editing ? <Card title={editing.id ? `Edit ${editing.name}` : "New category"}><CategoryForm key={editing.id ?? `new-${editing.parent_id ?? "top"}`} initial={editing} nodes={nodes} onDone={() => setEditing(null)} /></Card> : null}
-      {categories.isLoading ? <Spinner /> : categories.error ? <p className="text-sm text-danger-ink">{describeError(categories.error)}</p> : (
-        <Table head={["Category", "Level", "Order", "Active", ""]}>
+      {categories.isLoading ? <Spinner /> : categories.error ? <p className="text-sm text-danger-ink">{describeError(categories.error)}</p> : !shown.length ? (
+        filter.trim() ? <EmptyState title="No category matches" hint="Try another word, or clear the search." /> : <EmptyState title="No departments yet" hint="Start with + New department; categories and sub categories go under it." />
+      ) : (
+        <Card><Table head={["Category", "Level", "Order", "Active", ""]}>
           {shown.map((c) => {
             const kids = nodes.some((n) => n.parent_id === c.id);
             return (
@@ -186,7 +188,7 @@ export default function CategoriesPage() {
                       <button type="button" className="w-4 text-muted" aria-label={shut.has(c.id) ? `Open ${c.name}` : `Close ${c.name}`} onClick={() => setShut((s) => { const x = new Set(s); if (x.has(c.id)) x.delete(c.id); else x.add(c.id); return x; })}>{shut.has(c.id) ? "▸" : "▾"}</button>
                     ) : <span className="w-4" />}
                     {c.image_url ? <Image src={c.image_url} alt="" width={24} height={24} className="h-6 w-6 rounded object-cover" unoptimized /> : <span aria-hidden>{c.icon ?? ""}</span>}
-                    <span className={c.level === 1 ? "font-semibold" : c.level === 3 ? "text-muted" : "font-medium"}>{filter.trim() ? c.path : c.name}</span>
+                    <span className={c.level === 1 ? "font-black" : c.level === 3 ? "text-muted" : "font-bold"}>{filter.trim() ? c.path : c.name}</span>
                   </span>
                   {c.description ? <span className="block truncate text-xs text-muted" style={{ paddingLeft: filter.trim() ? 0 : (c.level - 1) * 24 + 24 }}>{c.description}</span> : null}
                 </td>
@@ -194,13 +196,13 @@ export default function CategoriesPage() {
                 <td className="px-3 py-2">{c.sort_order}</td>
                 <td className="px-3 py-2">{c.is_active ? <Tag tone="mint">Yes</Tag> : <Tag tone="grey">No</Tag>}</td>
                 <td className="whitespace-nowrap px-3 py-2 text-right">
-                  {c.level < 3 ? <Button size="sm" variant="ghost" onClick={() => addUnder(c)}>+ {LEVEL_NAME[c.level]}</Button> : null}
+                  {c.level < 3 ? <Button size="sm" variant="ghost" className="font-bold text-primary-ink" onClick={() => addUnder(c)}>+ {LEVEL_NAME[c.level]}</Button> : null}
                   <Button size="sm" variant="secondary" onClick={() => setEditing(c)}>Edit</Button>
                 </td>
               </tr>
             );
           })}
-        </Table>
+        </Table></Card>
       )}
     </div>
   );

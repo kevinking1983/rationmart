@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useState } from "react";
 
+import { useDialog } from "@/components/dialog";
 import { Button, Card, Field, Select, Spinner, fmtDate } from "@/components/ui";
 import { admin, browse, describeError } from "@/lib/api";
 import { SettingChanges } from "./setting-changes";
@@ -132,6 +133,7 @@ export function PhotoPicker({ photos, onChange, slug }: { photos: string[]; onCh
  */
 export function AreaWaitlistCard({ canEdit }: { canEdit: boolean }) {
   const qc = useQueryClient();
+  const ask = useDialog();
   const view = useQuery({ queryKey: ["area-waitlist-admin"], queryFn: browse.admin.areaWaitlist, enabled: canEdit });
   const [storeId, setStoreId] = useState("");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -161,7 +163,7 @@ export function AreaWaitlistCard({ canEdit }: { canEdit: boolean }) {
               </Select>
             </div>
             <Button disabled={!store || !store.waiting} loading={notify.isPending}
-              onClick={() => store && confirm(`Send "we deliver here now" to the ${store.waiting} ${store.waiting === 1 ? "person" : "people"} waiting inside ${store.name}'s delivery area? Each gets it once.`) && notify.mutate(store.id)}>
+              onClick={async () => { if (store && await ask.confirm({ title: `Send "we deliver here now" to the ${store.waiting} ${store.waiting === 1 ? "person" : "people"} waiting inside ${store.name}'s delivery area?`, body: "Each gets it once.", confirmLabel: "Notify them" })) notify.mutate(store.id); }}>
               Notify the waitlist for this store&apos;s area
             </Button>
           </div>
