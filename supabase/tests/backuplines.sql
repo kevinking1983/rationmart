@@ -7,6 +7,9 @@
 -- who may call what. Rolled back.
 \set ON_ERROR_STOP on
 begin;
+-- shelflife build (0131): the migration loads the researched shelf life by kind; these checks start
+-- from an empty table (a kind with no shelf life yet), so clear it inside this rolled-back test.
+delete from public.shelf_life_rules;
 do $$
 declare
   v_admin uuid := (select id from public.profiles where phone = '919999900099');

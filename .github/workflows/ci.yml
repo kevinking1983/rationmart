@@ -342,6 +342,9 @@ jobs:
       # backuplines build (0129): the Backup lines tab.
       - name: The backup lines (0129; the five lines, one place per product, the photo verdict, ready to go back)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/backuplines.sql
+      # shelflife build (0131): the shelf life by kind, researched and marked to review.
+      - name: The shelf life by kind research (0131; rows load, every row has a source, none marked reviewed)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/shelflife.sql
 
   e2e:
     name: End-to-end on the open-source stack
