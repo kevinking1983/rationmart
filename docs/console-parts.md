@@ -11,7 +11,8 @@ are in `docs/design-system.md` (section 5). Console 2's extension gets every par
 - White left menu (`bg-card`), the trademark coin at 32 px, "RationMart / Business Console · Admin".
 - Groups have titles (`NavGroup.title`; the admin's first group is "Main"). A menu with more than 30 links
   (the admin's, Console 2's owner menu) is **folded**: only the group of the page shown is open, every
-  other group is one line of its links (each still one click); a folded group's title opens it. Staff,
+  other group is one line of its links (each still one click); a folded group's title opens it. In
+  Console 2 its own groups (Owner, Books) always stay open, as the Owner mockups draw them. Staff,
   support, partner and Books menus are short and stay open.
 - The current link is the longest one that matches the address (`/orders/RT…` lights up Orders,
   `/orders/history` lights up All orders).

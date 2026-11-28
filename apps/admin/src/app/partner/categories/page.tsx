@@ -4,7 +4,8 @@ import type { ShopCategory } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-import { PageHead, Tag } from "@/components/page-head";
+import { useDialog } from "@/components/dialog";
+import { EmptyState, PageHead, Tag } from "@/components/page-head";
 import { Badge, Button, Card, Field, Spinner } from "@/components/ui";
 import { describeWorkError, partner } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
@@ -57,6 +58,7 @@ function CategoryRow({ storeId, node, siblings, onChanged }: { storeId: string; 
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ask = useDialog();
   const run = useMutation({
     mutationFn: async (action: "save" | "hide" | "show" | "up" | "down" | "delete" | "reset") => {
       if (action === "delete") return partner.deleteCategory(storeId, node.id);
@@ -93,12 +95,12 @@ function CategoryRow({ storeId, node, siblings, onChanged }: { storeId: string; 
         {node.hidden ? <Badge value="cancelled" label="Hidden" /> : null}
         <span className="ml-auto flex flex-wrap gap-1">
           {name.trim() !== node.name ? <Button size="sm" loading={run.isPending && run.variables === "save"} onClick={() => run.mutate("save")}>Save name</Button> : null}
-          {renamed ? <Button size="sm" variant="ghost" onClick={() => run.mutate("reset")}>RATION&apos;s name</Button> : null}
-          <Button size="sm" variant="ghost" disabled={index <= 0} onClick={() => run.mutate("up")} aria-label="Move up">↑</Button>
-          <Button size="sm" variant="ghost" disabled={index >= siblings.length - 1} onClick={() => run.mutate("down")} aria-label="Move down">↓</Button>
+          {renamed ? <Button size="sm" variant="secondary" loading={run.isPending && run.variables === "reset"} onClick={() => run.mutate("reset")}>RATION&apos;s name</Button> : null}
+          <Button size="sm" variant="secondary" disabled={index <= 0} onClick={() => run.mutate("up")} aria-label="Move up">↑</Button>
+          <Button size="sm" variant="secondary" disabled={index >= siblings.length - 1} onClick={() => run.mutate("down")} aria-label="Move down">↓</Button>
           <Button size="sm" variant="secondary" loading={run.isPending && (run.variables === "hide" || run.variables === "show")} onClick={() => run.mutate(node.hidden ? "show" : "hide")}>{node.hidden ? "Show" : "Hide"}</Button>
-          {node.depth < 2 ? <Button size="sm" variant="ghost" onClick={() => { setAdding(!adding); setOpen(true); }}>+ Inside</Button> : null}
-          {node.own ? <Button size="sm" variant="danger" loading={run.isPending && run.variables === "delete"} onClick={() => confirm(`Delete ${node.name}?`) && run.mutate("delete")}>Delete</Button> : null}
+          {node.depth < 2 ? <Button size="sm" variant="secondary" onClick={() => { setAdding(!adding); setOpen(true); }}>+ Inside</Button> : null}
+          {node.own ? <Button size="sm" variant="danger" loading={run.isPending && run.variables === "delete"} onClick={async () => { if (await ask.confirm({ title: `Delete ${node.name}?`, body: "Only your shop's own category goes; RATION's stay as they are.", confirmLabel: "Delete", danger: true })) run.mutate("delete"); }}>Delete</Button> : null}
         </span>
         {error ? <p className="w-full text-xs text-danger-ink">{error}</p> : null}
       </div>
@@ -139,6 +141,7 @@ export default function ShopCategoriesPage() {
       <Card title="Add your own department">
         <AddChild storeId={storeId} parent={null} onDone={refresh} />
       </Card>
+      {!tree.length && !categories.error ? <EmptyState title="No categories yet" hint="Add your own department above; RATION's appear here once your listing has products." /> : null}
       <ul className="space-y-1">
         {tree.map((n) => <CategoryRow key={`${n.id}:${n.name}:${n.hidden}:${n.sort_order}`} storeId={storeId} node={n} siblings={tree} onChanged={refresh} />)}
       </ul>

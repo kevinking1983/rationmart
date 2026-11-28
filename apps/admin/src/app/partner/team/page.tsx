@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
-import { PageHead } from "@/components/page-head";
+import { useDialog } from "@/components/dialog";
+import { EmptyState, PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Field, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeWorkError, partner } from "@/lib/api";
 import { useMyShops } from "@/lib/shop";
@@ -21,6 +22,7 @@ const showPhone = (phone: string | null | undefined) => (phone ? `+${phone.slice
  */
 export default function ShopTeamPage() {
   const qc = useQueryClient();
+  const ask = useDialog();
   const { shop } = useMyShops();
   const me = useAuth((s) => s.session?.user.id ?? "");
   const adminUser = isAdmin(useAuth((s) => s.profile));
@@ -59,7 +61,7 @@ export default function ShopTeamPage() {
   return (
     <div className="space-y-4">
       <PageHead crumbs={["Shop"]} title="Team" sub={<>People who run {shop.name} in this console. Everyone here can confirm and pack orders, change the listing, prices and stock, and add delivery partners;
-          owners also add and remove staff. Delivery partners are on <Link href="/partner/delivery" className="text-primary-ink">Delivery partners</Link>.</>} />
+          owners also add and remove staff. Delivery partners are on <Link href="/partner/delivery" className="font-bold text-primary-ink underline">Delivery partners</Link>.</>} />
       {owner ? (
         <Card title="Add a staff member">
           <form className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
@@ -67,7 +69,7 @@ export default function ShopTeamPage() {
             <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             <Button type="submit" loading={add.isPending}>Add</Button>
           </form>
-          {done ? <p className="mt-2 text-sm text-mint-ink">{done}</p> : null}
+          {done ? <p className="mt-3 rounded-btn bg-mint px-3 py-2 text-sm font-semibold text-mint-ink">{done}</p> : null}
           {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
         </Card>
       ) : (
@@ -77,7 +79,7 @@ export default function ShopTeamPage() {
       )}
       {!owner && error ? <p className="text-sm text-danger-ink">{error}</p> : null}
       <Card title="Your team">
-        {team.isLoading ? <Spinner /> : team.error ? <p className="text-sm text-danger-ink">{describeWorkError(team.error)}</p> : !team.data?.length ? <p className="text-sm text-muted">Nobody yet.</p> : (
+        {team.isLoading ? <Spinner /> : team.error ? <p className="text-sm text-danger-ink">{describeWorkError(team.error)}</p> : !team.data?.length ? <EmptyState compact title="Nobody on the team yet" hint="The shop's owner adds staff with the form on this page." /> : (
           <Table head={["Name", "Phone", "Role", "Added", ""]}>
             {team.data.map((m) => {
               const canRemove = adminUser || (owner && m.role === "staff" && m.user_id !== me);
@@ -89,7 +91,7 @@ export default function ShopTeamPage() {
                   <td className="px-3 py-2 text-muted">{fmtDate(m.created_at)}</td>
                   <td className="px-3 py-2 text-right">
                     {canRemove ? (
-                      <Button size="sm" variant="ghost" loading={remove.isPending && remove.variables === m.user_id} onClick={() => confirm(`Remove ${m.profiles?.full_name ?? "this person"} from ${shop.name}?`) && remove.mutate(m.user_id)}>Remove</Button>
+                      <Button size="sm" variant="secondary" loading={remove.isPending && remove.variables === m.user_id} onClick={async () => { if (await ask.confirm({ title: `Remove ${m.profiles?.full_name ?? "this person"} from ${shop.name}?`, body: "They can no longer work in this shop's console.", confirmLabel: "Remove", danger: true })) remove.mutate(m.user_id); }}>Remove</Button>
                     ) : null}
                   </td>
                 </tr>

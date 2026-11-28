@@ -4,6 +4,7 @@ import { errorMessage } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { useDialog } from "@/components/dialog";
 import { EmptyState, PageHead } from "@/components/page-head";
 import { Button, Card, Field, Spinner, Table, fmtDate } from "@/components/ui";
 import { describeError, partner } from "@/lib/api";
@@ -20,6 +21,7 @@ const showPhone = (phone: string | null | undefined) => (phone ? `+${phone.slice
  */
 export default function DeliveryPartnersPage() {
   const qc = useQueryClient();
+  const ask = useDialog();
   const { shop } = useMyShops();
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const storeId = shop?.id ?? "";
@@ -67,7 +69,7 @@ export default function DeliveryPartnersPage() {
             <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             <Button type="submit" loading={add.isPending}>Add</Button>
           </form>
-          {done ? <p className="mt-2 text-sm text-mint-ink">{done}</p> : null}
+          {done ? <p className="mt-3 rounded-btn bg-mint px-3 py-2 text-sm font-semibold text-mint-ink">{done}</p> : null}
         </Card>
       )}
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
@@ -80,7 +82,7 @@ export default function DeliveryPartnersPage() {
                 <td className="px-3 py-2 text-muted">{showPhone(p.profiles?.phone)}</td>
                 <td className="px-3 py-2 text-muted">{fmtDate(p.created_at)}</td>
                 <td className="px-3 py-2 text-right">
-                  <Button size="sm" variant="ghost" loading={remove.isPending && remove.variables === p.user_id} onClick={() => confirm(`Remove ${p.profiles?.full_name ?? "this delivery partner"}? They will no longer get your shop's orders.`) && remove.mutate(p.user_id)}>Remove</Button>
+                  <Button size="sm" variant="secondary" loading={remove.isPending && remove.variables === p.user_id} onClick={async () => { if (await ask.confirm({ title: `Remove ${p.profiles?.full_name ?? "this delivery partner"}?`, body: "They will no longer get your shop's orders.", confirmLabel: "Remove", danger: true })) remove.mutate(p.user_id); }}>Remove</Button>
                 </td>
               </tr>
             ))}

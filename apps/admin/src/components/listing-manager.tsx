@@ -7,8 +7,10 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { PhotoPicker } from "@/components/browse";
 import { CategoryPathPicker, emptyPath, pathProblem, resolvePath, type CategoryNode, type PathChoice } from "@/components/category-path";
 import { DefaultListPanel } from "@/components/default-list-panel";
+import { useDialog } from "@/components/dialog";
 import { ListFollowing, followingKey, listChangesKey } from "@/components/list-following";
 import { useListing } from "@/components/listing";
+import { EmptyState, Tabs } from "@/components/page-head";
 import { InlineSuggestion, RecommendedPrice, useStoreSuggestions } from "@/components/prices";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, rupees, toPaise } from "@/components/ui";
 import { KIND_LABEL, admin, browse, defaultLists, describeWorkError, partner, qk } from "@/lib/api";
@@ -358,6 +360,7 @@ function BulkBar({ storeId, ids, keepsStock, onDone, onClear }: { storeId: strin
   const [percent, setPercent] = useState("");
   const [stock, setStock] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const ask = useDialog();
   const run = useMutation({
     mutationFn: ({ action, value }: { action: BulkAction; value?: number }) => partner.bulkUpdate(storeId, ids, action, value),
     onSuccess: (r, { action }) => {
@@ -384,7 +387,7 @@ function BulkBar({ storeId, ids, keepsStock, onDone, onClear }: { storeId: strin
         <span className="mx-1 h-5 w-px bg-border" />
         <Button size="sm" variant="secondary" loading={run.isPending && run.variables?.action === "offer"} onClick={() => run.mutate({ action: "offer" })}>Offer</Button>
         <Button size="sm" variant="secondary" loading={run.isPending && run.variables?.action === "stop"} onClick={() => run.mutate({ action: "stop" })}>Stop offering</Button>
-        <Button size="sm" variant="danger" loading={run.isPending && run.variables?.action === "remove"} onClick={() => confirm(`Remove ${n} product${n === 1 ? "" : "s"} from your shop? Their stock here is written off and they disappear from your listing. You can add catalogue products back later.`) && run.mutate({ action: "remove" })}>Remove from shop</Button>
+        <Button size="sm" variant="danger" loading={run.isPending && run.variables?.action === "remove"} onClick={async () => { if (await ask.confirm({ title: `Remove ${n} product${n === 1 ? "" : "s"} from your shop?`, body: "Their stock here is written off and they disappear from your listing. You can add catalogue products back later.", confirmLabel: "Remove from shop", danger: true })) run.mutate({ action: "remove" }); }}>Remove from shop</Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-muted">Price</span>
@@ -419,6 +422,7 @@ const SAMPLE_HELP =
  */
 export function ListingManager({ store }: { store: ListingStore }) {
   const qc = useQueryClient();
+  const ask = useDialog();
   const adminUser = isAdmin(useAuth((s) => s.profile));
   const storeId = store.id;
   const shop = store.kind === "retailer";
@@ -518,9 +522,25 @@ export function ListingManager({ store }: { store: ListingStore }) {
     onSuccess: (r) => { setSelected(new Set()); setMessage({ text: `Cleared: ${r.changed} product${r.changed === 1 ? "" : "s"} removed${r.skipped ? `; ${r.skipped} kept because open orders hold them` : ""}. Add products back from the default list, with Add all RATION products, or by uploading a spreadsheet.`, tone: "success" }); refresh(); },
     onError: (e) => setMessage({ text: describeWorkError(e), tone: "danger" }),
   });
-  const askClear = () => {
-    const typed = prompt(`This removes every product from ${store.name}'s inventory (stock is written off; products open orders hold stay). Customers will see nothing until you add products again.\n\nType CLEAR to continue.`);
+  // partner build (p30): the Console's dialogs in place of the browser's confirm() and prompt(); Clear
+  // all still asks for the word CLEAR, and nothing is sent unless it is typed.
+  const askClear = async () => {
+    const typed = await ask.prompt({
+      title: `Clear ${store.name}'s inventory?`,
+      body: "This removes every product (stock is written off; products open orders hold stay). Customers will see nothing until you add products again.",
+      label: "Type CLEAR to continue",
+      placeholder: "CLEAR",
+      confirmLabel: "Clear all",
+      danger: true,
+    });
     if (typed?.trim().toUpperCase() === "CLEAR") clear.mutate();
+  };
+  const askFill = async () => {
+    const title = `Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory?`;
+    const body = shop
+      ? "Including any removed before. They are offered at RATION's price with no stock."
+      : `Including any removed before. They wait, not offered, until their first stock comes in.${following.data?.follows ? " Products not on the default list make this store Customised." : ""}`;
+    if (await ask.confirm({ title, body, confirmLabel: `Add ${missing}` })) fill.mutate();
   };
   const HEAD = ["product_id", "name", "unit", "department", "category", "sub_category", "mrp", "ration_price", "your_price", "stock", "held_for_orders", "offered", "own_item"];
   const download = () => {
@@ -613,18 +633,22 @@ export function ListingManager({ store }: { store: ListingStore }) {
         <p className="text-sm">Customers of this {store.kind === "godown" ? "godown" : "dark store"} see every offered product here (with no free stock it shows as out of stock, in black and white); products not offered are not shown. Customers see only the departments, categories and sub categories that hold an offered product here. A product that arrives here with no stock waits, not offered, until its first stock comes in (an intake, opening stock or transfer, or stock you enter here). Store price empty = RATION&apos;s price.</p>
       )}
 
+      {/* partner build (p30): two labelled rows as the Listing mockup draws them: what adds products, then the spreadsheet. */}
       <div className="flex flex-wrap items-center gap-2">
+        <span className="w-24 text-[11px] font-extrabold uppercase tracking-wide text-muted">Add</span>
         <Button size="sm" variant={adding === "catalogue" ? "primary" : "secondary"} onClick={() => setAdding(adding === "catalogue" ? "" : "catalogue")}>+ Add a RATION product</Button>
         {shop ? <Button size="sm" variant={adding === "own" ? "primary" : "secondary"} onClick={() => setAdding(adding === "own" ? "" : "own")}>+ Add your own item</Button> : null}
         {!shop && adminUser ? <Button size="sm" variant={adding === "own" ? "primary" : "secondary"} onClick={() => setAdding(adding === "own" ? "" : "own")}>+ Add a new product</Button> : null}
         {missing > 0 ? (
-          <Button size="sm" variant="secondary" loading={fill.isPending} onClick={() => confirm(shop ? `Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory (including any removed before)? They are offered at RATION's price with no stock.` : `Add the ${missing} RATION catalogue product${missing === 1 ? "" : "s"} not in this inventory (including any removed before)? They wait, not offered, until their first stock comes in.${following.data?.follows ? " Products not on the default list make this store Customised." : ""}`) && fill.mutate()}>
+          <Button size="sm" variant="secondary" loading={fill.isPending} onClick={() => void askFill()}>
             + Add all {missing} RATION products not here
           </Button>
         ) : null}
         {shop ? <Button size="sm" variant={adding === "list" ? "primary" : "secondary"} onClick={() => setAdding(adding === "list" ? "" : "list")}>Use the default list</Button> : null}
-        <Button size="sm" variant="danger" loading={clear.isPending} disabled={!all.length} onClick={askClear}>Clear all</Button>
-        <span className="ml-auto" />
+        <Button size="sm" variant="danger" loading={clear.isPending} disabled={!all.length} className="ml-auto" onClick={() => void askClear()}>Clear all</Button>
+      </div>
+      <div className="-mt-2 flex flex-wrap items-center gap-2">
+        <span className="w-24 text-[11px] font-extrabold uppercase tracking-wide text-muted">Spreadsheet</span>
         <Button size="sm" variant="secondary" onClick={downloadSample}>Sample CSV</Button>
         <Button size="sm" variant="secondary" onClick={download}>Download (CSV)</Button>
         <Button size="sm" variant="secondary" loading={upload.isPending} onClick={() => fileRef.current?.click()}>Upload CSV</Button>
@@ -657,13 +681,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-1 text-sm">
-        {shows.map((s) => (
-          <button key={s} type="button" onClick={() => { setShow(s); resetView(); }} className={`rounded-full border px-3 py-1 ${show === s ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}>
-            {s === "own_price" && !shop ? "Store price" : SHOW_LABEL[s]} ({countOf(s)})
-          </button>
-        ))}
-      </div>
+      <Tabs label="Which products" value={show} onChange={(s) => { setShow(s); resetView(); }} tabs={shows.map((s) => ({ value: s, label: s === "own_price" && !shop ? "Store price" : SHOW_LABEL[s], count: countOf(s) }))} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1"><Field label="Search" value={search} onChange={(e) => { setSearch(e.target.value); resetView(); }} placeholder="Product name" /></div>
         <Select label="Department" value={dept} onChange={(e) => { setDept(e.target.value); setCat(""); setSub(""); resetView(); }}>
@@ -724,7 +742,7 @@ export function ListingManager({ store }: { store: ListingStore }) {
           </tbody>
         </table>
       </div>
-      {!filtered.length ? <p className="text-sm text-muted">{all.length ? "No products match." : "Nothing in this inventory yet. Add the RATION catalogue, or upload a spreadsheet (see Sample CSV)."}</p> : null}
+      {!filtered.length ? <EmptyState compact title={all.length ? "No products match" : "Nothing in this inventory yet"} hint={all.length ? "Change the search or the filters, or Clear filters." : "Add the RATION catalogue, or upload a spreadsheet (see Sample CSV)."} /> : null}
       {pages > 1 ? (
         <div className="flex items-center justify-center gap-3 text-sm">
           <Button size="sm" variant="secondary" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</Button>
