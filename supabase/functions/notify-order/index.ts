@@ -13,7 +13,7 @@ import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.t
 import { adminClient } from "../_shared/supabase.ts";
 import { areaOpenMessage, followsOrderUpdates, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage } from "./messages.ts";
 import { waitingMessages, type WaitingStage } from "./waiting.ts";
-import { riderAlert } from "./riderAlert.ts";
+import { riderAlert, type RiderAlertKind } from "./riderAlert.ts";
 import { sendSms, type SmsKind } from "../_shared/sms.ts";
 import { orderSmsKind, smsValues } from "./sms.ts";
 import { neverFails } from "./push.ts";
@@ -108,6 +108,12 @@ const wantsOrderUpdates = async (db: Db, userId: string): Promise<boolean> => {
   } catch {
     return true;
   }
+};
+
+/** How the rider came to have the order (0138); an offer when it cannot be told, as before. */
+const riderAlertKind = async (db: Db, orderId: string, riderId: string): Promise<RiderAlertKind> => {
+  const { data, error } = await db.rpc("rider_alert_kind", { p_order_id: orderId, p_rider_id: riderId });
+  return !error && (data === "own" || data === "assigned") ? data : "offer";
 };
 
 /** One SMS to a customer (their login number). Logged without the number; never fails the push. */
@@ -244,7 +250,7 @@ Deno.serve(async (req) => {
     if (payload.type !== "UPDATE" || !old_record) return json({ ok: true, skipped: true });
 
     // Rider alerts: a new assignment (to accept in time), or an order becoming ready for pickup.
-    const alert = riderAlert(record, old_record);
+    const alert = riderAlert(record, old_record, record.rider_id && record.rider_id !== old_record.rider_id ? await riderAlertKind(db, record.id, record.rider_id) : "offer");
     if (alert && record.rider_id) {
       await sendTo(db, record.rider_id, alert.title, alert.body, { order_id: record.id, role: "rider" }, alert.channelId);
     }

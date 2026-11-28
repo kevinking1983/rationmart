@@ -2,6 +2,9 @@
 -- A. The stock registers come whole: with more than 1,000 lines (the API's row limit for a list),
 --    stock_register_rows holds every line, the same lines in the same order as the registers, with
 --    the registers' own checks (a customer is refused, anon cannot call it, an unknown view is refused).
+-- B. (0138) support_fill_agent, support_requeue_stale, support_auto_assign, support_open_count and
+--    support_agent_online are the server's only; the ticket trigger and the agents' heartbeat still use them.
+-- C. (0138) rider_alert_kind: an offer, the rider's own claim, or given by hand.
 \set ON_ERROR_STOP on
 begin;
 do $$
@@ -77,5 +80,98 @@ begin
     raise exception 'A. grants: only logged-in people (the registers check who)';
   end if;
   raise notice 'A. stock registers whole OK';
+end $$;
+
+-- B (0138). The support queue's inner functions are the server's only: nobody logged in (or not)
+-- calls them; the queue itself still works through them (heartbeat as an agent, a new ticket).
+do $$
+declare
+  f text;
+  v_admin uuid := (select id from public.profiles where phone = '919999900099');
+  v_user uuid := (select id from public.profiles where phone = '919999900001');
+  v_ticket uuid;
+  v_beat jsonb;
+begin
+  foreach f in array array['public.support_fill_agent(uuid)', 'public.support_requeue_stale()', 'public.support_auto_assign(uuid)',
+                           'public.support_open_count(uuid, text)', 'public.support_agent_online(uuid)'] loop
+    if has_function_privilege('anon', f, 'execute') or has_function_privilege('authenticated', f, 'execute')
+       or not has_function_privilege('service_role', f, 'execute') then
+      raise exception 'B. % must be callable by the server only', f;
+    end if;
+  end loop;
+
+  -- A customer asking directly is refused by the database.
+  perform set_config('request.jwt.claim.sub', v_user::text, true);
+  set local role authenticated;
+  begin
+    perform public.support_requeue_stale();
+    raise exception 'B. a customer requeued tickets';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.support_open_count(v_admin, 'customer');
+    raise exception 'B. a customer read an agent''s open tickets';
+  exception when insufficient_privilege then null;
+  end;
+  -- The paths people do use still reach them: a customer's ticket is auto-assigned (trigger) and an
+  -- admin working as an agent sends a heartbeat (requeue, fill, counts).
+  v_ticket := public.create_support_ticket(null, (select category from public.support_playbooks where kind = 'customer' and not photo_required and not item_issue order by sort_order limit 1), 'hunt-server: help please', '[]'::jsonb, '{}'::text[]);
+  reset role;
+  if v_ticket is null then
+    raise exception 'B. the customer''s ticket was not made';
+  end if;
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  set local role authenticated;
+  v_beat := public.support_heartbeat();
+  reset role;
+  if v_beat->>'customer_open' is null then
+    raise exception 'B. the heartbeat still counts the agent''s open tickets: %', v_beat;
+  end if;
+  raise notice 'B. support queue functions server-only OK';
+end $$;
+
+-- C (0138). How a rider came to have an order, for the rider's push: an offer to accept, the
+-- rider's own claim, or given by the store or an admin. The server only.
+do $$
+declare
+  v_admin uuid := (select id from public.profiles where phone = '919999900099');
+  v_user uuid := (select id from public.profiles where phone = '919999900001');
+  v_rider uuid := (select id from public.profiles where phone = '919999900011');
+  v_addr uuid := (select id from public.addresses where user_id = (select id from public.profiles where phone = '919999900001') order by created_at limit 1);
+  v_store uuid;
+  v_dal uuid := (select id from public.products where slug = 'toor-dal');
+  v_order uuid;
+begin
+  select s.id into v_store from public.find_serving_store((select lat from public.addresses where id = v_addr), (select lng from public.addresses where id = v_addr)) s;
+  if v_rider is null or v_store is null then
+    raise exception 'test data missing (run after smoke.sql)';
+  end if;
+  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  perform public.staff_record_stock(v_store, v_dal, 'intake', 5, 'hunt-server C', 'HS-C', 5000);
+  v_order := (public.place_order(v_user, v_store, v_addr, jsonb_build_array(jsonb_build_object('product_id', v_dal, 'quantity', 1)), 'cod')->>'order_id')::uuid;
+  update public.profiles set role = 'rider' where id = v_rider and role <> 'rider';
+
+  -- Given by hand (the store's staff or an admin): 'assigned'.
+  perform public.staff_assign_rider(v_order, v_rider);
+  if public.rider_alert_kind(v_order, v_rider) <> 'assigned' then
+    raise exception 'C. given by an admin: %', public.rider_alert_kind(v_order, v_rider);
+  end if;
+  -- An automatic assignment's offer with the accept timer: 'offer'.
+  perform core.rider_offer(v_order, v_rider);
+  if public.rider_alert_kind(v_order, v_rider) <> 'offer' then
+    raise exception 'C. an open offer: %', public.rider_alert_kind(v_order, v_rider);
+  end if;
+  update public.rider_offers set status = 'cancelled', closed_at = now() where order_id = v_order and status = 'offered';
+  -- The rider's own claim (its event is by the rider): 'own'.
+  perform public.append_order_event(v_order, (select status from public.orders where id = v_order), 'Rider accepted', v_rider);
+  if public.rider_alert_kind(v_order, v_rider) <> 'own' then
+    raise exception 'C. the rider''s own claim: %', public.rider_alert_kind(v_order, v_rider);
+  end if;
+  if has_function_privilege('authenticated', 'public.rider_alert_kind(uuid, uuid)', 'execute')
+     or has_function_privilege('anon', 'public.rider_alert_kind(uuid, uuid)', 'execute')
+     or not has_function_privilege('service_role', 'public.rider_alert_kind(uuid, uuid)', 'execute') then
+    raise exception 'C. rider_alert_kind is the server''s only';
+  end if;
+  raise notice 'C. rider alert kinds OK';
 end $$;
 rollback;

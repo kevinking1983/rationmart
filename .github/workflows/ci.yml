@@ -360,7 +360,7 @@ jobs:
       - name: Login approvals (0132; the event code gone and not callable, reviewer login rules)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/login-approvals.sql
       # hunt-server (0137): the bug hunt's server fixes (stock registers whole past 1,000 lines).
-      - name: Server bug hunt (0137; stock registers past the 1,000-row limit)
+      - name: Server bug hunt (0137 stock registers past 1,000 lines; 0138 support queue server-only, rider alert kinds)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/hunt-server.sql
       # hunt-console build (0135): the Console bug hunt.
       - name: Console bug hunt (0135; wallet credit limits read)
