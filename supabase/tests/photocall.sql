@@ -6,8 +6,8 @@
 --    works on it; another location's people do not; only the customer sees their own request.
 -- C. The bill is refused until the list is confirmed (by a call, or by message).
 -- D. The call: Call now is logged (attempts); no answer sets next_call_at from the setting (admins
---    change it, logged); call later needs a time within a day; confirmed by message needs a message;
---    the customer's reply; what was agreed.
+--    change it, logged); call later needs a time within a day; confirmed by message needs a message
+--    and the customer's reply after it (0127); what was agreed.
 -- E. The AI's lines: the suggestion comes from the reading itself; accepted, edited, rejected, added
 --    under the executive; forged readings refused; unchanged lines keep who decided them.
 -- F. Sending the bill decides the reading under the executive; an unused reading is rejected.
@@ -327,6 +327,14 @@ begin
     if v_err <> 'BAD_REQUEST' then raise exception 'empty message: expected BAD_REQUEST, got %', v_err; end if;
   end;
   perform public.send_photo_request_message(v_req, 'We tried to call you about your list. Is toor dal 1 kg and milk 2 right?');
+  -- A message alone is not a confirmation: the customer has to answer it (0127).
+  begin
+    perform public.record_photo_call(v_req, 'confirmed_by_message', null, null);
+    raise exception 'confirmed by message before the customer replied';
+  exception when raise_exception then
+    get stacked diagnostics v_err = message_text;
+    if v_err <> 'NO_REPLY' then raise exception 'no reply: expected NO_REPLY, got %', v_err; end if;
+  end;
   perform set_config('request.jwt.claim.sub', v_admin::text, true);
   begin
     perform public.reply_photo_request(v_req, 'Yes');

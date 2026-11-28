@@ -71,6 +71,13 @@ export const productAddedMessage = (name: string): OrderMessage => ({
 export const orderUpdatesOn = (prefs: { order_updates?: boolean | null } | null | undefined): boolean => prefs?.order_updates !== false;
 
 /**
+ * Whether a push for this order status follows the order-updates switch. A bill waiting for the
+ * customer (awaiting_customer: built from their photo, or changes to accept) is something they must
+ * answer within hours, not a status update, so it is always sent; every other status follows the switch.
+ */
+export const followsOrderUpdates = (status: string): boolean => status !== "awaiting_customer";
+
+/**
  * photocall build (0121): the store's message about a handwritten list (send_photo_request_message).
  * The executive's own words, cut to fit a notification; the customer answers on the list in the app.
  */

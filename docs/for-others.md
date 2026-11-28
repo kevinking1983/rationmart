@@ -48,10 +48,12 @@ and location screens) are wave 2's; this page is their guide.
 
 ## Sharing an order
 
-- On the customer's order page: `forOthers.share.create(orderId)` gives the token (the same one
-  while sharing is on); share `orderShareMessage(orderShareUrl(siteUrl, token), receiverName)`.
-  `share.mine(orderId)` says whether sharing is on; `share.stop(orderId)` turns it off at once
-  (sharing again makes a new link).
+- On the customer's order page: `forOthers.share.create(orderId)` gives a new token each time
+  (0127: only a hash is stored, so a link cannot be read back; earlier links keep working, at most
+  10 at once); share `orderShareMessage(orderShareUrl(siteUrl, token), receiverName)`.
+  `share.mine(orderId)` says whether sharing is on (no token); `share.stop(orderId)` turns every
+  link off at once. Location request links are stored as a hash too; the requester keeps the token
+  it was given. Old location answers are deleted by the nightly housekeeping, two days after expiry.
 - The receiver's screen `/track/<token>` in the app: `forOthers.share.view(token)` returns only the
   status timeline, the promise (or the 2-day slot), the store's name, the rider's first name, the
   item count, the city and pincode, and the first names of the sender and receiver. No prices, no

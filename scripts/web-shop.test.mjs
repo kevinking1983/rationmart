@@ -17,23 +17,24 @@ register(
     ),
 );
 process.removeAllListeners("warning");
-const W = await import("../apps/web/src/components/ai/wake.ts");
+// The wake phrase: the shared detector the app uses too (packages/api, Assistant.wakePhrase).
+const W = await import("../packages/api/src/assistant.ts");
 const F = await import("../apps/web/src/components/product/filters.ts");
 const P = await import("../apps/web/src/components/smart/photoLines.ts");
 
 test("Mira wakes the assistant: at the start, after a greeting, in the ways speech services write it", () => {
-  assert.deepEqual(W.miraWake("Mira, add 2 kg onions"), { heard: true, rest: "add 2 kg onions" });
-  assert.deepEqual(W.miraWake("hey Meera add milk"), { heard: true, rest: "add milk" });
-  assert.deepEqual(W.miraWake("OK Myra"), { heard: true, rest: "" });
-  assert.deepEqual(W.miraWake("Mirah. what's in my cart?"), { heard: true, rest: "what's in my cart?" });
-  assert.equal(W.miraWake("मीरा एक किलो चीनी").heard, true);
-  assert.equal(W.miraWake("హే మీరా").heard, true);
+  assert.deepEqual(W.wakePhrase("Mira, add 2 kg onions"), { heard: true, rest: "add 2 kg onions" });
+  assert.deepEqual(W.wakePhrase("hey Meera add milk"), { heard: true, rest: "add milk" });
+  assert.deepEqual(W.wakePhrase("OK Myra"), { heard: true, rest: "" });
+  assert.deepEqual(W.wakePhrase("Mirah. what's in my cart?"), { heard: true, rest: "what's in my cart?" });
+  assert.equal(W.wakePhrase("मीरा एक किलो चीनी").heard, true);
+  assert.equal(W.wakePhrase("హే మీరా").heard, true);
   // Not in the middle of other talk, and not a longer word.
-  assert.equal(W.miraWake("my friend Meera said hello").heard, false);
-  assert.equal(W.miraWake("Miranda is here").heard, false);
-  assert.equal(W.miraWake("that was a mirage").heard, false);
+  assert.equal(W.wakePhrase("my friend Meera said hello").heard, false);
+  assert.equal(W.wakePhrase("Miranda is here").heard, false);
+  assert.equal(W.wakePhrase("that was a mirage").heard, false);
   // The old phrase no longer wakes it on the website.
-  assert.equal(W.miraWake("Hey RationMart, add milk").heard, false);
+  assert.equal(W.wakePhrase("Hey RationMart, add milk").heard, false);
 });
 
 const prod = (id, o = {}) => ({ id, slug: id, name: id, description: null, unit_label: "1 kg", mrp: 10000, price: 10000, images: [], is_veg: true, category_id: "c", brand_name: null, available: 5, orderable: true, ...o });

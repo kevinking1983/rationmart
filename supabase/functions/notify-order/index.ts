@@ -11,7 +11,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { areaOpenMessage, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage } from "./messages.ts";
+import { areaOpenMessage, followsOrderUpdates, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage } from "./messages.ts";
 import { waitingMessages, type WaitingStage } from "./waiting.ts";
 import { riderAlert } from "./riderAlert.ts";
 import { sendSms, type SmsKind } from "../_shared/sms.ts";
@@ -227,8 +227,9 @@ Deno.serve(async (req) => {
       // The customer: a bill built from their photo to accept, or an order placed at once (cash on
       // delivery or the RATION wallet, 0083) confirmed, as online orders are when their payment arrives.
       const m = newOrderMessage(record);
-      // discover build (0118): order-status pushes only while order updates are on (SMS unchanged).
-      if (m && (await wantsOrderUpdates(db, record.user_id))) sent += await sendTo(db, record.user_id, m.title, m.body, { order_id: record.id, status: record.status });
+      // discover build (0118): order-status pushes only while order updates are on (SMS unchanged);
+      // a bill to accept is always sent (fixes build).
+      if (m && (!followsOrderUpdates(record.status) || (await wantsOrderUpdates(db, record.user_id)))) sent += await sendTo(db, record.user_id, m.title, m.body, { order_id: record.id, status: record.status });
       const smsKind = orderSmsKind("INSERT", record.status, null);
       const sms = smsKind ? await smsTo(db, record.user_id, smsKind, smsValues(smsKind, record.order_number)) : null;
       return json({ ok: true, sent, sms });
@@ -250,8 +251,11 @@ Deno.serve(async (req) => {
     const sms = smsKind ? await smsTo(db, record.user_id, smsKind, smsValues(smsKind, record.order_number)) : null;
     const message = orderMessage(record.status, record.order_number);
     if (!message) return json({ ok: true, skipped: true, sms });
-    // discover build (0118): the customer switched order updates off (Account > Notifications).
-    if (!(await wantsOrderUpdates(db, record.user_id))) return json({ ok: true, skipped: true, sms });
+    // discover build (0118): the customer switched order updates off (Account > Notifications). A
+    // bill waiting for them (awaiting_customer) still goes (fixes build).
+    if (followsOrderUpdates(record.status) && !(await wantsOrderUpdates(db, record.user_id))) {
+      return json({ ok: true, skipped: true, sms });
+    }
 
     const sent = await sendTo(db, record.user_id, message.title, message.body, { order_id: record.id, status: record.status });
     return json({ ok: true, sent, sms });

@@ -18,8 +18,9 @@ export function DeliveryEstimate({ orderId }: { orderId: string }) {
   return (
     <p className="flex flex-wrap items-center gap-1.5 text-caption text-muted">
       <span>Arriving about <b className="text-ink">{formatTime(e.expected_at)}</b>, latest {formatTime(e.latest_at)} · an estimate from recent deliveries</span>
-      {/* A served AI estimate (the promised time stays the promise): marked AI, as every AI output is. */}
-      <AiBadge />
+      {/* A served AI estimate (the promised time stays the promise): marked AI, as every AI output is,
+          with Report (0112, 0127). */}
+      <AiBadge report={{ feature: "delivery_time_estimate", answer: `Arriving about ${formatTime(e.expected_at)}, latest ${formatTime(e.latest_at)}`, asked: null }} />
     </p>
   );
 }

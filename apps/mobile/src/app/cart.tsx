@@ -87,6 +87,15 @@ export default function CartScreen() {
 
   // Who it is for (0120): a one-time receiver's address is made at Place order, a fresh one each try.
   const oneTime = useOneTimeActive();
+  // Leaving the cart without ordering: the one-time receiver's point is not the customer's own
+  // location (the whole app shops from it, and it is saved on the phone), so theirs comes back.
+  useEffect(() => () => {
+    const w = useWho.getState();
+    if (w.oneTime && w.before) {
+      void useLocation.getState().setLocation(w.before);
+      w.set({ oneTime: null, before: null });
+    }
+  }, []);
   // Back from the map picker opened in "Who is this order for?": the sheet again, with the point picked.
   useFocusEffect(
     useCallback(() => {
@@ -222,6 +231,10 @@ export default function CartScreen() {
           },
           idempotencyKey.current,
         );
+        // A try again with the same key returns the order saved the first time (with that try's
+        // address), so this try's one-time address was never used: remove it. When it was used, the
+        // order already removed it and this does nothing.
+        if (made) void addressesApi.remove(made).catch(() => undefined);
         if (result.checkout) {
           // Paid: done. Failed or cancelled: the server closed the order (nothing was taken) and the
           // cart stays for another try. Not sure yet: never place it again from here; the order page
@@ -369,7 +382,7 @@ export default function CartScreen() {
       <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 190 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {!guest && !b2b ? <WhoRow /> : null}
         {!guest && !b2b ? <NewAddressAsk /> : null}
-        {store ? <FreeDelivery subtotal={bill.subtotal} fees={b2b ? null : store} promise={promise} items={lines.length} /> : null}
+        {store ? <FreeDelivery subtotal={bill.subtotal} fees={b2b ? null : store} promise={promise} items={lines.length} deliveryFee={bill.delivery_fee} /> : null}
 
         {belowMinimum && store ? (
           <View style={s.notice}>
@@ -433,7 +446,7 @@ export default function CartScreen() {
           <View style={s.panel}>
             <Typography variant="label" weight="heavy">Cancelling and refunds</Typography>
             <Typography variant="caption" tone="muted">
-              Your order goes to the store to be packed as soon as you place it, so it usually can&apos;t be cancelled. Something missing or not fresh? Use Get help on the order. Money back goes to how you paid{walletOn ? ", or to your wallet if you chose that" : ""}.
+              Your order goes to the store to be packed as soon as you place it, so it can&apos;t be cancelled. If the store doesn&apos;t accept it in time, you can cancel it on the order page for a full refund. Something missing or not fresh? Use Get help on the order. Money back goes to how you paid{walletOn ? ", or to your wallet if you chose that" : ""}.
             </Typography>
           </View>
         )}

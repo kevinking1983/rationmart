@@ -122,7 +122,16 @@ export const createAccountApi = (client: Client) => ({
 // Reporting an AI answer (0112; Google Play's AI-generated content rule). Every AI answer a
 // customer sees has a Report button; the report goes to Console > AI features > AI reports.
 // ---------------------------------------------------------------------------------------------
-export type AiReportFeature = "voice_order" | "smart_search" | "photo_search" | "lens_search" | "list_to_cart" | "photo_reading";
+/** delivery_time_estimate: the delivery estimate on checkout and tracking; rider_assistant: the delivery app's voice (0127). */
+export type AiReportFeature =
+  | "voice_order"
+  | "smart_search"
+  | "photo_search"
+  | "lens_search"
+  | "list_to_cart"
+  | "photo_reading"
+  | "delivery_time_estimate"
+  | "rider_assistant";
 export type AiReportReason = "wrong" | "harmful" | "offensive" | "not_relevant" | "other";
 
 export const AI_REPORT_REASONS: { key: AiReportReason; label: string }[] = [

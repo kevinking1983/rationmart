@@ -11,8 +11,9 @@ import { shareMessage, shareNote, whatsappLink, type ShareResult } from "@/lib/s
 
 /**
  * "Share with Ravi" on the order page (0120): a private link that shows only this order's progress
- * (no prices, no phone numbers, no street), opened in the RationMart app. Sharing off stops it at
- * once; sharing again makes a new link. No SMS: WhatsApp or any app.
+ * (no prices, no phone numbers, no street), opened in the RationMart app. Only a hash of a link is
+ * kept (0127), so each share makes a new link (earlier ones keep working); sharing off stops them all
+ * at once. No SMS: WhatsApp or any app.
  */
 export function ShareOrder({ order }: { order: Pick<Order, "id" | "address_snapshot"> }) {
   const qc = useQueryClient();
@@ -22,18 +23,22 @@ export function ShareOrder({ order }: { order: Pick<Order, "id" | "address_snaps
   const first = kind === "family" ? receiver : firstName(receiver);
   const mine = useQuery({ queryKey: key, queryFn: () => forOthersApi.share.mine(order.id) });
   const [shared, setShared] = useState<ShareResult | null>(null);
+  // The link made on this page (it cannot be read back later), for the WhatsApp button.
+  const [token, setToken] = useState<string | null>(null);
   const message = (token: string) => orderShareMessage(orderShareUrl(env.siteUrl, token), kind === "someone_else" ? receiver : null);
   const start = useMutation({
     mutationFn: () => forOthersApi.share.create(order.id),
-    onSuccess: async (token) => {
+    onSuccess: async (made) => {
+      setToken(made);
       void qc.invalidateQueries({ queryKey: key });
-      setShared(await shareMessage(message(token)));
+      setShared(await shareMessage(message(made)));
     },
   });
   const stop = useMutation({
     mutationFn: () => forOthersApi.share.stop(order.id),
     onSuccess: () => {
       setShared(null);
+      setToken(null);
       void qc.invalidateQueries({ queryKey: key });
     },
   });
@@ -47,10 +52,10 @@ export function ShareOrder({ order }: { order: Pick<Order, "id" | "address_snaps
         {on ? "Sharing is on. They see how the order is moving, in the RationMart app; never the prices or your number." : `A private link to follow the delivery in the RationMart app. ${first ? `${first} sees` : "They see"} only how it's moving.`}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {on && s ? (
+        {on ? (
           <>
-            <Button size="sm" onClick={async () => setShared(await shareMessage(message(s.token)))}>Share the link again</Button>
-            <a href={whatsappLink(message(s.token))} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-xl px-3 text-label font-extrabold text-primary-ink hover:bg-mint">WhatsApp</a>
+            <Button size="sm" loading={start.isPending} onClick={() => start.mutate()}>Share the link again</Button>
+            {token ? <a href={whatsappLink(message(token))} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-xl px-3 text-label font-extrabold text-primary-ink hover:bg-mint">WhatsApp</a> : null}
             <Button size="sm" variant="ghost" loading={stop.isPending} onClick={() => stop.mutate()}>Turn off sharing</Button>
           </>
         ) : (

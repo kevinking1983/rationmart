@@ -21,7 +21,7 @@ export function B2bGate() {
     return (
       <div className="py-16 text-center">
         <h2 className="mx-auto max-w-md text-xl font-bold">{B2B_LOGIN_TEXT}</h2>
-        <Link href={`/login?next=${encodeURIComponent(pathname || "/")}`} className="mt-4 inline-block rounded-xl bg-accent px-4 py-2 font-semibold text-ink">
+        <Link href={`/login?next=${encodeURIComponent(pathname || "/")}`} className="mt-4 inline-block rounded-xl bg-gold px-4 py-2 font-semibold text-on-gold">
           Log in
         </Link>
       </div>

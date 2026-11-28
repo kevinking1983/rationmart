@@ -107,3 +107,11 @@ Deno.test("a count of things sold in packs of several is a count of pieces", () 
   assertEquals(packsFor({ quantity: 12, unit: null }, { amount: 6, base: "pc" }), { packs: 2, size_match: true });
   assertEquals(packsFor({ quantity: 2, unit: null }, { amount: 6, base: "pc" }), { packs: 2, size_match: false });
 });
+
+Deno.test("the fallback reader takes off the wake phrase by the assistant's rule: Meera alone is a brand (fixes build)", () => {
+  assertEquals(parseSpoken("Meera shampoo 2").map((i) => [i.quantity, i.search_terms[0]]), [[2, "meera shampoo"]]);
+  assertEquals(parseSpoken("Myra soap").map((i) => i.search_terms[0]), ["myra soap"]);
+  assertEquals(parseSpoken("hey meera 2 kg sugar").map((i) => [i.quantity, i.unit, i.search_terms[0]]), [[2, "kg", "sugar"]]);
+  assertEquals(parseSpoken("Mira, 1 kg rice").map((i) => [i.quantity, i.unit, i.search_terms[0]]), [[1, "kg", "rice"]]);
+  assertEquals(parseSpoken("ok Myra add milk").map((i) => i.search_terms[0]), ["milk"]);
+});

@@ -89,7 +89,7 @@ export interface Order {
 }
 
 export const ORDER_COLUMNS =
-  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, respond_by, bill_photo_path, photo_request_id, wallet_paid, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
+  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, respond_by, bill_photo_path, photo_request_id, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
 
 export interface PlaceOrderInput {
   store_id: string;

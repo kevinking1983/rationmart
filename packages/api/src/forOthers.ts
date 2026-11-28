@@ -85,10 +85,15 @@ export interface FamilyAddress {
   lng: number;
 }
 
-/** The customer's own order page: sharing is on (null: off). */
+/**
+ * The customer's own order page: sharing is on (null: off). Links are kept as a hash (0127), so
+ * the token cannot be read back: each share.create makes a new link (earlier ones keep working).
+ */
 export interface MyOrderShare {
-  token: string;
+  /** When the newest link was made. */
   created_at: string;
+  /** How many links work now. */
+  links: number;
   /** When the link stops by itself (a set time after delivery); null while the order is open. */
   closes_at: string | null;
   working: boolean;
@@ -239,11 +244,11 @@ export const createForOthersApi = (client: Client) => ({
   familyAddresses: async () => (await call<FamilyAddress[] | null>(client, "my_family_addresses")) ?? [],
 
   share: {
-    /** Turns sharing on (or gives the link already on): the token for orderShareUrl. */
+    /** A new link (sharing turns on; earlier links keep working): the token for orderShareUrl. */
     create: (orderId: string) => call<string>(client, "create_order_share", { p_order_id: orderId }),
     /** The customer's order page: null while sharing is off. */
     mine: (orderId: string) => call<MyOrderShare | null>(client, "my_order_share", { p_order_id: orderId }),
-    /** "Stop sharing": the link stops at once. */
+    /** "Stop sharing": every link stops at once. */
     stop: (orderId: string) => call<void>(client, "stop_order_share", { p_order_id: orderId }),
     /** The receiver's tracking screen (logged in). */
     view: (token: string) => call<SharedOrder>(client, "order_by_share_token", { p_token: token }),

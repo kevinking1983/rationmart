@@ -8,7 +8,8 @@ import { useState } from "react";
 
 import { ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
 import { EmptyHidden, Grid, Rail, SectionHead } from "@/components/ui";
-import { addLines, buyAgainApi, discoverApi, dishesApi, rupees, useUserId } from "@/lib/discover";
+import { discoverApi, dishesApi } from "@/lib/api";
+import { addLines, buyAgainApi, rupees, useUserId } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
 
 import { RowSkeleton, Thumb, TileButton, wholeRows } from "./parts";

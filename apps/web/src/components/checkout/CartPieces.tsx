@@ -18,11 +18,14 @@ import { INSTRUCTIONS, type Instruction } from "./checkoutRules";
 
 const box = "rounded-box border border-line bg-card";
 
-/** "Free delivery unlocked" with the promise, or how much more brings free delivery (and how far along). */
-export function FreeDeliveryBar({ store, section, subtotal, items, promise }: { store: Pick<ServingStore, "delivery_fee" | "free_delivery_above"> | null; section: Section; subtotal: number; items: number; promise: string | null }) {
+/**
+ * "Free delivery unlocked" with the promise, or how much more brings free delivery (and how far
+ * along). deliveryFee is the bill's: 0 when a free-delivery coupon is on, which unlocks it too.
+ */
+export function FreeDeliveryBar({ store, section, subtotal, items, promise, deliveryFee }: { store: Pick<ServingStore, "delivery_fee" | "free_delivery_above"> | null; section: Section; subtotal: number; items: number; promise: string | null; deliveryFee?: number }) {
   if (!store || section === "b2b") return null;
   const count = `${items} ${items === 1 ? "item" : "items"}`;
-  const free = store.delivery_fee === 0 || subtotal >= store.free_delivery_above;
+  const free = store.delivery_fee === 0 || subtotal >= store.free_delivery_above || deliveryFee === 0;
   const left = Math.max(0, store.free_delivery_above - subtotal);
   const pct = store.free_delivery_above > 0 ? Math.min(100, Math.round((subtotal / store.free_delivery_above) * 100)) : 100;
   return (
@@ -278,7 +281,7 @@ export function RefundsNote() {
     <section className={`${box} p-4`} aria-labelledby="refunds">
       <h2 id="refunds" className="text-card-title font-extrabold">Cancelling and refunds</h2>
       <p className="mt-1 text-caption text-muted">
-        Once placed, an order goes straight to the store, so it can&apos;t be cancelled here; if the store takes too long you may cancel it for a full refund.
+        Your order goes to the store to be packed as soon as you place it, so it can&apos;t be cancelled. If the store doesn&apos;t accept it in time, you can cancel it on the order page for a full refund.
         Something missing or not fresh? Open the order and choose Get help with this order. Refunds go back to how you paid.
       </p>
     </section>

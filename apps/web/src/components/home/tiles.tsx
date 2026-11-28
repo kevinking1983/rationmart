@@ -8,7 +8,8 @@ import { useState } from "react";
 
 import { useSections } from "@/components/sections/sections";
 import { SectionHead } from "@/components/ui";
-import { addLines, discoverApi, dishesApi, useUserId } from "@/lib/discover";
+import { discoverApi, dishesApi } from "@/lib/api";
+import { addLines, useUserId } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
 
 import { Eyebrow, Thumb, TileButton } from "./parts";

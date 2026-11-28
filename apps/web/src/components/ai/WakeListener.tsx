@@ -1,6 +1,6 @@
 "use client";
 
-import { assistantLanguage } from "@ration/api";
+import { Assistant, assistantLanguage } from "@ration/api";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -8,8 +8,6 @@ import { useAiFeature } from "@/components/ai";
 import { canListen, listen } from "@/lib/speech";
 import { useAuth } from "@/stores/auth";
 import { useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
-
-import { miraWake } from "./wake";
 
 /**
  * "Mira" on the website: only after the customer switched it on (off by default), only while the
@@ -56,7 +54,7 @@ export function WakeListener() {
         locale: assistantLanguage(lang).locale,
         continuous: true,
         onText: (text, final) => {
-          const w = miraWake(text);
+          const w = Assistant.wakePhrase(text);
           if (!w.heard) return;
           const go = () => {
             if (cancelled) return;

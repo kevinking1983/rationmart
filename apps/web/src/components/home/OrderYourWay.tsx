@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 
 import { useAiFeature } from "@/components/ai";
+import { useVoice } from "@/stores/voice";
 
 import { TileButton } from "./parts";
+
+const noSubscribe = () => () => undefined;
 
 /**
  * "Order your way" (the mockup's Home, right under the header): the handwritten list featured (the
@@ -15,9 +19,14 @@ export function OrderYourWay() {
   const voiceOn = useAiFeature("voice_order");
   const lensOn = useAiFeature("lens_search");
   const photoOn = useAiFeature("photo_search");
+  // "Say Mira" only while the wake phrase is switched on; otherwise the mic. The choice is saved in
+  // this browser, so the server's page (and the first render) say the mic until it is read.
+  const wakeSaved = useVoice((s) => s.wake);
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const wake = mounted && wakeSaved;
   const ways = [
     { key: "list", eyebrow: "LIST", title: "Paste any text", line: "A message, a note, anything", href: "/list", tone: "bg-mint text-ink", eye: "text-primary-ink" },
-    ...(voiceOn ? [{ key: "voice", eyebrow: "VOICE", title: "Talk to us", line: "Tap the mic or say “Mira”", href: "/assistant", tone: "bg-gold text-on-gold", eye: "text-on-gold" }] : []),
+    ...(voiceOn ? [{ key: "voice", eyebrow: "VOICE", title: "Talk to us", line: wake ? "Tap the mic or say “Mira”" : "Tap the mic and say what you need", href: "/assistant", tone: "bg-gold text-on-gold", eye: "text-on-gold" }] : []),
     ...(lensOn || photoOn ? [{ key: "lens", eyebrow: "LENS", title: "Find by photo", line: "Point at any pack", href: "/search?lens=1", tone: "bg-mint text-ink", eye: "text-primary-ink" }] : []),
   ];
   return (

@@ -36,7 +36,7 @@ import { MAX_PER_LINE, selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { switchWakeOn, useAssistantLang, useMicBusy, useVoice } from "@/stores/voice";
 
-import { WAKE_WORD } from "./wake";
+const { WAKE_WORD } = Assistant;
 
 const ASKING_STAGES = new Set(["asking", "confirming", "offering", "pairing", "card"]);
 

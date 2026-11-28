@@ -233,6 +233,12 @@ export default function RiderOrderScreen() {
   const slot = o.channel === "two_day" && o.slot_start && o.slot_end ? formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end }) : null;
   const when = slot ? `slot ${slot}` : o.promised_at && open ? `by ${timeIst(o.promised_at)}` : null;
   const items = o.order_items.reduce((n, i) => n + i.quantity, 0);
+  // Picking up starts the customer's "on the way" and can't be undone from here: asked first, like Delivered.
+  const confirmPickedUp = () =>
+    Alert.alert("Picked up the order?", `Only confirm once you have all ${items} item${items === 1 ? "" : "s"} from the ${place}.`, [
+      { text: "Not yet", style: "cancel" },
+      { text: "Yes, picked up", onPress: () => advance.mutate("picked_up") },
+    ]);
   const navigateCustomer = () => openInMaps(a, a.recipient_name || "Customer");
 
   const pickupCard = pickup ? (
@@ -462,7 +468,7 @@ export default function RiderOrderScreen() {
               }}
             />
           ) : (
-            <Button title={STEP_LABEL[next]} size="xl" fullWidth loading={advance.isPending} onPress={() => advance.mutate(next)} />
+            <Button title={STEP_LABEL[next]} size="xl" fullWidth loading={advance.isPending} onPress={() => (next === "picked_up" ? confirmPickedUp() : advance.mutate(next))} />
           )}
           {next === "delivered" && forOther ? <Typography variant="caption" tone="muted" center>{receiverFirst}&apos;s number is hidden once you mark it delivered.</Typography> : null}
         </BottomBar>

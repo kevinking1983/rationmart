@@ -6,6 +6,7 @@ import { AiBadge, Button } from "@/components/ui";
 import { useAiFeature } from "@/lib/api/ai";
 import { openWithLogin } from "@/lib/login";
 import { makeStyles, useTheme } from "@/lib/theme";
+import { useVoice } from "@/stores/voice";
 
 const useStyles = makeStyles((c, t) =>
   StyleSheet.create({
@@ -60,10 +61,12 @@ export function OrderYourWay() {
   const lensOn = useAiFeature("lens_search");
   const photoOn = useAiFeature("photo_search");
   const lens = lensOn || photoOn;
+  // "Say Mira" only while the wake phrase is switched on (Account > Voice); otherwise the mic.
+  const wake = useVoice((st) => st.wake);
   const ways: Way[] = [
     { key: "list", eyebrow: "LIST", title: "Paste any text", body: "A message, a note, anything", href: "/list", reason: "Log in to fill your cart from a list.", ai: listAi },
     ...(voice
-      ? [{ key: "voice", eyebrow: "VOICE", title: "Talk to us", body: "Tap the mic or say “Mira”", href: { pathname: "/assistant", params: { listen: "1" } }, reason: "Log in to talk to RationMart.", gold: true, ai: true } as Way]
+      ? [{ key: "voice", eyebrow: "VOICE", title: "Talk to us", body: wake ? "Tap the mic or say “Mira”" : "Tap the mic and say what you need", href: { pathname: "/assistant", params: { listen: "1" } }, reason: "Log in to talk to RationMart.", gold: true, ai: true } as Way]
       : []),
     ...(lens ? [{ key: "lens", eyebrow: "LENS", title: "Find by photo", body: "Point at any pack", href: { pathname: "/search", params: { lens: "1" } }, ai: true } as Way] : []),
   ];

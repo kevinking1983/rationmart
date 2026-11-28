@@ -4,14 +4,16 @@ import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
 import { askLogin } from "@/lib/login";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { sectionsApi, useSections, type Section, type SectionStatus } from "@/lib/api/sections";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 
 /** 10 min · 2 day · B2B tabs under the delivery header. Switching keeps each section's own cart. */
 export function SectionSwitcher() {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const section = useLocation((s) => s.section);
   const setSection = useLocation((s) => s.setSection);
   const sections = useSections().data;
@@ -31,11 +33,11 @@ export function SectionSwitcher() {
             accessibilityLabel={soon ? `${label}, coming soon` : label}
             style={({ pressed }) => [styles.tab, active && styles.tabActive, pressed && !active && styles.tabPressed]}
           >
-            <Typography variant="label" weight="semibold" numberOfLines={1} style={{ color: active ? colors.textOnAccent : colors.textOnDark }}>
+            <Typography variant="label" weight="semibold" numberOfLines={1} style={{ color: active ? c.onGold : c.onPrimary }}>
               {label}
             </Typography>
             {soon ? (
-              <Typography variant="caption" numberOfLines={1} style={{ color: active ? colors.textOnAccent : colors.textOnDark, opacity: 0.75 }}>
+              <Typography variant="caption" numberOfLines={1} style={{ color: active ? c.onGold : c.onPrimary, opacity: 0.75 }}>
                 soon
               </Typography>
             ) : null}
@@ -62,6 +64,7 @@ export function WaitlistButton({ section, joined }: { section: Section; joined: 
 
 /** Shown instead of the catalogue when a section is switched off. */
 export function SectionClosed({ status }: { status: SectionStatus }) {
+  const styles = useStyles();
   return (
     <View style={styles.notice}>
       <Typography variant="heading" center>{status.name}: coming soon</Typography>
@@ -73,6 +76,7 @@ export function SectionClosed({ status }: { status: SectionStatus }) {
 
 /** Invite-only: everyone can browse; only invited numbers can order. */
 export function InviteOnlyNotice({ status }: { status: SectionStatus }) {
+  const styles = useStyles();
   return (
     <View style={styles.invite}>
       <Typography variant="label"><Typography variant="label" weight="bold">RationMart is invite-only right now.</Typography> You can look around; ordering is open to invited phone numbers.</Typography>
@@ -88,6 +92,7 @@ export function InviteOnlyNotice({ status }: { status: SectionStatus }) {
  * again every minute, so ordering reopens on its own when it clears.
  */
 export function StoreClosedNotice() {
+  const styles = useStyles();
   const store = useLocation((s) => s.store);
   const refreshStore = useLocation((s) => s.refreshStore);
   const paused = !!busyNotice(store) || !!store?.reopens_at;
@@ -100,19 +105,23 @@ export function StoreClosedNotice() {
   if (!notice) return null;
   return (
     <View style={styles.closed} accessibilityRole="alert">
-      <Typography variant="label" weight="bold" style={{ color: colors.danger }}>{notice}</Typography>
+      <Typography variant="label" weight="bold" tone="danger">{notice}</Typography>
       <Typography variant="caption" tone="muted">{closedHint(store)}</Typography>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  // Three equal tabs in one rounded track (fixed height, so it never stretches down the screen).
-  switcher: { flexDirection: "row", marginHorizontal: spacing.lg, marginBottom: spacing.md, padding: 4, gap: 4, borderRadius: radius.pill, backgroundColor: "rgba(255,255,255,0.12)" },
-  tab: { flex: 1, minHeight: 40, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
-  tabActive: { backgroundColor: colors.accent },
-  tabPressed: { backgroundColor: "rgba(255,255,255,0.08)" },
-  notice: { marginTop: spacing.xxxl, alignItems: "center", gap: spacing.md, padding: spacing.lg },
-  closed: { margin: spacing.lg, marginBottom: 0, padding: spacing.md, gap: spacing.xs, borderRadius: radius.lg, backgroundColor: colors.dangerTint },
-  invite: { margin: spacing.lg, marginBottom: 0, padding: spacing.md, gap: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.accentTint },
-});
+// Built per look (light, dark, Easy mode): the colours follow the theme. The switcher sits on the
+// green header in both looks, so its track and pressed state are white over green.
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    // Three equal tabs in one rounded track (fixed height, so it never stretches down the screen).
+    switcher: { flexDirection: "row", marginHorizontal: t.space.lg, marginBottom: t.space.md, padding: 4, gap: 4, borderRadius: t.radius.pill, backgroundColor: "rgba(255,255,255,0.12)" },
+    tab: { flex: 1, minHeight: t.touch - 4, paddingHorizontal: t.space.sm, alignItems: "center", justifyContent: "center", borderRadius: t.radius.pill },
+    tabActive: { backgroundColor: c.gold },
+    tabPressed: { backgroundColor: "rgba(255,255,255,0.08)" },
+    notice: { marginTop: t.space.xxxl, alignItems: "center", gap: t.space.md, padding: t.space.lg },
+    closed: { margin: t.space.lg, marginBottom: 0, padding: t.space.md, gap: t.space.xs, borderRadius: t.radius.box, backgroundColor: c.dangerTint },
+    invite: { margin: t.space.lg, marginBottom: 0, padding: t.space.md, gap: t.space.sm, borderRadius: t.radius.box, backgroundColor: c.cream },
+  }),
+);

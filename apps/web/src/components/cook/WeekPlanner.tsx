@@ -6,7 +6,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { RowSkeleton, Thumb, TileButton } from "@/components/home/parts";
-import { addLines, dishesApi } from "@/lib/discover";
+import { dishesApi } from "@/lib/api";
+import { addLines } from "@/lib/discover";
 
 import { PeopleStepper } from "./PlanList";
 

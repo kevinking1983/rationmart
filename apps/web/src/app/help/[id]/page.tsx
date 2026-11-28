@@ -52,7 +52,7 @@ function Rating({ ticket }: { ticket: Ticket }) {
       {stars ? (
         <form className="mt-3 space-y-2" onSubmit={(e) => { e.preventDefault(); rate.mutate(); }}>
           <textarea name="rating_note" rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything you would like to add? (optional)"
-            className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary-ink focus:ring-1 focus:ring-primary" />
+            className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary-ink focus:ring-1 focus:ring-primary-ink" />
           {rate.error ? <p className="text-body text-danger-ink">{describeSupportError(rate.error)}</p> : null}
           <Button type="submit" size="sm" loading={rate.isPending}>Send rating</Button>
         </form>
@@ -83,7 +83,7 @@ function ReplyBox({ ticket, userId }: { ticket: Ticket; userId: string }) {
         <label className="block space-y-1">
           <span className="text-body font-semibold">{ticket.status === "resolved" ? "Still need help? Reply to reopen this request" : "Reply"}</span>
           <textarea name="body" rows={3} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Write a message to RationMart support"
-            className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary-ink focus:ring-1 focus:ring-primary" />
+            className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary-ink focus:ring-1 focus:ring-primary-ink" />
         </label>
         <PhotoPicker id="reply-photos" files={files} onChange={setFiles} />
         {send.error ? <p className="text-body text-danger-ink">{describeSupportError(send.error)}</p> : null}

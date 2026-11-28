@@ -12,7 +12,8 @@ import { WeekPlanner } from "@/components/cook/WeekPlanner";
 import { BackToTop, RequestIt } from "@/components/home/ending";
 import { RowSkeleton, Thumb } from "@/components/home/parts";
 import { Segmented, Spinner } from "@/components/ui";
-import { dishesApi, useUserId } from "@/lib/discover";
+import { dishesApi } from "@/lib/api";
+import { useUserId } from "@/lib/discover";
 
 /** "Sambar, Pesarattu and Dal tadka". */
 const andList = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] ?? "");

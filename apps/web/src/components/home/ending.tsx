@@ -7,7 +7,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui";
-import { discoverApi, useCompany, useUserId } from "@/lib/discover";
+import { discoverApi } from "@/lib/api";
+import { useCompany, useUserId } from "@/lib/discover";
 import { selectCount, selectSubtotal, useCart } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
 

@@ -367,21 +367,30 @@ export const askedBefore = (conv: Conversation, turnIndex: number): string | nul
 };
 
 // ---------------------------------------------------------------------------------------------
-// The wake phrase "Mira" (decided 28 Nov 2026; it replaced "Hey RationMart"), alone or after a
-// greeting ("Hey Mira", "OK Mira"). Speech services in India often write the name "Meera" or "Myra",
-// and in Devanagari and the other Indian scripts as the name is spelt there. In Telugu ("మీరా?",
-// "is it you?") and Urdu ("میرا", "my") the same sounds are everyday words, so there only after a
-// greeting. The old "Hey RATION" no longer wakes the assistant ("ration" is an everyday word too).
+// The wake phrase "Mira" (decided 28 Nov 2026; it replaced "Hey RationMart"), after a greeting
+// ("Hey Mira", "OK Meera") anywhere in what was heard, or alone at the start of it or of a new
+// sentence ("Mira, add milk"), never in the middle of a sentence ("my friend Meera said"), so talk
+// around the phone or the screen does not open the assistant. Speech services in India write the name
+// "Meera", "Myra", "Mirah" and in Devanagari and the other Indian scripts as it is spelt there. In
+// Telugu ("మీరా?", "is it you?") and Urdu ("میرا", "my") the same sounds are everyday words, so there
+// only after a greeting. The old "Hey RATION" no longer wakes the assistant ("ration" is an everyday
+// word too). One detector for the app and the website.
 // ---------------------------------------------------------------------------------------------
-const HELLO = "hey|hi|ok|okay|hello|हे|ए|హే|ఏయ్|ஹே|ಹೇ|ഹേ|হেই|હે|ਹੇ|ହେ|ہے";
-const WAKE = new RegExp(
-  `(?:^|\\s)(?:(?:${HELLO})[\\s,]*(?:mira|meera|myra|मीरा|మీరా|மீரா|ಮೀರಾ|മീര|মীরা|મીરા|ਮੀਰਾ|ମୀରା|میرا)|(?:mira|meera|myra|मीरा|மீரா|ಮೀರಾ|മീര|মীরা|મીરા|ਮੀਰਾ|ମୀରା))(?=$|[\\s,.!:?])`,
-  "iu",
-);
+/** The wake phrase as the screens say it. */
+export const WAKE_WORD = "Mira";
+const HELLO = "hey|hi|ok|okay|hello|हे|हाय|ए|హే|హాయ్|ఏయ్|ஹே|ಹೇ|ഹേ|হেই|હે|ਹੇ|ହେ|ہے";
+/** The name in the scripts where it is not an everyday word. */
+const NAME = "mira+h?|meera+h?|myra|meira|मीरा|मिरा|மீரா|ಮೀರಾ|മീര|মীরা|મીરા|ਮੀਰਾ|ମୀରା";
+/** Only after a greeting: Telugu and Urdu, where it is also a word. */
+const NAME_GREETED = `${NAME}|మీరా|మిరా|میرا`;
+const END = "(?=$|[\\s,.!:?।])";
+const GREETED = new RegExp(`(?:^|[\\s,.!?।])(?:${HELLO})[\\s,]*(?:${NAME_GREETED})${END}`, "iu");
+const ALONE = new RegExp(`(?:^|[.!?।]\\s*)(?:${NAME})${END}`, "iu");
 
 /** Whether the wake phrase was heard, and anything said after it ("Mira, add milk" -> "add milk"). */
 export const wakePhrase = (text: string): { heard: boolean; rest: string } => {
-  const m = WAKE.exec(text);
+  const t = text.trim();
+  const m = GREETED.exec(t) ?? ALONE.exec(t);
   if (!m) return { heard: false, rest: "" };
-  return { heard: true, rest: text.slice(m.index + m[0].length).replace(/^[\s,.!:]+/, "").trim() };
+  return { heard: true, rest: t.slice(m.index + m[0].length).replace(/^[\s,.!:।]+/, "").trim() };
 };

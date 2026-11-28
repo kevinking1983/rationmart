@@ -11,6 +11,7 @@ import { StoreClosedNotice } from "@/components/catalog/StoreGate";
 import { BillRows } from "@/components/checkout/BillRows";
 import { BusinessProfileCard } from "@/components/checkout/BusinessProfileCard";
 import { CartLines, CloseDish, Coupons, DeliveryInstructions, DontForget, FreeDeliveryBar, orderNote, RefundsNote, TipCard, type Instruction } from "@/components/checkout/CartPieces";
+import { receiverProblem } from "@/components/checkout/checkoutRules";
 import { EMPTY_RECEIVER, NewAddressQuestion, receiverAddress, WhoForRow, WhoForSheet, type Receiver } from "@/components/checkout/WhoFor";
 import { useLocationModal } from "@/components/location/LocationModal";
 import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
@@ -101,19 +102,33 @@ export default function CheckoutPage() {
   const current: Address | undefined = addresses.data?.find((a) => a.id === addressId);
   const [sheet, setSheet] = useState(false);
   const [receiver, setReceiver] = useState<Receiver>(EMPTY_RECEIVER);
-  // Someone else, not saved: their address is made fresh at each try at placing the order.
-  const [pending, setPending] = useState(false);
+  // Someone else, not saved: their address is made fresh at each try at placing the order, from
+  // what was confirmed with "Deliver to <name>" (a copy: editing the sheet afterwards and closing it
+  // without Deliver changes nothing).
+  const [confirmed, setSentTo] = useState<Receiver | null>(null);
+  // It applies while the delivery point is still theirs: a new location chosen elsewhere ends it.
+  const sentTo = confirmed?.point && location && !location.addressId
+    && Math.abs(location.lat - confirmed.point.lat) < 1e-6 && Math.abs(location.lng - confirmed.point.lng) < 1e-6 ? confirmed : null;
+  const pending = !!sentTo;
   const forWhom: ForWhom = pending ? "someone_else" : forWhomOfKind(current?.kind);
   const [choice, setChoice] = useState<ForWhom>(forWhom);
-  const who = pending ? firstName(receiver.name) : current?.kind === "family" ? current.for_name ?? current.recipient_name : current?.kind === "someone_else" ? firstName(current.recipient_name) : null;
+  const who = sentTo ? firstName(sentTo.name) : current?.kind === "family" ? current.for_name ?? current.recipient_name : current?.kind === "someone_else" ? firstName(current.recipient_name) : null;
   // The customer's own delivery point before ordering for someone else comes back after the order.
   const ownBefore = useRef<DeliveryLocation | null>(null);
   const keepOwn = () => {
     if (!ownBefore.current && location && forWhom === "me" && !pending) ownBefore.current = location;
   };
   const [deliverError, setDeliverError] = useState<string | null>(null);
+  // Leaving checkout without ordering: the customer's own delivery point comes back too (the
+  // receiver's point is saved in the location store, which the rest of the site shops from).
+  const placed = useRef(false);
+  useEffect(() => () => {
+    if (!placed.current && ownBefore.current) void useLocation.getState().setLocation(ownBefore.current);
+  }, []);
   const deliver = useMutation({
     mutationFn: async () => {
+      const problem = receiverProblem(receiver);
+      if (problem) throw new Error(problem);
       const p = receiver.point!;
       const served = await storesApi.findServingAll(p.lat, p.lng);
       if (!served[section]) throw new Error("We don't deliver there yet. Try another point, or ask them for their location.");
@@ -122,11 +137,11 @@ export default function CheckoutPage() {
         const a = await addressesApi.create(userId, receiverAddress({ ...receiver, save: true }));
         await qc.invalidateQueries({ queryKey: queryKeys.addresses(userId) });
         await selectSavedAddress(a);
-        setPending(false);
+        setSentTo(null);
       } else {
         const first = firstName(receiver.name) ?? "Someone else";
         await setLocation({ lat: p.lat, lng: p.lng, label: first, line1: [receiver.house.trim(), p.line1 || p.label].filter(Boolean).join(", "), city: p.city, state: p.state, pincode: p.pincode });
-        setPending(true);
+        setSentTo({ ...receiver, point: { ...p }, save: false });
       }
       if (receiver.note.trim()) setTypedNote(receiver.note.trim());
     },
@@ -136,7 +151,7 @@ export default function CheckoutPage() {
   const pickAddress = async (a: Address) => {
     if (a.kind !== "mine") keepOwn();
     else ownBefore.current = null;
-    setPending(false);
+    setSentTo(null);
     await selectSavedAddress(a);
     setSheet(false);
   };
@@ -217,15 +232,31 @@ export default function CheckoutPage() {
       if (!store || (!addressId && !pending)) throw new Error("Choose a saved delivery address first.");
       if (twoDay && !slot) throw new Error("Choose a delivery slot.");
       if (!method) throw new Error("Choose how to pay.");
-      // Someone else, not saved: a fresh one-time address for this try (it leaves the address book
-      // once an order is placed with it, so a retry never reuses one).
-      const deliverTo = pending ? (await addressesApi.create(userId, receiverAddress({ ...receiver, save: false }))).id : addressId!;
+      if (sentTo) {
+        const problem = receiverProblem(sentTo);
+        if (problem) throw new Error(problem);
+      }
+      // Someone else, not saved: a fresh one-time address for this try, from what was confirmed (it
+      // leaves the address book once an order is placed with it, so a retry never reuses one).
+      const made = sentTo ? (await addressesApi.create(userId, receiverAddress({ ...sentTo, save: false }))).id : null;
+      const deliverTo = made ?? addressId!;
       // Place order pressed: the Usage report's "started checkout" step.
       analytics.track({ event: "checkout_started", section, store_id: store.id, quantity: lines.length });
-      const result: PlaceOrderResult = await ordersApi.place(
-        { store_id: store.id, address_id: deliverTo, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note, expected_total: payable, slot_start: twoDay ? slot : null, section, use_wallet: split.wallet > 0 && !split.covers },
-        key.current,
-      );
+      let result: PlaceOrderResult;
+      try {
+        result = await ordersApi.place(
+          { store_id: store.id, address_id: deliverTo, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note, expected_total: payable, slot_start: twoDay ? slot : null, section, use_wallet: split.wallet > 0 && !split.covers },
+          key.current,
+        );
+      } catch (e) {
+        // Refused or lost: this try's one-time address would otherwise sit unseen (never listed).
+        if (made) void addressesApi.remove(made).catch(() => undefined);
+        throw e;
+      }
+      // A try again with the same key returns the order saved the first time (with that try's
+      // address), so this try's one-time address was never used: remove it. When it was used, the
+      // order already removed it and this does nothing.
+      if (made) void addressesApi.remove(made).catch(() => undefined);
       if (result.checkout) {
         // The order exists now. Paid: done. Failed or cancelled: the server closed it (nothing was
         // taken) and the cart stays for another try. Not sure yet: never place it again from here;
@@ -247,7 +278,9 @@ export default function CheckoutPage() {
       void qc.invalidateQueries({ queryKey: queryKeys.addresses(userId) });
       void useAuth.getState().refreshProfile();
       // Ordered for family or someone else: the customer's own delivery point comes back.
+      placed.current = true;
       if (ownBefore.current) void setLocation(ownBefore.current);
+      ownBefore.current = null;
       router.replace(`/account/orders/${orderId}?${paid ? "placed=1" : "checking=1"}`);
     },
     onError: (e) => {
@@ -312,7 +345,7 @@ export default function CheckoutPage() {
               onNo={() => setAskedNew(pointKey)}
             />
           ) : null}
-          <FreeDeliveryBar store={store} section={section} subtotal={bill.subtotal} items={count} promise={promise} />
+          <FreeDeliveryBar store={store} section={section} subtotal={bill.subtotal} items={count} promise={promise} deliveryFee={bill.delivery_fee} />
           <CartLines lines={lines} storeId={store?.id ?? null} atStore={atStore} />
           {store && userId && !b2b && !easyMode ? <CloseDish storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
           {store && !b2b && !easyMode ? <DontForget storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
@@ -466,7 +499,7 @@ export default function CheckoutPage() {
         <WhoForSheet open={sheet} onClose={() => setSheet(false)} choice={choice} setChoice={setChoice}
           addresses={addresses.data ?? []} currentId={pending ? null : addressId} onPick={(a) => void pickAddress(a)}
           onAddMine={() => { setSheet(false); openLocation(); }}
-          onAddFamily={() => { setSheet(false); keepOwn(); setPending(false); openFor({ kind: "family", deliver: true }); }}
+          onAddFamily={() => { setSheet(false); keepOwn(); setSentTo(null); openFor({ kind: "family", deliver: true }); }}
           receiver={receiver} setReceiver={setReceiver} onDeliver={() => deliver.mutate()} delivering={deliver.isPending} error={deliverError}
           section={section} start={location ? { lat: location.lat, lng: location.lng } : null} />
       )}

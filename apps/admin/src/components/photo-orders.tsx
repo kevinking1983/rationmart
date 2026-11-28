@@ -284,14 +284,20 @@ function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChange
   const r = detail.request;
   const now = useNow();
   const [dialled, setDialled] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<PhotoCallOutcome>(r.call_status === "to_call" ? "confirmed" : r.call_status);
+  // Nothing is ticked until the executive says how the call went (a ticked "Confirmed" was saved by
+  // mistake too easily).
+  const [picked, setOutcome] = useState<PhotoCallOutcome | null>(null);
   const [later, setLater] = useState(() => localInput(new Date(Date.now() + 60 * 60_000)));
   const [agreed, setAgreed] = useState(r.agreed_note ?? "");
   const [writing, setWriting] = useState(false);
   const [message, setMessage] = useState(DEFAULT_MESSAGE);
   const [error, setError] = useState<string | null>(null);
   const messages = detail.events.filter((e) => e.kind === "message" || e.kind === "reply");
-  const sentMessage = messages.some((e) => e.kind === "message");
+  // "Confirmed by message" only once the customer replied after the store's latest message (as
+  // record_photo_call checks, 0127).
+  const lastMessage = messages.map((e) => e.kind).lastIndexOf("message");
+  const replied = lastMessage >= 0 && messages.slice(lastMessage + 1).some((e) => e.kind === "reply");
+  const outcome = picked === "confirmed_by_message" && !replied ? null : picked;
 
   const call = useMutation({
     mutationFn: () => photoCalls.logCall(r.id),
@@ -309,8 +315,11 @@ function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChange
     onError: (e) => setError(describePhotoError(e)),
   });
   const record = useMutation({
-    mutationFn: () => photoCalls.recordCall(r.id, outcome, agreed.trim() || null, outcome === "call_later" ? new Date(later).toISOString() : null),
-    onSuccess: onChanged,
+    mutationFn: () => {
+      if (!outcome) throw new Error("Choose how the call went");
+      return photoCalls.recordCall(r.id, outcome, agreed.trim() || null, outcome === "call_later" ? new Date(later).toISOString() : null);
+    },
+    onSuccess: () => { setOutcome(null); onChanged(); },
     onError: (e) => setError(describePhotoError(e)),
   });
 
@@ -348,7 +357,7 @@ function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChange
       ) : null}
       <fieldset className="space-y-1.5">
         <legend className="mb-1 text-xs font-extrabold">How did the call go?</legend>
-        {(["confirmed", "no_answer", "call_later", ...(sentMessage ? ["confirmed_by_message" as const] : [])] as PhotoCallOutcome[]).map((o) => (
+        {(["confirmed", "no_answer", "call_later", ...(replied ? ["confirmed_by_message" as const] : [])] as PhotoCallOutcome[]).map((o) => (
           <label key={o} className="flex items-center gap-2 text-[13px]">
             <input type="radio" name={`call-${r.id}`} checked={outcome === o} onChange={() => setOutcome(o)} className="accent-primary" />
             {OUTCOME_TEXT[o].replace("{m}", String(detail.retry_minutes))}
@@ -362,7 +371,7 @@ function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChange
         <span className="font-bold">What you agreed</span>
         <textarea value={agreed} onChange={(e) => setAgreed(e.target.value.slice(0, 1000))} rows={3} className={textarea} placeholder="e.g. Toor dal 1 kg, the usual brand. No agarbatti, she meant ajwain." />
       </label>
-      <Button variant="secondary" loading={record.isPending} onClick={() => { setError(null); record.mutate(); }}>Save how the call went</Button>
+      <Button variant="secondary" loading={record.isPending} disabled={!outcome} onClick={() => { setError(null); record.mutate(); }}>Save how the call went</Button>
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
     </div>
   );
@@ -443,14 +452,35 @@ function RequestPanel({ requestId, storeId, byTotal, onBilled, onChanged }: { re
     onSuccess: () => setSaving("saved"),
     onError: (e) => { setSaving("idle"); setSaveError(describePhotoError(e)); },
   });
+  // The change waiting for its save, and its timer: leaving the list (another one picked, or the
+  // page) saves it at once instead of dropping it; sending the bill cancels it (the bill saves the lines).
+  const unsaved = useRef<Line[] | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelAutosave = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    unsaved.current = null;
+  };
   useEffect(() => {
     if (!edited) return;
     const ready = edited.every((l) => l.removed || !l.productId || (Number(l.qty) >= 1 && Number(l.qty) <= 99));
     if (!ready) return;
-    const t = setTimeout(() => save.mutate(edited), 1200);
-    return () => clearTimeout(t);
+    unsaved.current = edited;
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      unsaved.current = null;
+      save.mutate(edited);
+    }, 1200);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- save on the lines changing, not on the mutation object
   }, [edited]);
+  useEffect(() => () => {
+    const ls = unsaved.current;
+    if (ls) void photoCalls.saveLines(requestId, toInput(ls)).catch(() => undefined);
+  }, [requestId]);
 
   // The AI's read of the photo (photo_reading on): once, when nothing has read it yet.
   const read = useMutation({
@@ -479,6 +509,7 @@ function RequestPanel({ requestId, storeId, byTotal, onBilled, onChanged }: { re
 
   const bill = useMutation({
     mutationFn: async () => {
+      cancelAutosave();
       if (!lines || !kept.length) throw new Error("Add at least one item to the bill");
       const items: { product_id: string; quantity: number }[] = [];
       for (const l of kept) {
@@ -599,7 +630,13 @@ export function PhotoQueue({ storeId, byTotal }: { storeId: string; byTotal: boo
     for (const r of requests) g[photoQueueGroup(r, now)].push(r);
     return g;
   }, [requests, now]);
-  const selected = requests.find((r) => r.id === selectedId) ?? grouped.confirmed[0] ?? grouped.call_now[0] ?? grouped.call_back[0] ?? null;
+  // With none picked, the first to work on is opened and then kept: the groups move as time passes
+  // and the queue refreshes, and the open list (with its unsaved lines) must not change under the executive.
+  const pinned = requests.find((r) => r.id === selectedId) ?? null;
+  const first = grouped.confirmed[0] ?? grouped.call_now[0] ?? grouped.call_back[0] ?? null;
+  const selected = pinned ?? first;
+  // Pinned while rendering (React's "adjust state when data changes"), not in an effect.
+  if (!pinned && first && selectedId !== first.id) setSelectedId(first.id);
   const changed = () => void qc.invalidateQueries({ queryKey: qk.photoQueue(storeId) });
   const billed = () => {
     setDone("Bill sent. It now waits for the customer to accept it.");

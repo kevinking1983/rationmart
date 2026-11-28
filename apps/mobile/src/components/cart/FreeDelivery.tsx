@@ -18,18 +18,22 @@ const useStyles = makeStyles((c, t) =>
 
 /**
  * The top of the checkout (the Cart mockup): "Free delivery unlocked", or how much more unlocks it
- * with a progress bar, and when it arrives with how many items. Only the store's own fees decide.
+ * with a progress bar, and when it arrives with how many items. The store's fees decide, and a
+ * free-delivery coupon unlocks it too.
  */
-export function FreeDelivery({ subtotal, fees, promise, items }: {
+export function FreeDelivery({ subtotal, fees, promise, items, deliveryFee }: {
   subtotal: number;
   fees: { delivery_fee: number; free_delivery_above: number } | null;
   /** "Arrives in about 10 minutes", "2-day delivery in your slot". */
   promise: string;
   items: number;
+  /** The bill's delivery fee: 0 with a free-delivery coupon, which unlocks it too. */
+  deliveryFee?: number;
 }) {
   const s = useStyles();
   const { colors: c } = useTheme();
-  const state = fees ? freeDelivery(subtotal, fees) : ({ kind: "none" } as const);
+  const byFees = fees ? freeDelivery(subtotal, fees) : ({ kind: "none" } as const);
+  const state = byFees.kind === "short" && deliveryFee === 0 && fees ? ({ kind: "unlocked", fee: fees.delivery_fee } as const) : byFees;
   const count = `${items} ${items === 1 ? "item" : "items"}`;
   const title = state.kind === "unlocked" ? "Free delivery unlocked" : state.kind === "short" ? `Add ${formatInr(state.more)} more for free delivery` : promise;
   const sub = state.kind === "none" ? count : `${promise} · ${count}`;

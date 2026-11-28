@@ -14,6 +14,8 @@ import { openUrl } from "@/lib/maps";
 import { askMicrophone, canListen, listen, speak, stopSpeaking } from "@/lib/speech";
 import { makeStyles, useTheme } from "@/lib/theme";
 
+import { ReportAi } from "./ReportAi";
+
 /**
  * The rider assistant on the order screen (AI feature rider_assistant, migration 0058). Company rule
  * (CLAUDE.md): AI recommends and serves; the rider decides.
@@ -233,10 +235,14 @@ export function RiderAssistant({ order, collect, phone, actions }: { order: Orde
       {pending ? (
         <View style={styles.confirm} accessibilityLiveRegion="polite">
           {said?.read.output.by === "ai" ? (
-            <View style={styles.aiRow}>
-              <Typography variant="eyebrow" tone="onGold" style={styles.aiTag}>AI</Typography>
-              <Typography variant="caption" tone="muted" style={{ flex: 1 }}>AI read this. Check before you confirm.</Typography>
-            </View>
+            <>
+              <View style={styles.aiRow}>
+                <Typography variant="eyebrow" tone="onGold" style={styles.aiTag}>AI</Typography>
+                <Typography variant="caption" tone="muted" style={{ flex: 1 }}>AI read this. Check before you confirm.</Typography>
+              </View>
+              {/* Report what the AI read (0112, 0127): what was said and the step it suggested. */}
+              <ReportAi feature="rider_assistant" answer={`${said.read.output.intent.replace(/_/g, " ")}: ${pending.title}`} asked={said.text} recommendationId={pending.rec} />
+            </>
           ) : null}
           <Typography variant="label" weight="semibold">{pending.title}</Typography>
           {pending.kind === "delivered" && collect > 0 ? (

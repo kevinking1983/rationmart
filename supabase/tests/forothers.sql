@@ -4,7 +4,7 @@
 --    else; address_is_new by the distance setting from the customer's own saved addresses only.
 -- C. Orders take for_whom from the address; a one-time address leaves the address book once the
 --    order is saved (the order keeps it).
--- D. Sharing an order: needs a login, only the customer shares, the same link while on, nothing
+-- D. Sharing an order: needs a login, only the customer shares, a new link each time (0127), nothing
 --    priced or personal in what the receiver sees, stops when turned off and a set time after delivery.
 -- E. Asking for a location: the receiver answers (logged in, not the requester, one receiver), the
 --    phone only when they share it, the requester reads it back, expiry, an address from it.
@@ -170,8 +170,12 @@ begin
   if public.my_order_share(v_order) is not null then raise exception 'no share yet'; end if;
   v_token := public.create_order_share(v_order);
   if v_token !~ '^[0-9a-f]{32}$' then raise exception 'share token looks wrong: %', v_token; end if;
-  if public.create_order_share(v_order) <> v_token then raise exception 'sharing again should give the same link'; end if;
-  if public.my_order_share(v_order)->>'token' <> v_token then raise exception 'my_order_share wrong'; end if;
+  -- Only a hash is kept (0127), so sharing again makes a new link and the first one keeps working.
+  if exists (select 1 from public.order_shares where token_hash = v_token) then raise exception 'the share token was stored as it is'; end if;
+  v_token2 := public.create_order_share(v_order);
+  if v_token2 = v_token or v_token2 !~ '^[0-9a-f]{32}$' then raise exception 'sharing again should make a new link'; end if;
+  v_r := public.my_order_share(v_order);
+  if not (v_r->>'working')::boolean or (v_r->>'links')::int <> 2 or v_r ? 'token' then raise exception 'my_order_share wrong: %', v_r; end if;
 
   perform set_config('request.jwt.claim.sub', '', true);
   perform pg_temp.expect_error(format('select public.order_by_share_token(%L)', v_token), 'NOT_AUTHENTICATED', 'the share opened without a login');
@@ -201,7 +205,11 @@ begin
   perform public.stop_order_share(v_order);
   perform set_config('request.jwt.claim.sub', v_receiver::text, true);
   perform pg_temp.expect_error(format('select public.order_by_share_token(%L)', v_token), 'SHARE_OFF', 'the link worked after sharing was turned off');
+  perform pg_temp.expect_error(format('select public.order_by_share_token(%L)', v_token2), 'SHARE_OFF', 'the second link worked after sharing was turned off');
   perform set_config('request.jwt.claim.sub', v_orderer::text, true);
+  if public.my_order_share(v_order) is not null then raise exception 'sharing should read as off'; end if;
+  perform set_config('request.jwt.claim.sub', v_orderer::text, true);
+  v_token := v_token2;
   v_token2 := public.create_order_share(v_order);
   if v_token2 = v_token then raise exception 'sharing again after stopping should make a new link'; end if;
 
@@ -268,7 +276,8 @@ begin
   perform pg_temp.expect_error(format('select public.my_location_request(%L)', v_token), 'REQUEST_NOT_FOUND', 'someone else read the answer');
   if public.location_request_by_token(v_token) ? 'lat' then raise exception 'a third person saw the answer'; end if;
   -- Expired: no point or phone any more, no answering.
-  update public.location_requests set expires_at = now() - interval '1 minute' where token = v_token;
+  if exists (select 1 from public.location_requests where token_hash = v_token) then raise exception 'the location token was stored as it is'; end if;
+  update public.location_requests set expires_at = now() - interval '1 minute' where token_hash = core.token_hash(v_token);
   perform set_config('request.jwt.claim.sub', v_orderer::text, true);
   v_r := public.my_location_request(v_token);
   if v_r->>'status' <> 'expired' or v_r ? 'lat' or v_r ? 'phone' then raise exception 'an expired request still shows the answer: %', v_r; end if;
@@ -280,11 +289,11 @@ begin
   perform public.cancel_location_request(v_token2);
   perform set_config('request.jwt.claim.sub', v_receiver::text, true);
   perform pg_temp.expect_error(format('select public.answer_location_request(%L, 17.46, 78.36, ''Plot 14'', null, false)', v_token2), 'REQUEST_CANCELLED', 'a cancelled request was answered');
-  -- Old answers are deleted when the next request is made.
-  update public.location_requests set expires_at = now() - interval '3 days' where token = v_token;
+  -- Old answers are deleted by the nightly housekeeping (0127).
+  update public.location_requests set expires_at = now() - interval '3 days' where token_hash = core.token_hash(v_token);
   perform set_config('request.jwt.claim.sub', v_orderer::text, true);
-  perform public.create_location_request('Ravi');
-  if exists (select 1 from public.location_requests where token = v_token) then raise exception 'an answer three days past its expiry was kept'; end if;
+  perform core.purge_location_requests();
+  if exists (select 1 from public.location_requests where token_hash = core.token_hash(v_token)) then raise exception 'an answer three days past its expiry was kept'; end if;
   if (select location_request_id from public.addresses where id = v_addr) is not null then raise exception 'the address should lose the deleted request'; end if;
 
   -- -------------------------------------------------------------------------------------------

@@ -1,14 +1,16 @@
 "use client";
 
+import { Assistant } from "@ration/api";
 import { brandMark } from "@ration/shared";
 import Link from "next/link";
 
 import { useAiFeature } from "@/components/ai";
-import { WAKE_WORD } from "@/components/ai/wake";
 import { BackToTop } from "@/components/home/ending";
 import { TileButton } from "@/components/home/parts";
 import { AiBadge } from "@/components/ui";
 import { useCompany } from "@/lib/discover";
+
+const { WAKE_WORD } = Assistant;
 
 function Way({ eyebrow, ai, title, line, example, href, action }: { eyebrow: string; ai: "ai" | "helps" | null; title: string; line: string; example?: string; href: string; action: string }) {
   return (

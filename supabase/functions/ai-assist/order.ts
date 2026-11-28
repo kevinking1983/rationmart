@@ -6,6 +6,9 @@
  * Also the rules that read a spoken order when no AI can answer (English and common Hindi and
  * Telugu number words in Latin letters), so the customer is never left with nothing.
  */
+// The wake phrase rule lives with the assistant (shopping.ts, where the fine-tuning script reads it).
+// shopping.ts imports this file too; both only call each other inside functions, so the cycle is safe.
+import { stripWake } from "./shopping.ts";
 
 /** Units the AI may give. pack: packets, bottles, boxes, bags, cases (one of whatever the shop sells). */
 export const UNITS = ["kg", "g", "l", "ml", "piece", "dozen", "pack"] as const;
@@ -215,12 +218,14 @@ const UNIT_WORDS: Record<string, Unit> = {
 };
 const FILLER = /\b(please|pls|add|put|get|give|send|order|buy|i want|i need|we need|me|also|some|of|to|my|the|cart|basket|chahiye|chaiye|dalo|daalo|kavali|kaavali|ivvandi|in)\b/g;
 
-/** "add 1 tomato and half kg onions, 2 packets milk" -> items, without AI. */
+/**
+ * "add 1 tomato and half kg onions, 2 packets milk" -> items, without AI. A leading wake phrase goes
+ * by the assistant's own rule (stripWake): "Meera" or "Myra" alone is a name and a brand ("Meera
+ * shampoo"), so only after a greeting.
+ */
 export const parseSpoken = (text: string): ParsedItem[] => {
-  const parts = text
+  const parts = stripWake(text)
     .toLowerCase()
-    .replace(/\bhey ration\b/g, " ")
-    .replace(/^\s*(?:(?:hey|hi|ok|okay)[\s,]*)?(?:mira|meera|myra)\b/, " ")
     .split(/,|;|\n|\band\b|\baur\b|\bmariyu\b|\binka\b|\bplus\b|\bthen\b/)
     .map((p) => p.trim())
     .filter(Boolean);

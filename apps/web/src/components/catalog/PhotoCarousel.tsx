@@ -36,7 +36,7 @@ export function PhotoCarousel({ images, name, size, outOfStock }: { images: stri
       <div className="mt-2 flex justify-center gap-1.5">
         {images.map((uri, i) => (
           <button key={uri} type="button" onClick={() => go(i)} aria-label={`Show photo ${i + 1}`} aria-current={i === index ? "true" : undefined}
-            className={`h-2 rounded-full ${i === index ? "w-5 bg-primary" : "w-2 bg-border"}`} />
+            className={`h-2 rounded-full ${i === index ? "w-5 bg-primary" : "w-2 bg-line"}`} />
         ))}
       </div>
     </div>

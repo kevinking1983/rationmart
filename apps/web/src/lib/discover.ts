@@ -1,6 +1,6 @@
 "use client";
 
-import { createBuyAgainApi, createDiscoverApi, createDishesApi, createPhotoCallApi, type Product } from "@ration/api";
+import { createBuyAgainApi, createPhotoCallApi, type Product } from "@ration/api";
 import { COMPANY, type Company } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 
@@ -10,13 +10,9 @@ import { MAX_PER_LINE, useCart } from "@/stores/cart";
 import { catalogApi, companyApi } from "./api";
 import { supabase } from "./supabase";
 
-// The website's shop pages (w-shop build): the home rows, dishes and festivals, handwritten lists.
-// Kept in their own file so the shared lib/api.ts stays as it is.
+// The website's shop pages (w-shop build): handwritten lists, Buy again and the shop pages' helpers.
+// The home rows' and dishes' clients (discoverApi, dishesApi) live in lib/api.ts: one of each.
 
-/** The home rows (0118): fixed rules over real orders, prices and stock; empty under a row's minimum. */
-export const discoverApi = createDiscoverApi(supabase);
-/** Recipes, Cook tonight and the festival planner (0119): fixed rules, the customer taps Add. */
-export const dishesApi = createDishesApi(supabase);
 /** Handwritten lists (0121): draft, Send to my store, fix it yourself, the store's messages. */
 export const photoCallApi = createPhotoCallApi(supabase);
 /** What the customer ordered before, at today's price here (0083). */

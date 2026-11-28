@@ -10,8 +10,8 @@ import { StoreGate } from "@/components/catalog/StoreGate";
 import { BackToTop, RequestIt } from "@/components/home/ending";
 import { Eyebrow, MoreCount, RowSkeleton, Thumb, TileButton } from "@/components/home/parts";
 import { SignInCard, useTopUp, useUpcomingFestival } from "@/components/home/tiles";
-import { catalogApi, uspApi } from "@/lib/api";
-import { addLines, discoverApi, dishesApi, rupees, useUserId } from "@/lib/discover";
+import { catalogApi, discoverApi, dishesApi, uspApi } from "@/lib/api";
+import { addLines, rupees, useUserId } from "@/lib/discover";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 

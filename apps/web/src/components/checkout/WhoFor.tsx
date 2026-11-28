@@ -228,6 +228,8 @@ export function WhoForSheet({ open, onClose, choice, setChoice, addresses, curre
 }) {
   const mine = addresses.filter((a) => a.kind === "mine");
   const family = addresses.filter((a) => a.kind === "family");
+  // People saved with "Save <name> for next time": one tap, as in the app.
+  const others = addresses.filter((a) => a.kind === "someone_else");
   const first = firstName(receiver.name);
   const problem = receiverProblem(receiver);
   const hint = (v: ForWhom) => {
@@ -263,6 +265,12 @@ export function WhoForSheet({ open, onClose, choice, setChoice, addresses, curre
                 {family.map((a) => <AddressPick key={a.id} a={a} title={a.for_name ?? a.recipient_name ?? "Family"} selected={a.id === currentId} onPick={() => onPick(a)} />)}
                 {family.length ? null : <p className="px-1 text-caption text-muted">Add their home once; next time it&apos;s one tap. The delivery partner calls them, not you.</p>}
                 <Button size="sm" variant="secondary" onClick={onAddFamily}>+ Add family</Button>
+              </div>
+            ) : null}
+            {choice === c.value && c.value === "someone_else" && others.length ? (
+              <div className="mt-2 space-y-2 pl-2">
+                {others.map((a) => <AddressPick key={a.id} a={a} title={a.recipient_name ?? "Someone else"} selected={a.id === currentId} onPick={() => onPick(a)} />)}
+                <p className="px-1 text-caption text-muted">Or someone new: fill in their details below.</p>
               </div>
             ) : null}
           </div>

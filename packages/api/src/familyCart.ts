@@ -186,6 +186,7 @@ const MESSAGES: Record<string, string> = {
   NOT_IN_HOUSEHOLD: "You're not in a family cart yet.",
   ALREADY_IN_HOUSEHOLD: "You're already in a family cart. Leave it first to join this one.",
   HOUSEHOLD_FULL: "This family cart is full.",
+  TOO_MANY_REQUESTS: "You've made a lot of invite links today. Share one you already have, or try again tomorrow.",
   INVITE_NOT_FOUND: "This invite link doesn't work. Ask for a new one.",
   INVITE_EXPIRED: "This invite link has expired. Ask for a new one.",
   PAYER_HAND_OVER: "Choose who checks and pays before you leave.",

@@ -36,7 +36,7 @@ export const login = async (page: Page, phone = TEST_PHONE) => {
   await page.getByLabel("Mobile number").fill(phone);
   await page.getByRole("button", { name: "Continue" }).click();
   const otpField = page.getByLabel("6-digit code");
-  const errorText = page.locator("form .text-danger");
+  const errorText = page.locator("form .text-danger-ink");
   await Promise.race([otpField.waitFor({ timeout: 30_000 }), errorText.waitFor({ timeout: 30_000 })]).catch(() => undefined);
   if (!(await otpField.isVisible())) throw new Error(`OTP request failed: ${(await errorText.textContent().catch(() => null)) ?? "no OTP field and no error shown"}`);
   await otpField.fill(TEST_OTP);

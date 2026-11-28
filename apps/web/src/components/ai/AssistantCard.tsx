@@ -72,7 +72,7 @@ export function AssistantCard({ card, lang, rtl, busy, onAccept, onReject, onEdi
       </div>
 
       {card.kind === "products" ? (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-line">
           {card.products.map((p) => (
             <li key={p.product_id} className="flex min-h-11 items-center gap-2 py-2 text-sm">
               <span className="flex-1">

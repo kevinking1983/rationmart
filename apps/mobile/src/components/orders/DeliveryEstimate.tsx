@@ -16,14 +16,17 @@ export function DeliveryEstimate({ orderId }: { orderId: string }) {
   const est = useQuery({ queryKey: ["order-delivery-estimate", orderId], queryFn: () => orderDeliveryEstimate(supabase, orderId), staleTime: 60_000, retry: false });
   const e = est.data;
   if (!e) return null;
+  const text = `Arriving about ${clock(e.expected_at)}, latest ${clock(e.latest_at)} · an estimate from recent deliveries`;
   return (
     <View style={styles.row}>
-      <AiBadge />
+      {/* With Report (0112, 0127): what the estimate said goes to Console > AI reports. */}
+      <AiBadge report={{ feature: "delivery_time_estimate", answer: text, asked: null }} />
       <Typography variant="caption" tone="muted" style={{ flex: 1 }}>
-        Arriving about {clock(e.expected_at)}, latest {clock(e.latest_at)} · an estimate from recent deliveries
+        {text}
       </Typography>
     </View>
   );
 }
 
+// No colours here, so one module-level sheet is fine in both looks.
 const styles = StyleSheet.create({ row: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 } });

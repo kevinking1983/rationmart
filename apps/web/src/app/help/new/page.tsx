@@ -207,7 +207,7 @@ function NewRequest() {
               <span className="text-body font-semibold">Tell us what happened</span>
               <textarea name="body" rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)}
                 placeholder={itemIssue ? "For example: the milk packet was leaking when it arrived." : "Give us the details so we can help quickly."}
-                className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary-ink focus:ring-1 focus:ring-primary" />
+                className="w-full rounded-xl border border-line bg-card px-3 py-2 text-[15px] text-ink outline-none placeholder:text-muted focus:border-primary-ink focus:ring-1 focus:ring-primary-ink" />
             </label>
             <PhotoPicker id="photos" files={files} onChange={setFiles} label={photoNeeded ? "Photo of the problem (needed)" : "Photos"} required={photoNeeded} />
           </Card>

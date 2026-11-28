@@ -164,6 +164,7 @@ export const describePhotoCallError = (e: unknown): string => {
     CALL_NOT_CONFIRMED: "Confirm the list with the customer first: a call, or their answer to your message.",
     BAD_TIME: "Pick a time later today or tomorrow (within 24 hours).",
     NO_MESSAGE_SENT: "Send the customer a message first.",
+    NO_REPLY: "Wait for the customer to answer your latest message.",
     NO_PHONE: "This customer has no phone number on their account. Send a message instead.",
     READING_NOT_FOUND: "The AI reading has changed. Refresh the request and try again.",
     INVALID_QUANTITY: "Enter a quantity from 1 to 99.",

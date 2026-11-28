@@ -11,7 +11,8 @@ import { PeopleStepper, PlanList, useTicks } from "@/components/cook/PlanList";
 import { BackToTop, RequestIt } from "@/components/home/ending";
 import { Eyebrow, RowSkeleton, Thumb, TileButton } from "@/components/home/parts";
 import { Rail, Spinner } from "@/components/ui";
-import { addLines, dishesApi } from "@/lib/discover";
+import { dishesApi } from "@/lib/api";
+import { addLines } from "@/lib/discover";
 import { useLocation } from "@/stores/location";
 
 const day = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });

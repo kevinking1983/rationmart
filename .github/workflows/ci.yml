@@ -333,6 +333,9 @@ jobs:
       # m-shop build (0124)
       - name: Make it into (0124; the recipe book's dishes that use a product, no kitchen basics, open before login)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/m-shop.sql
+      # fixes build (0127): the codebase check's fixes.
+      - name: Review fixes (0127)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/fixes.sql
 
   e2e:
     name: End-to-end on the open-source stack

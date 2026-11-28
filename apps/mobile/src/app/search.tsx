@@ -33,6 +33,7 @@ import { analytics } from "@/lib/analytics";
 import { aiApi, useAiFeature } from "@/lib/api/ai";
 import { catalogApi } from "@/lib/api/catalog";
 import { uspApi, useLocalNames } from "@/lib/api/usp";
+import { askLogin } from "@/lib/login";
 import { goBack } from "@/lib/nav";
 import { PHOTO_WHY, pickPhoto } from "@/lib/photo";
 import { queryKeys } from "@/lib/query";
@@ -268,7 +269,8 @@ export default function SearchScreen() {
   ) : null;
 
   const onRequest = () => {
-    if (!signedIn) return router.push("/login");
+    // The login sheet, which comes back here (as everywhere else a login is needed).
+    if (!signedIn) return askLogin({ reason: "Log in to request a product." });
     request.mutate();
   };
   const requestCard = (
