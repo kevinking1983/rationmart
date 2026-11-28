@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { PRIORITY_LABEL, SOURCE_LABEL, age, useDeskRefs } from "@/components/support";
-import { LinkButton, PageHead } from "@/components/page-head";
-import { Badge, Button, Checkbox, Spinner, Table } from "@/components/ui";
+import { EmptyState, LinkButton, PageHead, Tabs } from "@/components/page-head";
+import { Badge, Card, Checkbox, Spinner, Table } from "@/components/ui";
 import { admin, describeDeskError, desk, qk } from "@/lib/api";
 import { countdown, useNow } from "@/lib/live";
 import { supabase } from "@/lib/supabase";
@@ -67,11 +67,9 @@ export default function SupportInboxPage() {
     <div className="space-y-4">
       <PageHead crumbs={["Support"]} title="Support inbox" actions={<LinkButton href="/support/new" variant="secondary">Log a call or message</LinkButton>} />
       <div className="flex flex-wrap items-center gap-2">
-        <div className="no-scrollbar flex gap-1 overflow-x-auto">
-          {TABS.map((t) => <Button key={t.key} size="sm" variant={tab === t.key ? "primary" : "ghost"} className="shrink-0" onClick={() => setTab(t.key)}>{t.label}</Button>)}
-        </div>
+        <Tabs label="Tickets" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ value: t.key, label: t.label }))} />
         <div className="ml-auto flex items-center gap-3">
-          <select value={kind ?? ""} onChange={(e) => setKind((e.target.value || null) as TicketKind | null)} className="h-8 rounded-lg border border-line bg-card px-2 text-sm" aria-label="Ticket kind">
+          <select value={kind ?? ""} onChange={(e) => setKind((e.target.value || null) as TicketKind | null)} className="h-10 rounded-lg border border-line bg-card px-2 text-sm" aria-label="Ticket kind">
             <option value="">Customer and store</option>
             <option value="customer">Customer tickets</option>
             <option value="store">Store tickets</option>
@@ -80,10 +78,10 @@ export default function SupportInboxPage() {
         </div>
       </div>
       {tickets.isLoading ? <Spinner /> : tickets.error ? <p className="text-sm text-danger-ink">{describeDeskError(tickets.error)}</p> : !rows.length ? (
-        <p className="text-sm text-muted">{tab === "open" ? "No new or open tickets. New ones appear here automatically." : "No tickets here."}</p>
+        <EmptyState title={tab === "open" ? "No new or open tickets" : "No tickets here"} hint={tab === "open" ? "New ones appear here automatically." : "Tickets move here as their status changes."} />
       ) : (
         <>
-          <Table head={["Ticket", "From", "Category", "Source", "Priority", "Age", "First reply", "Assignee"]}>
+          <Card><Table head={["Ticket", "From", "Category", "Source", "Priority", "Age", "First reply", "Assignee"]}>
             {rows.map((t) => (
               <tr key={t.id} onClick={() => router.push(`/support/${t.id}`)} className="cursor-pointer hover:bg-sunken/60">
                 <td className="px-3 py-2">
@@ -102,7 +100,7 @@ export default function SupportInboxPage() {
                 <td className="px-3 py-2 text-muted">{t.assignee_id ? (t.assignee_id === userId ? "Me" : (agentName(t.assignee_id) ?? "Agent")) : "—"}</td>
               </tr>
             ))}
-          </Table>
+          </Table></Card>
           <p className="text-xs text-muted">{rows.length} ticket{rows.length === 1 ? "" : "s"}{tab === "resolved" ? " · the 100 most recent" : ""} · refreshes every 15 seconds</p>
         </>
       )}

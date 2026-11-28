@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { WaitingOrdersCard } from "@/components/order-wait";
-import { PageHead, Tag } from "@/components/page-head";
+import { NotForRole, PageHead, Tag } from "@/components/page-head";
 import { AiBadge, Card, Spinner, fmtDate } from "@/components/ui";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { analytics, describeError, reports } from "@/lib/api";
@@ -49,7 +49,7 @@ export default function ControlRoomPage() {
   });
   // Orders nobody accepts have their own red card above (the same query as the card's).
   const waiting = useQuery({ queryKey: ["waiting-orders"], queryFn: waitingOrders, enabled: adminUser, refetchInterval: 30_000 });
-  if (!adminUser) return <p className="text-muted">Only admins see the control room.</p>;
+  if (!adminUser) return <NotForRole title="Control room" />;
   return (
     <div className="space-y-4">
       <PageHead
@@ -71,7 +71,7 @@ export default function ControlRoomPage() {
                 <span className="font-extrabold">{i.title}{i.day ? <span className="ml-1 whitespace-nowrap text-xs font-normal text-muted">· {dayLabel(i.day)}</span> : null}</span>
               </div>
               <ul className="mt-2 space-y-1 text-sm">
-                {i.examples.map((e, n) => <li key={n}><Link href={e.href} className="text-primary-ink hover:underline">{e.label}</Link></li>)}
+                {i.examples.map((e, n) => <li key={n}><Link href={e.href} className="font-bold text-primary-ink hover:underline">{e.label}</Link></li>)}
               </ul>
             </Card>
           ))}

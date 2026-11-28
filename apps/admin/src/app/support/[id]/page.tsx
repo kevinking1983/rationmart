@@ -35,6 +35,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { AiSuggestion, useAiFeature } from "@/components/ai";
+import { useDialog } from "@/components/dialog";
 import { MessageTranslation, ReplyTranslation, ThreadSummary, TriageCard } from "@/components/support-ai";
 import { DESTINATION_LABEL, MAX_PHOTO_BYTES, PHOTO_TYPES, PRIORITY_LABEL, SOURCE_LABEL, TicketPhoto, requestSummary, textarea, useDeskRefs } from "@/components/support";
 import { PageHead } from "@/components/page-head";
@@ -508,6 +509,7 @@ function RefundsCard({ data, refs, admin }: { data: TicketData; refs: Refs; admi
 
 /** Close this ticket as a duplicate of another, found by its ticket number. */
 function LinkDuplicate({ ticket, onDone }: { ticket: Ticket; onDone: () => void }) {
+  const ask = useDialog();
   const [number, setNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const linked = useQuery({
@@ -547,7 +549,7 @@ function LinkDuplicate({ ticket, onDone }: { ticket: Ticket; onDone: () => void 
       {found ? (
         <div className="rounded-lg border border-line p-2 text-sm">
           <p><Link href={`/support/${found.id}`} className="font-semibold text-primary-ink">{found.ticket_number}</Link> · {TICKET_STATUS_LABEL[found.status]} · {fmtDate(found.created_at)}</p>
-          <Button size="sm" className="mt-2" loading={link.isPending} onClick={() => confirm(`Close ${ticket.ticket_number} as a duplicate of ${found.ticket_number}?`) && link.mutate(found.id)}>Close as duplicate</Button>
+          <Button size="sm" className="mt-2" loading={link.isPending} onClick={async () => { if (await ask.confirm({ title: `Close ${ticket.ticket_number} as a duplicate of ${found.ticket_number}?`, confirmLabel: "Close as duplicate" })) link.mutate(found.id); }}>Close as duplicate</Button>
         </div>
       ) : null}
       {error ? <p className="text-xs text-danger-ink">{error}</p> : null}
@@ -602,6 +604,7 @@ function FailedDeliveryCard({ data, admin, onDone }: { data: TicketData; admin: 
   const [done, setDone] = useState<string | null>(null);
   const pending = data.approvals.some((a) => a.kind === "failed_delivery" && a.status === "pending");
   const closed = ["resolved", "closed"].includes(data.ticket.status);
+  const ask = useDialog();
   const send = useMutation({
     mutationFn: () => {
       if (!admin && !note.trim()) throw new Error("Write what happened (the admin reads it)");
@@ -617,7 +620,7 @@ function FailedDeliveryCard({ data, admin, onDone }: { data: TicketData; admin: 
         <p className="text-xs text-muted">The order went out but could not be delivered. Once an admin approves: the order is cancelled and marked as a failed delivery, money paid in advance goes back (wallet at once, online through the refund queue), and the stock register shows the goods back in stock or lost. Not reachable or refused, with the rider&apos;s record at the door (open the order): a penalty is kept from the refund or owed as dues, and cash on delivery goes off until it is paid.</p>
         {pending ? <p className="rounded-btn bg-cream p-2 text-xs text-gold-ink">A failed delivery for this order is waiting for an admin.</p> : null}
         {!pending && !closed && OUT_FOR_DELIVERY.includes(o.status) ? (
-          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); if (confirm(`Mark order #${o.order_number} as a failed delivery?`)) send.mutate(); }}>
+          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); setError(null); void ask.confirm({ title: `Mark order #${o.order_number} as a failed delivery?`, confirmLabel: admin ? "Cancel as a failed delivery" : "Send for approval", danger: true }).then((ok) => { if (ok) send.mutate(); }); }}>
             <div className="grid grid-cols-2 gap-3">
               <Select label="Why" value={reason} onChange={(e) => setReason(e.target.value as FailedReason)}>
                 {(Object.keys(FAILED_REASON_LABEL) as FailedReason[]).map((r) => <option key={r} value={r}>{FAILED_REASON_LABEL[r]}</option>)}
@@ -1052,6 +1055,9 @@ export default function SupportTicketPage() {
         </>}
       />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_440px]">
+        {/* Mockup: the conversation, then what the agent does (refund, missing items, failed delivery,
+            stock) under it; the right column keeps the ticket, the customer, the order and the records. */}
+        <div className="min-w-0 space-y-4">
         <Card title="Conversation">
           <div className="space-y-4">
             <ThreadSummary ticketId={t.id} messages={data.messages.filter((m) => m.author_kind !== "system").length} />
@@ -1064,22 +1070,29 @@ export default function SupportTicketPage() {
             />
           </div>
         </Card>
-        <div className="space-y-4">
+        {/* Hides itself (title included) when none of the forms applies to this ticket. */}
+        <div className="space-y-2 [&:not(:has(section))]:hidden">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.07em] text-muted">What you can do on this ticket</p>
+          <div className="gap-4 md:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid">
+            {t.kind === "customer" ? (
+              <>
+                <RefundForm key={`${t.id}:${t.category}`} data={data} suggested={suggested} settings={settings.data} admin={admin} onDone={refresh} />
+                <MissingItemsCard key={`m-${t.id}`} data={data} admin={admin} onDone={refresh} />
+                <FailedDeliveryCard key={`f-${t.id}`} data={data} admin={admin} onDone={refresh} />
+              </>
+            ) : null}
+            <StockCard data={data} me={me} isAdminUser={admin} onDone={refresh} />
+            {t.kind === "customer" ? <OldOrderChanges data={data} refs={refs} /> : null}
+          </div>
+        </div>
+        </div>
+        <div className="min-w-0 space-y-4">
+          <ControlsCard data={data} refs={refs} me={me} onDone={refresh} />
           <CustomerCard data={data} settings={settings.data} />
           {t.kind === "customer" ? <OrderCard data={data} /> : null}
           <PlaybookCard playbook={playbook} suggested={suggested} />
-          <StockCard data={data} me={me} isAdminUser={admin} onDone={refresh} />
-          {t.kind === "customer" ? (
-            <>
-              <RefundForm key={`${t.id}:${t.category}`} data={data} suggested={suggested} settings={settings.data} admin={admin} onDone={refresh} />
-              <RefundsCard data={data} refs={refs} admin={admin} />
-              <MissingItemsCard key={`m-${t.id}`} data={data} admin={admin} onDone={refresh} />
-              <FailedDeliveryCard key={`f-${t.id}`} data={data} admin={admin} onDone={refresh} />
-              <OldOrderChanges data={data} refs={refs} />
-            </>
-          ) : null}
+          {t.kind === "customer" ? <RefundsCard data={data} refs={refs} admin={admin} /> : null}
           <TriageCard ticket={t} playbooks={refs.playbooks.data ?? []} onDone={refresh} />
-          <ControlsCard data={data} refs={refs} me={me} onDone={refresh} />
           <AuditTrail data={data} refs={refs} />
         </div>
       </div>

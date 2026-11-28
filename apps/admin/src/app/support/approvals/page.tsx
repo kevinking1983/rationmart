@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { PenaltyFacts } from "@/components/door";
 import { DESTINATION_LABEL, requestSummary, textarea, useDeskRefs } from "@/components/support";
-import { PageHead } from "@/components/page-head";
+import { EmptyState, NotForRole, PageHead, Tabs } from "@/components/page-head";
 import { Badge, Button, Card, Field, Spinner, fmtDate, rupees, toPaise } from "@/components/ui";
 import { describeDeskError, desk, qk } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -168,17 +168,14 @@ export default function ApprovalsPage() {
     if (a.details.order_id) void qc.invalidateQueries({ queryKey: qk.order(a.details.order_id) });
   };
 
-  if (!isAdmin(profile)) return <p className="text-muted">Only admins decide refunds and requests from tickets.</p>;
+  if (!isAdmin(profile)) return <NotForRole crumbs={["Support"]} title="Approvals" />;
   return (
     <div className="max-w-4xl space-y-4">
       <PageHead crumbs={["Support"]} title="Approvals" sub="Refunds that policy says need a second person, and what support asks for from tickets: failed deliveries, missing items and stock left. Approving makes it happen at once; whoever asked cannot approve it." />
-      <div className="flex gap-1">
-        <Button size="sm" variant={tab === "pending" ? "primary" : "ghost"} onClick={() => setTab("pending")}>Pending{waiting ? ` (${waiting})` : ""}</Button>
-        <Button size="sm" variant={tab === "decided" ? "primary" : "ghost"} onClick={() => { setTab("decided"); setDone(null); }}>Decided</Button>
-      </div>
+      <Tabs label="Approvals" value={tab} onChange={(v) => { setTab(v); if (v === "decided") setDone(null); }} tabs={[{ value: "pending", label: "Pending", count: waiting || null }, { value: "decided", label: "Decided" }]} />
       {done ? <p className="rounded-btn bg-mint px-3 py-2 text-sm text-mint-ink">{done}</p> : null}
       {list.isLoading ? <Spinner /> : list.error ? <p className="text-sm text-danger-ink">{describeDeskError(list.error)}</p> : !rows.length ? (
-        <p className="text-sm text-muted">{tab === "pending" ? "Nothing waiting for approval." : "No decisions yet."}</p>
+        <EmptyState title={tab === "pending" ? "Nothing waiting for approval" : "No decisions yet"} hint={tab === "pending" ? "Refunds and requests that need a second person show here." : undefined} />
       ) : (
         <div className="space-y-3">
           {rows.map((a) => (tab === "pending" ? <PendingCard key={a.id} a={a} refs={refs} me={me} onDone={(m) => decidedOne(a, m)} /> : <DecidedCard key={a.id} a={a} refs={refs} />))}
