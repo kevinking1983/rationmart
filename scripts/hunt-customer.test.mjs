@@ -54,3 +54,11 @@ test("asking for a login code with no internet says so in plain words", async ()
   assert.equal(H.loginCodeError({ message: "For security purposes, you can only request this after 40 seconds.", status: 429 }), "For security purposes, you can only request this after 40 seconds.");
   assert.equal(H.loginCodeError({ message: "captcha protection: request disallowed", status: 400 }), H.HUMAN_CHECK_FAILED);
 });
+
+test("delivery slots read in India time on any device (half-hour slots keep their minutes)", async () => {
+  const S = await import("../packages/api/src/sections.ts");
+  // 9:30 to 11:30 am India time (04:00 to 06:00 UTC); before, a device in UTC showed "9 am – 11 am".
+  const slot = { slot_start: "2026-11-30T04:00:00Z", slot_end: "2026-11-30T06:00:00Z" };
+  assert.match(S.formatSlot(slot), /9:30 am – 11:30 am$/);
+  assert.match(S.formatSlot({ slot_start: "2026-11-30T03:30:00Z", slot_end: "2026-11-30T05:30:00Z" }), /9 am – 11 am$/);
+});

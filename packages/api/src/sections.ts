@@ -49,7 +49,9 @@ export const formatSlot = (s: Pick<DeliverySlot, "slot_start" | "slot_end">): st
   const start = new Date(s.slot_start);
   const end = new Date(s.slot_end);
   const day = start.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: IST });
-  const time = (d: Date) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: d.getMinutes() ? "2-digit" : undefined, hour12: true, timeZone: IST }).replace(":00", "").toLowerCase();
+  // Minutes always asked for in India time, then ":00" dropped: the device's own minutes (getMinutes)
+  // said a 9:30 am slot had none on a phone or laptop outside India's half-hour zone ("9 am").
+  const time = (d: Date) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: IST }).replace(":00", "").toLowerCase();
   return `${day}, ${time(start)} – ${time(end)}`;
 };
 
