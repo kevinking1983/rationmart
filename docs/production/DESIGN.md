@@ -212,8 +212,8 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
   functions call them with nulls. Only services with database access (the extension) pass lists.
   With `p_only`, figures that belong to no order (low stock, customers, write-offs, expiring batches,
   out-of-stock items people looked for, overdue purchase orders) are left out.
-- **Event pieces** (stage E): `event_codes` with anonymous sign-up, a customer-ordering switch that
-  only the owner bypasses, and `app_status` for the "please update" screen.
+- **Event pieces** (stage E): a customer-ordering switch that only the owner bypasses, and
+  `app_status` for the "please update" screen (the event code itself was removed in 0132).
 - **Stock rules (migration 0052, owner's decisions, Nov 2026):**
   - *Influx IDs.* Every intake and opening line gets `stock_movements.influx_id`,
     `IN-<store code>-<YYMM>-<n>` (four digits, more after 9999), from `core.influx_series(store_id,
@@ -283,23 +283,92 @@ acts on the active system. `server-setup.ps1` registers the same three tasks as 
 
 ## 5. Event and apps (stage E, built)
 
-- **Event code (migration 0051):** `public.event_codes` keeps a salted sha256 of the code (in
-  capitals, without spaces), seats (default 100), seats used, an optional start and end time and an
-  active flag (one active at a time); `public.event_signups` records who signed up with which code.
-  Row rules on, no grants to any app role. Anonymous sign-in is on (`[auth]
-  enable_anonymous_sign_ins`, `[auth.rate_limit] anonymous_users = 300` per hour, in
-  `supabase/config.toml` and the runner's generated config). A `BEFORE INSERT` trigger on
-  `auth.users`, for `is_anonymous` users only, checks `raw_user_meta_data->>'event_code'` against
-  the active code, its window and its seats, takes a seat (the row lock serialises sign-ups),
-  records the sign-up and removes the plain code from the stored data. It refuses with
-  `EVENT_CODE_INVALID`, `EVENT_CLOSED` or `EVENT_FULL`; the login service only answers "Database
-  error creating anonymous user", so the apps ask `event_sign_up_state()` ('open', 'full',
-  'closed'; nothing about the code) to choose the message. Other sign-ups are untouched.
-  `handle_new_user` takes the guest's name from `full_name` and stores an empty phone as none.
-- **Event code on the PC:** `event-code <CODE> [--seats N] [--from <time>] [--until <time>]`,
-  `event-code status` and `event-code close`, a runner command every system has
-  (`scripts/system/event.mjs`). The salt and hash are made in the runner, so the plain code never
-  reaches the database or its logs, and it is never printed back.
+- **Event code (migration 0051): removed in 0132** (decided 28 Nov 2026). Its tables
+  (`event_codes`, `event_signups`), functions (`event_sign_up`, `event_sign_up_state`), trigger and
+  the runner's `event-code` command are gone. Anonymous sign-in is off (`[auth]
+  enable_anonymous_sign_ins = false`, in `supabase/config.toml` and the runner's generated config) and
+  a `BEFORE INSERT` trigger on `auth.users` refuses any anonymous sign-up (`ANONYMOUS_SIGN_UP_CLOSED`)
+  should the setting be switched on by hand. A phone number confirmed later
+  (`profile_phone_confirmed`) and the ordering switch stay.
+- **Exclusion lists for real-stats views:** the dashboard and report functions get internal cores
+  `report_*_core(..., p_exclude uuid[], p_only uuid[])` (not executable by `authenticated`); the public
+  functions call them with nulls. Only services with database access (the extension) pass lists.
+  With `p_only`, figures that belong to no order (low stock, customers, write-offs, expiring batches,
+  out-of-stock items people looked for, overdue purchase orders) are left out.
+- **Event pieces** (stage E): a customer-ordering switch that only the owner bypasses, and
+  `app_status` for the "please update" screen (the event code itself was removed in 0132).
+- **Stock rules (migration 0052, owner's decisions, Nov 2026):**
+  - *Influx IDs.* Every intake and opening line gets `stock_movements.influx_id`,
+    `IN-<store code>-<YYMM>-<n>` (four digits, more after 9999), from `core.influx_series(store_id,
+    period YYMM India time, next_value)` through `core.next_influx_id(store, at)` (skips an ID
+    already taken). A `BEFORE INSERT` trigger sets it (a line that brings one keeps it; other kinds
+    never have one: constraint `stock_movements_influx_check`). `core.backfill_influx_ids()`
+    numbers lines without one in date order (the migration's backfill). The ID is stored only on the
+    stock line: each intake or opening line has its own batch (`stock_batches.source_movement_id`,
+    unique; the item's "no batch" pool is the active batch without code, expiry or source), sale
+    lines reach it through `batch_allocations` ("taken from IN-…"), purchase-order receipts through
+    the `movement_id` on each receipt line (`admin_purchase_receipts`). `batch_allocations.movement_id`
+    now references `stock_movements` (allocations whose line was gone are removed).
+  - *Kinds.* `failed_return` (in), `delivery_lost` (out), `missing_return` (in), all three with the
+    order number as `reference`; `stock_lost` (out) and `stock_found` (in) with the ticket number.
+    Each goes one way (`stock_movements_direction_check`). Lines written from a ticket carry
+    `stock_movements.ticket_id`. Returns of every kind go back to the batches the order took from.
+  - *Tickets no longer change orders.* `support_propose_order_edit`, `support_withdraw_order_edit`
+    and `admin_decide_order_edit` are dropped; `support_order_edits` and `order_customer_copies` stay
+    for reading (old customers' orders keep showing as placed). `record_ticket_change` is no longer
+    called (Console 2 has no ticket edits either); it stays only so old installs keep working.
+  - *Requests from a ticket* (`support_approvals.kind`: `refund`, `failed_delivery`, `missing_items`,
+    `stock_left`; `details` jsonb, with `movement_ids` once made). `support_request_failed_delivery`,
+    `support_request_missing_items`, `support_request_stock_left` file them; an admin decides with
+    `support_decide_approval` (never the person who asked; an admin's own request is made at once).
+    Making one goes through the same functions people use: `cancel_order` (refunds: wallet at once,
+    online through `queue_refund`), `pay_support_refund` (its limits), `apply_stock_change`.
+    `failed_deliveries(order_id, ticket, approval, store, rider, reason, goods, order_total,
+    refund_online, refund_wallet, requested_by, approved_by, failed_at)` keeps the mark (support and
+    the location's staff read it).
+  - *Failed delivery and stock.* Goods that already left stock (a sale line): back in stock writes
+    `failed_return`, lost turns the sale line into `delivery_lost`. Goods only held for the order:
+    the hold ends; lost writes `delivery_lost`. Missing items write `missing_return` up to what the
+    order took out.
+  - *Reports.* `report_failed_deliveries_core(p_from, p_to, p_store_id, p_exclude, p_only)` /
+    `admin_failed_deliveries`; the dashboard core adds `failed_today`, `failed_value_today`; the
+    margin core adds per store `failed_orders`, `served_no_income`. Registers:
+    `report_stock_inward_core`, `report_stock_outward_core` (rows `public.stock_register_line`) and
+    `report_stock_net_core` (rows `public.stock_net_line`), each `(p_from, p_to, p_store_id,
+    p_product_id, p_exclude_orders uuid[], p_adjust jsonb)` over `report_stock_lines_core`;
+    `p_exclude_orders` hides every line naming those orders, `p_adjust` `[{movement_id, quantity}]`
+    takes quantities off lines (0 hides one); the net register's `held` follows the same lists and
+    `matches` compares the recorded lines with the stock held. Public wrappers
+    `stock_inward_register`, `stock_outward_register`, `stock_net_register(p_from, p_to, p_store_id,
+    p_product_id)` (support and admins; a shop's people for their shop). Cores revoked from every app
+    role. The Console extension may serve `failedDeliveries`, `inward`, `outward` and `net` through
+    `useStatsSource`.
+  - *Usage* (0080): `report_usage_core(p_from, p_to, p_store_id, p_channel, p_exclude, p_only)`
+    (Reports > Usage: the funnel by visit and returning customers by week; public wrapper
+    `admin_usage_report`, admins). A visit follows its orders (its `order_placed` events): left out
+    when one of them is excluded, and with `p_only` only visits with an order in the list count;
+    returning customers use the orders through `report_order_passes`. Served as `usage`.
+  - *Changing a past line* (`core.stock_line_set_quantity(p_movement_id, p_quantity)`, the database
+    owner only): sets a line's quantity (same direction; 0 removes it) and carries it through: the
+    `quantity_after` of that line and every later line for the item at the location, the batches
+    (an intake or opening line's own batch grows or shrinks; out lines give back to or take from
+    batches) and `inventory.quantity` (without a new line: `ration.stock_restate`). Refuses
+    `STOCK_WOULD_GO_NEGATIVE`, `BATCH_USED` (units gone out since), `BATCH_SHORT`. Purchase orders,
+    bills, orders and reservations are left to the caller.
+  - *Inserting a past line* (`core.stock_line_insert_at(p_store_id, p_product_id, p_kind, p_quantity,
+    p_at, p_reference, p_note, p_actor, p_unit_cost, p_batches, p_batch_code, p_expiry, p_ticket_id,
+    p_influx_id)`, the database owner only; e.g. restoring a voided delivered order's sale at its
+    time): the line's balance from the lines before it, every later `quantity_after`, the stock held
+    (no extra line) and its batches follow. An intake or opening line starts its own batch received
+    at `p_at` with an Influx ID for that month; an outgoing line takes first to expire from the
+    batches there at `p_at`, or the batches named in `p_batches` `[{batch_id, quantity}]`. Same
+    refusals (`STOCK_WOULD_GO_NEGATIVE` then or later, `BATCH_SHORT`, `BAD_REQUEST`).
+
+## 5. Event and apps (stage E, built)
+
+- **Event code (migration 0051): removed in 0132** (decided 28 Nov 2026): the tables, functions,
+  trigger and the PC's `event-code` command are gone; anonymous sign-in is off and refused in the
+  database too (`ANONYMOUS_SIGN_UP_CLOSED`). Everyone logs in with a phone number.
 - **Phone later:** `updateUser({ phone })` + `verifyOtp({ type: "phone_change" })` keep the account;
   an `AFTER UPDATE OF phone, phone_confirmed_at` trigger on `auth.users` copies the confirmed phone
   into `profiles.phone`. Website and app: "Add your phone number" in the account / profile screen

@@ -548,6 +548,18 @@ and no test numbers, a reviewer login, account deletion (web page and apps), and
 made and copied to your PC. A line for a part that comes with a later update says "not available
 yet" (–) and does not count as a fail.
 
+### Reviewer logins (Play Console "App access", Cashfree)
+
+Console 1 > **Settings** > **Reviewer logins and the demo store**: add one number for the customer
+app and website and one for the delivery app, each with a 6-digit code that is not easy to guess, and
+tick **Reviewer logins on**. Give the number and the code to Google (Play Console > App content > App
+access: "Enter the phone number, tap Continue, then enter the code") and to Cashfree. They log in
+without an SMS on production only, only while switched on; five wrong codes lock a number for 15
+minutes and every try is listed on the card. Use numbers nobody works with: a staff, partner, admin or
+owner number is refused (a fixed code must never open those accounts). The delivery reviewer's
+account is made when it is added (the delivery app only sends codes to numbers it knows); a login
+added before 29 Nov 2026 gets it the next time you press Save on its row.
+
 ## Android apps
 
 The apps for customers and riders are built in Expo's cloud with production's address:
@@ -596,30 +608,19 @@ lowest version they show "Please update" and cannot be used; below the latest ve
 notice people can close. Raise the latest version when a new APK is on the download page; raise
 the lowest version only when old copies must stop working.
 
-## The launch event
+## Before launch: ordering closed
 
-Guests sign up with one shared event code (no phone number needed), browse everything, and
-cannot order: every store shows offline to everyone but you.
+Everyone browses everything; while ordering is closed nobody but you can order.
 
-1. Before the event, make the code (letters, digits and dashes, at least 6; capitals and small
-   letters count the same). Only a scrambled form of it is saved, and it is never shown again, so
-   note it somewhere safe:
-
-   ```
-   npm run prod -- event-code LAUNCH-2026 --seats 100 --from "2026-11-15 09:00" --until "2026-11-15 21:00"
-   ```
-
-   Times are this computer's time. Without `--from` and `--until` it works from now with no end;
-   without `--seats` it takes 100 people. Running it again replaces the code (and starts the seats
-   again).
-2. Close ordering: Console 1 > **Settings** > **Owner settings** > untick **Customers can order**.
+1. Close ordering: Console 1 > **Settings** > **Owner settings** > untick **Customers can order**.
    Every store then shows offline to everyone but you, and only you can order.
-3. Set the app versions (above) so guests get the newest app.
-4. At the event, guests open the website or the app, choose **Have an event code?**, and enter
-   their name and the code. They can add their phone number later in their account (the same
-   account). `npm run prod -- event-code status` shows seats used and left, the time window, and
-   whether ordering is open. `npm run prod -- event-code close` stops sign-ups with the code.
-5. At launch, tick **Customers can order** again: stores show online and everyone can order.
+2. Set the app versions (above) so people get the newest app.
+3. At launch, tick **Customers can order** again: stores show online and everyone can order.
+
+The event code (guests signing up with one shared code, without a phone number) was removed on 28 Nov
+2026 (migration 0132): everyone logs in with their phone number, and an old app that tries the event
+code is refused ("Could not sign up. Try again in a moment."). To show the shop to people before
+launch, use the preview of rationmart.in on the test system.
 
 ## When something breaks
 
@@ -636,7 +637,6 @@ The go-live checklist and the playbooks (site down, payments failing, SMS failin
 | Save the data now | `npm run prod -- backup` |
 | Put a backup back | `npm run prod -- restore <name>` |
 | Newest release | `npm run prod -- update` |
-| Event sign-ups so far | `npm run prod -- event-code status` |
 | Change over to another system | `npm run switch -- <name>` |
 | Which system is on | `node scripts\systems.mjs active` |
 | What rationmart.in shows (test shop or production) | `npm run prod -- preview status` |
