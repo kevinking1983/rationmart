@@ -11,7 +11,7 @@ import { AiResults, MicNotice, readPhoto } from "@/components/ai/AiResults";
 import { ProductCard, useLocalNames } from "@/components/catalog/ProductCard";
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { RequestIt, RequestSheet } from "@/components/home/ending";
-import { FilterBar, type FilterValue } from "@/components/product/FilterSheet";
+import { FilterBar, FilterPanel, type FilterValue } from "@/components/product/FilterSheet";
 import { applySearchFilters, searchGroups, sortLabel } from "@/components/product/filters";
 import { AiBadge, Pill, Spinner } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
@@ -241,10 +241,14 @@ function Results({ storeId }: { storeId: string }) {
         <div className="py-20 text-center"><Spinner /></div>
       ) : list.length ? (
         <div>
-          <h1 className="mb-3 text-section font-extrabold">Showing results for “{q}”<span className="ml-2 text-caption font-normal text-muted">{shown.length} {shown.length === 1 ? "item" : "items"}</span></h1>
-          <FilterBar groups={groups} value={value} onChange={(v) => setFilters({ q, v })} count={(v) => applySearchFilters(list, v).length} sortLabel={sortLabel(groups, value)} />
+          <h1 className="mb-3 text-section font-extrabold sm:text-title lg:text-[1.5rem]">Showing results for “{q}”<span className="ml-2 text-caption font-normal text-muted lg:text-body">{shown.length} {shown.length === 1 ? "item" : "items"}</span></h1>
+          {/* A laptop: the filters as a panel on the left of the results (the mockup); a phone and a tablet: the Filters sheet. */}
+          <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-6">
+          <FilterPanel groups={groups} value={value} onChange={(v) => setFilters({ q, v })} className="hidden lg:sticky lg:top-40 lg:block" />
+          <div className="min-w-0">
+          <FilterBar panel groups={groups} value={value} onChange={(v) => setFilters({ q, v })} count={(v) => applySearchFilters(list, v).length} sortLabel={sortLabel(groups, value)} />
           {shown.length ? (
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:gap-3.5">
               {shown.map((p) => <ProductCard key={p.id} product={p} localName={names[p.id]} />)}
             </div>
           ) : (
@@ -253,7 +257,9 @@ function Results({ storeId }: { storeId: string }) {
               <button type="button" className="mt-2 cursor-pointer text-label font-bold text-primary-ink underline" onClick={() => setFilters({ q, v: {} })}>Clear all filters</button>
             </div>
           )}
-          <RequestIt initial={q} />
+          <RequestIt initial={q} className="mt-5 sm:mt-[var(--section-gap)]" />
+          </div>
+          </div>
         </div>
       ) : (
         <div className="py-8 text-center">

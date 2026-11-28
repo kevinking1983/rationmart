@@ -25,7 +25,7 @@ export function TileButton({ children, onClick, href, tone = "primary", busy, di
   className?: string;
 }) {
   const look = { primary: "bg-primary text-on-primary hover:bg-primary-dark", gold: "bg-gold text-on-gold hover:brightness-95", outline: "border-[1.5px] border-primary-ink bg-card text-primary-ink hover:bg-mint" }[tone];
-  const cls = `inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 self-start rounded-btn px-3 text-caption font-extrabold disabled:cursor-not-allowed disabled:opacity-50 ${look} ${className}`;
+  const cls = `inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 self-start rounded-btn px-3 text-caption font-extrabold lg:min-h-11 lg:rounded-xl lg:px-[18px] lg:text-body disabled:cursor-not-allowed disabled:opacity-50 ${look} ${className}`;
   if (href) return <Link href={href} className={cls}>{children}</Link>;
   return (
     <button type="button" onClick={onClick} disabled={disabled || busy} aria-busy={busy} className={cls}>
@@ -38,10 +38,10 @@ export function TileButton({ children, onClick, href, tone = "primary", busy, di
 /** Loading placeholder the size of a row: a title line and a few cards (never an empty box once loaded). */
 export function RowSkeleton({ cards = 3, tall = false }: { cards?: number; tall?: boolean }) {
   return (
-    <div className="mt-6 animate-pulse" aria-hidden>
+    <div className="mt-[var(--section-gap)] animate-pulse" aria-hidden>
       <div className="mb-3 h-4 w-40 rounded bg-skeleton" />
       <div className="flex gap-2.5 overflow-hidden">
-        {Array.from({ length: cards }, (_, i) => <div key={i} className={`w-36 shrink-0 rounded-card bg-skeleton ${tall ? "h-56" : "h-28"}`} />)}
+        {Array.from({ length: cards }, (_, i) => <div key={i} className={`w-36 shrink-0 rounded-card bg-skeleton sm:w-auto sm:flex-1 ${tall ? "h-56 lg:h-72" : "h-28 lg:h-36"}`} />)}
       </div>
     </div>
   );

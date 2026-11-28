@@ -324,15 +324,53 @@ export default function CheckoutPage() {
   const shareCart = async () => setShared(await shareMessage(`My RationMart cart:\n${lines.map((l) => `• ${l.name} ${l.unit_label} × ${l.quantity}`).join("\n")}`));
   const deliveringTo = pending ? `${who ?? "Someone else"} · ${location?.line1 ?? ""}` : addressId && location ? `${location.label} · ${location.line1}` : null;
 
+  // Where it goes and Change, then how to pay, the total and Place order: the phone's and tablet's
+  // sticky footer, or on a laptop the side panel (web build). One of the two shows at a time.
+  const deliveringToRow = (
+    <div className="flex items-center gap-3">
+      <span aria-hidden className="text-primary-ink"><Icon name="home" /></span>
+      <p className="min-w-0 flex-1 truncate text-caption text-muted">
+        {deliveringTo ? <><b className="text-label font-extrabold text-ink">Delivering to {forWhom === "me" ? location?.label : who ?? "them"}</b><span className="block truncate">{deliveringTo.split(" · ").slice(1).join(" · ")}</span></> : "No delivery address yet"}
+      </p>
+      <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => (b2b ? openLocation() : (setChoice(forWhom), setSheet(true)))}>{deliveringTo ? "Change" : "Add"}</button>
+    </div>
+  );
+  const placeBlock = (
+    <>
+    {issues ? <p className="pt-2 text-center text-caption text-danger-ink" role="status">{issues}</p> : null}
+    <div className="mt-2 flex items-center gap-3">
+      <a href="#pay" className="min-w-0 shrink-0">
+        <span className="block text-small font-extrabold uppercase tracking-wide text-muted">Pay using ▴</span>
+        <span className="block truncate text-label font-extrabold text-ink">{method ? (split.wallet > 0 && !split.covers ? `Wallet + ${PAY_LABEL[method]}` : PAY_LABEL[method]) : "Choose"}</span>
+      </a>
+      {blocked ? <p className="flex-1 text-right text-caption text-muted">This section is invite-only for now.</p> : (
+        <button type="button" aria-label={`${placeLabel} · ${formatInr(split.covers ? payable : split.rest)}`} disabled={placeDisabled || place.isPending}
+          onClick={() => { setError(null); place.mutate(); }}
+          className="flex h-13 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-xl bg-primary px-4 text-on-primary hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50">
+          <span className="text-left leading-tight">
+            <span className="block text-card-title font-black">{formatInr(split.covers ? payable : split.rest)}</span>
+            <span className="block text-small font-bold text-on-primary-muted">TOTAL</span>
+          </span>
+          <span className="flex items-center gap-2 text-card-title font-extrabold">
+            {place.isPending ? <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : null}
+            {placeLabel} ›
+          </span>
+        </button>
+      )}
+    </div>
+    {split.wallet > 0 && !blocked ? <p className="mt-1 text-right text-caption text-muted">{split.covers ? "Paid from your RationMart wallet" : `+ ${formatInr(split.wallet)} from your RationMart wallet`}</p> : null}
+    </>
+  );
+
   return (
-    <div className="mx-auto max-w-5xl pb-44 pt-4">
+    <div className="pb-44 pt-4 lg:pb-0">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h1 className="text-display font-black">Checkout</h1>
         {easyMode ? null : <button type="button" onClick={() => void shareCart()} className="h-9 cursor-pointer rounded-full border border-line bg-card px-4 text-label font-extrabold text-ink hover:bg-sunken">Share cart</button>}
       </div>
       {shareNote(shared) ? <p className="-mt-1 mb-3 text-caption text-muted" role="status">{shareNote(shared)}</p> : null}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
         <div className="min-w-0 space-y-3">
           {b2b ? null : <WhoForRow forWhom={forWhom} who={who} me={firstName(profile?.full_name) ?? ""} onOpen={() => { setChoice(forWhom); setSheet(true); }} />}
           {showNewQuestion && location ? (
@@ -389,8 +427,11 @@ export default function CheckoutPage() {
                   if (m) setCoupon(m.code);
                   return !!m;
                 }} />
-              <DeliveryInstructions ticked={ticked} onToggle={(i) => setTicked((t) => (t.includes(i) ? t.filter((x) => x !== i) : [...t, i]))} typed={typedNote} onType={setTypedNote} />
-              <TipCard tip={tip} onTip={setTip} max={MAX_TIP} />
+              {/* Side by side on a laptop (the mockup), one under the other on a phone and a tablet. */}
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2 lg:items-start">
+                <DeliveryInstructions ticked={ticked} onToggle={(i) => setTicked((t) => (t.includes(i) ? t.filter((x) => x !== i) : [...t, i]))} typed={typedNote} onType={setTypedNote} />
+                <TipCard tip={tip} onTip={setTip} max={MAX_TIP} />
+              </div>
               <Card><SubstitutionChoice /></Card>
             </>
           )}
@@ -402,7 +443,9 @@ export default function CheckoutPage() {
           ) : null}
         </div>
 
-        <aside className="space-y-3 lg:sticky lg:top-24 lg:self-start">
+        <aside className="space-y-3 lg:sticky lg:top-40 lg:self-start">
+          {/* A laptop: where it goes, at the top of the side panel (the phone's footer has it). */}
+          <Card className="hidden lg:block">{deliveringToRow}</Card>
           <Card>
             <h2 id="pay" className="scroll-mt-28 text-section font-extrabold">Pay using</h2>
             {codOff && dues.data ? (
@@ -455,43 +498,18 @@ export default function CheckoutPage() {
             {error ? <p className="mt-3 text-body text-danger-ink" role="alert">{error}</p> : null}
             <StoreClosedNotice className="mt-3" />
             {blocked ? <div className="mt-4"><InviteOnlyNotice status={sectionStatus!} compact /></div> : null}
+            {/* A laptop: Place order under the bill, in the side panel (the mockup); the footer below does it elsewhere. */}
+            <div className="mt-4 hidden border-t border-line-soft pt-3 lg:block">{placeBlock}</div>
           </Card>
           {b2b ? null : <RefundsNote />}
         </aside>
       </div>
 
       {/* The sticky footer (the mockup): where it goes and Change, how to pay, the total and Place order. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card shadow-[0_-6px_20px_rgba(0,0,0,0.08)]">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card shadow-[0_-6px_20px_rgba(0,0,0,0.08)] lg:hidden">
         <div className="mx-auto max-w-5xl px-4 pb-3 pt-2 sm:px-6">
-          <div className="flex items-center gap-3 border-b border-line-soft pb-2">
-            <span aria-hidden className="text-primary-ink"><Icon name="home" /></span>
-            <p className="min-w-0 flex-1 truncate text-caption text-muted">
-              {deliveringTo ? <><b className="text-label font-extrabold text-ink">Delivering to {forWhom === "me" ? location?.label : who ?? "them"}</b><span className="block truncate">{deliveringTo.split(" · ").slice(1).join(" · ")}</span></> : "No delivery address yet"}
-            </p>
-            <button type="button" className="cursor-pointer text-label font-extrabold text-primary-ink hover:underline" onClick={() => (b2b ? openLocation() : (setChoice(forWhom), setSheet(true)))}>{deliveringTo ? "Change" : "Add"}</button>
-          </div>
-          {issues ? <p className="pt-2 text-center text-caption text-danger-ink" role="status">{issues}</p> : null}
-          <div className="mt-2 flex items-center gap-3">
-            <a href="#pay" className="min-w-0 shrink-0">
-              <span className="block text-small font-extrabold uppercase tracking-wide text-muted">Pay using ▴</span>
-              <span className="block truncate text-label font-extrabold text-ink">{method ? (split.wallet > 0 && !split.covers ? `Wallet + ${PAY_LABEL[method]}` : PAY_LABEL[method]) : "Choose"}</span>
-            </a>
-            {blocked ? <p className="flex-1 text-right text-caption text-muted">This section is invite-only for now.</p> : (
-              <button type="button" aria-label={`${placeLabel} · ${formatInr(split.covers ? payable : split.rest)}`} disabled={placeDisabled || place.isPending}
-                onClick={() => { setError(null); place.mutate(); }}
-                className="flex h-13 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-xl bg-primary px-4 text-on-primary hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50">
-                <span className="text-left leading-tight">
-                  <span className="block text-card-title font-black">{formatInr(split.covers ? payable : split.rest)}</span>
-                  <span className="block text-small font-bold text-on-primary-muted">TOTAL</span>
-                </span>
-                <span className="flex items-center gap-2 text-card-title font-extrabold">
-                  {place.isPending ? <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : null}
-                  {placeLabel} ›
-                </span>
-              </button>
-            )}
-          </div>
-          {split.wallet > 0 && !blocked ? <p className="mt-1 text-right text-caption text-muted">{split.covers ? "Paid from your RationMart wallet" : `+ ${formatInr(split.wallet)} from your RationMart wallet`}</p> : null}
+          <div className="border-b border-line-soft pb-2">{deliveringToRow}</div>
+          {placeBlock}
         </div>
       </div>
 

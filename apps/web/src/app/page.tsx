@@ -6,26 +6,23 @@ import Link from "next/link";
 
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { BackToTop, BrandSlip, Promises, RequestIt, ViewCartPill } from "@/components/home/ending";
-import { HomeTop } from "@/components/home/HomeTop";
 import { OrderYourWay } from "@/components/home/OrderYourWay";
 import { NOT_EASY } from "@/components/home/parts";
 import { BecauseRow, BrandsRow, BuyAgainRow, CombosRow, DealsRow, DishesCloseRow, FreshRow, RecentRow, SavingsCard, TrendingRow } from "@/components/home/rows";
 import { FeaturedShelves } from "@/components/home/ShelfRail";
-import { BusinessCard, CookFamilyTiles, SeasonCard, SignInCard, TodayForYou } from "@/components/home/tiles";
+import { EntryCards, SeasonCard, SignInCard, TodayForYou } from "@/components/home/tiles";
 import { catalogApi, queryKeys } from "@/lib/api";
-import { useB2bAccess } from "@/lib/b2b";
 import { useAuth } from "@/stores/auth";
-import { useLocation } from "@/stores/location";
 
 /** The store's banners, only when there are any (after Order your way). */
 function Banners({ storeId }: { storeId: string }) {
   const banners = useQuery({ queryKey: [...queryKeys.banners, storeId], queryFn: () => catalogApi.banners(storeId) });
   if (!banners.data?.length) return null;
   return (
-    <div className="no-scrollbar -mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
+    <div className="no-scrollbar -mx-4 mt-4 flex snap-x gap-3 overflow-x-auto px-4 sm:mx-0 sm:mt-[var(--section-gap)] sm:gap-4 sm:px-0">
       {banners.data.map((b) => (
         <Link key={b.id} href={b.target_type === "category" && b.target_id ? `/category/${b.target_id}` : b.target_type === "product" && b.target_id ? `/product/${b.target_id}` : "/"}
-          className="relative aspect-[2.6] w-[85%] shrink-0 snap-start overflow-hidden rounded-tile bg-mint sm:w-[60%] lg:w-[40%]">
+          className="relative aspect-[2.6] w-[85%] shrink-0 snap-start overflow-hidden rounded-tile bg-mint sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)]">
           <Image src={b.image_url} alt={b.title ?? "Offer"} fill className="object-cover" unoptimized />
         </Link>
       ))}
@@ -59,17 +56,20 @@ function Storefront({ storeId }: { storeId: string }) {
         <TrendingRow storeId={storeId} />
         <SeasonCard storeId={storeId} />
         <BrandsRow storeId={storeId} />
-        <BusinessCard />
-        <CookFamilyTiles />
+        <EntryCards />
         <RecentRow storeId={storeId} />
-        <SavingsCard />
       </div>
       {/* Kept in Easy mode for a visitor too, whose personal rows are not there. */}
       <section aria-label="More to explore" className={signedIn ? NOT_EASY : ""}>
         <FeaturedShelves storeId={storeId} limit={signedIn ? 4 : 10} />
       </section>
       <BackToTop />
-      <RequestIt />
+      {/* Your savings and Request it as two halves on a tablet or laptop (Request it alone when
+          there is nothing saved yet); stacked on a phone. Easy mode keeps only Request it. */}
+      <div className="mt-5 flex flex-col gap-5 sm:mt-[var(--section-gap)] sm:flex-row sm:gap-4 sm:*:min-w-0 sm:*:flex-1 sm:*:basis-0">
+        <div className={`empty:hidden ${NOT_EASY}`}><SavingsCard /></div>
+        <RequestIt className="" />
+      </div>
       <Promises />
       <BrandSlip />
       <ViewCartPill />
@@ -78,14 +78,6 @@ function Storefront({ storeId }: { storeId: string }) {
 }
 
 export default function HomePage() {
-  const section = useLocation((s) => s.section);
-  const b2bAccess = useB2bAccess();
-  // B2B shows nothing before login and a GSTIN (0099): the gate below explains; no category strip.
-  const showTop = section !== "b2b" || b2bAccess === "ok";
-  return (
-    <>
-      {showTop ? <HomeTop /> : null}
-      <StoreGate explore>{(storeId) => <Storefront storeId={storeId} />}</StoreGate>
-    </>
-  );
+  // "Hi" and the categories are the green band under the header (HomeBand, in the layout).
+  return <StoreGate explore>{(storeId) => <Storefront storeId={storeId} />}</StoreGate>;
 }

@@ -7,7 +7,9 @@ import { CartDrawer } from "@/components/cart/CartDrawer";
 import { LocationModal } from "@/components/location/LocationModal";
 import { Footer } from "@/components/layout/Footer";
 import { GetTheAppPopup } from "@/components/layout/GetTheApp";
+import { FRAME } from "@/components/layout/frame";
 import { Header } from "@/components/layout/Header";
+import { HomeBand } from "@/components/home/HomeTop";
 import { InstallableSite } from "@/components/layout/InstallableSite";
 import { PrivacyNoticeGate } from "@/components/legal/PrivacyNoticeGate";
 import { APPEARANCE_SCRIPT } from "@/lib/appearance";
@@ -47,7 +49,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a href="#main" className="sr-only z-50 rounded-lg bg-primary px-3 py-2 font-semibold text-white focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to content</a>
         <Providers>
           <Header mark={brandMark(company)} />
-          <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 outline-none sm:px-6">{children}</main>
+          {/* web build: the home's "Hi" and categories continue the green header edge to edge (not
+              inside the frame below), with their content on the same 1200 frame. */}
+          <HomeBand />
+          <main id="main" tabIndex={-1} className={`${FRAME} flex-1 pb-24 outline-none sm:pb-0`}>{children}</main>
           <Footer />
           <CartDrawer />
           <LocationModal />

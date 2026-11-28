@@ -75,7 +75,7 @@ test("customer switches to 2-day delivery and books a slot from the godown", asy
   await mockGeocoders(page);
   await login(page);
   await useSavedAddress(page);
-  await page.getByRole("button", { name: /^2 day/ }).click();
+  await page.getByRole("button", { name: /^2-day/ }).click();
   await expect(page.getByText(/Delivery in 2 days/).first()).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Shop by category" })).toBeVisible();
   await addToCart(page, "Toor Dal", 2);
@@ -97,7 +97,7 @@ test("business customer orders from a B2B shop and waits for it to confirm stock
   await mockGeocoders(page);
   await login(page);
   await useSavedAddress(page);
-  await page.getByRole("button", { name: /^B2B/ }).click();
+  await page.getByRole("button", { name: /^Business/ }).click();
   // B2B shows nothing before the business name and a GSTIN that passes its check character (0099).
   await expect(page.getByRole("heading", { name: "B2B for your business" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Shop here" })).toHaveCount(0);

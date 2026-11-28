@@ -19,7 +19,7 @@ import { Sheet } from "./Sheet";
 
 export function BackToTop() {
   return (
-    <div className="mt-6 flex justify-center">
+    <div className="mt-[var(--section-gap)] flex justify-center">
       <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-2 text-label font-bold hover:bg-sunken">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="m6 15 6-6 6 6" /></svg>
@@ -59,20 +59,20 @@ export function RequestSheet({ open, onClose, initial = "" }: { open: boolean; o
 }
 
 /** "Couldn't find something? Request it" (visitors log in first: a request is kept under the customer). */
-export function RequestIt({ initial }: { initial?: string }) {
+export function RequestIt({ initial, className = "mt-5" }: { initial?: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const userId = useUserId();
   const pathname = usePathname();
   return (
-    <div className="mt-5 flex items-center gap-3 rounded-tile bg-primary p-4 text-on-primary">
+    <div className={`flex items-center gap-3 rounded-tile bg-primary p-4 text-on-primary lg:px-5 ${className}`}>
       <div className="min-w-0 flex-1">
-        <p className="text-card-title font-extrabold">Couldn&apos;t find something?</p>
-        <p className="text-caption text-on-primary-muted">Tell us. We tell you when it&apos;s in.</p>
+        <p className="text-card-title font-extrabold lg:text-[1.125rem]">Couldn&apos;t find something?</p>
+        <p className="text-caption text-on-primary-muted lg:text-body">Tell us. We tell you when it&apos;s in.</p>
       </div>
       {userId ? (
-        <button type="button" onClick={() => setOpen(true)} className="cursor-pointer rounded-btn bg-gold px-3 py-2.5 text-caption font-extrabold text-on-gold hover:brightness-95">Request it</button>
+        <button type="button" onClick={() => setOpen(true)} className="cursor-pointer rounded-btn bg-gold px-3 py-2.5 text-caption font-extrabold text-on-gold hover:brightness-95 lg:rounded-xl lg:px-[18px] lg:text-body">Request it</button>
       ) : (
-        <Link href={`/login?next=${encodeURIComponent(pathname || "/")}`} className="rounded-btn bg-gold px-3 py-2.5 text-caption font-extrabold text-on-gold hover:brightness-95">Request it</Link>
+        <Link href={`/login?next=${encodeURIComponent(pathname || "/")}`} className="rounded-btn bg-gold px-3 py-2.5 text-caption font-extrabold text-on-gold hover:brightness-95 lg:rounded-xl lg:px-[18px] lg:text-body">Request it</Link>
       )}
       <RequestSheet open={open} onClose={() => setOpen(false)} initial={initial} />
     </div>
@@ -90,10 +90,10 @@ export function Promises() {
   // How fast, true to the section being shopped.
   const fast = section === "two_day" ? { h: "In 2 days", b: "In the slot you choose" } : section === "b2b" ? { h: "From your shop", b: "Business prices, GST bill" } : { h: "In 10 minutes", b: "From the store near you" };
   return (
-    <ul className="mt-3.5 grid grid-cols-3 gap-2">
+    <ul className="mt-3.5 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-4">
       {[fast, ...PROMISES].map((t) => (
-        <li key={t.h} className="rounded-card border border-line bg-card p-2.5 text-small leading-snug text-muted">
-          <b className="mb-0.5 block text-caption text-ink">{t.h}</b>{t.b}
+        <li key={t.h} className="rounded-card border border-line bg-card p-2.5 text-small leading-snug text-muted sm:rounded-tile sm:p-4 sm:text-body">
+          <b className="mb-0.5 block text-caption text-ink sm:text-card-title">{t.h}</b>{t.b}
         </li>
       ))}
     </ul>
@@ -108,18 +108,18 @@ export function Promises() {
 export function BrandSlip() {
   const company = useCompany();
   return (
-    <section aria-label="RationMart" className="relative -mx-4 mt-7 overflow-hidden bg-primary-dark px-[18px] pb-12 pt-9 sm:-mx-6 sm:rounded-tile sm:px-10">
+    <section aria-label="RationMart" className="relative -mx-4 mt-7 overflow-hidden bg-primary-dark px-[18px] pb-12 pt-9 sm:mx-0 sm:mt-[var(--section-gap)] sm:rounded-tile sm:px-10 lg:pb-[52px] lg:pt-11">
       <svg width="220" height="220" viewBox="0 0 220 220" className="absolute -right-14 -top-12 opacity-10" aria-hidden><circle cx="110" cy="110" r="100" fill="none" stroke="var(--gold)" strokeWidth="2" /><circle cx="110" cy="110" r="78" fill="none" stroke="var(--gold)" strokeWidth="1" /></svg>
-      <div className="relative mx-auto max-w-xl -rotate-[1.2deg] rounded-b-tile rounded-t-md border-t-[3px] border-dashed border-gold bg-page px-[18px] pb-[18px] pt-[22px] shadow-[0_14px_30px_rgba(0,0,0,.25)]">
+      <div className="relative mx-auto max-w-xl -rotate-[1.2deg] sm:max-w-[680px] sm:px-8 sm:pt-7 rounded-b-tile rounded-t-md border-t-[3px] border-dashed border-gold bg-page px-[18px] pb-[18px] pt-[22px] shadow-[0_14px_30px_rgba(0,0,0,.25)]">
         <p className="text-micro font-extrabold tracking-[0.22em] text-gold-ink">YOUR NEIGHBOURHOOD RATION, REIMAGINED</p>
         <p className="mt-2.5 text-brand font-black leading-[0.98]">
-          <span className="block tracking-[-0.03em] text-primary-ink">Daily needs</span>
-          <span className="block italic tracking-[-0.02em] text-transparent [-webkit-text-stroke:1.6px_var(--primary-ink)]">in minutes.</span>
+          <span className="block sm:mr-3.5 sm:inline tracking-[-0.03em] text-primary-ink">Daily needs</span>
+          <span className="block italic tracking-[-0.02em] sm:inline text-transparent [-webkit-text-stroke:1.6px_var(--primary-ink)]">in minutes.</span>
         </p>
         <svg width="190" height="12" viewBox="0 0 190 12" className="mb-2 ml-1 mt-0.5 block" aria-hidden><path d="M2 8 C40 2, 80 12, 120 5 S170 3, 188 7" fill="none" stroke="var(--gold)" strokeWidth="3.5" strokeLinecap="round" /></svg>
         <p className="text-brand font-black leading-[0.98]">
-          <span className="block tracking-[-0.03em] text-gold-ink">Monthly ration</span>
-          <span className="block italic tracking-[-0.02em] text-transparent [-webkit-text-stroke:1.6px_var(--gold-ink)]">in two days.</span>
+          <span className="block sm:mr-3.5 sm:inline tracking-[-0.03em] text-gold-ink">Monthly ration</span>
+          <span className="block italic tracking-[-0.02em] sm:inline text-transparent [-webkit-text-stroke:1.6px_var(--gold-ink)]">in two days.</span>
         </p>
         <div className="mt-4 flex items-end justify-between gap-4">
           <p className="text-small leading-normal text-muted">
