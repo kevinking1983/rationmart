@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
 import { supabase } from "@/lib/supabase";
+import { makeStyles } from "@/lib/theme";
 
 export interface TrackingProps {
   orderId: string;
@@ -70,6 +70,7 @@ export function useGlide(target: { lat: number; lng: number } | null): [number, 
 
 /** Who is bringing the order: name, photo, deliveries done and a call button while it is on its way. */
 export function RiderCard({ info, loading }: { info: OrderRider | null; loading: boolean }) {
+  const styles = useStyles();
   if (loading || !info) {
     return (
       <View style={styles.card}>
@@ -84,7 +85,7 @@ export function RiderCard({ info, loading }: { info: OrderRider | null; loading:
         <Image source={{ uri: info.avatar_url }} style={styles.avatar} accessibilityIgnoresInvertColors />
       ) : (
         <View style={[styles.avatar, styles.initial]}>
-          <Typography variant="label" weight="bold">{info.first_name.charAt(0).toUpperCase()}</Typography>
+          <Typography variant="label" weight="bold" tone="onGold">{info.first_name.charAt(0).toUpperCase()}</Typography>
         </View>
       )}
       <View style={{ flex: 1 }}>
@@ -96,16 +97,18 @@ export function RiderCard({ info, loading }: { info: OrderRider | null; loading:
       </View>
       {phone ? (
         <Pressable onPress={() => void Linking.openURL(`tel:+${phone}`)} style={styles.call} accessibilityRole="button" accessibilityLabel={`Call ${info.first_name}`}>
-          <Typography variant="label" weight="semibold" style={{ color: colors.textOnPrimary }}>Call</Typography>
+          <Typography variant="label" weight="heavy" tone="onPrimary">Call</Typography>
         </Pressable>
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
-  avatar: { width: 44, height: 44, borderRadius: 22 },
-  initial: { backgroundColor: colors.accent, alignItems: "center", justifyContent: "center" },
-  call: { backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 40, justifyContent: "center" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card },
+    avatar: { width: 44, height: 44, borderRadius: 22 },
+    initial: { backgroundColor: c.gold, alignItems: "center", justifyContent: "center" },
+    call: { backgroundColor: c.primary, borderRadius: t.radius.pill, paddingHorizontal: 18, paddingVertical: 8, minHeight: t.touch - 4, justifyContent: "center" },
+  }),
+);

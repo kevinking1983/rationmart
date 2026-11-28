@@ -5,12 +5,13 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { env } from "@/lib/env";
 
 import { RiderCard, useGlide, useOrderTracking, type TrackingProps } from "./tracking";
 
 function Pin({ color, label }: { color: string; label: string }) {
+  const styles = useStyles();
   return <View accessibilityLabel={label} style={[styles.pin, { backgroundColor: color }]} />;
 }
 
@@ -28,6 +29,8 @@ const inside = (b: LngLatBounds, p: Pt, margin: number) => {
  * take gestures at all, so the page scrolls over it.
  */
 function TrackingMap({ interactive, style, destination, rider, store, pickedUp }: { interactive: boolean; style: object; destination: { lat: number; lng: number }; rider: Pt | null; store: { lat: number; lng: number; name: string } | null; pickedUp: boolean }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const camera = useRef<CameraRef>(null);
   const bounds = useRef<LngLatBounds | null>(null);
   const followRef = useRef(true);
@@ -88,11 +91,11 @@ function TrackingMap({ interactive, style, destination, rider, store, pickedUp }
       >
         <Camera ref={camera} initialViewState={{ center: dest, zoom: 14 }} />
         <Marker id="destination" lngLat={dest} anchor="bottom">
-          <Pin color={colors.primary} label="Delivery address" />
+          <Pin color={c.primary} label="Delivery address" />
         </Marker>
         {store ? (
           <Marker id="store" lngLat={[store.lng, store.lat]} anchor="bottom">
-            <Pin color={colors.primaryLight} label={store.name} />
+            <Pin color={c.mintInk} label={store.name} />
           </Marker>
         ) : null}
         {rider ? (
@@ -122,6 +125,7 @@ function TrackingMap({ interactive, style, destination, rider, store, pickedUp }
 }
 
 function Status({ rider, riderId, riderAssigned, destination }: { rider: RiderPosition | null; riderId: string | null; riderAssigned: boolean; destination: { lat: number; lng: number } }) {
+  const styles = useStyles();
   const metres = rider ? distanceMetres(rider, destination) : null;
   return (
     <View style={styles.footer}>
@@ -149,6 +153,7 @@ function Status({ rider, riderId, riderAssigned, destination }: { rider: RiderPo
  * order page; tap it for the full-screen map.
  */
 export function LiveMap(props: TrackingProps) {
+  const styles = useStyles();
   const { rider, info, infoLoading } = useOrderTracking(props);
   const shown = useGlide(rider);
   const [open, setOpen] = useState(false);
@@ -186,17 +191,19 @@ export function LiveMap(props: TrackingProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: "hidden", backgroundColor: colors.surface },
-  preview: { height: 220, backgroundColor: colors.primaryTint },
-  full: { flex: 1, backgroundColor: colors.surface },
-  fullHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  close: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, minHeight: 40, justifyContent: "center" },
-  footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
-  chip: { position: "absolute", backgroundColor: colors.surface, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, minHeight: 36, justifyContent: "center" },
-  expand: { left: spacing.sm, top: spacing.sm },
-  recentre: { right: spacing.md, bottom: spacing.md },
-  pin: { width: 26, height: 26, borderRadius: 13, borderBottomRightRadius: 0, transform: [{ rotate: "45deg" }], borderWidth: 2, borderColor: colors.surface },
-  rider: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, borderWidth: 3, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  riderIcon: { fontSize: 19 },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    wrap: { borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, overflow: "hidden", backgroundColor: c.card },
+    preview: { height: 220, backgroundColor: c.mint },
+    full: { flex: 1, backgroundColor: c.card },
+    fullHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
+    close: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: t.radius.pill, borderWidth: 1, borderColor: c.line, minHeight: 40, justifyContent: "center" },
+    footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.line },
+    chip: { position: "absolute", backgroundColor: c.card, borderRadius: t.radius.pill, borderWidth: 1, borderColor: c.line, paddingHorizontal: 12, paddingVertical: 4, minHeight: 36, justifyContent: "center" },
+    expand: { left: 8, top: 8 },
+    recentre: { right: 12, bottom: 12 },
+    pin: { width: 26, height: 26, borderRadius: 13, borderBottomRightRadius: 0, transform: [{ rotate: "45deg" }], borderWidth: 2, borderColor: c.card },
+    rider: { width: 38, height: 38, borderRadius: 19, backgroundColor: c.gold, borderWidth: 3, borderColor: c.card, alignItems: "center", justifyContent: "center" },
+    riderIcon: { fontSize: 19 },
+  }),
+);

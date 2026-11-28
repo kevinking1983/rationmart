@@ -6,16 +6,23 @@ import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleShe
 
 import { CartBar, useCartBarSpace } from "@/components/cart/CartBar";
 import { LoginPrompt } from "@/components/LoginPrompt";
+import { BuyAgainRail } from "@/components/orders/BuyAgainRail";
 import { OrderCard } from "@/components/orders/OrderCard";
-import { Button, Screen, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { Button, Screen, SectionHead, Typography } from "@/components/ui";
 import { b2bApi } from "@/lib/api/b2b";
 import { coerceOrderError, ordersApi } from "@/lib/api/orders";
 import { queryKeys } from "@/lib/query";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 
+/**
+ * The "Order again" tab: Buy again first (the customer's regulars, one tap each), photo orders
+ * waiting for their bill, then every order with its status and "Order again" on finished ones.
+ */
 export default function OrdersScreen() {
-  const userId = useAuth((s) => s.session?.user.id ?? "");
+  const s = useStyles();
+  const { colors: c } = useTheme();
+  const userId = useAuth((st) => st.session?.user.id ?? "");
   const qc = useQueryClient();
   const orders = useQuery({ queryKey: queryKeys.orders(userId), queryFn: ordersApi.list, enabled: !!userId });
   // Photo orders waiting for their bill (once billed, the bill is an order below).
@@ -30,7 +37,7 @@ export default function OrdersScreen() {
   const [pulling, setPulling] = useState(false);
   const refresh = async () => {
     setPulling(true);
-    await Promise.allSettled([orders.refetch(), photos.refetch()]);
+    await Promise.allSettled([orders.refetch(), photos.refetch(), qc.invalidateQueries({ queryKey: ["buy-again", userId] })]);
     setPulling(false);
   };
   const bottomSpace = useCartBarSpace({ inTabs: true });
@@ -38,74 +45,71 @@ export default function OrdersScreen() {
   if (!userId) {
     return (
       <Screen padded={false}>
-        <Typography variant="title" style={styles.title} accessibilityRole="header">Order again</Typography>
-        <LoginPrompt icon="receipt-outline" title="Your orders live here" body="Log in to see your orders, follow a delivery live and get help with an order." reason="Log in to see your orders." />
+        <Typography variant="title" style={s.title} accessibilityRole="header">Order again</Typography>
+        <LoginPrompt icon="receipt-outline" title="Your orders live here" body="Log in to see your orders, buy your regulars again in one tap and follow a delivery live." reason="Log in to see your orders." />
         <CartBar inTabs />
       </Screen>
     );
   }
 
+  const list = orders.data ?? [];
   return (
     <Screen padded={false}>
-      <View style={styles.titleRow}>
-        <Typography variant="title" style={[styles.title, { flex: 1 }]} accessibilityRole="header">Order again</Typography>
-        {orders.data?.length ? (
-          <Pressable onPress={() => router.push("/buy-again")} hitSlop={8} style={styles.buyAgain} accessibilityRole="button" accessibilityLabel="Buy again: everything you ordered before">
-            <Ionicons name="repeat-outline" size={18} color={colors.primary} />
-            <Typography variant="label" weight="semibold" style={{ color: colors.primary }}>Buy again</Typography>
-          </Pressable>
-        ) : null}
-      </View>
+      <Typography variant="title" style={s.title} accessibilityRole="header">Order again</Typography>
       {orders.isLoading ? (
-        <ActivityIndicator color={colors.primary} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 24 }} accessibilityLabel="Loading" />
       ) : orders.isError ? (
-        <View style={styles.empty}>
+        <View style={s.empty}>
           <Typography variant="heading">Could not load your orders</Typography>
           <Typography tone="muted" center>Check your internet connection and try again.</Typography>
           <Button title="Try again" onPress={() => void refresh()} />
         </View>
       ) : (
         <FlatList
-          data={orders.data ?? []}
+          data={list}
           keyExtractor={(o) => o.id}
-          renderItem={({ item }) => <OrderCard order={item} />}
-          contentContainerStyle={[styles.list, { paddingBottom: bottomSpace }]}
-          ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
-          refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={colors.primary} />}
+          renderItem={({ item }) => <View style={s.item}><OrderCard order={item} /></View>}
+          contentContainerStyle={{ paddingBottom: bottomSpace }}
+          ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+          refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={c.primaryInk} colors={[c.primary]} />}
           ListHeaderComponent={
-            pending.length ? (
-              <View style={styles.photos}>
-                {pending.map((p) => (
-                  <View key={p.id} style={styles.photo}>
-                    <Ionicons name="document-text-outline" size={22} color={colors.primary} />
-                    <Typography variant="label" style={{ flex: 1 }}>
-                      <Typography variant="label" weight="bold">Photo order</Typography> · we are building your bill ({new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}). You will be asked to accept it here.
-                    </Typography>
-                    <Pressable
-                      hitSlop={12}
-                      accessibilityRole="button"
-                      accessibilityLabel="Withdraw this photo request"
-                      disabled={cancelPhoto.isPending}
-                      onPress={() =>
-                        Alert.alert("Withdraw this photo request?", "The shop has not made a bill from it yet, so nothing was ordered.", [
-                          { text: "Keep it", style: "cancel" },
-                          { text: "Withdraw", style: "destructive", onPress: () => cancelPhoto.mutate(p.id) },
-                        ])
-                      }
-                    >
-                      <Typography variant="label" tone="danger" weight="semibold">Withdraw</Typography>
-                    </Pressable>
-                  </View>
-                ))}
-              </View>
-            ) : undefined
+            <View>
+              <BuyAgainRail />
+              {pending.length ? (
+                <View style={s.photos}>
+                  {pending.map((p) => (
+                    <View key={p.id} style={s.photo}>
+                      <Ionicons name="document-text-outline" size={22} color={c.primaryInk} />
+                      <Typography variant="label" style={{ flex: 1 }}>
+                        <Typography variant="label" weight="heavy">Photo order</Typography> · we are building your bill ({new Date(p.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}). You will be asked to accept it here.
+                      </Typography>
+                      <Pressable
+                        hitSlop={12}
+                        accessibilityRole="button"
+                        accessibilityLabel="Withdraw this photo request"
+                        disabled={cancelPhoto.isPending}
+                        onPress={() =>
+                          Alert.alert("Withdraw this photo request?", "The shop has not made a bill from it yet, so nothing was ordered.", [
+                            { text: "Keep it", style: "cancel" },
+                            { text: "Withdraw", style: "destructive", onPress: () => cancelPhoto.mutate(p.id) },
+                          ])
+                        }
+                      >
+                        <Typography variant="label" tone="danger" weight="semibold">Withdraw</Typography>
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              {list.length ? <SectionHead title="Your orders" subtitle="Follow one, or order it again" /> : null}
+            </View>
           }
           ListEmptyComponent={
             pending.length ? undefined : (
-              <View style={styles.empty}>
-                <Ionicons name="receipt-outline" size={56} color={colors.primaryLight} />
+              <View style={s.empty}>
+                <Ionicons name="receipt-outline" size={56} color={c.mintInk} />
                 <Typography variant="heading">No orders yet</Typography>
-                <Typography tone="muted" center>Your orders and their live status will show up here.</Typography>
+                <Typography tone="muted" center>Your orders and their live status will show up here, ready to order again in one tap.</Typography>
                 <Button title="Start shopping" onPress={() => router.navigate("/(tabs)")} />
               </View>
             )
@@ -117,12 +121,12 @@ export default function OrdersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  title: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
-  titleRow: { flexDirection: "row", alignItems: "center" },
-  buyAgain: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginRight: spacing.lg, marginTop: spacing.sm, minHeight: 44 },
-  list: { padding: spacing.lg },
-  photos: { gap: spacing.sm, marginBottom: spacing.md },
-  photo: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderStyle: "dashed", borderColor: colors.primary, backgroundColor: colors.primaryTint },
-  empty: { alignItems: "center", gap: spacing.md, marginTop: spacing.xxxl, padding: spacing.lg },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    title: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
+    item: { paddingHorizontal: 12 },
+    photos: { gap: 8, marginTop: 16, paddingHorizontal: 12 },
+    photo: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: t.radius.tile, borderWidth: 1, borderStyle: "dashed", borderColor: c.primaryInk, backgroundColor: c.mint },
+    empty: { alignItems: "center", gap: 12, marginTop: 32, padding: 16 },
+  }),
+);

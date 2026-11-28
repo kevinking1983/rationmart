@@ -5,8 +5,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Typography } from "@/components/ui";
-import { colors, spacing } from "@/constants/theme";
 import { browseApi } from "@/lib/api/browse";
+import { makeStyles, useTheme } from "@/lib/theme";
 
 interface Props {
   productId: string;
@@ -22,6 +22,8 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "n
  * ones. It can be changed for a few days after it is given (a setting), then it is locked.
  */
 export function RateItem({ productId, orderId, mine }: Props) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const qc = useQueryClient();
   const [picked, setPicked] = useState<number | null>(null);
   const rating = picked ?? mine?.rating ?? 0;
@@ -42,10 +44,10 @@ export function RateItem({ productId, orderId, mine }: Props) {
       <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={locked ? `Your rating: ${rating} of 5, locked` : "Rate this item"}>
         {[1, 2, 3, 4, 5].map((v) => (
           <Pressable key={v} onPress={() => pick(v)} disabled={locked || save.isPending} hitSlop={8} style={styles.star} accessibilityRole="radio" accessibilityLabel={`Rate ${v} of 5`} accessibilityState={{ selected: v === rating, disabled: locked }}>
-            <Ionicons name={v <= rating ? "star" : "star-outline"} size={24} color={v <= rating ? colors.rating : colors.textMuted} />
+            <Ionicons name={v <= rating ? "star" : "star-outline"} size={24} color={v <= rating ? c.gold : c.muted} />
           </Pressable>
         ))}
-        {locked ? <Ionicons name="lock-closed-outline" size={14} color={colors.textMuted} accessibilityLabel="Locked" /> : null}
+        {locked ? <Ionicons name="lock-closed-outline" size={14} color={c.muted} accessibilityLabel="Locked" /> : null}
       </View>
       {save.isError ? (
         <Typography variant="caption" tone="danger">{describeBrowseError(save.error)}</Typography>
@@ -58,8 +60,10 @@ export function RateItem({ productId, orderId, mine }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { marginTop: spacing.xxs, gap: 2 },
-  row: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  star: { padding: 2 },
-});
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
+    wrap: { marginTop: 2, gap: 2 },
+    row: { flexDirection: "row", alignItems: "center", gap: 4 },
+    star: { padding: 2 },
+  }),
+);

@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, StyleSheet, View } from "react-native";
 
 import { Button, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
 import { queryKeys } from "@/lib/query";
 import { useWalletOn } from "@/lib/api/wallet";
 import { supabase } from "@/lib/supabase";
+import { makeStyles } from "@/lib/theme";
 
 type Wait = { stage: "slow" | "cancel" | null; since: string | null; cancel_from: string | null };
 
@@ -18,6 +18,7 @@ const NOT_ACCEPTED = "Not accepted in time";
  * full refund.
  */
 export function OrderWait({ orderId, status }: { orderId: string; status: string }) {
+  const styles = useStyles();
   const qc = useQueryClient();
   const waiting = status === "placed" || status === "awaiting_confirmation";
   const walletOn = useWalletOn();
@@ -69,6 +70,4 @@ export function OrderWait({ orderId, status }: { orderId: string; status: string
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.accentTint, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
-});
+const useStyles = makeStyles((c, t) => StyleSheet.create({ card: { backgroundColor: c.cream, borderRadius: t.radius.tile, padding: 14, gap: 8 } }));

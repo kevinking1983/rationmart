@@ -3,13 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
 import { billApi } from "@/lib/api/bill";
 import { useCompany } from "@/lib/api/company";
+import { makeStyles, useTheme } from "@/lib/theme";
 
-const toneOf = (row: BillRow) => (row.tone === "success" ? "success" : row.tone === "danger" ? "danger" : row.tone === "muted" ? "muted" : "default");
+const toneOf = (row: BillRow) => (row.tone === "success" ? "mint" : row.tone === "danger" ? "danger" : row.tone === "muted" ? "muted" : "default");
 
 function Row({ row }: { row: BillRow }) {
+  const styles = useStyles();
   const strong = row.tone === "strong";
   return (
     <View style={styles.row}>
@@ -23,6 +24,7 @@ function Row({ row }: { row: BillRow }) {
 }
 
 function Section({ title, rows }: { title?: string; rows: BillRow[] }) {
+  const styles = useStyles();
   if (!rows.length) return null;
   return (
     <View style={styles.section}>
@@ -34,21 +36,23 @@ function Section({ title, rows }: { title?: string; rows: BillRow[] }) {
 
 /** The order's bill (0077): every number from the server, the same as the website and the Console. */
 export function OrderBill({ orderId }: { orderId: string }) {
+  const styles = useStyles();
+  const { colors: c } = useTheme();
   const bill = useQuery({ queryKey: ["order", orderId, "bill"], queryFn: () => billApi.get(orderId) });
   // The brand's trademark sign on the bill (RationMart™ or ®, Console > Company).
   const company = useCompany();
-  if (bill.isLoading) return <View style={styles.card}><ActivityIndicator color={colors.primary} accessibilityLabel="Loading the bill" /></View>;
+  if (bill.isLoading) return <View style={styles.card}><ActivityIndicator color={c.primaryInk} accessibilityLabel="Loading the bill" /></View>;
   if (!bill.data) return <View style={styles.card}><Typography variant="label" tone="muted">{describeBillError(bill.error)}</Typography></View>;
   const v = billView(bill.data, { company });
   return (
     <View style={styles.card}>
       <View>
-        <Typography variant="heading" accessibilityRole="header">Bill</Typography>
+        <Typography variant="heading" weight="heavy" accessibilityRole="header">Bill</Typography>
         {v.header.map((h) => <Typography key={h} variant="caption" tone="muted">{h}</Typography>)}
       </View>
       <Section rows={v.items} />
       <Section rows={[...v.charges, v.total]} />
-      {v.savings ? <Typography variant="caption" tone="success">{v.savings}</Typography> : null}
+      {v.savings ? <View style={styles.savings}><Typography variant="label" weight="heavy" tone="onPrimary">{v.savings}</Typography></View> : null}
       <Section title="Payment" rows={v.payments} />
       <Section title="Refunds and credits" rows={v.net ? [...v.after, v.net] : v.after} />
       <Section title="Of which GST" rows={v.gst} />
@@ -61,9 +65,12 @@ export function OrderBill({ orderId }: { orderId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md },
-  section: { gap: spacing.xs, borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.sm },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.md },
-  strike: { textDecorationLine: "line-through" },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, padding: 14, gap: 12 },
+    section: { gap: 4, borderTopWidth: 1, borderTopColor: c.lineSoft, paddingTop: 8 },
+    row: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
+    strike: { textDecorationLine: "line-through" },
+    savings: { backgroundColor: c.primary, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  }),
+);

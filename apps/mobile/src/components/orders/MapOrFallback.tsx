@@ -3,7 +3,7 @@ import type { ComponentType } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { makeStyles } from "@/lib/theme";
 
 import { RiderCard, useOrderTracking, type TrackingProps } from "./tracking";
 
@@ -28,12 +28,13 @@ const loadMap = (): ComponentType<TrackingProps> | null => {
 const NativeMap = loadMap();
 
 function Fallback(props: TrackingProps) {
+  const styles = useStyles();
   const { rider, info, infoLoading } = useOrderTracking(props);
   const metres = rider ? distanceMetres(rider, props.destination) : null;
   return (
     <View style={styles.card}>
       <View style={styles.body}>
-        <Typography variant="heading">Live tracking</Typography>
+        <Typography variant="heading" weight="heavy">Live tracking</Typography>
         <Typography tone="muted">
           {metres !== null
             ? `Your delivery partner is ${(metres / 1000).toFixed(1)} km away, about ${estimateMinutes(metres)} min.`
@@ -54,7 +55,9 @@ export function MapOrFallback(props: TrackingProps) {
   return NativeMap ? <NativeMap {...props} /> : <Fallback {...props} />;
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  body: { padding: spacing.lg, gap: spacing.xs },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    card: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, overflow: "hidden" },
+    body: { padding: 14, gap: 4 },
+  }),
+);

@@ -5,37 +5,39 @@ import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { OptionCard } from "@/components/checkout/OptionCard";
+import { firstNameOf } from "@/components/cart/checkoutRules";
 import { ProductImage } from "@/components/catalog/ProductImage";
+import { OptionCard } from "@/components/checkout/OptionCard";
+import { ShareOrder } from "@/components/forOthers/ShareOrder";
 import { DeliveryEstimate } from "@/components/orders/DeliveryEstimate";
 import { DoorCode } from "@/components/orders/DoorCode";
 import { MapOrFallback } from "@/components/orders/MapOrFallback";
 import { OrderBill } from "@/components/orders/OrderBill";
-import { OrderWait } from "@/components/orders/OrderWait";
 import { OrderCold } from "@/components/orders/OrderCold";
+import { OrderWait } from "@/components/orders/OrderWait";
 import { PenaltyNote } from "@/components/orders/PenaltyNote";
 import { RateDelivery } from "@/components/orders/RateDelivery";
 import { RateItem } from "@/components/orders/RateItem";
-import { browseApi } from "@/lib/api/browse";
-import { isActive, STATUS_LABEL, STATUS_STEPS, stepIndex } from "@/components/orders/status";
-import { Button, Screen, Typography } from "@/components/ui";
-import { colors, radius, spacing } from "@/constants/theme";
+import { reorder } from "@/components/orders/reorder";
+import { isActive, STATUS_LABEL } from "@/components/orders/status";
+import { Timeline } from "@/components/orders/Timeline";
+import { Button, Screen, Tag, Typography } from "@/components/ui";
 import { b2bApi } from "@/lib/api/b2b";
+import { browseApi } from "@/lib/api/browse";
 import { useMyDues } from "@/lib/api/door";
 import { coerceOrderError, ordersApi, type OrderItem } from "@/lib/api/orders";
 import { isOpenTicket, isPendingOrder, TICKET_STATUS_CUSTOMER, useSupportTickets } from "@/lib/api/support";
+import { goBack } from "@/lib/nav";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
 import { registerForPush } from "@/lib/push";
 import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
-import { useCart } from "@/stores/cart";
-import { useLocation } from "@/stores/location";
 import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, adjustmentWhere, amountDue, formatSlot, settlePayment } from "@ration/api";
 import { formatInr } from "@ration/shared";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { goBack } from "@/lib/nav";
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -44,10 +46,17 @@ const quantityLine = (i: OrderItem, items: OrderItem[]) =>
   `${i.unit_label} × ${i.change === "reduced" ? `${i.original_quantity} → ${i.quantity}` : i.change === "removed" ? `${i.original_quantity} (not available)` : i.quantity}` +
   (i.change === "substitute" ? ` · substitute for ${items.find((x) => x.id === i.substitute_for)?.name ?? "an item"}` : "");
 
+/**
+ * The customer's order: what is happening now and when it arrives (the timeline with times), who
+ * it is for and sharing it with them, the delivery code and the live map, then the address, the
+ * items, the bill, and help. Any review or payment the order waits for comes first.
+ */
 export default function OrderScreen() {
+  const s = useStyles();
+  const { colors: c } = useTheme();
   const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
   const qc = useQueryClient();
-  const userId = useAuth((s) => s.session?.user.id ?? "");
+  const userId = useAuth((st) => st.session?.user.id ?? "");
   const order = useQuery({ queryKey: queryKeys.order(id), queryFn: () => ordersApi.get(id), enabled: !!id });
 
   // Live status: the orders table is in the realtime publication and RLS scopes it to the owner.
@@ -127,60 +136,55 @@ export default function OrderScreen() {
   const back = () => goBack("/(tabs)/orders");
   const insets = useSafeAreaInsets();
 
-  const reorder = () => {
-    if (!o) return;
-    const storeId = useLocation.getState().store?.id;
-    if (!storeId) return router.push("/location");
-    const add = useCart.getState().add;
-    // Only what was actually delivered: lines the shop removed are left out.
-    for (const item of o.order_items.filter((i) => i.quantity > 0 && i.change !== "removed")) {
-      add(
-        { id: item.product_id, slug: "", name: item.name, description: null, unit_label: item.unit_label, mrp: item.mrp, price: item.unit_price, images: item.image_url ? [item.image_url] : [], is_veg: null, category_id: "", brand_name: null, available: 50, orderable: true },
-        storeId,
-      );
-      for (let i = 1; i < item.quantity; i++) useCart.getState().increment(item.product_id);
-    }
-    router.push("/cart");
-  };
+  // Who it is for (0120): the address snapshot's kind; the receiver's name for "Share with Ravi".
+  const snap = o?.address_snapshot;
+  const forOther = snap?.kind === "family" || snap?.kind === "someone_else";
+  const receiver = snap?.recipient_name ?? null;
+  const forWho = snap?.kind === "family" ? (snap.for_name?.trim() || firstNameOf(receiver) || "your family") : firstNameOf(receiver);
+  const events = (o?.order_events ?? []).map((e) => ({ status: e.status, at: e.created_at }));
+  if (o && !events.some((e) => e.status === "placed")) events.unshift({ status: "placed", at: o.created_at });
+  events.sort((a, b) => a.at.localeCompare(b.at));
 
   return (
     <Screen padded={false} edges={["top"]}>
-      <View style={styles.header}>
-        <Pressable onPress={back} hitSlop={12} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={24} color={colors.text} />
+      <View style={s.header}>
+        <Pressable onPress={back} hitSlop={8} style={s.round} accessibilityRole="button" accessibilityLabel="Back">
+          <Ionicons name="chevron-back" size={20} color={c.ink} />
         </Pressable>
-        <Typography variant="heading" accessibilityRole="header">{o ? `Order #${o.order_number}` : "Order"}</Typography>
-        <View style={styles.iconButton} />
+        <View style={{ flex: 1 }}>
+          <Typography variant="heading" weight="heavy" accessibilityRole="header">{o ? `Order #${o.order_number}` : "Order"}</Typography>
+          {o ? <Typography variant="caption" tone="muted">{new Date(o.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</Typography> : null}
+        </View>
       </View>
 
       {order.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xxl }} accessibilityLabel="Loading" />
+        <ActivityIndicator color={c.primaryInk} style={{ marginTop: 40 }} accessibilityLabel="Loading" />
       ) : order.isError ? (
-        <View style={styles.notice}>
+        <View style={s.notice}>
           <Typography tone="muted" center>Could not load this order. Check your internet connection.</Typography>
           <Button title="Try again" onPress={() => void order.refetch()} />
         </View>
       ) : !o ? (
-        <Typography tone="muted" center style={{ marginTop: spacing.xxl }}>We could not find this order.</Typography>
+        <Typography tone="muted" center style={{ marginTop: 40 }}>We could not find this order.</Typography>
       ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: spacing.xxxl + insets.bottom }]} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 32 + insets.bottom }]} showsVerticalScrollIndicator={false}>
           {placed === "1" ? (
-            <View style={styles.success}>
-              <Ionicons name="checkmark-circle" size={28} color={colors.success} />
+            <View style={s.success}>
+              <View style={s.tick}><Ionicons name="checkmark" size={20} color={c.onPrimary} /></View>
               <View style={{ flex: 1 }}>
-                <Typography weight="semibold" tone="success">Order placed</Typography>
+                <Typography variant="cardTitle">Order placed</Typography>
                 <Typography variant="caption" tone="muted">We have sent it to the store. Sit tight; you can follow it here.</Typography>
               </View>
             </View>
           ) : null}
 
           {adjustments.data?.length ? (
-            <View style={styles.success}>
-              <Ionicons name="wallet-outline" size={24} color={colors.success} />
+            <View style={s.success}>
+              <Ionicons name="wallet-outline" size={22} color={c.mintInk} />
               <View style={{ flex: 1 }}>
                 {adjustments.data.map((a) => (
                   <Typography key={a.id} variant="label">
-                    <Typography variant="label" weight="semibold" tone="success">{a.note}</Typography>
+                    <Typography variant="label" weight="heavy" tone="mint">{a.note}</Typography>
                     {` ${adjustmentWhere(a, o.payment_method)}`}
                   </Typography>
                 ))}
@@ -189,8 +193,8 @@ export default function OrderScreen() {
           ) : null}
 
           {o.status === "awaiting_confirmation" ? (
-            <View style={styles.info}>
-              <Ionicons name="hourglass-outline" size={22} color={colors.goldText} />
+            <View style={s.info}>
+              <Ionicons name="hourglass-outline" size={22} color={c.goldInk} />
               <Typography variant="label" style={{ flex: 1 }}>
                 The shop is checking stock{o.respond_by ? ` (by ${time(o.respond_by)})` : ""}. If anything changes, you will review it here before the order is final.
               </Typography>
@@ -198,17 +202,17 @@ export default function OrderScreen() {
           ) : null}
 
           {o.status === "awaiting_customer" ? (
-            <View style={[styles.card, styles.highlight]}>
-              <Typography variant="heading">{o.photo_request_id ? "Your bill is ready" : "The shop suggested changes"}</Typography>
+            <View style={[s.card, s.highlight]}>
+              <Typography variant="heading" weight="heavy">{o.photo_request_id ? "Your bill is ready" : "The shop suggested changes"}</Typography>
               <Typography variant="label" tone="muted">
                 Check the items and total below{o.respond_by ? `, and accept by ${time(o.respond_by)}` : ""}. Declining cancels the order.
               </Typography>
               {billUrl ? (
                 <Pressable onPress={() => void WebBrowser.openBrowserAsync(billUrl)} accessibilityRole="imagebutton" accessibilityLabel="The shop's bill">
-                  <Image source={{ uri: billUrl }} style={styles.billPhoto} contentFit="contain" transition={150} />
+                  <Image source={{ uri: billUrl }} style={s.billPhoto} contentFit="contain" transition={150} />
                 </Pressable>
               ) : null}
-              <View style={styles.options}>
+              <View style={s.options}>
                 {(["cod", "upi"] as const).filter((m) => (onlineOk || m === "cod") && !(m === "cod" && codOff)).map((m) => (
                   <OptionCard
                     key={m}
@@ -220,10 +224,9 @@ export default function OrderScreen() {
                   />
                 ))}
               </View>
-              <View style={styles.actions}>
+              <View style={s.actions}>
                 <Button
                   title={`Accept · ${formatInr(o.total)}`}
-                  variant="accent"
                   loading={respond.isPending && respond.variables === true}
                   disabled={respond.isPending}
                   onPress={() => respond.mutate(true)}
@@ -246,59 +249,51 @@ export default function OrderScreen() {
           ) : null}
 
           {o.status === "pending_payment" && o.payment_method !== "cod" ? (
-            <View style={[styles.card, styles.highlight]}>
-              <Typography variant="heading">Payment due</Typography>
+            <View style={[s.card, s.highlight]}>
+              <Typography variant="heading" weight="heavy">Payment due</Typography>
               <Typography variant="label" tone="muted">Your order is confirmed. Pay {formatInr(amountDue(o))}{o.wallet_paid ? ` (${formatInr(o.wallet_paid)} is paid from your RationMart wallet)` : ""}{o.respond_by ? ` by ${time(o.respond_by)}` : ""} to keep it.</Typography>
-              <Button title={`Pay now · ${formatInr(amountDue(o))}`} variant="accent" fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: spacing.sm }} />
+              <Button title={`Pay now · ${formatInr(amountDue(o))}`} fullWidth loading={pay.isPending} onPress={() => pay.mutate()} style={{ marginTop: 8 }} />
             </View>
           ) : null}
 
-          <View style={styles.card}>
+          <View style={s.card}>
             <Typography variant="title">{STATUS_LABEL[o.status]}</Typography>
             {isActive(o.status) && o.slot_start && o.slot_end ? (
               <Typography tone="muted">Delivery slot: {formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end })}</Typography>
             ) : isActive(o.status) && o.promised_at ? (
               <>
-                <Typography tone="muted">Arriving by {new Date(o.promised_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</Typography>
+                <Typography tone="muted">Arriving by {time(o.promised_at)}</Typography>
                 <DeliveryEstimate orderId={o.id} />
               </>
             ) : o.delivered_at ? (
-              <Typography tone="muted">Delivered at {new Date(o.delivered_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</Typography>
+              <Typography tone="muted">Delivered at {time(o.delivered_at)}</Typography>
             ) : o.cancel_reason ? (
               <Typography tone="muted">{o.cancel_reason}</Typography>
             ) : null}
 
             {isActive(o.status) || o.status === "delivered" ? (
-              <View style={styles.steps}>
-                {STATUS_STEPS.map((s, i) => {
-                  const done = stepIndex(o.status) >= i;
-                  return (
-                    <View key={s} style={styles.step}>
-                      <View style={[styles.stepDot, done && styles.stepDone]}>
-                        {done ? <Ionicons name="checkmark" size={12} color={colors.textOnPrimary} /> : null}
-                      </View>
-                      <Typography variant="caption" tone={done ? "default" : "muted"} center numberOfLines={2}>{STATUS_LABEL[s]}</Typography>
-                    </View>
-                  );
-                })}
-                <View style={styles.track} />
+              <View style={{ marginTop: 12 }}>
+                <Timeline status={o.status} events={events} />
               </View>
             ) : null}
 
             {isActive(o.status) ? (
-              <Typography variant="caption" tone="muted" style={{ marginTop: spacing.md }}>Placed orders cannot be cancelled. If something is wrong, use Get help below.</Typography>
+              <Typography variant="caption" tone="muted" style={{ marginTop: 8 }}>Placed orders cannot be cancelled. If something is wrong, use Get help below.</Typography>
             ) : null}
             {o.status === "delivered" && o.delivered_at && Date.parse(o.delivered_at) > now - 14 * 86_400_000 ? (
-              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.md }} accessibilityRole="radiogroup" accessibilityLabel="Rate this order">
+              <View style={s.stars} accessibilityRole="radiogroup" accessibilityLabel="Rate this order">
                 <Typography variant="caption" tone="muted">{rating.data ? "Your rating" : "Rate this order"}</Typography>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Pressable key={n} disabled={rate.isPending} onPress={() => rate.mutate(n)} accessibilityRole="radio" accessibilityLabel={`${n} star${n > 1 ? "s" : ""}`} accessibilityState={{ checked: (rating.data ?? 0) >= n }} hitSlop={6}>
-                    <Typography style={{ fontSize: 26, color: (rating.data ?? 0) >= n ? colors.rating : colors.textMuted }}>★</Typography>
+                    <Ionicons name={(rating.data ?? 0) >= n ? "star" : "star-outline"} size={26} color={(rating.data ?? 0) >= n ? c.gold : c.muted} />
                   </Pressable>
                 ))}
               </View>
             ) : null}
           </View>
+
+          {/* An open order can be followed by the person it is for (or anyone the customer chooses). */}
+          {isActive(o.status) && !reviewing ? <ShareOrder orderId={o.id} receiverName={receiver} forOther={forOther} /> : null}
 
           <OrderWait orderId={o.id} status={o.status} />
           <OrderCold orderId={o.id} status={o.status} />
@@ -310,41 +305,47 @@ export default function OrderScreen() {
             <MapOrFallback orderId={o.id} riderId={["picked_up", "out_for_delivery"].includes(o.status) ? o.rider_id : null} riderAssigned={!!o.rider_id} status={o.status} destination={{ lat: o.address_snapshot.lat, lng: o.address_snapshot.lng }} />
           ) : null}
 
-          <View style={styles.card}>
-            <Typography variant="heading" style={{ marginBottom: spacing.sm }}>Delivering to</Typography>
-            <Typography variant="label" weight="semibold">{o.address_snapshot.label === "other" ? "Address" : o.address_snapshot.label.charAt(0).toUpperCase() + o.address_snapshot.label.slice(1)}</Typography>
+          <View style={s.card}>
+            <View style={s.titleRow}>
+              <Typography variant="heading" weight="heavy" style={{ flex: 1 }}>Delivering to</Typography>
+              {forOther && forWho ? <Tag label={`For ${forWho}`} tone="cream" /> : null}
+            </View>
+            <Typography variant="label" weight="semibold">
+              {forOther && receiver ? receiver : o.address_snapshot.label === "other" ? "Address" : o.address_snapshot.label.charAt(0).toUpperCase() + o.address_snapshot.label.slice(1)}
+            </Typography>
             <Typography variant="caption" tone="muted">{[o.address_snapshot.line1, o.address_snapshot.line2, o.address_snapshot.landmark, o.address_snapshot.city, o.address_snapshot.pincode].filter(Boolean).join(", ")}</Typography>
-            {o.customer_note ? <Typography variant="caption" tone="muted" style={{ marginTop: spacing.xs }}>Note: {o.customer_note}</Typography> : null}
+            {forOther && isActive(o.status) ? <Typography variant="caption" tone="muted">The delivery partner calls {forWho ?? "them"} first, and you only if they don&apos;t pick up.</Typography> : null}
+            {o.customer_note ? <Typography variant="caption" tone="muted" style={{ marginTop: 4 }}>Note: {o.customer_note}</Typography> : null}
           </View>
 
-          <View style={styles.card}>
-            <Typography variant="heading" style={{ marginBottom: spacing.sm }}>{o.order_items.length} {o.order_items.length === 1 ? "item" : "items"}</Typography>
-            {o.order_items.map((i) => (
-              <View key={i.id} style={[styles.item, i.change === "removed" && styles.removed]}>
+          <View style={s.card}>
+            <Typography variant="heading" weight="heavy" style={{ marginBottom: 4 }}>{o.order_items.length} {o.order_items.length === 1 ? "item" : "items"}</Typography>
+            {o.order_items.map((i, n) => (
+              <View key={i.id} style={[s.item, n > 0 && s.itemLine, i.change === "removed" && s.removed]}>
                 <ProductImage uri={i.image_url} size={44} />
                 <View style={{ flex: 1 }}>
-                  <Typography variant="label" numberOfLines={2} style={i.change === "removed" ? styles.strike : undefined}>{i.name}</Typography>
-                  <Typography variant="caption" tone={i.change ? "accent" : "muted"}>{quantityLine(i, o.order_items)}</Typography>
+                  <Typography variant="label" numberOfLines={2} style={i.change === "removed" ? s.strike : undefined}>{i.name}</Typography>
+                  <Typography variant="caption" tone={i.change ? "gold" : "muted"}>{quantityLine(i, o.order_items)}</Typography>
                   {o.status === "delivered" && i.product_id && i.change !== "removed" && o.order_items.find((x) => x.product_id === i.product_id && x.change !== "removed") === i ? (
                     <RateItem key={`${i.product_id}:${ratingOf.get(i.product_id)?.rating ?? 0}`} productId={i.product_id} orderId={o.id} mine={ratingOf.get(i.product_id)} />
                   ) : null}
                 </View>
-                <Typography variant="label" weight="semibold">{formatInr(i.line_total)}</Typography>
+                <Typography variant="label" weight="heavy">{formatInr(i.line_total)}</Typography>
               </View>
             ))}
           </View>
 
           <OrderBill orderId={o.id} />
 
-          <Button title="Reorder these items" variant="primary" fullWidth onPress={reorder} style={{ marginTop: spacing.xl }} />
+          <Button title="Order these again" fullWidth onPress={() => reorder(o)} style={{ marginTop: 8 }} />
           {openTickets.map((t) => (
-            <Pressable key={t.id} onPress={() => router.push({ pathname: "/help/[id]", params: { id: t.id } })} style={styles.ticket}>
-              <Ionicons name="chatbubbles-outline" size={22} color={colors.primary} />
+            <Pressable key={t.id} onPress={() => router.push({ pathname: "/help/[id]", params: { id: t.id } })} style={s.ticket} accessibilityRole="button">
+              <Ionicons name="chatbubbles-outline" size={22} color={c.primaryInk} />
               <View style={{ flex: 1 }}>
                 <Typography variant="label" weight="semibold">Help request #{t.ticket_number} in progress</Typography>
                 <Typography variant="caption" tone="muted">{TICKET_STATUS_CUSTOMER[t.status]}</Typography>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              <Ionicons name="chevron-forward" size={18} color={c.muted} />
             </Pressable>
           ))}
           {isPendingOrder(o) ? (
@@ -354,7 +355,7 @@ export default function OrderScreen() {
               title="Get help with this order"
               variant="ghost"
               fullWidth
-              left={<Ionicons name="help-buoy-outline" size={18} color={colors.primary} />}
+              left={<Ionicons name="help-buoy-outline" size={18} color={c.primaryInk} />}
               onPress={() => router.push({ pathname: "/help/new", params: { orderId: o.id } })}
             />
           )}
@@ -364,25 +365,26 @@ export default function OrderScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  scroll: { padding: spacing.lg, gap: spacing.md },
-  iconButton: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
-  notice: { marginTop: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.md, alignItems: "center" },
-  success: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.successTint },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg },
-  steps: { flexDirection: "row", marginTop: spacing.lg, position: "relative" },
-  step: { flex: 1, alignItems: "center", gap: spacing.xs, zIndex: 1 },
-  stepDot: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
-  stepDone: { backgroundColor: colors.primary, borderColor: colors.primary },
-  track: { position: "absolute", top: 10, left: "12%", right: "12%", height: 2, backgroundColor: colors.border },
-  item: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm },
-  removed: { opacity: 0.6 },
-  strike: { textDecorationLine: "line-through" },
-  info: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.accentTint },
-  highlight: { borderColor: colors.accent, gap: spacing.sm },
-  billPhoto: { width: "100%", height: 320, marginTop: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted },
-  options: { gap: spacing.sm, marginTop: spacing.xs },
-  actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.xs },
-  ticket: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primaryTint },
-});
+const useStyles = makeStyles((c, t) =>
+  StyleSheet.create({
+    header: { flexDirection: "row", alignItems: "center", gap: 10, padding: 12, backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.line },
+    round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" },
+    scroll: { padding: 12, gap: 12 },
+    notice: { marginTop: 40, paddingHorizontal: 16, gap: 12, alignItems: "center" },
+    success: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: t.radius.tile, backgroundColor: c.mint },
+    tick: { width: t.fs(40), height: t.fs(40), borderRadius: t.fs(20), backgroundColor: c.primary, alignItems: "center", justifyContent: "center" },
+    card: { backgroundColor: c.card, borderRadius: t.radius.tile, borderWidth: 1, borderColor: c.line, padding: 14, gap: 4 },
+    titleRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
+    stars: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 12 },
+    item: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
+    itemLine: { borderTopWidth: 1, borderTopColor: c.lineSoft },
+    removed: { opacity: 0.6 },
+    strike: { textDecorationLine: "line-through" },
+    info: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: t.radius.tile, backgroundColor: c.cream },
+    highlight: { borderColor: c.gold, borderWidth: 1.5, gap: 8 },
+    billPhoto: { width: "100%", height: 320, marginTop: 4, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.sunken },
+    options: { gap: 8, marginTop: 4 },
+    actions: { flexDirection: "row", gap: 8, marginTop: 4 },
+    ticket: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: t.radius.box, borderWidth: 1, borderColor: c.primaryInk, backgroundColor: c.mint },
+  }),
+);

@@ -2,15 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { StyleSheet, Switch, View } from "react-native";
 
 import { Typography } from "@/components/ui";
-import { spacing } from "@/constants/theme";
 import { preferencesApi } from "@/lib/api/preferences";
 import { queryKeys } from "@/lib/query";
+import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 
-/** "If this runs out, don't replace it": kept in What RATION remembers. */
+const useStyles = makeStyles((_c, t) => StyleSheet.create({ row: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: t.touch } }));
+
+/** "If this runs out, don't replace it": kept in What RationMart remembers. */
 export function NeverReplace({ productId }: { productId: string }) {
+  const s = useStyles();
+  const { colors: c } = useTheme();
   const qc = useQueryClient();
-  const userId = useAuth((s) => s.session?.user.id ?? "");
+  const userId = useAuth((st) => st.session?.user.id ?? "");
   const key = queryKeys.neverSubstitute(userId, productId);
   const on = useQuery({ queryKey: key, queryFn: () => preferencesApi.neverSubstitute(productId), enabled: !!userId });
   const toggle = useMutation({
@@ -20,11 +24,15 @@ export function NeverReplace({ productId }: { productId: string }) {
   });
   if (!userId) return null;
   return (
-    <View style={styles.row}>
+    <View style={s.row}>
       <Typography variant="label" tone="muted" style={{ flex: 1 }}>Never replace this item if it runs out</Typography>
-      <Switch value={!!on.data} onValueChange={(v) => toggle.mutate(v)} accessibilityLabel="Never replace this item if it runs out" />
+      <Switch
+        value={!!on.data}
+        onValueChange={(v) => toggle.mutate(v)}
+        accessibilityLabel="Never replace this item if it runs out"
+        trackColor={{ true: c.primary, false: c.line }}
+        thumbColor={c.onPrimary}
+      />
     </View>
   );
 }
-
-const styles = StyleSheet.create({ row: { flexDirection: "row", alignItems: "center", gap: spacing.sm } });
