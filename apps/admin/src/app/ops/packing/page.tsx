@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { useAiFeature } from "@/components/ai";
-import { EmptyState, PageHead } from "@/components/page-head";
+import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
 import { Badge, Card, Spinner, fmtTime } from "@/components/ui";
 import { admin, qk } from "@/lib/api";
 import { useAuth } from "@/stores/auth";
@@ -41,7 +41,7 @@ export default function PackingPage() {
                     <Badge value={o.status} label={STATUS_LABEL[o.status]} />
                     <span className="text-muted">{o.order_items.length} items · {o.order_items.reduce((n, i) => n + i.quantity, 0)} units</span>
                     <span className={`ml-auto ${late ? "font-semibold text-danger-ink" : "text-muted"}`}>{o.promised_at ? `by ${fmtTime(o.promised_at)}` : fmtTime(o.created_at)}</span>
-                    <Link href={`/orders/${o.id}`} className="font-semibold text-primary-ink">Pack</Link>
+                    <LinkButton href={`/orders/${o.id}`} variant="secondary" size="sm">Pack</LinkButton>
                   </li>
                 );
               })}

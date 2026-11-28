@@ -62,9 +62,9 @@ export function EmptyState({ title, hint, action, compact }: { title: ReactNode;
 }
 
 /** A green link styled as the mockup's buttons, for actions that go to another page. */
-export function LinkButton({ href, children, variant = "primary" }: { href: string; children: ReactNode; variant?: "primary" | "secondary" }) {
+export function LinkButton({ href, children, variant = "primary", size = "md" }: { href: string; children: ReactNode; variant?: "primary" | "secondary"; size?: "sm" | "md" }) {
   const look = variant === "primary" ? "bg-primary text-on-primary hover:bg-primary-dark" : "border-[1.5px] border-primary-ink bg-card text-primary-ink hover:bg-mint";
-  return <Link href={href} className={`inline-flex h-10 items-center justify-center rounded-btn px-4 text-sm font-bold transition ${look}`}>{children}</Link>;
+  return <Link href={href} className={`inline-flex items-center justify-center rounded-btn font-bold transition ${size === "sm" ? "h-8 px-3 text-xs" : "h-10 px-4 text-sm"} ${look}`}>{children}</Link>;
 }
 
 // console1 build (p30): the rest of the mockups' common pieces. docs/console-parts.md lists every part.

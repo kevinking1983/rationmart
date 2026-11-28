@@ -75,7 +75,7 @@ export default function TwoDayPlanPage() {
     <div className="space-y-4">
       <PageHead crumbs={["Ops"]} title="2-day plan" sub={<>Each slot&apos;s orders grouped by area and given to the rostered riders within their drops, weight and the slot&apos;s hours, with the order of stops
           and arrival times. The plan is made when bookings close and goes to the riders at the release time, unless you release it earlier.
-          Riders are rostered on <Link className="underline" href="/riders/roster">Roster (2 day)</Link>; the coming days at a glance are on <Link className="underline" href="/ops/two-day/calendar">2-day slots</Link>.
+          Riders are rostered on <Link className="font-bold text-primary-ink" href="/riders/roster">Roster (2 day)</Link>; the coming days at a glance are on <Link className="font-bold text-primary-ink" href="/ops/two-day/calendar">2-day slots</Link>.
           Plans use the road map only: when it is off or down, the plan is not released and the admins are alerted.</>} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-64">
@@ -116,6 +116,8 @@ export default function TwoDayPlanPage() {
           </Card>
           {message ? <p className={`text-sm ${message.error ? "text-danger-ink" : "text-mint-ink"}`}>{message.text}</p> : null}
           {v.routes.length || v.unplanned.length ? <PlanMap plan={v} /> : null}
+          {/* Mockup: the route cards and the orders on no route two across under the map. */}
+          {v.routes.length || v.unplanned.length ? <div className="grid items-start gap-4 xl:grid-cols-2">
           {v.routes.map((r, k) => (
             <Card key={r.rider_id} title={`${r.name ?? "Rider"} · ${VEHICLE_TYPE_LABEL[r.vehicle_type]}`}
                   actions={<span className="inline-block h-3 w-8 rounded" style={{ background: ROUTE_COLOURS[k % ROUTE_COLOURS.length] }} aria-hidden />}>
@@ -127,7 +129,7 @@ export default function TwoDayPlanPage() {
                   <tr key={s.order_id}>
                     <td className="px-3 py-2 font-semibold">{s.seq}</td>
                     <td className="px-3 py-2">{formatTimeIst(s.eta)}</td>
-                    <td className="px-3 py-2"><Link className="underline" href={`/orders/${s.order_id}`}>#{s.order_number}</Link></td>
+                    <td className="px-3 py-2"><Link className="font-bold text-primary-ink" href={`/orders/${s.order_id}`}>#{s.order_number}</Link></td>
                     <td className="px-3 py-2 text-sm">{s.area || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`}</td>
                     <td className="px-3 py-2 text-sm">{Number(s.kg).toFixed(1)} kg{s.drops > 1 ? ` · counts as ${s.drops}` : ""}</td>
                     <td className="px-3 py-2 text-right"><MoveTo view={v} orderId={s.order_id} from={r.rider_id} onMoved={onMoved} /></td>
@@ -142,7 +144,7 @@ export default function TwoDayPlanPage() {
               <Table head={["Order", "Area", "Weight", ""]}>
                 {v.unplanned.map((o) => (
                   <tr key={o.order_id}>
-                    <td className="px-3 py-2"><Link className="underline" href={`/orders/${o.order_id}`}>#{o.order_number}</Link></td>
+                    <td className="px-3 py-2"><Link className="font-bold text-primary-ink" href={`/orders/${o.order_id}`}>#{o.order_number}</Link></td>
                     <td className="px-3 py-2 text-sm">{o.area || (Number.isFinite(o.lat) ? `${o.lat.toFixed(4)}, ${o.lng.toFixed(4)}` : "")}</td>
                     <td className="px-3 py-2 text-sm">{Number(o.kg).toFixed(1)} kg{o.drops > 1 ? ` · counts as ${o.drops}` : ""}</td>
                     <td className="px-3 py-2 text-right"><MoveTo view={v} orderId={o.order_id} from={null} onMoved={onMoved} /></td>
@@ -151,6 +153,7 @@ export default function TwoDayPlanPage() {
               </Table>
             </Card>
           ) : null}
+          </div> : null}
           {!v.routes.length && !v.unplanned.length ? <EmptyState compact title="No orders in this slot" hint="Orders booked for this slot show here, grouped by area, with the riders' routes." /> : null}
           {!v.riders.length ? <p className="text-sm text-danger-ink">Nobody is rostered for this slot.</p> : null}
         </>

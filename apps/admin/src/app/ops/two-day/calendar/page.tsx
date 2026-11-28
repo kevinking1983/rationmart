@@ -71,8 +71,8 @@ export default function TwoDayCalendarPage() {
 
   return (
     <div className="space-y-4">
-      <PageHead crumbs={[{ label: "2-day plan", href: "/ops/two-day" }]} title="2-day slots" sub={<>The coming days per godown: each slot&apos;s orders, capacity used and riders rostered. Roster riders on <Link className="underline" href="/riders/roster">Roster (2 day)</Link>;
-          a slot&apos;s plan is on <Link className="underline" href="/ops/two-day">2-day plan</Link>.</>} />
+      <PageHead crumbs={[{ label: "2-day plan", href: "/ops/two-day" }]} title="2-day slots" sub={<>The coming days per godown: each slot&apos;s orders, capacity used and riders rostered. Roster riders on <Link className="font-bold text-primary-ink" href="/riders/roster">Roster (2 day)</Link>;
+          a slot&apos;s plan is on <Link className="font-bold text-primary-ink" href="/ops/two-day">2-day plan</Link>.</>} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-64">
           <Select label="Godown" value={storeId} onChange={(e) => setPicked(e.target.value)}>

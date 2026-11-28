@@ -12,7 +12,7 @@ import { CHANNEL_LABEL, PAYMENT_LABEL, ai, describePhotoError, partner, photoCal
 
 import { ListingSearch, availableQty, listedPrice, stockText, useListing } from "./listing";
 import { photoAsImage } from "./photo-reading";
-import { EmptyState, Tag } from "./page-head";
+import { EmptyState, Tabs, Tag } from "./page-head";
 import { AiBadge, Button, Card, Field, Spinner, fmtDate, fmtTime, rupees, toPaise } from "./ui";
 
 // Handwritten list orders (decided 28 Nov 2026; photocall build, 0121). The executive's screen as in
@@ -280,7 +280,7 @@ const DEFAULT_MESSAGE = "Hello from RationMart. We tried to call you about your 
 /** A time for "call later", as the browser's local date-time picker reads it. */
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
-function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChanged: () => void }) {
+function CallPanel({ detail, onChanged, columns = false }: { detail: PhotoRequestDetail; onChanged: () => void; columns?: boolean }) {
   const r = detail.request;
   const now = useNow();
   const [dialled, setDialled] = useState<string | null>(null);
@@ -329,10 +329,13 @@ function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChange
     : r.call_status === "call_later" && r.next_call_at ? `The customer asked to be called at ${fmtDate(r.next_call_at)}.`
     : "Not called yet.";
 
+  // console1 build: the mockups put the call under the photo and the cart; on Ops (columns) the call
+  // and how it went sit side by side, in the Partner area one under the other.
   return (
-    <div className="space-y-3">
+    <div className={columns ? "grid gap-x-6 gap-y-3 md:grid-cols-2" : "space-y-3"}>
+      <div className="min-w-0 space-y-3">
       <div>
-        <h2 className="text-sm font-extrabold">Call the customer</h2>
+        <h2 className="text-card-title font-extrabold">Call the customer</h2>
         <p className="mt-1.5 text-[13px]"><span className="font-bold">{detail.customer.name}</span>{detail.customer.address ? ` · ${detail.customer.address}` : ""}</p>
         <p className="text-xs text-muted">{status} Calls so far: {r.call_attempts}.</p>
       </div>
@@ -355,6 +358,8 @@ function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChange
           ))}
         </ul>
       ) : null}
+      </div>
+      <div className={`min-w-0 space-y-3 ${columns ? "md:border-l md:border-line-soft md:pl-6" : ""}`}>
       <fieldset className="space-y-1.5">
         <legend className="mb-1 text-xs font-extrabold">How did the call go?</legend>
         {(["confirmed", "no_answer", "call_later", ...(replied ? ["confirmed_by_message" as const] : [])] as PhotoCallOutcome[]).map((o) => (
@@ -373,6 +378,7 @@ function CallPanel({ detail, onChanged }: { detail: PhotoRequestDetail; onChange
       </label>
       <Button variant="secondary" loading={record.isPending} disabled={!outcome} onClick={() => { setError(null); record.mutate(); }}>Save how the call went</Button>
       {error ? <p className="text-sm text-danger-ink">{error}</p> : null}
+      </div>
     </div>
   );
 }
@@ -550,21 +556,22 @@ function RequestPanel({ requestId, storeId, byTotal, onBilled, onChanged }: { re
           <Tag tone="mint">Received {ago(r.sent_at ?? r.created_at, now)}</Tag>
         </div>
       </div>
-      {/* Three panels that wrap as the mockup's do: the photo, the cart (takes the room), the call. */}
+      {/* The mockups: the photo and the cart side by side (the cart takes the room), then the call and the bill under them. */}
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-[1_1_260px]"><PhotoViewer paths={r.image_paths} readings={d.readings} note={r.note} /></div>
         <div className="min-w-0 flex-[999_1_520px]">
           <SuggestedCart detail={d} storeId={storeId} lines={lines} setLines={setLines} saving={saving} saveError={saveError}
             reading={{ on: readingOn, busy: read.isPending, error: readError, read: () => read.mutate() }} />
         </div>
-        <Card className="min-w-0 flex-[1_1_280px]">
-          <CallPanel key={r.id} detail={d} onChanged={refresh} />
-          <div className="mt-3.5 space-y-3 border-t border-line-soft pt-3">
+      </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card className="min-w-0">
+          <CallPanel key={r.id} detail={d} onChanged={refresh} columns={!byTotal} />
+        </Card>
+        <Card className="min-w-0" title={byTotal ? "Send the bill" : "The bill"}>
+          <div className="space-y-3">
             {byTotal ? (
-              <div className="flex gap-1">
-                <Button size="sm" variant={mode === "items" ? "primary" : "ghost"} onClick={() => setMode("items")}>Bill from the lines</Button>
-                <Button size="sm" variant={mode === "total" ? "primary" : "ghost"} onClick={() => setMode("total")}>Bill by total</Button>
-              </div>
+              <Tabs label="How to bill" value={mode} onChange={setMode} tabs={[{ value: "items", label: "Bill from the lines" }, { value: "total", label: "Bill by total" }]} />
             ) : null}
             {byTotal && mode === "total" ? <BillByTotal request={r} storeId={storeId} confirmed={confirmed} onBilled={onBilled} /> : (
               <>

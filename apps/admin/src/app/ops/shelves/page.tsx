@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { AiSuggestion } from "@/components/ai";
-import { EmptyState, PageHead } from "@/components/page-head";
+import { EmptyState, PageHead, Tabs } from "@/components/page-head";
 import { Button, Card, Field, Select, Spinner, fmtDate } from "@/components/ui";
 import { SettingChanges } from "@/components/setting-changes";
 import { describeShelfGuideError, shelf } from "@/lib/api";
@@ -360,10 +360,7 @@ export default function ShelfGuidePage() {
         ) : null}
       />
       {adminUser ? (
-        <div className="flex gap-2" role="tablist">
-          <Button size="sm" variant={tab === "review" ? "primary" : "ghost"} role="tab" aria-selected={tab === "review"} onClick={() => setTab("review")}>Review (AI)</Button>
-          <Button size="sm" variant={tab === "lists" ? "primary" : "ghost"} role="tab" aria-selected={tab === "lists"} onClick={() => setTab("lists")}>What staff see</Button>
-        </div>
+        <Tabs label="Shelf guide view" value={tab} onChange={setTab} tabs={[{ value: "review", label: "Review (AI)" }, { value: "lists", label: "What staff see" }]} />
       ) : null}
       {isLoading ? <Spinner /> : !storeId ? (
         <Card><p className="text-sm text-muted">{adminUser ? "There is no dark store yet." : "You are not linked to a dark store. Ask an admin to add you to yours."}</p></Card>
