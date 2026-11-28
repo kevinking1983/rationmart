@@ -7,7 +7,7 @@
  *
  * TRADEMARK RULE: the coin is the image file itself, never changed. Its clear space is a quarter of
  * its width on every side (a circle of 0.75 x its width around its centre): every dot, symbol and
- * letter stays outside it. `clearOfCoin` checks that, and the brand test runs it for each size used.
+ * letter stays outside it: `clearOfCoin` checks that, and scripts/rider-brand.test.mjs runs it for every size the app draws.
  */
 
 export interface Pt {
