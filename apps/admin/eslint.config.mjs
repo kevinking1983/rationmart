@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The map library copied in at start (gitignored, minified third-party code).
+    "public/maplibre/**",
   ]),
 ]);
 
