@@ -359,3 +359,27 @@ coloured text in a card).
 - Easy mode checked: text grows, nothing clips, secondary rows hidden where the screen decided.
 - AI output has `AiBadge` and the person's Accept / Edit / Reject.
 - The same feature and look on the website (rule 5).
+
+## 8. The words customers read: two kinds of messages (approved by the owner, 2 Dec 2026)
+
+Every sentence a customer reads (app notifications, in-app cards and banners, the website, later SMS or WhatsApp, and
+every phrase in Console > Notifications) is one of two kinds.
+
+**1. Messages we start** (reminders, new stock, season, festival, cooking ideas, offers, an admin's own messages):
+indirect and psychologically neutral.
+- Talk about the store, the day, the season or the food, never about the person's habits.
+- Never: "you usually", "we noticed", "based on your orders", counts of days, "top-up", "running out"; pressure
+  ("hurry", "last chance", "only today", "don't miss"); guilt ("we miss you", "you haven't ordered").
+- One short sentence, warm, no exclamation marks, no capitals for emphasis.
+- Approved examples: "New month, fresh shelves. Monthly essentials are ready to deliver." · "Fresh rice and dals are in
+  today." · "Getting ready for the weekend? Your kitchen basics are a tap away." · "Weekend cooking plans? Fresh
+  vegetables and basics are in."
+
+**2. Messages the customer is waiting for** (order updates, delivery, refunds, Notify me, the family cart): clear and
+direct; say exactly what happened. Example: "Your order is on the way. Ravi is bringing it."
+
+**Checklist before finishing any screen with customer words:**
+- [ ] A message we start talks about the store, the day, the season or the food, not the person.
+- [ ] None of the forbidden words above.
+- [ ] One short, warm sentence; no exclamation marks; no capitals for emphasis.
+- [ ] A message the customer waits for says exactly what happened.
