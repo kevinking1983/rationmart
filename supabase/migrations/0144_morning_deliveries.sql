@@ -1704,3 +1704,53 @@ grant execute on function public.morning_payment_checkout(uuid, uuid), public.at
   public.morning_route_input(date), public.morning_route_save(date, uuid, uuid[]) to service_role;
 
 comment on table public.morning_bookings is 'Morning deliveries (0144): a customer''s booking of mornings, paid upfront (customer data: never pushed from the test system).';
+
+-- ---------------------------------------------------------------------------------------------
+-- 11. Morning orders go to riders by rounds, never one by one
+-- ---------------------------------------------------------------------------------------------
+-- orders_auto_assign_trigger and assign_waiting_orders (latest 0007), as they were, except that a
+-- morning order is left alone (staff moving one to packing or ready must not offer that door to
+-- the nearest rider: its round's rider takes it with the round).
+create or replace function public.orders_auto_assign_trigger()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.rider_id is null and new.status in ('packing', 'ready') and new.status is distinct from old.status and new.channel is distinct from 'morning' then
+    perform public.auto_assign_rider(new.id);
+  end if;
+  -- A finished delivery frees its rider for the next waiting order.
+  if old.rider_id is not null and new.status in ('delivered', 'cancelled') and new.status is distinct from old.status then
+    perform public.assign_waiting_orders();
+  end if;
+  return null;
+end;
+$$;
+
+create or replace function public.assign_waiting_orders()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+  v_assigned integer := 0;
+begin
+  for v_id in
+    select id from public.orders
+    where rider_id is null and status in ('packing', 'ready') and channel <> 'morning'
+    order by created_at
+    limit 50
+  loop
+    if public.auto_assign_rider(v_id) is not null then
+      v_assigned := v_assigned + 1;
+    end if;
+  end loop;
+  return v_assigned;
+end;
+$$;
+revoke execute on function public.assign_waiting_orders() from public, anon, authenticated;
+revoke execute on function public.orders_auto_assign_trigger() from public, anon, authenticated;
