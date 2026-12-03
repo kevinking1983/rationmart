@@ -12,6 +12,7 @@
  */
 import { mapCashfreeGroup, toPaise, verifyCashfreeWebhook } from "../_shared/cashfree.ts";
 import { isDuesCfOrder } from "../pay-dues/handler.ts";
+import { isMorningCfOrder } from "../morning-pay/handler.ts";
 
 export interface WebhookStore {
   /** Was this event handled already? */
@@ -83,6 +84,22 @@ const handle = async (store: WebhookStore, event: CashfreeEvent, testMode = fals
           p_provider_order_id: cfOrderId,
           p_provider_payment_id: String(payment.cf_payment_id),
           p_amount: typeof payment.payment_amount === "number" ? toPaise(payment.payment_amount) : null,
+          p_raw: payment,
+        });
+        return;
+      }
+      // morning build (0144): a morning-deliveries booking or change, recorded against its payment.
+      const morningTag = d.order?.order_tags?.ration_morning_payment_id;
+      if ((morningTag && UUID.test(morningTag)) || isMorningCfOrder(cfOrderId)) {
+        if (testMode) {
+          console.error(`cashfree test-mode payment ${payment.cf_payment_id} for morning deliveries ignored`);
+          return;
+        }
+        await store.rpc("confirm_morning_payment", {
+          p_provider_order_id: cfOrderId,
+          p_provider_payment_id: String(payment.cf_payment_id),
+          p_amount: typeof payment.payment_amount === "number" ? toPaise(payment.payment_amount) : null,
+          p_method: mapCashfreeGroup(payment.payment_group),
           p_raw: payment,
         });
         return;

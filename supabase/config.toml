@@ -155,3 +155,8 @@ verify_jwt = false
 # function checks the link (or the person, for their own order) itself.
 [functions.delivery-eta]
 verify_jwt = false
+
+# morning build (0144): the nightly road order of the morning doors, called by the database with the
+# service key (it checks the key itself).
+[functions.morning-route]
+verify_jwt = false

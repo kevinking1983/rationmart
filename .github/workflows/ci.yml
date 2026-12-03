@@ -64,8 +64,8 @@ jobs:
         with:
           deno-version: v2.x
       - working-directory: supabase/functions
-        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts login-code/index.ts waitlist-join/index.ts
-        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts login-code/index.ts delivery-eta/index.ts
+        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts login-code/index.ts waitlist-join/index.ts morning-pay/index.ts morning-route/index.ts
+        run: deno check place-order/index.ts verify-payment/index.ts razorpay-webhook/index.ts cashfree-webhook/index.ts payment-options/index.ts cancel-order/index.ts send-sms/index.ts notify-order/index.ts payments-worker/index.ts pay-order/index.ts add-person/index.ts remove-person/index.ts ai-assist/index.ts ai-assist/eval.ts plan-two-day/index.ts pay-dues/index.ts reviewer-login/index.ts login-code/index.ts delivery-eta/index.ts morning-pay/index.ts morning-route/index.ts
       - working-directory: supabase/functions
         run: deno test --allow-net=127.0.0.1 --allow-env ai-assist/
       - working-directory: supabase/functions
@@ -97,6 +97,10 @@ jobs:
       - name: The live map's time (livemap)
         working-directory: supabase/functions
         run: deno test --allow-env delivery-eta/
+      # morning build (0144): paying a morning booking through Cashfree, and the road order of the doors.
+      - name: Morning deliveries (morning build)
+        working-directory: supabase/functions
+        run: deno test --allow-env morning-pay/ morning-route/
 
   vision:
     name: Vision service (its logic, with fake models)
@@ -389,6 +393,9 @@ jobs:
       # pricing build (0141): Pricing and margins, the fee rules at every threshold, carry bags, true profit.
       - name: Pricing and margins, fees and true profit (0141)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/pricing.sql
+      # morning build (0144): morning deliveries (booking rules, the break-even fee, skip and patterns, add-ons, nightly orders, the round).
+      - name: Morning deliveries (0144)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/morning.sql
 
   e2e:
     name: End-to-end on the open-source stack
