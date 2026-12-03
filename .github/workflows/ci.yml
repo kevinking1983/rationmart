@@ -433,6 +433,9 @@ jobs:
       # b2border build (0151): the business form, delivery times, the B2B checkout, Order these again, standing orders (7 pm / 9 pm, India time), the business waitlist.
       - name: B2B orders and standing orders (0151)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/b2b-orders.sql
+      # checkout build (0156): the rider picked just after the order, the retry every minute and the 5-minute alert; the busy gate still refuses.
+      - name: Rider assignment after the order (0156; retry, the no-rider alert, the busy gate)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/checkout.sql
 
   e2e:
     name: End-to-end on the open-source stack
