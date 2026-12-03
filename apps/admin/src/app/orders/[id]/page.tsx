@@ -12,6 +12,7 @@ import { CheckItemsCard, LOCKED_BY_CHECK, useOrderCheck } from "@/components/che
 import { OrderDoorCard } from "@/components/door";
 import { OrderRetripCard } from "@/components/riders-app";
 import { OrderBillCard } from "@/components/order-bill";
+import { OrderProfitCard } from "@/components/order-profit";
 import { OrderNotesCard } from "@/components/order-notes";
 // discover build (0118): the customer's one-tap or star rating of the order and of the delivery.
 import { OrderFeedbackCard } from "@/components/home-rows";
@@ -184,6 +185,8 @@ export default function AdminOrderPage() {
         </Card>
         {canAct && check.data && (check.data.required || check.data.channel === "b2b") ? <CheckItemsCard check={check.data} onChanged={refresh} /> : null}
         <OrderBillCard orderId={id} />
+        {/* pricing build (0141): true profit, admins only (like costs). */}
+        {isAdmin(profile) ? <OrderProfitCard orderId={id} /> : null}
         <Card title="Timeline">
           <ol className="space-y-1 text-sm">
             {(o.order_events as { id: string; status: string; note: string | null; created_at: string }[]).sort((a, b) => a.created_at.localeCompare(b.created_at)).map((e) => (

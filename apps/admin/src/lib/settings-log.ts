@@ -93,6 +93,8 @@ export const SETTING_LABEL: Record<string, string> = {
   stock_freshness: "Short-life items and expiry",
   // dishes build (0119).
   dishes: "Dishes and festivals (You're close to these dishes, the season row)",
+  // pricing build (0141).
+  pricing_margins: "Pricing and margins",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -132,6 +134,11 @@ const FIELD_LABEL: Record<string, string> = {
   laptop_ai_rule: "Hide customers' AI buttons while the laptop's AI does not answer",
   laptop_ai_features: "AI buttons the laptop rule hides",
   backup_copy_warn_days: "Backup warning after (days)",
+  // pricing build (0141): the value's name ("10-minute · Delivery fee · city-wide"), its value, the review mark.
+  value_name: "Value",
+  value: "Value",
+  to_review: "To review",
+  from: "From",
   // forothers build (0120).
   new_address_m: "Ask \"for someone else?\" beyond (m)",
   share_hours: "Shared order link works after delivery (hours)",
@@ -173,8 +180,9 @@ export const describeChange = (c: SettingChange): string[] => {
   const after = c.after ?? {};
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
   // The row's name (a category, an app, a feature) leads, unchanged, when the setting has many rows.
-  const rowKey = keys.find((k) => k === "category_slug" || k === "app" || k === "key" || k === "word");
-  const row = rowKey ? `${fieldLabel(rowKey)} ${String(after[rowKey] ?? before[rowKey])}` : null;
+  const rowKey = keys.find((k) => k === "category_slug" || k === "app" || k === "key" || k === "word" || k === "value_name");
+  // pricing build (0141): a value of Pricing and margins leads with its own name.
+  const row = rowKey === "value_name" ? String(after[rowKey] ?? before[rowKey]) : rowKey ? `${fieldLabel(rowKey)} ${String(after[rowKey] ?? before[rowKey])}` : null;
   if (!c.before) return [`${row ?? "Added"}: added`, ...keys.filter((k) => k !== rowKey).map((k) => `${fieldLabel(k)}: ${fieldValue(k, after[k])}`)];
   if (!c.after) return [`${row ?? "Removed"}: removed`];
   const lines = keys

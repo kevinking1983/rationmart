@@ -139,6 +139,8 @@ const ADMIN_NAV: NavGroup[] = [
     title: "Admin",
     items: [
       ["/company", "Company"],
+      // pricing build (0141): every value that shapes the margin (review point 14).
+      ["/pricing", "Pricing and margins"],
       ["/ai", "AI features"],
       ["/ai/scorecard", "AI scorecard"],
       ["/ai/reports", "AI reports"],

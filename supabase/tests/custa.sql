@@ -32,6 +32,8 @@ begin
 
   insert into public.stores (name, code, address, lat, lng, service_radius_m, delivery_fee, free_delivery_above, min_order_amount)
   values ('Custa Store', 'CUA1', '1 Custa Street', 26.5, 85.0, 3000, 0, 0, 0) returning id into v_store;
+  -- pricing build (0141): this store keeps the fees these tests were written for (Pricing and margins overrides).
+  perform core.pricing_keep_store_fees(v_store);
   insert into public.addresses (user_id, line1, city, state, pincode, lat, lng) values (v_user, '9 Custa Lane', 'Patna', 'BR', '800001', 26.5, 85.0) returning id into v_addr;
   insert into public.products (category_id, name, slug, unit_label, mrp, price) values (v_cat, 'Custa Milk', 'custa-milk', '500 ml', 3000, 2800) returning id into p_milk;
   insert into public.products (category_id, name, slug, unit_label, mrp, price) values (v_cat, 'Custa Bread', 'custa-bread', '400 g', 5000, 4500) returning id into p_bread;

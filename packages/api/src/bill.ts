@@ -36,6 +36,9 @@ export interface BillItem {
 
 export interface BillFee {
   kind: "delivery" | "handling" | "other";
+  /** pricing build (0141): which fee other than delivery (kind stays "handling" so older apps add it up). */
+  part?: "small_cart" | "bags" | null;
+  label?: string;
   amount: number;
   gst_rate: number | null;
   taxable_value: number | null;
@@ -220,6 +223,10 @@ export const billItemRow = (i: BillItem): BillRow => {
 };
 
 const FEE_LABEL: Record<BillFee["kind"], string> = { delivery: "Delivery fee", handling: "Handling fee", other: "Other charges" };
+// pricing build (0141): carry bags by choice and the small cart fee replace the ₹5 handling fee.
+const FEE_PART_LABEL: Record<NonNullable<BillFee["part"]>, string> = { small_cart: "Small cart fee", bags: "Carry bags" };
+/** The bill line's name: the part's (carry bags, small cart fee), else the kind's. */
+export const billFeeLabel = (f: Pick<BillFee, "kind" | "part">): string => (f.part ? FEE_PART_LABEL[f.part] : FEE_LABEL[f.kind]);
 
 /** "GST 5% on ₹228.57" ₹11.43, "CGST ₹5.71 + SGST ₹5.72" (or IGST). */
 export const gstGroupRow = (g: BillGstGroup): BillRow =>
@@ -303,7 +310,7 @@ export const billView = (b: OrderBill, opts: { staff?: boolean; company?: Pick<C
 
   const charges: BillRow[] = [{ label: "Item total", value: formatInr(b.item_total) }];
   if (b.free_delivery && !b.fees.some((f) => f.kind === "delivery")) charges.push({ label: "Delivery fee", value: "Free", sub: b.coupon_code ? `Coupon ${b.coupon_code}` : undefined, tone: "success" });
-  for (const f of b.fees) charges.push({ label: FEE_LABEL[f.kind], value: formatInr(f.amount) });
+  for (const f of b.fees) charges.push({ label: billFeeLabel(f), value: formatInr(f.amount) });
   if (b.discount > 0) charges.push({ label: b.coupon_code ? `Discount (coupon ${b.coupon_code})` : "Discount", value: `-${formatInr(b.discount)}`, tone: "success" });
   if (b.tip > 0) charges.push({ label: "Tip for your rider", value: formatInr(b.tip), sub: "Goes to the rider in full, no GST" });
 

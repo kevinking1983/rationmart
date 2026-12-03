@@ -90,3 +90,6 @@ export * from "./dishes";
 export * from "./accountScreen";
 // m-shop build (wave 2): the search filter sheet's groups, counts, chips and sort (the app; the website can share them).
 export * from "./searchFilters";
+// pricing build (0141): Console > Pricing and margins, the stores' fees and minimums for the cart,
+// "Use this value" for the What-if page, and true profit per order.
+export * from "./pricing";

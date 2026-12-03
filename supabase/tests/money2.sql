@@ -51,6 +51,8 @@ begin
   -- curd, a ₹265 ghee (together ₹300) and frozen peas.
   insert into public.stores (name, code, address, lat, lng, service_radius_m, delivery_fee, free_delivery_above, min_order_amount)
   values ('Money2 Store', 'MNY2', '2 Money Street', 26.6, 85.1, 3000, 0, 0, 100) returning id into v_store;
+  -- pricing build (0141): this store keeps the fees these tests were written for (Pricing and margins overrides).
+  perform core.pricing_keep_store_fees(v_store);
   insert into public.addresses (user_id, line1, city, state, pincode, lat, lng) values (v_user, '2 Money Lane', 'Muzaffarpur', 'BR', '842001', 26.6, 85.1) returning id into v_addr;
   insert into public.products (category_id, name, slug, unit_label, mrp, price, tax_rate, hsn_code)
   values (v_cat, 'Money Curd', 'money2-curd', '400 g', 3000, 3000, 0, '0403') returning id into p_curd;

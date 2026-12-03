@@ -19,6 +19,9 @@ import { createPhotoCallApi, describePhotoCallError } from "@ration/api";
 // dishes build (0119): the recipe book and the festival planner.
 import { createDishesAdminApi, describeDishesError } from "@ration/api";
 
+// pricing build (0141).
+import { createPricingApi } from "@ration/api";
+
 import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
 
@@ -279,3 +282,7 @@ export const describeWorkError = (e: unknown): string => {
 
 /** Errors on the Buying pages: purchase-order wording first, then the console's general ones. */
 export const describeBuyingError = (e: unknown): string => describePurchasingError(errorMessage(e)) ?? describeError(e);
+
+// pricing build (0141): Console > Pricing and margins (admins), "Use this value" for the What-if
+// page (pricing.useThisValue, after the Console's confirmation box) and true profit per order.
+export const pricing = createPricingApi(supabase);

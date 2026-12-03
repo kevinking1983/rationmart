@@ -27,7 +27,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useRider } from "@/stores/rider";
 import { formatInr } from "@ration/shared";
 
-const ORDER_COLUMNS = "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
+const ORDER_COLUMNS = "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, carry_bags, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
 
 const STEP_LABEL: Record<string, string> = { picked_up: "Picked up from store", out_for_delivery: "Start delivery", delivered: "Delivered to customer" };
 
@@ -338,6 +338,8 @@ export default function RiderOrderScreen() {
             {[a.landmark, a.city, a.pincode].filter(Boolean).join(", ")}{forOther && who?.location_shared ? ` · location shared by ${receiverFirst}` : ""}
           </Typography>
           {o.customer_note ? <Note label="Note:">{o.customer_note}</Note> : null}
+          {/* pricing build (0141): the customer unticked carry bags at checkout. */}
+          {(o as { carry_bags?: boolean | null }).carry_bags === false ? <Note label="No bags:">hand over from the box.</Note> : null}
           {staffNotes.data?.map((n, i) => <Note key={i} label="From the store:">{n.body}</Note>)}
           <Button
             title="Navigate"

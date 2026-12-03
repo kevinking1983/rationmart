@@ -1,11 +1,14 @@
 "use client";
 
+import type { OrderProfitRow } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { Definitions } from "@/components/definitions";
 import { EmptyState, NotForRole, PageHead, StatGrid, Toolbar } from "@/components/page-head";
-import { Card, Field, Select, Spinner, Stat, Table } from "@/components/ui";
+import { Button, Card, Field, Select, Spinner, Stat, Table } from "@/components/ui";
+import { downloadCsv } from "@/lib/csv";
 import { ExtensionStatsFilter, useStatsSource } from "@/extension";
 import { admin, describeError, qk, reports } from "@/lib/api";
 import { useUrlFilters } from "@/lib/url-filters";
@@ -30,8 +33,8 @@ export default function MarginPage() {
   if (!adminUser) return <NotForRole crumbs={["Reports"]} title="Profit by location" />;
   const r = rep.data;
   const totals = (r?.stores ?? []).reduce(
-    (t, s) => ({ orders: t.orders + s.orders, sales: t.sales + s.item_sales, margin: t.margin + s.gross_margin, refunds: t.refunds + s.refunds, writeoffs: t.writeoffs + s.write_offs, failed: t.failed + (s.served_no_income ?? 0) }),
-    { orders: 0, sales: 0, margin: 0, refunds: 0, writeoffs: 0, failed: 0 },
+    (t, s) => ({ orders: t.orders + s.orders, sales: t.sales + s.item_sales, margin: t.margin + s.gross_margin, refunds: t.refunds + s.refunds, writeoffs: t.writeoffs + s.write_offs, failed: t.failed + (s.served_no_income ?? 0), profit: t.profit + (s.true_profit ?? 0) }),
+    { orders: 0, sales: 0, margin: 0, refunds: 0, writeoffs: 0, failed: 0, profit: 0 },
   );
 
   return (
@@ -50,6 +53,8 @@ export default function MarginPage() {
             <Stat label="Delivered orders" value={totals.orders} />
             <Stat label="Item sales" value={formatInr(totals.sales)} />
             <Stat label="Gross margin" value={formatInr(totals.margin)} />
+            {/* pricing build (0141): true profit per order, added up. */}
+            <Stat label="True profit" value={formatInr(totals.profit)} tone={totals.profit < 0 ? "danger" : "card"} />
             <Stat label="Refunds and credits" value={formatInr(totals.refunds)} />
             <Stat label="Written off" value={formatInr(totals.writeoffs)} />
             <Stat label="Served, no income (failed deliveries)" value={formatInr(totals.failed)} />
@@ -73,6 +78,7 @@ export default function MarginPage() {
               </tr>
             ))}
           </Table></Card> : <EmptyState title="No delivered orders in this period." hint="Pick other dates or another location." />}
+          {r.orders?.length ? <OrderProfits rows={r.orders} count={r.orders_count ?? r.orders.length} from={from} to={to} /> : null}
           <div className="grid gap-4 lg:grid-cols-2">
             {([["Most margin", r.top_items], ["Least margin", r.bottom_items]] as const).map(([title, rows]) => (
               <Card key={title} title={title}>
@@ -84,9 +90,62 @@ export default function MarginPage() {
               </Card>
             ))}
           </div>
-          <Definitions keys={["orders", "item_sales", "fees", "discounts", "cogs", "gross_margin", "refunds", "write_offs", "served_no_income"]} />
+          <Definitions keys={["orders", "item_sales", "fees", "discounts", "cogs", "gross_margin", "true_profit", "refunds", "write_offs", "served_no_income"]} />
         </>
       )}
     </div>
+  );
+}
+
+type ProfitSort = "lowest" | "highest" | "newest";
+const SORTS: Record<ProfitSort, (a: OrderProfitRow, b: OrderProfitRow) => number> = {
+  lowest: (a, b) => a.profit - b.profit,
+  highest: (a, b) => b.profit - a.profit,
+  newest: (a, b) => b.delivered_at.localeCompare(a.delivered_at),
+};
+
+/**
+ * True profit per order (review point 3): each delivered order's one number, lowest first, with an
+ * order link, Download CSV and 50 more at a time. Console 2's real figures show the same list with
+ * its own and pushed orders left out (it calls the same report with its lists).
+ */
+function OrderProfits({ rows, count, from, to }: { rows: OrderProfitRow[]; count: number; from: string; to: string }) {
+  const [sort, setSort] = useState<ProfitSort>("lowest");
+  const [shown, setShown] = useState(50);
+  const sorted = [...rows].sort(SORTS[sort]);
+  const money = (n: number) => (n / 100).toFixed(2);
+  return (
+    <Card
+      title="True profit per order"
+      sub={`${count} delivered order${count === 1 ? "" : "s"}${count > rows.length ? `; the ${rows.length} with the lowest profit are listed` : ""}. Sale and the carry-bag charge, less item costs, delivery cost, discounts and the bags' cost.`}
+      actions={<>
+        <div className="w-44"><Select label="Sort" value={sort} onChange={(e) => { setSort(e.target.value as ProfitSort); setShown(50); }}>
+          <option value="lowest">Lowest profit first</option>
+          <option value="highest">Highest profit first</option>
+          <option value="newest">Newest first</option>
+        </Select></div>
+        <Button size="sm" variant="secondary" onClick={() => downloadCsv(`true-profit-${from}-to-${to}.csv`, [
+          ["Order", "Location", "Section", "Delivered", "Items (₹)", "Fees (₹)", "Carry bags (₹)", "Discount (₹)", "Item costs (₹)", "Costs known", "Delivery cost (₹)", "Shared trip", "Bags' cost (₹)", "True profit (₹)"],
+          ...sorted.map((o) => [o.order_number, o.store_code, o.channel, o.delivered_at, money(o.items), money(o.fees), money(o.bag_charge), money(o.discount), money(o.item_cost), o.cost_known ? "yes" : "no", money(o.delivery_cost), o.shared_trip ? "yes" : "no", money(o.bag_cost), money(o.profit)]),
+        ])}>Download CSV</Button>
+      </>}
+    >
+      <Table head={["Order", "Location", "Items", "Fees and bags", "Discount", "Item costs", "Delivery cost", "Bags' cost", "True profit"]}>
+        {sorted.slice(0, shown).map((o) => (
+          <tr key={o.order_id}>
+            <td className="px-3 py-2"><Link href={`/orders/${o.order_id}`} className="font-bold text-primary-ink">#{o.order_number}</Link></td>
+            <td className="px-3 py-2">{o.store_code}</td>
+            <td className="px-3 py-2">{formatInr(o.items)}</td>
+            <td className="px-3 py-2">{formatInr(o.fees + o.bag_charge)}</td>
+            <td className="px-3 py-2">{o.discount ? `−${formatInr(o.discount)}` : "—"}</td>
+            <td className={`px-3 py-2 ${o.cost_known ? "" : "text-gold-ink"}`}>{formatInr(o.item_cost)}{o.cost_known ? null : <span className="block text-xs">some costs missing</span>}</td>
+            <td className="px-3 py-2">{formatInr(o.delivery_cost)}{o.shared_trip ? <span className="block text-xs text-muted">shared trip</span> : null}</td>
+            <td className="px-3 py-2">{o.bag_cost ? formatInr(o.bag_cost) : "—"}</td>
+            <td className={`px-3 py-2 font-bold ${o.profit < 0 ? "text-danger-ink" : ""}`}>{o.profit < 0 ? `−${formatInr(-o.profit)}` : formatInr(o.profit)}</td>
+          </tr>
+        ))}
+      </Table>
+      {sorted.length > shown ? <Button size="sm" variant="ghost" className="mt-2" onClick={() => setShown(shown + 50)}>Show 50 more</Button> : null}
+    </Card>
   );
 }

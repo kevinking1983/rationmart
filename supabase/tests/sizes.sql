@@ -8,6 +8,8 @@
 -- rolled back.
 \set ON_ERROR_STOP on
 begin;
+-- pricing build (0141): the stores keep the fees these tests were written for (Pricing and margins overrides).
+select core.pricing_keep_store_fees(id) from public.stores where kind in ('dark_store', 'godown');
 
 -- 1. Pack sizes and kinds
 do $$

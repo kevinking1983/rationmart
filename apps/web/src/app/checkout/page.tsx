@@ -19,7 +19,7 @@ import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice"
 import { InviteOnlyNotice, useSectionStatus } from "@/components/sections/sections";
 import { Button, Card } from "@/components/ui";
 import { analytics } from "@/lib/analytics";
-import { addressesApi, catalogApi, couponsApi, forOthersApi, ordersApi, queryKeys, sectionsApi, storesApi } from "@/lib/api";
+import { addressesApi, catalogApi, couponsApi, forOthersApi, ordersApi, pricingApi, queryKeys, sectionsApi, storesApi } from "@/lib/api";
 import { useBusinessProfile } from "@/lib/b2b";
 import { useMyDues } from "@/lib/door";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
@@ -29,7 +29,7 @@ import { useAppearance } from "@/stores/appearance";
 import { useAuth } from "@/stores/auth";
 import { selectCount, useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation, type DeliveryLocation } from "@/stores/location";
-import { computeB2bBill, computeBill, formatInr, MAX_TIP, type PaymentMethod } from "@ration/shared";
+import { computeB2bBill, computeBill, formatInr, isVanSlot, legacyFeeRules, MAX_TIP, smallCartFeeFor, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RATION wallet is a switch on top (0089). */
 type PayChoice = "upi" | "card" | "netbanking" | "cod";
@@ -177,11 +177,27 @@ export default function CheckoutPage() {
     enabled: !!couponCode && coupons.isSuccess && !listed,
   });
   const coupon = listed ?? typed.data ?? null;
+  // pricing build (0141): the store's fees and minimum (Console > Pricing and margins); with the
+  // saved address, the 2-day slots where a van already passes nearby (a lower minimum). Until they
+  // load, the store's own numbers; the server works the bill out again either way.
+  const feeRules = useQuery({
+    queryKey: ["fee-rules", store?.id ?? "", addressId ?? ""],
+    queryFn: () => pricingApi.forStore(store!.id, addressId),
+    enabled: !!store,
+    staleTime: 60_000,
+  });
+  const rules = useMemo(
+    () => feeRules.data ?? legacyFeeRules(store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 }, b2b ? "b2b" : section === "two_day" ? "two_day" : "ten_min"),
+    [feeRules.data, store, b2b, section],
+  );
+  // Carry bags (review point 3): ticked by default, easy to untick, its own bill line.
+  const [carryBags, setCarryBags] = useState(true);
   // B2B: the shop's prices plus its delivery fee; no coupon, tip or RATION fees.
-  const bill = useMemo(() => {
-    const fees = store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 };
-    return b2b ? computeB2bBill(lines, fees) : computeBill(lines, fees, coupon, tip);
-  }, [b2b, lines, store, coupon, tip]);
+  const bill = useMemo(
+    () => (b2b ? computeB2bBill(lines, rules) : computeBill(lines, rules, coupon, tip, { carryBags, slotStart: slot })),
+    [b2b, lines, rules, coupon, tip, carryBags, slot],
+  );
+  const smallCartMore = !b2b && smallCartFeeFor(bill.subtotal, rules) > 0 ? rules.small_cart_below - bill.subtotal : 0;
   const business = useBusinessProfile(b2b && !!userId);
   const b2bBlocked = b2b && (!gstinValid(business.data?.gstin) || !!bill.coupon_error);
   // Saved carts keep the price from when an item was added; bring them up to date at the store (or,
@@ -200,7 +216,7 @@ export default function CheckoutPage() {
   const issues = cartIssuesBlock(lines);
   const note = orderNote(ticked, typedNote);
   // The total the server quoted after a PRICE_CHANGED refusal, valid until the customer edits the order.
-  const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}`;
+  const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}|${carryBags ? "bags" : "no-bags"}`;
   const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
   const payable = quoted?.shape === orderShape ? quoted.total : bill.total;
   // 2-day orders are delivered in a slot chosen here.
@@ -245,7 +261,7 @@ export default function CheckoutPage() {
       let result: PlaceOrderResult;
       try {
         result = await ordersApi.place(
-          { store_id: store.id, address_id: deliverTo, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note, expected_total: payable, slot_start: twoDay ? slot : null, section, use_wallet: split.wallet > 0 && !split.covers },
+          { store_id: store.id, address_id: deliverTo, items: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })), payment_method: method, coupon_code: b2b ? null : bill.coupon_code, tip: b2b ? 0 : tip, note, expected_total: payable, slot_start: twoDay ? slot : null, section, use_wallet: split.wallet > 0 && !split.covers, carry_bags: b2b ? undefined : carryBags },
           key.current,
         );
       } catch (e) {
@@ -318,7 +334,7 @@ export default function CheckoutPage() {
 
   const promise = store ? deliveryPromise(section, store) : null;
   const deliverable = !!addressId || pending;
-  const placeDisabled = !deliverable || status !== "ready" || !!issues || (twoDay && !slot) || b2bBlocked || !!closedNotice(store) || method === null || (!split.covers && pay === "cod" && codOff);
+  const placeDisabled = !deliverable || status !== "ready" || !!issues || (twoDay && !slot) || bill.short_of_minimum > 0 || b2bBlocked || !!closedNotice(store) || method === null || (!split.covers && pay === "cod" && codOff);
   const placeLabel = b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order";
   const blocked = !!sectionStatus && !sectionStatus.has_access;
   const shareCart = async () => setShared(await shareMessage(`My RationMart cart:\n${lines.map((l) => `• ${l.name} ${l.unit_label} × ${l.quantity}`).join("\n")}`));
@@ -383,7 +399,14 @@ export default function CheckoutPage() {
               onNo={() => setAskedNew(pointKey)}
             />
           ) : null}
-          <FreeDeliveryBar store={store} section={section} subtotal={bill.subtotal} items={count} promise={promise} deliveryFee={bill.delivery_fee} />
+          <FreeDeliveryBar store={store ? { delivery_fee: rules.delivery_fee, free_delivery_above: rules.free_delivery_from } : null} section={section} subtotal={bill.subtotal} items={count} promise={promise} deliveryFee={bill.delivery_fee} />
+          {store && (bill.short_of_minimum > 0 || smallCartMore > 0) ? (
+            <p className="rounded-box bg-cream px-3 py-2 text-caption text-gold-ink" role="status">
+              {bill.short_of_minimum > 0
+                ? `${b2b ? `${store.name}'s minimum order` : "The minimum order"} is ${formatInr(bill.min_order)}. Add ${formatInr(bill.short_of_minimum)} more to order.`
+                : `Add ${formatInr(smallCartMore)} more to avoid the small cart fee.`}
+            </p>
+          ) : null}
           <CartLines lines={lines} storeId={store?.id ?? null} atStore={atStore} />
           {store && userId && !b2b && !easyMode ? <CloseDish storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
           {store && !b2b && !easyMode ? <DontForget storeId={store.id} cartIds={lines.map((l) => l.productId)} /> : null}
@@ -412,6 +435,9 @@ export default function CheckoutPage() {
                     className={`cursor-pointer rounded-card border-[1.5px] p-3 text-left text-body disabled:cursor-not-allowed disabled:opacity-50 ${slot === s.slot_start ? "border-primary-ink bg-mint" : "border-line bg-card hover:bg-sunken"}`}>
                     <span className="block font-extrabold">{formatSlot(s)}</span>
                     <span className="text-caption text-muted">{slotLabel(s)}</span>
+                    {rules.van_min_order !== null && rules.van_min_order < rules.min_order && isVanSlot(rules, s.slot_start) ? (
+                      <span className="block text-caption text-mint-ink">Minimum {formatInr(rules.van_min_order)}: a van already passes nearby</span>
+                    ) : null}
                   </button>
                 ))}
               </div>
@@ -432,6 +458,17 @@ export default function CheckoutPage() {
                 <DeliveryInstructions ticked={ticked} onToggle={(i) => setTicked((t) => (t.includes(i) ? t.filter((x) => x !== i) : [...t, i]))} typed={typedNote} onType={setTypedNote} />
                 <TipCard tip={tip} onTip={setTip} max={MAX_TIP} />
               </div>
+              {rules.bag_fee > 0 ? (
+                <Card>
+                  <label className="flex cursor-pointer items-center gap-3">
+                    <input type="checkbox" checked={carryBags} onChange={(e) => setCarryBags(e.target.checked)} className="h-5 w-5 accent-primary" />
+                    <span>
+                      <span className="block text-label font-extrabold text-ink">Carry bags · {formatInr(rules.bag_fee)}</span>
+                      <span className="block text-caption text-muted">{carryBags ? "Your items come packed in bags." : "No bags: the rider hands your items over from the delivery box."}</span>
+                    </span>
+                  </label>
+                </Card>
+              ) : null}
               <Card><SubstitutionChoice /></Card>
             </>
           )}
@@ -494,7 +531,7 @@ export default function CheckoutPage() {
 
           <Card>
             <h2 className="mb-3 text-section font-extrabold">Bill</h2>
-            <BillRows bill={bill} storeDeliveryFee={b2b ? 0 : store?.delivery_fee ?? 0} freeDeliveryCoupon={coupon?.discount_type === "free_delivery"} />
+            <BillRows bill={bill} storeDeliveryFee={b2b ? 0 : rules.delivery_fee} freeDeliveryCoupon={coupon?.discount_type === "free_delivery"} />
             {error ? <p className="mt-3 text-body text-danger-ink" role="alert">{error}</p> : null}
             <StoreClosedNotice className="mt-3" />
             {blocked ? <div className="mt-4"><InviteOnlyNotice status={sectionStatus!} compact /></div> : null}

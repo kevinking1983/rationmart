@@ -10,6 +10,8 @@
 -- G. B2B: an item unavailable after confirming (partial refund) and a clawback on a proven complaint.
 \set ON_ERROR_STOP on
 begin;
+-- pricing build (0141): the stores keep the fees these tests were written for (Pricing and margins overrides).
+select core.pricing_keep_store_fees(id) from public.stores where kind in ('dark_store', 'godown');
 do $$
 declare
   v_admin uuid := (select id from public.profiles where phone = '919999900099');

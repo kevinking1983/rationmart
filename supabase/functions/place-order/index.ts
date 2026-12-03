@@ -1,6 +1,6 @@
 /**
  * POST /place-order
- * Body: { store_id, address_id, items: [{product_id, quantity}], payment_method, coupon_code?, tip?, note?, expected_total?, slot_start?, use_wallet? }
+ * Body: { store_id, address_id, items: [{product_id, quantity}], payment_method, coupon_code?, tip?, note?, expected_total?, slot_start?, use_wallet?, carry_bags? }
  * Header: Idempotency-Key (the app sends a UUID per checkout attempt)
  *
  * 1. Authenticates the user; for online methods, checks a gateway is configured before anything is reserved
@@ -41,6 +41,8 @@ interface PlaceOrderBody {
   section?: "ten_min" | "two_day" | "b2b";
   /** Pay what the RATION wallet can and the rest with payment_method (not for B2B). */
   use_wallet?: boolean;
+  /** Carry bags (0141): true or false from the checkout; left out by older apps (the server gives bags then). */
+  carry_bags?: boolean;
 }
 
 Deno.serve(async (req) => {
@@ -117,6 +119,8 @@ Deno.serve(async (req) => {
         p_expected_total: typeof body.expected_total === "number" ? body.expected_total : null,
         p_slot_start: body.slot_start ?? null,
         p_use_wallet: body.use_wallet === true && body.payment_method !== "ration_wallet",
+        // Older apps send nothing: null, and the server gives bags (their ₹5 handling fee).
+        p_carry_bags: typeof body.carry_bags === "boolean" ? body.carry_bags : null,
       });
       if (error) throw new Error(error.message);
       const placed = data as PlacedOrder;

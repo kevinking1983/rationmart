@@ -29,7 +29,9 @@ export function BillRows({ bill, storeDeliveryFee = 0, freeDeliveryCoupon = fals
       {bill.discount > 0 && !freeByCoupon ? <Row l={`Coupon ${bill.coupon_code ?? ""}`} v={<span className="font-bold text-mint-ink">−{formatInr(bill.discount)}</span>} /> : null}
       <Row l="Delivery" v={bill.delivery_fee === 0 ? <>{storeDeliveryFee > 0 ? <s className="mr-1.5 text-muted">{formatInr(storeDeliveryFee)}</s> : null}<b className="font-extrabold text-mint-ink">FREE</b></> : formatInr(bill.delivery_fee)}
         extra={freeByCoupon ? <span className="text-caption text-muted">with {bill.coupon_code}</span> : null} />
-      {bill.small_order_fee > 0 ? <Row l="Small order fee" v={formatInr(bill.small_order_fee)} /> : null}
+      {/* pricing build (0141): the small cart fee and carry bags (by choice) replace the ₹5 handling fee. */}
+      {bill.small_order_fee > 0 ? <Row l="Small cart fee" v={formatInr(bill.small_order_fee)} /> : null}
+      {bill.bag_fee > 0 ? <Row l="Carry bags" v={formatInr(bill.bag_fee)} /> : null}
       {bill.handling_fee > 0 ? <Row l="Handling fee" v={formatInr(bill.handling_fee)} /> : null}
       {bill.tip > 0 ? <Row l="Delivery partner tip" v={formatInr(bill.tip)} /> : null}
       <div className="flex items-center justify-between border-t border-line-soft pt-3 text-heading font-extrabold">

@@ -40,6 +40,8 @@ begin
   -- address it serves.
   insert into public.stores (name, code, address, lat, lng, service_radius_m, delivery_fee, free_delivery_above, min_order_amount, fssai_number)
   values ('Bills Store', 'BIL1', '1 Bill Street', 25.5, 84.0, 3000, 2500, 10000000, 100, '12345678901234') returning id into v_store;
+  -- pricing build (0141): this store keeps the fees these tests were written for (Pricing and margins overrides).
+  perform core.pricing_keep_store_fees(v_store);
   insert into public.addresses (user_id, line1, city, state, pincode, lat, lng) values (v_user, '7 Bill Lane', 'Arrah', 'BR', '802301', 25.5, 84.0) returning id into v_addr;
   -- Items at 0% (with an HSN code), 5%, 18%, and one whose rate is not set (0%, no HSN code).
   insert into public.products (category_id, name, slug, unit_label, mrp, price, tax_rate, hsn_code) values
@@ -111,8 +113,9 @@ begin
      or (v_bill->>'tip')::bigint <> 2000 or (v_bill->>'free_delivery')::boolean then
     raise exception 'order A totals: %', v_bill;
   end if;
-  if v_bill->'fees' <> '[{"kind": "delivery", "amount": 2500, "gst_rate": 18, "taxable_value": 2119, "tax": 381},
-                         {"kind": "handling", "amount": 500, "gst_rate": 18, "taxable_value": 424, "tax": 76}]'::jsonb then
+  -- pricing build (0141): the ₹5 is carry bags now (kind handling, so older apps still add it up).
+  if v_bill->'fees' <> '[{"kind": "delivery", "part": null, "label": "Delivery fee", "amount": 2500, "gst_rate": 18, "taxable_value": 2119, "tax": 381},
+                         {"kind": "handling", "part": "bags", "label": "Carry bags", "amount": 500, "gst_rate": 18, "taxable_value": 424, "tax": 76}]'::jsonb then
     raise exception 'order A fees: %', v_bill->'fees';
   end if;
   -- Every part adds up to the total.

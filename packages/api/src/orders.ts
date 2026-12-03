@@ -107,6 +107,8 @@ export interface PlaceOrderInput {
   section?: "ten_min" | "two_day" | "b2b";
   /** The RATION wallet pays what it can and payment_method pays the rest (0089; not for B2B). */
   use_wallet?: boolean;
+  /** pricing build (0141): carry bags (ticked by default; left out by older apps, which means bags). */
+  carry_bags?: boolean;
 }
 
 export interface RazorpayCheckout {
@@ -385,7 +387,8 @@ export const describeOrderError = (e: unknown): string => {
       case "GSTIN_REQUIRED":
         return "Enter your 15-character GSTIN.";
       case "BELOW_MINIMUM":
-        return `This shop's minimum order is ${/^\d+$/.test(e.message) ? formatInr(Number(e.message)) : "higher"}. Add more items.`;
+        // pricing build (0141): every section has a minimum order now (Pricing and margins).
+        return `The minimum order is ${/^\d+$/.test(e.message) ? formatInr(Number(e.message)) : "higher"}. Add more items.`;
       case "COD_BLOCKED_DUES":
         return "Cash on delivery is off until your dues are paid. Pay them in Account > Dues, or pay online.";
       case "PAYMENT_METHOD_NOT_ALLOWED":

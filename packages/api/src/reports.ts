@@ -37,6 +37,29 @@ export interface MarginStoreRow {
   failed_orders?: number;
   served_no_income?: number;
   avg_order: number | null;
+  /** pricing build (0141): the location's true profit, and how many of its orders had an item cost missing. */
+  true_profit?: number;
+  profit_cost_unknown?: number;
+}
+
+/** pricing build (0141): one delivered order's true profit (Reports > Margin, lowest first). Paise. */
+export interface OrderProfitRow {
+  order_id: string;
+  order_number: string;
+  store_id: string;
+  store_code: string;
+  channel: string;
+  delivered_at: string;
+  items: number;
+  fees: number;
+  bag_charge: number;
+  discount: number;
+  item_cost: number;
+  cost_known: boolean;
+  delivery_cost: number;
+  shared_trip: boolean;
+  bag_cost: number;
+  profit: number;
 }
 
 export interface ItemMarginRow {
@@ -55,6 +78,9 @@ export interface MarginReport {
   stores: MarginStoreRow[];
   top_items: ItemMarginRow[];
   bottom_items: ItemMarginRow[];
+  /** pricing build (0141): every delivered order's true profit, lowest first (at most 2000; orders_count is how many). */
+  orders?: OrderProfitRow[];
+  orders_count?: number;
 }
 
 export interface StockHealth {

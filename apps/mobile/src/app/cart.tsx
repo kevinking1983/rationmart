@@ -37,13 +37,14 @@ import { useWalletOn } from "@/lib/api/wallet";
 import { askLogin } from "@/lib/login";
 import { goBack } from "@/lib/nav";
 import { openCheckout, usePaymentOptions } from "@/lib/payments";
+import { pricingApi } from "@/lib/api/pricing";
 import { queryKeys } from "@/lib/query";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
 import { useCart, useCartLines } from "@/stores/cart";
 import { useCatalogSource, useLocation } from "@/stores/location";
 import { OrderError, cartIssuesBlock, newOrderTry, openingSoonTitle, PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, PaymentFailedError, closedNotice, deliveryPromise, formatSlot, priceChangedTotal, promiseLabel, ridersPaused, settlePayment, shopOrderPromise, slotLabel, walletSplit } from "@ration/api";
-import { computeB2bBill, computeBill, formatInr, type PaymentMethod } from "@ration/shared";
+import { computeB2bBill, computeBill, formatInr, isVanSlot, legacyFeeRules, smallCartFeeFor, type PaymentMethod } from "@ration/shared";
 
 /** UPI first; cards and netbanking under "More ways to pay". The RationMart wallet is a switch on top (0089). */
 type PayChoice = "upi" | "card" | "netbanking" | "cod";
@@ -125,7 +126,6 @@ export default function CartScreen() {
   useEffect(() => {
     if (useCart.getState().prefillPay) useCart.getState().setPrefillPay(null);
   }, []);
-  const [slot, setSlot] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const idempotencyKey = useRef(newIdempotencyKey());
 
@@ -142,10 +142,27 @@ export default function CartScreen() {
 
   // B2B: the shop's prices plus its delivery fee; no coupon, tip or RationMart fees.
   const b2b = section === "b2b";
-  const bill = useMemo(() => {
-    const fees = store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 };
-    return b2b ? computeB2bBill(lines, fees) : computeBill(lines, fees, coupon, tip);
-  }, [b2b, lines, store, coupon, tip]);
+  // pricing build (0141): the store's fees and minimum (Console > Pricing and margins); with the
+  // saved address, the 2-day slots where a van already passes nearby (a lower minimum). Until they
+  // load, the store's own numbers; the server works the bill out again either way.
+  const rulesAddress = location?.addressId ?? null;
+  const feeRules = useQuery({
+    queryKey: ["fee-rules", store?.id ?? "", rulesAddress ?? ""],
+    queryFn: () => pricingApi.forStore(store!.id, rulesAddress),
+    enabled: !!store,
+    staleTime: 60_000,
+  });
+  const rules = useMemo(
+    () => feeRules.data ?? legacyFeeRules(store ?? { min_order_amount: 0, delivery_fee: 0, free_delivery_above: 0 }, b2b ? "b2b" : twoDaySection(section)),
+    [feeRules.data, store, b2b, section],
+  );
+  // Carry bags (ticked by default, easy to untick): without them the rider hands the items over from the box.
+  const [carryBags, setCarryBags] = useState(true);
+  const [slot, setSlot] = useState<string | null>(null);
+  const bill = useMemo(
+    () => (b2b ? computeB2bBill(lines, rules) : computeBill(lines, rules, coupon, tip, { carryBags, slotStart: slot })),
+    [b2b, lines, rules, coupon, tip, carryBags, slot],
+  );
   const business = useBusinessProfile(b2b);
   // B2B orders need a business profile and the shop's minimum (computeB2bBill reports it as coupon_error).
   const b2bBlocked = b2b && ((!guest && !gstinValid(business.data?.gstin)) || !!bill.coupon_error);
@@ -162,7 +179,7 @@ export default function CartScreen() {
     if (prices.data && source) priceAt(source, productIds.split(","), prices.data);
   }, [prices.data, priceAt, source, productIds]);
   // The total the server quoted after a PRICE_CHANGED refusal, valid until the customer edits the order.
-  const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}`;
+  const orderShape = `${lines.map((l) => `${l.productId}:${l.quantity}`).join(",")}|${tip}|${couponCode ?? ""}|${carryBags ? "bags" : "no-bags"}`;
   const [quoted, setQuoted] = useState<{ total: number; shape: string } | null>(null);
   const payable = quoted?.shape === orderShape ? quoted.total : bill.total;
   // 2-day orders are delivered in a slot chosen here.
@@ -190,7 +207,9 @@ export default function CartScreen() {
   const addressId = location?.addressId ?? null;
   const deliverReady = !!addressId || !!oneTime;
   const serviceable = status === "ready" && !!store;
-  const belowMinimum = store ? bill.subtotal < store.min_order_amount : false;
+  // The minimum order (every section, 0141), and the small cart fee still to avoid.
+  const belowMinimum = !!store && bill.short_of_minimum > 0;
+  const smallCartMore = !b2b && smallCartFeeFor(bill.subtotal, rules) > 0 ? rules.small_cart_below - bill.subtotal : 0;
 
   const place = useMutation({
     mutationFn: async (): Promise<{ orderId: string; paid: boolean; oneTime: boolean }> => {
@@ -228,6 +247,7 @@ export default function CartScreen() {
             slot_start: twoDay ? slot : null,
             section,
             use_wallet: split.wallet > 0 && !split.covers,
+            carry_bags: b2b ? undefined : carryBags,
           },
           idempotencyKey.current,
         );
@@ -312,6 +332,8 @@ export default function CartScreen() {
         ? soldOut
         : twoDay && !slot
           ? "Choose a delivery slot."
+          : belowMinimum
+            ? `The minimum order is ${formatInr(bill.min_order)}. Add ${formatInr(bill.short_of_minimum)} more to order.`
           : sectionStatus?.has_access === false
             ? "This section is invite-only for now."
             : !split.covers && pay === null && optionsLoading
@@ -382,12 +404,14 @@ export default function CartScreen() {
       <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 190 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {!guest && !b2b ? <WhoRow /> : null}
         {!guest && !b2b ? <NewAddressAsk /> : null}
-        {store ? <FreeDelivery subtotal={bill.subtotal} fees={b2b ? null : store} promise={promise} items={lines.length} deliveryFee={bill.delivery_fee} /> : null}
+        {store ? <FreeDelivery subtotal={bill.subtotal} fees={b2b ? null : { delivery_fee: rules.delivery_fee, free_delivery_above: rules.free_delivery_from }} promise={promise} items={lines.length} deliveryFee={bill.delivery_fee} /> : null}
 
-        {belowMinimum && store ? (
+        {(belowMinimum || smallCartMore > 0) && store ? (
           <View style={s.notice}>
             <Typography variant="caption" tone="gold">
-              {b2b ? `${store.name}'s minimum order is ${formatInr(store.min_order_amount)}. Add ${formatInr(store.min_order_amount - bill.subtotal)} more to order.` : `Add ${formatInr(store.min_order_amount - bill.subtotal)} more to avoid the small order fee.`}
+              {belowMinimum
+                ? b2b ? `${store.name}'s minimum order is ${formatInr(bill.min_order)}. Add ${formatInr(bill.short_of_minimum)} more to order.` : `The minimum order is ${formatInr(bill.min_order)}. Add ${formatInr(bill.short_of_minimum)} more to order.`
+                : `Add ${formatInr(smallCartMore)} more to avoid the small cart fee.`}
             </Typography>
           </View>
         ) : null}
@@ -429,7 +453,9 @@ export default function CartScreen() {
             <Typography variant="heading" weight="heavy" accessibilityRole="header">Delivery slot</Typography>
             {slots.data && slots.data.length === 0 ? <Typography tone="muted">No slots are open right now. Please check again later.</Typography> : null}
             {slots.data?.map((x) => (
-              <OptionCard key={x.slot_start} icon="calendar-outline" title={formatSlot(x)} subtitle={slotLabel(x)} selected={slot === x.slot_start} disabled={x.remaining < 1} onPress={() => setSlot(x.slot_start)} />
+              <OptionCard key={x.slot_start} icon="calendar-outline" title={formatSlot(x)}
+                subtitle={[slotLabel(x), rules.van_min_order !== null && rules.van_min_order < rules.min_order && isVanSlot(rules, x.slot_start) ? `Minimum ${formatInr(rules.van_min_order)}: a van already passes nearby` : null].filter(Boolean).join(" · ")}
+                selected={slot === x.slot_start} disabled={x.remaining < 1} onPress={() => setSlot(x.slot_start)} />
             ))}
           </View>
         ) : null}
@@ -437,9 +463,10 @@ export default function CartScreen() {
         <Instructions />
         {b2b || guest ? null : <View style={{ marginTop: 12 }}><SubstitutionChoice compact title="If something runs out while packing" /></View>}
         {b2b ? null : <Tip tip={tip} onChange={setTip} />}
+        {b2b || rules.bag_fee <= 0 ? null : <CarryBags fee={rules.bag_fee} on={carryBags} onChange={setCarryBags} />}
 
         <View style={{ marginTop: 12 }}>
-          <BillSummary bill={bill} waivedDelivery={!b2b && store && store.delivery_fee > 0 && bill.subtotal >= store.free_delivery_above && store.free_delivery_above > 0 ? store.delivery_fee : undefined} />
+          <BillSummary bill={bill} waivedDelivery={!b2b && rules.delivery_fee > 0 && bill.subtotal >= rules.free_delivery_from && rules.free_delivery_from > 0 ? rules.delivery_fee : undefined} />
         </View>
 
         {b2b ? null : (
@@ -550,6 +577,33 @@ export default function CartScreen() {
   );
 }
 
+/** Which rules a section without its own answer falls back to. */
+const twoDaySection = (section: string): "ten_min" | "two_day" => (section === "two_day" ? "two_day" : "ten_min");
+
+/**
+ * Carry bags (review point 3): a paid choice, ticked by default and easy to untick; its own line on
+ * the bill. Without bags the rider hands the items over from the delivery box.
+ */
+function CarryBags({ fee, on, onChange }: { fee: number; on: boolean; onChange: (on: boolean) => void }) {
+  const s = useStyles();
+  const { colors: c } = useTheme();
+  return (
+    <Pressable
+      onPress={() => onChange(!on)}
+      style={({ pressed }) => [s.panel, s.bagsRow, pressed && { opacity: 0.85 }]}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={`Carry bags, ${formatInr(fee)}`}
+    >
+      <Ionicons name={on ? "checkbox" : "square-outline"} size={24} color={on ? c.primaryInk : c.muted} />
+      <View style={{ flex: 1 }}>
+        <Typography variant="label" weight="heavy">Carry bags · {formatInr(fee)}</Typography>
+        <Typography variant="caption" tone="muted">{on ? "Your items come packed in bags." : "No bags: the rider hands your items over from the delivery box."}</Typography>
+      </View>
+    </Pressable>
+  );
+}
+
 function Header({ onShare }: { onShare?: () => void }) {
   const s = useStyles();
   const { colors: c } = useTheme();
@@ -587,6 +641,7 @@ const useStyles = makeStyles((c, t) =>
     payUsing: { width: t.fs(110), minHeight: t.touch, justifyContent: "center" },
     place: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: c.primary, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, minHeight: t.fs(52) },
     placeOff: { opacity: 0.5 },
+    bagsRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: t.touch },
     empty: { alignItems: "center", justifyContent: "center", gap: 12, padding: 24, marginTop: 48 },
   }),
 );

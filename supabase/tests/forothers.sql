@@ -14,6 +14,8 @@
 -- Everything here is rolled back.
 \set ON_ERROR_STOP on
 begin;
+-- pricing build (0141): the stores keep the fees these tests were written for (Pricing and margins overrides).
+select core.pricing_keep_store_fees(id) from public.stores where kind in ('dark_store', 'godown');
 insert into auth.users (phone) values ('919999900121'), ('919999900122'), ('919999900123');
 
 -- Runs one statement and expects it to fail with the named error.

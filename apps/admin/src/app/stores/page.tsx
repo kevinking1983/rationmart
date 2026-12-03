@@ -3,6 +3,7 @@
 import { CLOSE_REASONS, GSTIN_PATTERN, STORE_STATE_LABEL, hoursLabel, promiseRange, storeStateOf, timeLabel, type CloseReason, type SlotWindowRow, type StoreRow } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -141,9 +142,19 @@ function StoreForm({ initial, onDone }: { initial: Partial<StoreRow>; onDone: ()
         </>
       ) : null}
       <Field label="FSSAI licence number (this store's, optional)" value={f.fssai_number ?? ""} onChange={(e) => setF({ ...f, fssai_number: e.target.value.replace(/\D/g, "").slice(0, 14) })} inputMode="numeric" maxLength={14} placeholder="14 digits; empty: the company's" />
-      <Field label="Minimum order (₹)" value={fees.min} onChange={(e) => setFees({ ...fees, min: e.target.value })} inputMode="decimal" />
-      <Field label="Delivery fee (₹)" value={fees.delivery} onChange={(e) => setFees({ ...fees, delivery: e.target.value })} inputMode="decimal" />
-      <Field label="Free delivery above (₹)" value={fees.free} onChange={(e) => setFees({ ...fees, free: e.target.value })} inputMode="decimal" />
+      {/* pricing build (0141): a shop that delivers itself keeps its own minimum and fee; every other
+          location's come from Pricing and margins (city-wide, or the store's own value there). */}
+      {kind === "retailer" && (f.delivery_mode ?? "ration") === "self" ? (
+        <>
+          <Field label="Minimum order (₹)" value={fees.min} onChange={(e) => setFees({ ...fees, min: e.target.value })} inputMode="decimal" />
+          <Field label="Delivery fee (₹)" value={fees.delivery} onChange={(e) => setFees({ ...fees, delivery: e.target.value })} inputMode="decimal" />
+          <Field label="Free delivery above (₹)" value={fees.free} onChange={(e) => setFees({ ...fees, free: e.target.value })} inputMode="decimal" />
+        </>
+      ) : (
+        <p className="self-end text-xs text-muted md:col-span-2">
+          Minimum order, delivery fee and free delivery: <Link href="/pricing" className="font-bold text-primary-ink">Pricing and margins ›</Link> (city-wide, or this store&apos;s own value there).
+        </p>
+      )}
       {kind === "dark_store" ? <Field label="Rider assignment radius (m)" value={String(f.assign_radius_m ?? 5000)} onChange={num("assign_radius_m")} inputMode="numeric" /> : null}
       <div className="flex flex-col gap-2 md:col-span-3">
         {initial.id ? null : <Checkbox label="Open for orders once saved" checked={f.is_open ?? true} onChange={(e) => setF({ ...f, is_open: e.target.checked })} />}

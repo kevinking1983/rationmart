@@ -87,7 +87,7 @@ const RULE_GROUPS: { title: string; hint: string; rows: Row[] }[] = [
   },
   {
     title: "Penalty and cash on delivery",
-    hint: "Not reachable or refused: delivery fee + handling fee + the rider's pay for the trip + packing material + the gateway fee (online payments). Kept from a prepaid refund; for cash orders, owed as dues. Open dues turn cash on delivery off.",
+    hint: "Not reachable or refused: delivery fee + carry bags and small cart fee + the rider's pay for the trip + packing material + the gateway fee (online payments). Kept from a prepaid refund; for cash orders, owed as dues. Open dues turn cash on delivery off.",
     rows: [
       { key: "packing_cost", label: "Packing material per order", unit: "₹", money: true },
       { key: "gateway_fee_pct", label: "Gateway fee on online payments", unit: "%" },

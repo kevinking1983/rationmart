@@ -4,6 +4,11 @@
 -- The Wallet switch starts Off (0114). These tests, and the ones after them, were written for a wallet
 -- that is On: switch it on once here. wallet-switch.sql checks what Off does.
 update public.wallet_settings set is_on = true;
+-- pricing build (0141): these tests, and the ones after them, were written for each store's own fees
+-- (no minimum order, ₹20 below the store's minimum, its delivery fee and free-delivery limit, and ₹5
+-- that carry bags now are): the seed stores keep them as their overrides in Pricing and margins.
+-- pricing.sql tests the decided city-wide values on stores of its own.
+select core.pricing_keep_store_fees(id) from public.stores where kind in ('dark_store', 'godown');
 insert into auth.users (phone) values ('919999900001'), ('919999900011'), ('919999900012'), ('919999900013'), ('919999900098'), ('919999900099'), ('919999900097'), ('919999900096');
 update public.profiles set role = 'admin' where phone = '919999900099';
 update public.profiles set role = 'store_staff' where phone = '919999900098';
@@ -1336,7 +1341,7 @@ begin
   if has_function_privilege('authenticated', 'public.admin_add_person(uuid, text, text, public.user_role, uuid, text)', 'execute') then
     raise exception 'admin_add_person must only be callable by the add-person function';
   end if;
-  if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint, timestamptz, boolean)', 'execute') then
+  if has_function_privilege('authenticated', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, text, bigint, text, bigint, timestamptz, boolean, boolean)', 'execute') then
     raise exception 'place_order must not be callable by authenticated';
   end if;
   if has_function_privilege('authenticated', 'public.confirm_payment(uuid, text, text, public.payment_method, jsonb, bigint, text)', 'execute')

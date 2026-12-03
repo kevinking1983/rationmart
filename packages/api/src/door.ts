@@ -157,7 +157,8 @@ export const DUES_PAID_VIA_LABEL: Record<NonNullable<Dues["paid_via"]>, string> 
 export const penaltyLines = (b: Partial<PenaltyBreakdown>): { label: string; amount: number }[] =>
   [
     { label: "Delivery fee", amount: b.delivery_fee ?? 0 },
-    { label: "Handling fee", amount: b.handling_fee ?? 0 },
+    // pricing build (0141): handling_fee is carry bags and the small cart fee now (an old order's handling fee).
+    { label: "Carry bags and small cart fee", amount: b.handling_fee ?? 0 },
     { label: "Delivery partner's trip", amount: b.rider_pay ?? 0 },
     { label: "Packing material", amount: b.packing ?? 0 },
     { label: "Payment gateway fee", amount: b.gateway_fee ?? 0 },

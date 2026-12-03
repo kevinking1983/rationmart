@@ -49,7 +49,9 @@ export function BillSummary({ bill, waivedDelivery }: {
         struck={bill.delivery_fee === 0 && waivedDelivery ? formatInr(waivedDelivery) : null}
         tone={bill.delivery_fee === 0 ? "mint" : "default"}
       />
-      {bill.small_order_fee > 0 ? <Row label="Small order fee" value={formatInr(bill.small_order_fee)} /> : null}
+      {/* pricing build (0141): the small cart fee and carry bags (by choice) replace the ₹5 handling fee. */}
+      {bill.small_order_fee > 0 ? <Row label="Small cart fee" value={formatInr(bill.small_order_fee)} /> : null}
+      {bill.bag_fee > 0 ? <Row label="Carry bags" value={formatInr(bill.bag_fee)} /> : null}
       {bill.handling_fee > 0 ? <Row label="Handling fee" value={formatInr(bill.handling_fee)} /> : null}
       {bill.tip > 0 ? <Row label="Delivery partner tip" value={formatInr(bill.tip)} /> : null}
       <View style={styles.divider} />
