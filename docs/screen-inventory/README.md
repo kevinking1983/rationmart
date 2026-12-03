@@ -25,3 +25,6 @@ Questions: owner's menu (82 links) folded like the mockups? browser dialogs -> i
 
 ## 3 Dec 2026 set (mock31)
 28 new boards (incl. "What changed"), 16 updated boards (only the changed parts). New screens and the 8 new menu links: `next-pause-3dec.md`; small additions marked "3 Dec 2026 set" in `console-operations.md` (menu) and `console-reports-settings.md` (Profit by location, Settings › 2).
+
+## 3 Dec 2026, the intelligent Home (mock32home)
+Home's places in their new order (app light and dark, website light and the new website dark board), which are ours and which are arranged per customer, the new controls and where every old Home control went: `home-3dec.md` (first board `WhatChanged-Home.dc.html`).
