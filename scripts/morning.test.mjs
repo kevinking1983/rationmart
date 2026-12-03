@@ -33,8 +33,8 @@ test("pattern names, dates and times as the screens show them", () => {
   assert.equal(M.patternLabel([6, 7]), "Weekends");
   assert.equal(M.patternLabel([2, 4]), "Tue, Thu");
   assert.equal(M.morningDate("2026-12-04"), "Fri 4 Dec");
-  assert.equal(M.clockText("05:30"), "5:30 am");
-  assert.equal(M.clockText("21:00"), "9 pm");
+  assert.equal(M.morningClockText("05:30"), "5:30 am");
+  assert.equal(M.morningClockText("21:00"), "9 pm");
   assert.equal(M.itemsLine([{ name: "Toned milk", quantity: 2 }, { name: "Curd", quantity: 1 }]), "Toned milk × 2, Curd");
 });
 

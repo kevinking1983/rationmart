@@ -101,7 +101,7 @@ function MorningBody({ v, store }: { v: MorningView; store: string }) {
         <Stat label="Doors tomorrow" value={s.doors_tomorrow} sub={s.skipped_tomorrow ? `after ${s.skipped_tomorrow} ${s.skipped_tomorrow === 1 ? "skip" : "skips"}` : undefined} tone="mint" />
         <Stat label="Paid, still to deliver" value={formatInr(s.to_deliver)} sub="prices locked" />
         <Stat label="Ending in 2 days" value={s.ending_soon} sub="one message before the last" tone={s.ending_soon ? "cream" : "card"} />
-        <Stat label="Missing-item refunds (7 days)" value={s.refunds_7d} sub={s.refunds_7d ? `${formatInr(s.refunds_7d_amount)} through support` : undefined} />
+        <Stat label="Missing-item refunds (7 days)" value={s.refunds_7d} sub={s.refunds_7d ? `${formatInr(s.refunds_7d_amount)} back to how customers paid` : undefined} />
       </StatGrid>
 
       <Card title="Bookings" actions={<Button size="sm" variant="secondary" disabled={!rows.length} onClick={csv}>Download CSV</Button>}>
@@ -135,7 +135,7 @@ function MorningBody({ v, store }: { v: MorningView; store: string }) {
               ))}
             </Table>
           ) : <EmptyState compact title={needle ? "No booking matches" : "No bookings here yet"} hint={needle ? "Try the booking number (MB-…) or the last digits of the phone." : "Bookings appear as customers book in the app or on the website."} />}
-          <p className="text-xs text-muted">No cancel button: bookings are paid upfront and cannot be cancelled. A quality problem or a missing item is refunded through support (to how the customer paid, for that item and morning).</p>
+          <p className="text-xs text-muted">No cancel button: bookings are paid upfront and cannot be cancelled. An item missing when the bags are packed: Missing on the pick list. A quality problem or a missing item after delivery: the customer&rsquo;s Help on that morning&rsquo;s order, through support.</p>
         </div>
       </Card>
 
@@ -243,6 +243,9 @@ const pickCsv = (p: MorningPickList) => downloadCsv(`ration-morning-pick-${p.day
   ...p.rounds.flatMap((r) => r.doors.map((d) => [r.round, d.seq, d.bag, d.for, d.door, itemsLine(d.items), d.order_number, d.booking_number])),
 ]);
 
+/** rv-money (0145): Missing is the store's short pick, only while the bags are packed (before the round leaves). */
+const PACKING = ["accepted", "packing", "ready"];
+
 function PickBody({ p }: { p: MorningPickList }) {
   const qc = useQueryClient();
   const ask = useDialog();
@@ -253,7 +256,7 @@ function PickBody({ p }: { p: MorningPickList }) {
   const items = p.totals.reduce((n, t) => n + t.to_pack, 0);
   const missing = useMutation({
     mutationFn: ({ itemId, quantity }: { itemId: string; name: string; quantity: number }) => api.staff.missing(itemId, quantity),
-    onSuccess: (r, x) => { setMessage({ text: `${x.name}: ${formatInr(r.amount)} on its way back to how the customer paid (help request ${r.ticket_number}). The customer reads one line about it.`, ok: true }); void qc.invalidateQueries({ queryKey: ["morning-pick"] }); },
+    onSuccess: (r, x) => { setMessage({ text: `${x.name} taken off the bag: ${formatInr(r.amount)} on its way back to how the customer paid. The customer sees it on that morning.`, ok: true }); void qc.invalidateQueries({ queryKey: ["morning-pick"] }); },
     onError: (e) => setMessage({ text: err(e), ok: false }),
   });
   const rounds = useMemo(() => p.rounds, [p.rounds]);
@@ -278,7 +281,7 @@ function PickBody({ p }: { p: MorningPickList }) {
             ))}
           </Table>
         ) : <EmptyState compact title="Nothing booked for this morning" />}
-        <p className="mt-2 text-xs text-muted">The suppliers deliver around 5 am. An item still missing when the bags are packed: tap Missing on its door, and it is refunded to source for that item and morning through support (the customer reads one clear line).</p>
+        <p className="mt-2 text-xs text-muted">The suppliers deliver around 5 am. An item still missing when the bags are packed: tap Missing on its door before the round leaves. It comes off the order and is refunded to how the customer paid, for that item and morning. After the round leaves, a missing item goes through the customer&rsquo;s Help.</p>
       </Card>
       {rounds.length ? (
         <Card title="Bags by round and door" actions={rounds.length > 1 ? (
@@ -305,11 +308,11 @@ function PickBody({ p }: { p: MorningPickList }) {
                       <div key={i.order_item_id} className="flex flex-wrap items-center gap-2">
                         <span className={i.refunded >= i.quantity ? "text-muted line-through" : ""}>{i.quantity > 1 ? `${i.name} × ${i.quantity}` : i.name}</span>
                         {i.refunded ? <Tag tone="cream">{i.refunded} refunded</Tag> : null}
-                        {i.refunded < i.quantity && d.day_status !== "delivered" ? (
+                        {i.refunded < i.quantity && PACKING.includes(d.status) ? (
                           <button type="button" className="text-xs font-bold text-danger-ink hover:underline print:hidden" disabled={missing.isPending}
                             onClick={async () => {
                               const n = i.quantity - i.refunded;
-                              if (await ask.confirm({ title: `${i.name} missing for bag ${d.bag}?`, body: `${n > 1 ? `All ${n}` : "It"} will be refunded to how ${d.for} paid, through support, for this morning. They read one line about it.`, confirmLabel: "Refund it" })) missing.mutate({ itemId: i.order_item_id, name: i.name, quantity: n });
+                              if (await ask.confirm({ title: `${i.name} missing for bag ${d.bag}?`, body: `${n > 1 ? `All ${n} come` : "It comes"} off the order and ${n > 1 ? "are" : "is"} refunded to how ${d.for} paid, for this morning. They see it on that morning.`, confirmLabel: "Refund it" })) missing.mutate({ itemId: i.order_item_id, name: i.name, quantity: n });
                             }}>Missing</button>
                         ) : null}
                       </div>

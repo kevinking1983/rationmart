@@ -405,6 +405,9 @@ jobs:
       # reports build (0142): the morning page, the store scorecard and the What-if page's database side.
       - name: The morning page, the store scorecard and What-if (0142; India days and weeks, levels, targets, runs)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/reports-next.sql
+      # reviewer rv-money (0145): a missing morning item is the store's short pick; morning doors stay out of the pool; a booking ends past a cancelled morning.
+      - name: Review of money and stock (0145; morning missing items, the pool, booking end)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-money.sql
 
   e2e:
     name: End-to-end on the open-source stack

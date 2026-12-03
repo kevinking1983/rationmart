@@ -342,8 +342,8 @@ export const createMorningApi = (client: Client) => ({
   },
   staff: {
     pickList: (day: string, storeId: string): Promise<MorningPickList> => call(client, "staff_morning_pick_list", { p_day: day, p_store_id: storeId }),
-    /** A missing item: refunded to source through support for that item and morning. */
-    missing: (orderItemId: string, quantity: number): Promise<{ ticket_id: string; ticket_number: string; amount: number }> =>
+    /** A missing item when the bags are packed (rv-money 0145): the line comes down and the difference goes back to how the customer paid. */
+    missing: (orderItemId: string, quantity: number): Promise<{ order_item_id: string; quantity: number; amount: number; total: number }> =>
       call(client, "staff_morning_missing", { p_order_item_id: orderItemId, p_quantity: quantity }),
   },
   rider: {
@@ -458,7 +458,7 @@ export const describeMorningError = (e: unknown): string | null => {
     PHOTO_UPLOAD_UNAVAILABLE: "The photo cannot be saved right now. Check the connection and try again.",
     NOT_TODAY: "A round starts on its own morning.",
     ORDER_ALREADY_TAKEN: "Another rider has taken this round.",
-    INVALID_TRANSITION: "This door is not on its way any more. Refresh and try again.",
+    INVALID_TRANSITION: "This door has moved on. Refresh and try again.",
     NOT_FOUND: "Not found. It may have changed: refresh and try again.",
     FORBIDDEN: "You do not have permission to do that.",
     UNAUTHENTICATED: "Log in first.",
