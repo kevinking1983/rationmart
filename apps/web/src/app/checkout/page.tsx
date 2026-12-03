@@ -1,6 +1,6 @@
 "use client";
 
-import { OrderError, cartIssuesBlock, newOrderTry, closedNotice, codBlockedText, deliveryPromise, honestPromise, openingSoonLine, describeForOthersError, describeOrderError, firstName, formatSlot, forWhomOfKind, gstinValid, PAYMENT_FAILED_MESSAGE, PaymentFailedError, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, storeIdOf, walletSplit, type Address, type ForWhom, type PlaceOrderResult } from "@ration/api";
+import { OrderError, cartIssuesBlock, newOrderTry, closedNotice, codBlockedText, deliveryPromise, floorLiftLine, honestPromise, openingSoonLine, describeForOthersError, describeOrderError, firstName, formatSlot, forWhomOfKind, gstinValid, PAYMENT_FAILED_MESSAGE, PaymentFailedError, priceChangedTotal, ridersPaused, settlePayment, shopOrderPromise, slotLabel, storeIdOf, walletSplit, type Address, type ForWhom, type PlaceOrderResult } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -340,7 +340,9 @@ export default function CheckoutPage() {
   const placeLabel = b2b ? "Send order to the shop" : online ? "Pay and place order" : "Place order";
   const blocked = !!sectionStatus && !sectionStatus.has_access;
   const shareCart = async () => setShared(await shareMessage(`My RationMart cart:\n${lines.map((l) => `• ${l.name} ${l.unit_label} × ${l.quantity}`).join("\n")}`));
-  const deliveringTo = pending ? `${who ?? "Someone else"} · ${location?.line1 ?? ""}` : addressId && location ? `${location.label} · ${location.line1}` : null;
+  // heavy build: the saved address's floor and lift ("3rd floor, no lift") after its line.
+  const floorLine = addressId && !pending ? floorLiftLine((addresses.data ?? []).find((a) => a.id === addressId)) : null;
+  const deliveringTo = pending ? `${who ?? "Someone else"} · ${location?.line1 ?? ""}` : addressId && location ? [location.label, location.line1, floorLine].filter(Boolean).join(" · ") : null;
 
   // Where it goes and Change, then how to pay, the total and Place order: the phone's and tablet's
   // sticky footer, or on a laptop the side panel (web build). One of the two shows at a time.

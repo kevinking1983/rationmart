@@ -4,7 +4,7 @@ import { MutationCache, useMutation, useQuery, useQueryClient, QueryClient, Quer
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { accountantHome, extensionAccountantNav, extensionName, extensionNav, useExtension } from "@/extension";
 import { admin, desk, qk } from "@/lib/api";
@@ -249,6 +249,43 @@ function SoundsButton() {
 // heavy build: the menu's rules (which group is open, "Show N ›", "Show less", what this browser
 // remembers) are in lib/menu.ts, shared with the node tests and Console 2's.
 
+// The groups opened by a tap, as this browser keeps them (read the same way on every page; another
+// tab's change shows too). Storage blocked (a private window): kept for this page only.
+const menuListeners = new Set<() => void>();
+let menuMemory: string | null = null;
+let menuSnapshot: { raw: string | null; set: ReadonlySet<string> } = { raw: null, set: new Set() };
+const NONE_OPENED: ReadonlySet<string> = new Set();
+const openedNow = (): ReadonlySet<string> => {
+  let raw = menuMemory;
+  try {
+    raw = window.localStorage.getItem(MENU_OPEN_KEY) ?? menuMemory;
+  } catch {
+    // Storage blocked: the page's own memory.
+  }
+  if (raw !== menuSnapshot.raw) menuSnapshot = { raw, set: readOpened(raw) };
+  return menuSnapshot.set;
+};
+const saveOpened = (next: ReadonlySet<string>) => {
+  menuMemory = writeOpened(next);
+  try {
+    window.localStorage.setItem(MENU_OPEN_KEY, menuMemory);
+  } catch {
+    // Not remembered after a reload; it still opens now.
+  }
+  for (const l of menuListeners) l();
+};
+const watchOpened = (onChange: () => void) => {
+  menuListeners.add(onChange);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === MENU_OPEN_KEY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    menuListeners.delete(onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+};
+
 /**
  * The left menu (console1 build; heavy build, mockup Console-Menu, decided 3 Dec 2026): titled
  * groups; on a long menu a folded group shows its title and "Show N ›" (one button), a tap opens
@@ -257,24 +294,9 @@ function SoundsButton() {
  * Console 2's Owner and Books stay open. Short menus (staff, support, partner) stay open.
  */
 function SideNav({ nav, pathname, badges, pinned = [] }: { nav: readonly NavGroup[]; pathname: string; badges: Record<string, number>; pinned?: readonly NavGroup[] }) {
-  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  // Read after the first render: the page is first drawn on the server, which has no storage.
-  useEffect(() => {
-    try {
-      setOpened(readOpened(window.localStorage.getItem(MENU_OPEN_KEY)));
-    } catch {
-      // Storage blocked (a private window): groups open by a tap until the page is closed.
-    }
-  }, []);
-  const toggle = (key: string) => {
-    const next = toggleOpened(opened, key);
-    setOpened(next);
-    try {
-      window.localStorage.setItem(MENU_OPEN_KEY, writeOpened(next));
-    } catch {
-      // Not remembered; it still opens now.
-    }
-  };
+  // The server's first drawing has no storage: nothing opened by a tap until the browser's copy is read.
+  const opened = useSyncExternalStore(watchOpened, openedNow, () => NONE_OPENED);
+  const toggle = (key: string) => saveOpened(toggleOpened(opened, key));
   const current = currentHref(nav, pathname);
   const states = menuState(nav, pathname, opened, pinned);
   const link = "rounded-lg px-3 py-1 text-[12.5px] font-semibold leading-snug";

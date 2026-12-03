@@ -1,12 +1,13 @@
 "use client";
 
-import { openingSoonLine, type Address } from "@ration/api";
+import { floorFields, floorFormError, floorLiftLine, openingSoonLine, type Address } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
 import { AreaWaitlist } from "@/components/location/AreaWaitlist";
+import { FloorLift } from "@/components/location/FloorLift";
 import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
 import { addressesApi, queryKeys } from "@/lib/api";
 import { useDialog } from "@/lib/dialog";
@@ -50,7 +51,8 @@ export const useLocationModal = create<ModalState>((set) => ({
 
 type Step = "pick" | "confirm" | "save";
 
-const EMPTY_FORM = { line1: "", landmark: "", label: "home" as Address["label"], recipient_name: "", recipient_phone: "", for_name: "" };
+// heavy build: the floor and the lift (required for a new address; the lift only above the ground floor).
+const EMPTY_FORM = { line1: "", landmark: "", label: "home" as Address["label"], recipient_name: "", recipient_phone: "", for_name: "", floor: null as number | null, lift: null as boolean | null };
 
 export function LocationModal() {
   const { isOpen, close, mode } = useLocationModal();
@@ -109,6 +111,7 @@ export function LocationModal() {
         lat: location.lat,
         lng: location.lng,
         is_default: !family && own === 0,
+        ...floorFields(form.floor, form.lift),
       });
     },
     onSuccess: async (saved) => {
@@ -241,6 +244,7 @@ export function LocationModal() {
                           <button type="button" onClick={() => selectSavedAddress(a).then(() => { before.current = null; finish(); })} className="w-full cursor-pointer px-3 py-2 text-left hover:bg-sunken">
                             <span className="block font-semibold capitalize">{a.kind === "family" ? a.for_name ?? a.recipient_name : a.kind === "someone_else" ? a.recipient_name : a.label === "other" ? a.line1 : a.label}</span>
                             <span className="block text-caption text-muted">{[a.line1, a.line2, a.city, a.pincode].filter(Boolean).join(", ")}</span>
+                            {floorLiftLine(a) ? <span className="block text-caption text-muted">{floorLiftLine(a)}</span> : null}
                           </button>
                         </li>
                       ))}
@@ -286,12 +290,16 @@ export function LocationModal() {
             onSubmit={(e) => {
               e.preventDefault();
               setFormError(null);
-              if (form.line1.trim()) save.mutate();
+              if (!form.line1.trim()) return;
+              const floorError = floorFormError(form.floor, form.lift);
+              if (floorError) return setFormError(floorError);
+              save.mutate();
             }}
           >
             <p className="text-body text-muted">{location.line1}</p>
             {family ? <TextField label="Who lives here" name="for_name" placeholder="Amma & Nanna" maxLength={60} value={form.for_name} onChange={(e) => setForm({ ...form, for_name: e.target.value })} autoFocus /> : null}
             <TextField label="House / Flat / Building" name="line1" value={form.line1} onChange={(e) => setForm({ ...form, line1: e.target.value })} required autoFocus={!family} />
+            <FloorLift floor={form.floor} lift={form.lift} onFloor={(n) => setForm({ ...form, floor: n, lift: n === 0 ? null : form.lift })} onLift={(v) => setForm({ ...form, lift: v })} />
             <TextField label="Landmark (optional)" name="landmark" value={form.landmark} onChange={(e) => setForm({ ...form, landmark: e.target.value })} />
             <TextField label={family ? "Who takes the order" : "Receiver name"} name="recipient_name" value={form.recipient_name} onChange={(e) => setForm({ ...form, recipient_name: e.target.value })} placeholder={family ? "Nanna" : profile?.full_name ?? ""} maxLength={60} />
             <TextField label={family ? "Their phone (the delivery partner calls it)" : "Receiver phone"} name="recipient_phone" prefix="+91" inputMode="numeric" maxLength={10} value={form.recipient_phone} onChange={(e) => setForm({ ...form, recipient_phone: e.target.value.replace(/\D/g, "") })} placeholder={family ? "98765 43210" : (profile?.phone ?? "").replace(/^\+?91/, "")} />
