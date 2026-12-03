@@ -31,11 +31,6 @@ export function useStorePackage(source: string | null) {
   });
 }
 
-/** The store's package already held (the header's hints), without asking for it. */
-export function useHeldStorePackage(source: string | null) {
-  return useQuery({ queryKey: storePackageKey(source), queryFn: () => Promise.reject(new Error("held only")), enabled: false }).data as HomeStorePackage | undefined;
-}
-
 export function usePersonalPackage(source: string | null) {
   const qc = useQueryClient();
   const userId = useUserId();

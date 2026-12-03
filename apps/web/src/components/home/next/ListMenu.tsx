@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useAiFeature } from "@/components/ai";
 import { AiBadge } from "@/components/ui";
-import { useHeldStorePackage } from "@/lib/homePackage";
+import { useStorePackage } from "@/lib/homePackage";
 import { useCatalogSource } from "@/stores/location";
 
 /**
@@ -15,7 +15,8 @@ import { useCatalogSource } from "@/stores/location";
  */
 export function useTurningHint(on: boolean, smart: boolean): string | null {
   const source = useCatalogSource();
-  const pkg = useHeldStorePackage(on ? source : null);
+  // The same query as Home (one request between them).
+  const pkg = useStorePackage(on ? source : null).data;
   const hints = on ? searchHints(pkg).filter((h) => smart || !h.startsWith("Ask for")) : [];
   const [i, setI] = useState(0);
   useEffect(() => {
