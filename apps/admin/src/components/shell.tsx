@@ -27,6 +27,8 @@ const CONSOLE_NAV: NavGroup[] = [
     // console1 build: every group has a title, so the folded menu can name the one it folds.
     title: "Main",
     items: [
+      // reports build (0142): the owner's morning page, first; admins land on it (review point 7).
+      ["/morning", "Morning page"],
       ["/", "Dashboard"],
       ["/orders", "Orders"],
       // console1 build: All orders had no menu item (only the board's button reached it).
@@ -124,6 +126,9 @@ const ADMIN_NAV: NavGroup[] = [
     items: [
       ["/control-room", "Control room"],
       ["/reports/margin", "Profit by location"],
+      // reports build (0142): the store scorecard and the What-if page (review points 8 and 9).
+      ["/reports/scorecard", "Store scorecard"],
+      ["/reports/what-if", "What-if"],
       ["/reports/stock-health", "Stock health"],
       // freshness build (0130).
       ["/reports/freshness", "Freshness and wastage"],
@@ -393,11 +398,11 @@ function Gate({ children }: { children: React.ReactNode }) {
     if (!on) await desk.goOffline().catch(() => undefined);
     setAutoTickets(on);
   };
-  const home = adminUser ? ({ admin: "/", staff: "/", support: "/support", partner: "/partner/dashboard" } as const)[adminView] : area === "books" ? accountantHome : homeFor(profile);
+  const home = adminUser ? ({ admin: "/morning", staff: "/", support: "/support", partner: "/partner/dashboard" } as const)[adminView] : area === "books" ? accountantHome : homeFor(profile);
   const switchView = async (v: ViewAs) => {
     if (adminView === "support" && v !== "support") await desk.goOffline().catch(() => undefined);
     setViewAs(v);
-    router.replace(({ admin: "/", staff: "/", support: "/support", partner: "/partner/dashboard" } as const)[v]);
+    router.replace(({ admin: "/morning", staff: "/", support: "/support", partner: "/partner/dashboard" } as const)[v]);
   };
   const load = useQuery({ queryKey: qk.supportHeartbeat, queryFn: desk.heartbeat, enabled: agent, refetchInterval: 60_000, refetchIntervalInBackground: true });
   const logOut = async () => {

@@ -14,6 +14,8 @@
 // database still check every request themselves.
 import type { ControlRoom, CustomerRow, DashboardStats, FailedDeliveriesReport, MarginReport, Profile, RegisterArgs, ReorderSuggestion, StockNetLine, StockRegisterLine } from "@ration/api";
 import type { ForecastReport, PaymentFigures, UsageArgs, UsageReport } from "@ration/api";
+// reports build (0142).
+import type { MorningReport, ScorecardReport } from "@ration/api";
 import type { Tables } from "@ration/shared";
 import type { ComponentType } from "react";
 
@@ -78,6 +80,11 @@ export interface StatsReports {
   usage: { args: UsageArgs; result: UsageReport };
   /** Reports > Payments (admin_payment_figures; core report_payment_figures_core with p_exclude / p_only). */
   payments: { args: { from: string; to: string; storeId: string | null }; result: PaymentFigures };
+  // reports build (0142):
+  /** The morning page (admin_morning; core report_morning_core with p_exclude / p_only): yesterday, all stores or one. */
+  morning: { args: { storeId: string | null }; result: MorningReport };
+  /** Reports > Store scorecard (admin_store_scorecard; core report_store_scorecard_core with p_exclude / p_only). */
+  scorecard: { args: { weeks: number; storeId: string | null }; result: ScorecardReport };
 }
 
 export type StatsReport = keyof StatsReports;

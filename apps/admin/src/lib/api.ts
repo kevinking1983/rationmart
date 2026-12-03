@@ -21,6 +21,8 @@ import { createDishesAdminApi, describeDishesError } from "@ration/api";
 
 // pricing build (0141).
 import { createPricingApi } from "@ration/api";
+// reports build (0142).
+import { createReportsNextApi } from "@ration/api";
 
 import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
@@ -286,3 +288,7 @@ export const describeBuyingError = (e: unknown): string => describePurchasingErr
 // pricing build (0141): Console > Pricing and margins (admins), "Use this value" for the What-if
 // page (pricing.useThisValue, after the Console's confirmation box) and true profit per order.
 export const pricing = createPricingApi(supabase);
+
+// reports build (0142): the morning page, Reports > Store scorecard and Reports > What-if (with
+// pricing.useThisValue after the confirmation box), and their levels and targets in Settings.
+export const reportsNext = createReportsNextApi(supabase);

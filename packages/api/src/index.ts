@@ -95,3 +95,6 @@ export * from "./waitlistOpen";
 // pricing build (0141): Console > Pricing and margins, the stores' fees and minimums for the cart,
 // "Use this value" for the What-if page, and true profit per order.
 export * from "./pricing";
+// reports build (0142): the morning page, Reports > Store scorecard and Reports > What-if (their
+// calls, words and the typed-change reader).
+export * from "./reportsNext";

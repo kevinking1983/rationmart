@@ -139,5 +139,8 @@ export const isAccountant = (p: Profile | null) => p?.role === "accountant";
 /** Retailer owner or staff: sees only the Partner area. (Profile["role"] does not list 'partner' yet.) */
 export const isPartner = (p: Profile | null) => p?.role === "partner";
 
-/** Where each business role lands after login: the console, the Partner area or the Support desk. */
-export const homeFor = (p: Profile | null) => (isPartner(p) ? "/partner/dashboard" : isStaff(p) ? "/" : isSupport(p) ? "/support" : "/");
+/**
+ * Where each business role lands after login: the console, the Partner area or the Support desk.
+ * reports build (0142): admins land on the morning page (review point 7); the Dashboard is one click below.
+ */
+export const homeFor = (p: Profile | null) => (isPartner(p) ? "/partner/dashboard" : isAdmin(p) ? "/morning" : isStaff(p) ? "/" : isSupport(p) ? "/support" : "/");
