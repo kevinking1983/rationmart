@@ -366,7 +366,7 @@ begin
     raise exception 'my bookings: %', r;
   end if;
 
-  -- ============================================================ 8. The pick list and a missing item (support refund path)
+  -- ============================================================ 8. The pick list and a missing item (the store's short pick, rv-money 0145)
   perform set_config('request.jwt.claim.sub', v_user::text, true);
   begin
     perform public.staff_morning_pick_list(v_open, v_store);
@@ -385,12 +385,12 @@ begin
   end if;
   select id into v_item from public.order_items where order_id = v_order and product_id = v_curd;
   r := public.staff_morning_missing(v_item, 1);
-  v_ticket := (r->>'ticket_id')::uuid;
-  if (r->>'amount')::bigint <> 4000 or (select status from public.support_tickets where id = v_ticket) <> 'resolved'
-     or (select category from public.support_tickets where id = v_ticket) <> 'missing_item'
-     or (select destination from public.support_refunds where ticket_id = v_ticket) <> 'original'
+  -- rv-money (0145): the store's short pick: the line comes down and the difference goes back to source.
+  if (r->>'amount')::bigint <> 4000 or (select quantity from public.order_items where id = v_item) <> 0
+     or (select total from public.orders where id = v_order) <> 22200 - 4000
+     or (select destination from public.order_adjustments where order_id = v_order and kind = 'short_pick') <> 'original'
      or not exists (select 1 from public.refunds f join public.payments p on p.id = f.payment_id where p.order_id = v_order and f.amount = 4000 and p.provider_order_id = 'MORN-test-1') then
-    raise exception 'missing item through support: %', r;
+    raise exception 'missing item at packing: %', r;
   end if;
   begin
     perform public.staff_morning_missing(v_item, 1);
