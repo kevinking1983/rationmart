@@ -79,6 +79,9 @@ const CONSOLE_NAV: NavGroup[] = [
       ["/ops/two-day", "2-day plan"],
       ["/ops/two-day/calendar", "2-day slots"],
       ["/ops/shelves", "Shelf guide"],
+      // morning build (0144): morning deliveries' bookings and tomorrow's pick list.
+      ["/ops/morning", "Morning deliveries"],
+      ["/ops/morning/pick-list", "Morning pick list"],
     ],
   },
 ];
@@ -99,6 +102,9 @@ const STAFF_NAV: NavGroup[] = [
       ["/ops/two-day", "2-day plan"],
       ["/ops/two-day/calendar", "2-day slots"],
       ["/ops/shelves", "Shelf guide"],
+      // morning build (0144): morning deliveries for their stores, and the pick list.
+      ["/ops/morning", "Morning deliveries"],
+      ["/ops/morning/pick-list", "Morning pick list"],
       // freshness build (0130): store staff throw out spoiled or expired stock at their locations.
       ["/inventory/throw-out", "Throw out"],
     ],

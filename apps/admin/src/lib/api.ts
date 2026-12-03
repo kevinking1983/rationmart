@@ -179,7 +179,7 @@ export const ROLE_LABEL: Record<string, string> = {
   accountant: "Accountant (CA)",
 };
 
-export const CHANNEL_LABEL: Record<string, string> = { ten_min: "10-minute", two_day: "2-day slot", b2b: "B2B" };
+export const CHANNEL_LABEL: Record<string, string> = { ten_min: "10-minute", two_day: "2-day slot", b2b: "B2B", morning: "Morning" };
 
 export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   cod: "Pay on delivery (cash or UPI)",
