@@ -115,3 +115,19 @@ if (await ask.confirm({ title: "Change this value for real customers?", confirmL
 `useThisValue` refuses without `confirmed: true`; each value is set through `admin_set_pricing_value`
 (the same function the page's Save uses) under the admin, logged in the settings log as "from: What-if
 page", and keeps its "to review" mark until the owner reviews it.
+
+## The morning page, the store scorecard and What-if (reports build, 0142)
+
+- **Morning page** (`/morning`, `app/morning/page.tsx`): admins land on it (`homeFor`, the shell's view
+  switch); the Dashboard is one click below. One call: `reportsNext.morning(day, storeId)`
+  (`admin_morning`); Console 2's real figures through `source.load("morning", { storeId })`. The words for
+  each number, its comparison, its level and its line on where and when come from `packages/api`
+  `reportsNext.ts` (`formatMorningValue`, `morningCompare`, `morningLevelLine`, `morningWhyLine`,
+  `morningNeedLine`), so another page can show the same number the same way.
+- **Store scorecard** (`/reports/scorecard`): `reportsNext.scorecard(weeks, storeId)`; colours as
+  `scorecardStatus(target, value)` (the database answers the same per value).
+- **What-if** (`/reports/what-if`): "Use this value…" is way 2 above (the Console's confirmation box, then
+  `pricing.useThisValue`), followed by `reportsNext.whatIf.markUsed(runId)`, which accepts the run's AI
+  recommendation under the admin. `whatIfProposal(change, today)` gives the values that differ from today.
+- **Settings › Reports**: `MorningLevelsCard` and `ScorecardTargetsCard` (`components/report-levels.tsx`),
+  anchors `#morning-levels` and `#scorecard-targets`.
