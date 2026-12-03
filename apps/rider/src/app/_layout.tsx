@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { UpdateBanners, UpdateRequired, useAppUpdate } from "@/components/AppUpdate";
 import { NetworkBar } from "@/components/NetworkBar";
 import { OfferAlert } from "@/components/OfferAlert";
+import { OnTheWayPace } from "@/components/OnTheWayPace";
 import { OpeningAnimation } from "@/components/OpeningAnimation";
 import { PermissionPrompt } from "@/components/PermissionPrompt";
 import { registerForPush, useNotificationTaps } from "@/lib/push";
@@ -92,6 +93,8 @@ function App({ update }: { update: ReturnType<typeof useAppUpdate> }) {
           <Stack.Screen name="legal" />
         </Stack>
         {rider ? <OfferAlert online={online} /> : null}
+        {/* livemap: the position every 10 seconds while an order is on the way. */}
+        {rider ? <OnTheWayPace /> : null}
         {rider ? <NetworkBar /> : null}
         {/* "An update is ready" (restart now), "A new version is available" (the download page) and Console's notice; never during a delivery. */}
         <UpdateBanners status={update.status} consoleNotice={update.need === "available"} rider={rider} />

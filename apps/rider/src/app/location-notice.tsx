@@ -14,10 +14,10 @@ import { useRider } from "@/stores/rider";
 // One feature is declared to Google Play for background location: live delivery tracking (0112).
 // Everything the location is used for is part of it.
 const POINTS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
-  { icon: "navigate", text: "Live delivery tracking: customers and the store see where their order is while you carry it, and orders near you reach you." },
+  { icon: "navigate", text: "Live delivery tracking: during a delivery, that order's customer sees your location on a map (so does anyone they share the order's link with), the store sees it too, and orders near you reach you." },
   { icon: "bicycle", text: "It also checks Arrived and Delivered at the customer's door." },
   { icon: "power", text: "It runs only while you are online, also with the phone locked, and stops when you go offline or log out. A notification shows while it runs." },
-  { icon: "shield-checkmark", text: "Customers see your position only while you carry their order. RationMart does not sell your data." },
+  { icon: "shield-checkmark", text: "Customers see your location only from pickup until their order is delivered, updated every 10 seconds. RationMart does not sell your data." },
 ];
 
 /**

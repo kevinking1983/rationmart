@@ -1,7 +1,8 @@
 /**
  * Live location publishing. While the partner is online, positions go to rider_locations
  * every few seconds: a foreground watcher while the app is open, and a background task
- * (expo-task-manager) so customers keep seeing the rider when the phone is in a pocket.
+ * (expo-task-manager) so customers keep seeing the rider when the phone is in a pocket. While an
+ * order is on the way, at least every 10 seconds in both (setOnTheWay).
  *
  * Nothing is asked or shared before the rider has read and accepted the notice on how RATION
  * uses their location (the location-notice screen; Google Play's prominent disclosure).
@@ -28,6 +29,7 @@ const publish = async (loc: Pick<Location.LocationObject, "coords" | "mocked">):
   const mocked = loc.mocked === true;
   if (useMocked.getState().mocked !== mocked) useMocked.setState({ mocked });
   await trackingApi.publishPosition(loc.coords.latitude, loc.coords.longitude, loc.coords.heading ?? null, mocked);
+  lastPublishedAt = Date.now();
 };
 
 // The background task sends a position at least every BACKGROUND_EVERY_MS, also while the rider
@@ -35,6 +37,18 @@ const publish = async (loc: Pick<Location.LocationObject, "coords" | "mocked">):
 // 10 minutes), and at once after moving MOVED_M.
 const BACKGROUND_EVERY_MS = 60_000;
 const MOVED_M = 25;
+
+// livemap (decided 30 Nov 2026): while an order is on the way (picked up or out for delivery) the
+// customer's map gets the position every 10 seconds, also with the app closed or the phone locked;
+// otherwise everything stays as above. Remembered on the phone, so a background start after Android
+// closed the app keeps the pace.
+const ON_THE_WAY_EVERY_MS = 10_000;
+const ON_THE_WAY_KEY = "ration-rider-on-the-way";
+let onTheWay: boolean | null = null;
+const isOnTheWay = async (): Promise<boolean> => {
+  if (onTheWay === null) onTheWay = (await AsyncStorage.getItem(ON_THE_WAY_KEY).catch(() => null)) === "yes";
+  return onTheWay;
+};
 let lastSent: { at: number; lat: number; lng: number } | null = null;
 const movedMetres = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const dLat = (b.lat - a.lat) * 111_320;
@@ -48,7 +62,8 @@ TaskManager.defineTask(LOCATION_TASK, async ({ data, error }) => {
   const last = locations[locations.length - 1];
   if (!last) return;
   const here = { lat: last.coords.latitude, lng: last.coords.longitude };
-  if (lastSent && Date.now() - lastSent.at < BACKGROUND_EVERY_MS - 5_000 && movedMetres(lastSent, here) < MOVED_M) return;
+  const every = (await isOnTheWay()) ? ON_THE_WAY_EVERY_MS - 1_000 : BACKGROUND_EVERY_MS - 5_000;
+  if (lastSent && Date.now() - lastSent.at < every && movedMetres(lastSent, here) < MOVED_M) return;
   try {
     await publish(last);
     lastSent = { at: Date.now(), ...here };
@@ -65,9 +80,41 @@ let stopBack: (() => void) | null = null;
 // assignment only considers partners heard from in the last 10 minutes. Re-send the last
 // known position every minute while the app is open (the background task does it when locked).
 const HEARTBEAT_MS = 60_000;
+let lastPublishedAt = 0;
 const sendHeartbeat = async () => {
+  // On the way: every 10 seconds, unless the moving watcher has just sent one.
+  if (onTheWay && Date.now() - lastPublishedAt < ON_THE_WAY_EVERY_MS - 1_000) return;
   const pos = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 }).catch(() => null);
   if (pos) await publish(pos).catch(() => undefined);
+};
+const heartbeatMs = () => (onTheWay ? ON_THE_WAY_EVERY_MS : HEARTBEAT_MS);
+
+/** The background updates: every 10 seconds while an order is on the way, else every 30 (as before). */
+const startBackgroundUpdates = () =>
+  Location.startLocationUpdatesAsync(LOCATION_TASK, {
+    accuracy: Location.Accuracy.High,
+    // Time-based too (distance 0), so a rider waiting with the phone locked still checks in.
+    timeInterval: onTheWay ? ON_THE_WAY_EVERY_MS : 30_000,
+    distanceInterval: 0,
+    pausesUpdatesAutomatically: false,
+    showsBackgroundLocationIndicator: true,
+    foregroundService: { notificationTitle: "RationMart Delivery is online", notificationBody: "Live delivery tracking: sharing your location while you are online. Go offline to stop.", notificationColor: "#20543B" },
+  });
+
+/**
+ * Whether the rider carries an order on its way (OnTheWayPace, from the active orders). Changes the
+ * pace at once: the heartbeat and, when it runs, the background updates (started again with the new
+ * interval).
+ */
+export const setOnTheWay = async (on: boolean): Promise<void> => {
+  if ((await isOnTheWay()) === on) return;
+  onTheWay = on;
+  await AsyncStorage.setItem(ON_THE_WAY_KEY, on ? "yes" : "no").catch(() => undefined);
+  if (heartbeat) {
+    clearInterval(heartbeat);
+    heartbeat = setInterval(() => void sendHeartbeat(), heartbeatMs());
+  }
+  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)) await startBackgroundUpdates().catch(() => undefined);
 };
 
 /** Why the partner cannot go online: notice not accepted, no permission yet, permission blocked (Settings only), location off, or no fix. */
@@ -155,22 +202,13 @@ export const startPublishing = async (onPosition?: (p: { lat: number; lng: numbe
       void publish(loc).catch(() => undefined);
     });
   }
-  if (!heartbeat) heartbeat = setInterval(() => void sendHeartbeat(), HEARTBEAT_MS);
+  await isOnTheWay();
+  if (!heartbeat) heartbeat = setInterval(() => void sendHeartbeat(), heartbeatMs());
   // When the internet comes back, the current position goes at once (not at the next move).
   stopBack ??= onNetworkBack(() => void sendPositionNow());
   if (perms.background) {
     const running = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false);
-    if (!running) {
-      await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-        accuracy: Location.Accuracy.High,
-        // Time-based too (distance 0), so a rider waiting with the phone locked still checks in.
-        timeInterval: 30_000,
-        distanceInterval: 0,
-        pausesUpdatesAutomatically: false,
-        showsBackgroundLocationIndicator: true,
-        foregroundService: { notificationTitle: "RationMart Delivery is online", notificationBody: "Live delivery tracking: sharing your location while you are online. Go offline to stop.", notificationColor: "#20543B" },
-      });
-    }
+    if (!running) await startBackgroundUpdates();
   }
   return { background: perms.background };
 };

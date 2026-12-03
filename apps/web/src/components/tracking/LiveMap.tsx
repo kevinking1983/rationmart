@@ -1,9 +1,9 @@
 "use client";
 
-import { createTrackingApi, distanceMetres, estimateMinutes, type OrderRider, type RiderPosition } from "@ration/api";
+import { createTrackingApi, distanceMetres, etaLine, lastUpdatedLine, stopsBeforeLine, type DeliveryEta, type OrderRider, type RiderPosition, type SharedTrack } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { LngLatBounds, Map as MLMap, Marker, NavigationControl } from "maplibre-gl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { mapStyle } from "@/lib/maplibre";
 import { supabase } from "@/lib/supabase";
@@ -49,6 +49,97 @@ const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
  * over the map (two fingers / Ctrl + scroll move it); the full-screen view takes every gesture.
  */
 export function LiveMap({ orderId, riderId, riderAssigned, status, destination, heightClass = "h-72" }: Props) {
+  const [rider, setRider] = useState<RiderPosition | null>(null);
+  const info = useQuery({
+    queryKey: ["order-rider", orderId, status, riderAssigned],
+    queryFn: () => tracking.orderRider(orderId),
+    enabled: riderAssigned,
+    staleTime: 30_000,
+  });
+  // Live position.
+  useEffect(() => {
+    if (!riderId) return;
+    tracking.getRiderPosition(riderId).then((p) => p && setRider(p)).catch(() => undefined);
+    return tracking.subscribeRider(riderId, setRider);
+  }, [riderId]);
+  const eta = useDeliveryEta({ orderId }, !!riderId);
+  return (
+    <TrackingMap destination={destination} rider={rider} store={info.data?.store ?? null} pickedUp={info.data?.picked_up ?? !!riderId} heightClass={heightClass}>
+      {riderAssigned ? <RiderCard info={info.data ?? null} loading={info.isLoading} /> : null}
+      <TrackingStatus
+        rider={rider}
+        destination={destination}
+        eta={eta}
+        stopsBefore={info.data?.stops_before}
+        waiting={riderId ? "Waiting for the delivery partner location…" : riderAssigned ? "Live location shows once your order is picked up." : "A delivery partner is assigned when your order is packed."}
+      />
+    </TrackingMap>
+  );
+}
+
+/**
+ * The same map for whoever holds a shared order's link (livemap), logged in or not: the page asks
+ * share_track again and passes it in; the rider only from pickup to delivery, no names, phones or
+ * prices. Nothing shows once the order is no longer on its way.
+ */
+export function SharedLiveMap({ token, data, heightClass = "h-80" }: { token: string; data: SharedTrack; heightClass?: string }) {
+  const eta = useDeliveryEta({ token }, !!data.rider);
+  if (!data.destination) return null;
+  return (
+    <TrackingMap destination={data.destination} rider={data.rider} store={data.store} pickedUp={data.picked_up} heightClass={heightClass}>
+      <TrackingStatus
+        rider={data.rider}
+        destination={data.destination}
+        eta={eta}
+        stopsBefore={data.stops_before}
+        waiting={data.picked_up ? "Waiting for the delivery partner location…" : data.rider_assigned ? "Live location shows once the order is picked up." : "A delivery partner is assigned when the order is packed."}
+      />
+    </TrackingMap>
+  );
+}
+
+/** The time on the map (delivery-eta), refreshed every 20 seconds while the rider is on the way. */
+function useDeliveryEta(by: { orderId: string } | { token: string }, onTheWay: boolean): DeliveryEta | null {
+  const q = useQuery({
+    queryKey: ["delivery-eta", "token" in by ? `t:${by.token}` : `o:${by.orderId}`],
+    queryFn: () => tracking.eta(by),
+    enabled: onTheWay,
+    refetchInterval: onTheWay ? 20_000 : false,
+    retry: false,
+  });
+  return onTheWay ? (q.data ?? null) : null;
+}
+
+type Reported = { lat: number; lng: number; updated_at: string };
+
+/**
+ * Under the map: the time from the road route ("About 6 min · 1.8 km by road") or the distance only
+ * ("1.2 km away"), never a guessed time; "1 stop before yours"; "Last updated location" with its
+ * time. The same words as the app (packages/api).
+ */
+function TrackingStatus({ rider, destination, eta, stopsBefore, waiting }: { rider: Reported | null; destination: { lat: number; lng: number }; eta: DeliveryEta | null; stopsBefore: number | null | undefined; waiting: string }) {
+  const line = rider ? etaLine(eta, distanceMetres(rider, destination)) : null;
+  const stops = rider ? stopsBeforeLine(eta?.on_the_way ? eta.stops_before : stopsBefore) : null;
+  return (
+    <div className="border-t border-line bg-card px-3 py-2 text-body" aria-live="polite">
+      {rider && line ? (
+        <>
+          <p className="font-bold">{line}</p>
+          {stops ? <p className="text-caption">{stops}</p> : null}
+          <p className="text-caption text-muted">{lastUpdatedLine(rider.updated_at)}</p>
+        </>
+      ) : (
+        <p className="text-muted">{waiting}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The map itself: the store, the delivery address and the gliding rider. It follows the rider until
+ * the person moves or zooms the map; "Re-centre" follows again.
+ */
+function TrackingMap({ destination, rider, store, pickedUp, heightClass, children }: { destination: { lat: number; lng: number }; rider: { lat: number; lng: number } | null; store: { name: string; lat: number; lng: number } | null; pickedUp: boolean; heightClass: string; children: ReactNode }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const riderMarker = useRef<Marker | null>(null);
@@ -56,18 +147,8 @@ export function LiveMap({ orderId, riderId, riderAssigned, status, destination, 
   const shown = useRef<[number, number] | null>(null);
   const anim = useRef<number | null>(null);
   const followRef = useRef(true);
-  const [rider, setRider] = useState<RiderPosition | null>(null);
   const [follow, setFollow] = useState(true);
   const [expanded, setExpanded] = useState(false);
-
-  const info = useQuery({
-    queryKey: ["order-rider", orderId, status, riderAssigned],
-    queryFn: () => tracking.orderRider(orderId),
-    enabled: riderAssigned,
-    staleTime: 30_000,
-  });
-  const store = info.data?.store ?? null;
-  const pickedUp = info.data?.picked_up ?? !!riderId;
 
   const setFollowing = (on: boolean) => {
     followRef.current = on;
@@ -136,19 +217,14 @@ export function LiveMap({ orderId, riderId, riderAssigned, status, destination, 
     if (followRef.current) frame(600);
   }, [store, frame]);
 
-  // Live position.
-  useEffect(() => {
-    if (!riderId) return;
-    tracking.getRiderPosition(riderId).then((p) => p && setRider(p)).catch(() => undefined);
-    return tracking.subscribeRider(riderId, setRider);
-  }, [riderId]);
-
   // Glide the rider to each new position; move the camera only when following and the rider is
   // leaving the view, so the map stays still while it is being used.
+  const riderLat = rider?.lat ?? null;
+  const riderLng = rider?.lng ?? null;
   useEffect(() => {
     const m = map.current;
-    if (!m || !rider) return;
-    const to: [number, number] = [rider.lng, rider.lat];
+    if (!m || riderLat === null || riderLng === null) return;
+    const to: [number, number] = [riderLng, riderLat];
     if (!riderMarker.current || !shown.current) {
       shown.current = to;
       riderMarker.current = new Marker({ element: riderEl() }).setLngLat(to).addTo(m);
@@ -180,7 +256,7 @@ export function LiveMap({ orderId, riderId, riderAssigned, status, destination, 
         shown.current = from;
       }
     }
-  }, [rider, frame, destination.lat, destination.lng]);
+  }, [riderLat, riderLng, frame, destination.lat, destination.lng]);
 
   // Full screen: every gesture goes to the map; Escape closes; the page does not scroll behind it.
   useEffect(() => {
@@ -203,7 +279,6 @@ export function LiveMap({ orderId, riderId, riderAssigned, status, destination, 
     };
   }, [expanded]);
 
-  const metres = rider ? distanceMetres(rider, destination) : null;
   const button = "rounded-full border border-line bg-card/95 px-3 py-1.5 text-caption font-semibold shadow-sm hover:bg-mint";
 
   return (
@@ -221,21 +296,7 @@ export function LiveMap({ orderId, riderId, riderAssigned, status, destination, 
           ) : null}
         </div>
       </div>
-      {riderAssigned ? <RiderCard info={info.data ?? null} loading={info.isLoading} /> : null}
-      <div className="flex items-center justify-between bg-card px-3 py-2 text-body">
-        {rider && metres !== null ? (
-          <>
-            <span><b>{(metres / 1000).toFixed(1)} km</b> away · about {estimateMinutes(metres)} min</span>
-            <span className="text-caption text-muted">updated {new Date(rider.updated_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })}</span>
-          </>
-        ) : riderId ? (
-          <span className="text-muted">Waiting for the delivery partner location…</span>
-        ) : riderAssigned ? (
-          <span className="text-muted">Live location shows once your order is picked up.</span>
-        ) : (
-          <span className="text-muted">A delivery partner is assigned when your order is packed.</span>
-        )}
-      </div>
+      {children}
     </div>
   );
 }

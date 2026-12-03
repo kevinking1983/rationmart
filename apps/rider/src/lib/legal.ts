@@ -21,7 +21,7 @@ const grievance = (c: Company): string => {
 export const legalPages = (c: Company): Record<"privacy" | "terms", LegalPage> => ({
   privacy: {
     title: "Privacy notice for delivery partners",
-    updated: "23 November 2026",
+    updated: "3 December 2026",
     sections: [
       {
         body: [
@@ -44,20 +44,20 @@ export const legalPages = (c: Company): Record<"privacy" | "terms", LegalPage> =
       {
         heading: "Why",
         body: [
-          "To give you orders near you and alert you to them; to show customers and the store where their order is; to check that Arrived and Delivered happen at the customer's address; to protect you, customers and RationMart from fake positions; to send help when you press Emergency; to work out and pay what you earn; to settle complaints and failed deliveries; and to meet the law (employment, tax and accounts). Most of this is needed for your employment, which the law allows without separate consent; background location is also asked for with your consent before you go online.",
+          "To give you orders near you and alert you to them; to show customers (and the people they share an order's link with) and the store where their order is on a map; to check that Arrived and Delivered happen at the customer's address; to protect you, customers and RationMart from fake positions; to send help when you press Emergency; to work out and pay what you earn; to settle complaints and failed deliveries; and to meet the law (employment, tax and accounts). Most of this is needed for your employment, which the law allows without separate consent; background location is also asked for with your consent before you go online.",
         ],
       },
       {
         heading: "Location in the background",
         body: [
-          `When you are online, ${c.brand} Delivery collects your location even when the app is closed or not in use, so that orders near you reach you, customers can follow their delivery and RationMart can check arrivals at the door. A notification shows while it runs. It stops when you go offline or log out.`,
+          `When you are online, ${c.brand} Delivery collects your location even when the app is closed or not in use, so that orders near you reach you, customers can follow their delivery on a map and RationMart can check arrivals at the door. While you carry an order on its way, it is sent every 10 seconds. A notification shows while it runs. It stops when you go offline or log out.`,
           "You can refuse background location in your phone's settings. The app then shares your location only while it is open on screen, and you may get fewer orders.",
         ],
       },
       {
         heading: "Who sees it",
         body: [
-          "A customer sees your first name, photo and live position only while you carry their order. The store's staff, RationMart's support team and admins see your work records. Your pay records are seen by RationMart's admins and accountants.",
+          "During a delivery, that order's customer sees your location on a map, with your first name and photo, from pickup until the order is delivered. A person the customer shares the order's link with sees the same map (in the app also your first name; never your photo or number). The store's staff, RationMart's support team and admins see your work records. Your pay records are seen by RationMart's admins and accountants.",
           "Companies that run services for us (hosting, maps, notifications, SMS) handle data only on our instructions. We do not sell your data.",
         ],
       },

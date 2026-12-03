@@ -145,3 +145,8 @@ verify_jwt = false
 # logged in; Cloudflare checks the token.
 [functions.login-code]
 verify_jwt = false
+
+# livemap (0140): the time on the live map; a share link opens on the website without a login, so the
+# function checks the link (or the person, for their own order) itself.
+[functions.delivery-eta]
+verify_jwt = false

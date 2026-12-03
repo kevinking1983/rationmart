@@ -10,6 +10,8 @@ export const env = {
   supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? devOnly("local-dev-anon-key"),
   mapsProvider: (process.env.NEXT_PUBLIC_MAPS_PROVIDER ?? (process.env.NEXT_PUBLIC_OLA_MAPS_API_KEY ? "ola" : "osm")) as "ola" | "osm",
   olaMapsApiKey: process.env.NEXT_PUBLIC_OLA_MAPS_API_KEY ?? "",
+  /** Our own map's style (livemap: the runner's map-tiles service, served under the website's /map-tiles). Empty: OpenFreeMap / Ola as before. */
+  mapStyleUrl: process.env.NEXT_PUBLIC_MAP_STYLE_URL ?? "",
   photonUrl: strip(process.env.NEXT_PUBLIC_PHOTON_URL, "https://photon.komoot.io"),
   /** The sign-in's cookie name, for a Console built to run beside another on the same computer (browsers share cookies across ports). */
   authCookie: process.env.NEXT_PUBLIC_AUTH_COOKIE ?? "",

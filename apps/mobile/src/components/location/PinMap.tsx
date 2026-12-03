@@ -30,7 +30,7 @@ export function PinMap({ center, onMove, zoom = 17, onLocate, locating }: PinMap
   const styles = useStyles();
   const { colors: c } = useTheme();
   const camera = useRef<CameraRef>(null);
-  const mapStyle = useMemo(() => mapStyleFor(env.mapsProvider === "ola" ? "ola" : "osm", env.olaMapsApiKey) as string | StyleSpecification, []);
+  const mapStyle = useMemo(() => mapStyleFor(env.mapsProvider === "ola" ? "ola" : "osm", env.olaMapsApiKey, undefined, env.mapStyleUrl) as string | StyleSpecification, []);
   // Where the map is centred now. A new centre from outside (search, "find me") moves the map;
   // the centre the map itself reported does not move it again.
   const shown = useRef<GeoPoint>(center);

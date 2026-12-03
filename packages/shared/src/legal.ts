@@ -31,7 +31,7 @@ export interface LegalPage {
 }
 
 export const LEGAL_PAGE_KEYS: LegalPageKey[] = ["terms", "privacy", "refunds", "shipping"];
-export const LEGAL_UPDATED = "27 November 2026";
+export const LEGAL_UPDATED = "3 December 2026";
 /** Shown on every page until the lawyer approves the text. */
 export const LEGAL_DRAFT_NOTE = "Draft for review by our lawyer before launch. The final text may change.";
 
@@ -192,6 +192,7 @@ const privacy = (c: Company): LegalSection[] => [
     heading: "Who we share it with",
     body: [
       "Our riders: your first name, delivery address, location pin and phone number (calls go through the app) while they carry your order.",
+      "People you share an order's link with: its status and, while it is on its way, a map with your delivery pin, the store and the rider's live location; never prices or phone numbers.",
       "Cashfree Payments: the amount and order number, and your phone number for the payment page, to take payments and make refunds.",
       "Our SMS provider: your phone number and the message, to send login codes and order messages.",
       "Companies that host our servers, maps and notifications, only to run RationMart for us and only on our instructions.",
