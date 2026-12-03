@@ -375,6 +375,12 @@ indirect and psychologically neutral.
   today." · "Getting ready for the weekend? Your kitchen basics are a tap away." · "Weekend cooking plans? Fresh
   vegetables and basics are in."
 
+**Every place on Home and the website counts as a message we start (owner, 3 Dec 2026, golden rule):** hero cards,
+side cards, tiles, row and section titles, chips, banners and search hints. What a customer sees may be chosen from
+their own buying, but the words never show it: the choice shows only in which items appear. Never "Running low?",
+"Order again", "Your list is ready", "items you need" and the like; instead "Fresh rice and dals are in today.",
+"Kitchen basics, a tap away.".
+
 **2. Messages the customer is waiting for** (order updates, delivery, refunds, Notify me, the family cart): clear and
 direct; say exactly what happened. Example: "Your order is on the way. Ravi is bringing it."
 
