@@ -298,6 +298,8 @@ test("every start switches on the database's timetable: refunds, unpaid-order sw
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_home_packages_job\(\);/);
   // speed build (0152): the catalogue purge every minute and the weekly slow-question list.
   assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_speed_jobs\(\);/);
+  // checkout build (0156): the riders for waiting orders, every minute (the retry and the no-rider alert).
+  assert.match(SCHEDULE_JOBS_SQL, /select public\.schedule_rider_assign_job\(\);/);
 });
 
 test("config.toml: authenticator apps on for the admins' two-step login, no SMS second step", () => {

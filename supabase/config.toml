@@ -165,3 +165,8 @@ verify_jwt = false
 # the service key (it checks the key itself).
 [functions.cloudflare-purge]
 verify_jwt = false
+
+# checkout build (0156): picking the rider just after the order (and every minute), called by the
+# database with the service key (it checks the key itself).
+[functions.assign-riders]
+verify_jwt = false
