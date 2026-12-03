@@ -27,7 +27,9 @@ declare
     -- livemap build (0140): a shared order's link opens on the website without a login (that order's map only).
     'share_track',
     -- pricing build (0141): the stores' fees and minimums (public prices; the van-nearby slots only for the caller's own address).
-    'pricing_fee_rules'];
+    'pricing_fee_rules',
+    -- speed build (0152): the category lists with their tag ("nothing changed" answers; the same lists as store_categories).
+    'categories_if_changed'];
   v_open text[];
   v_customer uuid := (select id from public.profiles where phone = '919999900001');
   r record;

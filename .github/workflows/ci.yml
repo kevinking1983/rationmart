@@ -414,6 +414,9 @@ jobs:
       # reviewer rv-money (0145): a missing morning item is the store's short pick; morning doors stay out of the pool; a booking ends past a cancelled morning.
       - name: Review of money and stock (0145; morning missing items, the pool, booking end)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/rv-money.sql
+      # speed build (0152): the speed targets, timings, Reports > Speed, the slow-question list, the catalogue purge queue, category tags.
+      - name: Speed targets, timings, the slow-question list and catalogue purges (0152)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/speed.sql
 
   e2e:
     name: End-to-end on the open-source stack
