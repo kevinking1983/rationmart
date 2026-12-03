@@ -12,6 +12,11 @@ export interface GeoPoint {
 }
 
 export interface ResolvedAddress extends GeoPoint {
+  /**
+   * The map's area line ("Indiranagar, Bengaluru"), set only by the map lookups: the one part of a
+   * location kept on the phone besides the city (point 20); never a house, street or name.
+   */
+  area?: string;
   label: string;
   line1: string;
   city: string;
@@ -36,6 +41,7 @@ const fromNominatim = (r: NominatimResult): ResolvedAddress => {
   return {
     lat: Number(r.lat),
     lng: Number(r.lon),
+    area: [locality, city].filter((v, i, arr) => v && arr.indexOf(v) === i).join(", "),
     label: [locality, city].filter((v, i, arr) => v && arr.indexOf(v) === i).join(", ") || "Selected location",
     line1: r.display_name ?? "",
     city,
@@ -96,6 +102,7 @@ const fromOla = (r: OlaResult, fallback: GeoPoint): ResolvedAddress => {
   return {
     lat: r.geometry?.location?.lat ?? fallback.lat,
     lng: r.geometry?.location?.lng ?? fallback.lng,
+    area: [locality, city].filter(Boolean).join(", "),
     label: [locality, city].filter(Boolean).join(", ") || r.name || "Selected location",
     line1: r.formatted_address ?? r.name ?? "",
     city,

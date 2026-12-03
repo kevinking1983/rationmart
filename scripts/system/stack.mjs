@@ -171,6 +171,17 @@ inspector_port = ${ports.inspector}
 };
 
 /** The edge functions' settings (secrets included), written to <work>/functions.env. */
+/**
+ * The purge function's settings (speed build, 0152): CLOUDFLARE_API_TOKEN (Zone > Cache Purge, and Zone >
+ * Read unless CLOUDFLARE_ZONE_ID is set) and the website's address the pages are under. Empty without a token.
+ */
+export const cloudflarePurgeEnv = (S, urls = null) => {
+  const token = String(S.CLOUDFLARE_API_TOKEN ?? "").trim();
+  if (!token) return {};
+  const zone = String(S.CLOUDFLARE_ZONE_ID ?? "").trim();
+  return { CLOUDFLARE_API_TOKEN: token, ...(zone ? { CLOUDFLARE_ZONE_ID: zone } : {}), CLOUDFLARE_PURGE_SITE: urls?.web ?? "" };
+};
+
 export const functionsEnv = ({ profile, settings: S, secrets, features: f, urls = null }) => ({
   SEND_SMS_HOOK_SECRET: secrets.smsHookSecret,
   SMS_SENDING: f.smsOn ? "on" : "off",
@@ -211,6 +222,9 @@ export const functionsEnv = ({ profile, settings: S, secrets, features: f, urls 
   ...(visionUrl(S) ? { VISION_URL: visionUrl(S) } : {}),
   // "Are you human?" on the website's login-code request (login-code function, 0132): only with both keys.
   ...(turnstileKeys(S) ? { TURNSTILE_SECRET_KEY: turnstileKeys(S).secret } : {}),
+  // speed build (0152): catalogue pages forgotten at Cloudflare when their description changes (cloudflare-purge),
+  // only with the owner's API token; without it every saved page expires after 5 minutes.
+  ...cloudflarePurgeEnv(S, urls),
   ...profile.functionsEnv(S),
 });
 
@@ -462,7 +476,8 @@ export const startStack = async (sys, { beforeMigrations = null } = {}) => {
  * has accepted (0086) and the store jobs (cold orders waiting, shops' pauses and holidays; 0088);
  * hourly, the accounts whose deletion grace days are over (0112); nightly, the home rows' bought
  * together, combos and trending (0118); every 10 minutes, the reminders (notify build, 0143); every
- * minute, the stores' Home packages that changed or are past their backstop (home build, 0148).
+ * minute, the stores' Home packages that changed or are past their backstop (home build, 0148); every
+ * minute the catalogue pages to forget at Cloudflare and weekly the slow-question list (speed, 0152).
  * Scheduling again replaces the jobs of the same
  * name, so a start never doubles them.
  */
@@ -477,6 +492,7 @@ select public.schedule_account_deletion_job();
 select public.schedule_discover_job();
 select public.schedule_notifier_job();
 select public.schedule_home_packages_job();
+select public.schedule_speed_jobs();
 `;
 export const scheduleJobs = (profile) => {
   try {

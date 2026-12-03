@@ -38,6 +38,7 @@ import { askLogin } from "@/lib/login";
 import { goBack } from "@/lib/nav";
 import { PHOTO_WHY, pickPhoto } from "@/lib/photo";
 import { queryKeys } from "@/lib/query";
+import { appTimer } from "@/lib/speed";
 import { askMicrophone, canListen, listen, microphoneAllowed } from "@/lib/speech";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
@@ -214,6 +215,14 @@ export default function SearchScreen() {
     queryFn: () => catalogApi.search(source, debounced, 100),
     enabled: !!source && debounced.length >= 2,
   });
+  // speed build (0152): search results, from typing stopped to the results on screen.
+  useEffect(() => {
+    if (debounced.length >= 2) appTimer.start("search");
+    else appTimer.cancel("search");
+  }, [debounced]);
+  useEffect(() => {
+    if (results.data) appTimer.done("search");
+  }, [results.data]);
   // Filters and sort over the matches (they stay the best matches; "Relevance" keeps their order).
   // The filters belong to the search they were set on: a new search starts with them off.
   const [filterState, setFilterState] = useState<{ q: string; f: SearchFilters }>({ q: "", f: {} });

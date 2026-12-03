@@ -36,7 +36,7 @@ import { queryKeys } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useAuth } from "@/stores/auth";
-import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, adjustmentWhere, amountDue, formatSlot, settlePayment } from "@ration/api";
+import { PAYMENT_CHECKING_MESSAGE, PAYMENT_FAILED_MESSAGE, adjustmentWhere, amountDue, floorLiftLine, formatSlot, settlePayment } from "@ration/api";
 import { formatInr } from "@ration/shared";
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -209,7 +209,7 @@ export default function OrderScreen() {
               </Typography>
               {billUrl ? (
                 <Pressable onPress={() => void WebBrowser.openBrowserAsync(billUrl)} accessibilityRole="imagebutton" accessibilityLabel="The shop's bill">
-                  <Image source={{ uri: billUrl }} style={s.billPhoto} contentFit="contain" transition={150} />
+                  <Image source={{ uri: billUrl }} cachePolicy="memory" style={s.billPhoto} contentFit="contain" transition={150} />
                 </Pressable>
               ) : null}
               <View style={s.options}>
@@ -314,6 +314,8 @@ export default function OrderScreen() {
               {forOther && receiver ? receiver : o.address_snapshot.label === "other" ? "Address" : o.address_snapshot.label.charAt(0).toUpperCase() + o.address_snapshot.label.slice(1)}
             </Typography>
             <Typography variant="caption" tone="muted">{[o.address_snapshot.line1, o.address_snapshot.line2, o.address_snapshot.landmark, o.address_snapshot.city, o.address_snapshot.pincode].filter(Boolean).join(", ")}</Typography>
+            {/* heavy build: "3rd floor, no lift" (orders before, or an address saved before, show none). */}
+            {floorLiftLine(o.address_snapshot) ? <Typography variant="caption" tone="muted">{floorLiftLine(o.address_snapshot)}</Typography> : null}
             {forOther && isActive(o.status) ? <Typography variant="caption" tone="muted">The delivery partner calls {forWho ?? "them"} first, and you only if they don&apos;t pick up.</Typography> : null}
             {o.customer_note ? <Typography variant="caption" tone="muted" style={{ marginTop: 4 }}>Note: {o.customer_note}</Typography> : null}
           </View>

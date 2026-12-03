@@ -30,7 +30,7 @@ export function ListGuesses({ lines, photoUri, max = 12 }: { lines: WorkLine[]; 
     <View style={s.row}>
       {photoUri ? (
         <View style={s.photo}>
-          <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="Your list photo" />
+          <Image source={{ uri: photoUri }} cachePolicy="memory" style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="Your list photo" />
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>

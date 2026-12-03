@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { unregisterPush } from "@/lib/push";
 import { queryClient } from "@/lib/query";
 import { supabase } from "@/lib/supabase";
+import { wipePhone } from "@/lib/wipe";
 import { useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
 import { usePendingPhoto } from "@/stores/pendingPhoto";
@@ -66,6 +67,9 @@ export const useAuth = create<AuthState>((set, get) => ({
     useLocation.getState().clear();
     usePendingPhoto.getState().set(null);
     queryClient.clear();
+    // Point 20 (3 Dec 2026): everything else leaves the phone too (searches, the assistant's
+    // settings, the pin in the safe, the saved photos); only the language and the theme stay.
+    await wipePhone();
     set({ session: null, profile: null, status: "signed_out" });
   },
 }));

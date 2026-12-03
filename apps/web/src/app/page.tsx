@@ -1,8 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect } from "react";
 
 import { StoreGate } from "@/components/catalog/StoreGate";
 import { BackToTop, BrandSlip, Promises, RequestIt, ViewCartPill } from "@/components/home/ending";
@@ -16,6 +17,7 @@ import { FeaturedShelves } from "@/components/home/ShelfRail";
 import { EntryCards, SeasonCard, SignInCard, TodayForYou } from "@/components/home/tiles";
 import { catalogApi, queryKeys } from "@/lib/api";
 import { usePersonalPackage, useStorePackage } from "@/lib/homePackage";
+import { homeReady } from "@/lib/speed";
 import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 
@@ -43,6 +45,13 @@ function HouseholdHome({ storeId }: { storeId: string }) {
   const signedIn = useAuth((s) => s.status === "signed_in");
   const store = useStorePackage(storeId);
   const personal = usePersonalPackage(storeId);
+  // speed build (0152): Home ready (opened on Home, every row answered once), for Reports > Speed;
+  // on the household Home, once both packages and the rest of the page have answered.
+  const fetching = useIsFetching();
+  const settled = !!store.data && !personal.isLoading && fetching === 0;
+  useEffect(() => {
+    if (settled) homeReady();
+  }, [settled]);
   return (
     <div className="pb-4">
       <HomeNext
@@ -74,6 +83,11 @@ function HouseholdHome({ storeId }: { storeId: string }) {
  */
 function Storefront({ storeId }: { storeId: string }) {
   const signedIn = useAuth((s) => s.status === "signed_in");
+  // speed build (0152): Home ready (opened on Home, every row answered once), for Reports > Speed.
+  const fetching = useIsFetching();
+  useEffect(() => {
+    if (fetching === 0) homeReady();
+  }, [fetching]);
   return (
     <div className="pb-4">
       <OrderYourWay />

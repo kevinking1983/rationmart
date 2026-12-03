@@ -1,8 +1,8 @@
 import "server-only";
 
-import { DEFAULT_CATALOG_SETTINGS, type CatalogSettings, type SeoProduct } from "@ration/api";
 import { createClient } from "@supabase/supabase-js";
 
+import { DESCRIBED_PRODUCT_SELECT, describedProduct, type DescribedProduct } from "./described";
 import { env } from "./env";
 
 /**
@@ -11,38 +11,16 @@ import { env } from "./env";
  */
 const db = () => createClient(env.supabaseUrl, env.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-type Row = {
-  id: string; slug: string; name: string; description: string | null; unit_label: string; price: number; mrp: number; images: string[] | null;
-  rating_avg: number | string | null; rating_count: number | null; brands: { name: string } | null; inventory: { listed: boolean; available: number | null }[];
-};
-
-export const seoProduct = async (slug: string): Promise<SeoProduct | null> => {
+/**
+ * speed build (0152): a product page's description only (described.ts), for the saved copy at
+ * Cloudflare: never a price, stock, pack size or veg mark. Null when it is not shown.
+ */
+export const describedProductBySlug = async (slug: string): Promise<DescribedProduct | null> => {
   try {
-    const { data } = await db()
-      .from("products")
-      .select("id, slug, name, description, unit_label, price, mrp, images, rating_avg, rating_count, brands(name), inventory(listed, available)")
-      .eq("slug", slug)
-      .eq("is_active", true)
-      .maybeSingle();
-    const r = data as unknown as Row | null;
-    // No photo, never seen (0108): no link preview or search-engine details for it either.
-    if (!r || !(r.images ?? []).some((x) => x.trim())) return null;
-    return {
-      id: r.id, slug: r.slug, name: r.name, description: r.description, unit_label: r.unit_label, price: r.price, mrp: r.mrp, images: r.images ?? [],
-      brand_name: r.brands?.name ?? null, rating_avg: r.rating_avg == null ? null : Number(r.rating_avg), rating_count: r.rating_count ?? 0,
-      in_stock: (r.inventory ?? []).some((i) => i.listed && (i.available ?? 0) > 0),
-    };
+    const { data } = await db().from("products").select(DESCRIBED_PRODUCT_SELECT).eq("slug", slug).eq("is_active", true).is("owner_store_id", null).maybeSingle();
+    return describedProduct(data);
   } catch {
     return null;
-  }
-};
-
-export const seoSettings = async (): Promise<CatalogSettings> => {
-  try {
-    const { data } = await db().from("catalog_settings").select("rating_min_low, rating_min_mid, rating_min_high, rating_band_low, rating_band_high, rating_edit_days, area_waitlist_months").maybeSingle();
-    return { ...DEFAULT_CATALOG_SETTINGS, ...((data as Partial<CatalogSettings> | null) ?? {}) };
-  } catch {
-    return DEFAULT_CATALOG_SETTINGS;
   }
 };
 

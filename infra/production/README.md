@@ -136,6 +136,30 @@ Remove the CA's device in login.tailscale.com and their role in People when they
    which do not look like browsers. The rate limit and the login checks cover the login codes.
 6. Console 1 is not on Cloudflare (it is on your Tailscale network, above), so there is nothing to
    set for it here.
+7. **Catalogue pages kept at Cloudflare (speed build; price and stock always live):** **Caching** >
+   **Cache Rules** > **Create rule**: name `Catalogue pages`; click **Edit expression** and paste
+   `(http.host eq "rationmart.in" and (starts_with(http.request.uri.path, "/product/") or starts_with(http.request.uri.path, "/category/")) and not http.request.uri.query contains "_rsc")`;
+   **Eligible for cache**; **Edge TTL**: **Use cache-control header if present**; **Browser TTL**:
+   **Respect origin**; **Deploy**. The website itself says how long: 5 minutes, then the saved copy is
+   shown for up to a minute more while the new one is fetched. Only the description is in these pages
+   (photo, description, layout, category); the price, MRP, offers, stock, the most a customer may buy,
+   pack size and weight, the veg mark and the delivery time are fetched live on every view, and the
+   cart, checkout and the order always use the server's own record.
+8. **Changed pages forgotten at once (optional):** without this, a changed description or photo shows
+   within about 6 minutes (the saved copy expires). With it, within a minute or two: **My Profile** (top
+   right) > **API Tokens** > **Create Token** > **Create Custom Token**: name `RationMart purge`;
+   permissions **Zone** > **Cache Purge** > **Purge**, and **Zone** > **Zone** > **Read**; **Zone
+   Resources**: Include > Specific zone > `rationmart.in`; **Continue to summary** > **Create Token**.
+   Copy the token once into `production.env` as `CLOUDFLARE_API_TOKEN=` (type it yourself, never in
+   a chat), then `npm run prod -- start`. If a purge still has not gone through after 5 minutes, the
+   Console shows an alert (Reports > Speed has the details).
+9. **Compression:** **Speed** > **Optimization** > **Content Optimization**: **Brotli** on (in newer
+   dashboards: **Rules** > **Compression Rules** > **Create rule**, **All incoming requests**,
+   compression **Default**; if Brotli has no switch it is already on). Check: a page of
+   rationmart.in in the browser's developer tools (Network) shows `content-encoding: br` (or `zstd`).
+10. **The newest web protocol:** **Speed** > **Optimization** > **Protocol Optimization**: **HTTP/3
+   (with QUIC)** on (in newer dashboards: **Network** > **HTTP/3 (with QUIC)**). About 2 minutes for
+   both switches, no keys; phones on 4G load pages faster with both.
 
 ## Step 2. Start
 

@@ -1,14 +1,16 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Database } from "@ration/shared";
 import { createClient } from "@supabase/supabase-js";
 import { AppState } from "react-native";
 
 import { env } from "./env";
 import { timedFetch } from "./network";
+import { safe } from "./safe";
 
 export const supabase = createClient<Database>(env.supabaseUrl, env.supabaseAnonKey, {
   auth: {
-    storage: AsyncStorage,
+    // The login key lives in the locked safe only (point 20); an old copy in plain storage moves there
+    // on the first launch after the update (lib/safe.ts), so nobody is logged out.
+    storage: safe,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,

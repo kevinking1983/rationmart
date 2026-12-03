@@ -26,13 +26,16 @@ export interface Address {
   saved: boolean;
   /** The point came from the receiver through "Ask them for their location". */
   location_request_id: string | null;
+  /** heavy build (0150): the floor (0 ground, 1 to 30) and whether the building has a lift; null on addresses saved before. */
+  floor: number | null;
+  lift: boolean | null;
 }
 
 /** Who-it-is-for fields are optional: an address without them is the customer's own, saved. */
-export type AddressInput = Omit<Address, "id" | "user_id" | "created_at" | "kind" | "for_name" | "saved" | "location_request_id"> &
-  Partial<Pick<Address, "kind" | "for_name" | "saved" | "location_request_id">>;
+export type AddressInput = Omit<Address, "id" | "user_id" | "created_at" | "kind" | "for_name" | "saved" | "location_request_id" | "floor" | "lift"> &
+  Partial<Pick<Address, "kind" | "for_name" | "saved" | "location_request_id" | "floor" | "lift">>;
 
-const COLUMNS = "id, user_id, label, recipient_name, recipient_phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default, created_at, kind, for_name, saved, location_request_id";
+const COLUMNS = "id, user_id, label, recipient_name, recipient_phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default, created_at, kind, for_name, saved, location_request_id, floor, lift";
 // The generated database types predate 0120's columns.
 const table = (client: Client) => (client as unknown as { from: (t: string) => ReturnType<Client["from"]> }).from("addresses");
 

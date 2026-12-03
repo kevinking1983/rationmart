@@ -23,6 +23,8 @@ import { createDishesAdminApi, describeDishesError } from "@ration/api";
 import { createPricingApi } from "@ration/api";
 // reports build (0142).
 import { createReportsNextApi } from "@ration/api";
+// speed build (0152): Settings > Speed targets, Reports > Speed, the catalogue purge alert.
+import { createSpeedApi } from "@ration/api";
 
 import { describeBannedGoodsError } from "./banned-goods";
 import { supabase } from "./supabase";
@@ -294,3 +296,7 @@ export const pricing = createPricingApi(supabase);
 // reports build (0142): the morning page, Reports > Store scorecard and Reports > What-if (with
 // pricing.useThisValue after the confirmation box), and their levels and targets in Settings.
 export const reportsNext = createReportsNextApi(supabase);
+
+// speed build (0152): Settings > Speed targets, Reports > Speed (the slowest 5% this week against the
+// targets, the report pages' times, the slow-question list) and the catalogue purge alert.
+export const speed = createSpeedApi(supabase);

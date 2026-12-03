@@ -56,6 +56,7 @@ import { discoverApi } from "@/lib/api/discover";
 import { useSectionStatus, useSections } from "@/lib/api/sections";
 import { useCategories } from "@/lib/categories";
 import { queryKeys } from "@/lib/query";
+import { homeReady } from "@/lib/speed";
 import { errorDetail, SHOW_TEST_DETAILS } from "@/lib/testBuild";
 import { makeStyles, useLightStatusBar, useTheme } from "@/lib/theme";
 import { useLocation } from "@/stores/location";
@@ -188,6 +189,13 @@ export default function HomeScreen() {
     !!storeId &&
     !catLoading &&
     !catError;
+  // speed build (0152): Home ready (the store's shelves and rows on screen), once per start of the app.
+  // home build (0148): the household Home is ready when both packages have answered; Business when
+  // its rows have (in BusinessHome).
+  const householdSettled = household && !!storePkg.data && !personalPkg.isLoading;
+  useEffect(() => {
+    if (showCatalog && householdSettled) homeReady();
+  }, [showCatalog, householdSettled]);
 
   const everyday = (count: number) =>
     featured.slice(0, count).map(({ shelf, parent }) => <ShelfRail key={shelf.id} storeId={storeId} shelf={shelf} parent={parent} />);
@@ -356,6 +364,11 @@ function BusinessHome({ featured, freshSlug, storeId, b2bOpen, section, setSecti
   ].filter(Boolean).length;
   const rowsSettled = [buyAgain, dishes, combos, because, deals, fresh, trending].every((q) => !q.isLoading);
   const showShelves = rowsSettled && fullRows < ENOUGH_ROWS;
+  // speed build (0152): Home ready for Business once its rows have answered (BusinessHome only draws
+  // when the catalogue shows).
+  useEffect(() => {
+    if (rowsSettled) homeReady();
+  }, [rowsSettled]);
   const clearRecent = async () => {
     await discoverApi.clearViews().catch(() => 0);
     void qc.invalidateQueries({ queryKey: [HOME_KEY, "recent"] });

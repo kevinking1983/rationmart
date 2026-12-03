@@ -106,3 +106,9 @@ export * from "./reportsNext";
 // home build (0148): Home in two prepared packages (the store's and the customer's), the day's hero,
 // the arrangement the screens draw, and Console > Settings > Home rows' package status.
 export * from "./home";
+// firstlist build (0149): a first monthly list in one minute (the questions' words and choices, which list opens, the cart's line).
+export * from "./firstList";
+// heavy build (0150): the floor and the lift on an address, the order's weight and the rider's line.
+export * from "./floors";
+// speed build (0152): the speed targets, the screen timer and Reports > Speed.
+export * from "./speed";

@@ -81,7 +81,9 @@ function MonthlyCards({ storeId }: { storeId: string }) {
       </section>
     );
   }
-  const pct = plan.monthly_budget > 0 ? Math.round((total / plan.monthly_budget) * 100) : null;
+  // firstlist build (0149): the budget is optional; with none the budget card stays hidden.
+  const budget = plan.monthly_budget ?? 0;
+  const pct = budget > 0 ? Math.round((total / budget) * 100) : null;
   return (
     <>
       <section className="mt-3.5 rounded-[20px] bg-mint p-4">
@@ -105,10 +107,10 @@ function MonthlyCards({ storeId }: { storeId: string }) {
           </div>
           {/* The list at today's prices against the budget it was made for: words the numbers back. */}
           <h2 className="mt-0.5 text-section font-extrabold">{pct <= 90 ? "Comfortably on track" : pct <= 100 ? "Right on your budget" : "A little over your budget"}</h2>
-          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-sunken" role="img" aria-label={`Your list comes to ${rupees(total)} of ${rupees(plan.monthly_budget)}`}>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-sunken" role="img" aria-label={`Your list comes to ${rupees(total)} of ${rupees(budget)}`}>
             <div className={`h-full rounded-full ${pct <= 100 ? "bg-primary" : "bg-gold"}`} style={{ width: `${Math.min(100, pct)}%` }} />
           </div>
-          <p className="mt-1.5 text-caption text-muted">Your list comes to {rupees(total)} of {rupees(plan.monthly_budget)} at today&apos;s prices.</p>
+          <p className="mt-1.5 text-caption text-muted">Your list comes to {rupees(total)} of {rupees(budget)} at today&apos;s prices.</p>
         </section>
       ) : null}
     </>

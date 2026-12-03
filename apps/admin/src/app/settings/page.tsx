@@ -33,6 +33,8 @@ import { FreshnessSettingsCard } from "@/components/freshness";
 import { LinkButton, NotForRole, PageHead } from "@/components/page-head";
 // reports build (0142): the morning page's levels and the store scorecard's targets.
 import { MorningLevelsCard, ScorecardTargetsCard } from "@/components/report-levels";
+// speed build (0152): the seven speed targets, the report pages' limit, the catalogue purge alert.
+import { SpeedTargetsCard } from "@/components/speed";
 import { Card, Spinner } from "@/components/ui";
 import { WalletSwitchCard } from "@/components/wallet-switch";
 import { ExtensionSettingsCards, useExtension } from "@/extension";
@@ -208,10 +210,12 @@ export default function SettingsPage() {
     {
       id: "reports",
       title: "Reports",
-      hint: "When a morning number turns red, and the store scorecard's targets.",
+      hint: "When a morning number turns red, the store scorecard's targets and the speed targets.",
       cards: [
         { id: "morning-levels", title: "Morning page levels", el: <MorningLevelsCard /> },
         { id: "scorecard-targets", title: "Store scorecard targets", el: <ScorecardTargetsCard /> },
+        // speed build (0152): review point 18's targets, shown on Reports > Speed.
+        { id: "speed-targets", title: "Speed targets", el: <SpeedTargetsCard /> },
       ],
     },
   ];
