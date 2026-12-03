@@ -16,7 +16,7 @@ declare
   v_admin uuid := (select id from public.profiles where phone = '919999900099');
   v_customer uuid := (select id from public.profiles where phone = '919999900001');
   v_central public.stores%rowtype := (select s from public.stores s where s.code = 'RC01');
-  v_sig text := 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean)';
+  v_sig text := 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean, boolean, text, text)';  -- b2border (0151): with the Business tag
   v_r jsonb;
   v_n integer;
   v_msg text;
@@ -39,7 +39,7 @@ begin
     raise exception 'the waitlist-join function (service key) cannot join';
   end if;
   foreach v_msg in array array['public.admin_open_waitlist()', 'public.admin_set_waitlist_limits(integer, integer)',
-                                'public.admin_open_waitlist_queue(text)', 'public.admin_open_waitlist_remove(text)',
+                                'public.admin_open_waitlist_queue(text, boolean)', 'public.admin_open_waitlist_remove(text)',
                                 'public.admin_open_waitlist_delete(uuid)'] loop
     if has_function_privilege('anon', v_msg, 'execute') then
       raise exception '% is open without a login', v_msg;

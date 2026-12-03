@@ -27,7 +27,10 @@ declare
     -- livemap build (0140): a shared order's link opens on the website without a login (that order's map only).
     'share_track',
     -- pricing build (0141): the stores' fees and minimums (public prices; the van-nearby slots only for the caller's own address).
-    'pricing_fee_rules'];
+    'pricing_fee_rules',
+    -- b2border build (0151): "No business delivery here yet" before the login and GSTIN gate (only whether any
+    -- wholesale shop delivers to a point; the shops stay behind the gate).
+    'b2b_delivers_here'];
   v_open text[];
   v_customer uuid := (select id from public.profiles where phone = '919999900001');
   r record;
@@ -134,9 +137,10 @@ begin
   -- waitlist build (0139): the waitlist without a login is joined through the waitlist-join function
   -- (no login; the human check on the website, the daily limits), which calls waitlist_join_open with
   -- the service key. The database function itself stays closed to visitors and to logged-in people.
-  if has_function_privilege('anon', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean)', 'execute')
-     or has_function_privilege('authenticated', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean)', 'execute')
-     or not has_function_privilege('service_role', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean)', 'execute') then
+  -- (b2border build, 0151: it takes the Business tag too.)
+  if has_function_privilege('anon', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean, boolean, text, text)', 'execute')
+     or has_function_privilege('authenticated', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean, boolean, text, text)', 'execute')
+     or not has_function_privilege('service_role', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean, boolean, text, text)', 'execute') then
     raise exception 'waitlist_join_open must be callable by the service key only';
   end if;
   raise notice 'no-login: % functions refused without a login; % open, each reviewed', v_refused, cardinality(v_expected);
