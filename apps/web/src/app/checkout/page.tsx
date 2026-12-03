@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { ListAddedNote } from "@/components/checkout/ListAddedNote";
 import { Icon } from "@/components/account/icons";
 import { StoreClosedNotice } from "@/components/catalog/StoreGate";
 import { BillRows } from "@/components/checkout/BillRows";
@@ -387,6 +388,8 @@ export default function CheckoutPage() {
         {easyMode ? null : <button type="button" onClick={() => void shareCart()} className="h-9 cursor-pointer rounded-full border border-line bg-card px-4 text-label font-extrabold text-ink hover:bg-sunken">Share cart</button>}
       </div>
       {shareNote(shared) ? <p className="-mt-1 mb-3 text-caption text-muted" role="status">{shareNote(shared)}</p> : null}
+      {/* firstlist build (0149): "14 items from your monthly list are in your 2-day cart." */}
+      <ListAddedNote />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
         <div className="min-w-0 space-y-3">

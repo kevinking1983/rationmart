@@ -115,6 +115,8 @@ function RootScreens({ ready, update, status }: { ready: boolean; update: Return
             <Stack.Screen name="search" options={{ animation: "fade" }} />
             <Stack.Screen name="product/[slug]" />
             <Stack.Screen name="category/[slug]" />
+            {/* firstlist build (0149): the first monthly list's questions are open to visitors; Make my list asks for a login. */}
+            <Stack.Screen name="monthly-list" />
             {/* The account's own stack opens its contact and legal pages to visitors and guards the rest. */}
             <Stack.Screen name="account" />
             {/* Screens that need an account (lib/login.ts asks first), so logging out or an expired session closes them all. */}

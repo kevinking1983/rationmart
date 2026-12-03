@@ -82,22 +82,46 @@ function Words() {
   );
 }
 
+const GRAIN_LINE: Record<"rice" | "wheat", string> = { rice: "Rice line", wheat: "Atta line" };
+const FOOD_LINE: Record<NonNullable<RationStaple["food"]>, string> = { all: "Every home", egg: "Egg and non-veg homes", non_veg: "Non-veg homes only" };
+const BASE_WORD: Record<RationStaple["base"], string> = { g: "g", ml: "ml", pc: "pcs" };
+
 function Staples() {
   const qc = useQueryClient();
   const options = useCategoryOptions();
   const staples = useQuery({ queryKey: ["ration-staples"], queryFn: usp.admin.staples });
-  const empty = { label: "", category_slug: "", name_like: "", per_person_month: "", base: "g" as RationStaple["base"], priority: "100" };
+  // firstlist build (0149): the rice or wheat split (three amounts per person for the rice and atta lines) and who a
+  // line is for (every home, egg and non-veg homes, non-veg homes only), and Edit to change a line in place.
+  const empty = { id: "", active: true, label: "", category_slug: "", name_like: "", per_person_month: "", base: "g" as RationStaple["base"], priority: "100",
+    grain: "" as "" | "rice" | "wheat", grain_mostly: "", grain_half: "", grain_other: "", food: "all" as NonNullable<RationStaple["food"]> };
   const [form, setForm] = useState(empty);
   const [error, setError] = useState<string | null>(null);
   const refresh = () => void qc.invalidateQueries({ queryKey: ["ration-staples"] });
+  const num = (v: string) => v.replace(/[^\d.]/g, "");
   const save = useMutation({
     mutationFn: () => {
       if (!form.label.trim() || !form.category_slug || !(Number(form.per_person_month) > 0)) throw new Error("Give a name, a category and the amount per person per month.");
-      return usp.admin.saveStaple({ label: form.label.trim(), category_slug: form.category_slug, name_like: form.name_like.trim() || null, per_person_month: Number(form.per_person_month), base: form.base, priority: Number(form.priority) || 100, active: true });
+      if (form.grain && ![form.grain_mostly, form.grain_half, form.grain_other].every((v) => Number(v) > 0)) throw new Error("A rice or atta line needs all three amounts: mostly this, half and half, mostly the other.");
+      return usp.admin.saveStaple({
+        ...(form.id ? { id: form.id } : {}),
+        label: form.label.trim(), category_slug: form.category_slug, name_like: form.name_like.trim() || null, per_person_month: Number(form.per_person_month), base: form.base,
+        priority: Number(form.priority) || 100, active: form.active,
+        grain: form.grain || null,
+        grain_mostly: form.grain ? Number(form.grain_mostly) : null, grain_half: form.grain ? Number(form.grain_half) : null, grain_other: form.grain ? Number(form.grain_other) : null,
+        food: form.food,
+      });
     },
     onSuccess: () => { setForm(empty); setError(null); refresh(); },
     onError: (e) => setError(e instanceof Error && !("code" in e) ? e.message : describeError(e)),
   });
+  const edit = (s: RationStaple) => {
+    setError(null);
+    setForm({
+      id: s.id, active: s.active, label: s.label, category_slug: s.category_slug, name_like: s.name_like ?? "", per_person_month: String(s.per_person_month), base: s.base,
+      priority: String(s.priority), grain: s.grain ?? "", grain_mostly: s.grain_mostly ? String(s.grain_mostly) : "", grain_half: s.grain_half ? String(s.grain_half) : "",
+      grain_other: s.grain_other ? String(s.grain_other) : "", food: s.food ?? "all",
+    });
+  };
   // console2 build (p30): Pause / Use / Remove used to fail without a word; now they say why.
   const ask = useDialog();
   const [rowError, setRowError] = useState<string | null>(null);
@@ -106,11 +130,13 @@ function Staples() {
   return (
     <Card title="Monthly ration plan: staples">
       <p className="mb-3 text-sm text-muted">
-        What a month&apos;s plan starts from, per person, in this order until the customer&apos;s budget is used. Each staple is filled with the item the customer usually buys from that category, or the best value per kg or litre in stock.
+        What a month&apos;s plan starts from, per person, in this order until the customer&apos;s budget is used (with no budget, every line). Each staple is filled with the item the customer usually buys from that category, or the best value per kg or litre in stock.
+        The first monthly list asks &quot;Rice or wheat, mostly?&quot; and the food at home: the rice and atta lines then use their three amounts, and lines for egg or non-veg homes join only for them (a non-veg month adds eggs and meat masala, never meat).
+        Customers see each line as &quot;Rice for 4 people&quot;.
       </p>
       {rowError ? <p role="alert" className="mb-2 rounded-box border border-danger bg-danger-tint px-3 py-2 text-sm text-danger-ink">{rowError}</p> : null}
       {staples.isLoading ? <Spinner /> : !staples.data?.length ? <EmptyState compact title="No staples yet" hint="Add the first one below." /> : (
-        <Table head={["Order", "Staple", "Category", "Only items named", "Per person a month", "", ""]}>
+        <Table head={["Order", "Staple", "Category", "Only items named", "Per person a month", "Rice or wheat", "For", "", "", ""]}>
           {(staples.data ?? []).map((s) => (
             <tr key={s.id} className={s.active ? "" : "text-muted"}>
               <td className="px-3 py-1.5">{s.priority}</td>
@@ -118,6 +144,9 @@ function Staples() {
               <td className="px-3 py-1.5 text-xs">{options.find((o) => o.slug === s.category_slug)?.label ?? s.category_slug}</td>
               <td className="px-3 py-1.5 text-xs">{s.name_like ?? ""}</td>
               <td className="px-3 py-1.5">{s.per_person_month} {s.base}</td>
+              <td className="px-3 py-1.5 text-xs">{s.grain ? `${GRAIN_LINE[s.grain]}: mostly this ${s.grain_mostly ?? "–"}, half ${s.grain_half ?? "–"}, mostly the other ${s.grain_other ?? "–"} ${BASE_WORD[s.base]}` : ""}</td>
+              <td className="px-3 py-1.5 text-xs">{FOOD_LINE[s.food ?? "all"]}</td>
+              <td className="px-3 py-1.5"><button className="text-xs font-bold text-primary-ink underline" onClick={() => edit(s)}>Edit</button></td>
               <td className="px-3 py-1.5"><button className="text-xs font-bold text-primary-ink underline disabled:opacity-50" disabled={toggle.isPending && toggle.variables?.id === s.id} onClick={() => toggle.mutate(s)}>{s.active ? "Pause" : "Use"}</button></td>
               <td className="px-3 py-1.5 text-right"><button className="text-xs font-bold text-danger-ink underline" onClick={async () => { if (await ask.confirm({ title: `Remove ${s.label}?`, body: "New monthly plans no longer start with it.", confirmLabel: "Remove", danger: true })) remove.mutate(s.id); }}>Remove</button></td>
             </tr>
@@ -125,18 +154,39 @@ function Staples() {
         </Table>
       )}
       <form className="mt-4 grid gap-2 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        {form.id ? <p className="text-sm font-bold sm:col-span-3">Changing {form.label || "this staple"}</p> : null}
         <Field label="Staple" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="Ghee" />
         <Select label="Category" value={form.category_slug} onChange={(e) => setForm({ ...form, category_slug: e.target.value })}>
           <option value="">Choose…</option>
           {options.map((o) => <option key={o.slug} value={o.slug}>{o.label}</option>)}
         </Select>
         <Field label="Only items named (optional)" value={form.name_like} onChange={(e) => setForm({ ...form, name_like: e.target.value })} placeholder="sugar" />
-        <Field label="Per person a month" inputMode="decimal" value={form.per_person_month} onChange={(e) => setForm({ ...form, per_person_month: e.target.value.replace(/[^\d.]/g, "") })} />
+        <Field label="Per person a month" inputMode="decimal" value={form.per_person_month} onChange={(e) => setForm({ ...form, per_person_month: num(e.target.value) })} />
         <Select label="Measured in" value={form.base} onChange={(e) => setForm({ ...form, base: e.target.value as RationStaple["base"] })}>
           <option value="g">grams</option><option value="ml">millilitres</option><option value="pc">pieces</option>
         </Select>
         <Field label="Order (lower first)" inputMode="numeric" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value.replace(/\D/g, "") })} />
-        <div className="sm:col-span-3"><Button type="submit" loading={save.isPending}>Add staple</Button></div>
+        <Select label="For" value={form.food} onChange={(e) => setForm({ ...form, food: e.target.value as NonNullable<RationStaple["food"]> })}>
+          {Object.entries(FOOD_LINE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </Select>
+        <Select label="Rice or wheat line" value={form.grain} onChange={(e) => setForm({ ...form, grain: e.target.value as "" | "rice" | "wheat" })}>
+          <option value="">Neither</option>
+          <option value="rice">Rice line</option>
+          <option value="wheat">Atta line</option>
+        </Select>
+        <div className="hidden sm:block" />
+        {form.grain ? (
+          <>
+            <Field label="Per person: mostly this" inputMode="decimal" value={form.grain_mostly} onChange={(e) => setForm({ ...form, grain_mostly: num(e.target.value) })} />
+            <Field label="Per person: half and half" inputMode="decimal" value={form.grain_half} onChange={(e) => setForm({ ...form, grain_half: num(e.target.value) })} />
+            <Field label="Per person: mostly the other" inputMode="decimal" value={form.grain_other} onChange={(e) => setForm({ ...form, grain_other: num(e.target.value) })} />
+            <p className="text-xs text-muted sm:col-span-3">&quot;Per person a month&quot; above stays for lists made before the question (and older apps).</p>
+          </>
+        ) : null}
+        <div className="flex gap-2 sm:col-span-3">
+          <Button type="submit" loading={save.isPending}>{form.id ? "Save changes" : "Add staple"}</Button>
+          {form.id ? <Button type="button" variant="secondary" onClick={() => { setForm(empty); setError(null); }}>Cancel</Button> : null}
+        </div>
       </form>
       {error ? <p className="mt-2 text-sm text-danger-ink">{error}</p> : null}
     </Card>

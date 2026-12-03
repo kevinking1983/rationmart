@@ -21,6 +21,7 @@ import { useWho } from "@/components/forOthers/who";
 import { WhoRow } from "@/components/forOthers/WhoRow";
 import { WhoSheet, useOneTimeActive } from "@/components/forOthers/WhoSheet";
 import { OpeningSoonNotice, useOpeningSoonOn } from "@/components/location/OpeningSoon";
+import { ListAddedNote } from "@/components/cart/ListAddedNote";
 import { BuyAgainRail } from "@/components/orders/BuyAgainRail";
 import { SubstitutionChoice } from "@/components/preferences/SubstitutionChoice";
 import { InviteOnlyNotice } from "@/components/sections/Sections";
@@ -404,6 +405,8 @@ export default function CartScreen() {
     <Screen edges={["top"]} padded={false} keyboard>
       <Header onShare={shareCart} />
       <ScrollView contentContainerStyle={[s.scroll, { paddingBottom: 190 + insets.bottom }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {/* firstlist build (0149): "14 items from your monthly list are in your 2-day cart." */}
+        <ListAddedNote />
         {!guest && !b2b ? <WhoRow /> : null}
         {!guest && !b2b ? <NewAddressAsk /> : null}
         {store ? <FreeDelivery subtotal={bill.subtotal} fees={b2b ? null : { delivery_fee: rules.delivery_fee, free_delivery_above: rules.free_delivery_from }} promise={promise} items={lines.length} deliveryFee={bill.delivery_fee} /> : null}

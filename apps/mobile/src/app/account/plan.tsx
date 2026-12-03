@@ -1,21 +1,25 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { PlanItem, Product, Section } from "@ration/api";
+import {
+  addAllLabel, addAllSwitches, addedFromListNote, answersFromSaved, budgetPaise, budgetProblem, FIRST_LIST_WORDS as W, FOOD_CHOICES, GRAIN_CHOICES,
+  planSection, showQuestions, type FirstListAnswers, type PlanItem, type Product, type Section,
+} from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { ProductImage } from "@/components/catalog/ProductImage";
 import { ScreenTitle } from "@/components/cook/parts";
 import { addProduct } from "@/components/home/addToCart";
 import { HOME_KEY } from "@/components/home/data";
 import { rupees } from "@/components/home/words";
-import { Button, Screen, TextField } from "@/components/ui";
+import { Button, Chip, Screen, TextField } from "@/components/ui";
 import { catalogApi } from "@/lib/api/catalog";
 import { uspApi } from "@/lib/api/usp";
 import { makeStyles, useTheme } from "@/lib/theme";
 import { useCartBarSpace } from "@/components/cart/CartBar";
 import { MAX_PER_LINE } from "@/stores/cart";
+import { useFirstList, useListAddedNote } from "@/stores/firstList";
 import { useLocation } from "@/stores/location";
 
 type Line = { product: Product; quantity: number; reason: string | null };
@@ -47,14 +51,20 @@ const useStyles = makeStyles((c, t) =>
     bar: { height: 8, borderRadius: 4, backgroundColor: c.lineSoft, overflow: "hidden" },
     fill: { height: 8, borderRadius: 4, backgroundColor: c.primary },
     message: { fontSize: t.fs(13), lineHeight: t.fs(18), fontWeight: "700", color: c.mintInk, marginHorizontal: 16, marginTop: 12 },
+    // firstlist build (0149): the answers' chip rows.
+    chipsLabel: { fontSize: t.fs(12), fontWeight: "700", color: c.ink },
+    chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    center: { paddingVertical: 60, alignItems: "center" },
   }),
 );
 
 /**
- * Your monthly list (the ration plan, in the For you look): a budget and household size give a
- * month of staples from the brands the customer usually buys (or the best value), within the
- * budget. Fixed rules, not AI; the customer edits it, saves it and adds it to the cart in one go.
- * Opened with ?section= for the section the list was saved in.
+ * Your monthly list (the ration plan, in the For you look): the answers (people, rice or wheat, food at home, a
+ * budget, optional) give a month of staples from the per-person table in Console > Words, plan and freshness.
+ * Fixed rules, not AI; the customer edits it, saves it and adds it to the cart in one go.
+ * Opened with ?section= for the section the list was saved in. firstlist build (0149): while no list is saved the
+ * questions come first (/monthly-list); the first list is always for 2-day, and "Add all to the 2-day cart" moves
+ * the customer to 2-day itself.
  */
 export default function PlanScreen() {
   const s = useStyles();
@@ -63,41 +73,56 @@ export default function PlanScreen() {
   const params = useLocalSearchParams<{ section?: string }>();
   const current = useLocation((st) => st.section);
   const setSection = useLocation((st) => st.setSection);
-  const asked = (["ten_min", "two_day", "b2b"] as const).find((x) => x === params.section) ?? null;
-  // The list belongs to one section; ordering it happens in that section's cart.
-  const section: Section = asked ?? current;
-  const elsewhere = section !== current;
+  const stores = useLocation((st) => st.stores);
   const store = useLocation((st) => st.store);
-  const storeId = elsewhere ? "" : (store?.id ?? "");
+  const location = useLocation((st) => st.location);
+  const asked = (["ten_min", "two_day", "b2b"] as const).find((x) => x === params.section) ?? null;
+  const made = useFirstList((st) => st.made);
+  const madeAnswers = useFirstList((st) => st.answers);
+  const doneFirst = useFirstList((st) => st.done);
+  const setNote = useListAddedNote((st) => st.set);
+  const plans = useQuery({ queryKey: [HOME_KEY, "plans"], queryFn: () => uspApi.plan.list() });
+  const savedSections = (plans.data ?? []).map((p) => p.section);
+  // The list belongs to one section; ordering it happens in that section's cart. A first list is for 2-day.
+  const section: Section = made && !asked ? "two_day" : planSection(asked, current, savedSections);
+  const saved = (plans.data ?? []).find((p) => p.section === section) ?? null;
+  // A 2-day list is priced at the 2-day store even while shopping 10-minute (Add all moves to 2-day);
+  // a list of another section asks to switch first, as before.
+  const switches = addAllSwitches(section);
+  const elsewhere = section !== current && !switches;
+  const storeId = section === current ? (store?.id ?? "") : switches ? (stores[section]?.id ?? "") : "";
   const bottomSpace = useCartBarSpace();
-  const saved = useQuery({ queryKey: [HOME_KEY, "plan", section, "screen"], queryFn: () => uspApi.plan.get(section) });
+  const questions = plans.isSuccess && showQuestions({ signedIn: true, savedCount: plans.data.length, answered: made, asked });
+  useEffect(() => {
+    if (questions) router.replace("/monthly-list");
+  }, [questions]);
   const savedLines = useQuery({
-    queryKey: [HOME_KEY, "plan-lines", section, saved.data?.updated_at ?? "", storeId],
+    queryKey: [HOME_KEY, "plan-lines", section, saved?.updated_at ?? "", storeId],
     queryFn: async (): Promise<Line[]> => {
-      const plan = saved.data!;
+      const plan = saved!;
       const products = await catalogApi.byIds(storeId, plan.items.map((i) => i.product_id));
       return plan.items.flatMap((i) => {
         const product = products.find((p) => p.id === i.product_id);
         return product ? [{ product, quantity: i.quantity, reason: null }] : [];
       });
     },
-    enabled: !!saved.data && !!storeId,
+    enabled: !!saved && !!storeId,
   });
-  const [budgetInput, setBudget] = useState<string | null>(null);
-  const [peopleInput, setPeople] = useState<string | null>(null);
+  const [answersInput, setAnswers] = useState<FirstListAnswers | null>(null);
   const [edited, setLines] = useState<Line[] | null>(null);
   const [leftOut, setLeftOut] = useState<{ label: string; why: string }[]>([]);
   const [message, setMessage] = useState<string | null>(null);
-  const budget = budgetInput ?? (saved.data ? String(saved.data.monthly_budget / 100) : "");
-  const people = peopleInput ?? (saved.data ? String(saved.data.people) : "3");
-  const lines = edited ?? savedLines.data ?? null;
+  const answers: FirstListAnswers = answersInput ?? (made ? madeAnswers : saved ? answersFromSaved(saved) : { people: 3, grain: null, food: null, budget: "" });
+  const lines = edited ?? (made ? null : savedLines.data ?? null);
+  const set = (a: Partial<FirstListAnswers>) => setAnswers({ ...answers, ...a });
 
   const suggest = useMutation({
     mutationFn: async () => {
       if (!storeId) throw new Error("Choose your delivery location first.");
-      const paise = Math.round(Number(budget) * 100);
-      if (!paise || paise < 10000) throw new Error("Enter your monthly budget in rupees (at least ₹100).");
-      const sg = await uspApi.plan.suggest(storeId, paise, Number(people) || 1);
+      if (!answers.people) throw new Error("Choose how many people eat at home.");
+      const problem = budgetProblem(answers.budget);
+      if (problem) throw new Error(problem);
+      const sg = await uspApi.plan.suggest(storeId, budgetPaise(answers.budget), answers.people, answers.grain, answers.food);
       const products = await catalogApi.byIds(storeId, sg.items.map((i) => i.product_id));
       return { sg, products };
     },
@@ -111,27 +136,52 @@ export default function PlanScreen() {
     },
     onError: (e) => setMessage(e instanceof Error ? e.message : "Couldn't suggest a list just now."),
   });
+  // Make my list: the list is made from the answers as soon as the 2-day store is known.
+  const autoMade = useRef(false);
+  useEffect(() => {
+    if (made && storeId && !edited && !autoMade.current) {
+      autoMade.current = true;
+      suggest.mutate();
+    }
+  }, [made, storeId, edited, suggest]);
   const save = useMutation({
-    mutationFn: () => uspApi.plan.save(section, Math.round(Number(budget) * 100), Number(people) || 1, (lines ?? []).map((l) => ({ product_id: l.product.id, quantity: l.quantity }))),
+    mutationFn: () => uspApi.plan.save(section, budgetPaise(answers.budget), answers.people || 1, (lines ?? []).map((l) => ({ product_id: l.product.id, quantity: l.quantity })), answers.grain, answers.food),
     onSuccess: () => {
-      setMessage("Saved. Open it any month and add it to your cart in one go.");
+      setMessage(W.saved);
+      doneFirst();
       void qc.invalidateQueries({ queryKey: [HOME_KEY] });
     },
     onError: (e) => setMessage(e instanceof Error ? e.message : "Couldn't save the list just now."),
   });
   const addAll = () => {
-    for (const l of lines ?? []) if (l.product.available > 0) addProduct(l.product, l.quantity, storeId);
+    if (switches && current !== section) setSection(section);
+    let added = 0;
+    const out: string[] = [];
+    for (const l of lines ?? []) {
+      if (l.product.available > 0 && addProduct(l.product, l.quantity, storeId) > 0) added += 1;
+      else if (l.product.available <= 0) out.push(l.product.name);
+    }
+    setNote(addedFromListNote(added, section, out));
     router.push("/cart");
   };
   const setQty = (i: number, q: number) => setLines((lines ?? []).flatMap((l, j) => (j !== i ? [l] : q <= 0 ? [] : [{ ...l, quantity: Math.min(q, MAX_PER_LINE) }])));
   const total = (lines ?? []).reduce((sum, l) => sum + l.product.price * l.quantity, 0);
-  const budgetPaise = Math.round(Number(budget) * 100);
+  const budgetInPaise = budgetPaise(answers.budget) ?? 0;
+
+  if (!plans.isSuccess || questions) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={s.center}><ActivityIndicator color={c.primaryInk} /></View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen padded={false} keyboard>
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace + 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <ScreenTitle title="Your monthly list" sub="A month of staples within your budget, ready when you are. You choose what stays." />
+        <ScreenTitle title={W.title} sub={W.listSub} />
 
         {elsewhere ? (
           <View style={[s.box, s.cream]}>
@@ -141,12 +191,28 @@ export default function PlanScreen() {
           </View>
         ) : null}
 
+        {!elsewhere && !storeId ? (
+          <View style={[s.box, s.cream]}>
+            <Text style={s.h}>{location ? `${SECTION_NAME[section]} delivery does not reach this location yet` : "Where should we deliver?"}</Text>
+            <Text style={s.sub}>{location ? "Pick another address to see today's prices for your list." : "Choose your delivery location to see today's prices for your list."}</Text>
+            <Button title={location ? "Change location" : "Choose location"} size="sm" style={{ alignSelf: "flex-start" }} onPress={() => router.push("/location")} />
+          </View>
+        ) : null}
+
         <View style={[s.box, s.mint]}>
-          <Text style={[s.k, s.kMint]}>YOUR BUDGET</Text>
-          <Text style={s.sub}>Tell us your monthly budget and how many eat at home. We suggest rice, atta, dal, oil, sugar, salt, tea and detergent from the brands you usually buy (or the best value), plus your other monthly items.</Text>
+          <Text style={[s.k, s.kMint]}>{W.answers}</Text>
+          <Text style={s.sub}>{W.answersSub}</Text>
           <View style={s.row}>
-            <View style={{ flex: 1 }}><TextField label="Monthly budget (₹)" keyboardType="number-pad" value={budget} onChangeText={(t) => setBudget(t.replace(/[^\d]/g, ""))} placeholder="4000" /></View>
-            <View style={{ width: 110 }}><TextField label="People" keyboardType="number-pad" value={people} onChangeText={(t) => setPeople(t.replace(/[^\d]/g, "").slice(0, 2))} /></View>
+            <View style={{ flex: 1 }}><TextField label={W.budgetLabel} keyboardType="number-pad" value={answers.budget} onChangeText={(t) => set({ budget: t.replace(/[^\d]/g, "").slice(0, 7) })} placeholder="4500" /></View>
+            <View style={{ width: 110 }}><TextField label="People" keyboardType="number-pad" value={answers.people ? String(answers.people) : ""} onChangeText={(t) => { const n = Number(t.replace(/[^\d]/g, "").slice(0, 2)); set({ people: n ? Math.min(20, n) : null }); }} /></View>
+          </View>
+          <Text style={s.chipsLabel}>{W.mostly}</Text>
+          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={W.mostly}>
+            {GRAIN_CHOICES.map((g) => <Chip key={g.value} label={g.label} selected={answers.grain === g.value} onPress={() => set({ grain: g.value })} />)}
+          </View>
+          <Text style={s.chipsLabel}>{W.food}</Text>
+          <View style={s.chips} accessibilityRole="radiogroup" accessibilityLabel={W.food}>
+            {FOOD_CHOICES.map((f) => <Chip key={f.value} label={f.label} selected={answers.food === f.value} onPress={() => set({ food: f.value })} />)}
           </View>
           <Button title={lines ? "Suggest again" : "Suggest my month"} loading={suggest.isPending} disabled={elsewhere} onPress={() => suggest.mutate()} />
         </View>
@@ -155,7 +221,7 @@ export default function PlanScreen() {
 
         {lines ? (
           <View style={s.box}>
-            <Text style={s.k}>YOUR MONTH</Text>
+            <Text style={s.k}>YOUR MONTH{lines.length ? ` · ${lines.length} ${lines.length === 1 ? "ITEM" : "ITEMS"}` : ""}</Text>
             {lines.length === 0 ? <Text style={s.sub}>Nothing fits yet. Try a little higher budget.</Text> : lines.map((l, i) => (
               <View key={l.product.id} style={s.line}>
                 <View style={s.thumb}><ProductImage uri={l.product.images[0]} size={40} outOfStock={l.product.available <= 0} /></View>
@@ -180,11 +246,11 @@ export default function PlanScreen() {
             {leftOut.length ? <Text style={s.sub}>Left out: {leftOut.map((x) => `${x.label} (${x.why.toLowerCase()})`).join(", ")}</Text> : null}
             <View style={s.totalRow}>
               <Text style={s.total}>Month&apos;s total</Text>
-              <Text style={s.total}>{rupees(total)}{budgetPaise ? <Text style={s.sub}> of {rupees(budgetPaise)}</Text> : null}</Text>
+              <Text style={s.total}>{rupees(total)}{budgetInPaise ? <Text style={s.sub}> of {rupees(budgetInPaise)}</Text> : null}</Text>
             </View>
-            {budgetPaise ? <View style={s.bar}><View style={[s.fill, { width: `${Math.min(100, (total / budgetPaise) * 100)}%` }]} /></View> : null}
-            <Button title="Add all to cart" disabled={!lines.length || elsewhere} onPress={addAll} />
-            <Button title="Save this list" variant="secondary" disabled={!lines.length || !budget} loading={save.isPending} onPress={() => save.mutate()} />
+            {budgetInPaise ? <View style={s.bar}><View style={[s.fill, { width: `${Math.min(100, (total / budgetInPaise) * 100)}%` }]} /></View> : null}
+            <Button title={addAllLabel(section)} disabled={!lines.length || elsewhere || !storeId} onPress={addAll} />
+            <Button title="Save this list" variant="secondary" disabled={!lines.length || !answers.people} loading={save.isPending} onPress={() => save.mutate()} />
           </View>
         ) : null}
       </ScrollView>
