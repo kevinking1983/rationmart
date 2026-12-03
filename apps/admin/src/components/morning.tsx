@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  clockText,
+  morningClockText,
   createMorningApi,
   describeMorningError,
   itemsLine,
@@ -60,8 +60,8 @@ export function MorningDeliveriesPage() {
   return (
     <div className="space-y-4">
       <PageHead crumbs={["Ops"]} title="Morning deliveries"
-        sub={<>Milk, curd, bread, eggs and paneer at the door{v ? `, ${clockText(v.settings.window_from)} to ${clockText(v.settings.window_to)}` : ""}, from the dark store.
-          Bookings are paid upfront; changes close at {v ? clockText(v.settings.cutoff) : "9 pm"} the night before. The settings are in{" "}
+        sub={<>Milk, curd, bread, eggs and paneer at the door{v ? `, ${morningClockText(v.settings.window_from)} to ${morningClockText(v.settings.window_to)}` : ""}, from the dark store.
+          Bookings are paid upfront; changes close at {v ? morningClockText(v.settings.cutoff) : "9 pm"} the night before. The settings are in{" "}
           <Link href="/settings#morning-deliveries" className="font-bold text-primary-ink">Settings</Link>, the fee values in{" "}
           <Link href="/pricing" className="font-bold text-primary-ink">Pricing and margins</Link>.</>}
         actions={v && v.stores.length > 1 ? (
@@ -222,8 +222,8 @@ export function MorningPickListPage({ initialStore }: { initialStore?: string | 
     <div className="space-y-4 print:space-y-2">
       <PageHead crumbs={["Ops", { label: "Morning deliveries", href: "/ops/morning" }]} title="Morning pick list"
         sub={p ? (p.made
-          ? <>{morningDate(p.day)}, {p.store}. Made from the bookings at {clockText(p.make_at)}, after the {clockText(p.cutoff)} cut-off; the orders were created at the same time (bills and the CA&rsquo;s Books as usual).</>
-          : <>{morningDate(p.day)}, {p.store}. Ready at {clockText(p.make_at)}; changes close at {clockText(p.cutoff)}. Until then this shows what the bookings hold so far.</>) : null} />
+          ? <>{morningDate(p.day)}, {p.store}. Made from the bookings at {morningClockText(p.make_at)}, after the {morningClockText(p.cutoff)} cut-off; the orders were created at the same time (bills and the CA&rsquo;s Books as usual).</>
+          : <>{morningDate(p.day)}, {p.store}. Ready at {morningClockText(p.make_at)}; changes close at {morningClockText(p.cutoff)}. Until then this shows what the bookings hold so far.</>) : null} />
       <div className="flex flex-wrap items-end gap-3 print:hidden">
         <div className="w-48"><Field label="Day" type="date" value={theDay ?? ""} onChange={(e) => setDay(e.target.value || null)} /></div>
         <div className="w-60"><Select label="Store" value={storeId ?? ""} onChange={(e) => setStore(e.target.value)}>
@@ -262,7 +262,7 @@ function PickBody({ p }: { p: MorningPickList }) {
       <StatGrid cols={4}>
         <Stat label="Doors" value={p.doors} />
         <Stat label="Items to pack" value={items} />
-        <Stat label="Rounds" value={p.rounds.length || "–"} sub={p.rounds.length ? `leave by ${clockText(p.window_from)}` : "made with the orders"} />
+        <Stat label="Rounds" value={p.rounds.length || "–"} sub={p.rounds.length ? `leave by ${morningClockText(p.window_from)}` : "made with the orders"} />
         <Stat label="Short against the stock now" value={short.length ? `${short.length} ${short.length === 1 ? "item" : "items"}` : "None"} sub={short.map((t) => `${t.name}: ${t.short} short`).join(" · ") || undefined} tone={short.length ? "danger" : "mint"} />
       </StatGrid>
       <Card title="Totals (pack these)">
@@ -323,7 +323,7 @@ function PickBody({ p }: { p: MorningPickList }) {
           ) : null}
           <p className="mt-2 text-xs text-muted">Doors in route order from the road map where it answers; otherwise nearest first from the store. First names and the door only, as on the rider&rsquo;s screen.</p>
         </Card>
-      ) : p.made ? null : <EmptyState compact title={`The bags come at ${clockText(p.make_at)}`} hint="Rounds and bag labels are made with the orders, after the cut-off." />}
+      ) : p.made ? null : <EmptyState compact title={`The bags come at ${morningClockText(p.make_at)}`} hint="Rounds and bag labels are made with the orders, after the cut-off." />}
     </>
   );
 }

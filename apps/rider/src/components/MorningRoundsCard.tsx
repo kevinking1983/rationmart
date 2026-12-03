@@ -1,4 +1,4 @@
-import { clockText, describeMorningError, morningDate, type MorningRound } from "@ration/api";
+import { morningClockText, describeMorningError, morningDate, type MorningRound } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Alert, StyleSheet, View } from "react-native";
@@ -32,7 +32,7 @@ export function MorningRoundsCard() {
   const d = q.data;
   if (!d?.rounds.length) return null;
   return (
-    <Card eyebrow={`Morning rounds · ${clockText(d.window_from)} to ${clockText(d.window_to)}`}>
+    <Card eyebrow={`Morning rounds · ${morningClockText(d.window_from)} to ${morningClockText(d.window_to)}`}>
       {d.rounds.map((r, i) => {
         const today = r.day === d.today;
         const mine = r.mine > 0;
@@ -44,7 +44,7 @@ export function MorningRoundsCard() {
             </Typography>
             {r.free > 0 && !mine ? (
               <Button title="Take this round" size="sm" loading={take.isPending && take.variables === r} style={s.button}
-                onPress={() => Alert.alert(`Take round ${r.round}?`, `${r.free} ${r.free === 1 ? "door" : "doors"} at ${r.store}${today ? " this morning" : ` on ${morningDate(r.day)}`}, from ${clockText(d.window_from)}. Pay as for other drops.`, [
+                onPress={() => Alert.alert(`Take round ${r.round}?`, `${r.free} ${r.free === 1 ? "door" : "doors"} at ${r.store}${today ? " this morning" : ` on ${morningDate(r.day)}`}, from ${morningClockText(d.window_from)}. Pay as for other drops.`, [
                   { text: "Not now", style: "cancel" },
                   { text: "Take it", onPress: () => take.mutate(r) },
                 ])} />

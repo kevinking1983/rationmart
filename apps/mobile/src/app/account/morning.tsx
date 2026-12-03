@@ -1,4 +1,4 @@
-import { clockText, itemsLine, MORNING_BOOKING_LABEL, morningDate, patternLabel, type MorningBooking, type MorningDay } from "@ration/api";
+import { morningClockText, itemsLine, MORNING_BOOKING_LABEL, morningDate, patternLabel, type MorningBooking, type MorningDay } from "@ration/api";
 import { formatInr } from "@ration/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
@@ -43,7 +43,7 @@ export default function MorningAccountScreen() {
           {now ? <NowCard b={now} /> : (
             <Card tone="cream">
               <Typography variant="heading" accessibilityRole="header">Milk, curd, bread, eggs and paneer at your door</Typography>
-              <Typography variant="caption" tone="muted">{clockText(mine.data.window_from)} to {clockText(mine.data.window_to)}, left in a bag with the rider&apos;s photo. Paid upfront; change any day by {clockText(mine.data.cutoff)} the night before.</Typography>
+              <Typography variant="caption" tone="muted">{morningClockText(mine.data.window_from)} to {morningClockText(mine.data.window_to)}, left in a bag with the rider&apos;s photo. Paid upfront; change any day by {morningClockText(mine.data.cutoff)} the night before.</Typography>
               <Button title="Book morning deliveries" variant="accent" onPress={() => router.push("/account/morning-book")} style={s.top} />
             </Card>
           )}

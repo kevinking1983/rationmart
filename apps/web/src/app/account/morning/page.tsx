@@ -2,7 +2,7 @@
 
 import {
   ALL_WEEKDAYS,
-  clockText,
+  morningClockText,
   describeMorningError,
   itemsLine,
   MORNING_BOOKING_LABEL,
@@ -47,7 +47,7 @@ export default function MorningPage() {
   return (
     <div className="mx-auto max-w-5xl py-6">
       <PageHead title="Morning deliveries" back="/account"
-        sub={data ? `Milk, curd, bread, eggs and paneer at your door, ${clockText(data.window_from)} to ${clockText(data.window_to)}. Every change by ${clockText(data.cutoff)} the night before.` : undefined} />
+        sub={data ? `Milk, curd, bread, eggs and paneer at your door, ${morningClockText(data.window_from)} to ${morningClockText(data.window_to)}. Every change by ${morningClockText(data.cutoff)} the night before.` : undefined} />
       {mine.isError ? <p className="text-danger-ink">Could not load your morning deliveries. Please refresh.</p> : null}
       {data ? (
         <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
@@ -55,7 +55,7 @@ export default function MorningPage() {
             {shown ? <Calendar key={shown.id} b={shown} cutoff={data.cutoff} /> : (
               <Card tone="cream">
                 <h2 className="text-title font-extrabold">No morning deliveries booked</h2>
-                <p className="mt-1 text-muted">Left in a bag at your door with the rider&apos;s photo. Paid upfront; change any day by {clockText(data.cutoff)} the night before.</p>
+                <p className="mt-1 text-muted">Left in a bag at your door with the rider&apos;s photo. Paid upfront; change any day by {morningClockText(data.cutoff)} the night before.</p>
                 <Link href="/account/morning/book" className="mt-3 inline-flex h-11 items-center rounded-xl bg-gold px-4 font-extrabold text-on-gold">Book morning deliveries</Link>
               </Card>
             )}
@@ -193,7 +193,7 @@ function Calendar({ b, cutoff }: { b: MorningBooking; cutoff: string }) {
             <>
               <p className="font-extrabold">{itemsLine(day.items)} · {formatInr(day.value)}</p>
               <p className="text-caption text-muted">
-                {day.status === "skipped" ? "Skipped: this delivery moved to the end." : day.changeable ? `Changes for this morning close at ${clockText(cutoff)} the night before.` : MORNING_DAY_LABEL[day.status]}
+                {day.status === "skipped" ? "Skipped: this delivery moved to the end." : day.changeable ? `Changes for this morning close at ${morningClockText(cutoff)} the night before.` : MORNING_DAY_LABEL[day.status]}
                 {day.moved_from ? ` Moved here from ${morningDate(day.moved_from)}.` : ""}{day.kind === "extra" ? " An extra day." : ""}
               </p>
               {day.changeable ? (
@@ -310,7 +310,7 @@ function PatternSheet({ open, b, cutoff, onClose, onDone, onError }: { open: boo
   const label = patternLabel(days);
   const sw = useMutation({ mutationFn: () => morningApi.customer.switchPattern(b.id, days), onSuccess: (r) => onDone(`Switched to ${label.toLowerCase()}. New dates: ${r.dates.map(morningDate).join(", ")}.`), onError });
   return (
-    <Sheet open={open} onClose={onClose} title="Switch pattern" subtitle={`By ${clockText(cutoff)}. The count stays at ${moving.length}; the dates change.`}
+    <Sheet open={open} onClose={onClose} title="Switch pattern" subtitle={`By ${morningClockText(cutoff)}. The count stays at ${moving.length}; the dates change.`}
       footer={<Button full disabled={!days.length || !moving.length} loading={sw.isPending} onClick={() => sw.mutate()}>Switch to {label.toLowerCase() || "…"}</Button>}>
       <div className="flex flex-wrap gap-2">{MORNING_PATTERNS.map((p) => <Chip key={p.key} selected={patternLabel(p.days) === label} onClick={() => setDays(p.days)}>{p.label}</Chip>)}</div>
       <div className="mt-2 flex flex-wrap gap-2">{ALL_WEEKDAYS.map((d) => <Chip key={d} selected={days.includes(d)} onClick={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())}>{WEEKDAY_SHORT[d]}</Chip>)}</div>

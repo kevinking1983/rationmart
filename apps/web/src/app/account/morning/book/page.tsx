@@ -2,7 +2,7 @@
 
 import {
   ALL_WEEKDAYS,
-  clockText,
+  morningClockText,
   deliveriesAllowed,
   describeMorningError,
   feeNudge,
@@ -100,7 +100,7 @@ export default function MorningBookPage() {
         <PageHead title="Morning deliveries" back="/account/morning" backLabel="Morning deliveries" />
         <Card tone="mint">
           <h2 className="text-title font-extrabold">✓ Booked</h2>
-          <p className="mt-1">Your first delivery is {done[0] ? morningDate(done[0]) : "soon"}, {clockText(o?.window_from ?? "05:30")} to {clockText(o?.window_to ?? "07:00")}. You can skip or change a day until {clockText(o?.cutoff ?? "21:00")} the night before.</p>
+          <p className="mt-1">Your first delivery is {done[0] ? morningDate(done[0]) : "soon"}, {morningClockText(o?.window_from ?? "05:30")} to {morningClockText(o?.window_to ?? "07:00")}. You can skip or change a day until {morningClockText(o?.cutoff ?? "21:00")} the night before.</p>
         </Card>
         <Link href="/account/morning" className="inline-flex h-11 items-center rounded-xl bg-primary px-4 font-extrabold text-on-primary hover:bg-primary-dark">See the calendar</Link>
       </div>
@@ -109,7 +109,7 @@ export default function MorningBookPage() {
   return (
     <div className="mx-auto max-w-5xl py-6">
       <PageHead title="Morning deliveries" back="/account/morning" backLabel="Morning deliveries"
-        sub={o ? `Milk, curd, bread, eggs and paneer at your door, ${clockText(o.window_from)} to ${clockText(o.window_to)}, from your nearby store. Left in a bag with the rider's photo. No doorbell, no code.` : undefined} />
+        sub={o ? `Milk, curd, bread, eggs and paneer at your door, ${morningClockText(o.window_from)} to ${morningClockText(o.window_to)}, from your nearby store. Left in a bag with the rider's photo. No doorbell, no code.` : undefined} />
       {offer.isError ? <p className="text-danger-ink">Could not load morning deliveries. Please refresh.</p> : null}
       {o && !o.address ? <Card><p>Add your address first, so we know which store brings your mornings.</p><Link href="/account/addresses" className="mt-2 inline-block font-bold text-primary-ink underline">Add an address</Link></Card> : null}
       {o && o.address && !o.store ? <Card><p>Morning deliveries do not come to {o.address.line1} yet. They start store by store.</p></Card> : null}
@@ -141,7 +141,7 @@ export default function MorningBookPage() {
 
             <section aria-labelledby="mb-days" className="space-y-2">
               <h2 id="mb-days" className="text-title font-extrabold">Which days?</h2>
-              <p className="text-caption text-muted">Switch any time, by {clockText(o.cutoff)} the night before. The number of deliveries stays the same.</p>
+              <p className="text-caption text-muted">Switch any time, by {morningClockText(o.cutoff)} the night before. The number of deliveries stays the same.</p>
               <div className="flex flex-wrap gap-2">{MORNING_PATTERNS.map((p) => <Chip key={p.key} selected={sameDays(days, p.days)} onClick={() => setDays(p.days)}>{p.label}</Chip>)}</div>
               <div className="flex flex-wrap gap-2">
                 {ALL_WEEKDAYS.map((d) => <Chip key={d} selected={days.includes(d)} onClick={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())}>{WEEKDAY_SHORT[d]}</Chip>)}

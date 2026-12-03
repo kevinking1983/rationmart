@@ -408,7 +408,7 @@ export const morningDate = (iso: string): string => {
 };
 
 /** "5:30 am" for "05:30". */
-export const clockText = (hhmm: string): string => {
+export const morningClockText = (hhmm: string): string => {
   const [h, m] = hhmm.split(":").map(Number);
   const hour = h % 12 === 0 ? 12 : h % 12;
   return `${hour}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`;

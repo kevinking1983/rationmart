@@ -1,4 +1,4 @@
-import { clockText } from "@ration/api";
+import { morningClockText } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -24,7 +24,7 @@ export function MorningCard() {
   return (
     <View style={s.wrap}>
       <Card tone="cream">
-        <Typography variant="micro" tone="gold">MORNING DELIVERIES · {clockText(offer.data.window_from).toUpperCase()} TO {clockText(offer.data.window_to).toUpperCase()}</Typography>
+        <Typography variant="micro" tone="gold">MORNING DELIVERIES · {morningClockText(offer.data.window_from).toUpperCase()} TO {morningClockText(offer.data.window_to).toUpperCase()}</Typography>
         <Typography variant="cardTitle">Milk, curd, bread, eggs and paneer at your door</Typography>
         <Typography variant="caption" tone="muted">Left in a bag with the rider&apos;s photo. No doorbell.</Typography>
         <Button title={active ? "Your calendar" : "Book"} variant={active ? "secondary" : "accent"} size="sm" onPress={() => router.push(active ? "/account/morning-calendar" : "/account/morning-book")} style={s.button} />

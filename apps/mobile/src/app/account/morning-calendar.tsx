@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   ALL_WEEKDAYS,
-  clockText,
+  morningClockText,
   describeMorningError,
   itemsLine,
   MORNING_DAY_LABEL,
@@ -117,7 +117,7 @@ function Calendar({ b, cutoff, initialPanel }: { b: MorningBooking; cutoff: stri
             <>
               <Typography variant="label" weight="heavy">{itemsLine(day.items)} · {formatInr(day.value)}</Typography>
               <Typography variant="caption" tone="muted">
-                {day.status === "skipped" ? "Skipped: this delivery moved to the end." : day.changeable ? `Changes for this morning close at ${clockText(cutoff)} the night before.` : MORNING_DAY_LABEL[day.status]}
+                {day.status === "skipped" ? "Skipped: this delivery moved to the end." : day.changeable ? `Changes for this morning close at ${morningClockText(cutoff)} the night before.` : MORNING_DAY_LABEL[day.status]}
                 {day.moved_from ? ` Moved here from ${morningDate(day.moved_from)}.` : ""}{day.kind === "extra" ? " An extra day." : ""}
               </Typography>
               {day.changeable ? (
@@ -241,7 +241,7 @@ function PatternSheet({ visible, b, cutoff, onClose, onDone, onError }: { visibl
   const label = patternLabel(days);
   const sw = useMutation({ mutationFn: () => morningApi.customer.switchPattern(b.id, days), onSuccess: (r) => onDone(`Switched to ${label.toLowerCase()}. New dates: ${r.dates.map(morningDate).join(", ")}.`), onError });
   return (
-    <Sheet visible={visible} onClose={onClose} title="Switch pattern" subtitle={`By ${clockText(cutoff)}. The count stays at ${moving.length}; the dates change.`}
+    <Sheet visible={visible} onClose={onClose} title="Switch pattern" subtitle={`By ${morningClockText(cutoff)}. The count stays at ${moving.length}; the dates change.`}
       footer={<Button title={`Switch to ${label.toLowerCase() || "…"}`} fullWidth disabled={!days.length || !moving.length} loading={sw.isPending} onPress={() => sw.mutate()} />}>
       <View style={s.chips}>{MORNING_PATTERNS.map((p) => <Chip key={p.key} label={p.label} selected={patternLabel(p.days) === label} onPress={() => setDays(p.days)} />)}</View>
       <View style={s.chips}>{ALL_WEEKDAYS.map((d) => <Chip key={d} label={WEEKDAY_SHORT[d]} selected={days.includes(d)} onPress={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d].sort())} />)}</View>

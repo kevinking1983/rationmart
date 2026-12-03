@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   ALL_WEEKDAYS,
-  clockText,
+  morningClockText,
   deliveriesAllowed,
   describeMorningError,
   feeNudge,
@@ -99,7 +99,7 @@ export default function MorningBookScreen() {
           <Card tone="mint">
             <Typography variant="heading" accessibilityRole="header">Booked</Typography>
             <Typography>
-              Your first delivery is {done.dates[0] ? morningDate(done.dates[0]) : "soon"}, {clockText(o?.window_from ?? "05:30")} to {clockText(o?.window_to ?? "07:00")}. You can skip or change a day until {clockText(o?.cutoff ?? "21:00")} the night before.
+              Your first delivery is {done.dates[0] ? morningDate(done.dates[0]) : "soon"}, {morningClockText(o?.window_from ?? "05:30")} to {morningClockText(o?.window_to ?? "07:00")}. You can skip or change a day until {morningClockText(o?.cutoff ?? "21:00")} the night before.
             </Typography>
           </Card>
           <Button title="See the calendar" size="lg" fullWidth onPress={() => router.replace("/account/morning-calendar")} />
@@ -121,7 +121,7 @@ export default function MorningBookScreen() {
       {o ? (
         <ScrollView contentContainerStyle={s.list} keyboardShouldPersistTaps="handled">
           <Card tone="cream">
-            <Typography variant="micro" tone="gold">MORNING DELIVERIES · {clockText(o.window_from).toUpperCase()} TO {clockText(o.window_to).toUpperCase()}</Typography>
+            <Typography variant="micro" tone="gold">MORNING DELIVERIES · {morningClockText(o.window_from).toUpperCase()} TO {morningClockText(o.window_to).toUpperCase()}</Typography>
             <Typography variant="heading" accessibilityRole="header">Milk, curd, bread, eggs and paneer at your door</Typography>
             <Typography variant="caption" tone="muted">From your nearby store. Left at the door in a bag, with the rider&apos;s photo so you know it arrived. No doorbell, no code.</Typography>
           </Card>
@@ -162,7 +162,7 @@ export default function MorningBookScreen() {
 
               <View style={s.block}>
                 <Typography variant="label" weight="heavy">Which days?</Typography>
-                <Typography variant="caption" tone="muted">Switch any time, by {clockText(o.cutoff)} the night before. The number of deliveries stays the same.</Typography>
+                <Typography variant="caption" tone="muted">Switch any time, by {morningClockText(o.cutoff)} the night before. The number of deliveries stays the same.</Typography>
                 <View style={s.chips}>
                   {MORNING_PATTERNS.map((p) => (
                     <Chip key={p.key} label={p.label} selected={sameDays(days, p.days)} onPress={() => setDays(p.days)} />

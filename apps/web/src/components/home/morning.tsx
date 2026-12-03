@@ -1,6 +1,6 @@
 "use client";
 
-import { clockText } from "@ration/api";
+import { morningClockText } from "@ration/api";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
@@ -23,7 +23,7 @@ export function MorningCard() {
   return (
     <div className="mt-[var(--section-gap)] flex items-center gap-3 rounded-tile bg-cream p-3.5 lg:p-[18px]">
       <div className="min-w-0 flex-1">
-        <p className="text-micro font-extrabold tracking-wide text-gold-ink">MORNING DELIVERIES · {clockText(offer.data.window_from).toUpperCase()} TO {clockText(offer.data.window_to).toUpperCase()}</p>
+        <p className="text-micro font-extrabold tracking-wide text-gold-ink">MORNING DELIVERIES · {morningClockText(offer.data.window_from).toUpperCase()} TO {morningClockText(offer.data.window_to).toUpperCase()}</p>
         <p className="mt-0.5 text-title font-extrabold">Milk, curd, bread, eggs and paneer at your door</p>
         <p className="text-caption text-muted">Left in a bag with the rider&apos;s photo. No doorbell.</p>
       </div>
