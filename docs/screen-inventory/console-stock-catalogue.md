@@ -300,7 +300,12 @@ Who: admin (others read-only). 1. Three section cards (10 min, 2 day, B2B): stat
 filter, **Select all not notified**, **Clear** (when selected), **Mark N notified**; table with row checkbox, Phone, Name,
 Section, Pincode, Joined, Notified. 4. **Waiting for delivery in their area**: text, map (waiting/told/stores), **A store
 that now delivers there**, **Notify the waitlist for this store's area** (confirm), **The list (N)** (disclosure).
-Counts: **9 buttons · 0 links · 11 inputs · 0 tabs.**
+5. **Waitlist without a login** (waitlist build, 0139; `components/open-waitlist.tsx`): **Download CSV** (card action);
+text with link **Settings**; tiles On the list, Waiting, We're now open: queued, Sent; table Area (Planned tag), On the
+list, Waiting, Queued, Sent, Last joined, per area **Queue "We're now open"** (confirm); **Remove a number (the person
+asked)** field and **Remove** (confirm); disclosure **What admins did (n)**.
+Counts: **12 buttons · 1 link · 12 inputs · 0 tabs** (+3 buttons, +1 link, +1 input with the waitlist build; the per-area
+Queue button counted once).
 
 ### 20. Words, plan and freshness: `/rules` · `app/rules/page.tsx` (menu group Admin)
 Who: admin. Fixed rules, not AI. 1. **Customer words**: **Customer's word**, **Language**, **Means**, **Show as name**,

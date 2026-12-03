@@ -244,6 +244,9 @@ sixth section, Console 2 (its own cards). Counts below are per board; the head a
 - Company: text, link **Open Company**.
 - Opening soon: tick "Opening soon: no store serves customers yet", City, Planned areas (textarea), **Save**, status
   line, Last changes.
+- Waitlist without a login (waitlist build, 0139): text with link **Sections**, Numbers a day from one phone or computer,
+  Numbers a day from one internet address, **Save**, today's line, Last changes (+1 button, 1 link, 2 inputs, and its
+  line in the contents).
 - Reviewer logins and the demo store: tick "Reviewer logins on"; demo store box: per store **Put demo stock on**, field
   Demo units per item (when none: line with link **Stores**); logins table (Number, App, Note field, New code field,
   Last login, Test order, **Save**, **Switch off/on**, **Remove** (asks first)); add form Phone number, App (select),

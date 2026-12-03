@@ -196,6 +196,20 @@ Changing a text clears its template ID (it needs a new approval). Then send one 
 test: log in (login code), place a cash order and take it to delivered (placed, out for delivery,
 delivered), refund it to the wallet from a ticket (refund done).
 
+**DLT registration, Stage 2 (decided 30 Nov 2026).** The application itself says honestly that we have
+not started yet and are about to start.
+1. **Sender ID (header): `RTNMRT`** (exactly 6 letters, short for RationMart). Only if DLT refuses it,
+   register **`RATION`** as the second choice. Type the approved one into Console > Settings > SMS
+   messages > Sender ID.
+2. **Templates: for launch, register only the login code text** (Console > Settings > SMS messages >
+   Login code, "Copy text"; Service Implicit). The four order texts (order placed, out for delivery,
+   delivered, refund done) are a later upgrade: they stay unregistered with an empty template ID, so
+   nothing is sent for them until they are registered and their IDs pasted.
+3. When DLT approves, paste the login code's template ID and the sender ID in the Console, then log in
+   once with a real number to test.
+The waitlist's "We're now open" messages (section 6) wait queued until SMS works; their text is
+registered with DLT when they are first sent.
+
 ## 6. Sections, invites and the waitlist
 
 Business Console, **Sections**:
@@ -208,6 +222,22 @@ Business Console, **Sections**:
 - **After the soft launch:** switch off Taking orders for 10 min and 2 day. Customers then see
   "coming soon" and can tap Notify me; the list (phone, section, pincode) is under Waitlist, with
   CSV download and "mark notified".
+- **The waitlist without a login (0139, decided 30 Nov 2026).** While Opening soon is on, "Join the
+  list" on rationmart.in and in the app asks a name, an Indian mobile number (10 digits from 6 to 9)
+  and the area, with a tick for one message: no login and no SMS. The website shows "are you human?"
+  first (the Turnstile keys of section 29; the token is checked by the `waitlist-join` function, with
+  the action "waitlist"); the app is not asked (it cannot show the check yet). Each number once per
+  area ("You're already on the list"). Daily limits, India day, in Console > Settings > **Waitlist
+  without a login**: numbers a day from one phone or computer (4 to start: the app's own install id,
+  or the browser's own id on the website) and from one internet address (20 to start: mobile networks
+  put many people behind one address). Both ids reach the database only as keyed one-way hashes, kept
+  2 days. Sections > **Waitlist without a login** lists each area (planned areas too) with its counts,
+  **Download CSV** (name, phone, area), **Queue "We're now open"** for an area that has opened (each
+  number once; sent once SMS works, Stage 2, after DLT) and **Remove a number** when its person asks
+  (the log keeps its last 4 digits). Numbers are deleted on request, once their message is sent, and
+  in any case after the area waitlist's months (Ratings and the area waitlist). Logged-in customers
+  keep "Tell me when you deliver here" (the map above it, unchanged). The `waitlist-join` function is
+  deployed with the others (no login needed: `verify_jwt = false` in `supabase/config.toml`).
 - **The launch event:** Settings > **Owner settings** > **Customers can order** (the company owner
   only). Unticked, every store shows offline to everyone but the owner and nobody else can order or
   send a photo list ("Ordering is not open yet"); people still browse everything. (The event code,
@@ -1164,7 +1194,7 @@ say "Logging in from the app is paused for a moment" instead of breaking. The we
    into the test system's `test.env` (the same two names).
 
 **Switching on.** `npm run prod -- start`: the runner gives the secret key to the edge functions
-(`TURNSTILE_SECRET_KEY`, for `login-code`) and puts the site key into the website and Console builds
+(`TURNSTILE_SECRET_KEY`, for `login-code` and the waitlist's `waitlist-join`) and puts the site key into the website and Console builds
 (they are built again). No app update is needed. The secret key never goes into a build.
 **Switching off:** empty either key and start again.
 

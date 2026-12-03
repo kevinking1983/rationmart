@@ -97,8 +97,13 @@ Sections: deep green hero (logo image, tagline "Groceries and daily essentials, 
 - Account tab, visitor: card "Your RationMart account" with **Log in or sign up** ("use your wallet" only while the
   wallet is on); settings, Talk to us and Terms stay open below.
 - Other buttons that open login (counted on their own screens) and their reason line: cart Place order, Home card Log
-  in, Order your way Snap your list, Search Request it, Notify me, area waitlist, B2B gate Log in, family cart join/share,
+  in, Order your way Snap your list, Search Request it, Notify me, B2B gate Log in, family cart join/share,
   Talk to us (assistant), Fill from a list, Chat with us.
+  (waitlist build, 0139: the area waitlist no longer asks a visitor to log in: "Join the list" opens the waitlist
+  without a login, Your name, Mobile number, Your area (planned areas as chips/select, Another area with a field), the
+  tick, the privacy line with **Privacy notice**, the human check on the website, **Join the list**; then "You're on the
+  list for <area>..." or "You're already on the list for <area>." with **Add another number**. It is also in the Opening
+  soon notice before a place is set: home, explore pages and checkout.)
 - Counts on the board: **4 buttons** (LoginPrompt's button in its 3 places + the Account card) · 0 · 0 · 0.
 
 ### Human check in the app · `src/lib/humanCheck.ts` (stub) · board `Login-Customer-HumanCheck`
