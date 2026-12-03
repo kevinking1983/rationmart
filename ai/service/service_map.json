@@ -79,7 +79,7 @@
       "role": "owner",
       "label": "Owner",
       "moments": [
-        {"moment": "Weekly review", "serves": ["ask_data", "admin_assistant"], "gaps": ["the consultant: weekly board review, scenario planner", "where to open next"], "batch": ["G", "I"]},
+        {"moment": "Weekly review", "serves": ["ask_data", "admin_assistant", "what_if"], "gaps": ["the consultant: weekly board review, scenario planner", "where to open next"], "batch": ["G", "I"]},
         {"moment": "Decides what AI to trust", "serves": [], "gaps": ["the service scorecard on a Console page (the data is there: admin_ai_scorecard)", "the workshop's champions and drift in the Console"], "batch": ["A", "N"]}
       ]
     },

@@ -100,3 +100,6 @@ export * from "./notifier";
 // morning build (0144): morning deliveries (booking, the calendar, paying, the Console's bookings,
 // settings and pick list, the delivery app's rounds and the photo at the door).
 export * from "./morning";
+// reports build (0142): the morning page, Reports > Store scorecard and Reports > What-if (their
+// calls, words and the typed-change reader).
+export * from "./reportsNext";

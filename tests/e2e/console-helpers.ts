@@ -98,7 +98,8 @@ export const consoleLogin = async (page: Page, admin: { id: string }, phone = AD
   if (Date.now() % 30_000 > 26_000) await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
   await page.getByLabel("6-digit code").fill(totp(key));
   await page.getByRole("button", { name: "Turn on two-step login" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({ timeout: 30_000 });
+  // reports build (0142): admins land on the morning page.
+  await expect(page.getByRole("heading", { name: "Good morning" })).toBeVisible({ timeout: 30_000 });
 };
 
 /** Through the website, as the customer: one item (quantity units, enough for the ₹99 minimum), cash on delivery. Returns the order's id and number. */

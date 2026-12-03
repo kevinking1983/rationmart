@@ -31,6 +31,8 @@ import { StoreOpsSettingsCard } from "@/components/store-ops";
 // freshness build (0130): what counts as short-life (the expiry typed when packing), and near expiry.
 import { FreshnessSettingsCard } from "@/components/freshness";
 import { LinkButton, NotForRole, PageHead } from "@/components/page-head";
+// reports build (0142): the morning page's levels and the store scorecard's targets.
+import { MorningLevelsCard, ScorecardTargetsCard } from "@/components/report-levels";
 import { Card, Spinner } from "@/components/ui";
 import { WalletSwitchCard } from "@/components/wallet-switch";
 import { ExtensionSettingsCards, useExtension } from "@/extension";
@@ -98,7 +100,7 @@ export default function SettingsPage() {
   const server = useQuery({ queryKey: serverStatusKey, queryFn: serverStatus, enabled: admin, retry: (n, e) => !notThereYet(e) && n < 2 });
   const cloud = !(server.error && notThereYet(server.error));
   const console2 = useExtension().on;
-  const inView = useSectionInView(["company", "orders", "stock", "money", "customers", ...(console2 ? ["console-2"] : [])], admin && !!settings.data);
+  const inView = useSectionInView(["company", "orders", "stock", "money", "customers", "reports", ...(console2 ? ["console-2"] : [])], admin && !!settings.data);
 
   if (!admin) return <NotForRole crumbs={["Admin"]} title="Settings" />;
   const s = settings.data;
@@ -200,6 +202,16 @@ export default function SettingsPage() {
         { id: "app-download", title: "App download on the website", el: <AppDownloadSettingsCard /> },
         { id: "login-codes", title: "Login codes", el: <LoginCodesCard /> },
         { id: "sms-messages", title: "SMS messages", el: <SmsMessagesCard /> },
+      ],
+    },
+    // reports build (0142): what turns the morning page red and the scorecard's colours.
+    {
+      id: "reports",
+      title: "Reports",
+      hint: "When a morning number turns red, and the store scorecard's targets.",
+      cards: [
+        { id: "morning-levels", title: "Morning page levels", el: <MorningLevelsCard /> },
+        { id: "scorecard-targets", title: "Store scorecard targets", el: <ScorecardTargetsCard /> },
       ],
     },
   ];

@@ -102,6 +102,10 @@ export const SETTING_LABEL: Record<string, string> = {
   dishes: "Dishes and festivals (You're close to these dishes, the season row)",
   // pricing build (0141).
   pricing_margins: "Pricing and margins",
+  // reports build (0142): the morning page's levels, the scorecard's targets, the What-if assumptions.
+  morning_levels: "Morning page levels",
+  scorecard_targets: "Store scorecard targets",
+  what_if_assumptions: "What-if assumptions",
 };
 
 export const settingLabel = (key: string) => SETTING_LABEL[key] ?? key.replace(/_/g, " ");
@@ -141,6 +145,10 @@ const FIELD_LABEL: Record<string, string> = {
   laptop_ai_rule: "Hide customers' AI buttons while the laptop's AI does not answer",
   laptop_ai_features: "AI buttons the laptop rule hides",
   backup_copy_warn_days: "Backup warning after (days)",
+  // reports build (0142).
+  level: "Level",
+  target: "Target",
+  amber: "Amber up to",
   // pricing build (0141): the value's name ("10-minute · Delivery fee · city-wide"), its value, the review mark.
   value_name: "Value",
   value: "Value",

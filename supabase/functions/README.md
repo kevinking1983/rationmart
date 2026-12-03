@@ -14,6 +14,7 @@
 | `send-sms` | hook secret | Supabase Auth Send-SMS hook delivering OTPs through MSG91 |
 | `notify-order` | service role key | Order status pushes to customers (and "Your delivery partner is here" on arrival) and assignment alerts to riders, called by the database |
 | `delivery-eta` | share link or user JWT | The time on the live map (livemap, 0140): "About 6 min · 1.8 km by road" from the road map (`OSRM_URL`, through the drops the rider makes first), or the distance only when it does not answer within 5 s; cached briefly per route. A share link needs no login (the website); an order needs its customer, an admin or the store's staff |
+| `what-if` | user JWT (admins) | Reports > What-if (reports, 0142): tries a change on a seeded simulation of the stores' customers (model.ts, documented there) and stores the ranges as a run and an AI recommendation. Estimates only; like `ai-assist` it holds no service key and runs as the database role `ai_service`, which may only read its inputs and write its runs |
 | `ai-assist` | user JWT | The AI features (support reply drafts, shopping list to cart, supplier bill reader, ask your data, and the shopping assistant: what the customer wants as one intent with its slots, voice ordering, AI search, product photos). Suggestions only; tries the local model (Ollama), Gemini and Claude in each feature's order; runs as the database role `ai_service`, never with the service key |
 
 Secrets (set with `supabase secrets set`): `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` (`sandbox` or
@@ -24,7 +25,7 @@ Cashfree when its keys are set), `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZO
 `MSG91_AUTH_KEY` (optional `MSG91_SMS_URL`), `SEND_SMS_HOOK_SECRET`, and for `ai-assist` (all optional):
 `OLLAMA_URL`, `OLLAMA_IMAGES`, `GEMINI_API_KEY`, `GEMINI_PRICES`, `ANTHROPIC_API_KEY`.
 
-Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order pay-dues payment-options add-person remove-person ai-assist delivery-eta`
+Deploy: `supabase functions deploy place-order verify-payment cancel-order pay-order pay-dues payment-options add-person remove-person ai-assist delivery-eta what-if`
 and `supabase functions deploy cashfree-webhook razorpay-webhook send-sms notify-order payments-worker plan-two-day`. The second
 group is called by a gateway, Supabase Auth or the database and checks its own signature or key; `supabase/config.toml`
 turns the login (JWT) check off for exactly these six (`[functions.<name>] verify_jwt = false`), so no flag is needed.
