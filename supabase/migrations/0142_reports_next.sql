@@ -33,7 +33,7 @@
 -- New tables: morning_levels, scorecard_targets, whatif_assumptions, whatif_runs.
 -- New functions: listed in section 8 (grants). No existing function or table is replaced; rows are
 -- added to ai_features and metric_definitions, and indexes to support_approvals, support_refunds,
--- payments, order_check_log and throw_outs.
+-- payments and order_check_log.
 -- As in 0062, nothing here runs without a login.
 
 -- ---------------------------------------------------------------------------------------------
@@ -176,7 +176,6 @@ create index if not exists support_approvals_created_idx on public.support_appro
 create index if not exists support_refunds_created_idx on public.support_refunds (created_at);
 create index if not exists payments_cod_collected_idx on public.payments (collected_at) where provider = 'cod' and collected_at is not null;
 create index if not exists order_check_log_store_at_idx on public.order_check_log (store_id, at);
-create index if not exists store_busy_log_store_at_idx on public.store_busy_log (store_id, at);
 
 -- ---------------------------------------------------------------------------------------------
 -- 3. The morning page
