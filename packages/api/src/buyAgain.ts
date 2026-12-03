@@ -64,8 +64,10 @@ export const createBuyAgainApi = (client: Client) => {
   const catalog = createCatalogApi(client);
   return {
     /** Nothing without a login (the server refuses visitors). */
-    list: async (storeId: string | null): Promise<BuyAgainItem[]> => {
-      const { data, error } = await (client as unknown as SupabaseClient).rpc("customer_buy_again", { p_limit: 200 });
+    // b2border (0151): business true lists the Business orders only (b2b_buy_again); the household
+    // list leaves them out, so the two never mix.
+    list: async (storeId: string | null, business = false): Promise<BuyAgainItem[]> => {
+      const { data, error } = await (client as unknown as SupabaseClient).rpc(business ? "b2b_buy_again" : "customer_buy_again", { p_limit: 200 });
       if (error) throw error;
       const rows = (data ?? []) as BuyAgainRow[];
       if (!rows.length) return [];

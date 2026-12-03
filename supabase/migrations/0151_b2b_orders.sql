@@ -34,7 +34,7 @@
 -- core.standing_messages, core.standing_make, core.standing_day_start, core.run_b2b_jobs; save_business_details,
 -- b2b_delivery_times, b2b_delivers_here, order_again, b2b_standing_save, b2b_standing_change_day,
 -- b2b_standing_skip, b2b_standing_pause, b2b_standing_stop, b2b_standing_mine, admin_b2b_settings,
--- admin_set_b2b_settings, run_b2b_jobs.
+-- admin_set_b2b_settings, run_b2b_jobs, b2b_buy_again, core.buy_again_in.
 -- Altered: business_profiles (business details), orders (deliver_from, deliver_to, standing_order_id,
 -- b2b_use_wallet), open_waitlist (for_business, business_name, business_type; its one-per-area rule now per tag).
 -- Replaced (latest definitions in brackets): b2b_place_order (0141; dropped and made again with the coupon, the
@@ -42,7 +42,7 @@
 -- release_confirmed_order (0015; the wallet and a standing order's later payment deadline), orders_store_open
 -- (0088; a standing order is made at 9 pm whatever the shop's hours), waitlist_join_open (0139; dropped and made
 -- again with the Business tag), admin_open_waitlist (0139), admin_open_waitlist_queue (0139; dropped and made
--- again with the tag).
+-- again with the tag), customer_buy_again (0108; household orders only: Business orders have b2b_buy_again).
 
 -- ---------------------------------------------------------------------------------------------
 -- 1. Settings (Console > Settings > Orders and delivery > Business orders)
@@ -705,6 +705,46 @@ returns jsonb language sql stable security definer set search_path = public as $
     from public.orders o
    where o.id = p_order_id and o.user_id = auth.uid();
 $$;
+
+-- Buy again: the business's own (Business orders only, "Kitchen basics, a tap away.") and the household's
+-- (everything else), never mixed. As customer_buy_again (0108), split by the order's section.
+create or replace function core.buy_again_in(p_business boolean, p_limit integer)
+returns table (product_id uuid, name text, unit_label text, image_url text, times_ordered integer, last_ordered_at timestamptz, last_quantity integer)
+language sql stable security definer set search_path = public as $$
+  with lines as (
+    select i.product_id, o.id as order_id, o.created_at, i.quantity, i.name, i.unit_label, i.image_url
+      from public.orders o
+      join public.order_items i on i.order_id = o.id
+      join public.products p on p.id = i.product_id and core.has_photo(p.images)
+     where o.user_id = auth.uid()
+       and o.status not in ('pending_payment', 'cancelled')
+       and i.quantity > 0
+       and (o.channel = 'b2b') = p_business
+  ), latest as (
+    select distinct on (l.product_id) l.product_id, l.created_at, l.quantity, l.name, l.unit_label, l.image_url
+      from lines l
+     order by l.product_id, l.created_at desc
+  )
+  select l.product_id, l.name, l.unit_label, l.image_url, count(distinct x.order_id)::integer, l.created_at, l.quantity
+    from latest l
+    join lines x on x.product_id = l.product_id
+   group by l.product_id, l.name, l.unit_label, l.image_url, l.created_at, l.quantity
+   order by l.created_at desc, count(distinct x.order_id) desc
+   limit greatest(1, least(coalesce(p_limit, 200), 500));
+$$;
+
+create or replace function public.customer_buy_again(p_limit integer default 200)
+returns table (product_id uuid, name text, unit_label text, image_url text, times_ordered integer, last_ordered_at timestamptz, last_quantity integer)
+language sql stable security definer set search_path = public as $$
+  select * from core.buy_again_in(false, p_limit);
+$$;
+
+create or replace function public.b2b_buy_again(p_limit integer default 200)
+returns table (product_id uuid, name text, unit_label text, image_url text, times_ordered integer, last_ordered_at timestamptz, last_quantity integer)
+language sql stable security definer set search_path = public as $$
+  select * from core.buy_again_in(true, p_limit);
+$$;
+
 
 -- ---------------------------------------------------------------------------------------------
 -- 6. Standing orders: the business's side
@@ -1425,6 +1465,10 @@ grant execute on function public.admin_open_waitlist_queue(text, boolean) to ser
 -- "No business delivery here yet" before the login (no-login.sql lists it): only yes or no for a point.
 revoke execute on function public.b2b_delivers_here(double precision, double precision) from public;
 grant execute on function public.b2b_delivers_here(double precision, double precision) to anon, authenticated, service_role;
+-- Buy again per section (customer_buy_again keeps its grants from 0083).
+revoke execute on function public.b2b_buy_again(integer) from public, anon;
+grant execute on function public.b2b_buy_again(integer) to authenticated, service_role;
+revoke execute on function core.buy_again_in(boolean, integer) from public, anon, authenticated;
 -- The timed job: the service key only.
 revoke execute on function public.run_b2b_jobs() from public, anon, authenticated;
 grant execute on function public.run_b2b_jobs() to service_role;

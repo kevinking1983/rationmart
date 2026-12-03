@@ -179,6 +179,10 @@ begin
      or v_res->'lines' <> jsonb_build_array(jsonb_build_object('product_id', v_rice, 'quantity', 3)) then
     raise exception 'order again goes to the business cart at that shop: %', v_res;
   end if;
+  -- Buy again: the business's own from Business orders only; household buying never mixes in.
+  if not exists (select 1 from public.b2b_buy_again() where product_id = v_oil) or exists (select 1 from public.customer_buy_again() where product_id = v_oil) then
+    raise exception 'Buy again per section';
+  end if;
   perform pg_temp.act(v_other, 'authenticated');
   if public.order_again(v_o2) is not null then raise exception 'someone else''s order'; end if;
   perform pg_temp.act(null, null);
