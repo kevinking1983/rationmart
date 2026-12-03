@@ -22,3 +22,6 @@ Group d: 46 boards (14 Partner, 17 Owner/Console 2, 15 Rider). Totals 280 button
 Problems found: Partner dashboard tiles open /partner on the New tab, not the matching tab; /x/books: accountant sees "Mark filed" (check the service refuses it); Books "Mark filed"/"Open again" share one loading state (all rows spin); Simulations earlier table links voided orders ("Order not found"); Rider tabs stats grid 3 columns for 2 stats.
 Questions: owner's menu (82 links) folded like the mockups? browser dialogs -> in-page confirmations? AI price suggestions on Listing for shop owners too? rider "Customer not answering" exists twice with different rules: merge? delivery screen card order (door, payment, assistant) right? Partner Done tab latest 50, no search: enough?
 
+
+## 3 Dec 2026 set (mock31)
+28 new boards (incl. "What changed"), 16 updated boards (only the changed parts). New screens and the 8 new menu links: `next-pause-3dec.md`; small additions marked "3 Dec 2026 set" in `console-operations.md` (menu) and `console-reports-settings.md` (Profit by location, Settings › 2).
