@@ -403,3 +403,37 @@ export const freeDeliveryLeft = (fees: HomeStorePackage["fees"] | null | undefin
   return left > 0 ? left : null;
 };
 
+
+// ---------------------------------------------------------------------------------------------
+// The website
+// ---------------------------------------------------------------------------------------------
+
+/** A catalogue source a package can be asked for (as public.home_store checks it). */
+export const isHomeSource = (s: string | null | undefined): s is string =>
+  !!s && /^(list:(dark_store|godown)|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(s);
+
+/**
+ * How Cloudflare may keep the store's package on the website: 20 seconds, then 10 more while it
+ * fetches a fresh one, so prices at the edge are never more than 30 seconds behind the server's
+ * package (which follows a price change within the minute). The browser always asks again with
+ * the version it has ("nothing changed" is a 304). The cart and checkout re-check every price.
+ */
+export const HOME_PACKAGE_CACHE_CONTROL = "public, max-age=0, s-maxage=20, stale-while-revalidate=10";
+
+/** A package link as the website's address (the app's paths where the website differs). */
+export const homeLinkForWeb = (link: string): string => {
+  const [path, query] = link.split("?");
+  const params = new URLSearchParams(query ?? "");
+  switch (path) {
+    case "/buy-again":
+      return "/account/buy-again";
+    case "/account/morning-book":
+      return "/account/morning/book";
+    case "/account/morning-calendar":
+      return "/account/morning";
+    case "/festival":
+      return params.get("id") ? `/festival?f=${encodeURIComponent(params.get("id")!)}` : "/festival";
+    default:
+      return link;
+  }
+};

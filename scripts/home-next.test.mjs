@@ -171,3 +171,29 @@ test("the free-delivery line under the cart bar", () => {
   assert.equal(H.freeDeliveryLeft(fees, 0), null);
   assert.equal(H.topUpTotal([{ price: 10000, quantity: 2 }, { price: 500, quantity: 0 }]), 20500);
 });
+
+test("the website: which sources a package is served for, its cache rule and its links", () => {
+  assert.equal(H.isHomeSource("list:dark_store"), true);
+  assert.equal(H.isHomeSource("list:godown"), true);
+  assert.equal(H.isHomeSource("6a1f2b8e-0000-4000-8000-000000000001"), true);
+  assert.equal(H.isHomeSource("list:b2b"), false);
+  assert.equal(H.isHomeSource("../etc"), false);
+  assert.equal(H.isHomeSource(""), false);
+  // Prices at Cloudflare never more than 30 seconds behind; the browser always re-asks.
+  const cc = Object.fromEntries(H.HOME_PACKAGE_CACHE_CONTROL.split(",").map((x) => x.trim().split("=")));
+  assert.equal(cc["max-age"], "0");
+  assert.ok(Number(cc["s-maxage"]) + Number(cc["stale-while-revalidate"]) <= 60);
+  assert.equal(H.homeLinkForWeb("/buy-again"), "/account/buy-again");
+  assert.equal(H.homeLinkForWeb("/account/morning-book"), "/account/morning/book");
+  assert.equal(H.homeLinkForWeb("/festival?id=abc"), "/festival?f=abc");
+  assert.equal(H.homeLinkForWeb("/category/atta-rice-dal"), "/category/atta-rice-dal");
+  assert.equal(H.homeLinkForWeb("/monthly-list"), "/monthly-list");
+});
+
+test("the privacy policy says how Home is arranged (one text for the website and the app)", async () => {
+  const L = await import("../packages/shared/src/legal.ts");
+  const C = await import("../packages/shared/src/company.ts");
+  const page = L.legalPage("privacy", C.COMPANY);
+  const lines = page.sections.flatMap((s) => s.body);
+  assert.ok(lines.includes("We arrange your Home once a day from what you buy, view and search on RationMart, so the things you use come first."));
+});
