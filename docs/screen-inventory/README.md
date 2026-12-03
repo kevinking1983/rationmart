@@ -31,3 +31,6 @@ Home's places in their new order (app light and dark, website light and the new 
 
 ## 3 Dec 2026, household and Console (mock32a)
 A first monthly list in one minute (app light and dark, website), the address forms' floor and lift (app, website) and the Console's left menu folded as a title and "Show N ›": `household-3dec.md` (first board `WhatChanged-Household.dc.html`).
+
+## 3 Dec 2026, B2B to the highest level (mock32b)
+The business details with a must-fill type of business, the intelligent Business Home (app light and dark, website light and dark), standing orders, the B2B checkout (never credit), the GST tax invoice and "Download tax invoice", "No business delivery here yet"; Rider-Order, What-if and Store scorecard updated in place: `b2b-3dec.md` (first board `WhatChanged-B2B.dc.html`).
