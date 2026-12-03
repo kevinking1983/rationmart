@@ -92,7 +92,8 @@ function Plan({ storeId, section, saved, plansKey }: { storeId: string; section:
 
   const save = useMutation({
     mutationFn: () => uspApi.plan.save(section, budgetPaise(answers.budget), answers.people || 1, (lines ?? []).map((l) => ({ product_id: l.product.id, quantity: l.quantity })), answers.grain, answers.food),
-    onSuccess: () => { setMessage(W.saved); doneFirst(); void qc.invalidateQueries({ queryKey: plansKey }); },
+    // The saved list is read back before the first list's answers are let go (else the page would show the questions).
+    onSuccess: async () => { setMessage(W.saved); await qc.invalidateQueries({ queryKey: plansKey }); doneFirst(); },
     onError: (e) => setMessage(e instanceof Error ? e.message : "Could not save the plan."),
   });
 

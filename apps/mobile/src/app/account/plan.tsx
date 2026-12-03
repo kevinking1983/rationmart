@@ -146,10 +146,12 @@ export default function PlanScreen() {
   }, [made, storeId, edited, suggest]);
   const save = useMutation({
     mutationFn: () => uspApi.plan.save(section, budgetPaise(answers.budget), answers.people || 1, (lines ?? []).map((l) => ({ product_id: l.product.id, quantity: l.quantity })), answers.grain, answers.food),
-    onSuccess: () => {
+    onSuccess: async () => {
       setMessage(W.saved);
+      // The saved list must be read back before the first list's answers are let go, or the screen would think
+      // nothing is saved yet and go back to the questions.
+      await qc.invalidateQueries({ queryKey: [HOME_KEY] });
       doneFirst();
-      void qc.invalidateQueries({ queryKey: [HOME_KEY] });
     },
     onError: (e) => setMessage(e instanceof Error ? e.message : "Couldn't save the list just now."),
   });
