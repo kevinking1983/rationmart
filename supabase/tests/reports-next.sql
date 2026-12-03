@@ -4,8 +4,8 @@
 -- numbers against the same day last week, red only past a level with its line on where and when, one
 -- store's page, Console 2's lists, "Needs you today", the levels and targets (checks, log), the seven
 -- scorecard measures and their colours, the What-if assumptions (edit, refuse, log, back to the seeds)
--- and runs (recorded only with the service key, saved, used under the admin, the recommendations
--- record) and the grants. Everything here is rolled back.
+-- and tries (recorded by the AI service as its recommendations, saved, used under the admin) and the
+-- grants. Everything here is rolled back.
 \set ON_ERROR_STOP on
 begin;
 create or replace function pg_temp.ord(p_store uuid, p_user uuid, p_created timestamptz, p_delivered timestamptz, p_promised timestamptz,
@@ -327,6 +327,11 @@ begin
   if jsonb_array_length(r->'morning') <> 9 or jsonb_array_length(r->'scorecard') <> 7 then raise exception 'levels: %', r; end if;
 
   -- ============================================================ 3. What-if: assumptions and runs
+  -- Off until the owner switches it on (every AI feature starts off): the page says so, nothing is recorded.
+  if (select mode from public.ai_features where key = 'what_if') <> 'off' or (public.admin_whatif_inputs()->>'open')::boolean then
+    raise exception 'What-if must start off';
+  end if;
+  update public.ai_features set mode = 'admins_only' where key = 'what_if';
   r := public.admin_whatif_inputs();
   if not (r->>'open')::boolean or jsonb_array_length(r->'assumptions') <> 21 or r->'real'->'fees'->'ten_min'->>'delivery_fee' is null
      or not exists (select 1 from jsonb_array_elements(r->'stores') e where (e->>'id')::uuid = v_a and e->>'section' = 'ten_min') then
@@ -363,65 +368,57 @@ begin
     raise exception 'back to the test set''s patterns';
   end if;
 
-  -- A run: only the What-if service (role ai_service) records it, only for an admin.
-  begin
-    execute 'set local role authenticated';
-    perform public.whatif_record_run('fee ₹25', '{"type": "fees"}', '{}', '{"orders": {}}', 500, true, '1');
-    raise exception 'expected the What-if service only';
-  exception when insufficient_privilege then null;
-  end;
-  execute 'reset role';
-  perform set_config('request.jwt.claim.sub', v_staff::text, true);
-  begin
-    execute 'set local role ai_service';
-    perform public.whatif_record_run('fee ₹25', '{"type": "fees"}', '{}', '{"orders": {}}', 500, true, '1');
-    raise exception 'expected FORBIDDEN';
-  exception when others then
-    if sqlerrm <> 'FORBIDDEN' then raise; end if;
-  end;
-  execute 'reset role';
-  perform set_config('request.jwt.claim.sub', v_admin::text, true);
+  -- A try: the What-if service (role ai_service) reads its inputs and records the try as its
+  -- recommendation, as every AI service does; it cannot change the assumptions.
   execute 'set local role ai_service';
-  v_run := public.whatif_record_run('fee ₹25, free from ₹299',
-    '{"type": "fees", "section": "ten_min", "store_id": null, "values": {"delivery_fee": 2500, "free_delivery_from": 29900}}',
-    '{"assumptions": {}}', '{"orders": {"low": 2890, "high": 3060, "now": 2840}}', 500, true, '1');
+  perform public.admin_whatif_inputs();
+  v_rec := public.ai_record_recommendation('what_if', 'what_if_change', 'fees',
+    '{"label": "fee ₹25, free from ₹299", "weeks": 500, "on_assumptions": true, "change": {"type": "fees", "section": "ten_min", "store_id": null, "values": {"delivery_fee": 2500, "free_delivery_from": 29900}}}',
+    '{"orders": {"low": 2890, "high": 3060, "now": 2840}}', 'whatif-sim', '1', 'pending', null, null, null, null, null, 'local', '[]');
   execute 'reset role';
-  v_rec := (v_run->>'recommendation_id')::uuid;
-  if (select (feature, status, requested_by, service_version, provider) from public.ai_recommendations where id = v_rec)
-     is distinct from ('what_if'::text, 'pending'::text, v_admin, '1'::text, 'local'::text) then
-    raise exception 'the run''s recommendation: %', (select to_jsonb(x) from public.ai_recommendations x where id = v_rec);
+  v_run := public.admin_whatif_run(v_rec);
+  if v_run->>'label' <> 'fee ₹25, free from ₹299' or (v_run->>'saved')::boolean or v_run->>'version' <> '1' or (v_run->'results'->'orders'->>'low')::int <> 2890 then
+    raise exception 'the try: %', v_run;
   end if;
-  if jsonb_array_length(public.admin_whatif_runs()) <> 0 then raise exception 'a run is not saved until asked'; end if;
-  perform public.admin_whatif_save_run((v_run->>'id')::uuid);
+  if jsonb_array_length(public.admin_whatif_runs()) <> 0 then raise exception 'a try is not saved until asked'; end if;
+  perform public.admin_whatif_save_run(v_rec);
+  perform public.admin_whatif_save_run(v_rec);
   if jsonb_array_length(public.admin_whatif_runs()) <> 1 then raise exception 'saved ideas'; end if;
   -- Used in Pricing and margins: the recommendation accepted under the admin.
-  r := public.admin_whatif_mark_used((v_run->>'id')::uuid);
+  r := public.admin_whatif_mark_used(v_rec);
   if r->>'used_at' is null or (select (status, decided_by) from public.ai_recommendations where id = v_rec) is distinct from ('accepted'::text, v_admin) then
     raise exception 'used: %', r;
   end if;
   execute 'set local role ai_service';
-  v_run := public.whatif_record_run('one more rider', '{"type": "riders"}', '{}', '{"orders": {}}', 100, true, '1');
+  v_rec := public.ai_record_recommendation('what_if', 'what_if_change', 'riders', '{"label": "one more rider", "weeks": 100, "change": {"type": "riders"}}',
+    '{"orders": {}}', 'whatif-sim', '1', 'pending', null, null, null, null, null, 'local', '[]');
   execute 'reset role';
   begin
-    perform public.admin_whatif_mark_used((v_run->>'id')::uuid);
+    perform public.admin_whatif_mark_used(v_rec);
     raise exception 'expected NOT_A_PRICE';
   exception when others then
     if sqlerrm <> 'NOT_A_PRICE' then raise; end if;
   end;
-  perform public.admin_whatif_save_run((v_run->>'id')::uuid);
-  if public.admin_whatif_delete_runs(array[(v_run->>'id')::uuid]) <> 1 then raise exception 'delete from saved ideas'; end if;
+  perform public.admin_whatif_save_run(v_rec);
+  if public.admin_whatif_delete_runs(array[v_rec]) <> 1 then raise exception 'delete from saved ideas'; end if;
   if jsonb_array_length(public.admin_whatif_runs()) <> 1 then raise exception 'deleted ideas leave the list'; end if;
-  if not exists (select 1 from public.ai_features where key = 'what_if' and mode = 'admins_only' and route = '{local}') then
-    raise exception 'what_if must be registered (admins only, local)';
+  if not exists (select 1 from public.ai_recommendations where id = v_rec) then raise exception 'the record of what was tried stays'; end if;
+  begin
+    perform public.admin_whatif_save_run(gen_random_uuid());
+    raise exception 'expected NOT_FOUND';
+  exception when others then
+    if sqlerrm <> 'NOT_FOUND' then raise; end if;
+  end;
+  if not exists (select 1 from public.ai_features where key = 'what_if' and route = '{local}') then
+    raise exception 'what_if must be registered (local)';
   end if;
 
   -- ============================================================ 4. Grants
   if has_function_privilege('anon', 'public.admin_morning(date, uuid)', 'execute')
      or has_function_privilege('anon', 'public.admin_whatif_inputs()', 'execute')
-     or has_function_privilege('authenticated', 'public.whatif_record_run(text, jsonb, jsonb, jsonb, integer, boolean, text)', 'execute')
-     or has_function_privilege('service_role', 'public.whatif_record_run(text, jsonb, jsonb, jsonb, integer, boolean, text)', 'execute')
-     or not has_function_privilege('ai_service', 'public.whatif_record_run(text, jsonb, jsonb, jsonb, integer, boolean, text)', 'execute')
+     or not has_function_privilege('ai_service', 'public.admin_whatif_inputs()', 'execute')
      or has_function_privilege('ai_service', 'public.admin_whatif_set_assumptions(jsonb)', 'execute')
+     or has_function_privilege('ai_service', 'public.admin_whatif_save_run(uuid)', 'execute')
      or has_function_privilege('authenticated', 'public.report_morning_core(date, uuid, uuid[], uuid[])', 'execute')
      or has_function_privilege('authenticated', 'public.report_store_scorecard_core(integer, uuid, uuid[], uuid[])', 'execute')
      or not has_function_privilege('authenticated', 'public.admin_store_scorecard(integer, uuid)', 'execute')

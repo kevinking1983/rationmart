@@ -1,7 +1,7 @@
-// The What-if request without the server around it (tested in handler.test.ts): checks the body,
-// turns the database's inputs into the model's, runs it, and records the run.
+// The What-if request without the server around it (tested in model.test.ts): checks the body,
+// turns the database's inputs into the model's, runs it, and records the try.
 import { HttpError } from "../_shared/http.ts";
-import { type Assumptions, type ModelInput, MODEL_VERSION, readChange, type Real, simulate, type StoreIn } from "./model.ts";
+import { type Assumptions, type ModelInput, MODEL_VERSION, readChange, type Real, SERVICE, simulate, type StoreIn } from "./model.ts";
 
 /** admin_whatif_inputs, as the function reads it. */
 export interface DbInputs {
@@ -17,19 +17,24 @@ export interface DbInputs {
   stores: { id: string; name: string; kind: "dark_store" | "godown"; fees: Record<string, number | null> }[];
 }
 
+/** What the service records with ai_record_recommendation (as every AI service). */
 export interface RunRecord {
-  p_label: string;
-  p_change: unknown;
-  p_inputs: unknown;
-  p_results: unknown;
-  p_weeks: number;
-  p_on_assumptions: boolean;
-  p_version: string;
+  p_feature: "what_if";
+  p_subject_type: "what_if_change";
+  p_subject_id: string;
+  /** The change, its name, the weeks and what the model read (totals, prices, assumptions; no personal data). */
+  p_input_summary: { label: string; change: unknown; weeks: number; on_assumptions: boolean; inputs: unknown };
+  p_output: unknown;
+  p_model: string;
+  p_service_version: string;
+  p_latency_ms: number;
+  p_provider: "local";
 }
 
 export interface Deps {
   inputs: () => Promise<unknown>;
-  record: (run: RunRecord) => Promise<unknown>;
+  /** Records the try; answers the recommendation's id. */
+  record: (run: RunRecord) => Promise<string>;
 }
 
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v ?? 0) || 0);
@@ -70,16 +75,44 @@ export const handleWhatIf = async (body: unknown, deps: Deps) => {
   if (change.type !== "new_store" && !input.stores.some((s) => (change.type === "fees" ? s.kind === (change.section === "ten_min" ? "dark_store" : "godown") : true))) {
     throw new HttpError(400, "NO_STORES", "There is no store this change applies to.");
   }
+  const started = Date.now();
   const results = simulate(input);
-  return deps.record({
-    p_label: label,
-    p_change: change,
-    // What the model read: the assumptions and the real numbers (totals and prices, no personal data).
-    p_inputs: { assumptions: Object.fromEntries(db.assumptions.map((x) => [x.key, { value: x.value, source: x.source }])), real: input.real, stores: input.stores },
-    p_results: results,
-    p_weeks: results.weeks,
-    // Every run rests on the assumptions until real orders replace them (the owner sets them from real figures after launch).
-    p_on_assumptions: true,
-    p_version: MODEL_VERSION,
+  const summary = {
+    label,
+    change,
+    weeks: results.weeks,
+    // Every try rests on the assumptions until real orders replace them (the owner sets them from real figures after launch).
+    on_assumptions: true,
+    inputs: { assumptions: Object.fromEntries(db.assumptions.map((x) => [x.key, { value: x.value, source: x.source }])), real: input.real, stores: input.stores },
+  };
+  const id = await deps.record({
+    p_feature: "what_if",
+    p_subject_type: "what_if_change",
+    p_subject_id: change.type,
+    p_input_summary: summary,
+    p_output: results,
+    p_model: SERVICE,
+    p_service_version: MODEL_VERSION,
+    p_latency_ms: Date.now() - started,
+    p_provider: "local",
   });
+  // The try as admin_whatif_run answers it (not saved yet, not used).
+  return {
+    id,
+    recommendation_id: id,
+    label,
+    change,
+    results,
+    inputs: summary.inputs,
+    weeks: results.weeks,
+    on_assumptions: true,
+    service: SERVICE,
+    version: MODEL_VERSION,
+    saved: false,
+    saved_at: null,
+    used_at: null,
+    used_by_name: null,
+    created_at: new Date().toISOString(),
+    created_by_name: null,
+  };
 };

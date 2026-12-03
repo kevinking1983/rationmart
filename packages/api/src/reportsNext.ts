@@ -671,6 +671,8 @@ export const createReportsNextApi = (client: Client) => {
       /** Try it: the simulation (Edge Function what-if) runs and stores the result (not yet saved to compare). */
       run: (change: WhatIfChange, weeks: number, label: string): Promise<WhatIfRun> => invoke<WhatIfRun>(client, "what-if", { change, weeks, label }),
       saved: (): Promise<WhatIfRun[]> => ok<WhatIfRun[]>(rpc("admin_whatif_runs")),
+      /** One try (its recommendation), saved or not. */
+      get: (id: string): Promise<WhatIfRun> => ok<WhatIfRun>(rpc("admin_whatif_run", { p_id: id })),
       save: (id: string): Promise<WhatIfRun> => ok<WhatIfRun>(rpc("admin_whatif_save_run", { p_id: id })),
       remove: (ids: string[]): Promise<number> => ok<number>(rpc("admin_whatif_delete_runs", { p_ids: ids })),
       /** After pricing.useThisValue went through: the run is marked used under the admin. */

@@ -20,13 +20,15 @@
 -- 4. Reports > What-if (admins; Console 2 for the owner): the assumptions (whatif_assumptions, editable,
 --    seeded from the test set's patterns, every change logged), the real numbers the simulation reads
 --    (cost prices, rider pay, our fees, the bags' cost, market prices researched, real orders), and the
---    results (whatif_runs). The simulation itself runs in the Edge Function what-if (a documented,
---    tested model, no outside AI provider), as the database role ai_service (no service key). It is
---    an AI feature by the company's definition (ai_features 'what_if', admins only): every run is
---    stored in ai_recommendations as well, its
---    results are estimates that change nothing; "Use this value" goes through Pricing and margins'
---    own function (admin_set_pricing_value, source what_if) as the admin, after the Console's
---    confirmation box, and marks the run's recommendation accepted under that admin.
+--    saved ideas (whatif_runs). The simulation itself runs in the Edge Function what-if (a documented,
+--    tested model, no outside AI provider) as the database role ai_service (no service key), and
+--    records each try with ai_record_recommendation, as every AI service does: the try is its
+--    recommendation (what was changed, the ranges, service and version, who used it and when). It is
+--    an AI feature by the company's definition (ai_features 'what_if'), starting Off like every AI
+--    feature: the owner switches it on for admins in AI features. Its results are estimates that
+--    change nothing; "Use this value" goes through Pricing and margins' own function
+--    (admin_set_pricing_value, source what_if) as the admin, after the Console's confirmation box,
+--    and marks the try's recommendation accepted under that admin.
 --
 -- New tables: morning_levels, scorecard_targets, whatif_assumptions, whatif_runs.
 -- New functions: listed in section 8 (grants). No existing function or table is replaced; rows are
@@ -605,14 +607,14 @@ $$;
 -- 5. Reports > What-if: the register, the assumptions and the results
 -- ---------------------------------------------------------------------------------------------
 -- An AI feature by the company's definition (a forecasting model): it serves estimates and changes
--- nothing. Admins only; it runs on our own server (the Edge Function what-if), no outside provider.
-insert into public.ai_features (key, name, purpose, success_measure, fallback, monthly_budget_usd, route, notes, mode) values
+-- nothing. It runs on our own server (the Edge Function what-if), no outside provider. Like every AI
+-- feature it starts Off: the owner switches it on for admins in Admin > AI features.
+insert into public.ai_features (key, name, purpose, success_measure, fallback, monthly_budget_usd, route, notes) values
   ('what_if', 'What-if estimates',
    'Tries a change (delivery values and minimums, extra riders at certain hours, a new store''s area, a price change on a group of items) on a simulation of the test set''s customers and shows the likely results as ranges (orders, average basket, profit, on time). Nothing changes for real customers: "Use this value" sends a tried value to Pricing and margins only after an admin says yes in the confirmation box, through Pricing and margins'' own function, logged under that admin.',
    'Ideas tried before a price review; tried values the owner used; estimates near what real orders later showed.',
    'The owner decides from Reports (Profit by location, the store scorecard) and the price review alone.', 0, '{local}',
-   'Runs in RATION''s Edge Function what-if (a documented simulation, service whatif-sim): no outside AI provider, no cost. Reads totals, prices and the assumptions only, no personal data.',
-   'admins_only')
+   'Runs in RATION''s Edge Function what-if (a documented simulation, service whatif-sim): no outside AI provider, no cost. Reads totals, prices and the assumptions only, no personal data.')
 on conflict (key) do nothing;
 
 -- The assumptions the simulation starts from: visible and editable on the page, seeded from the test
@@ -683,29 +685,16 @@ grant select on table public.whatif_assumptions to service_role;
 create trigger log_setting_change after update on public.whatif_assumptions
   for each row execute function core.log_setting_change('what_if_assumptions', 'key');
 
--- The results of each try: what was changed, what the model read, the ranges, and whether an admin
--- saved it to compare or used it in Pricing and margins. With the run's row in ai_recommendations
--- (what was suggested, which service and version, its status, who decided and when).
+-- Each try is the What-if service's recommendation (ai_recommendations, feature what_if): what was
+-- changed and what the model read (input_summary: change, label, weeks, the inputs), the ranges
+-- (output), service and version, pending until an admin uses it. The service writes nothing else.
+-- Saved ideas (to compare side by side) are the admins' own list of those tries.
 create table public.whatif_runs (
-  id uuid primary key default gen_random_uuid(),
-  recommendation_id uuid not null references public.ai_recommendations (id) on delete cascade,
-  label text not null check (char_length(label) between 1 and 200),
-  change jsonb not null,
-  inputs jsonb not null,
-  results jsonb not null,
-  weeks integer not null check (weeks between 10 and 2000),
-  -- Any assumption in it ("Based on assumptions; not yet on real orders").
-  on_assumptions boolean not null,
-  service text not null default 'whatif-sim',
-  version text not null,
-  saved boolean not null default false,
-  saved_at timestamptz,
-  used_by uuid references public.profiles (id) on delete set null,
-  used_at timestamptz,
-  created_by uuid not null references public.profiles (id),
-  created_at timestamptz not null default now()
+  recommendation_id uuid primary key references public.ai_recommendations (id) on delete cascade,
+  saved_by uuid references public.profiles (id) on delete set null,
+  saved_at timestamptz not null default now()
 );
-create index whatif_runs_saved_idx on public.whatif_runs (saved, created_at desc);
+create index whatif_runs_saved_idx on public.whatif_runs (saved_at desc);
 alter table public.whatif_runs enable row level security;  -- no policies: the functions below
 revoke all on table public.whatif_runs from public, anon, authenticated;
 grant select on table public.whatif_runs to service_role;
@@ -839,44 +828,19 @@ begin
 end;
 $$;
 
-create or replace function core.whatif_run_json(r public.whatif_runs)
+-- A try as the page shows it (the recommendation, and whether it is saved or was used).
+create or replace function core.whatif_run_json(p_id uuid)
 returns jsonb language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('id', r.id, 'recommendation_id', r.recommendation_id, 'label', r.label, 'change', r.change, 'results', r.results,
-                            'inputs', r.inputs, 'weeks', r.weeks, 'on_assumptions', r.on_assumptions, 'service', r.service, 'version', r.version,
-                            'saved', r.saved, 'saved_at', r.saved_at, 'used_at', r.used_at,
-                            'used_by_name', (select coalesce(p.full_name, p.phone) from public.profiles p where p.id = r.used_by),
-                            'created_at', r.created_at, 'created_by_name', (select coalesce(p.full_name, p.phone) from public.profiles p where p.id = r.created_by));
-$$;
-
--- The Edge Function what-if records a run. It holds no service key: it calls with the asking admin's
--- login and the header that runs the request as the database role ai_service (0040), which may run
--- only this and admin_whatif_inputs. The run goes to the recommendations record (ai_recommendations:
--- what was tried, the ranges, service and version, pending until an admin uses it) and whatif_runs.
-create or replace function public.whatif_record_run(p_label text, p_change jsonb, p_inputs jsonb, p_results jsonb,
-                                                    p_weeks integer, p_on_assumptions boolean, p_version text)
-returns jsonb language plpgsql security definer set search_path = public as $$
-declare
-  v_rec uuid;
-  r public.whatif_runs%rowtype;
-begin
-  if auth.uid() is null or not public.is_admin() then
-    raise exception 'FORBIDDEN' using errcode = 'P0001';
-  end if;
-  if not public.ai_feature_open('what_if') then
-    raise exception 'AI_OFF' using errcode = 'P0001';
-  end if;
-  if p_label is null or char_length(trim(p_label)) = 0 or jsonb_typeof(p_change) <> 'object' or jsonb_typeof(p_results) <> 'object'
-     or p_weeks is null or p_weeks not between 10 and 2000 or coalesce(p_version, '') = '' then
-    raise exception 'BAD_REQUEST' using errcode = 'P0001';
-  end if;
-  insert into public.ai_recommendations (feature, subject_type, subject_id, requested_by, input_summary, output, model, service_version, status, provider)
-  values ('what_if', 'what_if_change', p_change->>'type', auth.uid(), p_change, p_results, 'whatif-sim', p_version, 'pending', 'local')
-  returning id into v_rec;
-  insert into public.whatif_runs (recommendation_id, label, change, inputs, results, weeks, on_assumptions, version, created_by)
-  values (v_rec, left(trim(p_label), 200), p_change, coalesce(p_inputs, '{}'), p_results, p_weeks, coalesce(p_on_assumptions, true), p_version, auth.uid())
-  returning * into r;
-  return core.whatif_run_json(r);
-end;
+  select jsonb_build_object('id', a.id, 'recommendation_id', a.id, 'label', a.input_summary->>'label', 'change', a.input_summary->'change',
+                            'results', a.output, 'inputs', a.input_summary->'inputs', 'weeks', (a.input_summary->>'weeks')::int,
+                            'on_assumptions', coalesce((a.input_summary->>'on_assumptions')::boolean, true),
+                            'service', a.model, 'version', a.service_version,
+                            'saved', w.recommendation_id is not null, 'saved_at', w.saved_at,
+                            'used_at', case when a.status = 'accepted' then a.decided_at end,
+                            'used_by_name', case when a.status = 'accepted' then (select coalesce(p.full_name, p.phone) from public.profiles p where p.id = a.decided_by) end,
+                            'created_at', a.created_at, 'created_by_name', (select coalesce(p.full_name, p.phone) from public.profiles p where p.id = a.requested_by))
+    from public.ai_recommendations a left join public.whatif_runs w on w.recommendation_id = a.id
+   where a.id = p_id and a.feature = 'what_if';
 $$;
 
 -- Saved ideas (newest first), to compare side by side.
@@ -886,25 +850,40 @@ begin
   if not public.is_admin() then
     raise exception 'FORBIDDEN' using errcode = 'P0001';
   end if;
-  return coalesce((select jsonb_agg(core.whatif_run_json(r) order by r.saved_at desc nulls last, r.created_at desc)
-                     from public.whatif_runs r where r.saved), '[]'::jsonb);
+  return coalesce((select jsonb_agg(core.whatif_run_json(w.recommendation_id) order by w.saved_at desc)
+                     from public.whatif_runs w join public.ai_recommendations a on a.id = w.recommendation_id), '[]'::jsonb);
 end;
 $$;
 
--- "Save this result".
-create or replace function public.admin_whatif_save_run(p_id uuid)
-returns jsonb language plpgsql security definer set search_path = public as $$
+-- One try (the page after the service answered, or a link).
+create or replace function public.admin_whatif_run(p_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare
-  r public.whatif_runs%rowtype;
+  v jsonb;
 begin
   if not public.is_admin() then
     raise exception 'FORBIDDEN' using errcode = 'P0001';
   end if;
-  update public.whatif_runs set saved = true, saved_at = coalesce(saved_at, now()) where id = p_id returning * into r;
-  if not found then
+  v := core.whatif_run_json(p_id);
+  if v is null then
     raise exception 'NOT_FOUND' using errcode = 'P0001';
   end if;
-  return core.whatif_run_json(r);
+  return v;
+end;
+$$;
+
+-- "Save this result": the try joins the saved ideas (its figures stay those the service recorded).
+create or replace function public.admin_whatif_save_run(p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  if not exists (select 1 from public.ai_recommendations where id = p_id and feature = 'what_if' and status <> 'failed') then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+  insert into public.whatif_runs (recommendation_id, saved_by) values (p_id, auth.uid()) on conflict (recommendation_id) do nothing;
+  return core.whatif_run_json(p_id);
 end;
 $$;
 
@@ -917,34 +896,33 @@ begin
   if not public.is_admin() then
     raise exception 'FORBIDDEN' using errcode = 'P0001';
   end if;
-  update public.whatif_runs set saved = false where id = any (coalesce(p_ids, '{}')) and saved;
+  delete from public.whatif_runs where recommendation_id = any (coalesce(p_ids, '{}'));
   get diagnostics v_n = row_count;
   return v_n;
 end;
 $$;
 
 -- After "Use this value" went through Pricing and margins (admin_set_pricing_value with source
--- what_if, as the admin): the run is marked used and its recommendation accepted, under the admin.
+-- what_if, as the admin): the try's recommendation is accepted under the admin.
 create or replace function public.admin_whatif_mark_used(p_id uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
-  r public.whatif_runs%rowtype;
+  a public.ai_recommendations%rowtype;
 begin
   if not public.is_admin() then
     raise exception 'FORBIDDEN' using errcode = 'P0001';
   end if;
-  select * into r from public.whatif_runs where id = p_id;
+  select * into a from public.ai_recommendations where id = p_id and feature = 'what_if';
   if not found then
     raise exception 'NOT_FOUND' using errcode = 'P0001';
   end if;
-  if r.change->>'type' <> 'fees' then
+  if a.input_summary->'change'->>'type' is distinct from 'fees' then
     raise exception 'NOT_A_PRICE' using errcode = 'P0001';
   end if;
-  update public.whatif_runs set used_by = auth.uid(), used_at = now() where id = p_id returning * into r;
   update public.ai_recommendations set status = 'accepted', decided_by = auth.uid(), decided_at = now(),
          decision_note = 'Used in Pricing and margins'
-   where id = r.recommendation_id and status = 'pending';
-  return core.whatif_run_json(r);
+   where id = p_id and status = 'pending';
+  return core.whatif_run_json(p_id);
 end;
 $$;
 
@@ -972,26 +950,25 @@ on conflict (key) do update set name = excluded.name, definition = excluded.defi
 -- ---------------------------------------------------------------------------------------------
 revoke execute on function core.morning_below(text), core.scorecard_lower_better(text), core.scorecard_status(text, numeric),
   core.report_levels(), core.morning_stores(date, uuid, uuid[], uuid[]), core.morning_customers(date, uuid, uuid[], uuid[]),
-  core.jsum(jsonb, text), core.whatif_run_json(public.whatif_runs)
+  core.jsum(jsonb, text), core.whatif_run_json(uuid)
   from public, anon, authenticated, service_role;
 revoke execute on function public.report_morning_core(date, uuid, uuid[], uuid[]), public.report_store_scorecard_core(integer, uuid, uuid[], uuid[])
   from public, anon, authenticated, service_role;
 revoke execute on function public.admin_report_levels(), public.admin_set_morning_level(text, numeric), public.admin_set_scorecard_target(text, numeric, numeric),
   public.admin_morning(date, uuid), public.admin_store_scorecard(integer, uuid),
   public.admin_whatif_inputs(), public.admin_whatif_set_assumptions(jsonb), public.admin_whatif_reset_assumptions(),
-  public.admin_whatif_runs(), public.admin_whatif_save_run(uuid), public.admin_whatif_delete_runs(uuid[]), public.admin_whatif_mark_used(uuid)
+  public.admin_whatif_runs(), public.admin_whatif_run(uuid), public.admin_whatif_save_run(uuid), public.admin_whatif_delete_runs(uuid[]), public.admin_whatif_mark_used(uuid)
   from public, anon;
 grant execute on function public.admin_report_levels(), public.admin_set_morning_level(text, numeric), public.admin_set_scorecard_target(text, numeric, numeric),
   public.admin_morning(date, uuid), public.admin_store_scorecard(integer, uuid),
   public.admin_whatif_inputs(), public.admin_whatif_set_assumptions(jsonb), public.admin_whatif_reset_assumptions(),
-  public.admin_whatif_runs(), public.admin_whatif_save_run(uuid), public.admin_whatif_delete_runs(uuid[]), public.admin_whatif_mark_used(uuid)
+  public.admin_whatif_runs(), public.admin_whatif_run(uuid), public.admin_whatif_save_run(uuid), public.admin_whatif_delete_runs(uuid[]), public.admin_whatif_mark_used(uuid)
   to authenticated, service_role;
--- The What-if service (role ai_service, 0040): it reads its inputs and writes its runs, nothing else.
-revoke execute on function public.whatif_record_run(text, jsonb, jsonb, jsonb, integer, boolean, text) from public, anon, authenticated, service_role;
+-- The What-if service (role ai_service, 0040) reads its inputs (a read-only function) and records each
+-- try with ai_record_recommendation, as every AI service; it can run nothing else of these.
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'ai_service') then
-    execute 'grant execute on function public.whatif_record_run(text, jsonb, jsonb, jsonb, integer, boolean, text) to ai_service';
     execute 'grant execute on function public.admin_whatif_inputs() to ai_service';
     execute 'revoke execute on function public.report_morning_core(date, uuid, uuid[], uuid[]) from ai_service';
     execute 'revoke execute on function public.report_store_scorecard_core(integer, uuid, uuid[], uuid[]) from ai_service';

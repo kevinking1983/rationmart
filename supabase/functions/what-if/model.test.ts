@@ -141,17 +141,23 @@ const DB: DbInputs = {
   stores: STORES.map((s) => ({ ...s, fees: { ...s.fees } })),
 };
 
-Deno.test("the request: checked, switched off in AI features, recorded with the model's version", async () => {
-  const deps = (db: DbInputs, seen: unknown[] = []) => ({ inputs: () => Promise.resolve(db), record: (run: unknown) => (seen.push(run), Promise.resolve({ id: "run" })) });
+Deno.test("the request: checked, switched off in AI features, recorded as the service's recommendation", async () => {
+  const deps = (db: DbInputs, seen: Record<string, unknown>[] = []) => ({
+    inputs: () => Promise.resolve(db),
+    record: (run: unknown) => (seen.push(run as Record<string, unknown>), Promise.resolve("rec-1")),
+  });
   await assertRejects(() => handleWhatIf({ change: { type: "fees" }, weeks: 100, label: "x" }, deps(DB)), HttpError, "BAD_REQUEST");
   await assertRejects(() => handleWhatIf({ change: { type: "fees", section: "ten_min", values: { delivery_fee: 2500 } }, weeks: 5, label: "x" }, deps(DB)), HttpError, "BAD_REQUEST");
   await assertRejects(() => handleWhatIf({ change: { type: "fees", section: "ten_min", values: { delivery_fee: 2500 } }, weeks: 100, label: "x" }, deps({ ...DB, open: false })), HttpError, "What-if is switched off");
   const seen: Record<string, unknown>[] = [];
   const out = await handleWhatIf({ change: { type: "fees", section: "ten_min", store_id: null, values: { delivery_fee: 2500 } }, weeks: 50, label: " fee ₹25 " }, deps(DB, seen));
-  assertEquals(out, { id: "run" });
   assertEquals(seen.length, 1);
-  assertEquals(seen[0].p_label, "fee ₹25");
-  assertEquals(seen[0].p_version, MODEL_VERSION);
-  assertEquals(seen[0].p_weeks, 50);
-  assertEquals(seen[0].p_on_assumptions, true);
+  const rec = seen[0] as { p_feature: string; p_model: string; p_service_version: string; p_provider: string; p_input_summary: { label: string; weeks: number; on_assumptions: boolean } };
+  assertEquals([rec.p_feature, rec.p_model, rec.p_service_version, rec.p_provider], ["what_if", "whatif-sim", MODEL_VERSION, "local"]);
+  assertEquals(rec.p_input_summary.label, "fee ₹25");
+  assertEquals(rec.p_input_summary.weeks, 50);
+  assertEquals(rec.p_input_summary.on_assumptions, true);
+  assertEquals(out.id, "rec-1");
+  assertEquals(out.saved, false);
+  assertEquals(out.results.weeks, 50);
 });

@@ -1,14 +1,15 @@
 /**
  * POST /what-if  Body: { change, weeks, label }   (an admin, logged in)
- * Reports > What-if: tries a change on the simulation (model.ts) and answers the run as stored
- * (whatif_runs, with its row in ai_recommendations). An estimate only: nothing changes for real
+ * Reports > What-if: tries a change on the simulation (model.ts), records it as the service's
+ * recommendation (ai_recommendations) and answers the try as admin_whatif_run shows it. An estimate only: nothing changes for real
  * customers. "Use this value" happens in the Console, through Pricing and margins, after the admin's
  * yes in the confirmation box.
  *
  * It holds no service key. It calls the database with the asking admin's login and the header
  * "x-ration-service: ai", which runs the request as the database role ai_service (0040): it can read
  * admin_whatif_inputs (refused to anyone but an admin, with the second step where they have one) and
- * write whatif_record_run, its recommendations record, and nothing else.
+ * record the try with ai_record_recommendation (its recommendations record, refused while What-if
+ * is off in AI features), and nothing else.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -33,9 +34,9 @@ Deno.serve(async (req) => {
         return data;
       },
       record: async (run) => {
-        const { data, error } = await db.rpc("whatif_record_run", { ...run });
+        const { data, error } = await db.rpc("ai_record_recommendation", { ...run });
         if (error) throw new Error(error.message);
-        return data;
+        return String(data);
       },
     });
     return json(answer);
