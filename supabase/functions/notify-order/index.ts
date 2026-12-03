@@ -11,7 +11,7 @@
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { adminClient } from "../_shared/supabase.ts";
-import { areaOpenMessage, followsOrderUpdates, morningEndsMessage, morningOrderMessage, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage } from "./messages.ts";
+import { areaOpenMessage, b2bPackMessage, followsOrderUpdates, morningEndsMessage, morningOrderMessage, newOrderMessage, orderMessage, orderUpdatesOn, photoMessage, productAddedMessage, type StandingEvening, standingEveningMessage } from "./messages.ts";
 import { waitingMessages, type WaitingStage } from "./waiting.ts";
 import { riderAlert, type RiderAlertKind } from "./riderAlert.ts";
 import { sendSms, type SmsKind } from "../_shared/sms.ts";
@@ -30,6 +30,8 @@ interface OrderRow {
   store_id: string;
   /** Set on B2B orders. */
   business_snapshot: Record<string, unknown> | null;
+  /** b2border (0151): cod when a prepaid standing order unpaid by its day is paid at the door. */
+  payment_method?: string | null;
 }
 
 interface WebhookPayload {
@@ -97,6 +99,13 @@ interface MorningPayload {
   type: "MORNING";
   kind: "ends";
   record: { booking_id: string; user_id: string; day_name: string };
+}
+
+/** b2border build (0151): the evening before a standing order's day (run_b2b_jobs). Sent once per day. */
+interface StandingPayload {
+  type: "STANDING";
+  kind: "evening";
+  record: StandingEvening & { standing_order_id: string; user_id: string };
 }
 
 /** A finished refund (triggers refunds_sms and wallet_refund_sms, migration 0111): "refund done" by SMS. */
@@ -221,7 +230,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (auth !== `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`) throw new HttpError(401, "UNAUTHENTICATED");
 
-    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload | MorningPayload;
+    const raw = (await req.json()) as WebhookPayload | SupportPayload | BackInStockPayload | ArrivedPayload | WaitingPayload | AreaOpenPayload | SmsPayload | ProductAddedPayload | PhotoMessagePayload | NudgePayload | MorningPayload | StandingPayload;
     // notify build (0143): the reminders (run_notifier).
     if (raw.type === "NUDGE") {
       const results = await nudge(adminClient(), raw.sends);
@@ -235,6 +244,11 @@ Deno.serve(async (req) => {
     if (raw.type === "MORNING") {
       const m = morningEndsMessage(String(raw.record.day_name ?? ""));
       return json({ ok: true, sent: await sendTo(adminClient(), raw.record.user_id, m.title, m.body, { booking_id: raw.record.booking_id, role: "customer" }) });
+    }
+    // b2border build (0151): the standing order's evening message (always sent: the business's own order).
+    if (raw.type === "STANDING") {
+      const m = standingEveningMessage(raw.record);
+      return json({ ok: true, sent: await sendTo(adminClient(), raw.record.user_id, m.title, m.body, { standing_order_id: raw.record.standing_order_id, role: "customer" }) });
     }
     if (raw.type === "SMS") {
       const r = raw;
@@ -329,7 +343,9 @@ Deno.serve(async (req) => {
     if (old_record.status === record.status) return json({ ok: true, skipped: true });
     // An online payment arrived for a B2B order accepted from stock: the shop can pack it now.
     if (record.status === "placed" && old_record.status === "pending_payment" && record.business_snapshot) {
-      await alertShop("New B2B order", `Order #${record.order_number} is paid. Please pack it.`);
+      // b2border (0151): or a prepaid standing order unpaid by its day, now paid at the door.
+      const m = b2bPackMessage(record.order_number, record.payment_method);
+      await alertShop(m.title, m.body);
     }
     const smsKind = orderSmsKind("UPDATE", record.status, old_record.status);
     const sms = smsKind ? await smsTo(db, record.user_id, smsKind, smsValues(smsKind, record.order_number)) : null;

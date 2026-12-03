@@ -15,8 +15,11 @@
  * gateway's order is opened for the rest only, or the rider collects it. A wallet that covers the
  * whole total makes it a wallet order (placed, no checkout). The answer adds wallet_paid and to_pay.
  *
- * B2B (section: "b2b"): b2b_place_order; the order waits for the retailer to confirm stock and is
- * paid afterwards (on delivery, or online through pay-order), so no gateway order is created here.
+ * B2B (section: "b2b"): b2b_place_order. A shop that confirms stock first is paid afterwards (on
+ * delivery, or online through pay-order), so no gateway order is created then. b2border build (0151):
+ * a shop that accepts at once takes "Pay online now": the gateway's order is opened here as for the
+ * other sections; coupon_code, use_wallet and deliver_from (a delivery time inside the business's
+ * receiving hours, from b2b_delivery_times) go to b2b_place_order.
  */
 import { errorResponse, handleOptions, HttpError, json } from "../_shared/http.ts";
 import { startCheckout, storeTestMode } from "../_shared/checkout.ts";
@@ -40,8 +43,10 @@ interface PlaceOrderBody {
   expected_total?: number | null;
   slot_start?: string | null;
   section?: "ten_min" | "two_day" | "b2b";
-  /** Pay what the RATION wallet can and the rest with payment_method (not for B2B). */
+  /** Pay what the RATION wallet can and the rest with payment_method. */
   use_wallet?: boolean;
+  /** B2B (0151): the start of the chosen delivery time (b2b_delivery_times). */
+  deliver_from?: string | null;
   /** Carry bags (0141): true or false from the checkout; left out by older apps (the server gives bags then). */
   carry_bags?: boolean;
 }
@@ -57,8 +62,9 @@ Deno.serve(async (req) => {
       throw new HttpError(400, "BAD_REQUEST");
     }
     const b2b = body.section === "b2b";
-    const online = ONLINE_METHODS.has(body.payment_method) && !b2b;
     const db = adminClient();
+    // b2border (0151): B2B pays online at once only at a shop that accepts at once.
+    const online = ONLINE_METHODS.has(body.payment_method) && (!b2b || await acceptsAtOnce(db, body.store_id));
     // The demo store (0116, "Demo for reviewers") takes Cashfree's test mode: no real money.
     const testMode = online ? await storeTestMode(db, body.store_id) : false;
     const gateway: Gateway | null = online ? chosenGateway(Deno.env, testMode) : null;
@@ -101,11 +107,12 @@ Deno.serve(async (req) => {
           p_payment_method: body.payment_method,
           p_customer_note: body.note ?? null,
           p_expected_total: typeof body.expected_total === "number" ? body.expected_total : null,
+          p_coupon_code: body.coupon_code ?? null,
+          p_use_wallet: body.use_wallet === true && body.payment_method !== "ration_wallet",
+          p_deliver_from: body.deliver_from ?? null,
         });
         if (b2bError) throw new Error(b2bError.message);
-        const response = { ...(b2bData as Record<string, unknown>), checkout: null };
-        if (idempotencyKey) await saveAnswer(response);
-        return response;
+        return await withCheckout(b2bData as PlacedOrder);
       }
 
       const { data, error } = await db.rpc("place_order", {
@@ -124,8 +131,10 @@ Deno.serve(async (req) => {
         p_carry_bags: carryBagsParam(body.carry_bags),
       });
       if (error) throw new Error(error.message);
-      const placed = data as PlacedOrder;
+      return await withCheckout(data as PlacedOrder);
+    }
 
+    async function withCheckout(placed: PlacedOrder): Promise<Record<string, unknown>> {
       let checkout: Record<string, unknown> | null = null;
       const amount = onlineAmount(placed, gateway !== null);
       if (gateway && amount !== null) {
@@ -152,3 +161,10 @@ Deno.serve(async (req) => {
     return errorResponse(e);
   }
 });
+
+/** b2border (0151): whether the shop accepts orders at once (no stock check first). */
+async function acceptsAtOnce(db: ReturnType<typeof adminClient>, storeId: string): Promise<boolean> {
+  const { data, error } = await db.from("stores").select("order_mode").eq("id", storeId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as { order_mode?: string } | null)?.order_mode === "auto";
+}

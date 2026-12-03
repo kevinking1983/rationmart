@@ -12,6 +12,9 @@
  *   3. calls waitlist_join_open with the service key, which applies the rules: each number once per area,
  *      and the daily limits per phone or computer and per internet address (Console > Settings).
  *
+ * b2border build (0151): business: true (the Business section's "No business delivery here yet") joins the
+ * area's business list, with the business name and type when given (both optional).
+ *
  * Answers 200 { status: "joined" | "already" }; 429 { error: "DAILY_LIMIT" }; 400 { error: CODE } for
  * a refusal (CONSENT_REQUIRED, NAME_REQUIRED, INVALID_PHONE, AREA_REQUIRED, ALREADY_SERVED, BAD_REQUEST,
  * or captcha_failed for the human check).
@@ -29,6 +32,10 @@ export interface JoinArgs {
   p_device: string;
   p_network: string | null;
   p_consent: boolean;
+  /** b2border (0151): sent only for the business list. */
+  p_business?: boolean;
+  p_business_name?: string | null;
+  p_business_type?: string | null;
 }
 
 /** What the handler needs (the tests pass fakes). */
@@ -76,6 +83,10 @@ export const handleWaitlistJoin = async (deps: WaitlistDeps, body: unknown, ip: 
       p_device: await deps.hash(`device:${device}`),
       p_network: ip ? await deps.hash(`ip:${ip}`) : null,
       p_consent: b.consent === true,
+      // b2border (0151): the Business tag.
+      ...(b.business === true
+        ? { p_business: true, p_business_name: str(b.business_name, 120).trim() || null, p_business_type: str(b.business_type, 40).trim() || null }
+        : {}),
     });
   } catch (e) {
     const message = e && typeof e === "object" && "message" in e ? String((e as { message: unknown }).message) : String(e);

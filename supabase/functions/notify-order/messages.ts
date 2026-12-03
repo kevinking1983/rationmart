@@ -100,3 +100,59 @@ export const morningEndsMessage = (dayName: string): OrderMessage => ({
   title: "Morning deliveries",
   body: `Your morning deliveries end on ${dayName.trim() || "the day after tomorrow"}. Book the next ones anytime.`,
 });
+
+// b2border build (0151) ---------------------------------------------------------------------------
+
+/** "6:30 am", "8 am", "9 pm" from "HH:MM" (India time, as the standing order keeps it). */
+export const clockWords = (hhmm: string): string => {
+  const [h, m] = hhmm.split(":").map((x) => Number(x));
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return `${hour}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`;
+};
+
+/** "6:30 to 8 am"; "11 am to 1 pm" when the two halves of the day differ. */
+export const windowWords = (from: string, to: string): string => {
+  const a = clockWords(from);
+  const b = clockWords(to);
+  return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)} to ${b}` : `${a} to ${b}`;
+};
+
+/** ₹18,420 (or ₹18,420.50) from paise, in Indian grouping. */
+export const rupees = (paise: number): string =>
+  `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+export interface StandingEvening {
+  day_name: string;
+  amount: number;
+  store_name: string;
+  items: number;
+  window_from: string;
+  window_to: string;
+  cutoff: string;
+  payment: string;
+}
+
+/**
+ * The evening before a standing order's day (run_b2b_jobs, 0151): the business's own order, in its
+ * words. The day's amount at this evening's prices; what comes, from whom and when; until when it can
+ * be changed or skipped. A message the business waits for, so it is always sent.
+ */
+export const standingEveningMessage = (r: StandingEvening): OrderMessage => {
+  const day = r.day_name.trim() || "Tomorrow";
+  const items = `${r.items} ${r.items === 1 ? "item" : "items"}`;
+  const pay = r.payment === "prepaid" ? " Pay online in the app before it comes, or at the door." : "";
+  return {
+    title: `${day}'s order: ${rupees(r.amount)}`,
+    body: `${r.store_name} · ${items} · ${windowWords(r.window_from, r.window_to)}. Change or skip by ${clockWords(r.cutoff)}.${pay}`,
+  };
+};
+
+/**
+ * The shop's message when an order it accepted from stock moves on from waiting for payment: paid
+ * online, or (a prepaid standing order unpaid by its delivery day, 0151) paid at the door.
+ */
+export const b2bPackMessage = (orderNumber: string, paymentMethod: string | null | undefined): OrderMessage =>
+  paymentMethod === "cod"
+    ? { title: "New B2B order", body: `Order #${orderNumber} will be paid at the door (cash or UPI). Please pack it.` }
+    : { title: "New B2B order", body: `Order #${orderNumber} is paid. Please pack it.` };

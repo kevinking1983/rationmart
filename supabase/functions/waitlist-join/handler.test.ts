@@ -93,3 +93,14 @@ Deno.test("a login token is not accepted for the waitlist, nor the other way rou
   assertEquals(await turnstileVerify("s", "t", null, answer("waitlist") as typeof fetch), false);
   assertEquals(await turnstileVerify("s", "t", null, answer("login") as typeof fetch), true);
 });
+
+// b2border build (0151): the business list.
+Deno.test("the business list: the tag, with the business name and type when given", async () => {
+  const { deps, joins } = fake({ checkOn: false });
+  await handleWaitlistJoin(deps, { ...form, from: "app", business: true, business_name: "  Annapurna Tiffins ", business_type: "tiffin" }, null);
+  assertEquals([joins[0].p_business, joins[0].p_business_name, joins[0].p_business_type], [true, "Annapurna Tiffins", "tiffin"]);
+  await handleWaitlistJoin(deps, { ...form, from: "app", business: true, business_name: "", business_type: null }, null);
+  assertEquals([joins[1].p_business, joins[1].p_business_name, joins[1].p_business_type], [true, null, null]);
+  await handleWaitlistJoin(deps, { ...form, from: "app", business: "yes" }, null);
+  assertEquals("p_business" in joins[2], false);
+});
