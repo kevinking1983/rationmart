@@ -82,6 +82,8 @@ export const SETTING_LABEL: Record<string, string> = {
   // morning build (0144).
   morning_deliveries: "Morning deliveries",
   morning_items: "Items on the morning list",
+  // b2border build (0151).
+  b2b_orders: "Business orders (standing orders' times)",
   sms_sender: "SMS sender ID",
   // opensoon build (0116).
   opening_soon: "Opening soon",

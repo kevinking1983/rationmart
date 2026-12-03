@@ -1,6 +1,6 @@
 "use client";
 
-import { NEXT_STATUS, STATUS_LABEL, type ListingRow, type Order, type PartnerStore } from "@ration/api";
+import { NEXT_STATUS, STATUS_LABEL, orderWindowWords, type ListingRow, type Order, type PartnerStore } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
@@ -15,6 +15,8 @@ import { countdown, useAlertSound, useNow } from "@/lib/live";
 import { useMyShops } from "@/lib/shop";
 import { shops as shopOps } from "@/lib/store-ops";
 import { useUrlParams } from "@/lib/url-filters";
+// b2border build (0151): the Standing tag, the chosen delivery time and the receiving hours.
+import { B2bOrderTimes, StandingTag } from "@/components/b2b-orders";
 import { formatInr, type OrderStatus } from "@ration/shared";
 
 type Tab = "new" | "waiting" | "active" | "done";
@@ -306,6 +308,7 @@ function OrderPanel({ order, shop, now, onDone }: { order: Order; shop: PartnerS
               </>
             )}
             {business ? <p className="mt-1">{business.business_name}{business.gstin ? <span className="block text-xs text-muted">GSTIN {business.gstin}</span> : null}</p> : null}
+            <div className="mt-2"><B2bOrderTimes order={order} /></div>
           </div>
           <div>
             <p className="text-xs uppercase tracking-wide text-muted">Deliver to</p>
@@ -399,6 +402,7 @@ export default function PartnerOrdersPage() {
                     <span className="flex items-center gap-2">
                       <span className="font-bold text-primary-ink">#{o.order_number}</span>
                       {tab === "new" ? null : <Badge value={o.status} label={LABEL[o.status]} />}
+                      <StandingTag order={o} />
                       {!acked.has(o.id) && o.status === "awaiting_confirmation" ? <span className="h-2 w-2 rounded-full bg-danger" aria-label="New" /> : null}
                       <span className="ml-auto font-semibold">{formatInr(o.total)}</span>
                     </span>
@@ -407,6 +411,7 @@ export default function PartnerOrdersPage() {
                       <span className="truncate">{o.business_snapshot?.business_name ? `${o.business_snapshot.business_name} · ` : ""}{o.order_items.length} item{o.order_items.length === 1 ? "" : "s"} · {o.payment_method === "cod" ? "pay on delivery" : "online"} · {fmtTime(o.created_at)}</span>
                       {o.status === "awaiting_confirmation" && o.respond_by ? <span className="ml-auto shrink-0 font-semibold text-danger-ink">{countdown(o.respond_by, now)}</span> : null}
                     </span>
+                    {o.deliver_from ? <span className="mt-0.5 block text-xs font-semibold text-ink">Deliver {orderWindowWords(o)}</span> : null}
                   </button>
                 </li>
               ))}

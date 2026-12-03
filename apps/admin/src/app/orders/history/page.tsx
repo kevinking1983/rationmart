@@ -9,6 +9,8 @@ import { EmptyState, LinkButton, PageHead } from "@/components/page-head";
 import { Badge, Button, Card, Checkbox, Field, Select, Spinner, Table, fmtDate } from "@/components/ui";
 import { CHANNEL_LABEL, PAYMENT_LABEL, admin, describeError, qk } from "@/lib/api";
 import { allOrders, searchOrders, type OrderFilters, type OrderSearchRow } from "@/lib/console-a";
+// b2border build (0151): the Standing tag and the chosen delivery time on B2B rows.
+import { B2bOrderTimes, useB2bOrderBits } from "@/components/b2b-orders";
 import { downloadCsv } from "@/lib/csv";
 import { isAdmin, useAuth } from "@/stores/auth";
 import { formatInr, indiaDay, type OrderStatus, type PaymentMethod } from "@ration/shared";
@@ -74,6 +76,7 @@ export default function OrderHistoryPage() {
   };
   const orders = useQuery({ queryKey: ["order-search", filters, page], queryFn: () => searchOrders(filters, PAGE, page * PAGE), placeholderData: keepPreviousData });
   const rows = orders.data ?? [];
+  const b2bBits = useB2bOrderBits(rows.filter((o) => o.channel === "b2b").map((o) => o.id));
   const total = rows[0]?.total_count ?? 0;
   const change = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
@@ -164,7 +167,7 @@ export default function OrderHistoryPage() {
           <Table head={["Order", "Placed", "Location", "Status", "Customer", "Items", "Payment", "Total"]}>
             {rows.map((o) => (
               <tr key={o.id}>
-                <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-semibold text-primary-ink">#{o.order_number}</Link><span className="block text-xs text-muted">{CHANNEL_LABEL[o.channel] ?? o.channel}</span></td>
+                <td className="px-3 py-2"><Link href={`/orders/${o.id}`} className="font-semibold text-primary-ink">#{o.order_number}</Link><span className="block text-xs text-muted">{CHANNEL_LABEL[o.channel] ?? o.channel}</span>{b2bBits.data?.[o.id] ? <B2bOrderTimes order={b2bBits.data[o.id]} compact /> : null}</td>
                 <td className="px-3 py-2 text-muted">{fmtDate(o.created_at)}</td>
                 <td className="px-3 py-2">{o.store_name}</td>
                 <td className="px-3 py-2"><Badge value={o.status} label={STATUS_LABEL[o.status as OrderStatus] ?? o.status} />{o.failed ? <span className="ml-1"><Badge value="rejected" label="Failed delivery" /></span> : null}</td>

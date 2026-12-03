@@ -25,6 +25,8 @@ import { ExtensionOrderPanel } from "@/extension";
 import { admin, describeError, qk } from "@/lib/api";
 import { COLD_LABEL, productsCold } from "@/lib/store-ops";
 import { supabase } from "@/lib/supabase";
+// b2border build (0151): the Standing tag, the chosen delivery time and the receiving hours.
+import { B2bOrderTimes, type B2bOrderBits } from "@/components/b2b-orders";
 import { isAdmin, isStaff, isSupport, useAuth } from "@/stores/auth";
 import { formatInr, type OrderStatus } from "@ration/shared";
 
@@ -228,6 +230,7 @@ export default function AdminOrderPage() {
           {receiver && customer?.phone && customer.phone !== addr.recipient_phone ? <p className="text-xs text-muted">Ordered by: {customer.phone} (call only if the receiver doesn&apos;t pick up)</p> : null}
           <p className="mt-2 text-sm">{[addr.line1, addr.line2, addr.landmark, addr.city, addr.pincode].filter(Boolean).join(", ")}</p>
           {o.customer_note ? <p className="mt-2 rounded-btn bg-cream p-2 text-xs">Note: {o.customer_note}</p> : null}
+          <div className="mt-2"><B2bOrderTimes order={o as unknown as B2bOrderBits} /></div>
         </Card>
         {canAct || isSupport(profile) ? <OrderNotesCard orderId={id} /> : null}
         <OrderDoorCard orderId={id} admin={isAdmin(profile)} onChanged={refresh} />

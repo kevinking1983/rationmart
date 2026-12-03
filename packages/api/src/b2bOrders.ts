@@ -493,7 +493,27 @@ export const createB2bOrdersApi = (client: Client) => ({
   /** Pause until a date (nothing comes before it; it starts again by itself), or null to resume now. */
   standingPause: (id: string, until: string | null): Promise<StandingOrder> => call<StandingOrder>(client, "b2b_standing_pause", { p_id: id, p_until: until }),
   standingStop: (id: string): Promise<StandingOrder> => call<StandingOrder>(client, "b2b_standing_stop", { p_id: id }),
+  /** Console › Settings › Business orders (admins): the evening message, the cut-off, the notice and how far ahead. */
+  adminSettings: (): Promise<B2bOrderSettings> => call<B2bOrderSettings>(client, "admin_b2b_settings", {}),
+  adminSetSettings: (p: Partial<Pick<B2bOrderSettings, "message_at" | "cutoff" | "lead_minutes" | "days_ahead">>): Promise<B2bOrderSettings> =>
+    call<B2bOrderSettings>(client, "admin_set_b2b_settings", { p }),
 });
+
+/** Console › Settings › Business orders (b2border build, 0151). Times are India time, "HH:MM". */
+export interface B2bOrderSettings {
+  /** "19:00": the evening message with the day's amount. */
+  message_at: string;
+  /** "21:00": changes and skips close; the order is made. */
+  cutoff: string;
+  /** The notice a delivery time needs at checkout, in minutes. */
+  lead_minutes: number;
+  /** How many days ahead checkout offers delivery times. */
+  days_ahead: number;
+  updated_at: string | null;
+  updated_by_name: string | null;
+  /** Standing orders running now. */
+  active: number;
+}
 export type B2bOrdersApi = ReturnType<typeof createB2bOrdersApi>;
 
 /** The checkout's "Cancelling and refunds" note on Business orders. */

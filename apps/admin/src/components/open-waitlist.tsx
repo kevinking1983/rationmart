@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  BUSINESS_OPEN_MESSAGE,
+  businessTypeLabel,
   createOpenWaitlistApi,
   describeOpenWaitlistAdminError,
   openWaitlistCsv,
@@ -25,6 +27,8 @@ import { Button, Card, Field, Spinner, Stat, Table, fmtDate } from "./ui";
 // waitlist build (0139): Main > Area waitlist, the waitlist without a login. Built once here (Console 1),
 // so Console 2 has it too. Fixed rules the team controls, not AI: an admin queues each area's "We're now
 // open" by hand. The logged-in customers' "Tell me when you deliver here" stays on Sections.
+// b2border build (0151): each area has a household list and a business list ("No business delivery here
+// yet", Business tag, business name and type optional); each is queued on its own ("Business delivery is open").
 
 const api = createOpenWaitlistApi(supabase);
 const viewKey = ["open-waitlist"] as const;
@@ -58,8 +62,8 @@ function WaitlistBody({ v }: { v: OpenWaitlistView }) {
   const done = (text: string) => { setMessage({ text, ok: true }); void qc.invalidateQueries({ queryKey: viewKey }); };
   const failed = (e: unknown) => setMessage({ text: describeOpenWaitlistAdminError(e), ok: false });
   const queue = useMutation({
-    mutationFn: (area: string) => api.queue(area),
-    onSuccess: (n, area) => done(n ? `"We're now open" queued for ${n} ${n === 1 ? "number" : "numbers"} in ${area}. They are sent once SMS works.` : `Nobody in ${area} was waiting.`),
+    mutationFn: (a: { area: string; business: boolean }) => api.queue(a.area, a.business),
+    onSuccess: (n, a) => done(n ? `${a.business ? `"Business delivery is open"` : `"We're now open"`} queued for ${n} ${n === 1 ? "number" : "numbers"} in ${a.area}. They are sent once SMS works.` : `Nobody in ${a.area}${a.business ? "'s business list" : ""} was waiting.`),
     onError: failed,
   });
   const remove = useMutation({
@@ -81,7 +85,8 @@ function WaitlistBody({ v }: { v: OpenWaitlistView }) {
     }
     return m;
   }, [v.signups]);
-  const rowsOf = (area: string) => byArea.get(area.trim().toLowerCase().replace(/\s+/g, " ")) ?? [];
+  // The area's household or business list (b2border, 0151).
+  const rowsOf = (area: string, business?: boolean) => (byArea.get(area.trim().toLowerCase().replace(/\s+/g, " ")) ?? []).filter((w) => business === undefined || !!w.business === business);
   const needle = find.trim().toLowerCase();
   const areas = v.areas.filter((a) => !needle || a.area.toLowerCase().includes(needle) || rowsOf(a.area).some((w) => (w.pincode ?? "").includes(needle)));
   const totals = v.areas.reduce((t, a) => ({ total: t.total + a.total, waiting: t.waiting + a.waiting, queued: t.queued + a.queued, sent: t.sent + a.sent }), { total: 0, waiting: 0, queued: 0, sent: 0 });
@@ -105,8 +110,8 @@ function WaitlistBody({ v }: { v: OpenWaitlistView }) {
           {areas.length ? (
             <Table head={["Area", "On the list", "Waiting", "Queued", "Sent", "Last joined", ""]}>
               {areas.map((a) => (
-                <tr key={a.area} className="border-b border-line-soft last:border-0">
-                  <td className="px-2 py-2 font-semibold">{a.area} {a.planned ? <Tag tone="mint" title="One of Opening soon's planned areas">Planned</Tag> : null}</td>
+                <tr key={`${a.area}:${a.business ? "b" : "h"}`} className="border-b border-line-soft last:border-0">
+                  <td className="px-2 py-2 font-semibold">{a.area} {a.planned ? <Tag tone="mint" title="One of Opening soon's planned areas">Planned</Tag> : null} {a.business ? <Tag tone="primary" title="No business delivery here yet: wholesale shops for businesses">Business</Tag> : null}</td>
                   <td className="px-2 py-2">{a.total}</td>
                   <td className="px-2 py-2">{a.waiting}</td>
                   <td className="px-2 py-2">{a.queued}</td>
@@ -114,13 +119,22 @@ function WaitlistBody({ v }: { v: OpenWaitlistView }) {
                   <td className="px-2 py-2 text-muted">{a.last_at ? fmtDate(a.last_at) : "—"}</td>
                   <td className="px-2 py-2">
                     <div className="flex flex-wrap justify-end gap-2">
-                      <Button size="sm" variant="ghost" disabled={!a.total} onClick={() => downloadCsv(fileName(a.area), openWaitlistCsv(rowsOf(a.area)))}>Download</Button>
-                      <Button size="sm" variant="secondary" disabled={!a.waiting} loading={queue.isPending && queue.variables === a.area}
-                        onClick={async () => {
-                          if (await ask.confirm({ title: `Has ${a.area} opened? Queue "We're now open" for its ${a.waiting} waiting ${a.waiting === 1 ? "number" : "numbers"}?`, body: "Each number gets it once, sent as soon as SMS works. This cannot be undone.", confirmLabel: "Queue the messages" })) queue.mutate(a.area);
-                        }}>
-                        Queue &ldquo;We&rsquo;re now open&rdquo;
-                      </Button>
+                      <Button size="sm" variant="ghost" disabled={!a.total} onClick={() => downloadCsv(fileName(a.business ? `${a.area} business` : a.area), openWaitlistCsv(rowsOf(a.area, !!a.business)))}>Download</Button>
+                      {a.business ? (
+                        <Button size="sm" variant="secondary" disabled={!a.waiting} loading={queue.isPending && queue.variables?.area === a.area && queue.variables.business}
+                          onClick={async () => {
+                            if (await ask.confirm({ title: `Does a wholesale shop deliver to ${a.area} now? Queue "Business delivery is open" for its ${a.waiting} waiting ${a.waiting === 1 ? "business" : "businesses"}?`, body: `"${BUSINESS_OPEN_MESSAGE(a.area)}" Each number gets it once, sent as soon as SMS works. This cannot be undone.`, confirmLabel: "Queue the messages" })) queue.mutate({ area: a.area, business: true });
+                          }}>
+                          Queue &ldquo;Business delivery is open&rdquo;
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="secondary" disabled={!a.waiting} loading={queue.isPending && queue.variables?.area === a.area && !queue.variables.business}
+                          onClick={async () => {
+                            if (await ask.confirm({ title: `Has ${a.area} opened? Queue "We're now open" for its ${a.waiting} waiting ${a.waiting === 1 ? "number" : "numbers"}?`, body: "Each number gets it once, sent as soon as SMS works. This cannot be undone.", confirmLabel: "Queue the messages" })) queue.mutate({ area: a.area, business: false });
+                          }}>
+                          Queue &ldquo;We&rsquo;re now open&rdquo;
+                        </Button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -132,12 +146,14 @@ function WaitlistBody({ v }: { v: OpenWaitlistView }) {
 
       <Card title="Joined today">
         {joinedToday.length ? (
-          <Table head={["Name", "Phone", "Area", "From", "At", ""]}>
+          <Table head={["Name", "Phone", "Area", "Business", "From", "At", ""]}>
             {joinedToday.map((w) => (
               <tr key={w.id} className="border-b border-line-soft last:border-0">
                 <td className="px-2 py-2 font-semibold">{w.name}</td>
                 <td className="px-2 py-2">{showPhone(w.phone)}</td>
                 <td className="px-2 py-2">{w.area}</td>
+                {/* b2border (0151): the Business tag, with the business's name and type when given. */}
+                <td className="px-2 py-2">{w.business ? <><Tag tone="primary">Business</Tag> <span className="text-xs text-muted">{[w.business_name, businessTypeLabel(w.business_type)].filter(Boolean).join(" · ")}</span></> : <span className="text-muted">—</span>}</td>
                 <td className="px-2 py-2 text-muted">{w.source === "app" ? "App" : "Website"}</td>
                 <td className="px-2 py-2 text-muted">{fmtDate(w.created_at)}</td>
                 <td className="px-2 py-2 text-right">
@@ -171,7 +187,7 @@ function WaitlistBody({ v }: { v: OpenWaitlistView }) {
                 <summary className="cursor-pointer text-muted hover:text-ink">What admins did ({v.log.length})</summary>
                 <ul className="mt-1 space-y-1">
                   {v.log.map((l, i) => (
-                    <li key={i}><span className="text-muted">{fmtDate(l.at)}</span> · {l.admin_name ?? "An admin"} · {l.action === "queued" ? `queued "We're now open" for ${l.count} in ${l.area ?? "an area"}` : l.action === "deleted" ? `deleted a sign-up in ${l.area ?? "an area"} (number ending ${l.phone_end ?? "····"})` : `removed a number ending ${l.phone_end ?? "····"} (${l.count} ${l.count === 1 ? "area" : "areas"})`}</li>
+                    <li key={i}><span className="text-muted">{fmtDate(l.at)}</span> · {l.admin_name ?? "An admin"} · {l.action === "queued" ? `queued ${l.area?.endsWith(" (Business)") ? `"Business delivery is open"` : `"We're now open"`} for ${l.count} in ${l.area ?? "an area"}` : l.action === "deleted" ? `deleted a sign-up in ${l.area ?? "an area"} (number ending ${l.phone_end ?? "····"})` : `removed a number ending ${l.phone_end ?? "····"} (${l.count} ${l.count === 1 ? "area" : "areas"})`}</li>
                   ))}
                 </ul>
               </details>

@@ -13,6 +13,8 @@ import { admin, describeError, qk } from "@/lib/api";
 import { useAlertSound } from "@/lib/live";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
+// b2border build (0151): the Standing tag, the chosen delivery time and the receiving hours.
+import { B2bOrderTimes } from "@/components/b2b-orders";
 import { formatInr, type OrderStatus } from "@ration/shared";
 
 const COLUMNS: { title: string; statuses: OrderStatus[] }[] = [
@@ -54,6 +56,7 @@ function OrderCard({ order, riders, now, orderedBy }: { order: Order; riders: { 
       <p className="mt-1 truncate text-xs text-muted">{order.address_snapshot.line1}, {order.address_snapshot.line2}</p>
       {/* console-a: orders for family or someone else name who receives them and who ordered. */}
       <ReceiverLine order={order} orderedBy={orderedBy} compact />
+      <B2bOrderTimes order={order} compact />
       <div className="mt-2 flex items-center justify-between"><Badge value={order.status} label={STATUS_LABEL[order.status]} /><span className="font-semibold">{formatInr(order.total)} · {order.payment_method === "cod" ? "COD" : "paid"}</span></div>
       {["ready", "picked_up", "out_for_delivery"].includes(order.status) || order.rider_id ? (
         <select value={order.rider_id ?? ""} onChange={(e) => assign.mutate(e.target.value || null)} className="mt-2 h-8 w-full rounded-lg border border-line bg-card px-2 text-xs">
