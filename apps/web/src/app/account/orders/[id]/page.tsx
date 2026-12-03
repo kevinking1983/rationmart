@@ -230,7 +230,11 @@ function OrderDetail() {
           {o.customer_note ? <p className="mt-1 text-caption text-muted">Note: {o.customer_note}</p> : null}
           {/* b2border (0151): a Business order's delivery time inside the receiving hours, and where it came from. */}
           {orderWindowWords(o) ? <p className="mt-1 text-caption font-bold">Delivery time: {orderWindowWords(o)}</p> : null}
-          {o.standing_order_id ? <p className="text-caption text-muted">From your standing order</p> : null}
+          {o.standing_order_id ? (
+            <p className="text-caption text-muted">
+              From your standing order. <Link href="/account/standing" className="font-extrabold text-primary-ink hover:underline">See the week ›</Link>
+            </p>
+          ) : null}
         </Card>
         <Card>
           <h2 className="text-card-title font-extrabold">{o.order_items.length} {o.order_items.length === 1 ? "item" : "items"}</h2>

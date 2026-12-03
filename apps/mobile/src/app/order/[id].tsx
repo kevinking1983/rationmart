@@ -318,7 +318,12 @@ export default function OrderScreen() {
             {o.customer_note ? <Typography variant="caption" tone="muted" style={{ marginTop: 4 }}>Note: {o.customer_note}</Typography> : null}
             {/* b2border (0151): a Business order's delivery time inside the receiving hours, and where it came from. */}
             {orderWindowWords(o) ? <Typography variant="caption" weight="semibold" style={{ marginTop: 4 }}>Delivery time: {orderWindowWords(o)}</Typography> : null}
-            {o.standing_order_id ? <Typography variant="caption" tone="muted">From your standing order</Typography> : null}
+            {o.standing_order_id ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <Typography variant="caption" tone="muted">From your standing order</Typography>
+                <Button title="See the week ›" variant="ghost" size="sm" onPress={() => router.push("/account/standing")} />
+              </View>
+            ) : null}
           </View>
 
           <View style={s.card}>
