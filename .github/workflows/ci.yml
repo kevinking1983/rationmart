@@ -378,6 +378,9 @@ jobs:
       # waitlist build (0139): the waitlist without a login (each number once per area, the daily limits, the Console).
       - name: The waitlist without a login (0139; once per area, daily limits per device and address, queue and remove)
         run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/waitlist.sql
+      # notify build (0143): reminders that reach a closed phone and Console > Notifications.
+      - name: Reminders and Console > Notifications (0143; the estimate, windows, reset, habit change, store hours, the phrase check)
+        run: psql -v ON_ERROR_STOP=1 -d ration -f supabase/tests/notify.sql
 
   e2e:
     name: End-to-end on the open-source stack
