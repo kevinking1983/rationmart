@@ -148,6 +148,8 @@ will not start).
   photo list, help), Console 1 in a browser (log in with two-step login, the order board: new orders,
   moving an order on, assigning a rider, cancelling; the stock register: goods in and a count), and the
   two apps' key journeys (browse, cart and checkout; take an order, Arrived, Delivered with the code).
+  Then a timing pass on a slowed phone (CPU 4 times slower, 4G): Home, search, a product page and the
+  checkout, kept as the "speed-timings" artifact; it never fails the build (speed build, 0152).
   The apps' journeys run through the same shared calls their screens make, not their screens: the native
   apps need an Android emulator, and their web build cannot show the native maps and payment sheet.
 - **Dependencies:** Dependabot proposes updates once a month as pull requests that CI tests; safe ones
