@@ -1,5 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { distanceMetres, estimateMinutes, firstName, formatDistance, formatSlot, maskPhone, STATUS_LABEL, type Order } from "@ration/api";
+// b2border build (0151): a business drop's name, the B2B label, the receiving hours and the chosen time.
+import { businessTypeLabel, deliveryTimeWords, receivingWords } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -27,7 +29,7 @@ import { makeStyles, useTheme } from "@/lib/theme";
 import { useRider } from "@/stores/rider";
 import { formatInr } from "@ration/shared";
 
-const ORDER_COLUMNS = "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, carry_bags, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
+const ORDER_COLUMNS = "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, carry_bags, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, deliver_from, deliver_to, standing_order_id, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total)";
 
 const STEP_LABEL: Record<string, string> = { picked_up: "Picked up from store", out_for_delivery: "Start delivery", delivered: "Delivered to customer" };
 
@@ -232,7 +234,11 @@ export default function RiderOrderScreen() {
       { text: "Yes, delivered", onPress: () => complete.mutate(v) },
     ]);
   const slot = o.channel === "two_day" && o.slot_start && o.slot_end ? formatSlot({ slot_start: o.slot_start, slot_end: o.slot_end }) : null;
-  const when = slot ? `slot ${slot}` : o.promised_at && open ? `by ${timeIst(o.promised_at)}` : null;
+  // b2border (0151): a business drop comes inside the business's receiving hours, at the time it chose.
+  const b2bDue = o.channel === "b2b" && o.deliver_from && o.deliver_to ? deliveryTimeWords({ start: o.deliver_from, end: o.deliver_to }) : null;
+  const business = o.channel === "b2b" ? o.business_snapshot ?? null : null;
+  const receiving = business ? receivingWords(business.receiving_days, business.receiving_times) : "";
+  const when = slot ? `slot ${slot}` : b2bDue && open ? b2bDue : o.promised_at && open ? `by ${timeIst(o.promised_at)}` : null;
   const items = o.order_items.reduce((n, i) => n + i.quantity, 0);
   // Picking up starts the customer's "on the way" and can't be undone from here: asked first, like Delivered.
   const confirmPickedUp = () =>
@@ -285,6 +291,17 @@ export default function RiderOrderScreen() {
               <Typography variant="heading" tone="onGold" weight="black">{o.for_whom === "family" ? "For their family" : "For someone else"}</Typography>
               <Typography variant="caption" tone="onGold" weight="semibold">Hand it to {receiver}, not the person who ordered</Typography>
             </View>
+          </Card>
+        ) : null}
+
+        {/* b2border (0151): a business drop: its name, the B2B label, the receiving hours and the chosen time. */}
+        {business && open ? (
+          <Card tone="outline" eyebrow="Business drop · B2B" accessibilityRole="summary">
+            <Typography variant="heading" numberOfLines={2}>{business.business_name}</Typography>
+            {business.business_type ? <Typography variant="caption" tone="muted">{businessTypeLabel(business.business_type)}</Typography> : null}
+            {b2bDue ? <Typography variant="label" weight="heavy">Deliver {b2bDue}</Typography> : null}
+            {receiving ? <Typography variant="caption">Receiving {receiving}. Outside these hours nobody may be there to take it.</Typography> : null}
+            {o.standing_order_id ? <Typography variant="caption" tone="muted">A standing order: the same drop on its days.</Typography> : null}
           </Card>
         ) : null}
 
