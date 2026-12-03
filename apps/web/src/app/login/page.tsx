@@ -15,6 +15,7 @@ import { safeNextPath } from "@/lib/next-path";
 import { formatIndianMobile, normaliseIndianMobile } from "@/lib/phone";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/stores/auth";
+import { useLocation } from "@/stores/location";
 
 const RESEND_SECONDS = 30;
 
@@ -217,6 +218,8 @@ function LoginFine() {
 
 /** The deep green panel beside the form: the two promises and why we ask for the number. */
 function WhyPanel() {
+  // While Opening soon (waitlist build) the eyebrow says so, so the two lines read as the promise to come.
+  const soon = useLocation((s) => s.openingSoon);
   const points: { icon: keyof typeof ICONS; text: string }[] = [
     { icon: "sms", text: "Your number is your login. We send a 6-digit code by SMS: no password to remember." },
     { icon: "cart", text: "Your cart, lists and orders come with you, here and in the app." },
@@ -225,7 +228,7 @@ function WhyPanel() {
   return (
     <aside className="rounded-sheet bg-primary-dark p-5 text-on-primary md:p-7">
       <div className="relative -rotate-1 rounded-card border-t-[3px] border-dashed border-gold bg-page p-5 pr-24 text-ink">
-        <p className="text-small font-extrabold tracking-[0.2em] text-gold-ink">YOUR NEIGHBOURHOOD RATION</p>
+        <p className="text-small font-extrabold tracking-[0.2em] text-gold-ink">{soon?.on ? `OPENING SOON IN ${soon.city.toUpperCase()}` : "YOUR NEIGHBOURHOOD RATION"}</p>
         <p className="mt-2 text-title font-black leading-tight text-primary-ink md:text-display">Daily needs in minutes.</p>
         <p className="text-title font-black leading-tight text-gold-ink md:text-display">Monthly ration in two days.</p>
         <span className="absolute bottom-2 right-2 p-4"><Image src="/logo.png" alt="RationMart" width={56} height={56} className="h-14 w-14" /></span>

@@ -14,6 +14,7 @@ import { InstallableSite } from "@/components/layout/InstallableSite";
 import { PrivacyNoticeGate } from "@/components/legal/PrivacyNoticeGate";
 import { APPEARANCE_SCRIPT } from "@/lib/appearance";
 import { getCompany } from "@/lib/company";
+import { getOpeningSoon } from "@/lib/openingSoon";
 import { env } from "@/lib/env";
 import { brandMark } from "@ration/shared";
 
@@ -21,15 +22,20 @@ import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(env.siteUrl),
-  title: { default: "RationMart · Groceries in minutes", template: "%s · RationMart" },
-  description: "Fresh groceries and daily essentials delivered to your door in minutes.",
-  applicationName: "RationMart",
-  // Added to the home screen, it opens full screen like an app (manifest.ts).
-  appleWebApp: { capable: true, title: "RationMart", statusBarStyle: "default" },
-  openGraph: { type: "website", siteName: "RationMart", locale: "en_IN", images: [{ url: "/logo.png", width: 512, height: 512, alt: "RationMart" }] },
-};
+// Honest while Opening soon (waitlist build): the title and description search engines and shared
+// links show say "Opening soon in Hyderabad" instead of "in minutes" until the first store opens.
+export async function generateMetadata(): Promise<Metadata> {
+  const soon = await getOpeningSoon();
+  return {
+    metadataBase: new URL(env.siteUrl),
+    title: { default: soon.on ? `RationMart · Opening soon in ${soon.city}` : "RationMart · Groceries in minutes", template: "%s · RationMart" },
+    description: soon.on ? `Fresh groceries and daily essentials from neighbourhood stores. Opening soon in ${soon.city}.` : "Fresh groceries and daily essentials delivered to your door in minutes.",
+    applicationName: "RationMart",
+    // Added to the home screen, it opens full screen like an app (manifest.ts).
+    appleWebApp: { capable: true, title: "RationMart", statusBarStyle: "default" },
+    openGraph: { type: "website", siteName: "RationMart", locale: "en_IN", images: [{ url: "/logo.png", width: 512, height: 512, alt: "RationMart" }] },
+  };
+}
 
 // The browser bar takes the header's deep green in both modes; colorScheme lets form controls and
 // scrollbars follow the page's data-theme (globals.css sets color-scheme per theme).

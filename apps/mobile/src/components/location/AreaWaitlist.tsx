@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { OpenWaitlistForm } from "@/components/location/OpenWaitlist";
 import { Button, Typography } from "@/components/ui";
 import { radius, spacing } from "@/constants/theme";
 import { makeStyles, useTheme } from "@/lib/theme";
@@ -30,7 +31,8 @@ export function AreaWaitlist({ at }: { at: { lat: number; lng: number; label?: s
     mutationFn: browseApi.areaWaitlist.leave,
     onSuccess: () => { setConsent(false); void qc.invalidateQueries({ queryKey: ["area-waitlist", userId] }); },
   });
-  if (!userId) return <Typography variant="caption" tone="muted">Log in to be told when we deliver here.</Typography>;
+  // waitlist build: without a login, the waitlist without a login (name, phone and area; no SMS).
+  if (!userId) return <OpenWaitlistForm at={at} />;
   if (joined.data) {
     return (
       <View style={styles.box} accessibilityLiveRegion="polite">

@@ -33,7 +33,9 @@ const loadScript = (): Promise<void> =>
     document.head.appendChild(s);
   }));
 
-export function HumanCheck({ siteKey, onToken, resetKey = 0, className = "" }: { siteKey: string; onToken: (token: string | null) => void; resetKey?: number; className?: string }) {
+// action: "login" for a code request, "waitlist" for the waitlist without a login (waitlist build): the
+// server accepts a token only for its own action.
+export function HumanCheck({ siteKey, onToken, resetKey = 0, className = "", action = "login" }: { siteKey: string; onToken: (token: string | null) => void; resetKey?: number; className?: string; action?: "login" | "waitlist" }) {
   const box = useRef<HTMLDivElement>(null);
   const callback = useRef(onToken);
   useEffect(() => {
@@ -49,7 +51,7 @@ export function HumanCheck({ siteKey, onToken, resetKey = 0, className = "" }: {
         if (gone || !box.current || !window.turnstile) return;
         id = window.turnstile.render(box.current, {
           sitekey: siteKey,
-          action: "login",
+          action,
           callback: (token: string) => callback.current(token),
           "expired-callback": () => callback.current(null),
           "error-callback": () => callback.current(null),
@@ -60,7 +62,7 @@ export function HumanCheck({ siteKey, onToken, resetKey = 0, className = "" }: {
       gone = true;
       if (id && window.turnstile) window.turnstile.remove(id);
     };
-  }, [siteKey, resetKey]);
+  }, [siteKey, resetKey, action]);
   if (!humanCheckOn(siteKey)) return null;
   return <div ref={box} className={className} />;
 }

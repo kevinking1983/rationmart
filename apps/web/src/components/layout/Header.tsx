@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useAuth } from "@/stores/auth";
 import { selectCount, selectSubtotal, useCart } from "@/stores/cart";
 import { useLocation } from "@/stores/location";
-import { deliveryPromise } from "@ration/api";
+import { deliveryPromise, openingSoonLine } from "@ration/api";
 import { brandMark, formatInr } from "@ration/shared";
 
 import { useAiFeature } from "@/components/ai";
@@ -26,7 +26,8 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
   const [q, setQ] = useState("");
   const { location, store, status, section } = useLocation();
   // Opening soon (0116): no store serves yet.
-  const openingSoon = useLocation((s) => !!s.openingSoon?.on);
+  const soon = useLocation((s) => s.openingSoon);
+  const openingSoon = !!soon?.on;
   const openLocation = useLocationModal((s) => s.open);
   const count = useCart(selectCount);
   const subtotal = useCart(selectSubtotal);
@@ -53,7 +54,8 @@ export function Header({ mark = brandMark() }: { mark?: string }) {
         {location || section === "b2b" ? (
           <button type="button" onClick={() => openLocation()} className="flex min-w-0 flex-1 cursor-pointer flex-col items-start rounded-lg px-2 py-1 text-left hover:bg-white/10 sm:max-w-sm xl:max-w-[15rem] xl:flex-none xl:shrink-0">
             <span className="w-full truncate text-small font-bold uppercase tracking-wide text-on-primary-muted">
-              {status === "ready" && store ? deliveryPromise(section, store) : status === "unserviceable" ? (openingSoon ? "Opening soon" : "Not serviceable") : "Set location"}
+              {/* Honest while Opening soon (waitlist build): never a delivery time, "Opening soon in Hyderabad". */}
+              {openingSoon && soon && section !== "b2b" ? openingSoonLine(soon) : status === "ready" && store ? deliveryPromise(section, store) : status === "unserviceable" ? (openingSoon ? "Opening soon" : "Not serviceable") : "Set location"}
             </span>
             <span className="w-full truncate text-title font-extrabold xl:text-[1rem]">{location ? location.label : "Choose a delivery address"} ▾</span>
           </button>

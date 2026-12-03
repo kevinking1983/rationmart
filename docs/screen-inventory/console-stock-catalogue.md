@@ -302,6 +302,16 @@ Section, Pincode, Joined, Notified. 4. **Waiting for delivery in their area**: t
 that now delivers there**, **Notify the waitlist for this store's area** (confirm), **The list (N)** (disclosure).
 Counts: **9 buttons · 0 links · 11 inputs · 0 tabs.**
 
+### 19a. Area waitlist: `/waitlist` · `app/waitlist/page.tsx` + `components/open-waitlist.tsx` (menu group Main, after Sections; waitlist build, 0139)
+Who: admins (others: "not for your role"). Head with link **Sections**; tiles On the list, Waiting, We're now open:
+queued, Joined today. **By area**: **Download all (CSV)** (card action), **Find an area or pincode**; table Area (Planned
+tag), On the list, Waiting, Queued, Sent, Last joined, per area **Download** and **Queue "We're now open"** (confirm).
+**Joined today**: table Name, Phone, Area, From, At, **Delete** (confirm). **Daily limit**: **Numbers a phone or computer
+may add a day**, **Numbers one internet address may add a day**, **Save**, **Last changes ▾** (with **All changes to this
+setting ›**). **Remove a number (the person asked)**: **Mobile number**, **Remove** (confirm); disclosure **What admins
+did (n)**.
+Counts: **7 buttons · 2 links · 4 inputs · 0 tabs** (per-row buttons counted once).
+
 ### 20. Words, plan and freshness: `/rules` · `app/rules/page.tsx` (menu group Admin)
 Who: admin. Fixed rules, not AI. 1. **Customer words**: **Customer's word**, **Language**, **Means**, **Show as name**,
 **Add**; **Find a word**; table with **Remove** (confirm). 2. **Monthly ration plan: staples**: table Order, Staple,

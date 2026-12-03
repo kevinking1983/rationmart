@@ -27,7 +27,7 @@ export async function LegalArticle({ page, company, wallet }: { page: LegalPageK
         <LaunchingSoon />
       </header>
       {p.sections.map((s, i) => (
-        <section key={i} className="space-y-2">
+        <section key={i} id={s.id} className="scroll-mt-24 space-y-2">
           {s.heading ? <h2 className="text-title font-extrabold">{s.heading}</h2> : null}
           {s.body.map((b, j) => <p key={j}>{b}</p>)}
         </section>

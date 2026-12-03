@@ -6,15 +6,17 @@ import { brandMark } from "@ration/shared";
 import { FRAME } from "@/components/layout/frame";
 import { CompanyFacts } from "@/components/legal/CompanyFacts";
 import { getCompany } from "@/lib/company";
+import { getOpeningSoon } from "@/lib/openingSoon";
 
 export async function Footer() {
-  const company = await getCompany();
+  const [company, soon] = await Promise.all([getCompany(), getOpeningSoon()]);
   return (
     <footer className="mt-12 border-t border-line bg-card sm:mt-[var(--section-gap)]">
       <div className={`${FRAME} grid gap-8 py-10 sm:grid-cols-3`}>
         <div>
           <Image src="/logo.png" alt={company.brand} width={88} height={88} className="h-22 w-22" />
-          <p className="mt-2 text-sm text-muted">Fresh groceries and daily essentials, delivered in minutes from your nearest store.</p>
+          {/* Honest while Opening soon (waitlist build): no "delivered in minutes" before a store opens. */}
+          <p className="mt-2 text-sm text-muted">{soon.on ? `Fresh groceries and daily essentials from a store near you. Opening soon in ${soon.city}.` : "Fresh groceries and daily essentials, delivered in minutes from your nearest store."}</p>
         </div>
         <div className="text-sm">
           <p className="font-semibold">Company</p>

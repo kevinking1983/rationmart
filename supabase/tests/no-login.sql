@@ -126,6 +126,15 @@ begin
   perform public.company_details();
   perform public.ordering_settings_get();
   execute 'reset role';
+
+  -- waitlist build (0139): the waitlist without a login is joined through the waitlist-join function
+  -- (no login; the human check on the website, the daily limits), which calls waitlist_join_open with
+  -- the service key. The database function itself stays closed to visitors and to logged-in people.
+  if has_function_privilege('anon', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean)', 'execute')
+     or has_function_privilege('authenticated', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean)', 'execute')
+     or not has_function_privilege('service_role', 'public.waitlist_join_open(text, text, text, double precision, double precision, text, text, text, text, boolean)', 'execute') then
+    raise exception 'waitlist_join_open must be callable by the service key only';
+  end if;
   raise notice 'no-login: % functions refused without a login; % open, each reviewed', v_refused, cardinality(v_expected);
 end $$;
 rollback;

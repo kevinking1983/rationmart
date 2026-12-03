@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { FOR_WHOM_CHOICES, describeForOthersError, locationRequestMessage, locationRequestUrl, promiseLabel, type ForWhom, type MyLocationRequest } from "@ration/api";
+import { FOR_WHOM_CHOICES, describeForOthersError, locationRequestMessage, locationRequestUrl, openingSoonLine, promiseLabel, type ForWhom, type MyLocationRequest } from "@ration/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -106,6 +106,8 @@ export function WhoSheet() {
   const point = draft.point;
   const serving = useQuery({ queryKey: ["serving-at", point?.lat, point?.lng], queryFn: () => findServingAll(point!.lat, point!.lng), enabled: open && !!point, staleTime: 60_000 });
   const quick = serving.data?.ten_min;
+  // Honest while Opening soon (waitlist build).
+  const soon = useLocation((st) => st.openingSoon);
   const served = !!serving.data && !!(serving.data.ten_min || serving.data.two_day);
 
   const name = draft.name.trim();
@@ -366,7 +368,7 @@ export function WhoSheet() {
                 <Typography variant="caption" tone="muted">{[point.landmark ? `Near ${point.landmark}` : null, point.requestId ? `shared by ${them}` : null].filter(Boolean).join(" · ") || point.city}</Typography>
               </View>
               <Typography variant="small" weight="heavy" tone={serving.isSuccess && !served ? "danger" : "mint"}>
-                {serving.isLoading ? "Checking…" : !served ? "We don't deliver here yet" : quick ? `✓ Delivers in ${promiseLabel(quick, "min")}` : "✓ 2-day delivery"}
+                {serving.isLoading ? "Checking…" : !served ? "We don't deliver here yet" : soon?.on ? openingSoonLine(soon) : quick ? `✓ Delivers in ${promiseLabel(quick, "min")}` : "✓ 2-day delivery"}
               </Typography>
             </View>
           ) : null}

@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { promiseLabel } from "@ration/api";
+import { openingSoonLine, promiseLabel } from "@ration/api";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -28,14 +28,17 @@ export function DeliveryHeader() {
   const { colors: c } = useTheme();
   const { location, store, status, section } = useLocation();
   // Opening soon (0116): no store serves yet.
-  const openingSoon = useLocation((st) => !!st.openingSoon?.on);
+  const soon = useLocation((st) => st.openingSoon);
+  const openingSoon = !!soon?.on;
   const firstName = useAuth((st) => st.profile?.full_name?.trim().split(/\s+/)[0] ?? null);
   const sectionStatus = useSectionStatus(section);
+  // Honest while Opening soon (waitlist build): "Opening soon in Hyderabad" instead of a delivery time.
+  const soonLine = openingSoon && soon && section !== "b2b" ? openingSoonLine(soon) : null;
   const eta = section === "two_day" ? "2 days, in your slot" : section === "b2b" ? (store?.name ?? "—") : store ? promiseLabel(store) : "—";
   // B2B names the chosen wholesale shop; with none chosen yet the home screen lists them.
   const eyebrow = section === "b2b" && location ? (store ? "Wholesale from" : "B2B · choose a shop") : status === "ready" ? "Delivery in" : status === "unserviceable" ? (openingSoon ? "Opening soon" : "Not serviceable") : "Set your location";
   const hello = firstName ? `Hi ${firstName}` : null;
-  const tagline = sectionStatus?.tagline ?? (section === "two_day" ? "Bigger shops, delivered in your slot" : "Groceries in 10 minutes");
+  const tagline = soonLine ?? sectionStatus?.tagline ?? (section === "two_day" ? "Bigger shops, delivered in your slot" : "Groceries in 10 minutes");
 
   const account = (
     <Pressable onPress={() => router.navigate("/(tabs)/account")} hitSlop={6} style={s.avatar} accessibilityRole="button" accessibilityLabel="Account">
@@ -58,20 +61,20 @@ export function DeliveryHeader() {
   }
 
   const where = location ? location.label : "Tap to choose a delivery address";
-  const line1 = status === "ready" ? `${eyebrow} ${eta}`.toUpperCase() : eyebrow.toUpperCase();
+  const line1 = soonLine ? soonLine.toUpperCase() : status === "ready" ? `${eyebrow} ${eta}`.toUpperCase() : eyebrow.toUpperCase();
   return (
     <View style={s.wrap}>
       <Pressable
         onPress={() => router.push("/location")}
         style={s.address}
         accessibilityRole="button"
-        accessibilityLabel={location ? `${eyebrow} ${status === "ready" ? eta : ""}. Delivering to ${location.label}. Change location` : "Choose a delivery address"}
+        accessibilityLabel={location ? `${soonLine ?? `${eyebrow} ${status === "ready" ? eta : ""}`}. Delivering to ${location.label}. Change location` : "Choose a delivery address"}
       >
         <View style={s.eyebrowRow}>
           <Text style={s.eyebrow} numberOfLines={1}>{`${line1} · ${where}`}</Text>
           <Ionicons name="chevron-down" size={12} color={c.onPrimaryMuted} />
         </View>
-        <Text style={s.title} numberOfLines={1}>{hello ?? (status === "ready" ? eta : where)}</Text>
+        <Text style={s.title} numberOfLines={1}>{hello ?? (status === "ready" && !soonLine ? eta : where)}</Text>
       </Pressable>
       {account}
     </View>
