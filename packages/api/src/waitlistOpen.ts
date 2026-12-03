@@ -30,6 +30,11 @@ export interface OpenWaitlistForm {
   pincode?: string | null;
   /** The tick: one "We're now open" message. */
   consent: boolean;
+  /** b2border (0151): the Business section's "No business delivery here yet": the area's business list. */
+  business?: boolean;
+  /** Optional on the business list. */
+  business_name?: string | null;
+  business_type?: string | null;
 }
 
 export type OpenWaitlistResult = "joined" | "already";
@@ -63,6 +68,7 @@ export const joinOpenWaitlist = async (
       consent: form.consent,
       from: opts.from,
       device: opts.device,
+      ...(form.business ? { business: true, business_name: form.business_name?.trim() || null, business_type: form.business_type || null } : {}),
       ...(opts.token ? { token: opts.token } : {}),
     },
   });
@@ -127,6 +133,8 @@ export interface OpenWaitlistArea {
   sent: number;
   /** One of Opening soon's planned areas. */
   planned: boolean;
+  /** b2border (0151): the area's business list (each area once per list). */
+  business?: boolean;
   last_at: string | null;
 }
 
@@ -144,6 +152,10 @@ export interface OpenWaitlistSignup {
   open_message: "queued" | "sent" | null;
   open_queued_at: string | null;
   open_sent_at: string | null;
+  /** b2border (0151): on the business list, with the business name and type when given. */
+  business?: boolean;
+  business_name?: string | null;
+  business_type?: string | null;
 }
 
 export interface OpenWaitlistView {
@@ -185,8 +197,11 @@ export const createOpenWaitlistApi = (client: Client) => ({
   view: () => call<OpenWaitlistView>(client, "admin_open_waitlist"),
   setLimits: (perDevice: number, perNetwork: number) =>
     call<WaitlistLimits>(client, "admin_set_waitlist_limits", { p_per_device_day: perDevice, p_per_network_day: perNetwork }),
-  /** The area has opened: one "We're now open" queued per waiting number. Answers how many. */
-  queue: (area: string) => call<number>(client, "admin_open_waitlist_queue", { p_area: area }),
+  /**
+   * The area has opened: one "We're now open" queued per waiting number. Answers how many.
+   * b2border (0151): business true queues the area's business list ("Business delivery is open").
+   */
+  queue: (area: string, business = false) => call<number>(client, "admin_open_waitlist_queue", { p_area: area, p_business: business }),
   /** The person asked: their number goes from every area. Answers how many sign-ups went. */
   remove: (phone: string) => call<number>(client, "admin_open_waitlist_remove", { p_phone: phone }),
   /** One sign-up that is not real (Joined today > Delete). Answers 1, or 0 when it was gone already. */
@@ -195,6 +210,28 @@ export const createOpenWaitlistApi = (client: Client) => ({
 
 /** The CSV rows for the download (the Console's downloadCsv writes them). */
 export const openWaitlistCsv = (rows: OpenWaitlistSignup[]): (string | number | null)[][] => [
-  ["name", "phone", "area", "pincode", "joined_from", "joined_at", "we_are_open_message", "queued_at", "sent_at"],
-  ...rows.map((w) => [w.name, `+${w.phone.slice(0, 2)} ${w.phone.slice(2)}`, w.area, w.pincode, w.source === "app" ? "app" : "website", w.created_at, w.open_message ?? "not yet", w.open_queued_at, w.open_sent_at]),
+  // b2border (0151): the Business tag and the type of business at the end.
+  ["name", "phone", "area", "pincode", "joined_from", "joined_at", "we_are_open_message", "queued_at", "sent_at", "business", "business_type"],
+  ...rows.map((w) => [w.name, `+${w.phone.slice(0, 2)} ${w.phone.slice(2)}`, w.area, w.pincode, w.source === "app" ? "app" : "website", w.created_at, w.open_message ?? "not yet", w.open_queued_at, w.open_sent_at,
+    w.business ? "yes" : "no", w.business ? (WAITLIST_BUSINESS_TYPES[w.business_type ?? ""] ?? "") : ""]),
 ];
+
+/** b2border (0151): the type labels for the download and the Console (as BUSINESS_TYPES in b2bOrders.ts). */
+const WAITLIST_BUSINESS_TYPES: Record<string, string> = {
+  kirana: "Kirana / general store",
+  restaurant: "Restaurant or hotel",
+  tiffin: "Tiffin centre, mess or canteen",
+  bakery: "Bakery or sweet shop",
+  tea_cafe: "Tea stall or cafe",
+  caterer: "Caterer",
+  hostel_pg: "Hostel or PG",
+  office_pantry: "Office pantry",
+  other: "Other",
+};
+
+/** b2border (0151): the business list's words: already served there, and the done line. */
+export const describeBusinessWaitlistError = (e: unknown): string =>
+  e instanceof OpenWaitlistError && e.code === "ALREADY_SERVED" ? "Good news: a wholesale shop delivers here now." : describeOpenWaitlistError(e);
+export const BUSINESS_WAITLIST_CONSENT = "Send me one message when business delivery opens in my area.";
+/** The message an admin queues for the business list (sent once SMS works, as the household one). */
+export const BUSINESS_OPEN_MESSAGE = (area: string): string => `Business delivery is open in ${area.trim()}. Wholesale shops now deliver there on RationMart.`;

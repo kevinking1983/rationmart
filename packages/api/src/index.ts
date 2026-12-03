@@ -31,6 +31,8 @@ export * from "./rider";
 export * from "./company";
 export * from "./sections";
 export * from "./b2b";
+// b2border build (0151): business details, standing orders, delivery times, order again.
+export * from "./b2bOrders";
 export * from "./partner";
 export * from "./support";
 export * from "./adminTools";

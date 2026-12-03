@@ -71,8 +71,22 @@ export interface Order {
   /** 2-day orders: the booked delivery slot. */
   slot_start: string | null;
   slot_end: string | null;
-  /** B2B: the buyer's business name and GSTIN at order time. */
-  business_snapshot?: { business_name: string; gstin: string | null } | null;
+  /** B2B: the buyer's business name and GSTIN at order time (b2border, 0151: and the rest of the business form). */
+  business_snapshot?: {
+    business_name: string;
+    gstin: string | null;
+    legal_name?: string | null;
+    business_type?: string | null;
+    billing?: { line: string | null; city: string | null; pincode: string | null } | null;
+    state_code?: string | null;
+    receiving_days?: number[] | null;
+    receiving_times?: { from: string; to: string }[] | null;
+  } | null;
+  /** b2border (0151): B2B, the chosen delivery time inside the receiving hours. */
+  deliver_from?: string | null;
+  deliver_to?: string | null;
+  /** b2border (0151): made from a standing order. */
+  standing_order_id?: string | null;
   /** Deadline for the next step (retailer confirmation, customer review, payment). */
   respond_by?: string | null;
   /** B2B photo order billed by total: the retailer's own bill, in the order-photos bucket. */
@@ -89,7 +103,7 @@ export interface Order {
 }
 
 export const ORDER_COLUMNS =
-  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, respond_by, bill_photo_path, photo_request_id, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
+  "id, order_number, user_id, store_id, status, payment_method, subtotal, discount, delivery_fee, handling_fee, tip, total, coupon_code, promised_at, delivered_at, cancelled_at, cancel_reason, rider_id, customer_note, channel, slot_start, slot_end, business_snapshot, deliver_from, deliver_to, standing_order_id, respond_by, bill_photo_path, photo_request_id, wallet_paid, for_whom, address_snapshot, created_at, order_items(id, product_id, name, unit_label, image_url, quantity, unit_price, mrp, line_total, original_quantity, change, substitute_for)";
 
 export interface PlaceOrderInput {
   store_id: string;
@@ -105,8 +119,10 @@ export interface PlaceOrderInput {
   slot_start?: string | null;
   /** "b2b" sends the order to the retailer to confirm (b2b_place_order). */
   section?: "ten_min" | "two_day" | "b2b";
-  /** The RATION wallet pays what it can and payment_method pays the rest (0089; not for B2B). */
+  /** The RATION wallet pays what it can and payment_method pays the rest (0089; B2B too since 0151). */
   use_wallet?: boolean;
+  /** b2border (0151): B2B, the chosen delivery time's start (b2bOrders deliveryTimes). */
+  deliver_from?: string | null;
   /** pricing build (0141): carry bags (ticked by default; left out by older apps, which means bags). */
   carry_bags?: boolean;
 }
@@ -371,6 +387,9 @@ export const describeOrderError = (e: unknown): string => {
         return "RationMart is invite-only right now. Join the waitlist and we will let you know when you can order.";
       case "SECTION_CLOSED":
         return "This section is not taking orders right now. Join the waitlist and we will let you know when it opens.";
+      // b2border (0151)
+      case "DELIVERY_TIME_UNAVAILABLE":
+        return "That delivery time is no longer available. Choose another one.";
       case "SLOT_REQUIRED":
         return "Choose a delivery slot.";
       case "SLOT_UNAVAILABLE":

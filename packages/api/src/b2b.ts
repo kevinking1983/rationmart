@@ -29,6 +29,16 @@ export interface Retailer {
 export interface BusinessProfile {
   business_name: string;
   gstin: string | null;
+  /** b2border (0151): the rest of the business form (b2bOrders.ts, BusinessDetails). */
+  legal_name?: string | null;
+  business_type?: string | null;
+  billing_same?: boolean;
+  billing_line?: string | null;
+  billing_city?: string | null;
+  billing_pincode?: string | null;
+  billing_state?: string | null;
+  receiving_days?: number[];
+  receiving_times?: { from: string; to: string }[];
 }
 
 export interface PhotoRequest {
@@ -93,10 +103,11 @@ export const describeBusinessError = (e: unknown): string => {
 /**
  * Whether B2B opens for this person (0099): "login" for a visitor, "business" for a login without
  * a business name and a GSTIN that passes, "ok" otherwise. The server applies the same rule.
+ * b2border (0151): the type of business is a must too (the form asks it of businesses saved before).
  */
 export type B2bAccess = "login" | "business" | "ok";
 export const b2bAccessFor = (signedIn: boolean, profile: BusinessProfile | null | undefined): B2bAccess =>
-  !signedIn ? "login" : profile && gstinValid(profile.gstin) ? "ok" : "business";
+  !signedIn ? "login" : profile && gstinValid(profile.gstin) && !!profile.business_type ? "ok" : "business";
 export const PHOTO_BUCKET = "order-photos";
 
 /** Customer side of B2B ordering and photo orders. */
@@ -109,9 +120,14 @@ export const createB2bApi = (client: Client) => ({
   },
 
   businessProfile: async (userId: string): Promise<BusinessProfile | null> => {
-    const { data, error } = await client.from("business_profiles").select("business_name, gstin").eq("user_id", userId).maybeSingle();
+    // b2border (0151): the whole business form.
+    const { data, error } = await (client as unknown as { from: (t: string) => { select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => PromiseLike<{ data: unknown; error: unknown }> } } } })
+      .from("business_profiles")
+      .select("business_name, gstin, legal_name, business_type, billing_same, billing_line, billing_city, billing_pincode, billing_state, receiving_days, receiving_times")
+      .eq("user_id", userId)
+      .maybeSingle();
     if (error) throw error;
-    return data;
+    return data as BusinessProfile | null;
   },
 
   saveBusinessProfile: async (userId: string, profile: BusinessProfile): Promise<void> => {
