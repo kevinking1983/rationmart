@@ -37,6 +37,7 @@ import { catalogApi } from "@/lib/api/catalog";
 import { couponsApi } from "@/lib/api/coupons";
 import { ordersApi } from "@/lib/api/orders";
 import { preferencesApi } from "@/lib/api/preferences";
+import { pricingApi } from "@/lib/api/pricing";
 import { supportApi } from "@/lib/api/support";
 import { uspApi } from "@/lib/api/usp";
 import { walletApi } from "@/lib/api/wallet";
@@ -121,6 +122,8 @@ export default function AssistantScreen() {
     cart: Object.values(useCart.getState().lines).map((l) => ({ product_id: l.productId, name: l.name, unit_label: l.unit_label, quantity: l.quantity, price: l.price })),
     couponCode: useCart.getState().couponCode,
     smallOrderFee: SMALL_ORDER_FEE,
+    // pricing build (0141): the store's fees and minimum, from Pricing and margins.
+    feeRules: async () => (store ? pricingApi.forStore(store.id) : null),
     orders: ordersApi.list,
     products: (ids) => catalogApi.byIds(storeId, ids),
     walletBalance: async () => (userId ? (await profileApi.get(userId))?.wallet_balance ?? 0 : 0),

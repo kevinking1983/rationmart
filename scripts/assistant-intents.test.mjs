@@ -332,6 +332,11 @@ test("delivery and the store: fees, minimum order, hours, area, from the locatio
   assert.equal((await I.resolve("en", read("delivery_area"), null, fakeData({ store: null }).data)).card.rows[0], "Sorry, we do not deliver to this location yet.");
   const shop = fakeData({ section: "b2b", store: { ...STORE, name: "Sri Lakshmi Traders", confirm_minutes: 20 } }).data;
   assert.equal((await I.resolve("en", read("delivery_fee"), null, shop)).card.rows[1], "This shop's minimum order is ₹199.");
+  // pricing build (0141): with the store's rules (Pricing and margins), the minimum and the small cart fee apart.
+  const priced = { ...data, feeRules: async () => ({ section: "ten_min", min_order: 9900, small_cart_fee: 2000, small_cart_below: 14900, delivery_fee: 3000, free_delivery_from: 34900, bag_fee: 500, van_min_order: null, van_slots: [], self_delivery: false }) };
+  assert.deepEqual((await I.resolve("en", read("delivery_fee"), null, priced)).card.rows, [
+    "Delivery fee ₹30; free on orders above ₹349.", "Minimum order ₹99.", "Below ₹149, a small cart fee of ₹20 is added.", "Add ₹164 more for free delivery.",
+  ]);
   assert.equal((await I.resolve("en", read("store_hours"), null, shop)).card.rows[2], "The shop confirms stock within 20 minutes.");
   assert.equal((await I.resolve("en", read("shop_catalogue"), null, shop)).card.rows[0], "Here is what Sri Lakshmi Traders sells.");
 });

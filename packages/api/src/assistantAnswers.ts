@@ -87,6 +87,9 @@ export interface Answers {
   fees: (fee: string, freeAbove: string) => string;
   freeDelivery: string;
   minOrder: (min: string, fee: string) => string;
+  /** pricing build (0141): the minimum order (below it an order cannot be placed), and the small cart fee. */
+  minOrderNow: (min: string) => string;
+  smallCart: (below: string, fee: string) => string;
   shopMinOrder: (min: string) => string;
   moreForFree: (amount: string) => string;
   hours: (open: string, close: string) => string;
@@ -203,6 +206,8 @@ const EN: Answers = {
   fees: (fee, freeAbove) => `Delivery fee ${fee}; free on orders above ${freeAbove}.`,
   freeDelivery: "Delivery is free.",
   minOrder: (min, fee) => `Minimum order ${min}; below it a small-order fee of ${fee} is added.`,
+  minOrderNow: (min) => `Minimum order ${min}.`,
+  smallCart: (below, fee) => `Below ${below}, a small cart fee of ${fee} is added.`,
   shopMinOrder: (min) => `This shop's minimum order is ${min}.`,
   moreForFree: (amount) => `Add ${amount} more for free delivery.`,
   hours: (open, close) => `Open from ${open} to ${close}.`,

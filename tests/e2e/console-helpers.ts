@@ -101,11 +101,11 @@ export const consoleLogin = async (page: Page, admin: { id: string }, phone = AD
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({ timeout: 30_000 });
 };
 
-/** Through the website, as the customer: one item, cash on delivery. Returns the order's id and number. */
-export const placeCashOrder = async (page: Page, productName: string): Promise<{ id: string; number: string }> => {
+/** Through the website, as the customer: one item (quantity units, enough for the ₹99 minimum), cash on delivery. Returns the order's id and number. */
+export const placeCashOrder = async (page: Page, productName: string, quantity = 1): Promise<{ id: string; number: string }> => {
   await page.goto("/");
-  await addToCart(page, productName, 1);
-  await page.getByRole("button", { name: /^Cart, 1 item/ }).click();
+  await addToCart(page, productName, quantity);
+  await page.getByRole("button", { name: new RegExp(`^Cart, ${quantity} item`) }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();
   // Choose cash once the payment options have loaded, and see that it stuck (the button turns into
   // "Place order") before ordering. Since 0095 checkout shows no payment choice until the options are

@@ -21,7 +21,8 @@ test("admin works the order board: moves an order on, assigns a rider, cancels a
   await login(page, CONSOLE_CUSTOMER_PHONE);
   await setDeliveryAddress(page);
   const moving = await placeCashOrder(page, "Toor Dal");
-  const cancelling = await placeCashOrder(page, "Toned Milk");
+  // pricing build (0141): 4 × ₹27, over the ₹99 minimum order.
+  const cancelling = await placeCashOrder(page, "Toned Milk", 4);
 
   // The Console in its own browser window: on one computer the website and the Console share the
   // login cookie (same host, other port), so the customer's login would stand in for the admin's.

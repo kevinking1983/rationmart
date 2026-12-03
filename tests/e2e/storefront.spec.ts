@@ -26,8 +26,11 @@ test("customer orders, pays through the mock gateway, and the rider delivers", a
   await expect(page).toHaveURL(/\/checkout/);
   await page.getByRole("button", { name: /WELCOME50/ }).click();
   await page.getByRole("button", { name: "₹10", exact: true }).click();
-  // Items 16500 + 2 × 2700 = 21900; coupon -5000; free delivery; handling 500; tip 1000 => 18400
-  await expect(page.getByText("₹184", { exact: true }).first()).toBeVisible();
+  // pricing build (0141): items 16500 + 2 × 2700 = 21900; coupon -5000; delivery ₹30 (free from ₹349);
+  // carry bags ₹5 (ticked by default); tip 1000 => 21400
+  await expect(page.getByRole("checkbox", { name: /Carry bags · ₹5/ })).toBeChecked();
+  await expect(page.getByText("Carry bags", { exact: true })).toBeVisible();
+  await expect(page.getByText("₹214", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: /Pay and place order/ }).click();
 
   // Mock gateway hosted checkout
@@ -58,9 +61,14 @@ test("a placed order cannot be cancelled by the customer; help is offered instea
   await mockGeocoders(page);
   await login(page);
   await useSavedAddress(page);
-  await addToCart(page, "Brown Bread", 1);
-  await page.getByRole("button", { name: /^Cart, 1 item/ }).click();
+  // pricing build (0141): the minimum order is ₹99 (3 × ₹45 = ₹135, below ₹149: the small cart fee).
+  await addToCart(page, "Brown Bread", 3);
+  await page.getByRole("button", { name: /^Cart, 3 items/ }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();
+  await expect(page.getByText("Small cart fee", { exact: true })).toBeVisible();
+  // Carry bags are easy to untick: the rider hands the items over from the box.
+  await page.getByRole("checkbox", { name: /Carry bags/ }).uncheck();
+  await expect(page.getByText(/No bags: the rider hands your items over from the delivery box/)).toBeVisible();
   await page.getByLabel("Cash on delivery").check();
   await page.getByRole("button", { name: /^Place order/ }).click();
   await page.waitForURL(/\/account\/orders\//, { timeout: 60_000 });
@@ -78,8 +86,9 @@ test("customer switches to 2-day delivery and books a slot from the godown", asy
   await page.getByRole("button", { name: /^2 day/ }).click();
   await expect(page.getByText(/Delivery in 2 days/).first()).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Shop by category" })).toBeVisible();
-  await addToCart(page, "Toor Dal", 2);
-  await page.getByRole("button", { name: /^Cart, 2 items/ }).click();
+  // pricing build (0141): the 2-day minimum order is ₹499 (4 × ₹165).
+  await addToCart(page, "Toor Dal", 4);
+  await page.getByRole("button", { name: /^Cart, 4 items/ }).click();
   await page.getByRole("link", { name: "Go to checkout" }).click();
   await expect(page.getByRole("heading", { name: "Delivery slot" })).toBeVisible();
   await page.getByRole("button", { name: /Available/ }).first().click();

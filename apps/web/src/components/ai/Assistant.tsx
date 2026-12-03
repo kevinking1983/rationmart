@@ -28,7 +28,7 @@ import { AiResults, MicNotice, readPhoto } from "@/components/ai/AiResults";
 import { AssistantCard } from "@/components/ai/AssistantCard";
 import { ReportAi } from "@/components/ai/ReportAi";
 import { AiBadge, Button, Card } from "@/components/ui";
-import { addressesApi, aiApi, catalogApi, couponsApi, ordersApi, preferencesApi, profileApi, queryKeys, supportApi, uspApi } from "@/lib/api";
+import { addressesApi, aiApi, catalogApi, couponsApi, ordersApi, preferencesApi, pricingApi, profileApi, queryKeys, supportApi, uspApi } from "@/lib/api";
 import { canListen, hasVoiceFor, listen, speak, stopSpeaking } from "@/lib/speech";
 import { walletApi } from "@/lib/wallet";
 import { useAuth } from "@/stores/auth";
@@ -107,6 +107,8 @@ export function ShoppingAssistant({ storeId, voiceOn, listPhotoOn, productPhotoO
     cart: Object.values(useCart.getState().lines).map((l) => ({ product_id: l.productId, name: l.name, unit_label: l.unit_label, quantity: l.quantity, price: l.price })),
     couponCode: useCart.getState().couponCode,
     smallOrderFee: SMALL_ORDER_FEE,
+    // pricing build (0141): the store's fees and minimum, from Pricing and margins.
+    feeRules: async () => (store ? pricingApi.forStore(store.id) : null),
     orders: ordersApi.list,
     products: (ids) => catalogApi.byIds(storeId, ids),
     walletBalance: async () => (userId ? (await profileApi.get(userId))?.wallet_balance ?? 0 : 0),

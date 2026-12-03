@@ -11,7 +11,7 @@
  *
  * Pure logic with injected data and effects: tested in node (scripts/assistant-intents.test.mjs).
  */
-import type { OrderStatus } from "@ration/shared";
+import type { FeeRules, OrderStatus } from "@ration/shared";
 
 import type { Address } from "./addresses";
 import type { AssistSlots, HelpTopic, OrderCandidate, OrderLine, ProblemKind, VoiceOrder } from "./ai";
@@ -66,8 +66,14 @@ export interface AssistData {
   located: boolean;
   cart: CartLineInfo[];
   couponCode: string | null;
-  /** The small-order fee (@ration/shared SMALL_ORDER_FEE). */
+  /** The small-order fee (@ration/shared SMALL_ORDER_FEE): used only without feeRules. */
   smallOrderFee: number;
+  /**
+   * pricing build (0141): the store's fees and minimum (Console > Pricing and margins). Given, the
+   * answer names the minimum order, the small cart fee and free delivery from them; not given, the
+   * store's three legacy numbers as before.
+   */
+  feeRules?: () => Promise<FeeRules | null>;
   orders: () => Promise<Order[]>;
   /** Fresh price and stock at the location. */
   products: (ids: string[]) => Promise<Product[]>;
@@ -547,6 +553,17 @@ export const resolve = async (lang: AssistantLang, read: VoiceOrder, recommendat
       const st = data.store;
       if (!st) return card(info(intent, [data.located ? a.noDelivery : a.noLocation], [{ label: "Location", to: { page: "location" } }], rec));
       const subtotal = data.cart.reduce((n, l) => n + l.price * l.quantity, 0);
+      const rules = data.feeRules ? await data.feeRules().catch(() => null) : null;
+      if (rules && data.section !== "b2b") {
+        const free = rules.delivery_fee <= 0 || rules.free_delivery_from <= 0;
+        const ruleRows = [
+          free ? a.freeDelivery : a.fees(rupees(rules.delivery_fee), rupees(rules.free_delivery_from)),
+          ...(rules.min_order > 0 ? [a.minOrderNow(rupees(rules.min_order))] : []),
+          ...(rules.small_cart_fee > 0 && rules.small_cart_below > 0 ? [a.smallCart(rupees(rules.small_cart_below), rupees(rules.small_cart_fee))] : []),
+          ...(!free && subtotal > 0 && subtotal < rules.free_delivery_from ? [a.moreForFree(rupees(rules.free_delivery_from - subtotal))] : []),
+        ];
+        return card(info(intent, ruleRows, [], rec));
+      }
       const rows = [
         st.delivery_fee > 0 ? a.fees(rupees(st.delivery_fee), rupees(st.free_delivery_above)) : a.freeDelivery,
         data.section === "b2b" ? a.shopMinOrder(rupees(st.min_order_amount)) : a.minOrder(rupees(st.min_order_amount), rupees(data.smallOrderFee)),
