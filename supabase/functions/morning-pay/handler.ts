@@ -31,7 +31,7 @@ export interface MorningDeps {
   cashfree: {
     mode: "sandbox" | "production";
     hostedUrl: string | null;
-    create(p: { orderId: string; amountPaise: number; customerId: string; phone: string; note: string; tags: Record<string, string> }): Promise<CashfreeOrder>;
+    create(p: { orderId: string; amountPaise: number; customerId: string; phone: string; note: string; tags: Record<string, string>; method: string }): Promise<CashfreeOrder>;
     order(cfOrderId: string): Promise<CashfreeOrder>;
     payments(cfOrderId: string): Promise<CashfreePayment[]>;
     terminate(cfOrderId: string): Promise<unknown>;
@@ -74,7 +74,8 @@ const checkoutOf = (deps: MorningDeps, cf: CashfreeOrder, amount: number, bookin
   order_number: bookingNumber,
 });
 
-export const startMorningPayment = async (deps: MorningDeps, paymentId: string, userId: string): Promise<MorningCheckoutAnswer> => {
+/** method: "upi", "card" or "netbanking" (the customer's choice on the payment screen), else any. */
+export const startMorningPayment = async (deps: MorningDeps, paymentId: string, userId: string, method = "any"): Promise<MorningCheckoutAnswer> => {
   const info = await deps.info(paymentId, userId);
   if (info.status === "captured") return { payment_id: info.payment_id, amount: info.amount, status: info.status, checkout: null };
   if (info.status !== "created") throw new HttpError(400, "PAYMENT_EXPIRED");
@@ -87,7 +88,8 @@ export const startMorningPayment = async (deps: MorningDeps, paymentId: string, 
       const now = await deps.info(paymentId, userId);
       return { ...answer, status: now.status, checkout: null };
     }
-    if (cf.order_status === "ACTIVE" && Math.round(cf.order_amount * 100) === info.amount && cf.payment_session_id) {
+    // A checkout still open is given back only when no particular way to pay was chosen this time.
+    if (method === "any" && cf.order_status === "ACTIVE" && Math.round(cf.order_amount * 100) === info.amount && cf.payment_session_id) {
       return { ...answer, checkout: checkoutOf(deps, cf, info.amount, info.booking_number) };
     }
     // Closed (or another amount): the old Cashfree order takes nothing more.
@@ -100,6 +102,7 @@ export const startMorningPayment = async (deps: MorningDeps, paymentId: string, 
     phone: await deps.phone(),
     note: `${NOTE[info.kind]} ${info.booking_number}`,
     tags: { ration_morning_payment_id: info.payment_id, booking_number: info.booking_number },
+    method,
   });
   await deps.attach(info.payment_id, cf.order_id, info.amount);
   return { ...answer, checkout: checkoutOf(deps, cf, info.amount, info.booking_number) };

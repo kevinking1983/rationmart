@@ -20,8 +20,8 @@ export const useMyMornings = () => {
  * Pays a booking or a change through Cashfree (the website's payment page, as dues), then asks the
  * server whether the money came: "paid", "pending" (do not pay again) or not.
  */
-export const payMorning = async (paymentId: string) => {
-  const r: MorningCheckout = await morningApi.customer.pay(paymentId);
+export const payMorning = async (paymentId: string, method?: "upi" | "card" | "netbanking" | null) => {
+  const r: MorningCheckout = await morningApi.customer.pay(paymentId, method);
   if (r.checkout) await openCheckout(r.checkout);
   return morningApi.customer.check(paymentId);
 };

@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   try {
     if (req.method !== "POST") throw new HttpError(405, "METHOD_NOT_ALLOWED");
     const user = await requireUser(req);
-    const { payment_id, action } = (await req.json()) as { payment_id?: string; action?: string };
+    const { payment_id, action, method } = (await req.json()) as { payment_id?: string; action?: string; method?: string };
     if (!payment_id || (action !== "start" && action !== "check")) throw new HttpError(400, "BAD_REQUEST");
     if (!cashfreeConfigured(Deno.env)) throw new HttpError(400, "PAYMENT_UNAVAILABLE", "Online payment is not available right now");
     const db = adminClient();
@@ -37,13 +37,14 @@ Deno.serve(async (req) => {
       cashfree: {
         mode: cfg.env,
         hostedUrl: cfg.hostedUrl,
-        create: (p) => createCashfreeOrder(cfg, { ...p, methods: paymentMethodsFor("any") }),
+        create: ({ method: way, ...p }) => createCashfreeOrder(cfg, { ...p, methods: paymentMethodsFor(way) }),
         order: (id) => fetchCashfreeOrder(cfg, id),
         payments: (id) => fetchCashfreePayments(cfg, id),
         terminate: (id) => terminateCashfreeOrder(cfg, id),
       },
     };
-    return json(action === "start" ? await startMorningPayment(deps, payment_id, user.id) : await checkMorningPayment(deps, payment_id, user.id));
+    const way = method === "upi" || method === "card" || method === "netbanking" ? method : "any";
+    return json(action === "start" ? await startMorningPayment(deps, payment_id, user.id, way) : await checkMorningPayment(deps, payment_id, user.id));
   } catch (e) {
     return errorResponse(e);
   }

@@ -28,6 +28,12 @@ import { useAuth } from "@/stores/auth";
 import { useLocation } from "@/stores/location";
 
 type Count = "1" | "3" | "7" | "custom";
+type Way = "upi" | "card" | "netbanking";
+const WAYS: { value: Way; label: string }[] = [
+  { value: "upi", label: "UPI" },
+  { value: "card", label: "Card" },
+  { value: "netbanking", label: "Netbanking" },
+];
 
 /**
  * Morning deliveries · Booking (0144, morning build). How many deliveries (the first time 1, 3, 7 or
@@ -51,6 +57,7 @@ export default function MorningBookScreen() {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [done, setDone] = useState<{ dates: string[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [way, setWay] = useState<Way>("upi");
 
   const first = o?.first_booking ?? true;
   const theCount: Count = count ?? (first ? "7" : "custom");
@@ -73,7 +80,7 @@ export default function MorningBookScreen() {
   const book = useMutation({
     mutationFn: async () => {
       const b = await morningApi.customer.book(o!.address!.id, lines, deliveries, days, theStart, q!.total);
-      const r = await payMorning(b.payment_id);
+      const r = await payMorning(b.payment_id, way);
       return { r, dates: b.dates ?? [] };
     },
     onSuccess: ({ r, dates }) => {
@@ -205,6 +212,15 @@ export default function MorningBookScreen() {
               ) : quote.isError ? <Typography tone="danger">{describeMorningError(quote.error) ?? "Could not work out the price."}</Typography> : null}
 
               {message ? <Typography tone="danger" accessibilityLiveRegion="polite">{message}</Typography> : null}
+              {options.online ? (
+                <View style={s.block}>
+                  <Typography variant="label" weight="heavy">Pay with</Typography>
+                  <View style={s.chips}>
+                    {WAYS.filter((w) => !options.methods.length || options.methods.includes(w.value)).map((w) => <Chip key={w.value} label={w.label} selected={way === w.value} onPress={() => setWay(w.value)} />)}
+                  </View>
+                  <Typography variant="caption" tone="muted">Through Cashfree, like every online payment.</Typography>
+                </View>
+              ) : null}
               {options.loading ? null : options.online ? (
                 <Button title={q ? `Continue to pay · ${formatInr(q.total)}` : "Continue to pay"} variant="accent" size="lg" fullWidth disabled={!q || book.isPending} loading={book.isPending} onPress={() => { setMessage(null); book.mutate(); }} />
               ) : (

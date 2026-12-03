@@ -323,7 +323,7 @@ export const createMorningApi = (client: Client) => ({
     extraItems: (bookingId: string, dayId: string, items: MorningLine[]): Promise<MorningToPay> =>
       call(client, "morning_change", { p_booking_id: bookingId, p_kind: "extra_items", p_details: { day_id: dayId, items } }),
     /** Opens (or reopens) the Cashfree checkout for a payment. */
-    pay: (paymentId: string): Promise<MorningCheckout> => invoke(client, { payment_id: paymentId, action: "start" }),
+    pay: (paymentId: string, method?: "upi" | "card" | "netbanking" | null): Promise<MorningCheckout> => invoke(client, { payment_id: paymentId, action: "start", ...(method ? { method } : {}) }),
     /** After the checkout closes: whether the money came. */
     check: (paymentId: string): Promise<{ payment_id: string; status: MorningCheckout["status"]; payment: "paid" | "pending" | "failed" | "none" }> =>
       invoke(client, { payment_id: paymentId, action: "check" }),

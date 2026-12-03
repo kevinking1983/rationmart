@@ -9,6 +9,7 @@ import { BackToTop, BrandSlip, Promises, RequestIt, ViewCartPill } from "@/compo
 import { OrderYourWay } from "@/components/home/OrderYourWay";
 import { NOT_EASY } from "@/components/home/parts";
 import { BecauseRow, BrandsRow, BuyAgainRow, CombosRow, DealsRow, DishesCloseRow, FreshRow, RecentRow, SavingsCard, TrendingRow } from "@/components/home/rows";
+import { MorningCard } from "@/components/home/morning";
 import { FeaturedShelves } from "@/components/home/ShelfRail";
 import { EntryCards, SeasonCard, SignInCard, TodayForYou } from "@/components/home/tiles";
 import { catalogApi, queryKeys } from "@/lib/api";
@@ -51,6 +52,8 @@ function Storefront({ storeId }: { storeId: string }) {
         <BecauseRow storeId={storeId} />
       </div>
       <DealsRow storeId={storeId} />
+      {/* morning build (0144): morning deliveries, where the store brings them. */}
+      <MorningCard />
       <div className={NOT_EASY}>
         <FreshRow storeId={storeId} />
         <TrendingRow storeId={storeId} />

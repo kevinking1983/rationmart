@@ -20,6 +20,8 @@ const paths: Record<string, string> = {
   shield: "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z",
   home: "M4 11 12 4l8 7v9h-5v-6H9v6H4v-9Z",
   check: "M5 12l5 5 9-10",
+  // morning build (0144): Morning deliveries.
+  sun: "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z",
 };
 
 export type IconName = keyof typeof paths;

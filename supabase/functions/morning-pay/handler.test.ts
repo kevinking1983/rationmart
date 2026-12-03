@@ -67,6 +67,13 @@ Deno.test("start gives back the checkout still open for the same amount", async 
   assertEquals(log.created.length, 0);
 });
 
+Deno.test("a way to pay chosen this time opens a new checkout for it", async () => {
+  const { deps, log } = fake({ attempts: [{ provider_order_id: "MORN-old_1", amount: 100800, status: "created" }] });
+  const a = await startMorningPayment(deps, PAY, USER, "card");
+  assertEquals(a.checkout?.payment_session_id, "sess_new");
+  assertEquals(log.terminated, ["MORN-old_1"]);
+});
+
 Deno.test("a closed checkout is ended and a new one opened", async () => {
   const { deps, log } = fake({ attempts: [{ provider_order_id: "MORN-old_1", amount: 100800, status: "created" }] }, { status: "EXPIRED" });
   await startMorningPayment(deps, PAY, USER);

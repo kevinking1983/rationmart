@@ -207,6 +207,8 @@ export default function AccountPage() {
       <GroupTitle>Your shopping</GroupTitle>
       <Group label="Your shopping">
         <Row href="/account/plan" icon={<Icon name="list" />} title="Monthly list" sub="Edit what comes every month" right={planItems > 0 ? `${planItems} ${planItems === 1 ? "item" : "items"}` : undefined} />
+        {/* morning build (0144): bookings, the calendar and the photo at the door. */}
+        <Row href="/account/morning" icon={<Icon name="sun" />} title="Morning deliveries" sub="Milk, bread and more at your door, 5:30 to 7 am" />
         <Row href="/account/requests" icon={<Icon name="plus" />} title="Request a product" sub="We tell you when it arrives" />
         {!easyMode && business?.is_enabled ? (
           <Row icon={<Icon name="shop" />} title="RationMart Business" sub="For shops: GST bills, bulk prices" onClick={() => { setSection("b2b"); router.push("/"); }} />

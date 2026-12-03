@@ -19,4 +19,6 @@ export const queryKeys = {
   stores: (ids: string[]) => ["rider-stores", [...ids].sort().join(",")] as const,
   tab: ["rider-tab"] as const,
   schedule: ["rider-schedule"] as const,
+  // morning build (0144).
+  mornings: ["rider-mornings"] as const,
 };

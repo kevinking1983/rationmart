@@ -82,6 +82,9 @@ function App({ update }: { update: ReturnType<typeof useAppUpdate> }) {
             <Stack.Screen name="order/[id]" />
             <Stack.Screen name="location-notice" />
             <Stack.Screen name="delete-account" />
+            {/* morning build (0144): a morning round's doors and the photo at each. */}
+            <Stack.Screen name="morning" />
+            <Stack.Screen name="morning-photo" />
           </Stack.Protected>
           <Stack.Protected guard={status === "signed_in" && !rider}>
             <Stack.Screen name="not-partner" />
