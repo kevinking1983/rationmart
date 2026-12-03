@@ -28,3 +28,6 @@ Questions: owner's menu (82 links) folded like the mockups? browser dialogs -> i
 
 ## 3 Dec 2026, the intelligent Home (mock32home)
 Home's places in their new order (app light and dark, website light and the new website dark board), which are ours and which are arranged per customer, the new controls and where every old Home control went: `home-3dec.md` (first board `WhatChanged-Home.dc.html`).
+
+## 3 Dec 2026, household and Console (mock32a)
+A first monthly list in one minute (app light and dark, website), the address forms' floor and lift (app, website) and the Console's left menu folded as a title and "Show N ›": `household-3dec.md` (first board `WhatChanged-Household.dc.html`).
